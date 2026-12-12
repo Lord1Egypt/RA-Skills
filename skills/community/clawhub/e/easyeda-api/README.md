@@ -6,14 +6,35 @@ An EasyEDA Pro API skill package for AI coding tools such as Claude Code, OpenCo
 
 This skill supports both online debugging of EasyEDA Pro through AI and extension development for EasyEDA Pro.
 When developing EasyEDA extensions, AI can use the extension-development documentation, API references, type information, usage examples, and bridge debugging capabilities provided by this skill to help with API lookup, code generation, and integration debugging.
-If you want to analyze or modify EasyEDA document source files directly instead of operating through the API, this project also provides documentation for the source file formats.
+If you want to analyze or modify EasyEDA document source files directly instead of operating through the API, the source file format specifications live in a separate repository: https://github.com/easyeda/easyeda-format-skill (this package only ships a pointer at `format/README.md`).
 
 - 📚 **Structured API documentation** — Automatically builds hierarchical indexes from reference docs for fast AI lookup
-- 🧾 **Document source format specifications** — Explains project, schematic, and PCB source formats for direct source analysis and modification
+- 🌐 **Online API docs** — Browse the full API reference in the browser: https://easyeda.github.io/easyeda-api-skill/
+- 🧾 **Document source format pointer** — Points to the separate format specifications repository; the format documents themselves are no longer bundled
 - 🔌 **WebSocket Bridge** — A Node.js server that bridges AI tools and the EasyEDA client
 - 🤖 **SKILL.md** — A complete skill instruction file
 
-## Quick Start
+## Install (recommended)
+
+Every version is published as a ready-to-use package on GitHub Releases — **download it instead of cloning this repository**. The archive already contains the built API documentation and the bridge server, so there is nothing to build.
+
+1. Download the latest package (this link always points to the newest release):
+   https://github.com/easyeda/easyeda-api-skill/releases/latest/download/easyeda-api-skill.zip
+2. Unzip it and put the `easyeda-api/` folder into your AI coding tool's skills directory — for Claude Code that is `~/.claude/skills/easyeda-api/`.
+3. Install the runtime dependency (the archive ships without `node_modules`):
+
+   ```bash
+   cd <your skills dir>/easyeda-api
+   npm install
+   ```
+
+4. Install the `run-api-gateway.eext` extension in EasyEDA as described in step 4 below.
+
+After that the AI tool follows `SKILL.md` on its own: it installs dependencies when needed and starts the bridge server in the background. To start the server yourself, run `npm run server` inside `easyeda-api/`. The HTTP API is described in step 5 below.
+
+## Quick Start (build from source)
+
+Only needed when you want to modify the skill itself — if you installed the release package above, skip this section.
 
 ### 1. Install dependencies
 
@@ -68,7 +89,7 @@ npm run pack
 This performs the following steps:
 1. Build API documentation (`docs/`)
 2. Package `SKILL.md`, documentation, and the server into `dist/easyeda-api/`
-3. Generate `dist/easyeda-api.zip` for upload
+3. Generate `dist/easyeda-api-skill.zip` for upload
 
 If the documentation has already been built, you can skip that step:
 
@@ -110,16 +131,17 @@ easyeda-api-skill/
   SKILL.md              # AgentSkills standard skill definition
   AGENTS.md             # Agent prompt guide
   package.json          # Project configuration
-  reference/            # Raw API reference docs (gitignored)
-  docs/                 # Built structured docs (gitignored)
-  format/               # EasyEDA document source format specs (project/schematic/pcb)
+  reference/            # Raw API reference docs, English (gitignored)
+  docs/                 # Built structured docs, English (gitignored)
+  format/               # Pointer to the external source format specs (README.md only)
   guide/                # API development guides
   user-guide/           # User guides
   server/index.mjs      # WebSocket Bridge server
   scripts/
     build-docs.mjs      # Documentation build script
     pack.mjs            # Packaging script
+    github-release.mjs  # GitHub Release script
   dist/                 # Packaging output (gitignored)
     easyeda-api/        # Publishable skill directory
-    easyeda-api.zip     # Zip archive for ClawHub upload
+    easyeda-api-skill.zip  # Zip archive (GitHub Release asset)
 ```

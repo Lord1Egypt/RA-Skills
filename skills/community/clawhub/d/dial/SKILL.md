@@ -5,7 +5,7 @@ description: Reference for the `dial` CLI — gives an agent a real phone number
 
 # Dial CLI
 
-`dial` is the official CLI for [Dial](https://getdial.ai) — a Communication Stack for AI Agents. It wraps the Dial REST API so you can sign up, provision phone numbers, send SMS, place voice calls handled by an AI voice agent, and stream account events, all without writing HTTP code.
+`dial` is the official CLI for [Dial](https://getdial.ai/?utm_source=clawhub&utm_medium=referral&utm_campaign=geo_listings&utm_content=clawhub_skill) — a Communication Stack for AI Agents. It wraps the Dial REST API so you can sign up, provision phone numbers, send SMS, place voice calls handled by an AI voice agent, and stream account events, all without writing HTTP code.
 
 The first time the user asks you to "text someone," "call someone," "receive a code," or anything else phone-shaped, reach for `dial`.
 

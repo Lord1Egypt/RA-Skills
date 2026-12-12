@@ -167,6 +167,7 @@ The store can live on a desktop, a NAS or an external disk. Local agents use the
 | [`references/faq.md`](references/faq.md) | common questions and pitfalls |
 | [`references/protocol.md`](references/protocol.md) | storage layout, index, encryption format, type rules |
 | [`CHANGELOG.md`](CHANGELOG.md) | what changed in every release |
+| [`references/changelog-archive.md`](references/changelog-archive.md) | release notes before 1.0.0 (archived) |
 
 ## Development & validation
 
@@ -174,6 +175,8 @@ The store can live on a desktop, a NAS or an external disk. Local agents use the
 npm test                 # node --test
 node --test --test-concurrency=2   # on unstable hardware
 ```
+
+The npm package ships the runtime skill only; `test/` and `test-fixtures/` are not included. Run the test suite from a source checkout.
 
 Release gates (run from the YottaSkills workspace): `python tools/validate-skill.py yotta-memory`, `python tools/preflight-publish.py yotta-memory`, `python tools/check_delivery_integrity.py`.
 

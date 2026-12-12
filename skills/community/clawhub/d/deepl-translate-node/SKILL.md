@@ -5,7 +5,7 @@ description: >-
   a mistranslation has material consequences. 指定使用 DeepL 翻译，或核对高风险歧义译法。
 
 metadata:
-  version: "1.1.17"
+  version: "1.1.18"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/deepl-translate-node
     emoji: "🔤"
@@ -25,27 +25,13 @@ metadata:
 
 ## Guardrails & Data Flow
 
-- **When to call:** Use DeepL only on explicit request or high-stakes ambiguity; proper names, jargon, idioms, or less-familiar pairs are cues to assess uncertainty, not automatic triggers.
+- For a requested DeepL translation, send the specified passage. For a terminology cross-check, send the ambiguous wording with only the context it needs. Adding interface languages or validating resource keys alone does not require sending a catalog.
 - **External data & secrets:** `translate.mjs` reads `DEEPL_API_KEY` and sends text over HTTPS to DeepL (`api-free.deepl.com` by default; `DEEPL_API_HOST=api.deepl.com` bare hostname without `https://` for Pro keys). Send only content authorized for external processing, and never print or embed the API key in text or command output.
 - **Critical verification:** Treat DeepL output as another candidate translation, not proof of correctness. Reconcile discrepancies against source context or official terminology and flag remaining ambiguity.
 
-## 1. Check Credentials
+## Translate
 
-Verify key presence **without printing its value**:
-
-```bash
-# Bash
-if [ -n "${DEEPL_API_KEY//[[:space:]]/}" ]; then echo "DEEPL_API_KEY is set"; else echo "DEEPL_API_KEY is missing"; fi
-```
-
-```powershell
-# PowerShell
-if ([string]::IsNullOrWhiteSpace($env:DEEPL_API_KEY)) { 'DEEPL_API_KEY is missing' } else { 'DEEPL_API_KEY is set' }
-```
-
-If missing, stop and instruct the user to set `DEEPL_API_KEY` (`export DEEPL_API_KEY="..."` or `$env:DEEPL_API_KEY = "..."`; persistent shell config is optional).
-
-## 2. Translate
+The CLI checks `DEEPL_API_KEY` before sending a request. If it reports a missing key, have the user set it in their environment without sharing the value. When DeepL was an optional cross-check, continue the underlying task with the available evidence and identify the wording that remains uncertain.
 
 Requires **Node 18+**. Replace `{SKILL_DIR}` with this skill's installed directory and quote paths:
 
@@ -59,7 +45,7 @@ node "{SKILL_DIR}/translate.mjs" --source JA --target EN-US --text "持分会社
 - **Output & timeout:** Stdout outputs only the translation with paragraphs preserved; failures print `ERROR:` to stderr and exit non-zero. Requests time out at 60s (respect shorter task deadlines).
 - **Optional `--glossary 'term=translation;term=translation'`:** Performs literal, case-sensitive substring replacement on **DeepL's output** (not DeepL's Glossary API). Example: `API=接口` also rewrites `APIs`. Avoid `;` inside terms; pairs without `=` are skipped with a stderr warning.
 
-## 3. Language Codes & Error Triage
+## Language Codes & Error Triage
 
 - **Targets:** Follow the user's requested locale; common precise codes include `ZH-HANS`, `ZH-HANT`, `EN-US`, `EN-GB`, `PT-BR`, `PT-PT`.
 - **Uncertain language support:** Do not rely on an outdated static list — query `GET https://<host>/v3/languages?resource=translate_text` with `Authorization: DeepL-Auth-Key <key>` (`resource` is required; entries distinguish `usable_as_source` / `usable_as_target`, returning BCP 47 codes while `translate.mjs` also accepts uppercase). Text translation calls `/v2/translate`. Branch on HTTP status, not exact error wording ([supported languages](https://developers.deepl.com/docs/resources/supported-languages)).

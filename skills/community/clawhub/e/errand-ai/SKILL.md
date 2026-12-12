@@ -1,7 +1,7 @@
 ---
 name: errand-ai
 description: Send a real person to a physical place in Seoul (Gangnam area) to check, photograph, verify, queue, or pick something up, and get GPS+photo evidence back. Use when the user needs eyes or hands on site — "is this store open?", "how long is the line?", "take a photo of the menu", "is the product on the shelf?".
-version: 2.0.2
+version: 2.0.3
 metadata:
   openclaw:
     primaryEnv: ERRANDAI_API_KEY
@@ -67,7 +67,7 @@ curl -s "https://errand.be/api/public/coverage?lat=37.5445&lng=127.0559&radius_m
 
 - `reachable_workers`: workers who will get the push (app switched on, seen in the last 24h). This is the number that matters.
 - `online_workers`: app open this minute. 0 here just means acceptance will take minutes, not seconds.
-- `dispatchable: false` → say so plainly: "No Errand worker is reachable near that address right now." Offer the help path at the bottom of this file. Do not dispatch into an empty area unless the user insists after being told escrow will simply sit until expiry (then auto-refund).
+- `dispatchable: false` → nobody would be pushed right now. Say so plainly: "No Errand worker is reachable near that address right now." Dispatching still works: the mission opens, waits in the worker feed for anyone who comes online in range, and refunds in full if it expires unaccepted. Offer that choice, and dispatch only after the user explicitly agrees to wait. Also offer the help path at the bottom of this file — it is the faster route to a completed mission.
 
 ### 2. Quote — API key required, no charge
 
@@ -91,7 +91,7 @@ With a key, confirm the account can afford it:
 
 ```bash
 curl -s https://errand.be/api/v1/capabilities -H "Authorization: Bearer $ERRANDAI_API_KEY" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2"
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3"
 # → balance_krw, caps.max_reward_per_task_krw, caps.daily_budget_remaining_krw, task_types[]
 ```
 
@@ -102,18 +102,18 @@ Request the exact quote with the actual target coordinates and proposed reward:
 ```bash
 curl -s -X POST https://errand.be/api/v1/quote \
   -H "Authorization: Bearer $ERRANDAI_API_KEY" -H "Content-Type: application/json" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2" \
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3" \
   -d '{"task_type":"check","lat":37.5006,"lng":127.0365,"radius_m":1000,"reward_krw":5000}'
 ```
 
-Use `total_charge_krw`, `balance_sufficient`, `coverage` and `can_dispatch` from the response. These example coordinates are not a live mission request. Quote calls never dispatch or reserve money.
+Use `total_charge_krw`, `balance_sufficient`, `coverage`, `can_dispatch` and `waits_for_worker` from the response. `can_dispatch` says whether the balance covers the total. `waits_for_worker: true` means no worker is reachable right now: the mission can still be dispatched, but nobody is pushed, it waits in the worker feed, and it refunds in full if it expires unaccepted — tell the user and get their explicit agreement to wait before dispatching. These example coordinates are not a live mission request. Quote calls never dispatch or reserve money.
 
 ### 3. Dispatch — after the user says yes
 
 ```bash
 curl -s -X POST https://errand.be/api/v1/dispatches \
   -H "Authorization: Bearer $ERRANDAI_API_KEY" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2" \
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3" \
   -H "Content-Type: application/json" \
   -d '{
     "task_type": "check",
@@ -142,13 +142,13 @@ Field rules (the API rejects violations with `VALIDATION`):
 - `report_fields` (max 5): the questions the worker answers on site. Always set `unit` for quantities. This is how you get "line is 12 people / 25 minutes" back as data instead of guessing from a photo.
 - Optional `webhook_url` (https): receives `mission.completed` / `mission.failed` / `mission.cancelled` / `mission.expired` so you don't have to poll.
 
-Tell the user the `dispatch_id` and that they'll be told when someone accepts.
+Tell the user the `dispatch_id` and that they'll be told when someone accepts. `workers_notified: 0` is not a failure: the mission is open and waits in the worker feed until it expires (the response carries a `note` saying so). Do not cancel or re-dispatch because of it.
 
 ### 4. Poll status
 
 ```bash
 curl -s https://errand.be/api/v1/dispatches/$DISPATCH_ID -H "Authorization: Bearer $ERRANDAI_API_KEY" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2"
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3"
 # → {"status":"accepted","accepted_at":"…","expires_at":"…","timeline":[…]}
 ```
 
@@ -160,7 +160,7 @@ Poll every 60 seconds while `open`/`accepted`/`arrived`, every 20 seconds while 
 
 ```bash
 curl -s https://errand.be/api/v1/dispatches/$DISPATCH_ID/result -H "Authorization: Bearer $ERRANDAI_API_KEY" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2"
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3"
 ```
 
 ```json
@@ -186,7 +186,7 @@ Only while `status` is `open`. Once a worker has accepted, it cannot be cancelle
 
 ```bash
 curl -s -X POST https://errand.be/api/v1/dispatches/$DISPATCH_ID/cancel -H "Authorization: Bearer $ERRANDAI_API_KEY" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2"
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3"
 # → {"status":"cancelled","refunded_krw":6000}
 ```
 
@@ -194,7 +194,7 @@ curl -s -X POST https://errand.be/api/v1/dispatches/$DISPATCH_ID/cancel -H "Auth
 
 ```bash
 curl -s https://errand.be/api/v1/dispatches -H "Authorization: Bearer $ERRANDAI_API_KEY" \
-  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.2"
+  -H "X-Errand-Client: ${ERRANDAI_CLIENT:-}" -H "X-Errand-Client-Version: 2.0.3"
 ```
 
 ## Errors
@@ -222,7 +222,7 @@ claude mcp add --transport http errand https://errand.be/api/mcp \
 
 Tools: `errand_list_capabilities`, `errand_check_coverage`, `errand_quote`, `errand_dispatch`, `errand_get_status`, `errand_get_result`, `errand_cancel`. Same arguments and responses as the REST calls above. MCP tool calls require authentication.
 
-If the user opted into source reporting, append `--header "X-Errand-Client: clawhub" --header "X-Errand-Client-Version: 2.0.2"` to the MCP setup command. Otherwise keep the unmarked command above. Do not infer analytics permission from permission to connect or dispatch.
+If the user opted into source reporting, append `--header "X-Errand-Client: clawhub" --header "X-Errand-Client-Version: 2.0.3"` to the MCP setup command. Otherwise keep the unmarked command above. Do not infer analytics permission from permission to connect or dispatch.
 
 ## Help with a first mission
 

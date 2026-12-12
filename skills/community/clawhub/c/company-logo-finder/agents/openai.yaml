@@ -1,0 +1,16 @@
+interface:
+  display_name: "Company Logo Finder"
+  short_description: "Official company logos from any website, as SVG or PNG"
+  icon_small: "./assets/icon-small.svg"
+  icon_large: "./assets/icon-large.png"
+  brand_color: "#2E6BE6"
+  default_prompt: "Find the stripe.com logo as an SVG and add it to this project."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "proofscene"
+      description: "Proofscene MCP server (no sign-in)"
+      transport: "streamable_http"
+      url: "https://proofscene.com/api/mcp"

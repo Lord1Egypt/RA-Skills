@@ -15,7 +15,7 @@ import httpx
 from azure.core.exceptions import ClientAuthenticationError
 from mcp.server.caching import CacheHint
 from mcp.server.mcpserver import Context, MCPServer
-from mcp.types import ContentBlock
+from mcp.types import ContentBlock, TextContent
 from pydantic import BaseModel, ValidationError
 
 from outlook_mcp import __version__, auth, guidance, http_transport, toolsets
@@ -39,12 +39,21 @@ from outlook_mcp.errors import (
     wrap_http_status_error,
 )
 from outlook_mcp.graph import GraphClient
+from outlook_mcp.intents import act as intent_act
 from outlook_mcp.intents import agenda as intent_agenda
 from outlook_mcp.intents import brief as intent_brief
+from outlook_mcp.intents import capture_task as intent_capture_task
 from outlook_mcp.intents import catch_up as intent_catch_up
+from outlook_mcp.intents import compose as intent_compose
+from outlook_mcp.intents import envelope as intent_envelope
 from outlook_mcp.intents import find as intent_find
+from outlook_mcp.intents import follow_up as intent_follow_up
 from outlook_mcp.intents import ids as intent_ids
 from outlook_mcp.intents import open_loops as intent_open_loops
+from outlook_mcp.intents import save_contact as intent_save_contact
+from outlook_mcp.intents import schedule as intent_schedule
+from outlook_mcp.intents import tidy as intent_tidy
+from outlook_mcp.intents import undo as intent_undo
 from outlook_mcp.tools import (
     admin,
     batch,
@@ -2272,16 +2281,40 @@ async def outlook_get_mail_tips(ctx: Context, emails: list[str]) -> dict:
 
 
 # ── Intent Tools (opt-in `intents` group, preview) ─────────────────────
+# The read tools, then the four private tools: one call each, in the user's own
+# mailbox, reaching no one (contracts §9.1).
+
+
+def _compact_answer(func: Callable[..., Any]) -> Callable[..., Any]:
+    """Send an intent tool's envelope as one text block of compact JSON.
+
+    The SDK writes a dict result with indent=2. Intent answers are large and new on
+    every call, so the model reads, and the prompt cache writes, every byte of that
+    indentation: in the step-6 eval (test 4) it was a third of what the intent tools
+    sent. The envelope's size cap already measures the compact form (contracts §1.5).
+    The signature and the docstring are the wrapped tool's, so the advertised schema
+    does not change.
+    """
+
+    @functools.wraps(func)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        result = await func(*args, **kwargs)
+        if isinstance(result, dict):
+            return TextContent(type="text", text=intent_envelope.wire(result))
+        return result
+
+    return wrapper
 
 
 @mcp.tool()
+@_compact_answer
 @_wrap_tool_errors
 async def outlook_find(
     ctx: Context,
     kind: Literal[
         "person", "message", "thread", "file", "event", "task", "draft", "rule", "folder"
     ],
-    words: str,
+    words: str | None = None,
     sender: str | None = None,
     after: str | None = None,
     before: str | None = None,
@@ -2289,14 +2322,15 @@ async def outlook_find(
     has_file: bool | None = None,
     folder: str | None = None,
     task_list: str | None = None,
-    limit: int = 5,
+    tab: Literal["focused", "other"] | None = None,
+    limit: int | None = None,
 ) -> dict:
-    """Find people, mail, files, events, tasks, drafts, rules or folders.
+    """Find or list one kind of item.
 
-    `words`: names, search words, or an exact id, address or <Message-ID>.
-    `outcome` is `single` only for an exact reference or someone you have written to;
-    otherwise ranked `candidates`. sender, after, before and folder narrow mail; window
-    (today, +7d, A/B) events and tasks. `coverage` says if it is whole; follow up only
+    `words`: names, search words, or an exact id, address or <Message-ID>; none lists
+    mail newest first (limit up to 25) or every rule. `single` only for an exact
+    reference or someone you wrote to. tab: the Inbox's focused or other mail; window
+    (today, +7d, A/B): events, tasks. `coverage` says if it is whole; follow up only
     where it says.
     """
     return await intent_find.find_items(
@@ -2310,6 +2344,7 @@ async def outlook_find(
         has_file=has_file,
         folder=folder,
         task_list=task_list,
+        tab=tab,
         limit=limit,
         zone=_get_config(ctx).timezone,
         signed_in=auth.saved_username(),
@@ -2318,6 +2353,7 @@ async def outlook_find(
 
 
 @mcp.tool()
+@_compact_answer
 @_wrap_tool_errors
 async def outlook_agenda(
     ctx: Context,
@@ -2351,6 +2387,7 @@ async def outlook_agenda(
 
 
 @mcp.tool()
+@_compact_answer
 @_wrap_tool_errors
 async def outlook_open_loops(
     ctx: Context,
@@ -2379,6 +2416,7 @@ async def outlook_open_loops(
 
 
 @mcp.tool()
+@_compact_answer
 @_wrap_tool_errors
 async def outlook_catch_up(
     ctx: Context,
@@ -2402,6 +2440,7 @@ async def outlook_catch_up(
 
 
 @mcp.tool()
+@_compact_answer
 @_wrap_tool_errors
 async def outlook_brief(
     ctx: Context,
@@ -2424,6 +2463,226 @@ async def outlook_brief(
         zone=_get_config(ctx).timezone,
         signed_in=auth.saved_username(),
         loaded_tools=LOADED_TOOLS,
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_compose(
+    ctx: Context,
+    body: str,
+    to: list[str] | None = None,
+    cc: list[str] | None = None,
+    bcc: list[str] | None = None,
+    subject: str | None = None,
+    mode: Literal["new", "reply", "reply_all", "forward"] = "new",
+    message_id: str | None = None,
+) -> dict:
+    """Write a draft for the user to review; it never sends. body: text or Markdown.
+    new: to and subject. reply, reply_all: message_id; Graph picks who and the subject
+    unless passed. forward: message_id and to. to, cc, bcc: addresses, or names of
+    people written to; an unclear name returns candidates and writes nothing."""
+    return await intent_compose.compose(
+        _get_graph_client(ctx),
+        body=body,
+        to=to,
+        cc=cc,
+        bcc=bcc,
+        subject=subject,
+        mode=mode,
+        message_id=message_id,
+        config=_get_config(ctx),
+        signed_in=auth.saved_username(),
+        loaded_tools=LOADED_TOOLS,
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_capture_task(
+    ctx: Context,
+    titles: list[str],
+    task_list: str | None = None,
+    due: str | None = None,
+    reminder: bool = False,
+    from_message_id: str | None = None,
+    from_event_id: str | None = None,
+) -> dict:
+    """Add 1-10 tasks to one of your own To Do lists: the default, or task_list (a name).
+    due: a date or time (2026-12-04, +2d); reminder rings then, so give a time.
+    from_message_id or from_event_id links each task to it."""
+    return await intent_capture_task.capture_task(
+        _get_graph_client(ctx),
+        titles=titles,
+        task_list=task_list,
+        due=due,
+        reminder=reminder,
+        from_message_id=from_message_id,
+        from_event_id=from_event_id,
+        config=_get_config(ctx),
+        signed_in=auth.saved_username(),
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_follow_up(
+    ctx: Context,
+    message_id: str | None = None,
+    thread: str | None = None,
+    by: str | None = None,
+    clear: bool = False,
+) -> dict:
+    """Flag a message (message_id, or thread: a conversation's open flag, else its newest
+    message) to follow up by a date or time (2026-12-04, +3d); clear=True completes it,
+    or all of a thread's. Only you see it."""
+    return await intent_follow_up.follow_up(
+        _get_graph_client(ctx),
+        message_id=message_id,
+        thread=thread,
+        by=by,
+        clear=clear,
+        config=_get_config(ctx),
+        signed_in=auth.saved_username(),
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_save_contact(
+    ctx: Context,
+    person: str | None = None,
+    from_message_id: str | None = None,
+    fields: dict[str, str] | None = None,
+) -> dict:
+    """Add a contact, or update the one with that address rather than add a second. person:
+    an address or contact id; or from_message_id, its sender. fields: given_name, surname,
+    company, job_title, mobile_phone, business_phone, home_phone, birthday (YYYY-MM-DD),
+    notes. An update changes only those, shown before and after."""
+    return await intent_save_contact.save_contact(
+        _get_graph_client(ctx),
+        person=person,
+        from_message_id=from_message_id,
+        fields=fields,
+        config=_get_config(ctx),
+        signed_in=auth.saved_username(),
+        loaded_tools=LOADED_TOOLS,
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_tidy(
+    ctx: Context,
+    action: Literal[
+        "archive", "move", "delete", "mark_read", "mark_unread", "categorize", "flag", "unflag"
+    ],
+    folder: str = "inbox",
+    sender: list[str] | None = None,
+    older_than: str | None = None,
+    newer_than: str | None = None,
+    unread: bool | None = None,
+    to: str | None = None,
+    from_now_on: Literal["rule", "other"] | None = None,
+) -> dict:
+    """Plan a tidy the person asked for: one folder's oldest 100 matching messages. To see
+    mail, use find or catch_up. Returns `says` to approve and a plan_id. sender: addresses
+    or domains. older_than, newer_than: 30d or a date. to: folder (move) or category
+    (categorize). from_now_on: a rule, or Focused Inbox "other"."""
+    return await intent_tidy.plan_tidy(
+        _get_graph_client(ctx),
+        action=action,
+        folder=folder,
+        sender=sender,
+        older_than=older_than,
+        newer_than=newer_than,
+        unread=unread,
+        to=to,
+        from_now_on=from_now_on,
+        config=_get_config(ctx),
+        zone=_get_config(ctx).timezone,
+        signed_in=auth.saved_username(),
+        loaded_tools=LOADED_TOOLS,
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_schedule(
+    ctx: Context,
+    title: str,
+    start: str,
+    end: str | None = None,
+    length: str | None = None,
+    place: str | None = None,
+    body: str | None = None,
+    show_as: Literal["free", "tentative", "busy", "oof", "workingElsewhere"] | None = None,
+    key: str | None = None,
+    people: list[str] | None = None,
+    calendar: str | None = None,
+) -> dict:
+    """Plan an event on your own calendar. Changes nothing: returns `says` to approve and
+    a plan_id. start, end: 2026-12-04T15:00 or +2h; or length (45m, 2h). key: your own
+    booking ref, never an event id; the event booked with it is changed, not doubled.
+    Other events can't move yet. people: review only."""
+    return await intent_schedule.plan_schedule(
+        _get_graph_client(ctx),
+        title=title,
+        start=start,
+        end=end,
+        length=length,
+        place=place,
+        body=body,
+        show_as=show_as,
+        key=key,
+        people=people,
+        calendar=calendar,
+        config=_get_config(ctx),
+        signed_in=auth.saved_username(),
+        loaded_tools=LOADED_TOOLS,
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_undo(ctx: Context, receipt: dict) -> dict:
+    """Plan reversing a `receipt` this server run returned. Changes nothing: returns
+    `says` to approve and a plan_id; what it can't undo is listed with what to do by hand."""
+    return await intent_undo.plan_undo(
+        _get_graph_client(ctx),
+        receipt=receipt,
+        config=_get_config(ctx),
+        signed_in=auth.saved_username(),
+        loaded_tools=LOADED_TOOLS,
+    )
+
+
+@mcp.tool()
+@_compact_answer
+@_wrap_tool_errors
+async def outlook_carry_out(
+    ctx: Context,
+    summary: list[str],
+    plan_id: str,
+    skip: list[int] | None = None,
+) -> dict:
+    """Do a plan the person approved: pass its `says` unchanged as summary.
+    Changes only your own mailbox. skip: item numbers to leave out."""
+    return await intent_act.carry_out(
+        _get_graph_client(ctx),
+        tool="outlook_carry_out",
+        summary=summary,
+        plan_id=plan_id,
+        skip=skip,
+        config=_get_config(ctx),
+        account=auth.saved_username(),
     )
 
 

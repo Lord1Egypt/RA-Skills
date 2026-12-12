@@ -2,10 +2,7 @@
 
 [English](../README.md) | **简体中文** | [日本語](README.ja.md) | [Español](README.es.md)
 
-用一种 **OpenRouter Coinbase 收款链接 (Payment Link)** 本身收不了的币去付款 —— 走
-闪电网络的 BTC，Solana、BNB Chain、Ethereum、Polygon、Arbitrum、Base、Stellar 上的
-USDT/USDC，或者原生币：Ethereum、Base、Arbitrum 上的 ETH，以及 BNB、SOL、POL。Coinbase 收款链接只接受 Base 上的 USDC；本工具把你实际持有的币通过
-一座桥路由过去，再由一个出资钱包代你结清账单。无需账号、无需 API key、无需浏览器。
+用 USDC、USDT、ETH、BNB、POL、SOL 或闪电网络上的 BTC 为 OpenRouter 充值。通过 ROZO Checkout CLI 或 Agent Skill 获取报价，再从钱包或交易所付款。
 
 ```bash
 node scripts/dist/cli.js pay <coinbase-link>
@@ -38,14 +35,14 @@ node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 
 | 币 | `--with` | 链 id | 备注 |
 |---|---|---|---|
-| Ethereum 上的 ETH | `eth-ethereum` | `1` | 18 位小数（wei）；最低 $1 |
+| Ethereum 上的 ETH | `eth-ethereum` | `1` | 18 位小数（wei）；撰写本文时最低 $1 |
 | Base 上的 ETH | `eth-base` | `8453` | 18 位小数（wei） |
 | Arbitrum 上的 ETH | `eth-arbitrum` | `42161` | 18 位小数（wei） |
 | BNB | `bnb-bnb` 或 `bnb` | `56` | 18 位小数 |
 | SOL | `sol-solana` 或 `sol` | `900` | 9 位小数（lamports） |
 | POL | `pol-polygon` 或 `pol` | `137` | 18 位小数 |
 
-只有当这张账单的报价列出某个原生币时才能用它（`quote` 会显示），且账单最多 OpenRouter 10,000 credits（约 $10,500；POL 不超过 $3,500）。原生币订单是**精确到账（exact-out）**，和闪电网络一样：按充值信息块里的币数一分不差地发送。币价只锁定到显示的时间（约 1 小时，OpenRouter 付款链接本身在创建后约 24 小时内都可支付）；过了这个时间就不要再发，让订单过期后重新下单。币数里在服务费之外还含汇率价差，钱包里还需要多留一点同一种币付网络费。从交易所提币时，到账金额必须是完整金额：确认提币手续费没有从中扣除。`--send` 也能付原生币，按精确金额做一笔普通转账。
+只有当这张账单的报价列出某个原生币时才能用它（`quote` 会显示）。每单限额由服务端设定，超出限额时服务端会在创建任何订单之前拒绝，CLI 原样显示服务端的提示（撰写本文时：账单最多 OpenRouter 10,000 credits，约 $10,500；POL 不超过 $3,500）。原生币订单是**精确到账（exact-out）**，和闪电网络一样：按充值信息块里的币数一分不差地发送。币价只锁定到显示的时间（约 1 小时，OpenRouter 付款链接本身在创建后约 24 小时内都可支付）；过了这个时间就不要再发，让订单过期后重新下单。币数里在服务费之外还含汇率价差，钱包里还需要多留一点同一种币付网络费。从交易所提币时，到账金额必须是完整金额：确认提币手续费没有从中扣除。`--send` 也能付原生币，按精确金额做一笔普通转账。
 
 链上 BTC、TRON（USDT/TRX）、TON（USDT/Gram）、Arc USDC 和 Celo USDC/USDT 可在专用网页使用。按账单报价选择，详见 https://docs.rozo.ai/start/accepted-currencies 。
 Zcash 上的 ZEC（Beta）：请用 https://checkout.rozo.ai/zec，屏蔽 ZEC（Beta）可在报价提供时通过 CLI 的 `--with zec --shielded` 创建订单，并用自己的 Zcash 钱包付款。

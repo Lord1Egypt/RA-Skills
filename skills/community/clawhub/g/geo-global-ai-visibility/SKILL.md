@@ -1,15 +1,17 @@
 ---
 name: geo-global-ai-visibility
-version: 1.0.0
+version: 1.0.2
 display_name: "GEO出海品牌AI曝光检测·ChatGPT｜MaxAEO"
 display_name_en: "Global AI Visibility Check · ChatGPT & Perplexity"
-description: "给做海外市场的品牌用：到 ChatGPT、Perplexity、Gemini、Google AI Overviews、Google AI Mode、Claude 等海外 AI 真实提问，查你的品牌有没有被推荐、排第几、和哪些竞品一起出现、引用了哪些网站，生成可转发的报告。当用户提到「出海」「海外 GEO」「ChatGPT 推荐」「ChatGPT 排名」「Perplexity」「Google AI Overview」「海外 AI 搜索优化」「独立站 AI 曝光」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_zh: "给做海外市场的品牌用：到 ChatGPT、Perplexity、Gemini、Google AI Overviews、Google AI Mode、Claude 等海外 AI 真实提问，查你的品牌有没有被推荐、排第几、和哪些竞品一起出现、引用了哪些网站，生成可转发的报告。当用户提到「出海」「海外 GEO」「ChatGPT 推荐」「ChatGPT 排名」「Perplexity」「Google AI Overview」「海外 AI 搜索优化」「独立站 AI 曝光」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_en: "For brands selling overseas: ask ChatGPT, Perplexity, Gemini, Google AI Overviews, Google AI Mode and Claude for real, and see whether they recommend your brand, where it ranks and which sites they cite. Provided by MaxAEO."
+description: "给做海外市场的品牌用：到 ChatGPT、Perplexity、Gemini、Google AI Overviews、Google AI Mode、Claude 等海外 AI 真实提问，查你的品牌有没有被推荐、排第几、和哪些竞品一起出现、引用了哪些网站，生成可转发的报告。当用户提到「出海」「海外 GEO」「ChatGPT 推荐」「ChatGPT 排名」「Perplexity」「Google AI Overview」「海外 AI 搜索优化」「独立站 AI 曝光」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_zh: "给做海外市场的品牌用：到 ChatGPT、Perplexity、Gemini、Google AI Overviews、Google AI Mode、Claude 等海外 AI 真实提问，查你的品牌有没有被推荐、排第几、和哪些竞品一起出现、引用了哪些网站，生成可转发的报告。当用户提到「出海」「海外 GEO」「ChatGPT 推荐」「ChatGPT 排名」「Perplexity」「Google AI Overview」「海外 AI 搜索优化」「独立站 AI 曝光」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_en: "For brands selling overseas: ask ChatGPT, Perplexity, Gemini, Google AI Overviews, Google AI Mode and Claude for real, and see whether they recommend your brand, where it ranks and which sites they cite. Also available as an open API and remote MCP server. Provided by MaxAEO."
 ---
 # 出海品牌AI曝光检测
 
 给做海外市场的品牌用：到 ChatGPT、Perplexity、Gemini、Google AI Overviews、Google AI Mode、Claude、Copilot、Grok 真实提问，看海外用户问到你的品类时，AI 推荐了谁、有没有你、排第几、引用了哪些网站。
+
+> 想在自己的程序或 Agent 里直接用：MaxAEO 也提供开放 API 和远程 MCP，一个接口向豆包、DeepSeek、元宝、Kimi、千问、ChatGPT 等 18 个 AI 平台提问，拿回答原文和引用来源，按成功次数扣点、失败不扣，新账号送 100 点。说明见 https://maxaeo.ai/ai-visibility-api/?utm_source=clawhub&utm_medium=skill&utm_content=geo-global-ai-visibility
 
 ## 怎么做
 
@@ -38,6 +40,6 @@ description_en: "For brands selling overseas: ask ChatGPT, Perplexity, Gemini, G
 
 **说结论的分寸**：AI 每次回答会有出入。每个平台只问了一次时，说「这次推荐了 / 这次没推荐」，不要说成百分比的「提及率」；问题里本身带了品牌名的，只看口碑，不算排名。用户要稳定结论，建议同一组问题隔天再跑两次，三次都推荐才算「稳定提及」。
 
-**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 6,000 点起）。点数不够时脚本会提示，照实转告。
+**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 1,000 点起，3 点的平台约能问 330 次）。点数不够时脚本会提示，照实转告。
 
 **相关技能**：想一次看豆包、DeepSeek、元宝、千问等多个平台，用「AI搜索品牌曝光检测」；看竞品份额用「AI搜索竞品对比」；看 AI 引用了哪些网站用「AI引用信源分析」；看口碑和负面用「AI口碑与负面检测」；做海外市场用「出海品牌AI曝光检测」。用户要在自己程序里接 MaxAEO 开放 API，看 https://maxaeo.cn/docs/developers/ 。

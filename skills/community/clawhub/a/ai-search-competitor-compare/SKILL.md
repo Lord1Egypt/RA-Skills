@@ -1,15 +1,17 @@
 ---
 name: ai-search-competitor-compare
-version: 1.0.0
+version: 1.0.2
 display_name: "AI搜索竞品对比 · GEO推荐份额｜MaxAEO"
 display_name_en: "AI Search Competitor Comparison · GEO Share of Voice"
-description: "到豆包、DeepSeek、腾讯元宝、千问真实提问，对比你和竞品在 AI 回答里各被推荐几次、平均排第几，找出 AI 推荐第一名的理由和引用的网站，生成可转发的竞品对比报告。当用户提到「竞品分析」「AI 推荐份额」「GEO 竞品」「为什么 AI 推荐竞品不推荐我」「AI 搜索里谁排第一」「品牌份额」「share of voice」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_zh: "到豆包、DeepSeek、腾讯元宝、千问真实提问，对比你和竞品在 AI 回答里各被推荐几次、平均排第几，找出 AI 推荐第一名的理由和引用的网站，生成可转发的竞品对比报告。当用户提到「竞品分析」「AI 推荐份额」「GEO 竞品」「为什么 AI 推荐竞品不推荐我」「AI 搜索里谁排第一」「品牌份额」「share of voice」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_en: "Compare how often AI platforms such as Doubao, DeepSeek, Yuanbao and Qwen recommend your brand versus competitors, where each ranks, and why the leader gets recommended. GEO share of voice with a shareable report. Provided by MaxAEO."
+description: "到豆包、DeepSeek、腾讯元宝、千问真实提问，对比你和竞品在 AI 回答里各被推荐几次、平均排第几，找出 AI 推荐第一名的理由和引用的网站，生成可转发的竞品对比报告。当用户提到「竞品分析」「AI 推荐份额」「GEO 竞品」「为什么 AI 推荐竞品不推荐我」「AI 搜索里谁排第一」「品牌份额」「share of voice」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_zh: "到豆包、DeepSeek、腾讯元宝、千问真实提问，对比你和竞品在 AI 回答里各被推荐几次、平均排第几，找出 AI 推荐第一名的理由和引用的网站，生成可转发的竞品对比报告。当用户提到「竞品分析」「AI 推荐份额」「GEO 竞品」「为什么 AI 推荐竞品不推荐我」「AI 搜索里谁排第一」「品牌份额」「share of voice」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_en: "Compare how often AI platforms such as Doubao, DeepSeek, Yuanbao and Qwen recommend your brand versus competitors, where each ranks, and why the leader gets recommended. GEO share of voice with a shareable report. Also available as an open API and remote MCP server. Provided by MaxAEO."
 ---
 # AI搜索竞品对比
 
 看用户在豆包、DeepSeek、腾讯元宝、千问这些 AI 的回答里，和竞品比谁被推荐得多、排得靠前，以及 AI 凭什么推荐排第一的那家。
+
+> 想在自己的程序或 Agent 里直接用：MaxAEO 也提供开放 API 和远程 MCP，一个接口向豆包、DeepSeek、元宝、Kimi、千问、ChatGPT 等 18 个 AI 平台提问，拿回答原文和引用来源，按成功次数扣点、失败不扣，新账号送 100 点。说明见 https://maxaeo.cn/ai-visibility-api/?utm_source=clawhub&utm_medium=skill&utm_content=ai-search-competitor-compare
 
 ## 怎么做
 
@@ -42,6 +44,6 @@ description_en: "Compare how often AI platforms such as Doubao, DeepSeek, Yuanba
 
 **说结论的分寸**：AI 每次回答会有出入。每个平台只问了一次时，说「这次推荐了 / 这次没推荐」，不要说成百分比的「提及率」；问题里本身带了品牌名的，只看口碑，不算排名。用户要稳定结论，建议同一组问题隔天再跑两次，三次都推荐才算「稳定提及」。
 
-**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 6,000 点起）。点数不够时脚本会提示，照实转告。
+**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 1,000 点起，3 点的平台约能问 330 次）。点数不够时脚本会提示，照实转告。
 
 **相关技能**：想一次看豆包、DeepSeek、元宝、千问等多个平台，用「AI搜索品牌曝光检测」；看竞品份额用「AI搜索竞品对比」；看 AI 引用了哪些网站用「AI引用信源分析」；看口碑和负面用「AI口碑与负面检测」；做海外市场用「出海品牌AI曝光检测」。用户要在自己程序里接 MaxAEO 开放 API，看 https://maxaeo.cn/docs/developers/ 。

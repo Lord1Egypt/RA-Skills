@@ -1,0 +1,84 @@
+{
+ "_chart_type": "diagram",
+ "_command": "python3 scripts/gen_figure.py -t diagram -d templates/90-diagram-pbc-design.json -o diag_pbc.pdf --journal lancet --verify",
+ "_note": "数据：R survival::pbc 文档口径（Mayo Clinic PBC 双盲 RCT）：全队列 418 例中 312 例进入随机化（trt=1 青霉胺 n=158 / trt=2 安慰剂 n=154，本数据集实数核对），其余 106 例为未随机纳入。流程与样本量均为真实统计。",
+ "_insight": "试验设计精确示意范式（显式坐标 blocks+arrows）：随机化分组与随访终点一图讲清。误用警示：坐标全显式——块/箭头重叠靠自查；样本量必须与数据集实数核对（本例 158/154 来自 trt 列实数）；需要自动布局改 -t flow。要点：lancet 预设；sublabel 带样本量。",
+ "background": "light",
+ "blocks": [
+  {
+   "id": "A",
+   "label": "Mayo PBC 队列登记 (n=418)",
+   "x": 0,
+   "y": 2.5,
+   "w": 2.9,
+   "h": 1.1,
+   "color": "#5E5A80"
+  },
+  {
+   "id": "B",
+   "label": "知情同意 + 随机化 1:1 (n=312)",
+   "sublabel": "106 例未随机纳入",
+   "x": 4,
+   "y": 2.5,
+   "w": 3.0,
+   "h": 1.1,
+   "color": "#2E5E8F"
+  },
+  {
+   "id": "C",
+   "label": "D-青霉胺组",
+   "sublabel": "n=158",
+   "x": 8.2,
+   "y": 3.7,
+   "w": 2.7,
+   "h": 1.1,
+   "color": "#0072B2",
+   "shape": "round"
+  },
+  {
+   "id": "D",
+   "label": "安慰剂组",
+   "sublabel": "n=154",
+   "x": 8.2,
+   "y": 1.3,
+   "w": 2.7,
+   "h": 1.1,
+   "color": "#D55E00",
+   "shape": "round"
+  },
+  {
+   "id": "E",
+   "label": "双盲随访至死亡或肝移植",
+   "x": 4.2,
+   "y": 0.2,
+   "w": 3.2,
+   "h": 0.9,
+   "color": "#8B8B8B"
+  }
+ ],
+ "arrows": [
+  {
+   "from": "A",
+   "to": "B",
+   "label": "筛选"
+  },
+  {
+   "from": "B",
+   "to": "C",
+   "label": "随机"
+  },
+  {
+   "from": "B",
+   "to": "D",
+   "label": "随机"
+  },
+  {
+   "from": "C",
+   "to": "E"
+  },
+  {
+   "from": "D",
+   "to": "E"
+  }
+ ]
+}

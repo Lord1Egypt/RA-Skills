@@ -2,11 +2,13 @@
 
 The command line is the default. MCP is for a client that cannot run commands (a chat app, a remote agent).
 
-- `b24 work mcp serve` serves one profile on stdin and stdout; `b24 work mcp add claude-code --allow-writes` (or
+- `b24 work mcp serve` serves one profile on stdin and stdout; `b24 work mcp add claude-code` (or
   `codex`) adds it to that client; `b24 work mcp config` prints the entry for any other client. One server for
   several profiles: `b24 mcp serve --profiles work,sales` or `--profiles all`; each tool then takes `profile`.
 - The server has three tools: `b24_tools_search` finds a command, then `b24_read` or `b24_write` runs it with
-  `{ "command": "deals move", "arguments": {...} }`. The command is its CLI path without the profile.
+  `{ "command": "deals move", "arguments": {...} }`. The command is its CLI path without the profile. `b24_write` is
+  only for a change on the portal. What changes only this computer runs through `b24_read`, under `readonly` too: a
+  sync, `files download`, `meetings export`, tags, a transcription. `b24_write` refuses those and names `b24_read`.
 - `--permission deals.delete=deny` makes a level stricter for that server only. Nothing loosens the profile.
 - Not over MCP: `api call`, `session start` and `session end`. An agent with only MCP asks the owner to run those in
   a terminal. Of `schedule`, MCP runs `list`, `run` and `exec`; adding or changing a timer is refused unless

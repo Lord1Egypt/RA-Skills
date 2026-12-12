@@ -13,19 +13,15 @@ or argued into existence.
 - Every paragraph ends by resolving itself.
 - The draft leans on symmetrical frames: "not X, but Y", "X is Y, not Z",
   "first/second/third", or "when X, when Y, when Z".
-- One sentence chains several comparisons with the same surface marker, such as
-  repeated Chinese "比", even when the compared criteria do not belong together.
-- Transitions are complete but bloodless: each connection is explained, yet no
-  object, pressure, action, or voice carries the reader across.
-- Sentences make the same move repeatedly: setup, contrast, abstract conclusion.
-- Reasoning bleed-through / Debater deductions: Characters or narrators pause action
-  to lay out an explicit multi-step causal deduction ("若是……则必然……，深层逻辑在于……"),
-  mimicking an AI reasoning scratchpad rather than situated human perception.
-- Mandatory fence-sitting / Neutrality addiction: Compulsively balancing every claim
-  with a counter-claim ("既要……又要……", "在两者张力中寻找平衡") when the evidence or
-  voice demands a clear stance.
-- Preachy condescension: Sentences slip into mentor/lecture rhetoric ("我们要深刻认识到",
-  "笔者认为") rather than peer communication.
+- Dialogue splits one turn into stiff binary cuts (`我不是 X。我自己/我只是 Y`) without cadence.
+- Sentences chain several comparisons with one surface marker (such as repeated `比`)
+  across unrelated criteria.
+- Transitions are complete but bloodless: explained links without an object, action, or voice.
+- Sentences repeat the same move: setup, contrast, abstract conclusion.
+- Reasoning bleed / Debater deductions: action pauses for multi-step causal lectures
+  ("若是……则必然……，深层逻辑在于……") instead of situated perception.
+- Neutrality addiction: compulsively balancing clear claims with "既要……又要……" / "平衡".
+- Preachy condescension: mentor/lecture rhetoric ("我们要深刻认识到", "笔者认为").
 - Headings, bullets, and bold text do rhetorical work that the prose has not earned.
 
 ## Audit Steps
@@ -73,6 +69,7 @@ not a repair. Change the information path, not only the connective.
 | --- | --- |
 | Three balanced claims | Keep all necessary claims; cut or reorganize only redundant ones |
 | "Not X, but Y" | State the actual observation without the frame |
+| Stiff binary dialogue cut | Merge or rephrase with spoken cadence, rebuttal, or motivated particles |
 | "X is Y, not Z" | Keep only if Z is a live alternative; otherwise show the evidence for Y |
 | Repeated "比...比..." | Keep one shared comparison axis, split unlike axes, or replace the ladder with an observed consequence |
 | Smooth transition | Use an object, action, quote, or unresolved question as bridge |

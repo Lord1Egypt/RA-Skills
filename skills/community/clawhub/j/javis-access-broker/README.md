@@ -103,6 +103,31 @@ check. `references/examples/` holds valid and invalid submissions.
   shared-facts record only if the user's app showed it and the user approved.
 - An exact (verbatim) answer carries no labels.
 
+## 0.3.0
+
+- Allowed tasks (outside-agent-a2a-chat, R1 and R4). When the user taps "Allow
+  this task" in HiJavis, javis-server keeps an `agent_task` grant for that
+  agent login and task (summaries only, 10 answers, 24 h, until Stop; enforced
+  accounts only, behind `AGENT_TASK_GRANT_ENABLED`) and adds two lines to the
+  request block:
+  `ALLOWED TASK: the user allowed this task in HiJavis (summaries only, up to 10 answers, 24 h).`
+  and `answers under this task so far: <k> of 10`.
+- The broker's "Allowed tasks" section, after the hand-over section, answers
+  such a request with summaries only and keeps to the question. A question
+  that needs exact words, a number such as an account or membership number, or
+  a quote is still answered in a point with its source; javis-server sends that
+  answer to the user's card, and that card does not use up the task grant.
+  When the agent asks what someone said exactly, the broker answers with
+  `kind: exact` with `exact_segments` (section 5), never a reworded summary;
+  javis-server shows it on its own "Allow exact words once" card, outside the
+  task grant.
+- javis-server adds "answered under this task (k of 10)" to each answer under
+  the task and the end line "This task has ended. Claude keeps what it already
+  received." when the task ends (Stop, the 10th answer or 24 h). The broker
+  never writes either line, the count or any other meta text.
+- The ALLOWED TASK lines are Javis's own; the task text stays the agent's claim.
+- New example: `references/examples/valid-answer-agent-task.json`.
+
 ## Iterating from history
 
 Every exchange is recorded by javis-server (`agent_access_requests`, `_turns`,

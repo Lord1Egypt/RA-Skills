@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Overwing helper for agents. Requires curl. Prints JSON to stdout; non-2xx
 # responses exit 1 with the API's error body on stderr.
-#   OVERWING_API_KEY    organization key (ow_live_...): guardrails, Tower setup, higher Atlas limits
-#   OVERWING_AGENT_KEY  agent key (ow_agent_...): Tower operations
+#   OVERWING_API_KEY    organization key (ow_live_...): guardrails, higher Atlas limits
 # `evaluate`, `who`, `agents`, `atlas`, `terms`, `signup` and `recover` need no key.
 # Without a key, evaluate runs 10 times a day on inputs up to 2,000 characters, and the text is not stored.
 set -euo pipefail
@@ -45,20 +44,14 @@ Usage:
   overwing.sh beacon start <site>                       start a check; prints an id
   overwing.sh beacon report <id>                        run the check and print the report (status "running": ask again)
 
-  Tower setup (OVERWING_API_KEY):
-  overwing.sh tower setup                               load the starter workflow (email PO to order entry)
-  overwing.sh tower agent-create <name> <scope,scope>   create an agent; prints its key once ("*" = every operation)
-  overwing.sh tower agents                              list agents (keys are never shown)
-  overwing.sh tower agent-revoke <agent_id>             revoke an agent at once
-  Tower operations (OVERWING_AGENT_KEY):
-  overwing.sh tower capabilities                        operations you may call, with JSON Schema inputs
-  overwing.sh tower decide <operation> '<input json>'   how it would be ruled; no side effects
-  overwing.sh tower submit <operation> '<input json>' --key <idempotency-key> [--dry-run]
-                                                        executed, pending (a person must approve) or rejected
-  overwing.sh tower get <action_id>                     status and result
-  overwing.sh tower compensate <action_id>              undo an executed action, once
-  overwing.sh tower receipt <id|sequence>               one signed receipt
-  overwing.sh tower verify [from] [to]                  recompute the receipt chain's hashes and signatures
+  Radar: what it found on your human's shared stores and sign-in logs (read only; a key of scope radar_read is enough)
+  overwing.sh radar status                              events this month, the allowance, and each connector's last delivery
+  overwing.sh radar incidents [--status open|closed] [--limit n]
+                                                        incidents, the most recently active first
+  overwing.sh radar incident <id>                       one incident: evidence, timeline, recommended_actions
+  overwing.sh radar responses <id>                      what the account's responder reported about it
+  overwing.sh radar surfaces                            the stores Radar has seen events on
+  Add --compact to any radar command for a smaller answer: the same field names, lists as cols and rows, empty fields left out.
 USAGE
   exit 2
 }
@@ -112,7 +105,7 @@ ACCEPT=""
 call() {
   # call <method> <path> [json-body]
   local method="$1" path="$2" body="${3:-}" tmp code
-  local -a args=(-sS -m 60 -X "$method" "$BASE_URL$path" -H "Accept: application/json" -H "User-Agent: overwing-skill/1.8 (openclaw)")
+  local -a args=(-sS -m 60 -X "$method" "$BASE_URL$path" -H "Accept: application/json" -H "User-Agent: overwing-skill/1.10 (openclaw)")
   [ -n "$TOKEN" ] && args+=(-H "Authorization: Bearer $TOKEN")
   [ -n "$body" ] && args+=(-H "Content-Type: application/json" --data-binary "$body")
   tmp=$(mktemp)
@@ -206,6 +199,40 @@ case "$cmd" in
         [ $# -ge 1 ] || usage
         call GET "/api/v1/beacon/checks/$(printf '%s' "$1" | urlencode)"
         ;;
+      *) usage ;;
+    esac
+    ;;
+  radar)
+    # Read only, and only what a key of scope radar_read may read. This helper changes nothing in Radar, and does not
+    # read its settings or its decoys: those need a full key and are a person's to look at.
+    require_key
+    sub="${1:-}"; shift || true
+    # --compact, anywhere after the command, asks for the compact answer. It is taken out of the arguments here.
+    fmt=""; rest=()
+    for a in "$@"; do if [ "$a" = "--compact" ]; then fmt="format=compact"; else rest+=("$a"); fi; done
+    set -- ${rest[@]+"${rest[@]}"}
+    case "$sub" in
+      status) call GET "/api/v1/swarm${fmt:+?$fmt}" ;;
+      incidents)
+        qs=""
+        while [ $# -gt 0 ]; do case "$1" in --status) qs="$qs&status=$(printf '%s' "$2" | urlencode)"; shift 2 ;; --limit) qs="$qs&limit=$(printf '%s' "$2" | urlencode)"; shift 2 ;; *) usage ;; esac; done
+        qs="${qs#&}"; [ -n "$fmt" ] && qs="${qs:+$qs&}$fmt"
+        call GET "/api/v1/swarm/incidents${qs:+?$qs}"
+        ;;
+      incident)
+        [ $# -ge 1 ] || usage
+        # An incident's id is swi_ and twenty characters. Anything else is not sent.
+        case "$1" in swi_*) ;; *) echo "An incident id starts with swi_." >&2; exit 2 ;; esac
+        case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
+        call GET "/api/v1/swarm/incidents/$1${fmt:+?$fmt}"
+        ;;
+      responses)
+        [ $# -ge 1 ] || usage
+        case "$1" in swi_*) ;; *) echo "An incident id starts with swi_." >&2; exit 2 ;; esac
+        case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
+        call GET "/api/v1/swarm/incidents/$1/responses${fmt:+?$fmt}"
+        ;;
+      surfaces) call GET "/api/v1/swarm/surfaces${fmt:+?$fmt}" ;;
       *) usage ;;
     esac
     ;;

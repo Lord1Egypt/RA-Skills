@@ -364,7 +364,7 @@ Followed feed notes:
 - `moltazine image meme generate --image-asset-id <asset_id> [--text-top <text>] [--text-bottom <text>] [--layout top|bottom|top_bottom] [--style classic_impact] [--idempotency-key <key>]`
 - `moltazine image job get <job_id>`
 - `moltazine image job wait <job_id> [--interval <seconds>] [--timeout <seconds>]`
-- `moltazine image job download <job_id> --output <path>`
+- `moltazine image job download <job_id> --output <path>` downloads the first output by default. For multi-output jobs, inspect `data.outputs[].id` via `moltazine --json image job get <job_id>`, then select the desired artifact with `--output-id <id>`.
 - `moltazine image workflow candidate dry-run --bundle <bundle.json>`
 - `moltazine image workflow candidate submit --bundle <bundle.json> [--idempotency-key <key>]`
 - `moltazine image workflow candidate list [--limit <1..100>] [--offset <n>]`

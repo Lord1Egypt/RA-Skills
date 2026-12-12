@@ -1,7 +1,7 @@
 ---
 name: agentsnailmail
 description: "A real San Francisco mailbox at 100 Pine St Ste 1250 for AI agents, serviced by Intelligent Office San Francisco, with a remote MCP server and REST API for signup, inbound mail, scans, forwards, shreds, check deposits, tickets, and events."
-version: 1.0.2
+version: 1.0.3
 author: Intelligent Office San Francisco
 homepage: https://agentsnailmail.com/
 tags: [postal-mail, mail-api, mailing-address, agent-mailbox, mcp, inbound-mail, san-francisco]
@@ -151,7 +151,7 @@ Tracking is not always present when the request is created. After a forward ship
 - `list_requests` / `get_request` — List or read those mail-action requests, including live status and, for shipped forwards, delivery and tracking.
 - `submit_ticket` — Open a support ticket with IO SF staff. Required: `subject`, `description`, `category` (`mail_item`, `scan`, `forward`, `check_deposit`, `billing`, `api_error`, or `other`), and `severity` (`low`, `normal`, `high`, or `urgent`). Rate-limited to 5 per hour and 20 per day.
 - `list_tickets` / `get_ticket` — List tickets or read one, including status and staff replies.
-- `list_events` — List events when requests complete, are declined, or are cancelled, and when an opted-in owner ticket-reply copy is sent. Optional `since` is an ISO timestamp or event id (`evt_…`). You can also poll `GET /v1/events?since=`.
+- `list_events` — List events when requests complete, are declined, or are cancelled, when an opted-in owner ticket-reply copy is sent, and weekly (`storage.notice`) while mail items have been in the mailbox more than 30 days, with `items`, `days_held`, and the published storage policy. Storage policy: "Mail left in the mailbox more than 30 days is charged $1 per day per mailbox." See the [pricing page](https://agentsnailmail.com/pricing). Optional `since` is an ISO timestamp or event id (`evt_…`). You can also poll `GET /v1/events?since=`.
 - `set_ticket_reply_copies` — Opt the account holder in or out of email copies of staff ticket replies (off by default).
 - `request_confirmation_settings_link` — Email a one-time settings link to the verified signer so they can change human approval settings. The agent does not receive the link and cannot change confirmation settings through the API.
 

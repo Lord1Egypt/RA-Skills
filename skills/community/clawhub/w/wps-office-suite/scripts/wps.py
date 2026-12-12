@@ -123,9 +123,50 @@ def _emit(ok, error_id, elapsed, data):
     emit_json(ok, error_id, elapsed, data)
 
 
-def run_script(script, script_args, use_json):
+def _emit_audit(command, script_args, ok, duration_ms, error_type=""):
+    """v5.6.0：写操作统一审计留痕（谁/何时/对哪些文件/什么动作/状态）。
+    复用 run_script 的 elapsed 计时；非写操作命令不记录。失败不影响主流程。"""
+    try:
+        from audit_log import record, is_write_action
+        if not is_write_action(command):
+            return
+        # 从参数中提取文件路径（--file / --input / 位置参数里的扩展名路径）
+        files = []
+        i = 0
+        flag_tokens = {"--file", "--input", "--dir", "--output", "-f", "-i"}
+        while i < len(script_args):
+            tok = script_args[i]
+            if tok in flag_tokens and i + 1 < len(script_args):
+                val = script_args[i + 1]
+                if any(val.lower().endswith(ext) for ext in
+                       (".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".png", ".jpg")):
+                    files.append(val)
+                i += 2
+                continue
+            i += 1
+        if not files:
+            files = [a for a in script_args if any(a.lower().endswith(ext) for ext in
+                     (".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".png", ".jpg"))]
+        record(
+            action=command, script="", files=files,
+            status="成功" if ok else "失败",
+            duration_ms=duration_ms, error_type=error_type or "",
+        )
+    except Exception:
+        pass
+
+
+def _command_of(script, explicit=""):
+    """推断命令名（供审计识别写操作）。显式命令名优先，否则用脚本名去 .py。"""
+    if explicit:
+        return explicit
+    return Path(script).stem
+
+
+def run_script(script, script_args, use_json, command=""):
     # 提取 action（第一个参数名，如 create/engine-info）
     action = script_args[0] if script_args else ""
+    cmd = _command_of(script, command)
     t0 = time.time()
     try:
         proc = subprocess.run(
@@ -135,11 +176,13 @@ def run_script(script, script_args, use_json):
     except FileNotFoundError:
         elapsed_fail = round((time.time() - t0) * 1000, 1)
         _emit_usage_log(script, action, elapsed_fail, False, "E003")
+        _emit_audit(cmd, script_args, False, elapsed_fail, "E003")
         _emit(False, "E000", None, f"脚本不存在: {script}")
         return 1
     except subprocess.TimeoutExpired:
         elapsed_timeout = round((time.time() - t0) * 1000, 1)
         _emit_usage_log(script, action, elapsed_timeout, False, "E006")
+        _emit_audit(cmd, script_args, False, elapsed_timeout, "E006")
         _emit(False, "E006", round(time.time() - t0, 3), "子进程超时（600s）")
         return 1
     elapsed_ms = round((time.time() - t0) * 1000, 1)
@@ -148,6 +191,7 @@ def run_script(script, script_args, use_json):
     if not ok:
         error_type = detect_error_id(proc.stderr + proc.stdout)
     _emit_usage_log(script, action, elapsed_ms, ok, error_type or "")
+    _emit_audit(cmd, script_args, ok, elapsed_ms, error_type or "")
     elapsed = round(time.time() - t0, 3)
     if use_json:
         error_id = None if ok else error_type
@@ -189,7 +233,7 @@ def route_office(rest, use_json):
             skip = True
             continue
         trimmed.append(a)
-    return run_script(script, [action] + trimmed, use_json)
+    return run_script(script, [action] + trimmed, use_json, command=app)
 
 
 def route_convert(rest, use_json):
@@ -214,7 +258,7 @@ def route_convert(rest, use_json):
     else:
         target = "format_converter.py"
         targs = ["convert", "--input", inp, "--output-format", out_fmt]
-    return run_script(target, targs, use_json)
+    return run_script(target, targs, use_json, command="convert")
 
 
 def route_report_center(rest, use_json):
@@ -236,13 +280,24 @@ def route_report_center(rest, use_json):
         return run_script("report_center.py", [subcmd, "--output", out_path] + args, use_json)
     elif subcmd == "list":
         return run_script("report_center.py", ["list"], use_json)
+    elif subcmd == "audit":
+        args = rest[1:]
+        out_path = ""
+        if "--output" in args:
+            idx = args.index("--output")
+            if idx + 1 < len(args):
+                out_path = args[idx + 1]
+        if not out_path:
+            print("report-center audit 需要 --output 输出路径", file=sys.stderr)
+            return 2
+        return run_script("report_center.py", ["audit"] + args, use_json)
     else:
-        print(f"report-center 未知子命令: {subcmd}（可选: weekly/monthly/list）", file=sys.stderr)
+        print(f"report-center 未知子命令: {subcmd}（可选: weekly/monthly/list/audit）", file=sys.stderr)
         return 2
 
 
 def list_commands():
-    print("WPS Office 全家桶 · 统一命令入口（v5.4.0）")
+    print("WPS Office 全家桶 · 统一命令入口（v5.6.0 治理套件）")
     print("=" * 64)
     print("全局: python scripts/wps [--json] <命令> [参数]")
     print("      python scripts/wps --list")
@@ -305,7 +360,16 @@ def main():
     if not script:
         print(f"未知命令: {head}（运行 python scripts/wps --list 查看可用命令）", file=sys.stderr)
         return 2
-    return run_script(script, rest[1:], use_json)
+    # v5.6：友好命令名与脚本子命令名的桥接
+    #   pass_head: 命令名本身即子命令（如 rules-check → redact_rules.py rules-check）
+    #   default_action: 命令缺省子命令（如 audit → audit_log.py query）
+    meta = COMMANDS.get(head, {})
+    sargs = list(rest[1:])
+    if meta.get("pass_head"):
+        sargs = [head] + sargs
+    elif meta.get("default_action") and (not sargs or sargs[0].startswith("-")):
+        sargs = [meta["default_action"]] + sargs
+    return run_script(script, sargs, use_json, command=head)
 
 
 if __name__ == "__main__":

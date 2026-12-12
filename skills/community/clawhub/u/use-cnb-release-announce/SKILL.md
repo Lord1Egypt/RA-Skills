@@ -6,7 +6,7 @@ slug: use-cnb-release-announce
 
 displayName: CNB 发版公告插件使用
 
-version: "1.0.3"
+version: '1.1.1'
 
 summary: "在 CNB 流水线中把 Release 更新内容发布到 Issue，并按需追加触发 NPC 的评论。"
 
@@ -53,7 +53,7 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置 release-announce 
 | `comment_text`  | `@{{REPOSLUG}}({{NPC_NAME}}) 请对比标签 {{PREVIOUS_TAG}} 和 {{VERSION}} 的差异。` | 评论模板                                                                       |
 | `npc_name`      | `发版日志助手`                                                                    | 评论里 @ 的 NPC 角色名                                                         |
 | `skip_versions` | 空                                                                                | 逗号分隔的版本跳过正则；版本命中任一则跳过公告（正常退出不报错），如 `nightly` |
-| `config_file`   | `.cnb/release-announce.yml`                                                       | YAML 配置文件路径                                                              |
+| `config_file`   | `.cnb/release-announce.yml`                                                       | 配置文件路径，仅支持 `.yml` / `.yaml`；未传时探测默认路径                      |
 
 ## 占位符
 
@@ -67,82 +67,25 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置 release-announce 
 
 ## 配置文件
 
-可选使用 YAML 配置文件（默认 `.cnb/release-announce.yml`，可用 `config_file` 指定）：
+配置文件不是必须的，默认按顺序探测 `.cnb/release-announce.yml`、`.cnb/release-announce.yaml`，也可用 `config_file` 指定（只支持 `.yml` / `.yaml`）：
 
 - 可配置项：`body_file`、`title`、`labels`、`comment`、`comment_text`、`npc_name`、`skip_versions`。
-- 优先级：CI settings > 配置文件 > 内置默认值。
-- 显式指定的文件不存在会报错；默认路径不存在则忽略。
-- 未知字段会报错；执行日志会标注每个参数的实际来源。
+- 顶层键是全局配置，`issue` 段是模式细化配置，优先于全局。
+- 优先级：CI settings > 配置文件 `issue` 段 > 配置文件全局 > 内置默认值。
+- 文件不存在不报错（配置文件不是必须的）；文件存在但解析失败（含未知字段）才报错。
+- 执行日志会标注每个参数的实际来源，未读取到配置文件时显示 `(未使用)`。
 
 ## 配置示例
 
-将阶段合并到项目 `.cnb.yml` 现有事件的 `stages` 中，不要覆盖其他阶段。
+按使用场景拆分的完整流水线配置见 [examples/](examples/) 目录：
 
-### 只发布公告，不评论
+- [examples/basic.md](examples/basic.md)：基础发布，只发布公告不评论；自定义标题与标签、输出与幂等行为
+- [examples/with-changelog.md](examples/with-changelog.md)：与 release-changelog 串联，取上游输出；按渠道分标题、nightly 渠道跳过
+- [examples/npc-comment.md](examples/npc-comment.md)：NPC 评论，npc.imports 导入角色、自定义评论模板、纯文本评论与幂等
+- [examples/skip-versions.md](examples/skip-versions.md)：skip_versions 正则跳过 nightly / beta，与渠道 `if` 判断的取舍
+- [examples/config-file.md](examples/config-file.md)：配置文件两层结构（全局 + `issue` 段）、显式指定与覆盖示例
 
-```yaml
-- name: 发布发版公告
-  image: docker.cnb.cool/dtapp/plugins/release-announce:latest
-  settings:
-    version: ${INTERIOR_VERSION}
-    previous_tag: ${PREVIOUS_TAG}
-    body_file: announcement_body.md
-    comment: false
-```
-
-### 与 release-changelog 串联，并触发 NPC
-
-```yaml
-- name: 生成发版公告正文
-  image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
-  settings:
-    mode: issue
-    version: ${INTERIOR_VERSION}
-    out_file: announcement_body.md
-  exports:
-    body_file: BODY_FILE
-    version: VERSION
-    previous_tag: PREVIOUS_TAG
-
-- name: 发布发版公告
-  image: docker.cnb.cool/dtapp/plugins/release-announce:latest
-  settings:
-    version: ${VERSION}
-    previous_tag: ${PREVIOUS_TAG}
-    body_file: ${BODY_FILE}
-    comment: true
-    npc_name: 发版日志助手
-  exports:
-    issue_number: ISSUE_NUMBER
-    issue_action: ISSUE_ACTION
-    comment_status: COMMENT_STATUS
-```
-
-### 自定义标题
-
-```yaml
-- name: 发布发版公告
-  image: docker.cnb.cool/dtapp/plugins/release-announce:latest
-  settings:
-    version: ${INTERIOR_VERSION}
-    body_file: announcement_body.md
-    title: '发版公告 / {{VERSION}} / {{REPOSLUG}}'
-```
-
-### 过滤 nightly 版本
-
-`skip_versions` 是逗号分隔的正则，版本命中任一则跳过公告（正常退出，不报错）。子串匹配不锚定首尾，`nightly` 即可命中 `v20261205000000-nightly.v1.2.0` 这类时间戳 nightly 版本：
-
-```yaml
-- name: 发布发版公告
-  image: docker.cnb.cool/dtapp/plugins/release-announce:latest
-  settings:
-    version: ${INTERIOR_VERSION}
-    body_file: announcement_body.md
-    skip_versions: nightly
-```
-
-需要组合多个条件时用正则或逗号分隔：`skip_versions: nightly,-beta\.`。
+使用方式：将示例中的 stage 合并到项目 `.cnb.yml` 现有事件的 `stages` 中，不要覆盖其他阶段。
 
 ## 唯一性与幂等
 
@@ -154,22 +97,11 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置 release-announce 
 
 ## NPC 评论
 
-评论默认内容会 @ **插件仓库**的发版日志助手 NPC，例如：
+开启 `comment: true` 后，公告发布完成会追加一条评论，默认内容 @ **插件仓库**的发版日志助手 NPC（角色定义在插件仓库的 `.cnb/settings.yml`，默认 `dtapp/plugins/release-announce`，从构建信息自动推导，fork 后无需改动，也可用 `PLUGIN_NPC_REPO_SLUG` 覆盖）。
 
-```text
-@dtapp/plugins/release-announce(发版日志助手) 请对比标签 v1.2.2 和 v1.2.3 的差异。
-```
+使用方仓库需要通过 `npc.imports` 导入该角色，`@插件仓库(角色名)` 才能触发；`{{REPOSLUG}}` 始终是插件仓库（角色所在仓库），`{{CURRENT_REPO}}` 才是当前流水线仓库。若想 @ 使用方仓库自己定义的角色，把 `comment_text` 里的 `{{REPOSLUG}}` 换成 `{{CURRENT_REPO}}`；不触发 NPC 时可改成不带 `@` 的纯文本。
 
-发版日志助手角色定义在插件仓库（默认 `dtapp/plugins/release-announce`，从构建信息自动推导，fork 后无需改动，也可用 `PLUGIN_NPC_REPO_SLUG` 覆盖）的 `.cnb/settings.yml` 里。使用方仓库需要通过 `npc.imports` 导入该角色，`@插件仓库(角色名)` 才能触发：
-
-```yaml
-npc:
-  imports:
-    list:
-      - dtapp/plugins/release-announce # 发布公告插件
-```
-
-`{{REPOSLUG}}` 始终是插件仓库（角色所在仓库），`{{CURRENT_REPO}}` 才是当前流水线仓库。若想 @ 使用方仓库自己定义的角色，把 `comment_text` 里的 `{{REPOSLUG}}` 换成 `{{CURRENT_REPO}}`；不触发 NPC 时可改成不带 `@` 的纯文本。
+评论模板、角色导入与纯文本评论的完整配置见 [examples/npc-comment.md](examples/npc-comment.md)。
 
 ## 排障
 

@@ -1,7 +1,7 @@
 ---
 name: shippo
-description: "A shipping and logistics skill for Shippo. Get multi-carrier rates (USPS, UPS, FedEx, DHL, 30+), buy domestic and international labels with customs, validate addresses, track packages with webhooks, and run bulk CSV batches, plus cost analysis, integration routing, and SDK-upgrade help. Runs through Shippo's hosted MCP with per-user OAuth (sign in once, nothing to copy or store). Uses Shippo's discounted carrier rates."
-version: 1.4.4
+description: "A shipping and logistics skill for Shippo. Get multi-carrier rates (USPS, UPS, FedEx, DHL, 30+), buy domestic and international labels with customs, validate addresses, track packages with webhooks, and run bulk CSV batches, plus cost analysis, integration routing, and API-version change guidance. Runs through Shippo's hosted MCP with per-user OAuth (sign in once, nothing to copy or store). Uses Shippo's discounted carrier rates."
+version: 1.4.7
 license: MIT
 metadata:
   openclaw:
@@ -13,7 +13,7 @@ metadata:
 
 ## Setup
 
-**MCP server:** Shippo's hosted MCP at `https://mcp.shippo.com`, with per-user Shippo OAuth. You authorize once through Shippo on first use, with nothing to copy or configure, and the client refreshes the token automatically.
+**MCP server:** Shippo's hosted MCP at `https://mcp.shippo.com`, with per-user Shippo OAuth. You authorize once through Shippo on first use, with nothing to copy or configure. Shippo access tokens do not expire, so there is no refresh step.
 
 Point your MCP client at the hosted server:
 
@@ -30,19 +30,19 @@ Point your MCP client at the hosted server:
 
 On first use, your client runs the Shippo OAuth sign-in (in OpenClaw, `openclaw mcp login shippo`; in Claude Code, `/mcp`). No local Node process and nothing to store.
 
-**Prerequisites:** A Shippo account and at least one carrier account (Shippo provides managed accounts for USPS, UPS, FedEx, DHL Express by default). See `references/tool-reference.md` for the full tool catalog.
+**Prerequisites:** A Shippo account and at least one carrier account (Shippo's carrier accounts are enabled by default for U.S. outbound shipments; UPS needs its terms accepted in the Shippo web app first). See `references/tool-reference.md` for the full tool catalog.
 
 **Purchases are live:** label purchases charge the authorized Shippo account for real. Confirm carrier, service, and cost with the user before any purchase.
 
 **Response envelope:** The MCP wraps most API responses in a Speakeasy envelope shaped like `{"ContentType": "application/json", "StatusCode": <code>, "RawResponse": {}, "<PayloadName>": {...actual response...}}`. The payload field is named after the response schema on success (e.g. `ParsedAddress`, `AddressPaginatedList`, `AddressValidationResultV2`, `AddressWithMetadataResponse`, `Shipment`, `CarrierAccountPaginatedList`) and after the HTTP status code on some errors (e.g. `fourHundredAndNineApplicationJsonObject` for a 409, the body may be `{}`). To extract the payload, find the field whose key is not `ContentType`, `StatusCode`, or `RawResponse`, and branch on `StatusCode` for success vs error.
 
-**Non-envelope errors:** Some failures bypass the envelope entirely and surface as an MCP-level error instead, the tool response has `isError: true` with a single text block containing a plaintext message like `Unexpected API response status or content-type: Status 404 Content-Type application/json Body: {"detail":"Not found."}`. Argument-validation failures come back as JSON-RPC error code `-32602`. Handle both paths when reporting errors to the user.
+**Non-envelope errors:** Some failures bypass the envelope entirely and surface as an MCP-level error instead, the tool response has `isError: true` with a single text block containing a plaintext message like `Unexpected API response status or content-type: Status 404 Content-Type application/json Body: {"detail":"Not found."}`. Argument-validation failures (missing required field, wrong parameter casing) come back as a tool result with `isError: true` whose text starts with `Parameter validation failed:`; standalone or legacy servers may instead return JSON-RPC error code `-32602`. Handle both paths when reporting errors to the user.
 
 ---
 
 ## Best Practices
 
-Latest Shippo API version: **2018-02-08**. Send via the `Shippo-API-Version` header.
+Latest Shippo API version: **2018-02-08**. Through the hosted MCP you do not set it: its operations take no version parameter. For direct REST calls, send it in the `Shippo-API-Version` header; without the header the API uses your account's default version.
 
 ### Using the Shippo MCP
 
@@ -53,7 +53,7 @@ The hosted Shippo MCP at `https://mcp.shippo.com` exposes exactly **4 tools** (a
 - `shippo_read_execute_tool`: run a read (lists, gets, lookups).
 - `shippo_write_execute_tool`: run a write or mutation (creates, purchases, voids).
 
-Every operation name in this skill (`ValidateAddress`, `CreateShipment`, `CreateTransaction`, `GetTrack`, etc.) is invoked **through** these wrappers, never called as a tool on its own. Standard discovery pattern: `shippo_list_tools` to find the operation, then `shippo_describe_tool` for its schema, then `shippo_read_execute_tool` or `shippo_write_execute_tool` to run it. The read/write split lets approval policies gate mutations separately. In the Claude apps these 4 tools may be deferred (loaded on demand), so an initial "tool has not been loaded yet" is normal: discover via the wrappers rather than guessing operation names.
+Every operation name in this skill (`ValidateAddress`, `CreateShipment`, `CreateTransaction`, `GetTrack`, etc.) is invoked **through** these wrappers, never called as a tool on its own. Standard discovery pattern: `shippo_list_tools` to find the operation, then `shippo_describe_tool` for its schema, then `shippo_read_execute_tool` or `shippo_write_execute_tool` to run it. The read/write split lets approval policies gate mutations separately. Some clients defer these 4 tools (load them on demand), so an initial "tool has not been loaded yet" is normal: discover via the wrappers rather than guessing operation names.
 
 ### Integration routing
 
@@ -86,7 +86,7 @@ The MCP wraps responses in a Speakeasy envelope. Some failures bypass the envelo
 
 ### Connecting
 
-The hosted MCP at `https://mcp.shippo.com` uses per-user Shippo OAuth. You authorize once through Shippo (in Claude Code, run `/mcp` and sign in), and the session refreshes automatically. There is nothing to copy or configure. Once you are connected, the workflow guidance below is unchanged.
+The hosted MCP at `https://mcp.shippo.com` uses per-user Shippo OAuth. You authorize once through Shippo from your client's MCP server settings (many agent CLIs open them with `/mcp`). Shippo access tokens do not expire, so there is no refresh step. There is nothing to copy or configure. Once you are connected, the workflow guidance below is unchanged.
 
 - **Two 401 strings to recognize:**
   - `"Token does not exist"`: the credential is invalid, revoked, or for a different account. Re-authorize the Shippo OAuth session.
@@ -98,13 +98,14 @@ Label and batch purchases charge the authorized Shippo account for real money. B
 
 ### Key documentation
 
-- [API Concepts](https://docs.goshippo.com/docs/api_concepts/apiversioning): request shapes, versioning, auth
-- [Address Validation Guide](https://docs.goshippo.com/docs/addresses/address_validation): validation depth varies by country
-- [Customs Reference](https://docs.goshippo.com/docs/exporting/internationalshipments): incoterms, contents types, HS codes
-- [Carrier Accounts](https://docs.goshippo.com/docs/shipping/carrieraccounts): managed vs custom accounts
-- [Webhooks](https://docs.goshippo.com/docs/tracking/webhooks): event types, signature verification
+- [API Versions](https://docs.goshippo.com/api-concepts/api-versioning): how versioning works and how to set a version
+- [Address Validation Guide](https://docs.goshippo.com/addresses/address-validation): validation depth varies by country
+- [Customs Reference](https://docs.goshippo.com/international-shipping/international-shipping): customs declarations and items, incoterms, contents types
+- [Carrier Accounts](https://docs.goshippo.com/carriers/carrier-accounts): managed vs custom accounts
+- [Webhooks](https://docs.goshippo.com/tracking/webhooks): event types and payloads
+- [Webhook Security](https://docs.goshippo.com/tracking/webhook-security): IP allowlist, URL token, HMAC
 
-(Once Mintlify migration completes, `.md` URL suffixes will provide raw markdown access for AI agents.)
+Append `.md` to any docs URL for raw markdown (for example `https://docs.goshippo.com/tracking/webhooks.md`). The page index is at `https://docs.goshippo.com/llms.txt`.
 
 ---
 
@@ -123,20 +124,20 @@ The Shippo API uses **v1 field names** for address components in most endpoints 
 | `state` | State or province | `CA` |
 | `zip` | Postal code | `94103` |
 | `country` | ISO 3166-1 alpha-2 country code | `US` |
-| `email` | Email (required for international senders) | `jane@example.com` |
-| `phone` | Phone (required for international senders) | `+1-555-123-4567` |
+| `email` | Email (USPS requires it on the sender for label purchase) | `jane@example.com` |
+| `phone` | Phone (USPS requires it on the sender; international shipments need it on sender and recipient) | `+1-555-123-4567` |
 
-Note: `CreateAddress` and `ValidateAddress` take the v2 field names (`address_line_1`, `city_locality`, `state_province`, `postal_code`), but when passing addresses inline to `CreateShipment`, you must use the v1 names above.
+Note: `CreateAddress` and `ValidateAddress` take the v2 field names (`address_line_1`, `address_line_2`, `city_locality`, `state_province`, `postal_code`, `country_code`, and `organization` for company). `CreateAddress` also requires `name`. When passing addresses inline to `CreateShipment`, you must use the v1 names above.
 
 ---
 
 ### Validate a Structured Address
 
-1. Collect at minimum: `street1`, `city`, `state`, `zip`, `country` (ISO 3166-1 alpha-2).
-2. Call `CreateAddress` with the address fields. This creates the address and returns an object ID.
+1. Collect at minimum: `address_line_1`, `city_locality`, `state_province`, `postal_code`, `country_code` (ISO 3166-1 alpha-2). These are the v2 names `ValidateAddress` and `CreateAddress` take.
+2. Optional: call `CreateAddress` only if the user wants the address saved to their address book. It also requires `name`, and the address book holds at most 3,000 addresses. Validation does not need it.
 3. Call `ValidateAddress` with the address fields to get validation results. Note: this endpoint takes address fields as query parameters, not an object ID.
 4. Check `analysis.validation_result.value` in the response. Values: `"valid"`, `"invalid"`, or `"partially_valid"` (address found with corrections applied). Check `analysis.validation_result.reasons` for details.
-5. Report the standardized address back. Highlight any corrected fields (listed in `changed_attributes`). Note `analysis.address_type` (`"residential"`, `"commercial"`, or `"unknown"`) -- residential classification affects carrier surcharges.
+5. Report the standardized address back. Highlight any corrected fields (listed in `changed_attributes`). Note `analysis.address_type` (`"residential"`, `"commercial"`, `"po_box"`, `"military"`, or `"unknown"`); residential classification affects carrier surcharges.
 6. If invalid: relay the reason descriptions. If the API returns a `recommended_address`, present it to the user.
 7. If `partially_valid`: show what was corrected and ask the user to confirm the corrections are acceptable.
 
@@ -145,15 +146,15 @@ Note: `CreateAddress` and `ValidateAddress` take the v2 field names (`address_li
 ### Parse a Freeform Address
 
 1. Call `ParseAddress` with the raw string (e.g., "123 Main St, Springfield IL 62704").
-2. Review the structured output for completeness. The parse response uses v2 field names: `address_line_1`, `city_locality`, `state_province`, `postal_code`.
-3. Note: the parse response does not include `country`. You must ask the user for the country or infer it, then add it before proceeding.
-4. Validate the parsed result by passing the fields to `CreateAddress` then `ValidateAddress` (follow the structured address workflow above from step 2).
+2. Review the structured output for completeness. The parse response uses v2 field names: `address_line_1`, `city_locality`, `state_province`, `postal_code`, `country_code`.
+3. Check `country_code` in the parse response. The parser fills it when the input string includes a country (for example `US`). If it is missing or null, ask the user for the country before proceeding; do not guess.
+4. Validate the parsed fields with `ValidateAddress` (follow the structured address workflow above from step 3). To also save the address with `CreateAddress`, ask for the name first: `ParseAddress` does not return `name`, and `CreateAddress` requires it.
 
 ---
 
 ### International Addresses
 
-- Always require the `country` field. Do not guess.
+- Always require the country (`country_code` for `CreateAddress` and `ValidateAddress`, `country` for inline shipment addresses). Do not guess.
 - Pass non-Latin characters as-is; the API handles encoding.
 - Validation depth varies by country. US, CA, GB, AU, and major EU countries have deep validation. Others may only confirm structural completeness. Inform the user of this limitation.
 
@@ -161,7 +162,7 @@ Note: `CreateAddress` and `ValidateAddress` take the v2 field names (`address_li
 
 ### Bulk Address Validation
 
-There is no batch validation endpoint. Call `CreateAddress` per address. Track results (row number, valid/invalid, corrections, errors, residential classification) and report a summary when done. For 50+ addresses, set expectations about processing time and provide progress updates.
+There is no batch validation endpoint. Validation can carry a per-address cost at volume, so confirm the volume with the user first, then call `ValidateAddress` once per address. Track results (row number, `analysis.validation_result.value`, `analysis.changed_attributes`, errors, `analysis.address_type`) and report a summary when done. Do not use `CreateAddress` for this: it only stores the address, returns no validation result, and the address book holds at most 3,000 addresses. For 50+ addresses, set expectations about processing time and provide progress updates.
 
 ---
 
@@ -180,10 +181,10 @@ If `CreateAddress` returns a "Duplicate address" error, the address already exis
 ### Quick Reference
 
 **Validate an address:**
-`CreateAddress` (saves address) + `ValidateAddress` (validates with same fields)
+`ValidateAddress` (validates by fields); add `CreateAddress` only to save the address (needs `name`)
 
 **Parse then validate:**
-`ParseAddress` -> add country -> `CreateAddress` + `ValidateAddress`
+`ParseAddress` -> check `country_code` (ask if missing) -> `ValidateAddress` (add `CreateAddress` only to save, after asking for `name`)
 
 ---
 
@@ -214,7 +215,7 @@ Map user requests: "overnight" = estimated_days 1, "2-day" = estimated_days <= 2
 
 ### International Rates
 
-Some carriers may return international rates without a customs declaration, but others will not. If no rates are returned, try attaching a customs declaration to the shipment. Some carriers also require a phone number on the destination address for international rate retrieval. Inform the user that customs will be required at label purchase time regardless. See `shippo/references/customs-guide.md` for customs details.
+For international shipments, include a customs declaration in the `CreateShipment` call (the hosted MCP schema takes it as an inline object; see `shippo/references/customs-guide.md`). Some carriers also require a phone number on the destination address for international rate retrieval.
 
 ---
 
@@ -232,7 +233,7 @@ Call `ListShipmentRatesByCurrencyCode` with the preferred ISO currency code (USD
 
 ### Recommendation
 
-Identify the cheapest (lowest `amount`), fastest (lowest `estimated_days`), and best-value options from the rates array. These are not API fields -- compute them by sorting the rates array yourself. State the trade-off: "Option A is $X cheaper but takes Y more days than Option B."
+Read each rate's `attributes` array: it already marks the cheapest, fastest, and best-value options across the shipment (`CHEAPEST`, `FASTEST`, `BESTVALUE`). Sort the rates array by `amount` or `estimated_days` yourself only when the user's criteria differ, for example a delivery deadline or one rate per carrier. State the trade-off: "Option A is $X cheaper but takes Y more days than Option B."
 
 ---
 
@@ -290,10 +291,10 @@ Before every call to `CreateTransaction`, summarize the following and ask the us
 
 All domestic steps apply, plus customs handling before shipment creation. See `shippo/references/customs-guide.md` for the full customs workflow.
 
-1. Optionally validate addresses with `ValidateAddress`. Sender must include `email` and `phone`. Ask if missing.
-2. Create customs items: call `CreateCustomsItem` per item (description, quantity, net_weight, mass_unit, value_amount, value_currency, origin_country, tariff_number). Alternatively, you can skip this step and pass inline item objects directly in the declaration (step 3).
-3. Create the customs declaration: call `CreateCustomsDeclaration` with contents_type, non_delivery_option, certify: true, certify_signer, and the items (either object_ids from step 2, or inline item objects). See `shippo/references/customs-guide.md` for field details.
-4. Call `CreateShipment` with all standard fields plus `customs_declaration` (the declaration object_id).
+1. Optionally validate addresses with `ValidateAddress`. Sender must include `email` and `phone`; recipient must include `phone`. Ask if missing.
+2. Collect each item's description, quantity, net_weight, mass_unit, value_amount, value_currency, origin_country and tariff_number. These go inline in the declaration (step 3); do not call `CreateCustomsItem`, because no hosted MCP field accepts its object_id.
+3. Build the customs declaration: contents_type, non_delivery_option, certify: true, certify_signer, eel_pfc for US exports (for most, `NOEEI_30_36` to Canada and `NOEEI_30_37_a` elsewhere; see the customs guide for when an AES filing is needed), incoterm (see Incoterms Decision Logic below), and the items as inline item objects (the hosted MCP does not accept customs item object_ids here). Do not call `CreateCustomsDeclaration` for this: `CreateShipment` takes the declaration inline, not its object_id. See `shippo/references/customs-guide.md` for field details.
+4. Call `CreateShipment` with all standard fields plus `customs_declaration` as the full inline declaration object (the hosted MCP validates this field as an inline object, not an object_id string).
 5. Present rates, **confirm purchase** (see Purchase Confirmation Gate), then purchase label and return results as in the domestic flow.
 
 #### Contents Type Decision Tree
@@ -338,10 +339,10 @@ Default to `PDF_4x6` unless the user specifies otherwise. Supported formats: `PD
 
 When purchasing a label via `CreateTransaction`, the following options may be set on the shipment or rate:
 
-- **Signature confirmation**: set `signature_confirmation` on the shipment's `extra` field. Values: `STANDARD`, `ADULT`, `CERTIFIED`, `INDIRECT`, `CARRIER_CONFIRMATION`.
-- **Insurance**: set `insurance` on the shipment's `extra` field with `amount`, `currency`, and `provider`.
+- **Signature confirmation**: set `signature_confirmation` on the shipment's `extra` field. Values: `STANDARD`, `ADULT`, `CERTIFIED` (Certified Mail, USPS only), `INDIRECT` (FedEx only), `CARRIER_CONFIRMATION` (Deutsche Post only).
+- **Insurance**: set `insurance` on the shipment's `extra` field with `amount`, `currency`, and `content` (Shippo's XCover insurance, available for all carriers). Add `provider` (`FEDEX`, `UPS`, or `ONTRAC`) only to buy carrier-provided insurance from those carriers.
 - **Saturday delivery**: set `saturday_delivery` to `true` in the shipment's `extra` field. Only supported by certain carriers and service levels.
-- **Reference fields**: pass `metadata` on the transaction for order numbers or internal references.
+- **Reference fields**: set `reference_1` and `reference_2` on the shipment's `extra` field to print order numbers or other references on the label (carrier support and length limits vary). Use `metadata` on the transaction for internal references that are not printed.
 
 ---
 
@@ -365,7 +366,7 @@ Call `CreateRefund` with the transaction object_id.
 (optional) `ValidateAddress` (x2) -> `CreateShipment` (with inline addresses) -> user picks rate -> confirm -> `CreateTransaction`
 
 **International label:**
-(optional) `ValidateAddress` (x2) -> `CreateCustomsItem` (per item) -> `CreateCustomsDeclaration` -> `CreateShipment` (with inline addresses + customs_declaration) -> user picks rate -> confirm -> `CreateTransaction`
+(optional) `ValidateAddress` (x2) -> `CreateShipment` (with inline addresses and an inline `customs_declaration` that holds the items inline) -> user picks rate -> confirm -> `CreateTransaction`
 
 **Return label:**
 Same as domestic/international, but swap `address_from` and `address_to`.
@@ -399,9 +400,9 @@ Use orders to represent e-commerce fulfillment requests. An order captures the s
 ### Track by Number
 
 1. Determine carrier and tracking number. Carrier must be a lowercase Shippo token (e.g., `usps`, `ups`, `fedex`, `dhl_express`). See `shippo/references/carrier-guide.md` for tracking number format hints per carrier. If uncertain, ask the user.
-2. Call `GetTrack` with `carrier` and `tracking_number`.
+2. Call `GetTrack` with `Carrier` and `TrackingNumber` (exact casing; both are required).
 3. Key response fields: `tracking_status` (status, status_details, status_date, location), `tracking_history`, `eta`.
-4. Each tracking event includes a `substatus` object with `code`, `text`, and `action_required` (boolean). Include substatus details when presenting tracking history -- these provide more specific information about what happened at each step.
+4. A tracking event may include a `substatus` object with `code`, `text`, and `action_required` (boolean); `substatus` can be null. When it is present, include substatus details when presenting tracking history.
 5. Present: current status, location, ETA, substatus details, and chronological event history (most recent first).
 
 ---
@@ -425,7 +426,7 @@ The `eta` field is provided by most major carriers (USPS, UPS, FedEx, DHL Expres
 
 ### Find Trackable Packages
 
-Call `ListTransactions`. Filter for `object_status: SUCCESS`. Each successful transaction has `tracking_number` and carrier info. Then call `GetTrack` for selected items.
+Call `ListTransactions` with `object_status: SUCCESS` and a lower date bound such as `object_created_gte` (an unbounded request can time out on accounts with a large history). Each result has a `tracking_number` but no carrier field: get the carrier from its `rate` (call `GetRate` if `rate` is only an ID) and map the rate's `provider` display name to the lowercase carrier token. Then call `GetTrack` for selected items.
 
 ---
 
@@ -433,17 +434,17 @@ Call `ListTransactions`. Filter for `object_status: SUCCESS`. Each successful tr
 
 1. Get the user's HTTPS webhook URL.
 2. Call `createWebhook` with `url` and `event: track_updated`.
-3. Optionally call `CreateTrack` with carrier and tracking number to register a specific shipment for push updates.
+3. For a tracking number not bought through Shippo, call `CreateTrack` with `carrier` and `tracking_number` to register it for push updates. Labels bought through Shippo already send tracking events to the webhook, so they need no registration. Register each number only once: duplicate registrations can send duplicate notifications. Tracking numbers not created on Shippo carry a per-number cost.
 
 ---
 
 ### Quick Reference
 
 **Track a package:**
-`GetTrack` with carrier + tracking number
+`GetTrack` with `Carrier` + `TrackingNumber`
 
 **Find past shipment tracking:**
-`ListTransactions` -> filter SUCCESS -> `GetTrack`
+`ListTransactions` (SUCCESS, lower date bound) -> carrier from the rate -> `GetTrack`
 
 ---
 
@@ -473,23 +474,23 @@ See `shippo/references/csv-format.md` for the column specification.
 
 1. Read and parse the CSV. Validate required columns are present. Report row count.
 2. Validate each row for non-empty required fields. Report invalid rows with reasons.
-3. Detect international rows (sender_country != recipient_country). Create customs declarations for those rows. See `shippo/references/customs-guide.md`. Use correct customs enum values: `RETURN_MERCHANDISE` (not `RETURN`) for returned goods, `HUMANITARIAN_DONATION` (not `HUMANITARIAN`) for charitable donations.
+3. Detect international rows (sender_country != recipient_country). For those rows, build the customs declaration inline in each row's `shipment.customs_declaration`; the hosted MCP accepts only an inline object there, not a declaration object_id. See `shippo/references/customs-guide.md`. Use correct customs enum values: `RETURN_MERCHANDISE` (not `RETURN`) for returned goods, `HUMANITARIAN_DONATION` (not `HUMANITARIAN`) for charitable donations.
 4. Build the `batch_shipments` array with inline address and parcel objects per row.
-5. Call `CreateBatch` with the array.
+5. Call `CreateBatch` with the array plus the required batch defaults `default_carrier_account` (a carrier account object_id) and `default_servicelevel_token` (for example `usps_ground_advantage`). A per-shipment `carrier_account` or `servicelevel_token` overrides the default.
 6. Poll `GetBatch` until status is `VALID` or `INVALID`. See Polling Intervals below.
 7. If the status is `INVALID`, some batch shipments failed validation: see "Fixing an INVALID batch" below, fix them, and re-poll until `VALID`. Report per-shipment failures either way before proceeding.
 8. **Confirm purchase** (see Purchase Confirmation Gate above).
 9. Call `PurchaseBatch` to buy labels for all valid shipments.
-10. Poll `GetBatch` until status changes from `PURCHASING` to `PURCHASED`. See Polling Intervals below.
+10. Poll `GetBatch` until status is `PURCHASED` (or `INVALID`). See Polling Intervals below. To list the labels that failed to purchase, call `GetBatch` with `object_results=purchase_failed`.
 11. Report: total attempted, succeeded, failed. For successes: tracking_number and label_url (complete URL). For failures: error messages.
 
 #### Retrieving batch labels
 
-A purchased batch does not put each label URL inline on the batch object. Each entry in `batch_shipments[]` carries a `transaction` field, which is a Transaction object_id. Call `GetTransaction` on it to get that shipment's `label_url` and `tracking_number`. The batch-level `label_url` is a merged multi-label PDF (up to 100 labels per file) and cannot be split per order.
+A purchased batch does not put each label URL inline on the batch object. Each entry in `batch_shipments[]` carries a `transaction` field, which is a Transaction object_id. Call `GetTransaction` on it to get that shipment's `label_url` and `tracking_number`. The batch-level `label_url` is an array of URLs, each pointing to a merged file of up to 100 labels: a PDF, or a ZIP for `PNG`, `PNG_2.3x7.5`, `PDF_A5`, `ZPLII`, or any ZPL labels. These files cannot be split per order. Each URL expires (see its `Expires` query parameter); call `GetBatch` again for new URLs while the batch is less than a year old.
 
 #### Batch Size Guidance
 
-For batches over 500 shipments, consider splitting into multiple batches. Large batches take longer to validate and purchase, and a single failure can be harder to diagnose.
+A batch holds at most 10,000 shipments (the API limit). For batches over 500 shipments, consider splitting into multiple batches. Large batches take longer to validate and purchase, and a single failure can be harder to diagnose.
 
 ---
 
@@ -506,7 +507,7 @@ For batches over 500 shipments, consider splitting into multiple batches. Large 
 
 1. Call `CreateShipment` per shipment to get rate quotes (see Rate Shopping).
 2. Present rates. User picks a service level rule (e.g., "cheapest for each" or a specific carrier/service).
-3. Build `batch_shipments` with `servicelevel_token` per item.
+3. Build `batch_shipments` with `carrier_account` and `servicelevel_token` on each item, taken from the chosen rate (its `carrier_account` and `servicelevel.token`). An item without its own `carrier_account` uses the batch `default_carrier_account`, which does not match a token from another carrier.
 4. Create, validate, **confirm purchase**, purchase, report as above.
 
 ---
@@ -522,10 +523,8 @@ For batches over 500 shipments, consider splitting into multiple batches. Large 
 
 If `GetBatch` returns status `INVALID`, one or more batch shipments failed validation and the batch cannot be purchased until they are fixed.
 
-1. **Find the failures.** Call `GetBatch` with `object_results=creation_failed` to return only the failed shipments (paginate with `?page=` if there are many), or read each `batch_shipments[].status` (`VALID` / `INVALID` / `INCOMPLETE` / `TRANSACTION_FAILED`) and its `messages` for the reason. The batch-level `errors` array collects the same per-shipment failures in one place.
-2. **Fix them,** either:
-   - Remove: `RemoveShipmentsFromBatch` with the failed batch-shipment `object_id`s (from `batch_shipments[].object_id`, not the shipment object_id) to drop them, or
-   - Correct and re-add: `AddShipmentsToBatch` with corrected shipment objects (fixed address, parcel, or servicelevel).
+1. **Find the failures.** Call `GetBatch` with `object_results=creation_failed` to return only the failed shipments (paginate with the `page` argument if there are many), or read each `batch_shipments[].status` (`VALID` / `INVALID` / `INCOMPLETE` / `TRANSACTION_FAILED`) and its `messages` for the reason. The batch-level `errors` array collects the same per-shipment failures in one place.
+2. **Fix them.** First remove the failed batch shipments with `RemoveShipmentsFromBatch`, using their batch-shipment `object_id`s (from `batch_shipments[].object_id`, not the shipment object_id). To keep those orders in this batch, then add corrected versions with `AddShipmentsToBatch` (fixed address, parcel, or servicelevel). Adding corrected copies without removing the failed ones does not help: the batch cannot be purchased while `INVALID` batch shipments remain in it.
 3. **Re-poll `GetBatch`** until status is `VALID`.
 4. Then **confirm purchase** (see Purchase Confirmation Gate) and `PurchaseBatch`.
 
@@ -533,8 +532,8 @@ If `GetBatch` returns status `INVALID`, one or more batch shipments failed valid
 
 ### End-of-Day Manifest
 
-1. Collect: `carrier_account` (object_id), `shipment_date` (YYYY-MM-DD, default today), `address_from` (pickup address).
-2. Optionally collect specific transaction object_ids to scope the manifest. You must pass specific transaction object_ids -- there is no auto-include for a date range.
+1. Collect: `carrier_account` (object_id), `shipment_date` (ISO 8601 date-time in the form `YYYY-MM-DDTHH:MM:SSZ`, default today), `address_from` (pickup address).
+2. Optionally collect specific transaction object_ids to scope the manifest. If you omit `transactions` (or send null), Shippo automatically assigns all applicable transactions.
 3. Call `CreateManifest`.
 4. Poll `GetManifest` until status is `SUCCESS` or `ERROR`.
 5. Return the manifest PDF URL(s) and shipment count.
@@ -544,10 +543,10 @@ If `GetBatch` returns status `INVALID`, one or more batch shipments failed valid
 ### Quick Reference
 
 **CSV batch:**
-Parse CSV -> `CreateCustomsDeclaration` (international rows) -> `CreateBatch` -> poll `GetBatch` -> confirm -> `PurchaseBatch` -> poll `GetBatch`
+Parse CSV -> build inline customs declarations (international rows) -> `CreateBatch` -> poll `GetBatch` -> confirm -> `PurchaseBatch` -> poll `GetBatch`
 
 **Manifest:**
-`CreateManifest` (with transaction object_ids) -> poll `GetManifest`
+`CreateManifest` (transaction object_ids optional) -> poll `GetManifest`
 
 ---
 
@@ -557,7 +556,7 @@ Parse CSV -> `CreateCustomsDeclaration` (international rows) -> `CreateBatch` ->
 
 1. Confirm origin address, destination list (or use representative cities), and parcel details.
 2. Call `ListCarrierAccounts` to see configured carriers.
-3. Call `CreateShipment` per destination to collect rates. Creating shipments is free; only `CreateTransaction` costs money.
+3. Call `CreateShipment` per destination to collect rates. Creating a shipment does not buy a label; labels are bought with `CreateTransaction` (or `PurchaseBatch` for a batch). Check [Shippo API pricing](https://goshippo.com/pricing/api) for what rate requests cost on the user's plan, and keep the destination list deliberate.
 4. Write results to `analysis/` directory (markdown report + CSV). Columns: Route, Destination, Carrier, Service, Cost, Currency, EstimatedDays, Zone.
 
 ---
@@ -623,7 +622,7 @@ What backward-compatibility means in practice:
 - Breaking changes are rare and announced via release notes.
 - Because the server picks the version, you don't pin anything client-side. Your job is to handle new fields gracefully (see webhook versioning below) rather than to manage versions.
 
-Shippo API changes are tracked in [the API changelog](https://docs.goshippo.com/changelog). As of 2026-06, no recent breaking changes affect the workflows covered by this skill set.
+Shippo API changes are tracked in the [API release notes](https://docs.goshippo.com/api-concepts/api-change-log), listed by date under each API version. Read the entries added since your last integration change; this skill does not restate them.
 
 ### Webhook event versioning
 
@@ -631,13 +630,17 @@ Webhook events can include new fields without bumping the API version. To handle
 
 - Default to ignoring unknown fields in your webhook handler, never fail-closed on a field you don't recognize.
 - Subscribe only to the specific event types you need (`track_updated`, `transaction_created`, `transaction_updated`, etc.).
-- Verify webhook signatures using the `Shippo-Signature` header per [webhook docs](https://docs.goshippo.com/docs/tracking/webhooks).
+- Secure the endpoint per the [webhook security docs](https://docs.goshippo.com/tracking/webhook-security): an IP allowlist, a self-generated token in the webhook URL, HMAC, or a combination. HMAC is not on by default: request it from your Shippo account manager or Shippo sales (setup can take up to 10 business days). Once it is enabled, verify the `Shippo-Auth-Signature` header (`t=<timestamp>,v1=<signature>`, a hex HMAC-SHA256 of `<timestamp>.<raw body>` with the secret Shippo gives you).
 
 ### Troubleshooting the hosted MCP
 
-#### `401` or `403` errors
+#### `401` errors
 
-The OAuth session has expired or is not authorized. Re-authorize the Shippo OAuth session: in Claude Code, run `/mcp` and sign in again.
+The OAuth session has expired or is not authorized. Re-authorize the Shippo OAuth session from your client's MCP server settings (many agent CLIs open them with `/mcp`), then sign in again.
+
+#### `403` errors
+
+A 403 means the object belongs to another account or a platform sub-account, so it is not a session problem. Do not retry the identical call. Verify the ID with the matching `List*` operation and confirm you are signed in to the owning account.
 
 #### Tools changed or missing after a server update
 
@@ -653,7 +656,7 @@ Before making a change to a production integration:
 
 1. Don't pin anything client-side. The hosted server manages the API version, so there's nothing to pin.
 2. Verify webhook handlers ignore unknown fields.
-3. Review the [API changelog](https://docs.goshippo.com/changelog) for any breaking changes.
+3. Review the [API release notes](https://docs.goshippo.com/api-concepts/api-change-log) for any breaking changes.
 4. Re-list tools via `shippo_list_tools` after an update to catch renamed or added operations.
 
 ---
@@ -753,9 +756,9 @@ Issue-type-specific reads (Step 4):
 
 - `GetRate`: purchased `amount`, `currency`, `provider`, `servicelevel`, `estimated_days` (billing)
 - `GetParcel`: declared `length/width/height`, `distance_unit`, `weight`, `mass_unit` (billing)
-- `ListRefunds` / `GetRefund`: existing refund object + `status` (refund)
-- `ValidateAddress` / `ValidateAddressByID`: `is_valid`, `messages`, residential flag (address)
-- `GetCustomsDeclaration` / `GetCustomsItem`: `contents_type`, `incoterm`, `eel_pfc`, per-item `tariff_number` (HS code), `value_amount`, `origin_country` (customs)
+- `ListRefunds` (no filters: match each refund's `transaction` to the label's transaction ID) / `GetRefund`: existing refund object + `status` (refund)
+- `ValidateAddress`: `analysis.validation_result.value` (`valid`, `partially_valid`, `invalid`), `analysis.validation_result.reasons`, `analysis.address_type`; `ValidateAddressByID`: `validation_results.is_valid`, `validation_results.messages`, `is_residential` (address)
+- `GetCustomsDeclaration` / `GetCustomsItem`: `contents_type`, `incoterm`, `eel_pfc`, per-item HS code (`hs_code` or `tariff_number`), `value_amount`, `origin_country` (customs)
 - `ListCarrierAccounts` / `GetCarrierAccount` / `GetCarrierRegistrationStatus`: `active`, registration status (carrier-account)
 - `listWebhooks` / `getWebhook`: `url`, `event`, `active` (webhook)
 
@@ -767,7 +770,10 @@ nothing more (e.g. a pure tracking-status question with no label on file).
 
 - **Transaction ID** → `GetTransaction`. Read `object_created` (label creation
   time), `tracking_number`, `tracking_url_provider`, `status`, and the `rate`
-  reference. Inspect for a `shipment` reference to get the shipment ID.
+  reference. The transaction has no `shipment` field. To get the shipment ID,
+  call `GetRate` with the transaction's `rate` ID as `RateId` (use
+  `rate.object_id` if the rate comes back as an object) and read the rate's
+  `shipment` field; rates older than 390 days are not returned.
 - **Shipment ID** → `GetShipment`. Read `address_from`, `address_to`,
   `shipment_date` (the **requested** ship date), `parcels`, `rates`,
   `customs_declaration`. Find the purchased rate/transaction for the tracking #.
@@ -799,9 +805,9 @@ token + tracking number) for `tracking_status`, `tracking_history[]`, and `eta`.
   it actually appears, so the agent can tie the ticket back to the order without
   searching on an order number. The `extra` schema is nuanced and
   carrier/service-dependent, so **read the actual response fields rather than
-  assuming names**: the `label-purchase` skill documents the common added-service
-  options (signature, insurance, Saturday delivery) and
-  `shippo/references/carrier-guide.md` covers per-carrier availability. Surface
+  assuming names**: see Label Purchase for the common added-service options
+  (signature, insurance, Saturday delivery) and
+  `shippo/references/carrier-guide.md` for per-carrier availability. Surface
   only what is actually present; omit the rest.
 - **`messages` noise:** a shipment's `messages` array often carries routine
   "carrier doesn't support option" / "out of service area" entries. These are
@@ -820,9 +826,11 @@ fill the matching section of the output. Skip branches that don't apply.
 - **`unused_label_refund`**: Was the label ever scanned? Re-check `GetTrack`: if
   there is a real carrier scan, the label is **used** (not eligible as an unused
   refund). Say so. Compute **label age** from `object_created` to now. Call
-  `ListRefunds` (and `GetRefund`) to report any existing refund object + its
-  `status`. Do **not** assert a specific eligibility window from memory; state
-  the facts (used/unused, age, existing refund) and let the queue apply policy.
+  `ListRefunds` (it takes no filters, so match each refund's `transaction` to
+  this label's transaction ID) and `GetRefund` to report any existing refund
+  object + its `status`. Do **not** assert a specific eligibility window from
+  memory; state the facts (used/unused, age, existing refund) and let the queue
+  apply policy.
 - **`billing_adjustment`**: `GetRate` for the purchased `amount`/`currency`;
   `GetParcel` (or shipment `parcels`) for **declared** dims/weight; compare the
   transaction's charged amount to the quoted rate. Flag the likely cause:
@@ -830,20 +838,23 @@ fill the matching section of the output. Skip branches that don't apply.
   surcharge, or service upgrade. Report declared-vs-billed as the core evidence.
   Note: the reweigh/adjustment amount and the carrier's *billed* dims may not be
   exposed by these read ops; if so, record "Not available" rather than inferring.
-- **`address_exception`**: run `ValidateAddress`/`ValidateAddressByID` on
-  `address_to`; report `is_valid`, any validation `messages`, and the
-  residential/commercial flag. Note whether validation was bypassed at purchase.
+- **`address_exception`**: run `ValidateAddressByID` on the `address_to`
+  `object_id` (report `validation_results.is_valid`,
+  `validation_results.messages`, `is_residential`) or `ValidateAddress` on its
+  fields in v2 names (report `analysis.validation_result.value` and `reasons`,
+  `analysis.address_type`). Note whether validation was bypassed at purchase.
 - **`customs_international`**: pull `GetCustomsDeclaration` + each
   `GetCustomsItem`. Check completeness: `contents_type`, `incoterm`,
-  `eel_pfc`/AES exemption, and per item a `tariff_number` (HS code),
+  `eel_pfc`/AES exemption, and per item an HS code (`hs_code`, or
+  `tariff_number`, which takes precedence when both are set),
   `value_amount`, and `origin_country`. Flag missing HS codes / values, the
   usual cause of customs holds.
 - **`carrier_account`**: `ListCarrierAccounts`, then `GetCarrierAccount` /
   `GetCarrierRegistrationStatus` for the relevant carrier. Report `active` and
   registration status; an incomplete registration is the usual "no rates" cause.
 - **`tracking_webhook`**: `listWebhooks` + `getWebhook`. Report whether an
-  `active` webhook exists for the relevant `track_updated`/tracking event and the
-  configured `url`.
+  `active` webhook exists with `event` `track_updated` or `all` (the catch-all
+  also delivers tracking events), and the configured `url`.
 
 ### Timeline to compute
 
@@ -906,7 +917,7 @@ SHIPMENT
   References:      <order/internal ref from transaction metadata or shipment extra, else "none">
   Added services:  <signature / insurance / QR code / etc. from extra, else "none">
 
-ADDRESSES (no street-level PII; run GetAddress on an ID for full details)
+ADDRESSES (no street-level PII; open the shipment with GetShipment for full details)
   From address ID: <address_from object_id>
   From region:     <city> <state> <zip> <country>
   To address ID:   <address_to object_id>
@@ -932,7 +943,7 @@ ISSUE-SPECIFIC FINDINGS
                          Existing refund: <refund object_id + status or "none">
   [billing_adjustment]   Quoted rate: <amount> <ccy>; Charged: <amount> <ccy>;
                          Declared dims/wt: <...>; Likely cause: <reweigh/surcharge>
-  [address_exception]    Address valid: <yes/no>; Validation messages: <...>;
+  [address_exception]    Address valid: <yes/no, or valid/partially_valid/invalid>; Validation messages/reasons: <...>;
                          Residential: <yes/no/unknown>
   [customs_international] Contents type: <...>; Incoterm: <...>;
                          Items missing HS code/value: <list or "none">
@@ -969,7 +980,7 @@ WHAT WE NEED FROM SUPPORT
     "order_reference": "<order/internal ref from transaction metadata or shipment extra, or null>"
   },
   "shipment_extra": {
-    "<only the added-service `extra` fields actually present; e.g. signature_confirmation, insurance, qr_code>": ""
+    "<only the added-service `extra` fields actually present; e.g. signature_confirmation, insurance, saturday_delivery, qr_code_requested>": ""
   },
   "addresses": {
     "from": { "address_id": "<or null>", "city": "", "state": "", "zip": "", "country": "" },
@@ -1009,14 +1020,17 @@ WHAT WE NEED FROM SUPPORT
   don't issue one.
 - **Multiple matches** when paging `ListTransactions` as a fallback: list the
   candidates and ask the user to pick before building the ticket.
-- **Stale objects:** objects older than 390 days aren't returned. If lookups fail
+- **Stale objects:** shipment and rate objects older than 390 days aren't
+  returned (`GetShipment`, `ListShipments`, `GetRate`, `ListShipmentRates`,
+  `ListShipmentRatesByCurrencyCode`). If those lookups fail
   for that reason, note it and build from whatever the user provided plus tracking.
 - **Classification confidence:** if you classified from sparse wording, set
   confidence `low` and say why, so the queue knows to sanity-check the tag.
 - **PII minimization (required):** Do **not** put recipient/sender **names** or
   **street lines** (`street1`/`street2`) in the ticket, not in the human block
   and not in the JSON. Reference the `address_from` / `address_to` `object_id`s
-  instead; support can run `GetAddress` on an ID to retrieve full details and
+  instead; support can open the shipment with `GetShipment` (`ShipmentId`) to
+  see the full addresses and
   replicate the issue only when they actually need to. Coarse geography
   (city, state/province, ZIP/postal, country) **is** retained, since support
   needs it for zone/routing triage. Tracking-history `location` values
@@ -1034,8 +1048,8 @@ WHAT WE NEED FROM SUPPORT
 - Parcel dimensions and weight must be **strings** (e.g., `"10"` not `10`).
 - Label URLs are S3 signed URLs. **Always display the complete URL** -- truncating breaks the signature.
 - Rates expire after 7 days. Create a new shipment for fresh rates.
-- No rates? Validate addresses first, then check dimensions, then `carrier-accounts-list`.
-- "Not found" errors: verify the authorized account's mode matches the data -- test and live have separate object IDs.
+- No rates? Validate addresses first, then check dimensions, then `ListCarrierAccounts`.
+- "Not found" errors: the object most likely does not exist on the authorized account or belongs to a different account. Confirm you are signed in to the account that owns it, and re-authorize if needed.
 
 ---
 

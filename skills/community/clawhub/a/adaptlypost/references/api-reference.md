@@ -20,16 +20,17 @@ Which permission each endpoint needs:
 
 | Endpoint | Permission | Roles |
 | --- | --- | --- |
-| `GET /social-posts`, `GET /social-posts/:id`, `GET /social-posts/:id/results`, `GET /labels`, `GET /recurring-posts`, `GET /recurring-posts/:id` | `posts.read` | all |
+| `GET /social-posts`, `GET /social-posts/:id`, `GET /social-posts/:id/results`, `GET /labels`, `GET /posting-queues`, `GET /recurring-posts`, `GET /recurring-posts/:id` | `posts.read` | all |
 | `POST /social-posts` with `saveAsDraft: true`; `POST /labels`; `PUT /social-posts/:id/labels` on a post in any status; `PATCH /social-posts/:id` and `DELETE /social-posts/:id` on a `DRAFT`; `POST /social-posts/:id/unschedule` on a dated `DRAFT` | `posts.draft` | admin, editor, contributor |
-| `POST /social-posts` and `POST /social-posts/:id/publish` with a future `scheduledAt` (so every `POST /social-posts` with `recurrence`); `POST /social-posts/:id/publish` without `scheduledAt` or `publishNow` on a draft whose planned date is in the future; `PATCH /social-posts/:id` and `POST /social-posts/:id/unschedule` on a post that is not a `DRAFT`; `POST /social-posts/bulk`; `POST /recurring-posts/:id/pause`, `POST /recurring-posts/:id/resume` | `posts.schedule` | admin, editor |
-| `POST /social-posts` without `scheduledAt` or with a past one; `POST /social-posts/:id/publish` with a past `scheduledAt`, with `publishNow: true`, or without either on a post that has no future planned date; `POST /social-posts/:id/retry`; `POST /social-posts/bulk` with any item due now or earlier | `posts.publish` | admin, editor |
+| `POST /social-posts` and `POST /social-posts/:id/publish` with a future `scheduledAt` or a `queueId` (so every `POST /social-posts` with `recurrence`); `POST /social-posts/:id/publish` without `scheduledAt` or `publishNow` on a draft whose planned date is in the future; `PATCH /social-posts/:id` and `POST /social-posts/:id/unschedule` on a post that is not a `DRAFT`; `POST /social-posts/bulk`; `POST /recurring-posts/:id/pause`, `POST /recurring-posts/:id/resume` | `posts.schedule` | admin, editor |
+| `POST /social-posts` without `scheduledAt` or `queueId`, or with a past `scheduledAt`; `POST /social-posts/:id/publish` with a past `scheduledAt`, with `publishNow: true`, or without either on a post that has no future planned date; `POST /social-posts/:id/retry`; `POST /social-posts/:id/platforms/:platformId/mark-posted`; `POST /social-posts/bulk` with any item due now or earlier | `posts.publish` | admin, editor |
 | `DELETE /social-posts/:id` on a post that is not a `DRAFT`; `DELETE /recurring-posts/:id` | `posts.delete` | admin, editor |
 | Any write on a post or recurring post another member created | the row above, plus `posts.others` | admin, editor |
 | `POST /upload-urls` | `media.upload` | admin, editor, contributor |
 | `GET /social-accounts`, `GET /linkedin-organizations/lookup` | `accounts.read` | all |
-| `GET /social-accounts/:id/instagram-audio`, `GET /social-accounts/:id/pinterest-boards`, `GET /social-accounts/:id/youtube-playlists`, `GET /social-accounts/:id/wordpress-categories`, `POST /social-posts/validate`, `POST /social-posts/bulk/validate` | `posts.draft` | admin, editor, contributor |
+| `GET /social-accounts/:id/instagram-audio`, `GET /social-accounts/:id/pinterest-boards`, `GET /social-accounts/:id/reddit-subreddits`, `GET /social-accounts/:id/youtube-playlists`, `GET /social-accounts/:id/wordpress-categories`, `POST /social-posts/validate`, `POST /social-posts/bulk/validate` | `posts.draft` | admin, editor, contributor |
 | `POST /social-accounts/:id/check`, `DELETE /social-accounts/:id`, `POST /connect-links`, `DELETE /connect-links/:token` | `accounts.manage` | admin |
+| `GET /social-accounts/:id/move-preview`, `POST /social-accounts/:id/move` | `accounts.manage`, and the key's creator must be an organization owner or admin | admin |
 | `GET /workspaces` | none, any valid key | all |
 | `POST /workspaces`, `DELETE /workspaces/:id` | `workspace.manage`, and the key's creator must be an organization owner or admin | admin |
 | `GET /members` | `members.read` | all |
@@ -39,7 +40,7 @@ Which permission each endpoint needs:
 | `POST /webhooks`, `PATCH /webhooks/:id`, `DELETE /webhooks/:id`, `POST /webhooks/:id/test` | `webhooks.manage` | admin, editor |
 | `GET /analytics/*` | `analytics.read` | all |
 | `POST /analytics/sync` | `analytics.sync` | admin, editor |
-| `POST /ai/*`, `GET /ai/images/:jobId` | `ai.generate` | admin, editor, contributor |
+| `POST /ai/*`, `GET /ai/images`, `GET /ai/images/:jobId` | `ai.generate` | admin, editor, contributor |
 | `GET /inbox/*`, `POST /inbox/refresh` | `inbox.read` | all |
 | Every other `POST`, `PUT` and `DELETE` under `/inbox` (replies, messages, review replies, hide, unhide, like, unlike, delete, status changes) | `inbox.reply`, plus an active plan | admin, editor |
 
@@ -78,7 +79,7 @@ List all connected social media accounts for the account group tied to this API 
 }
 ```
 
-Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKEDIN`, `THREADS`, `BLUESKY`, `MASTODON`, `PINTEREST`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`
+Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKEDIN`, `THREADS`, `BLUESKY`, `MASTODON`, `PINTEREST`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `MANUAL`
 
 **Notes:**
 
@@ -92,6 +93,8 @@ Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKE
 - Telegram accounts (`TELEGRAM`) are channels and groups: `displayName` is the chat title, `username` is the public @username without the `@` (empty for a private chat) and `avatarUrl` is empty. Pass the `id` in `telegramConnectionIds`. The API cannot connect a Telegram chat; the user adds the AdaptlyPost bot to the chat and sends it the connect code from the Connectors page in the app
 - Tumblr accounts (`TUMBLR`) are blogs; pass the `id` in `tumblrConnectionIds`
 - WordPress accounts (`WORDPRESS`) are self-hosted WordPress sites (5.6 or later, over HTTPS); pass the `id` in `wordpressConnectionIds`. The API cannot connect a Tumblr blog or a WordPress site; the user connects them on the Connectors page in the app
+- Reddit accounts (`REDDIT`) post to subreddits; pass the `id` in `redditConnectionIds` with a `redditConfigs` entry. See [GET /social-accounts/:id/reddit-subreddits](#get-social-accountsidreddit-subreddits)
+- Manual channels (`MANUAL`) are places AdaptlyPost cannot post to, such as a Substack, that a member posts to by hand. They carry `postingUrl` when one is set and are created in the app only. Pass the `id` in `manualChannelIds` (or `accountIds`); see [Manual posts](#manual-posts)
 - `status` is `active` or `unauthorized`. An unauthorized account stays listed but the platform rejected its token (a locked Facebook profile, a security checkpoint, a page the user lost access to). `POST /social-posts` refuses it with a 400 until the user reconnects it in the dashboard, so skip it when scheduling and tell the user to reconnect. `unauthorizedReason` is the platform's own message. Registered webhooks receive `account.unauthorized` the moment this happens
 
 ### POST /social-accounts/:id/check
@@ -129,6 +132,54 @@ Disconnects the account from the workspace, the same as removing it on the Conne
   "removed": true
 }
 ```
+
+### GET /social-accounts/:id/move-preview
+
+Check whether an account can move to another workspace of the same organization, without moving anything, and count what would go with it. `:id` is the account `id` or a Facebook `pageId`. Query: `workspaceId` (required), the target workspace. Needs `accounts.manage`, and the key's creator must be an organization owner or admin when the call is made.
+
+**Response:**
+
+```json
+{
+  "id": "cmlxmnxn20006hzpzvo291abc",
+  "platform": "FACEBOOK",
+  "displayName": "My Business Page",
+  "pageId": "123456789012345",
+  "workspaceId": "cmws2a3b40000i0r5wsp0abcd",
+  "movingPostCount": 4,
+  "splittingPostCount": 1
+}
+```
+
+- `movingPostCount`: draft and scheduled posts that go to this account only. They move to the target workspace whole, leaving their labels, posting queue and recurring series behind
+- `splittingPostCount`: draft and scheduled posts that also go to other accounts. The part for this account becomes its own post in the target workspace; the rest stays
+
+The preview does not check the target workspace's connection limit; only the move does. Errors: `403` `permission_denied` (an organization owner's or admin's key is needed), plain `404` (the account is not in this workspace, or the target workspace is not in the organization), plain `400` (no `workspaceId`).
+
+### POST /social-accounts/:id/move
+
+Move a connected account, with its stored login, to another workspace of the same organization, the way the Connectors page does. It takes its analytics, inbox, drafts and scheduled posts: posts for this account only move whole, and a post shared with other accounts is split so the part for this account moves, within a few seconds. Recurring posts and RSS feeds keep running without it. Moving an account to the workspace it is already in changes nothing. Same permissions as the preview.
+
+**Request:**
+
+```json
+{ "workspaceId": "cmws2a3b40000i0r5wsp0abcd" }
+```
+
+**Response:**
+
+```json
+{
+  "id": "cmlxmnxn20006hzpzvo291abc",
+  "platform": "FACEBOOK",
+  "displayName": "My Business Page",
+  "pageId": "123456789012345",
+  "workspaceId": "cmws2a3b40000i0r5wsp0abcd",
+  "moved": true
+}
+```
+
+The account keeps its `id`, but an API key of the old workspace no longer reaches it. Errors: the preview's, plus `409` `workspace_connection_limit_reached` when the target workspace has used its connection limit (free a connection there first). Always run the preview, name the account and the target workspace to the user with the counts, and move only after they confirm.
 
 ### GET /social-accounts/:id/instagram-audio
 
@@ -186,6 +237,66 @@ List the boards a Pinterest account can pin to, secret boards included. `:id` is
 `id` and `name` are always set; `description`, `privacy` and `pinCount` are optional. `privacy` is `PUBLIC`, `PROTECTED` or `SECRET`. A board belongs to one Pinterest account, so list the boards of each Pinterest account you post to. Pass the chosen `id` as `pinterestConfigs[].boardId`, or skip this call and pass the name the user gave as `pinterestConfigs[].boardName` (see [platform-configs.md](platform-configs.md#pinterest--pinterestconfigs)).
 
 Returns `404` when the account is not found or is not a Pinterest account in this workspace, and `400` when Pinterest refuses the request, usually because the account must be reconnected.
+
+### GET /social-accounts/:id/reddit-subreddits
+
+List the subreddits a Reddit account can post to. `:id` is the Reddit account `id` from `/social-accounts`. Needs `posts.draft`.
+
+**Response:**
+
+```json
+{
+  "subreddits": [
+    {
+      "name": "SideProject",
+      "allowImages": true,
+      "allowVideos": true,
+      "allowGalleries": true,
+      "isFlairRequired": true,
+      "flairs": [{ "id": "a1b2c3d4-0000-11ee-8c90-0242ac120002", "text": "Launch" }]
+    }
+  ]
+}
+```
+
+`allowGalleries` says whether a `CAROUSEL` post is allowed. `allowImages`, `allowVideos` and `allowGalleries` are `null` when Reddit does not say; `isFlairRequired` is `null` when Reddit did not answer for that subreddit. `flairs` leaves out moderator-only flairs. An empty list means Reddit could not be read for the account right now. Pass the chosen `name` as `redditConfigs[].subreddit`, and where `isFlairRequired` is `true` a flair `id` as `redditConfigs[].flairId` (see [platform-configs.md](platform-configs.md#reddit--redditconfigs)).
+
+Returns `404` when the account is not found or is not a Reddit account in this workspace.
+
+### GET /posting-queues
+
+List the posting queues of the workspace, oldest first. Queues are created and edited in the app only; a workspace holds at most 20. Needs `posts.read`.
+
+**Query parameters:**
+
+- `upcomingSlotsLimit` (integer, optional): How many upcoming times to list per queue. Range: 0-200. Default: 14
+
+**Response:**
+
+```json
+{
+  "postingQueues": [
+    {
+      "id": "cmq1a2b3c0000i0r5que0abcd",
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "name": "Weekdays",
+      "timezone": "Europe/Berlin",
+      "status": "ACTIVE",
+      "slots": [{ "weekday": "MONDAY", "minuteOfDay": 540 }, { "weekday": "THURSDAY", "minuteOfDay": 900 }],
+      "queuedPostCount": 3,
+      "upcomingSlots": ["2026-12-07T08:00:00.000Z", "2026-12-10T14:00:00.000Z"]
+    }
+  ]
+}
+```
+
+- `timezone`: the IANA zone the weekly times are read in
+- `status`: `ACTIVE` or `PAUSED`. A paused queue holds every queued post until it is resumed in the app, which then moves them to its next free times
+- `slots`: the weekly posting times, sorted by weekday and time. `minuteOfDay` counts minutes after midnight, so 540 is 09:00
+- `queuedPostCount`: scheduled posts waiting in the queue
+- `upcomingSlots`: the next times of the queue, earliest first, whether or not a post holds them
+
+Pass a queue `id` as `queueId` on [POST /social-posts](#posting-queues), [POST /social-posts/:id/publish](#post-social-postsidpublish) or [POST /social-posts/bulk](#post-social-postsbulk).
 
 ### GET /social-accounts/:id/youtube-playlists
 
@@ -331,13 +442,13 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 
 **Required fields:**
 
-- `platforms` (string[]): At least one platform, unless `accountIds` is sent. Values: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`
-- `contentType` (string): `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, or `DOCUMENT`. `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on `TWITTER`, `BLUESKY` and `MASTODON`, 5 on `PINTEREST`, 10 on `INSTAGRAM`, `FACEBOOK`, `THREADS` and `TELEGRAM`, 20 on `LINKEDIN` and `WORDPRESS`, 30 on `TUMBLR` and 35 on `TIKTOK` (JPEG or WebP only). `INSTAGRAM` and `THREADS` mix images and videos in one carousel; the others take images only, and `YOUTUBE` has no carousel. `DOCUMENT` is LinkedIn only: exactly one PDF, PPT, PPTX, DOC or DOCX URL in `mediaUrls` (max 100 MB, 300 pages). `GOOGLE_BUSINESS` takes `TEXT` or `IMAGE` only
+- `platforms` (string[]): At least one platform, unless `accountIds` is sent. Values: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `MANUAL`
+- `contentType` (string): `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, or `DOCUMENT`. `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on `TWITTER`, `BLUESKY` and `MASTODON`, 5 on `PINTEREST`, 10 on `INSTAGRAM`, `FACEBOOK`, `THREADS`, `TELEGRAM` and `REDDIT`, 20 on `LINKEDIN` and `WORDPRESS`, 30 on `TUMBLR` and 35 on `TIKTOK` (JPEG or WebP only). `INSTAGRAM` and `THREADS` mix images and videos in one carousel; the others take images only, and `YOUTUBE` has no carousel. `DOCUMENT` is LinkedIn only: exactly one PDF, PPT, PPTX, DOC or DOCX URL in `mediaUrls` (max 100 MB, 300 pages). `GOOGLE_BUSINESS` takes `TEXT` or `IMAGE` only
 - `timezone` (string): IANA timezone string (e.g., `America/New_York`, `Europe/London`). Stored with the post for display; it does not shift `scheduledAt`
 
 **Optional fields:**
 
-- `accountIds` (string[]): Account `id`s (or Facebook `pageId`s) from `/social-accounts`. AdaptlyPost adds each account's platform to `platforms` and its id to the matching connection id list, so you can send these instead of `platforms` and the per-platform lists, or alongside them. An id that is not connected to the workspace returns `400`. `POST /social-posts` only
+- `accountIds` (string[]): Account `id`s (or Facebook `pageId`s) from `/social-accounts`, manual channels included. AdaptlyPost adds each account's platform to `platforms` and its id to the matching connection id list, so you can send these instead of `platforms` and the per-platform lists, or alongside them. An id that is not connected to the workspace returns `400`. `POST /social-posts` only
 - `text` (string): Default post text for all platforms. On LinkedIn, mention a company page with `@[Page Name](urn:li:organization:<id>)`, using the page name exactly as LinkedIn shows it; `GET /linkedin-organizations/lookup` returns the ready-made mention
 - `platformTexts` (array): Per-platform text overrides. Each: `{ "platform": "TWITTER", "text": "..." }`. The LinkedIn mention syntax works here too
 - `mediaUrls` (string[]): Public URLs of uploaded media files
@@ -351,7 +462,9 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `threadReplies` (array): Replies that turn the post into a thread on X, Threads, Bluesky or Mastodon. See [Thread replies](#thread-replies)
 - `twitterKeepLinks` (boolean): Keep links in the X text clickable. See [Links on X](#links-on-x)
 - `labelIds` (string[]): Label IDs from [GET /labels](#get-labels) to put on the post, for example one label per brand. Max 10. An ID that is not a label of the workspace returns `400` `One or more label IDs are not labels of this workspace. Call GET /labels for the IDs you can put on a post`. Labels stay inside AdaptlyPost, so every platform and content type takes them. Bulk items do not take it
-- `scheduledAt` (string): ISO 8601 UTC datetime. A future value schedules the post; omitted or in the past publishes immediately. With `saveAsDraft: true` it is the draft's planned date: the post stays a `DRAFT`, and `POST /social-posts/:id/publish` without `scheduledAt` schedules it for that date
+- `scheduledAt` (string): ISO 8601 UTC datetime. A future value schedules the post; omitted or in the past publishes immediately. With `saveAsDraft: true` it is the draft's planned date: the post stays a `DRAFT`, and `POST /social-posts/:id/publish` without `scheduledAt` schedules it for that date. Ignored when `queueId` schedules the post
+- `queueId` (string): A posting queue `id` from [GET /posting-queues](#get-posting-queues). The post takes the next free time of the queue instead of `scheduledAt`. See [Posting queues](#posting-queues)
+- `queuePosition` (string): `NEXT_FREE` (default) or `FIRST`. See [Posting queues](#posting-queues)
 - `saveAsDraft` (boolean): Save as `DRAFT` instead of scheduling/publishing; validation is deferred to `POST /social-posts/:id/publish`
 - `recurrence` (object): Repeats the post. See [Recurrence](#recurrence) below
 - `pageIds` (string[]): Facebook page account `id` values from `/social-accounts` (the account's `pageId` value is accepted too)
@@ -367,18 +480,22 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `googleBusinessConnectionIds` (string[]): Google Business Profile location `id` values from `/social-accounts`. A location without a `googleBusinessConfigs` entry gets a `STANDARD` update
 - `telegramConnectionIds` (string[]): Telegram channel and group `id` values from `/social-accounts`. Text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media
 - `tumblrConnectionIds` (string[]): Tumblr blog `id` values from `/social-accounts`. Text up to 32768 characters, up to 30 JPEG, PNG or GIF images (10 MB each) or one MP4 video (500 MB, up to 10 minutes)
+- `redditConnectionIds` (string[]): Reddit account `id` values from `/social-accounts`. Each needs a `redditConfigs` entry with a `subreddit` and a `title`, or a post that is not a draft returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. Text up to 30000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics
+- `manualChannelIds` (string[]): Manual channel `id` values (`MANUAL` accounts) from `/social-accounts`; send `MANUAL` in `platforms` too. See [Manual posts](#manual-posts)
+- `publishManuallyAccountIds` (string[]): Accounts of this post a member posts to by hand instead of AdaptlyPost publishing, by the same `id` used in the connection-id lists (for Facebook, the account `id` in `pageIds`). An id the post does not go to is ignored. See [Manual posts](#manual-posts)
 - `wordpressConnectionIds` (string[]): WordPress site `id` values from `/social-accounts`. The text becomes the body of a blog post (up to 100,000 characters; blank lines start new paragraphs and bare links become clickable). Up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. A site without a `wordpressConfigs` entry uses the first line of the text as the title
 - `pinterestConfigs` (array): Pinterest-specific settings per connection. Pick the board with `boardId` or `boardName` (the board's name on that account, resolved when the request is handled; `400` when no board or several boards have it), never both. With neither, the pin goes to a public board named "AdaptlyPost". Pin into a section of that board with `boardSectionId` or `boardSectionName` (the section's name, max 180 characters, resolved like `boardName`; `400` when no section or several sections have it, when both are set, or when no board is given), never both; leave both out to pin to the board itself. `aiGenerated: true` discloses that the Pin was made or modified with AI: Pinterest gets the `AI_MODIFIED` disclosure and shows an "AI modified" label on image, video and carousel Pins. `aiGeneratedPerson: true` discloses that the Pin shows a person generated with AI: Pinterest gets the `SYNTHETIC_PERFORMER` disclosure, next to `AI_MODIFIED` when `aiGenerated` is also set
 - `tiktokConfigs` (array): TikTok-specific settings per connection
 - `instagramConfigs` (array): Instagram-specific settings per connection
-- `facebookConfigs` (array): Facebook-specific settings per page
+- `facebookConfigs` (array): Facebook-specific settings per page. `link` (http or https URL, max 2048 chars) is the destination of a link card on a `TEXT` post with no media: the caption is posted as-is, the card shows the page's Open Graph image, title and description and opens the URL, and it takes precedence over `textFormatPresetId`
 - `youtubeConfigs` (array): YouTube-specific settings per connection. `scheduleOnYouTube: true` uploads the video 48 hours before `scheduledAt` (at once when `scheduledAt` is closer), as a private video that YouTube publishes itself at `scheduledAt`, so the user can set up Test & Compare in YouTube Studio first. It needs `privacyStatus` `public` or unset (`400` `YOUTUBE_SCHEDULE_REQUIRES_PUBLIC`) and no `recurrence` (`400` `YOUTUBE_SCHEDULE_NOT_RECURRING`). With `scheduledAt` less than 15 minutes ahead the video uploads at `scheduledAt` as usual
-- `linkedinConfigs` (array): LinkedIn-specific settings per connection (`documentTitle` for `DOCUMENT` posts, `reshareOf` to reshare a LinkedIn post)
+- `linkedinConfigs` (array): LinkedIn-specific settings per connection (`documentTitle` for `DOCUMENT` posts, `reshareOf` to reshare a LinkedIn post, `link` for an article card on a `TEXT` post with no media, built from the link's Open Graph title, description and image and ignored when `reshareOf` is set). A `link` on a post with media or a non-`TEXT` post returns `400` `LINK_CARD_TEXT_ONLY`, and one to a private or internal address `LINK_CARD_NOT_PUBLIC`. Without `link`, the first URL in the text becomes the card. If the platform refuses the card, or LinkedIn finds no preview, the post goes out as plain text with the URL after the caption
 - `twitterConfigs` (array): X settings per account, items `{ connectionId, quoteOf?, aiGenerated? }`: `quoteOf` quotes one of the account's own X posts; `aiGenerated: true` discloses that the post contains AI-generated media, which sets `made_with_ai` on the X post, and X labels it
 - `threadsConfigs` (array): Threads settings per account, items `{ connectionId, aiGenerated?, topicTag? }`. `connectionId` must match an entry in `threadsConnectionIds`. `aiGenerated: true` discloses AI-generated content: Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. `topicTag` (string): Topic of the Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (`.`) or ampersands (`&`); anything else returns `400`. One topic per post; thread replies don't carry it
 - `googleBusinessConfigs` (array): Google Business Profile settings per location: topic (update, event or offer), button, event and offer details
 - `tumblrConfigs` (array): Tumblr settings per blog: tags, a title and a source link
 - `wordpressConfigs` (array): WordPress settings per site: title, excerpt, category ids, tags and `status` (`PUBLISH`, the default, publishes the post live; `DRAFT` leaves a WordPress draft; `PENDING` submits it for review). See [platform-configs.md](platform-configs.md#wordpress--wordpressconfigs)
+- `redditConfigs` (array): Reddit settings per account, items `{ connectionId, subreddit?, title?, flairId?, link?, nsfw? }`. `subreddit` (no `r/`) and `title` (max 300) are needed unless the post is a draft; a subreddit with `isFlairRequired` needs `flairId`; a `link` to a private address returns `400` `REDDIT_LINK_NOT_PUBLIC`. See [platform-configs.md](platform-configs.md#reddit--redditconfigs)
 
 See [platform-configs.md](platform-configs.md) for detailed config schemas.
 
@@ -390,7 +507,7 @@ See [platform-configs.md](platform-configs.md) for detailed config schemas.
 { "firstComments": [{ "platform": "LINKEDIN", "text": "Read the full report at example.com/report", "delayMinutes": 60 }] }
 ```
 
-Each entry takes `platform`, `text` and an optional `delayMinutes`: an integer from 0 to 10080 (7 days), how many minutes after the platform publishes to post the comment. Omitted or 0 means no delay. The comment goes out within about a minute of that time; without a delay, within about a minute of the post (about two minutes on YouTube). Once the post is published the delay cannot be changed; deleting the post cancels a comment that has not gone out yet. An out-of-range value returns `400`.
+Each entry takes `platform`, `text`, an optional `mediaUrls` and an optional `delayMinutes`. `mediaUrls` attaches images to the comment, public https URLs from [POST /upload-urls](#post-upload-urls): up to 4 on `TWITTER`, `THREADS`, `BLUESKY` and `MASTODON`, 1 on `FACEBOOK` and `LINKEDIN`; `INSTAGRAM` and `YOUTUBE` comments take text only and refuse images with `400`. `delayMinutes` is an integer from 0 to 10080 (7 days), how many minutes after the platform publishes to post the comment. Omitted or 0 means no delay. The comment goes out within about a minute of that time; without a delay, within about a minute of the post (about two minutes on YouTube). Once the post is published the delay cannot be changed; deleting the post cancels a comment that has not gone out yet. An out-of-range value returns `400`.
 
 | Platform | Posted as | Max characters |
 | --- | --- | --- |
@@ -403,7 +520,7 @@ Each entry takes `platform`, `text` and an optional `delayMinutes`: an integer f
 | `FACEBOOK` | comment | 8000 |
 | `INSTAGRAM` | comment | 2200 |
 
-Any other platform returns `400`, as does a platform the post does not go to, an empty or too long text, a second entry for one platform, a platform that also has `threadReplies`, a private or made for kids YouTube video, and Facebook or Instagram stories. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of `delayMinutes` after it, and is retried up to 3 times. On X it is not retried, and on a lifetime-deal account it costs credits like any X post. A failed comment never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform entry. A Facebook Page or Instagram account connected before Facebook and Instagram got first comments needs one reconnect from Connectors; until then its comment fails and `firstCommentError` says to reconnect. On `PATCH`, sending the array replaces every first comment and leaving it out keeps the stored ones.
+Any other platform returns `400`, as does a platform the post does not go to, an empty or too long text, a second entry for one platform, a platform that also has `threadReplies`, a private or made for kids YouTube video, and Facebook or Instagram stories. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of `delayMinutes` after it, and is retried up to 3 times. On X it is not retried, and it is billed like any X post. A failed comment never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform entry. A Facebook Page or Instagram account connected before Facebook and Instagram got first comments, or a Threads account connected before 2026-11-28, needs one reconnect from Connectors; until then its comment fails and `firstCommentError` says to reconnect. On `PATCH`, sending the array replaces every first comment and leaving it out keeps the stored ones.
 
 #### Thread replies
 
@@ -432,7 +549,7 @@ Any other platform returns `400`, as does a platform the post does not go to, an
 | `BLUESKY` | 300 |
 | `MASTODON` | 500 (or the instance's limit) |
 
-Any other platform returns `400`, as does a platform the post does not go to, a reply with neither text nor images, a reply over the limit, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform, and a platform that also has a first comment. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out. On X it is not retried, and a lifetime-deal account pays for each reply like any X post. A failed thread never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform entry. On `PATCH`, sending the array replaces every stored thread, an entry with `"texts": []` removes that platform's thread, and leaving the array out keeps the stored threads.
+Any other platform returns `400`, as does a platform the post does not go to, a reply with neither text nor images, a reply over the limit, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform, and a platform that also has a first comment. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out. On X it is not retried, and each reply is billed like any X post. A Threads account connected before 2026-11-28 needs one reconnect before its replies go out. A failed thread never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform entry. On `PATCH`, sending the array replaces every stored thread, an entry with `"texts": []` removes that platform's thread, and leaving the array out keeps the stored threads.
 
 #### Platform thumbnails
 
@@ -466,7 +583,17 @@ Other platforms, video posts, Instagram stories and a second entry for one platf
 
 #### Links on X
 
-X charges over 10 times more for a post with a link, so by default every link in X text is broken (`example.com` becomes `example. com`). `twitterKeepLinks: true` keeps them clickable. Only AppSumo lifetime deals can turn it on, and a kept link costs 20 credits instead of 2; `true` on any other plan returns `400`. It is ignored when the X text has no link. `POST /social-posts` and `PATCH` take it; bulk does not.
+X charges over 10 times more for a post with a link, so by default every link in X text is broken (`example.com` becomes `example. com`). `twitterKeepLinks: true` keeps them clickable. Any plan can turn it on, and each X post or reply that keeps a link costs 20 credits. An X post without a kept link is free, except on AppSumo lifetime deals, where it costs 2 credits. It is ignored when the X text has no link. `POST /social-posts` and `PATCH` take it; bulk does not.
+
+#### Posting queues
+
+`queueId` takes a queue `id` from [GET /posting-queues](#get-posting-queues). The post is scheduled for the next free time of that queue for the accounts it goes to, and carries `queueId` from then on, so send no `scheduledAt`. `queuePosition` is `NEXT_FREE` (the default: the first time no other post of the same accounts holds) or `FIRST` (the first time of the queue, moving every post already queued one time later). `queueId` is ignored on a draft (`saveAsDraft: true`) and with `recurrence`. Scheduling through a queue needs `posts.schedule`; read `scheduledAt` in the response for the time the post got.
+
+Errors: `404` `posting_queue_not_found` (use a queue from the list), `400` `posting_queue_has_no_slots` (the user adds posting times in the app), `400` `posting_queue_full` (free a time or use another queue), `409` `posting_queue_busy` (retry). The validate endpoints report a missing queue or one without times as the issues `POSTING_QUEUE_NOT_FOUND` and `POSTING_QUEUE_HAS_NO_SLOTS` instead of failing.
+
+#### Manual posts
+
+`manualChannelIds` plans the post for manual channels ("Post it myself", `MANUAL` accounts such as a Substack); send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. `publishManuallyAccountIds` marks connected accounts of the post that a member posts to by hand instead. AdaptlyPost calls no platform for these entries: they carry `publishManually: true`, and at the post time they turn `AWAITING_MANUAL` (the post too, while any entry waits), the opt-in `post.manual_due` webhook fires with the full post, and the members get a reminder. Once the user has posted it, call [POST /social-posts/:id/platforms/:platformId/mark-posted](#post-social-postsidplatformsplatformidmark-posted). On `PATCH` both lists are read only when `platforms` is sent, and `publishManuallyAccountIds` replaces the stored flags.
 
 #### Recurrence
 
@@ -580,8 +707,10 @@ GET /social-posts?limit=10&offset=0&statuses=SCHEDULED&statuses=PUBLISHING&platf
 }
 ```
 
-**Post status values:** `DRAFT`, `SCHEDULED`, `PENDING`, `PUBLISHING`, `COMPLETED`, `PARTIAL_FAILURE`, `FAILED`
-**Platform status values:** `PENDING`, `PUBLISHING`, `PUBLISHED`, `FAILED`
+**Post status values:** `DRAFT`, `SCHEDULED`, `PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `COMPLETED`, `PARTIAL_FAILURE`, `FAILED`
+**Platform status values:** `PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `PUBLISHED`, `FAILED`
+
+`AWAITING_MANUAL` is an entry a member posts to by hand whose time has come (see [Manual posts](#manual-posts)); the post is `AWAITING_MANUAL` while any entry waits. A post scheduled through a posting queue carries `queueId`.
 
 The post carries its `mediaUrls` at the top level as well as on each platform entry. Once a platform entry is published, `platformPostId` and a clickable `postUrl` are set on every platform. Instagram and Facebook stories expire after 24 hours, so their `postUrl` links to the profile or page. `previewUrls` holds one permanent preview image per media item (WebP, up to 720px, a still frame for videos), filled in shortly after publishing starts; an empty string means that item could not be rendered. After publishing, `mediaUrls` may be replaced by the platform's own CDN links, which expire within days, and the uploaded source files are removed, so display `previewUrls`.
 
@@ -591,22 +720,24 @@ The post carries its `mediaUrls` at the top level as well as on each platform en
 
 Platform entry fields set by the newer request fields (absent when not used):
 
-- First comment: `firstComment`, `firstCommentStatus` (`PENDING`, `PUBLISHED` or `FAILED`), `firstCommentId`, `firstCommentError`, `firstCommentPublishedAt`, `firstCommentDelayMinutes` (integer, absent when the comment posts right away), `firstCommentDueAt` (ISO date-time, set once the platform publishes; a comment with `firstCommentStatus` `PENDING` goes out within about a minute of that time)
+- First comment: `firstComment`, `firstCommentMediaUrls` (the images attached to it), `firstCommentStatus` (`PENDING`, `PUBLISHED` or `FAILED`), `firstCommentId`, `firstCommentError`, `firstCommentPublishedAt`, `firstCommentDelayMinutes` (integer, absent when the comment posts right away), `firstCommentDueAt` (ISO date-time, set once the platform publishes; a comment with `firstCommentStatus` `PENDING` goes out within about a minute of that time)
 - Thread: `threadReplies` (the reply texts in order, empty when the platform has no thread), `threadReplyMediaUrls` (string[][], parallel to `threadReplies`, `[]` for a reply without images), `threadStatus` (`PENDING` until every reply is posted, `PUBLISHED` once they are, `FAILED` when one could not be), `threadReplyIds` (the platform's ids of the replies published so far, in order, AT URIs on Bluesky; fewer ids than replies means the rest did not go out), `threadError`, `threadPublishedAt`
 - Thumbnail override: `thumbnailUrl`, `thumbnailTimestampMs`
 - Media override: `mediaOverrideUrls`, `mediaOverrideAltTexts` (empty when the platform uses the post media). The entry's `mediaUrls` is what that platform publishes
 - Image shape: `mediaAspectRatio`, `mediaAspectRatioFit`
 - Instagram: `instagramCollaborators`, `instagramUserTags` (each `{ username, x, y }`), `instagramAiGenerated` (the post carries the AI info label), `instagramUsername` (the handle it published from), `instagramAudioId`, `instagramAudioTitle`, `instagramAudioArtist`, `instagramAudioVolume`, `instagramVideoVolume`
-- Facebook: `facebookTextFormatPresetId`, `facebookImageLayout` (`GRID` or `CAROUSEL`), `facebookCarouselCards` (each with `link`, `title`, `description`), `facebookAiGenerated` (the post carries the AI info label; see `facebookConfigs[].aiGenerated`)
+- Facebook: `facebookTextFormatPresetId`, `facebookImageLayout` (`GRID` or `CAROUSEL`), `facebookCarouselCards` (each with `link`, `title`, `description`), `facebookAiGenerated` (the post carries the AI info label; see `facebookConfigs[].aiGenerated`), `facebookLink` (the link card URL; see `facebookConfigs[].link`)
 - YouTube: `youtubeAiGenerated` (the video carries the altered or synthetic content label; see `youtubeConfigs[].aiGenerated`), `youtubeDefaultAudioLanguage`, `youtubeScheduleOnYouTube`, `youtubeScheduledVideoId` (the YouTube video uploaded ahead of `scheduledAt`; while it is set and the entry is not published, the post cannot be updated, unscheduled or published early)
 - X: `twitterKeepLinks`, `twitterQuoteOf` (the id of the X post this account quotes), `twitterAiGenerated` (the post carries the made-with-AI label; see `twitterConfigs[].aiGenerated`)
 - Threads: `threadsAiGenerated` (the post carries the AI info label; see `threadsConfigs[].aiGenerated`), `threadsTopicTag` (the post's topic, absent when it has none; see `threadsConfigs[].topicTag`)
 - Pinterest: `pinterestAiGenerated` (the Pin carries the AI modified label; see `pinterestConfigs[].aiGenerated`), `pinterestAiGeneratedPerson` (the Pin discloses an AI-generated person; see `pinterestConfigs[].aiGeneratedPerson`), `pinterestBoardSectionId` (the board section the Pin goes to)
-- LinkedIn: `linkedinDocumentTitle`, `linkedinReshareOf` (the LinkedIn post URN this account reshares)
+- LinkedIn: `linkedinDocumentTitle`, `linkedinReshareOf` (the LinkedIn post URN this account reshares), `linkedinLink` (the link card URL; see `linkedinConfigs[].link`)
 - TikTok: `tiktokDraftFallback` (TikTok's daily cap was hit, so the content went to the creator's TikTok inbox as a draft instead of being published)
 - Google Business Profile: `googleBusinessTopicType`, `googleBusinessCallToActionType`, `googleBusinessCallToActionUrl`, `googleBusinessEventTitle`, `googleBusinessEventStart`, `googleBusinessEventEnd`, `googleBusinessOfferCouponCode`, `googleBusinessOfferRedeemUrl`, `googleBusinessOfferTerms`
 - Tumblr: `tumblrTags`, `tumblrTitle`, `tumblrSourceUrl`
 - WordPress: `wordpressTitle`, `wordpressExcerpt`, `wordpressCategoryIds`, `wordpressTags`, `wordpressStatus` (`PUBLISH`, `DRAFT` or `PENDING`)
+- Reddit: `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink`, `redditNsfw`
+- Posted by hand: `publishManually` (`true` for a manual channel or an account in `publishManuallyAccountIds`)
 
 A story shared next to a feed post or reel (`shareToStory`) is its own platform entry with `instagramPostType` or `facebookPostType` set to `STORY`.
 
@@ -667,8 +798,9 @@ Schedule up to 100 posts at once. Each post can have its own content, media, and
 
 **Optional fields (batch-level):**
 
-- Connection ID arrays: `twitterConnectionIds`, `linkedinConnectionIds`, `instagramConnectionIds`, `tiktokConnectionIds`, `youtubeConnectionIds`, `pinterestConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `threadsConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `pageIds`
-- Platform configs (applied to all posts as default): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`
+- Connection ID arrays: `twitterConnectionIds`, `linkedinConnectionIds`, `instagramConnectionIds`, `tiktokConnectionIds`, `youtubeConnectionIds`, `pinterestConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `threadsConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, `manualChannelIds`, `pageIds`, plus `publishManuallyAccountIds`
+- Platform configs (applied to all posts as default): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs`
+- `queueId`, `queuePosition`: put every item in that posting queue. Each item takes the next free time of the queue for its accounts, in input order, and `posts[].scheduledAt` may be left out. See [Posting queues](#posting-queues)
 
 `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and `platformAspectRatios` go on each post item, not the batch. Bulk does not take `twitterKeepLinks`, `linkedinConfigs`, `accountIds` or `labelIds`.
 
@@ -677,7 +809,7 @@ See [platform-configs.md](platform-configs.md) for config schemas.
 **Post item fields:**
 
 - `contentType` (string, required): `TEXT`, `IMAGE`, `VIDEO`, or `CAROUSEL`. `DOCUMENT` posts cannot be bulk scheduled; create them one at a time
-- `scheduledAt` (string, required): ISO 8601 UTC datetime
+- `scheduledAt` (string): ISO 8601 UTC datetime. Required unless the batch has `queueId`; an item without it in a batch without `queueId` returns `400`
 - `text` (string): Post text
 - `platformTexts` (array): Per-platform text overrides
 - `mediaUrls` (string[]): Media file URLs
@@ -685,7 +817,7 @@ See [platform-configs.md](platform-configs.md) for config schemas.
 - `thumbnailUrl` (string): Thumbnail URL for video posts
 - `thumbnailTimestampMs` (number): Thumbnail position in video (ms)
 - `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia`, `platformAspectRatios` (arrays): Same as on [POST /social-posts](#first-comments)
-- Platform config overrides (per-post): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs` — when set on a post item, these override the batch-level configs for that specific post
+- Platform config overrides (per-post): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs` — when set on a post item, these override the batch-level configs for that specific post
 
 A Pinterest `boardName`, at the batch level or on an item, is resolved per item. An item whose name matches no board, or several, fails alone with `success: false` and the reason in `errorMessage`; the other items are still scheduled.
 
@@ -711,7 +843,7 @@ A Pinterest `boardName`, at the batch level or on an item, is resolved per item.
 
 ### POST /social-posts/validate
 
-Dry-runs a post. Takes the same body as [POST /social-posts](#post-social-posts) and runs every check that call runs, plus the ones that usually fail only at publish time (TikTok creator limits and video length, the YouTube upload quota for channels without a backup upload, expired Instagram and Threads tokens, Mastodon attachments past the server's limit, Pinterest board ids, X credits on lifetime deals). It creates, uploads and records nothing. Needs `posts.draft` and no active plan.
+Dry-runs a post. Takes the same body as [POST /social-posts](#post-social-posts) and runs every check that call runs, plus the ones that usually fail only at publish time (TikTok creator limits and video length, the YouTube upload quota for channels without a backup upload, expired Instagram and Threads tokens, Mastodon attachments past the server's limit, Pinterest board ids, X credits, posting queues). It creates, uploads and records nothing. Needs `posts.draft` and no active plan.
 
 Content problems answer `200` with the report. `400` means a malformed body, `401` and `403` the usual auth answers.
 
@@ -742,7 +874,7 @@ Content problems answer `200` with the report. `400` means a malformed body, `40
 - `accounts`: one entry per selected account with `platform`, `connectionId`, `accountName` (may be missing), `status` (`READY`, `WARNING` or `BLOCKED`) and its `issues`
 - `notChecked`: what only the platform can decide at publish time, each `{ code, message }` with `code` one of `PLATFORM_PROCESSING`, `DUPLICATE_CONTENT`, `PLATFORM_RATE_LIMITS`, `LIVE_ACCOUNT_ACCESS`, `VIDEO_DURATION`
 
-An issue is `{ code, severity, message, platform?, connectionId? }`. `severity` is `ERROR` (blocks the post) or `WARNING` (the post goes through). `message` is translated into the request's language; show it as is. Codes include the media and text checks (`TEXT_TOO_LONG`, `VIDEO_TOO_LARGE`, ...) and `ACCOUNT_NOT_FOUND`, `ACCOUNT_DISCONNECTED`, `ACCOUNT_TOKEN_EXPIRED`, `MEDIA_NOT_UPLOADED`, `TIKTOK_POSTING_BLOCKED`, `TIKTOK_VIDEO_TOO_LONG`, `TIKTOK_MEDIA_DOMAIN`, `YOUTUBE_UPLOAD_QUOTA_EXHAUSTED`, `MASTODON_MEDIA_DROPPED`, `PINTEREST_BOARD_NOT_FOUND`, `X_CREDITS_INSUFFICIENT`, `PERMISSION_DENIED`, `SUBSCRIPTION_REQUIRED` and `CHECK_UNAVAILABLE`. The list grows; treat an unknown code as opaque and show its `message`.
+An issue is `{ code, severity, message, platform?, connectionId? }`. `severity` is `ERROR` (blocks the post) or `WARNING` (the post goes through). `message` is translated into the request's language; show it as is. Codes include the media and text checks (`TEXT_TOO_LONG`, `VIDEO_TOO_LARGE`, ...) and `ACCOUNT_NOT_FOUND`, `ACCOUNT_DISCONNECTED`, `ACCOUNT_TOKEN_EXPIRED`, `MEDIA_NOT_UPLOADED`, `TIKTOK_POSTING_BLOCKED`, `TIKTOK_VIDEO_TOO_LONG`, `TIKTOK_MEDIA_DOMAIN`, `YOUTUBE_UPLOAD_QUOTA_EXHAUSTED`, `MASTODON_MEDIA_DROPPED`, `PINTEREST_BOARD_NOT_FOUND`, `X_CREDITS_INSUFFICIENT`, `POSTING_QUEUE_NOT_FOUND`, `POSTING_QUEUE_HAS_NO_SLOTS`, `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`, `REDDIT_LINK_NOT_PUBLIC`, `FACEBOOK_AI_LABEL_TEXT_OR_PHOTO_STORY`, `LINK_CARD_TEXT_ONLY`, `LINK_CARD_NOT_PUBLIC`, `PERMISSION_DENIED`, `SUBSCRIPTION_REQUIRED` and `CHECK_UNAVAILABLE`. The list grows; treat an unknown code as opaque and show its `message`.
 
 ### POST /social-posts/bulk/validate
 
@@ -836,7 +968,23 @@ Per-platform publishing outcome for one post. Each platform reports on its own, 
 }
 ```
 
-Take `platformId` from `FAILED` rows when calling `POST /social-posts/:id/retry`. Use `GET /social-posts/:id` instead when you also need the content and schedule.
+Each row also carries `tiktokDraftFallback` and `publishManually`. An `AWAITING_MANUAL` row (`publishManually: true`) waits for a member to post it by hand; pass its `platformId` to [mark-posted](#post-social-postsidplatformsplatformidmark-posted) once they have. Take `platformId` from `FAILED` rows when calling `POST /social-posts/:id/retry`.
+
+### POST /social-posts/:id/platforms/:platformId/mark-posted
+
+Mark one entry a member published by hand (a manual channel, or an account in `publishManuallyAccountIds`) as posted. The entry must be `AWAITING_MANUAL`; it becomes `PUBLISHED`, and the post status settles. `:platformId` is the `platformId` from [GET /social-posts/:id/results](#get-social-postsidresults) or the entry `id` in [GET /social-posts/:id](#get-social-postsid). Needs `posts.publish`, plus `posts.others` when the key's member did not create the post.
+
+**Request:**
+
+```json
+{ "postUrl": "https://example.substack.com/p/december" }
+```
+
+- `postUrl` (string, optional): the public http or https link of the live post, max 2048 characters. It becomes the entry's `postUrl`
+
+**Response (200):** the post, in the same shape as [GET /social-posts/:id](#get-social-postsid).
+
+Errors: `404` `manual_post_not_found` (the post has no such entry; check the ids), `400` `manual_post_not_awaiting` (the entry is not waiting to be posted by hand, for example already marked; nothing to do), `400` `manual_post_url_refused` (send a valid public link); a post in another workspace is a plain `404`. Call it only when the user says the post is live. Use `GET /social-posts/:id` instead when you also need the content and schedule.
 
 ### PATCH /social-posts/:id
 
@@ -846,7 +994,7 @@ Moving a `SCHEDULED` post's `scheduledAt` more than a minute into the past retur
 
 A post with a YouTube entry whose `youtubeScheduledVideoId` is set and not yet published returns `409`, because the video already waits on YouTube for its publish time. Delete the post and schedule it again to change it.
 
-Accepts the same body as `POST /social-posts`, minus `saveAsDraft`, `recurrence` and `accountIds`. Updates are partial: `text`, `contentType`, `scheduledAt`, `timezone`, `thumbnailUrl`, `thumbnailTimestampMs`, `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and `labelIds` you omit keep their values. Sending `firstComments`, `threadReplies`, `platformThumbnails` or `platformMedia` replaces every stored entry, `[]` clears them, and a `threadReplies` entry with `"texts": []` removes that platform's thread. `platforms` is the exception: sending it rebuilds the post's targets from that request alone, so resend every `*ConnectionIds` array and platform config you want to keep. `mediaUrls` only take effect together with `platforms`, and on a `SCHEDULED` post they are verified in storage the same way as on create. Omitting `platforms` leaves accounts, configs, and media untouched. `platformMedia` takes effect with or without `platforms`.
+Accepts the same body as `POST /social-posts`, minus `saveAsDraft`, `recurrence`, `accountIds`, `queueId` and `queuePosition`. `manualChannelIds` and `publishManuallyAccountIds` are read only when `platforms` is sent. Updates are partial: `text`, `contentType`, `scheduledAt`, `timezone`, `thumbnailUrl`, `thumbnailTimestampMs`, `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and `labelIds` you omit keep their values. Sending `firstComments`, `threadReplies`, `platformThumbnails` or `platformMedia` replaces every stored entry, `[]` clears them, and a `threadReplies` entry with `"texts": []` removes that platform's thread. To change one platform's settings, send only that platform config without `platforms` (for example `pinterestConfigs` with a new `boardId`): only the fields it names change on that account, and every other field and platform stays as stored. A `connectionId` (or `pageId` for `facebookConfigs`) the post does not publish to returns `400` `<PLATFORM>_CONFIG_NOT_ON_POST`. `platforms` is for adding or removing accounts: sending it rebuilds the post's targets from that request alone, so resend every `*ConnectionIds` array and platform config you want to keep. `mediaUrls` only take effect together with `platforms`, and on a `SCHEDULED` post they are verified in storage the same way as on create. Omitting `platforms` leaves accounts, configs, and media untouched. `platformMedia` takes effect with or without `platforms`.
 
 `labelIds` takes label IDs from [GET /labels](#get-labels), max 10. Sending the list replaces every label of the post, an empty list removes them all, and leaving it out keeps the stored ones. An ID that is not a label of the workspace returns `400`.
 
@@ -896,7 +1044,8 @@ Publish a draft, either immediately or on a schedule. Accepts a `DRAFT`, and als
 
 - `scheduledAt` (string, optional): schedules the post for that time instead of the draft's planned date. A past time publishes now.
 - `timezone` (string, required)
-- `publishNow` (boolean, optional): publishes now even when the draft has a planned date. Sending it with `scheduledAt` returns `400` `Send either scheduledAt or publishNow, not both`.
+- `publishNow` (boolean, optional): publishes now even when the draft has a planned date. Sending it with `scheduledAt` returns `400` `Send either scheduledAt or publishNow, not both`, and sending it with `queueId` returns `400`.
+- `queueId` (string, optional), `queuePosition` (optional): schedule the draft for the next free time of that posting queue instead of `scheduledAt` or its planned date, with the same position and errors as on [POST /social-posts](#posting-queues).
 
 Without `scheduledAt`, a draft whose planned date is in the future is scheduled for that date, and any other post publishes now. Scheduling needs `posts.schedule` and publishing now needs `posts.publish`, so a key that holds only `posts.draft` gets `403 permission_denied`. Publishing now moves the post to `PENDING`, clears its stored `scheduledAt`, queues a publishing job per platform, and `queuedPlatforms` lists them. This is irreversible from the agent's side once it returns. Scheduling sets `SCHEDULED` and returns an empty `queuedPlatforms`. `timezone` is required (use `UTC` if unknown); it is stored for display and does not shift `scheduledAt`. Fails with `400` if an account on the draft was disconnected (`Connection not found for <platform>`) or a TikTok entry has no `privacyLevel` (`Privacy level is required for TikTok posts`); fix those with `PATCH` first. A post whose YouTube video already waits on YouTube (`youtubeScheduledVideoId` set, not yet published) returns `409`.
 
@@ -1508,7 +1657,7 @@ Delivery is at least once. A retried delivery carries the same `id`, so dedupe o
 
 ## Analytics
 
-Post performance for the connected accounts. Covered platforms: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `PINTEREST`, `BLUESKY`, `YOUTUBE`, `TWITTER`, `LINKEDIN`, `GOOGLE_BUSINESS`. `GOOGLE_BUSINESS` reports only location-level impressions (how often the location was seen); its posts are listed with every per-post metric `null`. `MASTODON`, `TELEGRAM`, `TUMBLR` and `WORDPRESS` have no analytics and are ignored by every filter.
+Post performance for the connected accounts. Covered platforms: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `PINTEREST`, `BLUESKY`, `YOUTUBE`, `TWITTER`, `LINKEDIN`, `GOOGLE_BUSINESS`. `GOOGLE_BUSINESS` reports only location-level impressions (how often the location was seen); its posts are listed with every per-post metric `null`. `MASTODON`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT` and `MANUAL` have no analytics and are ignored by every filter.
 
 Connecting an account imports its posts from the last 180 days, and less for accounts whose platform exposes less; `historyHorizonAt` on the sync status says how far. Analytics are kept from then on while the account stays connected, so any date range in that history can be queried. A post keeps refreshing for 180 days after it is published, then holds its last numbers. Weekly buckets and day boundaries follow the workspace defaults.
 
@@ -1687,7 +1836,19 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 ## Enums
 
 **PlatformType:**
-`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`
+`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `MANUAL`
+
+**PostStatus:**
+`DRAFT`, `SCHEDULED`, `PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `COMPLETED`, `PARTIAL_FAILURE`, `FAILED`
+
+**PlatformPostStatus:**
+`PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `PUBLISHED`, `FAILED`
+
+**PostingQueuePosition:**
+`NEXT_FREE`, `FIRST`
+
+**PostingQueueStatus:**
+`ACTIVE`, `PAUSED`
 
 **ContentType:**
 `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, `DOCUMENT`
@@ -1760,7 +1921,8 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 - `400` — Bad request (missing fields, invalid data, validation errors)
 - `401` — Invalid, expired, revoked or missing API token. `code: token_issuer_lost_access` means the member who created the key lost access to the workspace, so the key was revoked; a new key from a current member is the only fix
 - `403` — The key's role lacks the permission (`code: permission_denied`), or the workspace plan is not active or has no room for what was asked (`code: subscription_required`). On the inbox, `code: inbox_reconnect_required` means the account must be reconnected in AdaptlyPost
-- `404` — Resource not found or access denied (`code: inbox_item_not_found` on the inbox)
+- `404` — Resource not found or access denied (`code: inbox_item_not_found` on the inbox, `posting_queue_not_found` for an unknown `queueId`, `manual_post_not_found` on mark-posted)
+- `409` — Conflict: `posting_queue_busy` (retry), `workspace_connection_limit_reached` on an account move (free a connection in the target workspace), or a post that is being published
 - `429` — Rate limit exceeded; see `Retry-After`. On the inbox, `code: inbox_rate_limited` means the platform, not AdaptlyPost, rate limited the call
 - `503` — `code: inbox_platform_error`: the platform failed; retry later
 

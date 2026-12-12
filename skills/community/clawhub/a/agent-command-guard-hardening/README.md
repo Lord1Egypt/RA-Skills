@@ -1,3 +1,5 @@
+> Part of [Agent Governance Skills](https://github.com/cengcengcai-creator/openclaw-agent-governance) - five skills that make agent rules actually hold.
+
 # agent-command-guard-hardening
 
 An AgentSkill for changing a command interception layer **without pretending it is a security boundary**.

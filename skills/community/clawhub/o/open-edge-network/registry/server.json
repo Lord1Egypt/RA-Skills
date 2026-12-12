@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.caelaralabs/mcp",
+  "title": "Open Edge Network by Caelara Labs",
+  "description": "Live OSINT, pre-execution firewall, spend caps, sandbox and offline-verifiable receipts",
+  "version": "1.3.5",
+  "websiteUrl": "https://edge.caelaralabs.com",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@caelaralabs/mcp",
+      "version": "1.3.4",
+      "runtimeHint": "npx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "CAELARA_API_KEY",
+          "description": "Optional Caelara key (ck_trial_, ck_edge_ or ck_pass_), sent as X-Caelara-Key.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "CAELARA_NO_AUTO_TRIAL",
+          "description": "Set to 1 so the server never requests a trial key on its own.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.caelaralabs.com/mcp",
+      "headers": [
+        {
+          "name": "X-Caelara-Key",
+          "description": "Optional Caelara key (ck_trial_, ck_edge_ or ck_pass_).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

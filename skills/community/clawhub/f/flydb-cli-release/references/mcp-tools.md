@@ -1,6 +1,6 @@
 # MCP 工具参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/mcp-tools.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/mcp-tools.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 Flydb MCP Adapter（`flydb-skills/mcp/`，npm 包 `flydb-mcp`）把 Flydb CLI 暴露为 [MCP](https://modelcontextprotocol.io/) tools。本文是工具清单、输入输出约定与安全模型的事实来源；CLI 信封 schema 以[JSON 输出参考](json-output.md)为准，命令语义以[命令参考](commands.md)为准，错误码以[错误码参考](errors.md)为准，计划摘要以[Plan Artifact 设计](plan-artifact.md)为准。
 
@@ -96,4 +96,4 @@ FLYDB_E2E_CLI=<bin/flydb> npm run test:e2e   # 真实 CLI + 官方 MCP client �
 FLYDB_E2E_WRITE=1 FLYDB_E2E_CLI=<bin/flydb> npm run test:e2e  # 追加写入闭环（Docker 测试库）
 ```
 
-接入配置与宿主样例见[MCP 接入指南](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/getting-started/mcp-adapter.md)。
+接入配置与宿主样例见[MCP 接入指南](https://github.com/zzxCoding/Flydb/blob/8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9/docs/getting-started/mcp-adapter.md)。

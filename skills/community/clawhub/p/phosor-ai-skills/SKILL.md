@@ -1,25 +1,31 @@
 ---
 name: phosor-ai-skills
-description: Create videos with MiniMax H3 Standard or Turbo (text-to-video, image-to-video, and reference-to-video) through Phosor AI, then use the same skill for images, speech, LLM chat (Qwen3.8 27B, OpenAI-compatible), LoRA workflows, and e-commerce product or model photography. Use when the user wants to create H3 video from text, images, or references, compare Standard and Turbo, use the Phosor API, generate images or speech, chat with or call the Qwen3.8 27B LLM, use a custom LoRA, create e-commerce photography, or manage generation jobs.
+description: Create videos with MiniMax H3 or Turbo (text-to-video, image-to-video, and reference-to-video) through Phosor AI, then use the same skill for images, speech, LLM chat (Qwen3.8 27B, OpenAI-compatible), LoRA workflows, and e-commerce product or model photography. Use when the user wants to create MiniMax H3 video from text, images, or references, compare Standard and Turbo, use the Phosor API, generate images or speech, chat with or call the Qwen3.8 27B LLM, use a custom LoRA, create e-commerce photography, or manage generation jobs.
 license: MIT-0
 metadata:
   author: phosor.ai
-  version: "1.4.2"
+  version: "1.4.6"
   api_version: "v1.3.0"
   homepage: https://phosor.ai
 ---
 
 # Phosor AI
 
-Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credits). Request `/api/v1/pricing/config?credit_unit=credit-v2` and check the returned `credit_unit`; older servers may ignore the query. Legacy API amount fields, including chat `usage.credits_charged`, remain `credit-v1` unless explicitly labeled otherwise: multiply v1 amounts by 100 for current-credit display. Never multiply v2 amounts again. Historical charges retain their original economic value.
+Prices and examples use 1000 credits = 1 USD. MiniMax H3 billing returns credits in this unit directly; do not convert them again. For pricing configuration and other model families, follow their endpoint-specific amount contract rather than applying H3 billing assumptions. Historical charges retain their original economic value.
 
-MiniMax H3 Standard and Turbo are the primary video workflows in this skill. Use H3 for text-to-video, image-to-video, or reference-to-video, then use the same Phosor API for images, speech, LLM chat, LoRA workflows, and e-commerce product or model photography when needed.
+MiniMax H3 and Turbo are the primary video workflows in this skill. Use MiniMax H3 for text-to-video, image-to-video, or reference-to-video, then use the same Phosor API for images, speech, LLM chat, LoRA workflows, and e-commerce product or model photography when needed.
 
 For detailed API endpoints, parameters, pricing, and limits, see [references/api.md](references/api.md).
 
-Before preparing or troubleshooting an H3 prompt, read [references/h3-prompt-guide.md](references/h3-prompt-guide.md). It covers actual dialogue versus camera/visual text, silence, reference/voice binding and enhancement preview.
+Before preparing or troubleshooting an MiniMax H3 prompt, read [references/h3-prompt-guide.md](references/h3-prompt-guide.md). It covers actual dialogue versus camera/visual text, silence, reference/voice binding and enhancement preview.
 
-Submit the original prompt. Every H3 video submission performs mandatory prompt processing, including structured input; there is no opt-out. If processing fails, stop generation and follow the refund path for any deducted credits. Previews cannot bypass submission checks or lock the later execution text. The optional `avoid_model_limitations` boolean defaults to `false` and controls adaptation only. The optional `unrestricted_enhancement` boolean (default `false`, CLI `--unrestricted-enhancement`) runs processing on an open model that does not refuse mature or sensitive creative themes; use it only when the user asks for it or the default processing refuses a legitimate creative prompt. Safety checks are unchanged.
+Submit the original prompt. Every MiniMax H3 video submission performs mandatory prompt processing, including structured input; there is no opt-out. If enhancement fails, generation continues with the original prompt, media, parameters and request ID. Enhancement failure alone does not cause a refund; independent validation and generation failures retain their own error handling. Previews cannot bypass submission checks or lock the later execution text. The optional `avoid_model_limitations` boolean defaults to `false` and controls adaptation only. The optional `unrestricted_enhancement` boolean (default `false`, CLI `--unrestricted-enhancement`) runs processing on an open model that does not refuse mature or sensitive creative themes; use it only when the user asks for it or the default processing refuses a legitimate creative prompt. Safety checks are unchanged.
+
+## Usage and billing
+
+For MiniMax H3 Standard, MiniMax H3 Turbo and MiniMax H3 Image, query the existing request ID with `status` or `result` to read `usage` and `billing`; do not submit a new generation to retrieve a bill. See [the accounting contract](references/api.md) for details and history queries.
+
+Usage measures video seconds and image counts, not estimated tokens. Keep unknown measurements as null. Billing reports the executed prices and actual settlement separately from usage. A pending prepayment is not a final charge, and a failed task does not prove a refund has completed: inspect billing status. Missing historical items or prices remain null; never fill them using current rates. H3 billing credits always use 1000 credits per USD; do not require a credit-version field or convert them again. Reference input quantities use the line unit (images, video seconds or audio input files). This H3 contract does not imply that other model families have the same usage fields.
 
 ## Setup
 
@@ -63,9 +69,9 @@ The bundled client connects only to `https://phosor.ai` over HTTPS. Redirects ar
 
 Note: `studio-analyze` / `studio-suite` `--image-url` must be the **full https S3 URL** returned by `upload-image`, not the bare S3 key path — a bare key errors with `unsupported URL scheme`.
 
-## H3 model map
+## MiniMax H3 model map
 
-Use an exact model ID. Each H3 mode has a Standard and Turbo variant; Turbo is the faster option for the same input shape. H3 uses duration, resolution tier, and aspect ratio rather than Wan's frame controls.
+Use an exact model ID. Each MiniMax H3 mode has a Standard and Turbo variant; Turbo is the faster option for the same input shape. MiniMax H3 uses duration, resolution tier, and aspect ratio rather than Wan's frame controls.
 
 | Input | Standard | Turbo |
 |------|----------|-------|
@@ -73,7 +79,7 @@ Use an exact model ID. Each H3 mode has a Standard and Turbo variant; Turbo is t
 | Image to video | `minimax/h3/image-to-video` | `minimax/h3/image-to-video/turbo` |
 | Reference to video | `minimax/h3/reference-to-video` | `minimax/h3/reference-to-video/turbo` |
 
-Choose Standard or Turbo from the exact model ID before submitting. H3 output is 24fps and billed per output second; see the pricing section for current rates.
+Choose Standard or Turbo from the exact model ID before submitting. MiniMax H3 output is 24fps and billed per output second; see the pricing section for current rates.
 
 ## LLM chat — Qwen3.8 27B
 
@@ -348,9 +354,7 @@ The `poll` command checks all locally-tracked pending jobs and removes completed
 
 ## MiniMax H3 Pricing (per output second)
 
-<!-- Generated H3 pricing: do not edit these rates by hand. -->
-
-H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
+MiniMax H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
 
 1000 credits = USD 1. Prices and billing are in USD.
 
@@ -456,7 +460,6 @@ each response reports `usage.credits_charged`.
 Exchange rate: 1000 credits = $1 USD. Credits pre-deducted, auto-refunded on failure.
 Live rates: `GET /api/v1/pricing/config` — always prefer it over any table here.
 
-<!-- H3-IMAGE-PRICING -->
 ## MiniMax H3 Image pricing
 
 Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
@@ -470,8 +473,6 @@ Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
 | 4K | 0.0550 | 55 |
 
 1 USD = 1000 credits. Credit amounts use two decimal places; USD rates retain their published precision. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
-<!-- /H3-IMAGE-PRICING -->
-
 ## MiniMax H3 Image quick start
 
 ```bash

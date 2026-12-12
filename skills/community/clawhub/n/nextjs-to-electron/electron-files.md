@@ -35,7 +35,9 @@ build/icon.png        (≥256×256 square; reuse public/logo.png)
   // devDependencies: electron, electron-builder  (yarn add -D electron electron-builder)
 }
 ```
-**Runtime installation:** Electron versions without a postinstall download fetch the binary on first use. For offline CI or predictable build stages, invoke the installed package's installer explicitly after dependency installation; follow the selected version's package layout.
+The sample assumes `next build` produces `out/`. If the web build needs its server and only the desktop build enables `output: "export"`, replace that first command in `electron:build` with the project's desktop export script. For example, use `yarn build:desktop && electron-builder --win dir` when `build:desktop` sets the export flag. Build once from a clean output directory so stale assets cannot hide an incorrect command. CI calls the same `electron:build` script.
+
+**Runtime installation:** When the selected Electron package omits the postinstall download, use its supported installer after dependency installation. For packages shipping `install.js`, use `node node_modules/electron/install.js`; Yarn Classic projects may also expose `yarn run install-electron`. Populate the binary cache while the build environment has network access if it will later run offline.
 
 The sample test script lists files explicitly for shell portability. A project may use another discovery command if its Node version and CI shell support it; confirm that tests actually run.
 

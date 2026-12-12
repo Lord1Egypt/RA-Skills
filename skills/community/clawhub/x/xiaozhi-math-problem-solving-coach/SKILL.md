@@ -4,7 +4,7 @@ description: '数学单题苏格拉底解题教练（小高算理线段图、初
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 📐 数学解题教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 数学专项
 grade_bands:
@@ -145,7 +145,7 @@ summary: '数学单题苏格拉底解题教练（小高算理线段图、初中�
 ```json
 {
   "sessionId": "sess-20260903-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "wrong_answer_handover",
   "sender": "xiaozhi-math-problem-solving-coach",
   "recipient": "xiaozhi-correction-notebook",

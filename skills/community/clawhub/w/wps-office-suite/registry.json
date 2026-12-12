@@ -1,6 +1,6 @@
 {
-  "version": "5.5.0",
-  "description": "WPS Office 全家桶 统一命令入口注册表。wps.py 查本表将 'wps <命令>' 分发到现有脚本，不改脚本内部逻辑。",
+  "version": "5.6.0",
+  "description": "WPS Office 全家桶 统一命令入口注册表。wps.py 查本表将 'wps <命令>' 分发到现有脚本，不改脚本内部逻辑。v5.6 治理套件：redact 打码 v2（规则外置+预览+撤销）、audit 审计留痕、rules-check 规则版本审计。",
   "apps": {
     "word": "wps_word.py",
     "excel": "wps_excel.py",
@@ -21,7 +21,9 @@
     "formula-explain": {"script": "formula_explainer.py", "desc": "公式解释：Excel 公式→自然语言解读"},
     "ppt-generate": {"script": "ppt_generator.py", "desc": "PPT 智能生成：多源输入/演讲者备注/动画/配色"},
     "docx-to-ppt": {"script": "wps_docx_to_ppt.py", "desc": "Word→PPT：章节分割→大纲→模板"},
-    "redact": {"script": "redact.py", "desc": "敏感信息打码：身份证/手机号/银行卡/邮箱双轨识别"},
+    "redact": {"script": "redact.py", "desc": "敏感信息打码 v2：YAML规则包外置热插拔，preview 预览清单（条数+样例+位置），--confirm 才执行，undo 加密撤销 100% 还原"},
+    "rules-check": {"script": "redact_rules.py", "pass_head": true, "desc": "敏感规则包版本审计：rules-check 查版本/更新日期/规则数，validate 校验社区规则包 schema 并给中文原因（热插拔）"},
+    "audit": {"script": "audit_log.py", "default_action": "query", "desc": "审计留痕：统一打点记录谁/何时/对哪些文件/什么动作/结果状态，query/summary 查询；审计 HTML 由 report-center audit 渲染"},
     "watermark": {"script": "watermark.py", "desc": "批量水印：文字/图片，平铺/对角线，docx/pptx/图片"},
     "doc-search": {"script": "doc_search.py", "desc": "跨文档检索问答：本地 TF-IDF 零依赖"},
     "template": {"script": "template_manager.py", "desc": "文档模板管理：代码生成类模板"},

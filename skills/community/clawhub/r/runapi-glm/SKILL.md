@@ -51,21 +51,21 @@ Require final assistant content, a terminal `finish_reason`, and authoritative
 Correct a rejected shape once using the structured error. Retry transport once
 only before any response or Usage and when replay is safe. Record a terminal
 error and stop without changing model or protocol. For `glm-5.3`, keep requests
-to text history on Chat Completions. Add tools, reasoning, structured output, or
-multimodal input only when the current RunAPI contract explicitly verifies that
-capability.
+to text history on Chat Completions, OpenAI Responses, or Anthropic Messages
+(`glm-5.3` does not support Gemini contents). Add tools, reasoning, structured
+output, or multimodal input only when the current RunAPI contract explicitly
+verifies that capability.
 
 ## Compatibility protocols
 
-Do not use compatibility protocols with `glm-5.3`; use the primary recipe.
-Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Anthropic Messages or Gemini contents for an earlier compatible model.
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires OpenAI Responses, Anthropic Messages, or Gemini contents. `glm-5.3` supports OpenAI Responses and Anthropic Messages, and does not support Gemini contents.
 
 ## GLM-5.3 capability boundary
 
 | Capability | Current behavior |
 |---|---|
-| Text history, sync, streaming | Supported through OpenAI-compatible Chat Completions |
-| OpenAI Responses, Anthropic Messages, Gemini contents | Not supported for `glm-5.3` |
+| Text history, sync, streaming | Supported through OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages |
+| Gemini contents | Not supported for `glm-5.3` |
 | Tools, reasoning controls, structured output, multimodal input | Not declared pending model-specific evidence |
 | Usage | Preserve returned token and cache fields; never infer missing details |
 
@@ -73,7 +73,7 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 
 | Model ID | Use when |
 |---|---|
-| `glm-5.3` | Latest text workloads through Chat Completions |
+| `glm-5.3` | Latest text workloads through Chat Completions, Responses, and Messages (no Gemini contents) |
 | `glm-5.3-flash` | Lower-cost text-only requests on every protocol; image, video, and file input are rejected |
 | `glm-5.2` | Cross-protocol flagship text workloads |
 | `glm-5.1` | Recent GLM chat workloads |

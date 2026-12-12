@@ -4,7 +4,7 @@ description: '历史开放性论述题教练（初中至高三）。围绕自拟
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: ⚖️ 历史论述题教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 历史专项
 grade_bands:

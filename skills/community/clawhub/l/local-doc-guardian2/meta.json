@@ -1,0 +1,15 @@
+{
+  "display_name": "外发密盾",
+  "display_description": "本地检查文档外发风险并生成安全脱敏副本",
+  "detail_describe": "基于 OpenVINO 与 PP-OCRv4 在本地识别 PDF、扫描件和图片中的敏感信息，输出可审计的风险报告，并在不覆盖原文件的前提下生成脱敏副本。所有内容只在本机处理。",
+  "name": "local-doc-guardian",
+  "icon": "assets/icon.svg",
+  "use_cases": [
+    "检查合同发送给客户前是否包含身份证、手机号或银行卡号",
+    "检查截图和扫描件中是否泄露 API Key、Token 或密码",
+    "为 PDF 或图片生成可对外发送的脱敏副本",
+    "批量检查企业资料中的密级标记和自定义敏感词"
+  ],
+  "author": "a18976231571",
+  "version": "0.3.1"
+}

@@ -4,5 +4,5 @@
 set -e
 
 echo "Validating Checkly project configuration..." >&2
-npx checkly validate --verify-runtime-dependencies
+npx --no-install checkly validate --verify-runtime-dependencies
 echo "Configuration is valid." >&2

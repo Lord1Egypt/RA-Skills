@@ -189,8 +189,12 @@ async def test_f2_later_mail_in_a_conversation_oldest_first(lookup):
     found = later.get("value") or []
     times = [r["receivedDateTime"] for r in found]
     assert times == sorted(times)
-    assert all(t > first["receivedDateTime"] for t in times)
-    assert first["id"] not in {r["id"] for r in found}
+    # Graph keeps a message's time below the second but shows and filters in whole
+    # seconds, so `gt` can return the flagged message itself (mail made through the API
+    # has a fraction; delivered mail so far has none). reply_checks skips it by id; every
+    # other row must be no earlier than the flag's second.
+    others = [r["receivedDateTime"] for r in found if r["id"] != first["id"]]
+    assert all(t >= first["receivedDateTime"] for t in others)
 
 
 async def test_l8_l9_a_search_and_a_conversations_latest(lookup):
@@ -406,3 +410,41 @@ async def test_brief_end_to_end_stays_within_its_ceiling(real_graph_client, args
     assert env["tool"] == "outlook_brief"
     assert env["outcome"] in ("answered", "candidates"), env["failed_sections"]
     assert env["graph_requests"] <= 40
+
+
+# ── Batched reads (step 7a, step 0) ───────────────────────────────────────
+
+
+async def test_p_a4_a_batched_read_says_its_ids_are_immutable(lookup):
+    """P-A4 (contracts §14): a `$batch` sub-request's ImmutableId preference is honoured,
+    and its sub-response says so in `Preference-Applied`. The intent tools now send
+    independent reads together, so the ids they hand out come from sub-responses.
+    Were the header missing, ``IntentGraph.batch`` would read each one again alone
+    (fail closed, review of #296 M1): that costs requests, never correctness, and
+    this guard is how it would be seen. Also (S1): a batched first page's nextLink
+    is followed like a lone page's."""
+    from outlook_mcp.intents import ids as intent_ids
+    from outlook_mcp.intents.transport import _header, build_url
+
+    reads = [
+        ("/me/mailFolders/inbox/messages", {"$top": 1, "$select": "id"}),
+        (SENT_PATH, {"$top": 1, "$select": "id"}),
+    ]
+    spent = lookup.graph.budget.spent
+    replies = await lookup.graph.batch([build_url(path, query) for path, query in reads])
+    assert lookup.graph.budget.spent - spent == 2, "a sub-response was read again alone"
+    for (path, _), reply in zip(reads, replies, strict=True):
+        assert reply["status"] == 200, (path, reply["status"])
+        applied = _header(reply["headers"], "Preference-Applied")
+        assert intent_ids.immutable_applied(applied), (path, applied)
+    assert lookup.graph.id_family.family == "immutable"
+    # The same ids as a lone read of the same lists.
+    for (path, query), reply in zip(reads, replies, strict=True):
+        alone = await lookup.graph.get(path, query)
+        assert [r["id"] for r in reply["body"]["value"]] == [r["id"] for r in alone["value"]]
+    first = replies[0]["body"]
+    link = first.get("@odata.nextLink")
+    if not link:
+        pytest.skip("the Inbox holds one message or none: no nextLink to follow")
+    after = await lookup.graph.follow(link)
+    assert after["value"] and after["value"][0]["id"] != first["value"][0]["id"]

@@ -1,12 +1,12 @@
 ---
 name: peen
-description: Install and operate Peen, the durable coding-agent backend. Use when setting up a model provider and Docker workspace, sending work over WebSocket, adding project harness rules, or inspecting and controlling durable sessions. Setup downloads an installer from GitHub, runs it after you read it, writes Peen's configuration under ~/.config/peen, and can pull and run the psyb0t/peen:v0.54.1@sha256:1215c175923a0cb9fe0e8168f9afcd2b038464d62c7d1f6dd1d38ec2ed6d40ae image with Docker.
+description: Install and operate Peen, the durable coding-agent backend. Use when setting up a model provider and Docker workspace, sending work over WebSocket, adding project harness rules, or inspecting and controlling durable sessions. Setup downloads an installer from GitHub, runs it after you read it, writes Peen's configuration under ~/.config/peen, and can pull and run the psyb0t/peen:v0.55.0@sha256:d728acd027ad53d1a20316e08941a1fe7346162342a66a6d01a486d7d437fd97 image with Docker.
 homepage: https://github.com/psyb0t/peen
 user-invocable: true
 permissions:
   network:
     - "raw.githubusercontent.com and github.com over HTTPS: download the installer and the peen command, and look up the newest release"
-    - "Docker Hub: pull the psyb0t/peen:v0.54.1@sha256:1215c175923a0cb9fe0e8168f9afcd2b038464d62c7d1f6dd1d38ec2ed6d40ae image during setup"
+    - "Docker Hub: pull the psyb0t/peen:v0.55.0@sha256:d728acd027ad53d1a20316e08941a1fe7346162342a66a6d01a486d7d437fd97 image during setup"
     - "127.0.0.1:8080: the REST API and WebSocket of the user's own Peen controller"
     - "the model provider URLs the user lists in PEEN_UPSTREAMS: Peen sends prompts and tool output there"
     - "api.telegram.org, only when the operator turns on the Telegram bot (PEEN_TELEGRAM): messages and replies for allowed chats"
@@ -28,7 +28,7 @@ permissions:
     - "bash peen-install.sh *"
     - "sudo bash peen-install.sh --system (optional system-wide install)"
     - "peen *"
-    - "docker run psyb0t/peen:v0.54.1@sha256:1215c175923a0cb9fe0e8168f9afcd2b038464d62c7d1f6dd1d38ec2ed6d40ae *"
+    - "docker run psyb0t/peen:v0.55.0@sha256:d728acd027ad53d1a20316e08941a1fe7346162342a66a6d01a486d7d437fd97 *"
 metadata:
   openclaw:
     emoji: "🧰"
@@ -66,7 +66,7 @@ Data leaves the machine in these ways. Setup downloads the installer and the `pe
 Install the `peen` command, configure one provider, then open a project. Download the installer to a file and read all of it before you run it, because it installs a command and runs setup, which pulls the Peen image with Docker. Delete the provider entries you do not use, together with their key variables. `PEEN_UPSTREAMS` is raw JSON for Docker, so do not source the configuration file in Bash.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/psyb0t/peen/v0.54.1/install.sh -o peen-install.sh
+curl -fsSL https://raw.githubusercontent.com/psyb0t/peen/v0.55.0/install.sh -o peen-install.sh
 cat peen-install.sh
 bash peen-install.sh
 peen config edit

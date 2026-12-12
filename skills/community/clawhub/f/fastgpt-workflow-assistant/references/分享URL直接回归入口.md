@@ -5,7 +5,7 @@
 
 查询顺序：显式 --registry > 环境变量 FASTGPT_SHARE_REGISTRY > 用户主目录 .config/fastgpt-workflow-assistant/share-instances.json。配置不放在专家/技能缓存内，所以重新导入、开新对话或换项目仍可复用；换电脑/用户账户需迁移本机配置。实例配置含接口来源证据，属于本地项目资料，不进入公开技能包。
 
-先核对现有实例协议和历史成功调用，再做一次新的低影响冒烟。历史HTTP200只证明当时接口可用，不证明当前应用正确；成功后继续已授权用例。协议变化、鉴权异常、非SSE或版本不匹配时保存首次失败，再查本地其他证据/HTTP公开资料；浏览器最后降级，不反复要求抓包。
+先核对现有实例协议和历史成功调用，再做一次新的低影响冒烟。历史HTTP200只证明当时接口可用，不证明当前应用正确；成功后继续已授权用例。协议变化、非SSE或版本不匹配时保存首次失败，再查本地证据和公开资料。若遇到身份校验或访问受限，结束该目标的在线测试并登记未执行项。
 
 ## 调用方法
 ```text
@@ -17,7 +17,7 @@ python scripts/run_share_url_regression.py "https://host/chat/share?shareId=USER
 
 ## 注册表格式与适用边界
 参照 assets/share-instances.example.json。每条记录精确匹配origin（包含协议/端口），以 endpoint_path/mode/protocol 指定证据支持的调用方式，evidence记录核验日期、来源文件与哈希。没有实例证据的主机不可套用另一公司的接口；未知实例应先自行寻找本地配置/历史调用和公开协议资料。
---share-only代表“不发送appId”，不等于所有实例或分享链接都无需额外鉴权。需要额外鉴权/访问码时按实例实际契约扩展适配，不能绕过权限；当前简化入口仅支持本机已登记的fastgpt-share-sse/share-only配置。
+--share-only 表示不发送 appId。此分享入口适用于可直接访问且已登记 fastgpt-share-sse/share-only 协议的实例。受保护的分享链接转入离线验收。
 
 ## 分享URL、接口和产物不能混用
 分享URL用于确定目标；聊天API用于发送测试；本地workflow JSON用于核对预期；结果报告/调用计划不能导入平台。注册表不是工作流JSON也不是业务接口配置。

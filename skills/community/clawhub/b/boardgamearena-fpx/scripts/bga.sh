@@ -35,7 +35,7 @@ bga_init() {
   page="$(fpx get "$BGA_ORIGIN/gameinprogress" -p "$prof")"
   rc=$?
   if [ "$rc" -ne 0 ]; then
-    echo "bga: reading $BGA_ORIGIN/gameinprogress failed (fpx exit $rc) — run 'fpx health -p $prof'" >&2
+    echo "bga: reading $BGA_ORIGIN/gameinprogress failed (fpx exit $rc) — run 'fpx pair -p $prof' (a real round trip that names the missing part)" >&2
     return "$rc"
   fi
   BGA_TOKEN="$(printf '%s' "$page" \

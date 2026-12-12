@@ -1,0 +1,35 @@
+# social_base_rules.yaml - 社保基数年度调基提醒规则（v4.6.0）
+# 基数年年变，忘了改=全员基数算错。本文件驱动 cert_calendar 的调基月提醒。
+# 触发逻辑：每年「调基月」前后 N 天提醒更新 payroll_tax_rules.yaml 的社保基数。
+# 各地Actual调基月不同（多数 7 月，部分 4 月/1 月），按企业参保地配置。
+
+meta:
+  version: "1.0"
+  updated: "2026-12-06"
+  note: "调基月为常见值，以当地社保局当年公告为准"
+
+# 默认调基月与提醒提前天数
+default:
+  adjustment_month: 7       # 调基月（月）
+  warn_days_before: 30      # 提前多少天开始提醒
+  warn_days_after: 15       # 调基月后多少天内仍提醒（防止错过）
+
+# 各地差异（覆盖 default），key 与 payroll_tax_rules.yaml 的城市代码一致
+cities:
+  beijing:  { adjustment_month: 7, note: "北京通常 7 月调整" }
+  shanghai: { adjustment_month: 7, note: "上海通常 7 月调整" }
+  guangzhou:{ adjustment_month: 7, note: "广东通常 7 月调整" }
+  shenzhen: { adjustment_month: 7, note: "深圳通常 7 月调整" }
+  hangzhou: { adjustment_month: 7, note: "浙江通常 7 月调整" }
+  chengdu:  { adjustment_month: 7, note: "成都通常 7 月调整" }
+  wuhan:    { adjustment_month: 7, note: "武汉通常 7 月调整" }
+  # 示例：部分城市不同调基月（按需启用）
+  # tianjin: { adjustment_month: 4, note: "天津部分年份 4 月调整" }
+
+# 提醒内容模板（{city} {month} 会被替换）
+reminder_template: "【社保调基提醒】{city} 社保缴费基数通常于每年 {month} 月调整，请核对并更新 payroll_tax_rules.yaml 中该城市的 social_insurance_bases，避免全员基数算错。"
+
+# 提醒等级：距调基月 <=7 天为 urgent，<=30 天为 notice
+levels:
+  urgent_days: 7
+  notice_days: 30

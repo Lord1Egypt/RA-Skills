@@ -1,0 +1,18 @@
+{
+  "tool_name": "TRAE Work",
+  "tool_version_range": ">=1.0.0",
+  "skill_endpoint": "http://localhost:8765",
+  "auth": {
+    "type": "bearer",
+    "token_env": "AUTH_TOKEN"
+  },
+  "capabilities": ["会议纪要", "音频转文字", "说话人分离", "议题提取", "决议提取", "待办识别"],
+  "trigger_words": ["会议纪要", "会议记录", "会议总结", "音频转文字", "语音转写", "会议纪要提取"],
+  "load_steps": [
+    "1. 打开 TRAE Work → 设置 → 扩展 → 添加扩展",
+    "2. 选择类型: 自定义 Skill",
+    "3. 填入名称: local-meeting-minutes",
+    "4. 填入 Endpoint: http://localhost:8765",
+    "5. 设置触发词并启用"
+  ]
+}

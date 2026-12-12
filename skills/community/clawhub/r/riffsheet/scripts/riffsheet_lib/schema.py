@@ -17,9 +17,11 @@ _HEX = {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
 _STRS = {"type": "array", "items": {"type": "string"}}
 _SRC = {
     "type": "object",
-    "description": "where a value came from: measured by the tool, seen (read by the agent on frames), inferred "
-    "(taken from a measured caption of the same region), recognizer (a spoken line's times, where its start, its end "
-    "or both are the speech recognizer's), default, or not_measured",
+    "description": "where a value came from: measured by the tool, seen (read by the agent: on frames, or a word it "
+    "fixed), inferred "
+    "(taken from a measured caption of the same region), recognizer (a spoken line's times, where the sound did not "
+    "settle its start, its end or both on the voice: the speech recognizer's, or a sound's only the recognizer's span "
+    "gives the word), default, or not_measured",
     "additionalProperties": {"enum": ["measured", "seen", "inferred", "recognizer", "default", "not_measured"]},
 }
 _NOTES = {"type": "array", "description": "free notes: corrections, why a value is missing"}
@@ -109,7 +111,9 @@ ANALYSIS_SCHEMA = {
                 "sound": {
                     "description": "tool-measured, as index.json's audio holds it: loudness, the quiet stretches, "
                     "under_voice (the pauses' floors against the speech and the verdict), bands_in_quiet, pulse, end, "
-                    "mono and side_under_mix_db; events_no_word, the rises, drops and peaks no word lies under; "
+                    "mono and side_under_mix_db; events_no_word, the rises, drops and peaks no word of a spoken line "
+                    "lies under (words set aside as music_words or in no line do not count; each keeps scan's "
+                    "during_speech, set against every word the transcriber returned); "
                     "no_word, the sounds no word holds by the voice's measure (absent when the voice was not "
                     "measured); pause_windows, the least, median and most pitch stability and harmonic ratio of the "
                     "windows over the quiet stretches under_voice measures, and how many. Numbers, not what the sound "
@@ -132,14 +136,15 @@ ANALYSIS_SCHEMA = {
                 "time_range": {
                     **_PAIR,
                     "description": "its first word's start and its last word's end: measured on the voice "
-                    "(_src.time_range measured), the speech recognizer's where the sound did not settle one of them or "
-                    "both (recognizer; _words[].by says which), or read by the agent (seen, checked under "
+                    "(_src.time_range measured), not settled on the voice where the sound did not settle one of them "
+                    "or both (recognizer: the speech recognizer's time, or the time of a sound only the recognizer's "
+                    "span gives the word; _words[].by says which and why), or read by the agent (seen, checked under "
                     "_local.checks)",
                 },
                 "text": {
                     "type": "string",
                     "description": "the transcript's words (_src.text measured), or with the agent's spelling fixes "
-                    "read off a caption (seen; _notes lists each)",
+                    "(seen; _notes lists each)",
                 },
                 "mode": {
                     "description": "on_camera_dialogue, voiceover or no_dialogue, as the agent judged it; null: not "
@@ -165,7 +170,9 @@ ANALYSIS_SCHEMA = {
                 "_words": {
                     "type": "array",
                     "description": "the line's words as the speech recognizer heard them, each with its start and end "
-                    "(by: how each was settled, `sound` measured on the voice; absent when the voice was not measured)",
+                    "(by: how each was settled, `sound` measured on the voice; `parted` the time of a sound a quiet "
+                    "of 0.2 s or more parts from the rest of the word, which only the recognizer's span gives it; any "
+                    "other value the recognizer's time, and why; absent when the voice was not measured)",
                     "items": {
                         "type": "object",
                         "required": ["word", "start", "end"],

@@ -1,0 +1,8 @@
+PyYAML>=6.0,<7
+huggingface-hub>=0.27,<1
+hf_xet>=1.1
+openvino-genai>=2025.4
+psutil>=6.0
+# Live official ATS discovery reuses the existing Feishu browser-response capture.
+# It launches the locally installed Chrome channel; no bundled browser download is required.
+playwright>=1.52,<2

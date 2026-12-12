@@ -4,7 +4,7 @@ description: '语文作文苏格拉底教练（小高至高三，高中含必修
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🖊️ 语文写作教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 语文专项
 grade_bands:
@@ -159,7 +159,7 @@ L5/L6 只用于"句式示范"——用一个**与本题无关的话题**示范�
 ```json
 {
   "sessionId": "sess-chinese-wt-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "subject_profile_writeback",
   "sender": "xiaozhi-chinese-writing-coach",
   "recipient": "xiaozhi-learning-dna",

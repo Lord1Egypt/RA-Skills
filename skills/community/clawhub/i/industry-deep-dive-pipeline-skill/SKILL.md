@@ -22,7 +22,7 @@ description: >
   写的推广文、技术教程——这类内容请用对应项目工作区里专门的写作 Skill；本 Skill 不做品牌露出与营销措辞，也不产出发布物料。
 description_zh: 产业深度文章全流程编排
 description_en: Industry deep-dive pipeline
-version: "1.1.6"
+version: "1.1.7"
 agent_created: true
 read_when:
   - 产业深度文章
@@ -229,6 +229,7 @@ python scripts/validate_case_bundle.py --case-dir <case-dir> --stage final --enf
 | 工具首次失败 | 同操作重试 1-2 次，再换工具交叉验证 |
 | 最终验证失败 | 不标完成，不生成发布物料 |
 | Gate A 确认后上游材料被替换 | 重新执行 Step 1–4 的门禁并向用户说明差异，不在已确认的策划稿上直接续写 |
+| 会审只改了标题、摘要或小标题 | 单独复核这些位置的数字、归因与强判断，不因正文事实表未变而跳过门禁 |
 
 ## Output Format
 

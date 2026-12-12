@@ -1,0 +1,4 @@
+# Preferred competition profile: OpenVINO first, ONNX Runtime remains available
+# as a transparent fallback on machines without a working OpenVINO device/runtime.
+-r requirements.txt
+openvino>=2025.0,<2027

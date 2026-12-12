@@ -1,0 +1,10 @@
+{
+  "id": "media-router-skill",
+  "name": "图片/视频/语音生成调度",
+  "version": "v1.4.0",
+  "description": "给文本模型补上出图、出视频、出语音的能力，多模型池调度，失败自动降级和熔断，零依赖纯标准库",
+  "author": { "name": "vibe-weaver", "url": "https://github.com/vibe-weaver/" },
+  "license": "MIT",
+  "skills": ["media-router"],
+  "presets": []
+}

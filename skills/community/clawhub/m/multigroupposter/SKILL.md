@@ -1,18 +1,17 @@
 ---
 name: multigroupposter
-description: Post to multiple Facebook groups at once - write the post, add photos or a video, publish now or on a schedule, and get the link in each group. Uses the MultiGroupPoster remote MCP server and Chrome extension.
-version: 1.0.0
+description: Post to multiple Facebook groups at once - write the post, add photos or a video, publish now or on a schedule, and get the link in each group. Uses the Multigroup Poster remote MCP server and Chrome extension.
 ---
 
-# MultiGroupPoster: post to multiple Facebook groups
+# Multigroup Poster: post to multiple Facebook groups
 
 Use this when the user wants to share the same post in many of their own Facebook groups: a real estate listing, an item for sale, a local business offer or an event.
 
 ## Connect
 
-1. Add the remote MCP server `https://mcp.multiplegroupposter.com/mcp` (Streamable HTTP, OAuth 2.1) to OpenClaw, for example as an entry under `mcp.servers` named `multigroupposter`.
+1. Add the remote MCP server `https://mcp.multiplegroupposter.com/mcp` (Streamable HTTP, OAuth 2.1) to OpenClaw under `mcp.servers` as `multigroupposter`. The Cursor plugin configures this server automatically.
 2. Sign in when asked. To look around first, choose **Try a demo account** on the sign-in page: sample group lists, nothing is posted.
-3. Real posting needs the free MultiGroupPoster Chrome extension, signed in, with Chrome open: https://multiplegroupposter.com
+3. Real posting needs the free Multigroup Poster Chrome extension, signed in, with Chrome open: https://multiplegroupposter.com
 
 ## What the agent can do
 

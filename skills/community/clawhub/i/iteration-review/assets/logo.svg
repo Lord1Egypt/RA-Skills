@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172033"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(26 22) rotate(45) scale(88)">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="doc" x1="56" y1="26" x2="56" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="58" y1="50" x2="108" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="64" y1="54" x2="96" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <filter id="shadow" x="10" y="12" width="112" height="108" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#020617" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- App tile background -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#glow)"/>
+  <rect x="7" y="7" width="114" height="114" rx="27" stroke="#334155" stroke-opacity="0.7" stroke-width="2"/>
+
+  <!-- Stacked code cards & audit lens -->
+  <g filter="url(#shadow)">
+    <!-- Back revision layer -->
+    <rect x="30" y="20" width="58" height="66" rx="9" fill="#475569"/>
+    <rect x="30.75" y="20.75" width="56.5" height="64.5" rx="8.25" stroke="#64748B" stroke-opacity="0.45" stroke-width="1.5"/>
+
+    <!-- Front code card -->
+    <rect x="22" y="28" width="66" height="72" rx="10" fill="url(#doc)"/>
+    <rect x="32" y="40" width="24" height="5.5" rx="2.75" fill="#6366F1"/>
+    <rect x="32" y="52" width="44" height="4.5" rx="2.25" fill="#94A3B8"/>
+    <rect x="32" y="62" width="34" height="4.5" rx="2.25" fill="#CBD5E1"/>
+    <rect x="32" y="72" width="28" height="4.5" rx="2.25" fill="#CBD5E1"/>
+    <rect x="32" y="82" width="22" height="4.5" rx="2.25" fill="#94A3B8"/>
+
+    <!-- Audit lens cutout halo, handle & glass -->
+    <path d="M95.5 87.5L106.5 98.5" stroke="#0F172A" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="80" cy="72" r="24.5" fill="#0F172A"/>
+    <path d="M95.5 87.5L106.5 98.5" stroke="url(#ring)" stroke-width="7.5" stroke-linecap="round"/>
+    <circle cx="80" cy="72" r="19" fill="url(#glass)"/>
+    <circle cx="80" cy="72" r="20.5" stroke="url(#ring)" stroke-width="5"/>
+
+    <!-- Inner iteration cycle arrows -->
+    <path d="M72.4 66.8A9.8 9.8 0 0 1 88.8 68.5" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M84.8 68.2L89.2 69.2L89.8 64.7" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M87.6 77.2A9.8 9.8 0 0 1 71.2 75.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M75.2 75.8L70.8 74.8L70.2 79.3" stroke="#34D399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

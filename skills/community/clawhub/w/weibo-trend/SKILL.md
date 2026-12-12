@@ -1,11 +1,11 @@
 ---
-summary: 微博趋势数据所需的公开数据（只读）：hot-cli 返回实时热搜榜，search-cli 按关键词返回微博/话题/用户，comment-cli 返回单条微博评论。输出结构化 JSON，按需取回、不自动更新。适用于看热点走势、趋势跟踪。触发词：微博趋势数据、微博热搜、微博搜索、微博评论、weibo trend。
-displayName: 微博趋势数据｜热搜榜·关键词搜索·微博评论
 slug: weibo-trend
 name: weibo-trend
+displayName: 微博趋势数据｜热搜榜·关键词搜索·微博评论
+summary: 微博趋势数据所需的公开数据（只读）：hot-cli 返回实时热搜榜，search-cli 按关键词返回微博/话题/用户，comment-cli 返回单条微博评论。输出结构化 JSON，按需取回、不自动更新。适用于看热点走势、趋势跟踪。触发词：微博趋势数据、微博热搜、微博搜索、微博评论、weibo trend。
 description: 微博趋势数据只读：热搜榜、关键词搜索、单条微博评论。触发：微博趋势数据、微博热搜、微博搜索、微博评论、weibo trend。抖音、小红书、快手、B站、公众号不要用本技能。weibo hot、weibo search、weibo comment。
 license: MIT
-version: 1.0.0
+version: 1.0.1
 metadata:
   openclaw:
     primaryEnv: GUAIKEI_API_TOKEN
@@ -29,7 +29,7 @@ metadata:
 
 # 📱 微博趋势数据｜热搜榜 · 关键词搜索 · 微博评论 (Weibo Trend Data)
 
-微博趋势数据公开数据只读：热搜榜（hot-cli）、关键词搜索（search-cli）、单条微博评论（comment-cli）。输出结构化 JSON，按需取回、不自动更新。适用于看热点走势、趋势跟踪。
+微博公开数据只读：热搜榜、关键词搜索、单条微博评论。输出结构化 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 ## 1. 执行前置（每次必过）
 
@@ -38,6 +38,7 @@ metadata:
 3. **一次只跑一条命令，等进程自己结束**。查询最多约 20 次退避，`--limit` 很大时可能要十几分钟。**未退出前不要判定失败，不要并发/重复同一命令。**
 4. **必填参数不齐先追问**（话术见 [ask.md](references/ask.md)），禁止猜测关键词或链接。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数。引号仍拆坏 → 改用 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 > 开通微博接口 TOKEN、配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
 
@@ -53,7 +54,7 @@ metadata:
 
 **为什么用它**：无需登录微博；零第三方依赖；stdout 纯 JSON、日志走 stderr。
 
-> **合规**：调用会把关键词/链接发到 `www.guaikei.com`。不上传本地文件、不登录、无写操作。仅公开数据，限个人/团队内部分析。
+> **合规**：调用会把关键词/链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件、不登录微博、无写操作。仅公开数据，限个人/团队内部分析；不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 ## 3. 识别卡（选命令，命中即停）
 
@@ -132,7 +133,7 @@ node "<SKILL_ROOT>/scripts/weibo/search-cli.js" --json-args '{"keyword":"AI 教�
 - 不得未征得同意就自动改搜索条件重试。
 - `AUTH_*` / `PLAN_LIMIT` / `INSUFFICIENT_BALANCE` / `RATE_LIMITED` / `DAILY_LIMIT` 后不得同参或立即重试。
 - 不得把 stderr 原文转述给用户。
-- 不得做登录态/私密获取或任何写操作。
+- 不得做登录态/私密获取或任何写操作；不得编造手机号/微信号或骚扰脚本。
 - 相对路径仅在已处于 `<SKILL_ROOT>` 时可用。
 
 ## 9. 何时读 references
@@ -145,5 +146,6 @@ node "<SKILL_ROOT>/scripts/weibo/search-cli.js" --json-args '{"keyword":"AI 教�
 | 完整错误表 | [errors.md](references/errors.md) |
 | 缺参追问话术 | [ask.md](references/ask.md) |
 | 环境 / FAQ | [faq.md](references/faq.md) |
+| 安全与隐私 | [SECURITY.md](SECURITY.md) |
 | 版本变更 | [changelog.md](references/changelog.md) |
 | 技术人员总览 | [readme.md](readme.md) |

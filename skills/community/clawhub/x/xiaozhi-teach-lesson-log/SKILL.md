@@ -4,7 +4,7 @@ description: '独立教师5分钟课后结构化记录助手。快速沉淀本�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 课后记录助手
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 独立教师
 grade_bands:

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qoder CLI - Local Doc Guardian Evidence</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #0b0d0e; }
+    body {
+      color: #e8ece9;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 16px;
+      line-height: 1.55;
+      letter-spacing: 0;
+      padding: 34px;
+    }
+    .terminal {
+      width: min(1280px, 100%);
+      min-height: 700px;
+      margin: 0 auto;
+      border: 1px solid #343a3d;
+      background: #111416;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .36);
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 0 18px;
+      border-bottom: 1px solid #343a3d;
+      background: #191d1f;
+      color: #b9c0bc;
+    }
+    .brand { color: #f0f4f1; font-weight: 700; }
+    .status { color: #56d879; }
+    .body { padding: 22px 26px 30px; }
+    .meta { color: #8f9a94; margin-bottom: 18px; }
+    .label { color: #e7c768; margin-top: 16px; }
+    .prompt { color: #f1f4f2; }
+    .result { margin-top: 20px; border-top: 1px solid #2d3336; padding-top: 18px; }
+    .ok { color: #56d879; }
+    .key { color: #73c9df; }
+    .path { color: #d7dcd9; overflow-wrap: anywhere; }
+    .foot {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid #2d3336;
+      color: #8f9a94;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="terminal">
+    <header class="bar">
+      <span class="brand">Qoder CLI 1.1.9 | Local Doc Guardian</span>
+      <span class="status">local-doc-guardian [Enabled]</span>
+    </header>
+    <section class="body">
+      <div class="meta">2026-07-31 20:37 CST | cwd: E:\比赛\魔哒社区第三期skill大赛\local-doc-guardian</div>
+      <div class="label">User request:</div>
+      <div class="prompt">You must use the enabled local-doc-guardian Skill. Inspect examples\sample-sensitive.pdf for external sharing, generate a risk report and a redacted copy, and never modify the source file. Summarize only the risk level, finding count, report path, redacted-copy path, and local processing time.</div>
+      <div class="result">
+        <div class="ok">Inspection complete - the source PDF was untouched.</div>
+        <div><span class="key">Risk level:</span> high</div>
+        <div><span class="key">Finding count:</span> 5</div>
+        <div><span class="key">Report:</span> <span class="path">.runtime\outputs\sample-sensitive-20260731-203248-365814.report.md</span></div>
+        <div><span class="key">Redacted copy:</span> <span class="path">.runtime\outputs\sample-sensitive-20260731-203248-365814.redacted.pdf</span></div>
+        <div><span class="key">Local processing time:</span> 282.72 ms</div>
+        <div class="ok">QODER_EVIDENCE_COMPLETE</div>
+      </div>
+      <div class="foot">Evidence snapshot typeset from the actual Qoder CLI transcript. The report and redacted PDF paths were verified on disk.</div>
+    </section>
+  </main>
+</body>
+</html>

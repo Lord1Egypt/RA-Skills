@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" font-family="sans-serif">
+  <rect width="600" height="400" fill="#f8f9fa"/>
+  <text x="300" y="30" text-anchor="middle" font-size="18" font-weight="bold">异构加速选择流程</text>
+  <rect x="200" y="60" width="200" height="40" rx="5" fill="#2196F3"/>
+  <text x="300" y="85" text-anchor="middle" fill="white">探测可用设备</text>
+  <rect x="100" y="140" width="150" height="40" rx="5" fill="#4CAF50"/>
+  <text x="175" y="165" text-anchor="middle" fill="white">NPU (INT8)</text>
+  <rect x="275" y="140" width="150" height="40" rx="5" fill="#FF9800"/>
+  <text x="350" y="165" text-anchor="middle" fill="white">GPU (FP16)</text>
+  <rect x="450" y="140" width="120" height="40" rx="5" fill="#FF9800"/>
+  <text x="510" y="165" text-anchor="middle" fill="white">CPU (INT8)</text>
+  <rect x="100" y="220" width="400" height="40" rx="5" fill="#f44336"/>
+  <text x="300" y="245" text-anchor="middle" fill="white">OpenVINO 失败 → ONNXRuntime → PyTorch CPU</text>
+  <rect x="150" y="300" width="300" height="40" rx="5" fill="#4CAF50"/>
+  <text x="300" y="325" text-anchor="middle" fill="white">返回 Backend(degraded, warnings)</text>
+  <line x1="300" y1="100" x2="175" y2="140" stroke="#333" stroke-width="2"/>
+  <line x1="300" y1="100" x2="350" y2="140" stroke="#333" stroke-width="2"/>
+  <line x1="300" y1="100" x2="510" y2="140" stroke="#333" stroke-width="2"/>
+  <line x1="300" y1="180" x2="300" y2="220" stroke="#333" stroke-width="2" stroke-dasharray="5"/>
+  <line x1="300" y1="260" x2="300" y2="300" stroke="#333" stroke-width="2"/>
+</svg>

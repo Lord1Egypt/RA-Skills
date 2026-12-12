@@ -9,7 +9,7 @@ metadata:
     dcc: python
     layer: infrastructure
     compatibility: "dcc-mcp-core 0.17+, Python 3.7+"
-    version: "0.19.132"
+    version: "0.19.141"
     search-hint: >-
       create DCC MCP adapter, Nuke MCP, DccServerBase, HostExecutionBridge,
       dispatcher, readiness, resources, gateway, Blender, 3ds Max, Unreal,
@@ -43,10 +43,9 @@ DCC-MCP Runtime; keep official JS/native bridges available without Python.
 Follow [Python runtime selection](references/PYTHON_RUNTIME_SELECTION.md) before
 choosing a payload or installer. Do not bundle or download Python per adapter.
 
-Application UI uses project-owned `dcc-cua` / `ui-control`. Before observation
-or input report `provider=dcc-cua runtime=<version> pid=<exact-pid> hwnd=<exact-native-hwnd>`.
-Missing binding blocks actions. Read the bundled `dcc-cua` skill for UI work;
-never fall back to generic Computer Use without the user's explicit change of provider.
+Application UI integration uses project-owned `dcc-cua` / `ui-control`; read and
+follow the bundled `dcc-cua` skill for its binding, attestation, and non-substitution
+contract, and never fall back to generic Computer Use without explicit user change.
 
 ## Choose relevant guidance
 

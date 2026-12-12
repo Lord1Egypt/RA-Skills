@@ -1,8 +1,17 @@
 ## Setting up recurring automation
 
-A one-off render is a demo. The value shows up when it runs unattended. Pick the road that matches where the user already works, not the one easiest to describe.
+A one-off render is a demo. The value shows up when it runs unattended. Pick the road that matches the job and where the user already works, not the one easiest to describe.
 
-### Choose the road first
+### Does each run need writing or design?
+
+| The job | Road |
+| --- | --- |
+| A new post each run on a topic or niche, written and designed per run ("a tip every morning", "a carousel every Monday from our blog") | The user's agent runs it on a schedule: the `orshot-autopilot` skill. The agent's own scheduler (Claude scheduled tasks, ChatGPT tasks, Codex automations, OpenClaw cron and others) calls Orshot each run. |
+| The same template, new data each run (a sheet row, a new product, a form, a webhook, a schedule with a data source) | Orshot Workflows (Road A) or the user's own orchestrator (Road B), below. No agent per run, only render credits. |
+
+A recurring job with no data source and no agent never works: a schedule that renders the same template with no new data posts the same image every time. If no data comes in, the job is a routine, not a workflow.
+
+### Choose the orchestrator for data-driven jobs
 
 Check what they already run before recommending anything. `orshot_list_workspace_logs` (or `GET /v1/workspace/logs`) returns a `source` on every row. The full list of values is at https://orshot.com/docs/api-reference/workspace-logs.md.
 
@@ -29,7 +38,8 @@ Orshot runs the whole loop: trigger, data, render, delivery. Over MCP:
 3. `orshot_get_workflow_connection_data` to turn "my content sheet" into a concrete id. Confirm the name back to the user.
 4. `orshot_validate_workflow`. Read `errors`, `warnings` and `gated`. A `gated` entry means the step is not in the workspace's plan, not a config problem: the draft still saves, only activation is blocked. Tell the user that instead of editing steps. A run is refused while any error or warning is left.
 5. `orshot_create_workflow` with `status: "draft"`. Share the link from the result; it opens the workflow in their dashboard.
-6. After a clear yes, `orshot_run_workflow` to prove it works. Then they activate it.
+6. After a clear yes, `orshot_run_workflow` to prove it works. `orshot_list_workflow_runs` and `orshot_get_workflow_run` show each step's output and any error.
+7. Turn it on in the chat when the run passed and the user said yes: `orshot_update_workflow` with `status: "active"` (where that tool is in your list; otherwise the user flips it to Active in the dashboard). Pause it the same way with `status: "paused"`.
 
 **When there is no data source yet,** use `webhook` → `webhook_body` → `render` (with its `templateId` set) → `orshot_url`. It needs no OAuth connection, so it can run right away. `orshot_get_workflow_webhook` returns the URL to POST to from cron, their app, n8n or Make. A bare `schedule` → `render` does not run: validation warns "no data source", so a schedule needs a source step after it.
 

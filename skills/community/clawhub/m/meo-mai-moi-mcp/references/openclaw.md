@@ -71,7 +71,7 @@ openclaw mcp probe meo-mai-moi
 openclaw mcp reload
 ```
 
-Use `openclaw mcp probe` as the configuration and authentication check. Do not treat an unrelated or empty `tool_search` result as proof that Meo tools are missing from the server.
+Use `openclaw mcp probe` as the configuration and reachability check. It is not proof of sign-in: the gateway answers discovery and `tools/list` without a token. Only the authenticated `list_pets` call below proves OAuth worked. Do not treat an unrelated or empty `tool_search` result as proof that Meo tools are missing from the server.
 
 `openclaw mcp reload` refreshes CLI/runtime configuration. It does **not** retrofit native MCP tools into an already-created Codex-backed agent thread. After a successful probe, tell the user to start a new OpenClaw session with `/new` (or `/reset`) before requesting the first Meo operation.
 
@@ -79,7 +79,7 @@ Do not add an OpenClaw tool include/exclude filter: expose the complete Meo tool
 
 ## Confirm projection in the new session
 
-In the fresh session, discover tools and call `list_pets` with `{}` before claiming the connection is usable. Only a successful native read proves projection.
+In the fresh session, discover tools and call `list_pets` with `{}` before claiming the connection is usable. Only a successful native read proves both projection and sign-in. If it returns `Authentication required` or `401`, run `openclaw mcp login meo-mai-moi` again instead of reporting readiness.
 
 ## Recovery map
 
@@ -88,5 +88,6 @@ In the fresh session, discover tools and call `list_pets` with `{}` before claim
 | Expired or rejected authorization code / device flow | Start a new `openclaw mcp login`; do not reuse the old code |
 | `insufficient_scope` on a tool | Merge only the missing domain pair (or switch preset if the user asks) and reauthorize |
 | Probe fails after OAuth | Fix config/auth; re-run `openclaw mcp probe`. Do not claim tools are ready |
+| Probe succeeds but `list_pets` returns `Authentication required` or `401` | OAuth never completed or the token was rejected: run `openclaw mcp login meo-mai-moi` again |
 | Probe succeeds but Meo tools are missing in this chat | Session is stale: ask the user for `/new` or `/reset`. Do **not** authorize again |
 | Wrong or unexpected server URL on `meo-mai-moi` | Stop and confirm before replacing the entry |

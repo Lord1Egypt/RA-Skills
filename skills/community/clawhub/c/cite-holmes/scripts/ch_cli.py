@@ -143,7 +143,11 @@ def main() -> int:
         help="v4.5.0 零门槛体验：用内置样例清单（8 条含 3 处预埋伪造）跑完整判定流程",
     )
     ap.add_argument("--claims", help="内联 JSON 引用数组（同 --refs 的 schema）")
-    ap.add_argument("--out", default="verify_report.md", help="Markdown 报告输出路径")
+    ap.add_argument(
+        "--out",
+        default=None,
+        help="Markdown 报告输出路径（缺省：有输入文件时落输入同目录；否则 CWD）",
+    )
     ap.add_argument("--json-out", help="JSON 报告输出路径（默认 <out>.json）")
     ap.add_argument("--offline", action="store_true", help="不联网，仅结构/字段检查")
     ap.add_argument("--strict", action="store_true", help="unreachable/invalid 计为失败（exit 1）")
@@ -335,6 +339,17 @@ def main() -> int:
         "不指定时自动遵循 HTTP_PROXY/HTTPS_PROXY 环境变量",
     )
     args = ap.parse_args()
+    # v7.0.0（深评事故建议）：默认报告不再落 CWD——有输入文件时落到输入同目录。
+    # 显式性由 argparse None-default 判定（v7.0.0 自审计修正：sys.argv 哨兵在
+    # main_with_args([...]) 程序化调用形态下失真——读不到调用方参数列表）
+    _out_given = args.out is not None
+    if not _out_given:
+        args.out = "verify_report.md"
+        _inp = args.refs or getattr(args, "check_document", "") or ""
+        if _inp and os.path.isfile(_inp):
+            args.out = os.path.join(
+                os.path.dirname(os.path.abspath(_inp)), "verify_report.md"
+            )
     if getattr(args, "research_profile", ""):  # v5.3.0 F33 档案默认值（显式旗标优先）
         _profile_applied = _ROOT.apply_research_profile(args.research_profile, args)
         if _profile_applied is None:
@@ -433,7 +448,11 @@ def main() -> int:
             return 2
         items = _ROOT.grill_report(doc.get("results") or [])
         sc = doc.get("scorecard") or {}
-        out = args.out if args.out != "verify_report.md" else gpath.rsplit(".", 1)[0] + "_grill.md"
+        out = (
+            args.out
+            if _out_given
+            else gpath.rsplit(".", 1)[0] + "_grill.md"
+        )
         with open(out, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_grill_md(items, sc))
         n_q = sum(len(x["questions"]) for x in items)
@@ -1020,10 +1039,22 @@ def main() -> int:
             file=sys.stderr,
         )
     bad = [r for r in results if r["verdict"] in ("unreachable", "invalid")]
+    # v7.0.0（深评 P2-新⑤）：撤稿跨模式契约对齐——check-paper 口径「必须处理后再投」；
+    # refs 系默认模式显式告警（不再静默带保留），--strict 一并阻断（rc=1）
+    retr = [
+        r
+        for r in results
+        if (r.get("checks") or {}).get("retraction", {}).get("retracted")
+    ]
     print(f"\n报告：{args.out}\nJSON：{json_path}")
     if bad:
         print(
             f"⚠️ {len(bad)} 条 unreachable/invalid"
             + ("（strict 模式 → exit 1）" if args.strict else "")
         )
-    return 1 if (args.strict and bad) else 0
+    if retr:
+        print(
+            f"⚠️ {len(retr)} 条撤稿条目（check-paper 口径=必须处理后再投）"
+            + ("（strict 模式 → exit 1）" if args.strict else "；加 --strict 可阻断")
+        )
+    return 1 if (args.strict and (bad or retr)) else 0

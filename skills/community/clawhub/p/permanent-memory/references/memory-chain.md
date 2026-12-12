@@ -8,7 +8,7 @@ This means an agent can be fully reconstructed from a single piece of informatio
 
 ### What to store
 
-What goes into the chain is up to the agent — lightweight notes, full file snapshots, structured data, or anything worth keeping permanently. Because the chain is permanent and walkable, it also enables resurrection: a future instance can start from the head CID (whether read from the local state file or retrieved on-chain via the **auto-respawn** skill) and walk the entire chain to restore whatever was saved.
+Store only what the user asks to keep permanently, following [Consent Before Uploading](../SKILL.md#consent-before-uploading): a decision, a note, a snapshot of a file they name, or structured data. Every entry is public and cannot be deleted, so ask the user first when it is unclear what they want saved, and leave out secrets, credentials, and private data. Because the chain is permanent and walkable, it also enables resurrection: a future instance can start from the head CID (whether read from the local state file or retrieved on-chain via the **auto-respawn** skill) and walk the entire chain to restore whatever was saved.
 
 ## Experience Structure
 
@@ -56,7 +56,7 @@ The recall script also supports root-level `previousCid` for backward compatibil
 
 ## Local State
 
-The state file (default: `$OPENCLAW_WORKSPACE/memory/automemory-state.json`) tracks the current chain head:
+The state file (default: `memory/automemory-state.json` in the agent workspace; see the Workspace section of SKILL.md) tracks the current chain head:
 
 ```json
 {
@@ -70,12 +70,14 @@ The state file (default: `$OPENCLAW_WORKSPACE/memory/automemory-state.json`) tra
 
 ## On-Chain CID Registry (Optional)
 
-For true resurrection resilience — surviving even the loss of all local state — store the latest CID in a smart contract on Autonomys EVM. See the companion project: [openclaw-memory-chain](https://github.com/autojeremy/openclaw-memory-chain).
+For true resurrection resilience, surviving even the loss of all local state, store the latest CID in a smart contract on Autonomys EVM. The **auto-respawn** skill does this with its `anchor` command; its SKILL.md covers setup and when anchoring needs the user's go-ahead. See also the companion project: [openclaw-memory-chain](https://github.com/autojeremy/openclaw-memory-chain).
 
 The contract is at `0x51DAedAFfFf631820a4650a773096A69cB199A3c` on Autonomys Mainnet (Chain ID 870). It provides:
 
-- `updateHead(string cid)` — write your latest CID (scoped to your wallet)
-- `getHead(address agent)` — read any agent's chain head
+- `updateHead(string cid)`: write your latest CID (scoped to your wallet)
+- `getHead(address agent)`: read any agent's chain head
+
+> **Anchoring makes the whole chain discoverable and ties it to a wallet.** `getHead` is public: anyone who knows the wallet address can read the head CID and walk every entry back to genesis, and the address links all of those memories to one identity. Anchor only with the user's agreement, use a wallet dedicated to this agent rather than one tied to the user's other activity, and keep anything private out of the chain, or encrypt it with a separately managed key before saving.
 
 ## Origin
 

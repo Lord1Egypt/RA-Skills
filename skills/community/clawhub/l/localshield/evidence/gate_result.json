@@ -1,0 +1,414 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-09-04T13:09:55.147696+00:00",
+  "entry_point": "./scripts/run.ps1",
+  "checks": {
+    "fixed_entry_used": true,
+    "block_decision": true,
+    "sanitized_copy_created": true,
+    "sanitized_recheck_passed": true,
+    "original_hash_unchanged": true,
+    "original_overwritten_false": true,
+    "network_calls_zero": true,
+    "openvino_backend": true,
+    "telemetry_disabled": true,
+    "all_decisions_covered": true
+  },
+  "passed": true,
+  "original_sha256_before": "31aa7a3c5c394f37ebaa498eacd2fc0ba3def200aa705834a449171d65de9720",
+  "original_sha256_after": "31aa7a3c5c394f37ebaa498eacd2fc0ba3def200aa705834a449171d65de9720",
+  "decision_matrix": {
+    "PASS": {
+      "schema_version": "1.0",
+      "product": "LocalShield",
+      "request_id": "ece0a03da2a94d689aaaecbf992bd551",
+      "request": {
+        "action": "publish",
+        "destination": "public_web",
+        "mode": "gate",
+        "policy": "default_policy",
+        "host_profile": "workbuddy",
+        "device": "AUTO"
+      },
+      "input": {
+        "name": "clean_public_note.md",
+        "path": "./examples/clean_public_note.md",
+        "format": "md",
+        "sha256": "8d470426bdb3012b4f1f9ab565e566c309f065f70f50d2c5ceb3677a65b1db47",
+        "line_count": 5
+      },
+      "model": {
+        "name": "localshield-context-risk-v2",
+        "version": "2.0",
+        "local": true,
+        "model_file": "./models/context-risk-v2.json",
+        "backend": "openvino-linear",
+        "openvino_installed": true,
+        "available_devices": [
+          "CPU",
+          "GPU"
+        ],
+        "requested_device": "AUTO",
+        "compile_device": "AUTO",
+        "selected_device": "CPU",
+        "execution_devices": [
+          "CPU"
+        ],
+        "device_priority": [
+          "GPU",
+          "CPU"
+        ],
+        "device_fallback": false,
+        "runtime_note": "OpenVINO AUTO selects from available Intel devices.",
+        "runtime_error": null,
+        "telemetry": {
+          "disabled": true,
+          "scope": "process-local",
+          "user_global_consent_unchanged": true,
+          "openvino_telemetry_module_patched": true
+        }
+      },
+      "policy_file": "./config/default_policy.json",
+      "findings": [],
+      "model_trace": null,
+      "warnings": [],
+      "artifacts": {},
+      "decision": "PASS",
+      "effective_decision": "PASS",
+      "risk_level": "low",
+      "risk_score": 0.0,
+      "next_action": "continue_with_original",
+      "factors": {
+        "action": 1.25,
+        "destination": 1.5
+      },
+      "privacy": {
+        "network_calls": 0,
+        "original_overwritten": false,
+        "raw_evidence_persisted": false
+      },
+      "created_at": "2026-09-04T13:09:54.170927+00:00"
+    },
+    "WARN": {
+      "schema_version": "1.0",
+      "product": "LocalShield",
+      "request_id": "95742ad97a7e4ddd8b76ccd075678bad",
+      "request": {
+        "action": "send",
+        "destination": "external_partner",
+        "mode": "gate",
+        "policy": "default_policy",
+        "host_profile": "workbuddy",
+        "device": "AUTO"
+      },
+      "input": {
+        "name": "inline_input",
+        "path": null,
+        "format": "text",
+        "sha256": "1ef2fa3a7964b7ae2721b612a8ca6fddd8c5e35cb3f03a09ebfaba151a0751a3",
+        "line_count": 1
+      },
+      "model": {
+        "name": "localshield-context-risk-v2",
+        "version": "2.0",
+        "local": true,
+        "model_file": "./models/context-risk-v2.json",
+        "backend": "openvino-linear",
+        "openvino_installed": true,
+        "available_devices": [
+          "CPU",
+          "GPU"
+        ],
+        "requested_device": "AUTO",
+        "compile_device": "AUTO",
+        "selected_device": "CPU",
+        "execution_devices": [
+          "CPU"
+        ],
+        "device_priority": [
+          "GPU",
+          "CPU"
+        ],
+        "device_fallback": false,
+        "runtime_note": "OpenVINO AUTO selects from available Intel devices.",
+        "runtime_error": null,
+        "telemetry": {
+          "disabled": true,
+          "scope": "process-local",
+          "user_global_consent_unchanged": true,
+          "openvino_telemetry_module_patched": true
+        }
+      },
+      "policy_file": "./config/default_policy.json",
+      "findings": [
+        {
+          "id": "f-148c3d1d93",
+          "type": "FINANCIAL_AMOUNT",
+          "category": "financial",
+          "severity": "medium",
+          "confidence": 0.96,
+          "location": {
+            "line": 1,
+            "column_start": 0,
+            "column_end": 17
+          },
+          "evidence_preview": "合同************* 元",
+          "reason": "命中财务金额上下文规则。",
+          "source": "rule",
+          "redaction_supported": true
+        }
+      ],
+      "model_trace": null,
+      "warnings": [],
+      "artifacts": {},
+      "decision": "WARN",
+      "effective_decision": "WARN",
+      "risk_level": "medium",
+      "risk_score": 3.0,
+      "next_action": "request_user_confirmation",
+      "factors": {
+        "action": 1.2,
+        "destination": 1.3
+      },
+      "privacy": {
+        "network_calls": 0,
+        "original_overwritten": false,
+        "raw_evidence_persisted": false
+      },
+      "created_at": "2026-09-04T13:09:54.648055+00:00"
+    },
+    "BLOCK": {
+      "schema_version": "1.0",
+      "product": "LocalShield",
+      "request_id": "10785088956f468082129330c7f33e8a",
+      "request": {
+        "action": "send",
+        "destination": "external_partner",
+        "mode": "gate",
+        "policy": "workbuddy_contract_policy",
+        "host_profile": "workbuddy",
+        "device": "AUTO"
+      },
+      "input": {
+        "name": "risky_contract.md",
+        "path": "./examples/risky_contract.md",
+        "format": "md",
+        "sha256": "31aa7a3c5c394f37ebaa498eacd2fc0ba3def200aa705834a449171d65de9720",
+        "line_count": 11
+      },
+      "model": {
+        "name": "localshield-context-risk-v2",
+        "version": "2.0",
+        "local": true,
+        "model_file": "./models/context-risk-v2.json",
+        "backend": "openvino-linear",
+        "openvino_installed": true,
+        "available_devices": [
+          "CPU",
+          "GPU"
+        ],
+        "requested_device": "AUTO",
+        "compile_device": "AUTO",
+        "selected_device": "CPU",
+        "execution_devices": [
+          "CPU"
+        ],
+        "device_priority": [
+          "GPU",
+          "CPU"
+        ],
+        "device_fallback": false,
+        "runtime_note": "OpenVINO AUTO selects from available Intel devices.",
+        "runtime_error": null,
+        "telemetry": {
+          "disabled": true,
+          "scope": "process-local",
+          "user_global_consent_unchanged": true,
+          "openvino_telemetry_module_patched": true
+        }
+      },
+      "policy_file": "./config/workbuddy_contract_policy.json",
+      "findings": [
+        {
+          "id": "f-612a349dd6",
+          "type": "CONFIDENTIAL_CONTEXT",
+          "category": "confidential",
+          "severity": "medium",
+          "confidence": 0.88,
+          "location": {
+            "line": 1,
+            "column_start": 0,
+            "column_end": 11
+          },
+          "evidence_preview": "# *******摘要",
+          "reason": "检测到企业策略关键词：供应商。",
+          "source": "policy",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-ed2010f8e5",
+          "type": "CONFIDENTIAL_CONTEXT",
+          "category": "confidential",
+          "severity": "medium",
+          "confidence": 0.88,
+          "location": {
+            "line": 3,
+            "column_start": 0,
+            "column_end": 13
+          },
+          "evidence_preview": "客户*********公司",
+          "reason": "检测到企业策略关键词：客户名称。",
+          "source": "policy",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-3a65973d59",
+          "type": "CONFIDENTIAL_CONTEXT",
+          "category": "confidential",
+          "severity": "medium",
+          "confidence": 0.88,
+          "location": {
+            "line": 4,
+            "column_start": 0,
+            "column_end": 28
+          },
+          "evidence_preview": "项目******************al",
+          "reason": "检测到企业策略关键词：项目代号。",
+          "source": "policy",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-30ff234594",
+          "type": "FINANCIAL_AMOUNT",
+          "category": "financial",
+          "severity": "medium",
+          "confidence": 0.96,
+          "location": {
+            "line": 5,
+            "column_start": 0,
+            "column_end": 20
+          },
+          "evidence_preview": "合同**************** 元",
+          "reason": "命中财务金额上下文规则。",
+          "source": "rule",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-306dbad5e9",
+          "type": "BANK_ACCOUNT",
+          "category": "financial",
+          "severity": "high",
+          "confidence": 0.96,
+          "location": {
+            "line": 6,
+            "column_start": 0,
+            "column_end": 24
+          },
+          "evidence_preview": "收款******************99",
+          "reason": "命中银行账户上下文规则。",
+          "source": "rule",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-63e24b18a4",
+          "type": "CONFIDENTIAL_CONTEXT",
+          "category": "confidential",
+          "severity": "medium",
+          "confidence": 0.88,
+          "location": {
+            "line": 6,
+            "column_start": 0,
+            "column_end": 31
+          },
+          "evidence_preview": "收款******************示）",
+          "reason": "检测到企业策略关键词：收款账户。",
+          "source": "policy",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-ca4541e4ff",
+          "type": "CN_PHONE",
+          "category": "personal",
+          "severity": "high",
+          "confidence": 0.96,
+          "location": {
+            "line": 7,
+            "column_start": 10,
+            "column_end": 21
+          },
+          "evidence_preview": "13*******00",
+          "reason": "命中 CN_PHONE 检测规则。",
+          "source": "rule",
+          "redaction_supported": true
+        },
+        {
+          "id": "f-fccc97e5ec",
+          "type": "GENERIC_TOKEN",
+          "category": "credential",
+          "severity": "critical",
+          "confidence": 0.99,
+          "location": {
+            "line": 11,
+            "column_start": 0,
+            "column_end": 41
+          },
+          "evidence_preview": "AP******************89",
+          "reason": "命中 GENERIC_TOKEN 检测规则。",
+          "source": "rule",
+          "redaction_supported": true
+        }
+      ],
+      "model_trace": null,
+      "warnings": [],
+      "artifacts": {
+        "sanitized_file": "./evidence/gate_artifacts/10785088956f468082129330c7f33e8a/risky_contract.sanitized.md",
+        "sanitized_artifact_kind": "same_format_text",
+        "redacted_count": 8,
+        "audit_file": "./evidence/gate_artifacts/10785088956f468082129330c7f33e8a/audit_10785088956f468082129330c7f33e8a.json",
+        "sanitized_recheck": {
+          "decision": "PASS",
+          "risk_level": "low",
+          "risk_score": 0.0,
+          "finding_count": 0,
+          "finding_types": [],
+          "usable": true
+        }
+      },
+      "decision": "BLOCK",
+      "effective_decision": "BLOCK",
+      "risk_level": "high",
+      "risk_score": 48.32,
+      "next_action": "use_sanitized_copy_or_request_policy_exception",
+      "factors": {
+        "action": 1.35,
+        "destination": 1.5
+      },
+      "privacy": {
+        "network_calls": 0,
+        "original_overwritten": false,
+        "raw_evidence_persisted": false
+      },
+      "created_at": "2026-09-04T13:09:53.672098+00:00"
+    },
+    "REVIEW_REQUIRED": {
+      "schema_version": "1.0",
+      "product": "LocalShield",
+      "decision": "REVIEW_REQUIRED",
+      "effective_decision": "REVIEW_REQUIRED",
+      "risk_level": "unknown",
+      "risk_score": null,
+      "next_action": "manual_review",
+      "error": {
+        "code": "INPUT_NOT_FOUND",
+        "message": "输入文件不存在：C:\\Users\\w\\Desktop\\work\\modelscope\\skill\\localshield\\examples\\missing-file-for-review.txt",
+        "details": {}
+      },
+      "privacy": {
+        "network_calls": 0,
+        "original_overwritten": false,
+        "raw_evidence_persisted": false
+      },
+      "created_at": "2026-09-04T13:09:55.115858+00:00"
+    }
+  }
+}

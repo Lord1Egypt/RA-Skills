@@ -11,6 +11,9 @@
 //            (`options.repo`), git answers from a view of it that carries
 //            none of its configuration: a repository's settings can name
 //            programs for git to run, and a skill folder can arrive with one.
+//            A call with no directory of its own — the upstream check — is
+//            started in no directory the scanner was called from, for the same
+//            reason: that one can be inside such a repository too.
 //
 // The last point is the whole reason the core speaks argv. A repository URL is
 // read out of a skill folder, i.e. out of something being inspected, and the
@@ -20,6 +23,7 @@
 
 import { stat, readdir, readFile, realpath } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { gitArgs } from './validate.js';
 import { openGitView } from './gitview.js';
@@ -192,8 +196,14 @@ export function createNodeShell(defaults = {}) {
           await view.dispose();
         }
       }
+      // A call with no directory of its own — the upstream check — runs in the
+      // user's home directory, as it does under DSH, and never in the directory
+      // the scanner was started from. Git follows the settings of whatever
+      // repository that directory is in for every command, `ls-remote` included,
+      // and settings can name programs to run: `core.sshCommand`, or a
+      // `url.<…>.insteadOf` that turns the address into an `ext::` helper.
       return runProcess(args, {
-        workdir: options.workdir || defaults.workdir || process.cwd(),
+        workdir: options.workdir || defaults.workdir || homedir(),
         timeoutMs,
         env,
       });

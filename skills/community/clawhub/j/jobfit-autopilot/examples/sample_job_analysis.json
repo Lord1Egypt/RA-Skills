@@ -1,0 +1,36 @@
+{
+  "job": {
+    "company": "商汤科技",
+    "job_title": "测试工程师-SCG",
+    "city": "深圳",
+    "degree_requirement": "本科及以上",
+    "cycle": "2027届正式校招"
+  },
+  "responsibilities": [
+    "参与产品需求和开发设计评审，构建 AI Native 测试知识库和工作流，并设计测试方案、用例和自动化脚本。",
+    "完成接口、功能、性能、精度、稳定性和高可用等版本测试，识别并推动解决项目风险。",
+    "为客户及运维部门反馈的问题提供技术支持，并参与远程与现场支持。",
+    "结合 CI/CD 推进测试左移/右移和 AI Native 研发效能。"
+  ],
+  "must_have": [
+    "本科及以上学历，计算机、软件工程、人工智能或通信相关专业。",
+    "能运用 AI 工具及 AI Coding/Agent 相关技术解决问题。",
+    "具备团队合作、独立思考、学习和抗压能力。"
+  ],
+  "nice_to_have": [
+    "了解 Linux、Docker、k8s，具备分布式服务端相关实习经验者优先。",
+    "熟悉 Python/Shell、pytest 等自动化测试框架，有相关实习经验者优先。"
+  ],
+  "core_skills": ["测试", "Python", "Shell", "Linux", "Docker", "k8s", "pytest", "Agent", "AI Coding", "自动化", "客户"],
+  "job_direction": {"id": "ai_test_eval", "label": "AI测试/评测"},
+  "job_priority": {
+    "total": 60.5,
+    "level": "可投",
+    "grade": "C",
+    "priority": "P3",
+    "recommended_resume": "B",
+    "resume_reason": "JD 命中偏 A 信号 4 个、偏 B 信号 5 个 → B",
+    "breakdown": {"direction": 19.5, "city": 6, "degree": 15, "cycle": 20}
+  },
+  "scope_note": "job_priority 是复用的岗位侧优先级，尚不是 Candidate Job Fit 或 Resume Presentation Fit。"
+}

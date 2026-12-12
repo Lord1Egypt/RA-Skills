@@ -1,0 +1,6 @@
+{
+  "_comment": "跨 pack 公共正则的唯一定义处。pack 的 rules.json 不再各写一份比例尺正则；读取方用 cad_common.common_pattern(key) 取值，pack 内若显式写了同名键则 pack 优先（便于单专业特例，需在 pack 内注明原因）。",
+  "_scale_note": "分母统一 1~5 位并可带小数：1:20000 类地形图以前被 \\d{1,4} 截成 1:2000（静默取错值）。捕获组统一保留 group(1)=分母，下游一律 m.group(1)，避免有无捕获组两种写法混用导致 IndexError。",
+  "scale_pattern": "1\\s*[:：]\\s*(\\d{1,5}(?:\\.\\d+)?)",
+  "scale_pattern_strict": "^1\\s*[:：]\\s*\\d{1,5}$"
+}

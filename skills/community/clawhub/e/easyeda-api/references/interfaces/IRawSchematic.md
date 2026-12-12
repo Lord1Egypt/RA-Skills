@@ -1,6 +1,6 @@
 # IRawSchematic interface
 
-Raw data - schematic
+原始数据 - schematic
 
 ## Signature
 
@@ -70,7 +70,7 @@ string
 
 ---
 
-## 属性详情
+## Property Details
 
 ### board
 

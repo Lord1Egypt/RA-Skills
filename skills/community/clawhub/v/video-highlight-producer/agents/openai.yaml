@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video Highlight Producer"
+  short_description: "Rank video highlights, preview alternate cuts, and export captioned clips."
+  default_prompt: "Use $video-highlight-producer to recommend highlights. After I pick one, preview a hook-first cut and a complete-story cut."

@@ -40,6 +40,17 @@ Description
 </td></tr>
 <tr><td>
 
+[runInsertImageCommand()](./PCB_ImageTool.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 运行系统插入图片命令（扩展快捷键桥接）
+
+</td></tr>
+<tr><td>
+
 [startPlaceTrueColorPicture(options)](./PCB_ImageTool.md)
 
 </td><td>
@@ -64,7 +75,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### processimage
 
@@ -83,8 +94,8 @@ Description
 ```typescript
 function processImage(
 	file: File,
-	options?: { maxBytes?: number; acceptableBytes?: number },
-): Promise<{ file: File; dataURL: string; width: number; height: number; msg: string | null }>;
+	options?: IPCB_ImageToolProcessImageOptions,
+): Promise<IPCB_ImageToolProcessImageResult>;
 ```
 
 ## Parameters
@@ -121,42 +132,67 @@ options
 
 </td><td>
 
-\{ maxBytes?: number; acceptableBytes?: number \}
+[IPCB\_ImageToolProcessImageOptions](../interfaces/IPCB_ImageToolProcessImageOptions.md)
 
 </td><td>
 
-_(Optional)_ .acceptableBytes - 可接受大小（超过则压缩），默认 2M
+_(Optional)_ 可选参数（[IPCB\_ImageToolProcessImageOptions](../interfaces/IPCB_ImageToolProcessImageOptions.md)<!-- -->）：大小上限与可接受大小（超过则压缩），均可不传
 
 </td></tr>
 </tbody></table>
 
 ## Returns
 
-Promise&lt;{ file: File; dataURL: string; width: number; height: number; msg: string \| null }&gt;
+Promise&lt;[IPCB\_ImageToolProcessImageResult](../interfaces/IPCB_ImageToolProcessImageResult.md)<!-- -->&gt;
 
-处理结果：`file` 压缩后文件；`dataURL` 预览图 dataURL（decode 失败为空字符串）；`width`<!-- -->/`height` 原始自然尺寸；`msg` 提示消息（有值需 toast，如「不能超过 50MB」「已压缩至小于2MB」）
+处理结果（[IPCB\_ImageToolProcessImageResult](../interfaces/IPCB_ImageToolProcessImageResult.md)<!-- -->）：压缩后的文件、预览 dataURL、原始尺寸、实际格式与提示消息
 
 ## Remarks
 
-ADD since EDA v5
+注意：`msg` 仅作为提示文本返回，\*\*服务端已内部弹出 ToastMsg\*\*（`getImageInfoByFileWithProgressTip` 内部 toast）， 扩展侧\*\*无需也不应\*\*再对 `msg` 调用 `showMessage`<!-- -->，否则会双弹；仅当扩展需要自绘提示时才消费该字段。 ADD since EDA v5
 
 ## Example
 
 ```javascript
-// 弹窗内重选图片：选择 → 处理 → 更新预览
+// 弹窗内重选图片：选择 → 处理 → 更新预览（提示已由服务端 toast，此处不重复弹）
 const file = await eda.sys_FileSystem.openReadFileDialog(['.png', '.jpg']);
 if (!file) {
   return;
 }
 const res = await eda.pcb_ImageTool.processImage({ file });
-if (res.msg) {
-  eda.sys_ToastMessage.showMessage(eda.sys_I18n.text(res.msg));
-}
 if (res.dataURL) {
   // 更新预览：res.dataURL（图）、res.width/res.height（原始尺寸）
   console.log('图片已就绪：', res.file.name, res.width, res.height);
 }
 ```
+
+### runinsertimagecommand
+
+# PCB\_ImageTool.runInsertImageCommand() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+> Warning: This API is now obsolete.
+>
+> 临时接口，等待统一放置接口机制落地后替换
+
+运行系统插入图片命令（扩展快捷键桥接）
+
+## Signature
+
+```typescript
+function runInsertImageCommand(): Promise<boolean>;
+```
+
+## Returns
+
+Promise&lt;boolean&gt;
+
+命令是否已派发
+
+## Remarks
+
+与工具栏按钮/系统菜单同走 `doCommand('insertImage')`<!-- -->，由宿主按当前文档类型路由： SCH/符号/仿真/面板 → 旧直接放置流程；PCB/封装 → 扩展弹窗（publishInsertImageEvent → 扩展 addImageEventListener）。 ADD since EDA v5
 
 ### startplacetruecolorpicture
 
@@ -173,13 +209,9 @@ if (res.dataURL) {
 ## Signature
 
 ```typescript
-function startPlaceTrueColorPicture(options: {
-	imageBlob: Blob;
-	width: number;
-	height: number;
-	unit?: 'mm' | 'mil';
-	fileName: string;
-}): Promise<boolean>;
+function startPlaceTrueColorPicture(
+	options: IPCB_ImageToolStartPlaceTrueColorPictureOptions,
+): Promise<boolean>;
 ```
 
 ## Parameters
@@ -203,11 +235,11 @@ options
 
 </td><td>
 
-{ imageBlob: Blob; width: number; height: number; unit?: 'mm' \| 'mil'; fileName: string }
+[IPCB\_ImageToolStartPlaceTrueColorPictureOptions](../interfaces/IPCB_ImageToolStartPlaceTrueColorPictureOptions.md)
 
 </td><td>
 
-.fileName - 文件名
+放置参数（[IPCB\_ImageToolStartPlaceTrueColorPictureOptions](../interfaces/IPCB_ImageToolStartPlaceTrueColorPictureOptions.md)<!-- -->）：图片、放置宽高、单位与文件名
 
 </td></tr>
 </tbody></table>
@@ -251,12 +283,9 @@ console.log('真彩放置已触发：', ok);
 ## Signature
 
 ```typescript
-function startPlaceVectorImage(options: {
-	path: string;
-	width: number;
-	height: number;
-	unit?: 'mm' | 'mil';
-}): Promise<boolean>;
+function startPlaceVectorImage(
+	options: IPCB_ImageToolStartPlaceVectorImageOptions,
+): Promise<boolean>;
 ```
 
 ## Parameters
@@ -280,11 +309,11 @@ options
 
 </td><td>
 
-{ path: string; width: number; height: number; unit?: 'mm' \| 'mil' }
+[IPCB\_ImageToolStartPlaceVectorImageOptions](../interfaces/IPCB_ImageToolStartPlaceVectorImageOptions.md)
 
 </td><td>
 
-.unit - 单位，默认 `mm`
+放置参数（[IPCB\_ImageToolStartPlaceVectorImageOptions](../interfaces/IPCB_ImageToolStartPlaceVectorImageOptions.md)<!-- -->）：矢量路径、放置宽高与单位
 
 </td></tr>
 </tbody></table>

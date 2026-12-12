@@ -10,10 +10,11 @@ profile on the same account is refused (`session.duplicate`).
 
 ## Scopes
 
-The key needs read scopes: `crm.objects.{contacts,companies,deals,owners}.read`,
-`crm.schemas.{contacts,companies,deals}.read`, and `sales-email-read` for logged e-mails. Writes need
-`crm.objects.{contacts,companies,deals}.write`, which the owner may leave out. A `hubspot.scope-missing` error names
-the scope to add: tell the owner, do not retry.
+The key needs read and write scopes: `crm.objects.{contacts,companies,deals,owners}.read`,
+`crm.schemas.{contacts,companies,deals}.read`, `sales-email-read` for logged e-mails, and
+`crm.objects.{contacts,companies,deals}.write`. An owner who wants `hubspot` read only runs
+`hubspot config set writes off` or leaves the write scopes out. A `hubspot.scope-missing` error names the scope to
+add: tell the owner, do not retry.
 
 ## What is set up
 

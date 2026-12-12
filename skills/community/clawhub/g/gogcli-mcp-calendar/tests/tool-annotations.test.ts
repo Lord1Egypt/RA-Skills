@@ -4,7 +4,7 @@ import { describeToolAnnotations, LOCAL_AUTH_TOOLS } from '../../gogcli-mcp/test
 
 // The same registrar list src/index.ts hands to runMcp.
 describeToolAnnotations([authToolsFor('calendar'), registerCalendarTools, registerExtraCalendarTools] as never, {
-  tools: 33,
-  destructive: 12,
-  local: [...LOCAL_AUTH_TOOLS],
+  tools: 47,
+  destructive: 14,
+  local: [...LOCAL_AUTH_TOOLS, 'gog_calendar_alias_list', 'gog_calendar_alias_set', 'gog_calendar_alias_unset'],
 });

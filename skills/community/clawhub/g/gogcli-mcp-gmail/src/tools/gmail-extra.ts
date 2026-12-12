@@ -6,6 +6,7 @@ import { accountParam, runOrDiagnose, run, diagnose, payloadArg, normalizeTimest
 import type { BlobFile, GogArg, InlineAttachmentInput, BlobUrlMinter, BlobUploadOutcome, SignatureFlags } from '../../../gogcli-mcp/src/lib.js';
 import { readDecodedMessage, escapeHtml, markdownToHtml, parseHeaders, headerValue, partMimeType, decodePartText, bestBodyText, firstInlineBody, applyTextPatch, composeBodyParts, storedBodyText, bodySha256, readerHeaders, confirmationSkippedFor, withConfirmSkippedNote, CONFIRM_SKIP_TO_ENV } from '../../../gogcli-mcp/src/lib.js';
 import type { GmailHeader, GmailPayloadPart, GmailDraftMessage, GmailStoredMessage } from '../../../gogcli-mcp/src/lib.js';
+import { registerGmailSettingsTools } from './gmail-settings.js';
 
 // Body extraction moved to gogcli-mcp's src/gmail-mime.ts; re-exported so this
 // package's callers (and its tests) keep their import path.
@@ -4340,4 +4341,7 @@ export function registerExtraGmailTools(server: McpServer): void {
   }, async ({ email, account }) => {
     return runOrDiagnose(['gmail', 'settings', 'sendas', 'verify', pos(email)], { account });
   });
+
+  // forwarding / autoforward / delegates / filter export / watch / track.
+  registerGmailSettingsTools(server);
 }

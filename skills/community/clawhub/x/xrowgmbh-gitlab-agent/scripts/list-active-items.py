@@ -20,6 +20,17 @@ PER_PAGE = 100
 READ_WORKERS = 4
 GRAPHQL_BATCH_SIZE = 10
 NORMAL_ITEM_TYPES = {"issue", "task"}
+NOTICE_MARKER = "<!-- gitlab-agent:author-email-unavailable -->"
+MAINTAINER_NOTICE = (
+    "Thanks for opening this item. A project maintainer needs to review it. "
+    "I can’t pick it up for automated self-support because no username or group rule "
+    "on the allowlist matches your account, and GitLab hasn’t provided a usable "
+    "profile email to check against an allowed domain.\n\n"
+    "You don’t need to publish or post your email address. A maintainer can review "
+    "the request and assign it to the agent if appropriate. "
+    "See [How AI support works](https://ci-tools.xrow.de/ai-support-workflow).\n\n"
+    + NOTICE_MARKER
+)
 LOCAL_ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
 PRIORITY_ORDER = {
     "priority::blocker": 0,
@@ -35,6 +46,7 @@ PROBLEM_DETAILS = {
     "project-not-found": ("warning", "GitLab did not expose metadata for a listed project; no work from it was admitted.", "Check project visibility if it should be in the queue."),
     "membership-unverified": ("warning", "Project membership could not be verified; work and labels were left unchanged.", "Refresh the assigned-work queue after GitLab membership reads recover."),
     "author-lookup-failed": ("error", "A collaborator author profile could not be read.", "Check GitLab access to the indicated user."),
+    "notice-unconfirmed": ("warning", "The maintainer notice could not be confirmed.", "Check the issue notes before retrying."),
     "assignment-ambiguous": ("error", "A collaborator assignment write was ambiguous.", "Check the issue's assignees before retrying."),
     "assignment-unconfirmed": ("error", "A collaborator assignment could not be confirmed.", "Check the issue's current state and assignees."),
     "assignment-skipped": ("error", "A collaborator candidate could not be processed.", "Check GitLab access and the candidate's current state."),
@@ -474,6 +486,17 @@ def assignment_candidates(
     return list(candidates.values())
 
 
+def notify_maintainer_once(endpoint: str, user_id: int) -> None:
+    notes = endpoint + "/notes"
+    for note in paginated(notes):
+        if not isinstance(note.get("author"), dict) or not isinstance(note.get("body"), str):
+            raise ValueError("GitLab returned an incomplete issue note")
+        if note["author"].get("id") == user_id and NOTICE_MARKER in note["body"]:
+            return
+    subprocess.run(["glab", "api", "-X", "POST", "-f", "body=" + MAINTAINER_NOTICE, notes],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=25)
+
+
 def assign_unassigned_items(
     user_id: int, username: str, owner: str, project_cache: dict[int, bool], *, dry_run: bool = False
 ) -> list[dict[str, object]]:
@@ -504,6 +527,7 @@ def assign_unassigned_items(
                 author_username = author.get("username") if isinstance(author, dict) else None
                 if type(author_id) is not int or not isinstance(author_username, str):
                     raise ValueError("candidate author identity is incomplete")
+                missing_email = False
                 accepted = author_username in explicit_usernames
                 if not accepted and domains:
                     if author_id not in authors:
@@ -519,14 +543,18 @@ def assign_unassigned_items(
                     accepted = profile is not None and any(
                         user_matches_domain(profile, domain) for domain in domains
                     )
-                if not accepted or dry_run:
+                    missing_email = profile is not None and not any(
+                        email_domain(profile.get(field)) for field in ("email", "public_email")
+                    )
+                if dry_run or not (accepted or missing_email):
                     continue
                 project_path, endpoint = object_endpoint(item, "issue")
                 if username != owner and not owner_created_membership(
                     project_path, user_id, username, owner
                 ):
                     continue
-                synchronize_forbidden(endpoint, allowed=True)
+                if accepted:
+                    synchronize_forbidden(endpoint, allowed=True)
                 current = api_json(endpoint)
                 if (
                     not isinstance(current, dict)
@@ -539,6 +567,17 @@ def assign_unassigned_items(
                 if "workflow::paused" in current.get("labels", []):
                     continue
                 if current.get("issue_type") not in NORMAL_ITEM_TYPES:
+                    continue
+                if missing_email:
+                    current_author = current.get("author")
+                    if (not isinstance(current_author, dict) or current_author.get("id") != author_id
+                            or current_author.get("username") != author_username
+                            or not isinstance(current.get("labels"), list)):
+                        continue
+                    try:
+                        notify_maintainer_once(endpoint, user_id)
+                    except (OSError, subprocess.SubprocessError, ValueError):
+                        record_problem("notice-unconfirmed", project_id=item["project_id"], issue_iid=item["iid"])
                     continue
                 command = ["glab", "api", "-X", "PUT", "-f", f"assignee_ids={user_id}", endpoint]
                 try:

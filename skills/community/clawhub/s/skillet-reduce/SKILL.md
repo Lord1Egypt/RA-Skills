@@ -1,7 +1,8 @@
 ---
 name: reduce
-version: 0.1.0
 license: MIT
+metadata:
+  version: "0.2.0"
 description: Use when asked to simplify, clean up, tidy, or refactor code for clarity without changing what it does, or when the user says "simplify this", "clean this up", "make it readable", "reduce the complexity", or "tidy this". Behavior-preserving only; not a bug or security audit (use bug-hunt or security-sweep for those).
 ---
 
@@ -16,10 +17,10 @@ A reduction simmers a sauce to drive off the water and concentrate the flavor, a
 Before you change a single line, establish the lock. This is the whole safety story; everything else is taste.
 
 1. **Pin the scope.** Default to the code that recently changed (see Scope). Know exactly which files and functions you are reducing before you start.
-2. **Find the tests that cover it.** Run them and confirm they exercise the code you are about to touch. If coverage is thin, write characterization tests first ([taste](../taste/SKILL.md)) that capture the *current* behavior, edge cases included, only when that is safe and in scope. If you cannot lock the behavior with tests, drop to report mode.
+2. **Find the tests that cover it.** Run them and confirm they exercise the code you are about to touch. If coverage is thin, write characterization tests first (`superpowers:test-driven-development`) that capture the *current* behavior, edge cases included, only when that is safe and in scope. If you cannot lock the behavior with tests, drop to report mode.
 3. **Baseline-verify green.** Run the suite and read the output before touching anything. You are proving the starting point, not assuming it.
 4. **Reduce in small steps,** one category of simplification at a time (see What to reduce).
-5. **Re-run the same verification after each meaningful change.** Evidence in hand before any "behavior unchanged" claim ([check](../check/SKILL.md)). A reduction you did not re-run is a hypothesis.
+5. **Re-run the same verification after each meaningful change.** Evidence in hand before any "behavior unchanged" claim (`superpowers:verification-before-completion`). A reduction you did not re-run is a hypothesis.
 6. **Cannot lock it?** Switch to report mode or ask the user. Never apply a simplification you cannot prove safe.
 
 ## Two modes
@@ -33,7 +34,7 @@ Before you change a single line, establish the lock. This is the whole safety st
 Highest value first. These are local, mechanical, structure-preserving moves.
 
 - **Flatten control flow.** Guard clauses and early returns over deep nesting; collapse arrow code.
-- **Reveal intent through naming.** A clear name retires a comment that only restated the code.
+- **Reveal intent through naming.** A clear name retires a comment that only restated the code. Grep for the old name afterward (see Renames and moves).
 - **Remove dead weight.** Unused locals, parameters, imports, and unreachable branches, once usage analysis confirms nothing references them.
 - **Consolidate genuine duplication.** Same logic with the same reason to change, in three or more real places. Extract the shared intent, not merely the matching text.
 - **Replace clever with boring.** Dense one-liners and trick expressions become plain, local, readable code.
@@ -50,6 +51,30 @@ This is the discipline that separates a reduction from a scorched pan.
 - **No vague generic utilities.** A `utils.process()` that hides three unrelated jobs is worse than the code it replaced.
 - **Never strip load-bearing redundancy.** Validation, defensive null checks, logging, retries, error fallbacks, compatibility shims, and intentional comments look redundant and are not. Looks redundant does not mean is redundant; when unsure, leave it and note it.
 - **No style churn outside the scope.** Reformatting a wide area is how a semantic change hides in a diff nobody can read.
+
+## Measuring reader load
+
+"Cognitive load is the metric" needs a test, or it becomes taste. Score the code before and after on two axes:
+
+- **Layers to trace:** how many hops (wrappers, indirections, files) between a question and its answer.
+- **State to hold:** how many variables, flags, and mutable things a reader keeps in their head to follow one path.
+
+Then the 30-second question, asked of a name a reader would care about: where does X come from, and what can change X? If a competent stranger cannot answer both from the code in about 30 seconds, the code is not yet reduced. A one-caller wrapper adds a layer for no state saved; inline it. A flag threaded through four functions adds state; collapse it.
+
+**Revert a structural refactor whose reader load did not drop.** A tidier shape that scores the same on both axes is churn; back it out. Naming improvements and dead-code removal are exempt: they earn their place without moving either axis.
+
+## Comments are symptoms
+
+Reduce stays behavior-preserving, so it reports what a comment reveals and does not fix it here.
+
+- **A comment that justifies a workaround** ("needed because X returns null on Tuesdays") points at a defect somewhere else. Report the root cause and route it (`superpowers:systematic-debugging` or [bug-hunt](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/bug-hunt/SKILL.md)). The comment stays until the root is fixed.
+- **A "do not change this" comment** is a constraint nobody encoded. Report that it belongs in a test, a type, or a lint rule, and route the type or lint work (to mistake-proof where installed, otherwise [fix-findings](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/fix-findings/SKILL.md)). In apply mode you may add a characterization test that pins the constraint; the comment stays unless the constraint is now encoded, and then it may go.
+- **A comment that restates the code** goes. A comment that records intent, a non-obvious reason, or a link to the spec stays.
+- Suppression comments (lint or type ignores) survive only when the underlying rule would be wrong here; otherwise report the code as the thing to fix.
+
+## Renames and moves
+
+A rename that passes the compiler can still leave the old name in strings, log messages, docs, comments, config keys, test names, and back-references. After any rename or move, grep for the old name across the whole repo (code, prose, config) and for its common variants (casing, plural, abbreviation). Update or consciously keep each hit. When a rename changes a public name, that is not a reduction; route it to report mode.
 
 ## Tidy, do not redesign
 
@@ -69,9 +94,9 @@ Dead code in one commit, duplication in the next, guard clauses in the next. Eac
 
 `reduce` applies changes; it is not an audit and it does not hunt for defects.
 
-- Borrows from [taste](../taste/SKILL.md) for characterization tests, [check](../check/SKILL.md) for evidence before claims, and [refire](../refire/SKILL.md) when a reduction surfaces a real bug: stop, do not "simplify" the bug away, switch to debugging.
-- Hands accepted report findings to [expedite](../expedite/SKILL.md) to drive to done.
-- Hands correctness issues to [bug-hunt](../bug-hunt/SKILL.md), security issues to [security-sweep](../security-sweep/SKILL.md), and repo-wide quality to [line-check](../line-check/SKILL.md). Finding a bug is not in scope here; routing it is.
+- Borrows from `superpowers:test-driven-development` for characterization tests, `superpowers:verification-before-completion` for evidence before claims, and `superpowers:systematic-debugging` when a reduction surfaces a real bug: stop, do not "simplify" the bug away, switch to debugging.
+- Hands accepted report findings to [fix-findings](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/fix-findings/SKILL.md) to drive to done.
+- Hands correctness issues to [bug-hunt](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/bug-hunt/SKILL.md), security issues to [security-sweep](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/security-sweep/SKILL.md), and repo-wide quality to [repo-audit](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/repo-audit/SKILL.md). Finding a bug is not in scope here; routing it is.
 
 ## Output shape
 
@@ -88,14 +113,15 @@ Mode: apply | report
 - [category] what changed (<commit>)
 
 ### Verification evidence
+Reader load: layers <a> -> <b>, state held <c> -> <d>   (must drop, or revert)
 Baseline: <command> -> <result>
 After:    <command> -> <result>   (must match)
 
 ### Handed off
-- correctness/security/design items routed to bug-hunt / security-sweep / line-check
+- correctness/security/design items routed to bug-hunt / security-sweep / repo-audit
 ```
 
-In report mode, findings may also be written in the [audit report format](../../../docs/audit-report-format.md) so [expedite](../expedite/SKILL.md) can consume them later.
+In report mode, findings may also be written in the [audit report format](https://github.com/escoffier-labs/skillet/blob/main/docs/audit-report-format.md) so [fix-findings](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/fix-findings/SKILL.md) can consume them later.
 
 ## Common mistakes
 
@@ -105,5 +131,8 @@ In report mode, findings may also be written in the [audit report format](../../
 | Abstracting from two superficially similar snippets | Looks-alike is not duplication. Wait for three real call sites and a shared reason to change. |
 | Deleting a defensive check that "can never fail" | That is the load-bearing redundancy. It fails the day you remove it. |
 | Reformatting the whole file "while I was in there" | A semantic change now hides in the noise. One category per commit, scope held. |
-| Fewer lines reported as simpler | Cognitive load is the metric, not line count. Dense is not simple. |
+| Fewer lines reported as simpler | Cognitive load is the metric, not line count. Dense is not simple. Score layers and state before and after. |
+| Renamed a symbol, tests pass | Strings, docs, comments, and config still say the old name. Grep. |
+| Kept a refactor that reads the same but looks neater | If layers to trace and state to hold did not drop, revert it. |
+| Ignoring a "workaround for X" comment | The comment is the bug report. Report it and route the root fix. |
 | "Behavior unchanged" with nothing run | A claim, not evidence. Lock, run, then claim. |

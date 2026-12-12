@@ -1,7 +1,7 @@
 {
  "meta": {
-  "version": "2.3.41",
-  "updated_at": "2026-12-04T16:01:29.916218+00:00",
+  "version": "2.3.50",
+  "updated_at": "2026-12-11T16:01:34.466331+00:00",
   "source": "综合整理：国家统计局2024年度数据、智联招聘2024年度薪酬报告、前程无忧2024薪酬指南、猎聘2024年度薪酬报告、BOSS直聘2024薪酬数据",
   "total_records": 5389,
   "description": "中国各城市、各行业、各职业层级的薪资数据库，覆盖一线至三线城市，供职业规划参考使用",
@@ -43,8 +43,8 @@
     "scraped_at": "2026-05-04T04:00:56.457826"
    }
   ],
-  "last_refreshed_at": "2026-12-05T02:49:09.343549+00:00",
-  "refresh_count": 186,
+  "last_refreshed_at": "2026-12-11T16:16:44.702551+00:00",
+  "refresh_count": 195,
   "duplicates": [],
   "duplicate_count": 0,
   "last_validated": "2026-07-26T03:40:56+00:00",
@@ -65697,6 +65697,136 @@
    "scraped_at": "2026-12-04T16:00:33.244917+00:00",
    "data_source_id": "s013",
    "source_id": "s013"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "房地产/建筑",
+   "occupation": "前端开发工程师",
+   "level": "mid",
+   "salary_min": 17000,
+   "salary_max": 22000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-05T16:38:47.402180+00:00",
+   "data_source_id": "s014",
+   "source_id": "s014"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "消费零售",
+   "occupation": "后端开发工程师",
+   "level": "mid",
+   "salary_min": 19000,
+   "salary_max": 24000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-05T16:39:25.372763+00:00",
+   "data_source_id": "s014",
+   "source_id": "s014"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "消费零售",
+   "occupation": "算法工程师",
+   "level": "mid",
+   "salary_min": 15000,
+   "salary_max": 30000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-05T16:39:32.105512+00:00",
+   "data_source_id": "s015",
+   "source_id": "s015"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "消费零售",
+   "occupation": "市场专员",
+   "level": "mid",
+   "salary_min": 3000,
+   "salary_max": 8000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-06T16:00:56.038831+00:00",
+   "data_source_id": "s016",
+   "source_id": "s016"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "武汉",
+   "industry": "金融/银行/保险",
+   "occupation": "销售代表",
+   "level": "mid",
+   "salary_min": 4000,
+   "salary_max": 6000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-08T20:01:05.717469+00:00",
+   "data_source_id": "s017",
+   "source_id": "s017"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "武汉",
+   "industry": "医疗/健康",
+   "occupation": "UI设计师",
+   "level": "mid",
+   "salary_min": 9000,
+   "salary_max": 14000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-08T23:08:23.847534+00:00",
+   "data_source_id": "s018",
+   "source_id": "s018"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "武汉",
+   "industry": "教育培训",
+   "occupation": "UI设计师",
+   "level": "mid",
+   "salary_min": 15000,
+   "salary_max": 25000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-08T23:08:56.839669+00:00",
+   "data_source_id": "s012",
+   "source_id": "s012"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "武汉",
+   "industry": "教育培训",
+   "occupation": "运营专员",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 8000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-08T23:09:00.439185+00:00",
+   "data_source_id": "s019",
+   "source_id": "s019"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "武汉",
+   "industry": "教育培训",
+   "occupation": "销售代表",
+   "level": "mid",
+   "salary_min": 8000,
+   "salary_max": 12000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-09T16:00:37.491488+00:00",
+   "data_source_id": "s019",
+   "source_id": "s019"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "武汉",
+   "industry": "房地产/建筑",
+   "occupation": "销售代表",
+   "level": "mid",
+   "salary_min": 10000,
+   "salary_max": 20000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-10T16:00:57.342712+00:00",
+   "data_source_id": "s020",
+   "source_id": "s020"
   }
  ],
  "source_catalog": [
@@ -65788,6 +65918,55 @@
     "https://www.wondercv.com/xiaozhao/xintian-huakai-early-2026-10-cities-12277-36c8bb"
    ],
    "data_source": "https://www.wondercv.com/xiaozhao/xintian-huakai-early-2026-10-cities-12277-36c8bb"
+  },
+  {
+   "id": "s014",
+   "urls": [
+    "https://www.wondercv.com/xiaozhao/finebi-global-campus-2027-fall-13790-97e13d"
+   ],
+   "data_source": "https://www.wondercv.com/xiaozhao/finebi-global-campus-2027-fall-13790-97e13d"
+  },
+  {
+   "id": "s015",
+   "urls": [
+    "https://www.fxbaogao.com/q/2504186461337649"
+   ],
+   "data_source": "https://www.fxbaogao.com/q/2504186461337649"
+  },
+  {
+   "id": "s016",
+   "urls": [
+    "https://www.scit.cn/job/newslistli321_3465.htm"
+   ],
+   "data_source": "https://www.scit.cn/job/newslistli321_3465.htm"
+  },
+  {
+   "id": "s017",
+   "urls": [
+    "https://m.zhipin.com/zhaopin/3c7a9c29baa49cec1XZ60tu7GA~~"
+   ],
+   "data_source": "https://m.zhipin.com/zhaopin/3c7a9c29baa49cec1XZ60tu7GA~~"
+  },
+  {
+   "id": "s018",
+   "urls": [
+    "https://www.sohu.com/a/904691977_693376"
+   ],
+   "data_source": "https://www.sohu.com/a/904691977_693376"
+  },
+  {
+   "id": "s019",
+   "urls": [
+    "https://m.wuhan.com/recruitment/58280.html"
+   ],
+   "data_source": "https://m.wuhan.com/recruitment/58280.html"
+  },
+  {
+   "id": "s020",
+   "urls": [
+    "https://m.jobui.com/company/23525602/salary/j/dichanxiaoshoujingli"
+   ],
+   "data_source": "https://m.jobui.com/company/23525602/salary/j/dichanxiaoshoujingli"
   }
  ]
 }

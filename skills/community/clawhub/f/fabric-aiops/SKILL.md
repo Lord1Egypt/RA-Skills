@@ -190,3 +190,12 @@ Distinguish admin-down from link-down and unknown. `operSpeed` is operational;
 `configuredSpeed` is configuration. Preserve native counter strings exactly;
 missing or failed counters are unknown, not zero. One sample is not a rate or
 root cause. Do not infer physical members from vPC, port-channel or FEX names.
+
+Historical port statistics: `aci_interface_get` / `aci interface` additionally
+reads three direct five-minute history objects under the physical port DN.
+`historicalStatistics` is separate from RMON `counters`, preserving native
+interval boundaries and cumulative/per-interval strings. Repeated reads may
+cover the same interval. Missing/failed reads are unknown, not zero. No rates,
+egress-drop total or statistics-clear timestamp are inferred. Visibility using
+the MCP identity is not yet live-verified. `operSpeed` on a down port is a
+reported value, not evidence of negotiated speed.

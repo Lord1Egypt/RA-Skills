@@ -1,17 +1,17 @@
 ---
 name: linear-cli
 description: >-
-  The owner's Linear through linear, the WireCat CLI. Use to create, change or list Linear projects, milestones,
+  The owner's Linear through lnr, the WireCat CLI. Use to create, change or list Linear projects, milestones,
   documents, issues, comments, assignees, labels and due dates, or to open a linear.app link or an ENG-12 key. To find
-  what an issue or comment says, start with `wcat search all`; linear's own search is the fallback.
+  what an issue or comment says, start with `wcat search all`; lnr's own search is the fallback.
 metadata:
   openclaw:
     requires:
-      bins: [linear]
+      bins: [lnr]
     install:
       - kind: node
         package: "@wirecat/linear-cli"
-        bins: [linear]
+        bins: [lnr]
 ---
 
 # lnr

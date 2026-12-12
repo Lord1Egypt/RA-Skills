@@ -9,7 +9,7 @@ description: >
   Parallelization, Orchestrator-Workers, Evaluator-Optimizer), write clean
   SKILL.md files, and catch common mistakes with a governance-aware quality checklist.
   Based on design principles from Anthropic, OpenAI, and LangChain.
-version: "1.7.7"
+version: "1.7.8"
 agent_created: true
 category: "Architecture / Design Patterns"
 license: "MIT"
@@ -287,6 +287,7 @@ When the skill is ready to share on ClawHub/GitHub, use **`skill-publish`** to a
 | Review request without skill details | Ask: "Show me your SKILL.md or describe what the skill does" |
 | User wants to publish a completed skill | Redirect to `skill-publish` |
 | Local mother is ahead of the published package | Diff first and merge only verified local edits; take max(live, mother) + 0.0.1 as the release version |
+| A proposed maintenance edit only restates an existing rule | Skip the version bump and find a verifiable gap instead; repetition is not a micro-improvement |
 
 ---
 

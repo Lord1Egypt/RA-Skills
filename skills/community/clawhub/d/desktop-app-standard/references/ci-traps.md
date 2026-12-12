@@ -46,7 +46,7 @@
 | P1 | `privileged-trigger` | 提权触发器：若 checkout/执行 PR 代码或消费其产物，可能泄露 secrets 或污染 release。 | 不可信代码只在 `pull_request`（无 secrets）中运行；提权 workflow 只处理可信数据。 |
 | P1 | `expression-injection` | 不可信事件字段直接拼进 shell。 | 先放进 env，再以 "$VAR" 引用。 |
 | P1 | `write-all-permissions` | `write-all` 让每个步骤（含第三方 Action）都能写仓库和 release。 | 顶层 `contents: read`，只在需要的 job 提权。 |
-| P1 | `winget-before-publish` | winget 提交步骤没有 `needs:` 已发布并核验的 publish job；草稿未公开、资产缺失或 latest 未切换时，winget PR 会指向不存在或错误的安装包。 | 放到发布工作流最后一个 job（`needs: publish`，仅稳定版、先做 WINGET_TOKEN 预检），或用 `gh workflow run` 触发独立 winget 工作流。 |
+| P1 | `winget-before-publish` | 跟随 `needs` 和本地复用工作流。发现清单提交且依赖链缺少公开 Release 的步骤时报告 P1。检查范围包括 `run`、winget 动作和 `nick-fields/retry`。Bash 按语法树识别命令，内置 PowerShell 按原生退出码判断，`gh api` 按方法、端点和字段识别发布。复杂控制流、自定义 shell 等情形下，若只能识别提交意图或无法确认发布必须成功，报告 `notice` 供人工核对。 | 让 winget 提交依赖实际核验公开 Release 和安装包的 job。 |
 | P1 | `release-event-github-token` | `on: release: published` 不会被 GITHUB_TOKEN 发布的 release 触发（GitHub 防递归规则）。由 CI 发布草稿时，这个工作流会静默不运行。 | 改为发布工作流中的后续 job（`needs: publish`），或由 publish job 用 `gh workflow run`（workflow_dispatch 不受该限制，需要 `actions: write`）；只有人工在网页发布时才可依赖 release 事件。 |
 | P2 | `platform-coverage` | 发布工作流未覆盖 house style 平台（列出缺失项）。 | 按 templates/ 中的多平台矩阵补齐；暂不发布的平台在 .desktop-policy.json 中写明原因与复查条件。 |
 | P2 | `updater-json-prefer-nsis` | 同时产出 MSI 与 NSIS 时，tauri-action 默认让 latest.json 指向 MSI（历史原因）。 | house style 以 NSIS 为 Windows 正式安装包：设置 `updaterJsonPreferNsis: true`，或只打 NSIS。 |
@@ -58,7 +58,7 @@
 
 | 严重度 | ID | 含义 |
 |---|---|---|
-| P1 | `action-major-behind` | Action 落后于最新 release 的 major（在线模式）。`@v7` 永远不会自己升到 v8；读 release notes 后单独一个 PR 升。`dtolnay/rust-toolchain@stable` 这类工具链 ref 不比较。 |
+| P1 | `action-major-behind` | 在线比较 Action 主版本。只有标签线索时标为推断。升级时按[项目的锁定方式](house-style.md#依赖与-action)选择引用。`dtolnay/rust-toolchain@stable` 这类工具链 ref 不比较。 |
 | P1 | `mac-update-needs-zip` | macOS 的打包目标有 dmg/pkg 却没有 zip：electron-updater 的 MacUpdater 只在更新清单里找 zip（`findFile(files,"zip",["pkg","dmg"])` 里的 pkg/dmg 是**排除表**、不是兜底），清单于是指向 .dmg，检查更新抛 `ERR_UPDATER_ZIP_FILE_NOT_FOUND`——Mac 上「检查更新」100% 失败，而构建全绿、清单也在，只有用户点得到。修：mac 的 target 里加 zip（`electron-builder.yml` 的 `mac.target`，或工作流里的 `--mac dmg zip`），并在 publish job 校验 `latest-mac.yml` 指向 `.zip`。 |
 | P2 | `policy-deviation-undocumented` | `.desktop-policy.json` 的偏离缺 reason 或 revisitWhen。 |
 | notice | `action-moving-ref` | 能写产物的 Action（release 创建、上传、attestation、winget）用的是可移动 ref。符合 house style，只提示单独看一眼；只读 Action 不报。 |
@@ -97,9 +97,9 @@ audit.mjs 在线模式还会按 Node 官方 release schedule 检查工具链 pin
 | `release-manifest-inventory` | 从实际 manifests 枚举会漏掉整份缺失清单。改由必需平台清单驱动校验，验证版本、载体和摘要。 |
 | `release-digest-skipped` | 缺 digest 的发布资产被过滤后可能仍成功。缺有效 SHA256 应失败，不能从校验和中悄悄省略。 |
 | `release-checksum-inventory` | 本地发布脚本对 artifacts 中所有 ZIP 计算摘要，可能混入无关/旧文件。摘要与上传使用本次显式清单。 |
-| `installer-ui-language` | 检查 JSON/YAML NSIS 及 Inno 的单一英文配置。动态继承、覆盖及自定义文案需要回查实际结果。 |
+| `installer-ui-language` | 按[安装器语言约定](house-style.md#平台与产物)检查单一语言和已关闭的选择器。Tauri 使用 `installerLanguage.tauri`，Electron 使用 `installerLanguage.electron`，Inno 使用与项目脚本对应的 `installerLanguage.innoMessagesFile`；省略相应字段时使用英文默认值。 |
 
-源文件项由 delivery-checks.mjs 读取 C#、发布脚本与安装器配置生成候选，随 audit.mjs 的 ciFindings 输出。规则只识别已知写法，未命中不代表更新与发布已经正确；发布模板的真实资产验证和设备验收继续执行。静态审计不加载应用依赖，YAML 配置标为 `notice` / `unknown`，不据排版判定语言错误。`--installer` 在应用构建环境中复用已安装的 YAML 解析器；包含继承或 hook 的项目先导出/核对实际合并的 builder JSON，不能用无关文件替代。
+源文件项由 delivery-checks.mjs 读取 C#、发布脚本与安装器配置生成候选，随 audit.mjs 的 ciFindings 输出。规则只识别已知写法，未命中不代表更新与发布已经正确；发布模板的真实资产验证和设备验收继续执行。静态审计不加载应用依赖，Electron YAML 与 Tauri JSON5/TOML 配置标为 `notice` / `unknown`，不据排版判定语言错误。`--installer` 在应用构建环境中校验生效的 Electron 或 Tauri JSON 配置；包含继承或 hook 的项目先导出/核对实际合并的 JSON，不能用无关文件替代。
 
 ## 工作流覆盖与权限说明
 

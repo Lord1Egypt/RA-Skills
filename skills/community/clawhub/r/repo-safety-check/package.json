@@ -1,0 +1,16 @@
+{
+  "name": "repo-safety-check",
+  "version": "0.1.2",
+  "description": "Read-only audit of your public GitHub repositories: secrets, personal details, forgotten live sites and risky settings, in plain language.",
+  "license": "MIT",
+  "author": "repo-safety-check contributors",
+  "homepage": "https://github.com/macman321/repo-safety-check",
+  "repository": { "type": "git", "url": "git+https://github.com/macman321/repo-safety-check.git" },
+  "bin": { "repo-safety-check": "scripts/repo-safety-check.js" },
+  "files": ["scripts", "SKILL.md", "README.md", "SECURITY.md", "LICENSE", "CHANGELOG.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/checker.test.js test/units.test.js"
+  },
+  "keywords": ["github", "security", "secrets", "privacy", "audit", "openclaw", "claude-code", "skill"]
+}

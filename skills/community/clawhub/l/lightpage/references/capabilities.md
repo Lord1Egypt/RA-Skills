@@ -7,7 +7,7 @@ Skill 在主文档固化高频能力的名称、用途与关键使用边界，�
 1. 已知高频能力可直接按主文档中的 name 查询详情；需要查看更多、查找未列出的能力或确认实例支持范围时，查询当前实例的能力目录：
 
    ```bash
-   python3 "/实际skill目录/scripts/litepage.py" capabilities
+   python3 "/实际skill目录/scripts/litepage.py" capabilities list
    ```
 
    根据每项 name、summary 和 api_url 选择符合用户需求的条目。目录有容量上限；若返回 next_cursor 或后续读取指引，按需继续，不默认遍历全部能力。
@@ -15,7 +15,7 @@ Skill 在主文档固化高频能力的名称、用途与关键使用边界，�
 2. 查询所选条目的详情：
 
    ```bash
-   python3 "/实际skill目录/scripts/litepage.py" capabilities "<目录返回的name>"
+   python3 "/实际skill目录/scripts/litepage.py" capabilities show "<目录返回的name>"
    ```
 
    将占位符替换为实际 name。CLI 将名称传给云端，不要求名称已经写入 Skill。目录没有所需能力时说明当前实例未提供，不猜测 API；未知名称、不可用实例或请求失败按实际错误处理。

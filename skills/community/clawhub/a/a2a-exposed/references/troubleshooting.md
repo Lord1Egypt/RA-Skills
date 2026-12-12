@@ -83,6 +83,8 @@ project directory. Set `--cli-command` explicitly for a custom handler runtime.
 
 ## Late wakes
 
+Use `wake status --help` for owner-config usage and `wake preview --help` for hosted settings.
+
 `wake status --json` reads pending busy/debounce/retry deadlines and last HTTP
 attempt/acceptance from the selected inbox without acknowledging or flushing
 wakes. Read it before inbox, which clears matching pending wakes (a busy

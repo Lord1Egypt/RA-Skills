@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "block_strong": 0.92,

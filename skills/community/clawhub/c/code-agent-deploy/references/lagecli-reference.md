@@ -26,7 +26,6 @@ The AI deploys, queries and manages through lagecli. It does not call the platfo
 | `~/.lagecli/announcements.json` | Which of the platform's announcements this computer has shown |
 | Environment variables | `LAGECLI_PLATFORM_URL`, `LAGECLI_DEPLOY_KEY`; they win over the files. `LAGECLI_NO_ANNOUNCEMENTS=1` turns announcements off |
 | `.lagecli/state.json` in the project | `{ "lastDeploymentId", "importDataConsent": { "applicationId", "granted" } }`; must be in .gitignore and .dockerignore |
-| What appcli left | lagecli was called appcli before 0.2.0, and takes over what that left: the key and the address in `~/.appcli/` are copied to `~/.lagecli/` once, while lagecli has no key of its own (not again after `auth clear`); a project's `.appcli/state.json` is read until lagecli writes `.lagecli/state.json`; `APPCLI_PLATFORM_URL`, `APPCLI_DEPLOY_KEY`, `APPCLI_NO_ANNOUNCEMENTS` are read when the `LAGECLI_` one is not set. Nothing of appcli's is changed or removed. `.lagecli/` keeps itself out of git and out of the upload, so a project that only has `.appcli/` in its .gitignore and .dockerignore needs no change |
 
 `lagecli auth login` lets this computer in from the browser: it opens the platform's authorization page (`--no-wait`: only that, printing `verificationUrl` and `userCode`), then waits up to `--wait-timeout` seconds (100 by default) for the user to approve, and saves the key the platform hands over. Run again while a request is open, it goes on waiting for that request; the request lasts 10 minutes. `--no-browser` only prints the link. `lagecli auth set-key` is the manual way: run by the user in their own terminal, it reads a key from the console without showing it. The platform address is not written: lagecli uses the one it carries; add `--platform <platform address>` only to use another platform. The AI never reads, prints or asks for the deploy key.
 
@@ -42,6 +41,7 @@ lagecli and this skill both come from the platform. After the platform publishes
 ~~~
 
 - `command` is present only when `outdated` is true. Run it as it is; do not put a command together yourself.
+- When the directory the skill was loaded from cannot be written (an AI tool's own place for its skills), `skill install` puts the release in lagecli's own directory instead and its output has `readInstead` (with `notWritable`, the directory it could not write). From then on `updates.skill.readInstead` names that directory while it holds the current release: read SKILL.md there.
 - `--skill-dir` names the directory this skill was loaded from, in whichever AI tool and wherever it keeps skills. Every copy of the skill carries `release.json` beside SKILL.md (which release it is); lagecli compares it with the release the platform publishes. `skill install --dir` replaces that directory with the platform's release, and refuses a directory that holds something other than this skill.
 - The skill's `state`: `current` is the newest; `outdated`, the platform has a newer one; `unknown`, it is there but carries no record of its release; `missing`, there is no SKILL.md in that directory. The last three all count as behind.
 - Without `--skill-dir`, only Claude Code's places are looked at: the project's `.claude/skills/`, then the user's `~/.claude/skills/`.
@@ -84,7 +84,7 @@ In the project's root directory. It holds no secret values and can be committed.
 
 ### 2.1 Field rules
 
-lagecli checks them before doing anything (`lagecli validate`), and the platform checks again when the deployment is created. A field that does not conform gives `MANIFEST_INVALID`, with `details.field` naming it.
+lagecli checks what only this computer can (paths inside the project, where values come from); the platform checks the values it accepts, before anything is uploaded (`lagecli validate` and `lagecli deploy` ask it) and again when the deployment is created. A field that does not conform gives `MANIFEST_INVALID`, with `details.field` naming it. A field lagecli does not know is passed on to the platform as written; one the platform does not use either is listed in `ignored` (`validate`) and in the deployment's `notices`, and has no effect.
 
 | Field | Rule |
 |---|---|
@@ -109,7 +109,7 @@ lagecli checks them before doing anything (`lagecli validate`), and the platform
 | env[].source | Where the value comes from, one of three: a local configuration file, as a path relative to the project (read on the first submission and when filling in what is missing); `manual` (the user types it with `lagecli config set`); or left out, with generate used instead |
 | env[].generate | Only when secret is true, and never together with source: `{ "bytes": 16–64, "encoding": "base64url" or "hex" }`. When the platform has no value for it, the platform creates one from secure random bytes; the plain value never passes through the developer's computer or the AI |
 | buildEnv[] | Public build-time variables, see 2.3 |
-| backupBeforeDeploy | Optional, default true: before every deploy and rollback the database is backed up (the SQLite file, or a SQL dump of MySQL / PostgreSQL; the five most recent are kept). A project setting the user decides; one deployment can override it with `--backup` / `--no-backup` |
+| backupBeforeDeploy | Optional, default true: before every deploy and rollback the database is backed up (the SQLite file, or a SQL dump of MySQL / PostgreSQL; the most recent ones are kept). A project setting the user decides; one deployment can override it with `--backup` / `--no-backup` |
 
 When database.type is sqlite, storage must have a persistent entry named `database`. When it is mysql / postgres, storage must not have an entry named `database` (the name is kept for the database service).
 
@@ -171,8 +171,8 @@ The stages (`phase`) in a deployment's output say how far it got: `build`, `expo
 lagecli version                                   lagecli's and the platform's versions, features, what is out of date (updates)
 lagecli auth login [--no-wait] [--no-browser] [--wait-timeout <s>] [--platform <url>]
 lagecli auth set-key [--platform <url>] | status | clear
-lagecli validate                                  checks the manifest (the rules of section 2.1)
-lagecli deploy [--import-data] [--backup | --no-backup] [--wait] [--wait-timeout <seconds>]
+lagecli validate                                  checks the manifest (section 2.1); with a key, the platform checks it too (checkedByPlatform, ignored; platformCheckSkipped says why it could not)
+lagecli deploy [--import-data] [--backup | --no-backup] [--wait] [--wait-timeout <seconds>] [--note <what changed>]
 lagecli deployment [<deploymentId>] [--wait] [--wait-timeout <seconds>]   asks about a deployment, or keeps waiting for it
 lagecli cancel [<deploymentId>]
 lagecli status
@@ -203,7 +203,7 @@ lagecli skill install [--project | --dir <dir>]   # --dir: into that very direct
 - deploy writes the deploymentId to `.lagecli/state.json` as soon as the task is created, and prints a line `deploymentId=dep_...` on standard error.
 - deploy wakes a sleeping project and waits for it to come up before going on. When waking fails, it returns the result of that wake task (`stage: "wake"`).
 - `notices`, in the output of any command that returns a task: what the platform said when it took the task: the release runs at the plan's memory / CPU ceiling (with what was asked and what it got), or this lagecli is behind the one the platform hands out (with the command that updates it; run it before the next command). Tell the user.
-- `lagecli deployments` gives each deployment `current` and `canRollback` (its image is still kept; the plan decides how many versions are).
+- `lagecli deployments` gives each deployment `current` and `canRollback` (its image is still kept; the plan decides how many versions are), and `note` when the deployment was given one (`deploy --note`, at most 50 characters kept): it tells the versions apart when the user asks which one to go back to.
 - Besides the fields below, the output of deploy has: `config` (`submitted`: read from their source file and sent; `generated`: declared as generate, the platform creates a value where it has none; `manual`: for the user to type; `missingInSource`: declared with a source file that does not contain them), `source` (number of files, bytes, and the top-level paths that were left out), `backupBeforeDeploy`, and when they apply `buildEnvMissing` and `dataImport`.
 - `logs --since` takes a point in time (for example `2026-11-17T12:00:00+08:00`). Each line has `timestamp`, `stream` and `message`.
 - The output of `lagecli plan --json`:
@@ -221,6 +221,14 @@ lagecli skill install [--project | --dir <dir>]   # --dir: into that very direct
     "database": "none", "versionsKept": 2, "dataMb": 500, "buildsPerDay": 10,
     "memoryMb": 256, "cpus": 0.25, "sleepAfterDays": 0.0417, "idleSleepHours": 1
   },
+  "summary": [
+    "plan Free",
+    "1 light project, each with 256 MB of memory and 0.25 CPU; one goes to sleep after 60 minutes without a visit and wakes when its address is opened (about ten seconds)",
+    "no MySQL / PostgreSQL service: projects use SQLite",
+    "each project may store 500 MB (files and database together)",
+    "10 builds in 24 hours",
+    "a paid plan gives more places, and lets more memory, CPU or storage be bought for one project"
+  ],
   "usage": { "projects": 1, "alwaysOn": 0, "light": 1, "asleep": 0, "asleepForPlan": 0, "buildsLast24h": 3 },
   "projects": [
     { "applicationId": "todo-app-k3f9", "name": "todo-app", "tier": "light", "status": "running", "publicUrl": "https://todo-app-k3f9.<domain>/" }
@@ -232,13 +240,13 @@ lagecli skill install [--project | --dir <dir>]   # --dir: into that very direct
 }
 ~~~
 
-  `notices` are the limits about to be met, each with what to do: the plan runs out within 7 days; projects asleep because the plan has no room; the plan's projects all in use; the day's builds nearly or fully used. An empty list means nothing is in the way. A notice that begins "tell the user" is something the user should know and nothing is refused for it (for example: the platform's user agreement was updated and they have not agreed to it yet). `plansUrl` is where the user changes plan.
+  `summary` is what the plan gives, in sentences to pass on to the user as they are; a limit or an offer the platform adds later appears there first. `notices` are the limits about to be met, each with what to do (the plan runs out soon; projects asleep because the plan has no room; the plan's projects all in use; the day's builds nearly or fully used; and whatever else the platform adds). An empty list means nothing is in the way. A notice that begins "tell the user" is something the user should know and nothing is refused for it (for example: the platform's user agreement was updated and they have not agreed to it yet). `plansUrl` is where the user changes plan.
 
   `limits.alwaysOn` and `limits.light` are the two kinds of places and what a project of each kind gets; `limits.projects` is both together, `addons` the part of them bought beside the plan. The `memoryMb`, `cpus`, `sleepAfterDays` and `idleSleepHours` at the end of `limits` are kept for older skills.
 
   `projects` are the user's projects that take the plan's places (running, asleep, or created and not deployed yet; deactivated ones take none), oldest first: `applicationId`, `name`, `tier`, `status`, `sleepReason` while asleep, `publicUrl`. They are how to learn which project is in the way when no new one can be created. An older platform does not return the list.
 
-  `plan.name` is the plan's name as the platform has it. `database`: with `none` only SQLite can be used, with `shared` a shared database instance, with `dedicated` both shared and dedicated. `versionsKept` is the number of earlier versions that can be rolled back to. `dataMb` is the data space the plan states; the platform does not enforce it at present.
+  `plan.name` is the plan's name as the platform has it. `database`: with `none` only SQLite can be used, with `shared` a shared database instance, with `dedicated` both shared and dedicated. `versionsKept` is the number of earlier versions that can be rolled back to. `dataMb` is what one project may store (files and database together; `DATA_QUOTA_EXCEEDED` when it stores more).
 - With `--import-data`, the agreement to import is recorded in `.lagecli/state.json` (tied to the project ID). From then on, as long as the project ID is the same and the project has not been deployed successfully, deploy brings the data along by itself; after the first success the record is cleared. With a different project ID the record is void.
 
 Every command takes `--json`: standard output is then a single JSON object (JSON Lines with `--follow`), and progress goes to standard error.
@@ -267,6 +275,8 @@ Exit codes: 0 success, and also a task still on its way; 2 a wrong argument or a
 
 ## 6. The result of a deployment
 
+A deployment's output has `error.category` and `error.retryable` as the platform gives them, also for an error code this lagecli does not know. Fields the platform adds to a deployment later are passed on as they are.
+
 The fields of `result` that serve diagnosis:
 
 | Field | Meaning |
@@ -282,7 +292,7 @@ The fields of `result` that serve diagnosis:
 
 ## 7. Error codes
 
-The category decides what the AI does: see SKILL.md, section 6. The usual causes of a failed build or run, and what to do about errors of the plan, are in [troubleshooting](troubleshooting.md).
+The category decides what the AI does: see SKILL.md, section 6. A code not in this table (the platform adds codes over time) is handled by its category; its message is passed on to the user. The usual causes of a failed build or run, and what to do about errors of the plan, are in [troubleshooting](troubleshooting.md).
 
 | Error code | category | Meaning |
 |---|---|---|
@@ -357,7 +367,7 @@ The category decides what the AI does: see SKILL.md, section 6. The usual causes
 - Only persistent storage keeps data. Ephemeral storage is a temporary directory with a size limit, emptied on every restart. Developers cannot choose where on the server it is kept.
 - Releases, rollbacks and recovery after a failure do not change data. Data is restored only with `lagecli restore`.
 - A backup of a mysql / postgres database service is a SQL dump; a restore replaces the whole content of the database. Migrating local data uses a SQL dump file (see stack conventions).
-- There are only two kinds of backup: the pre-deployment backup (as backupBeforeDeploy says; the database only; the five most recent are kept) and the pre-restore backup (the data a restore replaced; kept 14 days; it can undo that restore). There are no scheduled backups. A restore replaces only the storage the backup contains and leaves the rest alone.
+- There are only two kinds of backup: the pre-deployment backup (as backupBeforeDeploy says; the database only; the most recent ones are kept, how many is set by the platform) and the pre-restore backup (the data a restore replaced; kept 14 days; it can undo that restore). There are no scheduled backups. A restore replaces only the storage the backup contains and leaves the rest alone.
 - Business records store the relative storage key of an attachment, not an absolute path.
 - Migrating local data: only before the project's first successful deployment, with the user's agreement, through `--import-data`. lagecli makes a consistent snapshot of `database.localPath` and packs the storage directories that have a `localPath` (symbolic links are skipped and listed in the result). After a successful import the platform deletes the data package.
 

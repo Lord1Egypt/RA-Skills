@@ -245,4 +245,3 @@ zentao-cli task effort --taskId 69704 --consumed 2.5 --desc "完成了核心业�
 
 如果你对本插件有任何新的期待，或者希望由社区帮你加入更多针对禅道系统的定制化、自动化功能接口，我们非常**愿意并且乐意为大家拓展功能**！
 欢迎随时前往 [GitHub Repository](https://github.com/chenish/mcp-zentao-pro/issues) 提交你的 Issue 需求或者 Bug 报错。
-

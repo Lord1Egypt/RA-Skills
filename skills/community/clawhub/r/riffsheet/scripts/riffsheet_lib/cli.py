@@ -80,10 +80,14 @@ def main(argv=None, entry=None):
     p.add_argument("--language", help="language code; default: detected")
     p.add_argument(
         "--hint",
-        help="words written on screen, to bias spelling: names and terms (brand, product), or the whole text "
-        "of the captions that transcribe lines",
+        help="words to bias spelling toward: names and terms written on screen (brand, product), the whole text "
+        "of the captions that transcribe lines, or a line as the transcript has it with a word as you read it",
     )
-    p.add_argument("--compare", help="an earlier transcript JSON: print the words that differ")
+    p.add_argument(
+        "--compare",
+        help="an earlier transcript JSON: print the words that differ, and both runs' segments by stretch with the "
+        "recognizer's avg_logprob and temperature",
+    )
     p.set_defaults(fn=cmd_transcribe)
     p = sub.add_parser("scan", help="measure + default pictures")
     p.add_argument("video")

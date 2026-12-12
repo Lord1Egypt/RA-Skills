@@ -131,8 +131,10 @@ create-invoice with ?beta=zec,zec_shielded): the live payment carries source.rec
 (u1 Unified Address), source.amount (ZEC, 8 decimals, exact-out), source.paymentUri (ZIP-321,
 show verbatim as the QR content) and source.zec {receive, payinState, confirmations,
 requiredConfirmations, quoteExpiresAt}. Offer only when quote-invoice lists ZEC in
-supportedSources["9133"] and sourceMeta["ZEC@9133"].shieldedAvailable is true. Beta limit
-$1,200 per payment, minimum $5; 1 confirmation under $110, else 2. Pay the exact amount in
+supportedSources["9133"] and sourceMeta["ZEC@9133"].shieldedAvailable is true. Per-payment
+limits are set by the service, which refuses an order outside them at create-invoice before
+anything is created (at the time of writing: $5 minimum, $3,500 maximum); 1 confirmation
+under $110, else 2. Pay the exact amount in
 one transaction; underpayments are not refunded automatically. The CLI never sends ZEC.
 Transparent ZEC is not created here: use https://checkout.rozo.ai/zec.
 Native coins (tokenSymbol "ETH", "BNB", "SOL" or "POL" on the chains above; ETH, BNB
@@ -142,10 +144,14 @@ order is exact-out like Lightning: source.amount is the exact coin amount to sen
 and the price is locked only until quoteExpiresAt (returned by create-invoice and by
 the payments GET; the order's own expiresAt is later). Never send after
 quoteExpiresAt. The coin amount includes an FX spread on top of the service fee, and
-the payer also needs some of the same coin for gas. Native ETH, BNB and SOL take
-OpenRouter invoices of up to 10,000 credits (about $10,500), POL orders up to $3,500 (native ETH on Ethereum: $1 minimum; quote-invoice may report
-per-coin minimums in nativeMinUsd). The CLI enforces all of this, and --send pays a
-native coin as a plain transfer of the exact amount.
+the payer also needs some of the same coin for gas. Per-order USD limits are set by
+the service, not by the CLI: quote-invoice reports its current figures in nativeMinUsd
+and nativeMaxUsd ({"<chainId>": {"<SYMBOL>": usd}}) for information, and create-invoice
+refuses an order outside them with a 4xx before anything is created (at the time of
+writing: ETH, BNB and SOL up to 10,000 OpenRouter credits, about $10,500; POL up to
+$3,500; native ETH on Ethereum $1 minimum). The CLI shows that refusal verbatim
+(error.code, error.message, error.hint, refusedBy "service", nothingCreated true), and
+--send pays a native coin as a plain transfer of the exact amount.
 
 WALLET: one wallet on one of these chains is enough — not one per chain. Any
 wallet, or an exchange withdrawal, can fund the deposit address; nothing

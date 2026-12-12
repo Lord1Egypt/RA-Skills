@@ -1,5 +1,5 @@
 {
-  "version": "0.7.346",
+  "version": "0.7.373",
   "checked": "2026-11-11",
   "legend": "预算用例是测试预期的唯一来源。expected_qualified 为精确集合，逐项比较；expected_excluded 给出边界反例的实际金额。金额单位元，税费按含税价÷1.13×5% 独立算出，与本库 compute_tax 的另一条算式（原税−减税）互为校验。余额只扣裸车与购置税，未扣保险、上牌、贷款费用，正余额不等于可成交。scope 区分两类用例：open 是没有额外硬条件的基线（含原题未确认硬件时的对照），branch 是用户已明确确认硬件或车系条件后的分支；branch 必须写 precondition 与 fallback_case，且分支集合只能是 fallback 集合的子集。不得用 branch 集合判原始开放问题的唯一正确答案。",
   "cases": [

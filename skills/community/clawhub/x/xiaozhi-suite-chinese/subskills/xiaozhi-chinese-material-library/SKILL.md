@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 📚 语文素材库
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 语文专项
   grade_bands:
@@ -17,7 +17,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["subjectExtensions"], "write": [], "paths": ["meta", "subjectExtensions.chinese.materialUsage"], "subject_extensions": ["chinese"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["subject_profile_writeback"], "receive": [], "activeTypes": ["subject_profile_writeback"], "sender": ["xiaozhi-chinese-material-library"], "recipient": ["xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "consent": ["crossSkillSharing", "verifiedAt"], "subjectExtensionPatch": ["chinese.materialUsage"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "dna-profile.schema.json", "handover-protocol.schema.json"]}
 ---
 
 # 📚 语文素材库 SKILL
@@ -163,7 +162,7 @@ metadata:
 ```json
 {
   "sessionId": "sess-chinese-mat-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "subject_profile_writeback",
   "sender": "xiaozhi-chinese-material-library",
   "recipient": "xiaozhi-learning-dna",

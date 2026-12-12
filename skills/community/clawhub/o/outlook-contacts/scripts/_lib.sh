@@ -235,11 +235,17 @@ graph_request() {
         url="${OUTLOOK_CONTACTS_GRAPH_BASE%/}/${path#/}"
     fi
 
-    local outfile http_code tmp
+    local outfile http_code tmp _prev_exit_trap
     outfile=$(mktemp)
     tmp=$(mktemp)
-    # shellcheck disable=SC2064  # we want $tmp captured now
-    trap "rm -f '$outfile' '$tmp'" RETURN
+    # A RETURN trap does NOT fire when the caller captures output with $(...):
+    # bash forks a subshell and RETURN only runs on an explicit `return`.
+    # That leaked two temp files per Graph call (same bug fixed in
+    # outlook-calendar 2026-12-10). EXIT fires in the subshell, so use it
+    # and restore the caller's trap on the way out.
+    # shellcheck disable=SC2064  # we want $outfile/$tmp captured now
+    _prev_exit_trap=$(trap -p EXIT)
+    trap "rm -f '$outfile' '$tmp'" EXIT
 
     _do_http() {
         local m="$1" u="$2" b="$3" of="$4" sf="$5"
@@ -296,6 +302,9 @@ graph_request() {
     fi
 
     cat "$outfile"
+    # Explicit cleanup for the normal path; the EXIT trap covers die/set -e.
+    rm -f "$outfile" "$tmp"
+    if [[ -n "$_prev_exit_trap" ]]; then eval "$_prev_exit_trap"; else trap - EXIT; fi
 }
 
 # _refresh_access_token: writes new access_token (and possibly new refresh_token) to tokens.json

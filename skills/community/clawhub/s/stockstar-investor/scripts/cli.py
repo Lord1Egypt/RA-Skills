@@ -10,6 +10,7 @@ CLI 入口模块：命令解析 + 4 个命令处理函数 + main 入口。
 
 命令概览：
     signals <stock_code>             查看线索挖掘（结构化投资信号）
+    signals <stock_code> --with-qa   线索挖掘并附带时间线问答原文
     qa <stock_code>                  查看投资者互动原始问答
     qa <stock_code> --domain --tag   按标签筛选问答
     tags <stock_code>                查看可用标签列表
@@ -23,7 +24,7 @@ import re
 import sys
 
 from config import DOMAIN_MAP, DOMAIN_NAME_MAP, IMPORTANCE_WEIGHT, SENTIMENT_MAP, REPLY_TYPE_MAP
-from utils import output_json, output_error, output_text, normalize_stock_id
+from utils import output_json, output_error, output_text
 from api import fetch_qa, fetch_qa_by_tag, fetch_tag_stats, fetch_signal_page, search_stock
 from parser import parse_signal_page
 
@@ -36,10 +37,10 @@ def cmd_signals(args):
     按重要性排序展示。
 
     参数：
-        args: argparse 命名空间，包含 stock_code, json
+        args: argparse 命名空间，包含 stock_code, with_qa, json
     """
     code = args.stock_code
-    stockid = normalize_stock_id(code)
+    with_qa = bool(getattr(args, "with_qa", False))
 
     try:
         html = fetch_signal_page(code)
@@ -47,20 +48,23 @@ def cmd_signals(args):
         output_error(f"无法获取股票 {code} 的线索挖掘数据。")
         return
 
-    data = parse_signal_page(html)
+    data = parse_signal_page(html, with_qa=with_qa)
+    categories = data.get("categories", [])
 
     if not data["signals"]:
         if args.json:
             output_json({
                 "stock_name": data["stock_name"],
                 "stock_code": data["stock_code"],
+                "with_qa": with_qa,
+                "categories": categories,
                 "signals": [],
                 "hint": f"该股票暂无结构化线索数据，建议使用 qa 命令查看原始问答。",
             })
         else:
             name = data["stock_name"] or code
             output_text(f"📡 {name} ({data['stock_code'] or code}) — 暂无线索数据\n")
-            output_text("该股票暂无结构化线索。建议使用 qa 命令查看原始投资者互动问答。")
+            output_text("该股票暂无结构化线索。建议使用 qa 命令查看原始问答。")
         return
 
     # 按重要性排序
@@ -74,12 +78,19 @@ def cmd_signals(args):
         output_json({
             "stock_name": data["stock_name"],
             "stock_code": data["stock_code"],
+            "with_qa": with_qa,
+            "categories": categories,
             "signals": sorted_signals,
         })
     else:
         name = data["stock_name"] or code
         code_display = data["stock_code"] or code
         lines = [f"📡 {name} ({code_display}) — 线索挖掘", ""]
+
+        if categories:
+            cat_str = " / ".join(f"{c['name']}({c['count']})" for c in categories)
+            lines.append(f"类别：{cat_str}")
+            lines.append("")
 
         current_importance = ""
         for sig in sorted_signals:
@@ -98,9 +109,23 @@ def cmd_signals(args):
             if summary:
                 lines.append(f"  {summary}")
             if timeline:
-                latest = timeline[0]
-                date_range = f"{timeline[-1].get('date', '')} → {timeline[0].get('date', '')}" if len(timeline) > 1 else latest.get("date", "")
+                # 页面时间线由旧到新，最后一条才是最新变化
+                latest = timeline[-1]
+                date_range = (
+                    f"{timeline[0].get('date', '')} → {latest.get('date', '')}"
+                    if len(timeline) > 1
+                    else latest.get("date", "")
+                )
                 lines.append(f"  时间：{date_range}")
+
+                if with_qa:
+                    for point in timeline[-2:]:
+                        q = (point.get("question") or "").strip()
+                        a = (point.get("answer") or "").strip()
+                        if q:
+                            lines.append(f"  问[{point.get('date', '')}]：{q[:120]}{'…' if len(q) > 120 else ''}")
+                        if a:
+                            lines.append(f"  答：{a[:160]}{'…' if len(a) > 160 else ''}")
             lines.append("")
 
         output_text("\n".join(lines))
@@ -451,6 +476,7 @@ def main():
     # signals 子命令：线索挖掘
     p_signals = subparsers.add_parser("signals", help="查看线索挖掘（结构化投资信号）")
     p_signals.add_argument("stock_code", help="股票代码（如 600000、000001）")
+    p_signals.add_argument("--with-qa", action="store_true", help="附带时间线中每个变化点的提问与回复原文")
     p_signals.add_argument("--json", action="store_true", help="以 JSON 格式输出")
 
     # qa 子命令：投资者互动问答
@@ -458,7 +484,7 @@ def main():
     p_qa.add_argument("stock_code", help="股票代码（如 600000、000001）")
     p_qa.add_argument("--page", type=int, default=1, help="页码（默认 1）")
     p_qa.add_argument("--domain", help="标签领域（热点题材/业务运营/公司治理/风险提示/财务能力）")
-    p_qa.add_argument("--tag", help="标签名称（需与 --domain 同时使用）")
+    p_qa.add_argument("--tag", help="标签名称（可单独使用，自动发现所属领域）")
     p_qa.add_argument("--json", action="store_true", help="以 JSON 格式输出")
 
     # search 子命令：模糊搜索

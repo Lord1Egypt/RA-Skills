@@ -148,7 +148,7 @@ def free_look(text: str, body: dict, fmt: str, timeout: int) -> int:
         log(f"今天的免费额度已用完: {field(payload, 'error', '')}")
         link = field(payload, "signup_url")
         if link:
-            log(f"拿 Key 继续（10 积分免费）: {link}")
+            log(f"拿 Key 继续（注册即送免费积分，不用绑卡）: {link}")
         return EXIT_AUTH
     if status == 200:
         return emit(payload, fmt)

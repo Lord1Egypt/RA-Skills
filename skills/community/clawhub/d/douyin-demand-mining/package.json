@@ -1,6 +1,6 @@
 {
   "name": "douyin-demand-mining",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "获取抖音社媒平台的评论内容做聚类与情感分析，抽取高频痛点、功能诉求与未被满足的需求，输出需求机会清单与佐证原文。",
   "keywords": [
     "douyin",

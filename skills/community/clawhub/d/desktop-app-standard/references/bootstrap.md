@@ -71,7 +71,7 @@ Tauri 新项目将 `tauri.conf.json` 的 `version` 设为 `"../package.json"`。
 3. npm 使用 npm ci；pnpm 先安装项目指定版本，再设置 setup-node 的 pnpm cache 和 lockfile 路径，执行 pnpm install --frozen-lockfile。Yarn 按现有版本安装并冻结锁文件，Corepack 在缓存步骤前准备好。根目录 npm 和子目录 pnpm 都要验证干净安装。
 4. 把 lint/typecheck/test/build 换成已核实的项目命令。测试已含类型检查时复用它。承诺的检查缺失时明确补齐或报告缺口。需要启动 Electron 的测试先安装该应用实际解析到的 Electron 运行时。
 5. 核对输出目录、各架构命名、provider 与 channel。Electron 默认示例仅支持稳定版；采用 beta 时同步修改 tag 校验、清单生成、上传 glob、验证文件名和公开端点，确认稳定用户和 beta 用户各自能更新。
-6. 将 Electron builder 模板的安装器检查指向实际生效的配置。YAML 复用构建环境已安装的解析器。配置有继承或 hook 时，先导出实际生效的 builder JSON，再输入检查脚本。语言配置见 [安装包规范](house-style.md#平台与产物)。
+6. 将 Electron 发布模板的检查指向实际生效的 builder 配置。从应用根目录运行会读取可选的 `.desktop-policy.json`，其他工作目录可用 `--policy <路径>` 指向同一文件。静态审计以该应用目录作为 `audit.mjs` 的项目参数。YAML 复用构建环境已安装的解析器。配置有继承或 hook 时，先导出实际生效的 builder JSON，再输入检查脚本。[安装包规范](house-style.md#平台与产物)
 7. 跑 `node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --ci-only`，在应用中检查 YAML、干净安装、构建、测试和工作流调用的脚本。发布说明和实际送达按 [发布验收](release-flow.md#下载说明与发布验收) 核对。
 
 Tauri 模板共享 feed 的写入方式及并行改造条件见 [发布入口](release-flow.md#发布入口)。

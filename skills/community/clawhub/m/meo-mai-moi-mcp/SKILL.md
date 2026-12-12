@@ -15,9 +15,10 @@ Use the OAuth MCP gateway for Meo Mai Moi: pet management for nerds. Meo Mai Moi
 4. Treat these as separate states—do not collapse them:
    - **Configured**: the client has a saved `meo-mai-moi` server entry.
    - **OAuth success**: tokens were exchanged and stored.
-   - **MCP probe success**: a live client session reaches the gateway (OpenClaw: `openclaw mcp probe meo-mai-moi`).
+   - **MCP probe success**: a live client session reaches the gateway (OpenClaw: `openclaw mcp probe meo-mai-moi`). This is not proof of sign-in: the gateway lists its tools without a token, so a probe or a visible tool list can pass before OAuth has run.
    - **Native tool projection**: Meo tools are callable in the *current* agent session (after OpenClaw `/new` or `/reset`, a Codex CLI restart into a fresh session, or an equivalent client reload).
-5. Only after projection, discover tools and start with a read such as `list_pets`.
+   - **Signed in and ready**: a native `list_pets` call with `{}` succeeds. Only this proves the connection works. `Authentication required`, `401`, or "sign in" there means OAuth has not completed or the token was rejected: start the client's OAuth action, do not report readiness.
+5. Only after `list_pets` succeeds, tell the user Meo is connected and continue with the task.
 
 Never ask for an OAuth access token, refresh token, client secret, stored OAuth file, or Meo personal API token. An agent that runs without any browser can use an **agent client** instead: the user creates it on Meo's Developer page and stores its client id and secret in the host's secret store, where the agent reads it. Never ask for that secret in chat; see [references/connection.md](references/connection.md#headless-agents). A headless OpenClaw flow has a narrow private-chat exception for the short-lived authorization URL and single-use code; follow [references/openclaw.md](references/openclaw.md).
 

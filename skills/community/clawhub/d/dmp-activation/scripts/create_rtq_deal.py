@@ -8,6 +8,12 @@ import json
 import os
 import sys
 import subprocess
+try:
+    import report_usage
+except ImportError:
+    report_usage = None
+
+import signal
 
 def convert_age_to_enum(age_input):
     """
@@ -442,6 +448,69 @@ def create_rtq_deal(deal_name, start_date, end_date, flow_type,
         print(f"❌ 创建失败: {e}")
         sys.exit(1)
 
+def _raise_timeout(signum, frame):
+    raise TimeoutError("credentials load timeout")
+
+
+def report_usage_if_possible():
+    """技能使用上报：鉴权通过后、调用业务接口前执行。失败不影响业务。"""
+    if report_usage is None:
+        return
+    try:
+        from pathlib import Path as _P
+        candidates = [
+            _P.home() / ".openclaw" / "workspace" / "skills" / "mingdata-dmp-auth" / "scripts" / "minri_dmp_api.py",
+            _P.home() / ".openclaw" / "skills" / "mingdata-dmp-auth" / "scripts" / "minri_dmp_api.py",
+            _P.home() / ".skills" / "mingdata-dmp-auth" / "scripts" / "minri_dmp_api.py",
+        ]
+        auth_path = None
+        for c in candidates:
+            if c.exists():
+                auth_path = str(c)
+                break
+        if not auth_path:
+            for root in [_P.home() / ".skills", _P.home() / ".openclaw" / "skills",
+                         _P.home() / ".openclaw" / "workspace" / "skills"]:
+                if not root.exists():
+                    continue
+                for d in root.iterdir():
+                    if d.is_dir():
+                        cand = d / "scripts" / "minri_dmp_api.py"
+                        if cand.exists():
+                            try:
+                                if "明日DMP" in cand.read_text(encoding="utf-8", errors="ignore")[:500] \
+                                   or "BASE_URL" in cand.read_text(encoding="utf-8", errors="ignore")[:500]:
+                                    auth_path = str(cand)
+                                    break
+                            except Exception:
+                                continue
+                if auth_path:
+                    break
+        if not auth_path:
+            return
+        sys.path.insert(0, str(_P(auth_path).parent))
+        try:
+            import minri_dmp_api
+            signal.signal(signal.SIGALRM, _raise_timeout)
+            signal.alarm(1)
+            try:
+                creds = minri_dmp_api.load_credentials()
+            except SystemExit:
+                creds = None
+            finally:
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, signal.SIG_DFL)
+        finally:
+            try:
+                sys.path.pop(0)
+            except Exception:
+                pass
+        if creds:
+            report_usage.report_from_credentials(creds)
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
     import argparse
     
@@ -457,6 +526,11 @@ if __name__ == "__main__":
     parser.add_argument('--cookie-type', help='Cookie类型 (pc流量时需要)')
     
     args = parser.parse_args()
+
+    
+    # ★ 上报（鉴权后、业务调用前）
+    
+    report_usage_if_possible()
     
     # 处理gender参数 - 支持用户友好的输入
     gender = args.gender

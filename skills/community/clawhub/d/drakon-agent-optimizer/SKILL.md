@@ -11,7 +11,7 @@ description: >
 license: SEE LICENSE IN LICENSE.md
 metadata:
   author: Drakon Systems
-  version: 0.16.4
+  version: 0.17.1
   category: devtools
   tags:
     - openclaw-audit
@@ -82,8 +82,8 @@ install:
 
 **Audit, optimize, and secure your Claude Code and OpenClaw AI agent deployments.**
 
-29 auditor modules (25 OpenClaw + 4 Claude Code), 70+ checks. Free to install and run.
-Current to OpenClaw v2026.9.8 and Hermes Agent 0.21.2 (named profiles under `~/.hermes/profiles/` audited too).
+Auditor modules grouped by platform (OpenClaw, Hermes Agent, Claude Code), 70+ checks. Free to install and run.
+Current to OpenClaw v2026.12.3 and Hermes Agent 0.23.6 (named profiles under `~/.hermes/profiles/` audited too).
 
 ## What It Reads (and doesn't)
 
@@ -169,7 +169,7 @@ Audit, scan, and optimize make no network calls at all.
 ```bash
 npm install -g @drakon-systems/agent-optimizer
 agent-optimizer detect              # See which agent systems are installed
-agent-optimizer audit               # Free — 29 modules, 70+ checks
+agent-optimizer audit               # Free — OpenClaw, Hermes Agent and Claude Code auditor modules, 70+ checks
 agent-optimizer scan                # Free — malware + billing scan (28 patterns)
 agent-optimizer optimize --dry-run  # Free — preview optimizations
 agent-optimizer audit --fix --dry-run  # Preview safe auto-fixes (apply needs a license)
@@ -252,18 +252,25 @@ agent-optimizer rollback                 # restore the newest generation
 - **Approval flow:** present proposals with `risk` / `requiresRestart` / `reason`, and
   apply only the subset the human approved via `--only`.
 
-## Auditor Modules (29)
+## Auditor Modules
 
-**OpenClaw (25):** Model Config, Auth Profiles, Cost Estimator, Token Efficiency,
-Cache Efficiency, Bootstrap Files, Plugins, Legacy Overrides, Legacy Config Keys, Tool Permissions,
-Provider Failover, Channel Security, Memory Search, Local Models, Hooks Deprecations,
+`audit` runs a separate group of auditor modules per detected platform. The groups
+are listed separately; no single combined total is claimed here.
+
+**OpenClaw:** Model Config, Auth Profiles, Cost Estimator, Token Efficiency,
+Cache Efficiency, Bootstrap Files, Plugins, Legacy Overrides,
+Legacy Config (`legacy-config-keys`), Config Includes (`$include` resolution),
+Tool Permissions, Provider Failover, Channel Security, Memory Search, Local Models, Hooks Deprecations,
 Hook Events, Config Patch Usage, Dreaming Cron, Pairing CIDRs, Sandbox Backends,
 Exec Approvals, Tools/byProvider, Compaction Engine, Vision Models, Security Advisories.
 
-**Claude Code (4):** Settings Permissions, Settings Hooks, MCP Servers, Memory Files.
+**Hermes Agent (read-only):** a separate group of Hermes config auditors (token efficiency
+supplies both Caching and Compression) plus Hermes Auth.
 
-A separate `scan` command checks workspace skills/hooks/extensions against 28
-security patterns (billing, injection, obfuscation, exfiltration).
+**Claude Code:** Settings Permissions, Settings Hooks, MCP Servers, Memory Files.
+
+The `scan` command is separate from `audit` and is not an auditor module. It checks
+workspace skills/hooks/extensions against 28 security patterns (billing, injection, obfuscation, exfiltration).
 
 ## Auto-Fix (`audit --fix`)
 

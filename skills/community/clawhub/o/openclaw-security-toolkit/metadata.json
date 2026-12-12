@@ -1,6 +1,6 @@
 {
   "name": "openclaw-security-toolkit",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "OpenClaw 本地安全管家：审计配置、扫描密钥、管理访问权限并生成安全报告。纯本地运行。",
   "features": [
     "security-audit",

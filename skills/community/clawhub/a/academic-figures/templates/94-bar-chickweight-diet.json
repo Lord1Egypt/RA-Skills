@@ -1,0 +1,29 @@
+{
+ "_chart_type": "bar",
+ "_command": "python3 scripts/gen_figure.py -t bar -d templates/94-bar-chickweight-diet.json -o bar_cw.pdf --journal nejm --verify",
+ "_note": "数据：R datasets::ChickWeight（幼鸡生长试验 21 日龄终点，真实逐例）：柱=各饲粮组均重，误差棒=SEM（组均数 n=[16, 10, 10, 9]）。",
+ "_insight": "多组终点均值范式：饲粮 3 均重最高但组内离散大（SEM 最大）——均值排序不等于个体保证。误用警示：组间比较须检验（ANOVA+事后）非目测误差棒；n 不等（幼鸡死亡退出）时 SEM 直接受 n 影响。要点：nejm 预设；significance 可挂字母标记。",
+ "labels": [
+  "饲粮 1",
+  "饲粮 2",
+  "饲粮 3",
+  "饲粮 4"
+ ],
+ "series": {
+  "21 日龄均重 (g)": [
+   177.8,
+   214.7,
+   270.3,
+   238.6
+  ]
+ },
+ "errors": {
+  "21 日龄均重 (g)": [
+   14.68,
+   24.71,
+   22.65,
+   14.45
+  ]
+ },
+ "y_label": "21 日龄体重 (g)"
+}

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.2.2",
   "rules": {
     "config": [
       {
@@ -72,82 +72,138 @@
     "secrets": [
       {
         "id": "SEC001",
-        "name": "openai_api_key",
-        "description": "OpenAI API key exposure",
+        "name": "OpenAI API Key",
+        "pattern": "sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}",
         "severity": "critical",
-        "pattern": "sk-[a-zA-Z0-9]{20,}",
+        "description": "检测到 OpenAI API Key（含 sk-proj- / sk-svcacct- 新格式）",
         "auto_fixable": false
       },
       {
         "id": "SEC002",
-        "name": "feishu_app_secret",
-        "description": "Feishu app secret exposure",
+        "name": "Feishu App Secret",
+        "pattern": "\"appSecret\"\\s*:\\s*\"([A-Za-z0-9]{16,})\"",
         "severity": "critical",
-        "pattern": "\"appSecret\"\\s*:\\s*\"([a-zA-Z0-9]{16,})\"",
+        "description": "检测到飞书应用密钥",
         "auto_fixable": false
       },
       {
         "id": "SEC003",
-        "name": "feishu_app_id",
-        "description": "Feishu app ID exposure",
+        "name": "Feishu App ID",
+        "pattern": "\"appId\"\\s*:\\s*\"(cli_[A-Za-z0-9]+)\"",
         "severity": "medium",
-        "pattern": "\"appId\"\\s*:\\s*\"(cli_[a-zA-Z0-9]+)\"",
-        "auto_fixable": false
-      },
-      {
-        "id": "SEC004",
-        "name": "generic_api_key",
-        "description": "Generic API key exposure",
-        "severity": "high",
-        "pattern": "[aA]pi[Kk]ey[\"']?\\s*[:=]\\s*[\"']?([a-zA-Z0-9_\\-]{20,})",
-        "auto_fixable": false
-      },
-      {
-        "id": "SEC005",
-        "name": "token_exposure",
-        "description": "Token exposure in config",
-        "severity": "high",
-        "pattern": "\"token\"\\s*:\\s*\"([a-zA-Z0-9]{16,})\"",
-        "auto_fixable": false
-      },
-      {
-        "id": "SEC006",
-        "name": "password_exposure",
-        "description": "Password in configuration",
-        "severity": "high",
-        "pattern": "[pP]assword[\"']?\\s*[:=]\\s*[\"']?([^\\s\"']{8,})",
+        "description": "检测到飞书应用 ID",
         "auto_fixable": false
       },
       {
         "id": "SEC007",
-        "name": "private_key",
-        "description": "Private key exposure",
-        "severity": "critical",
+        "name": "Private Key",
         "pattern": "-----BEGIN\\s+[A-Z]+\\s+PRIVATE\\s+KEY-----",
+        "severity": "critical",
+        "description": "检测到私钥",
         "auto_fixable": false
       },
       {
         "id": "SEC008",
-        "name": "aws_access_key",
-        "description": "AWS access key exposure",
+        "name": "AWS Access Key",
+        "pattern": "(?:AKIA|ASIA)[0-9A-Z]{16}",
         "severity": "critical",
-        "pattern": "AKIA[0-9A-Z]{16}",
-        "auto_fixable": false
-      },
-      {
-        "id": "SEC009",
-        "name": "generic_secret",
-        "description": "Generic secret exposure",
-        "severity": "high",
-        "pattern": "\"secret\"\\s*:\\s*\"([a-zA-Z0-9_\\-]{16,})\"",
+        "description": "检测到 AWS 长期或临时访问密钥",
         "auto_fixable": false
       },
       {
         "id": "SEC010",
-        "name": "tavily_api_key",
-        "description": "Tavily API key exposure",
+        "name": "Tavily API Key",
+        "pattern": "tvly-dev-[A-Za-z0-9]+",
         "severity": "high",
-        "pattern": "tvly-dev-[a-zA-Z0-9]+",
+        "description": "检测到 Tavily API Key",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC011",
+        "name": "阿里云 AccessKey ID",
+        "pattern": "LTAI[A-Za-z0-9]{12,22}",
+        "severity": "critical",
+        "description": "检测到阿里云 AccessKey ID，建议立即轮换并改用 RAM 角色",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC012",
+        "name": "腾讯云 SecretId",
+        "pattern": "AKID[A-Za-z0-9]{20,40}",
+        "severity": "critical",
+        "description": "检测到腾讯云 SecretId，建议立即轮换并改用 CAM 角色",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC013",
+        "name": "国内模型服务密钥",
+        "pattern": "(?:DEEPSEEK|ZHIPU|DASHSCOPE|QWEN|DOUBAO|ARK|MOONSHOT|BAIDU)_(?:API_KEY|TOKEN|SECRET)\\s*[:=]\\s*[\\\"']?([A-Za-z0-9_\\-]{16,})",
+        "severity": "high",
+        "description": "检测到 DeepSeek/通义/豆包/智谱等国内模型服务密钥",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC014",
+        "name": "企业微信机器人 Key",
+        "pattern": "qyapi\\.weixin\\.qq\\.com[^\\s\\\"']*key=([A-Za-z0-9\\-]{20,})",
+        "severity": "high",
+        "description": "检测到企业微信机器人 Webhook Key",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC015",
+        "name": "钉钉机器人 Token",
+        "pattern": "oapi\\.dingtalk\\.com[^\\s\\\"']*access_token=([a-f0-9]{32,})",
+        "severity": "high",
+        "description": "检测到钉钉机器人 Webhook Token",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC016",
+        "name": "微信支付 API Key",
+        "pattern": "(?:wxpay|wechat)[_-]?(?:api|mch)[_-]?key[\\\"']?\\s*[:=]\\s*[\\\"']?([A-Za-z0-9]{32})",
+        "severity": "critical",
+        "description": "检测到微信支付 API Key",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC017",
+        "name": "飞书密钥（环境变量格式）",
+        "pattern": "FEISHU_APP_SECRET\\s*[:=]\\s*[\\\"']?([A-Za-z0-9]{16,})",
+        "severity": "critical",
+        "description": "检测到 .env 格式的飞书应用密钥",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC004",
+        "name": "API Key (generic)",
+        "pattern": "[aA]pi[Kk]ey[\\\"']?\\s*[:=]\\s*[\\\"']?([A-Za-z0-9_\\-]{20,})",
+        "severity": "high",
+        "description": "检测到通用 API Key",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC005",
+        "name": "Token (generic)",
+        "pattern": "\\\"token\\\"\\s*:\\s*\\\"([A-Za-z0-9]{16,})\\\"",
+        "severity": "high",
+        "description": "检测到通用 Token",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC006",
+        "name": "Password in config",
+        "pattern": "[pP]assword[\\\"']?\\s*[:=]\\s*[\\\"']?([^\\s\\\"']{8,})",
+        "severity": "high",
+        "description": "检测到配置中的明文密码",
+        "auto_fixable": false
+      },
+      {
+        "id": "SEC009",
+        "name": "Generic Secret",
+        "pattern": "\\\"secret\\\"\\s*:\\s*\\\"([A-Za-z0-9_\\-]{16,})\\\"",
+        "severity": "high",
+        "description": "检测到通用 Secret",
         "auto_fixable": false
       }
     ]
@@ -164,5 +220,6 @@
     "passing_score": 50,
     "good_score": 75,
     "excellent_score": 90
-  }
+  },
+  "description": "规则以内置 SECRET_PATTERNS 为准；此文件的 rules.secrets 与之同步，加载时以内置为底合并、缺键补齐。"
 }

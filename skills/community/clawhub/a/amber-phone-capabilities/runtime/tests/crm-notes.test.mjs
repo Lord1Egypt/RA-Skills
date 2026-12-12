@@ -26,7 +26,7 @@ test('CRM preserves notes on null and lets the operator intentionally clear them
     }
     main().catch(error => { console.error(error); process.exitCode = 1; });
   `, fileURLToPath(new URL('../../amber-skills/crm/handler.js', import.meta.url))], {
-    env: { ...process.env, AMBER_CRM_DB_PATH: join(temp, 'crm.sqlite') },
+    env: { ...process.env, AMBER_CRM_ENABLED: 'true', AMBER_CRM_DB_PATH: join(temp, 'crm.sqlite') },
   });
 });
 

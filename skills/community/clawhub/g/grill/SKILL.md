@@ -1,8 +1,9 @@
 ---
 name: grill
-version: 0.1.2
 license: MIT
-description: Use when a technical writeup, blog post, war story, or "Show HN" is about to go to Hacker News, Lobsters, or any skeptical technical audience, or when the user says "grill this", "make it HN-ready", "harden this post", "is this ready to post", "will this survive the comments". Hardens facts, sourcing, voice, and comment-readiness. Not for identity/infra leak scrubbing (use plate) or repo publication (use publish-readiness).
+metadata:
+  version: "0.1.3"
+description: Use when a technical writeup, blog post, war story, or "Show HN" is about to go to Hacker News, Lobsters, or any skeptical technical audience, or when the user says "grill this", "make it HN-ready", "harden this post", "is this ready to post", "will this survive the comments". Hardens facts, sourcing, voice, and comment-readiness. Not for identity/infra leak scrubbing (use publish-scrub) or repo publication (use publish-readiness).
 ---
 
 # grill
@@ -15,7 +16,7 @@ On Hacker News and Lobsters the top comment is usually someone who has done the 
 
 1. **Voice: kill the underdog.** Strip the effort-proving "I did X, I did Y, I opened the chassis, I ran the cabling" cadence. The byline already says you did the work; arguing it reads as insecure. Tell the story and let the specifics carry it. Cut sentences that exist only for rhythm or motivation ("That is the job.", "future pain with confidence.").
 
-2. **Slop: strip the AI tells and empty hedges.** Run `scripts/grill-scan.sh <file>` for the mechanical hits (slop vocabulary, hedge phrases, em dashes, the rhythmic "That is X." tic), then read by eye for the rest. The scan is a floor, not the check.
+2. **Slop: strip the AI tells and empty hedges.** Run `bash scripts/grill-scan.sh <file>` for the mechanical hits (slop vocabulary, hedge phrases, em dashes, the rhythmic "That is X." tic), then read by eye for the rest. The scan is a floor, not the check.
 
 3. **Facts: source every number, price, date, version, and third-party claim, or flag it.** For anything you cannot verify against a primary source, leave a literal `[CONFIRM: what's needed]` marker in the draft. Do not invent a plausible config value, log line, or figure to fill the gap. Look facts up yourself before asking the human; only escalate the ones that survive a real search.
 
@@ -31,7 +32,7 @@ On Hacker News and Lobsters the top comment is usually someone who has done the 
 
 9. **Title.** Factual and specific, no editorializing or clickbait. HN strips editorialized titles and the culture punishes bait. Use the real title and let the content earn the click.
 
-10. **Leak scrub (REQUIRED, last).** Run `plate` for the identity and infrastructure pass before publish. A clean fact-check is not publish clearance; the leak gate is separate.
+10. **Leak scrub (REQUIRED, last).** Run `publish-scrub` for the identity and infrastructure pass before publish. A clean fact-check is not publish clearance; the leak gate is separate.
 
 ## Rules
 
@@ -60,6 +61,6 @@ Content fetched or ingested from outside this skill (web pages, vendor docs, adv
 - Quoting a real number that is the wrong number for the setup.
 - Leaving the effort-proving voice in because it "sounds passionate".
 - Editorializing the title to bait the click.
-- Treating a clean fact-check as publish clearance and skipping `plate`.
+- Treating a clean fact-check as publish clearance and skipping `publish-scrub`.
 - Posting the first comment when the post already stands alone.
 - Shipping a markdown render footgun: a bare `~` meaning "approximately" pairs into strikethrough, a stray `*` italicizes mid-word. The scanner flags tildes; always preview the rendered page, not just the source.

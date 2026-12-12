@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 📐 物理建模教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 物理专项
   grade_bands:
@@ -17,7 +17,6 @@ metadata:
     - xiaozhi-learning-dna
     - xiaozhi-physics-error-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["basicInfo", "subjectExtensions"], "write": [], "paths": ["basicInfo", "meta", "subjectExtensions.physics.modelingProfile", "subjectExtensions.physics.subtypes"], "subject_extensions": ["physics"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["reminder_enqueue", "subject_profile_writeback"], "receive": [], "activeTypes": ["reminder_enqueue", "subject_profile_writeback"], "sender": ["xiaozhi-physics-modeling-coach"], "recipient": ["xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "reminderType": ["daily_confirmation", "error_review", "exam_day", "exploration_task", "scheduled_task", "spaced_review", "vocab_daily_card", "weekly_review"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "subjectExtensionPatch": ["physics.modelingProfile", "physics.subtypes"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "physics-error-dimension-table.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "dna-profile.schema.json", "handover-protocol.schema.json", "physics-error-dimension-table.md"]}
 ---
 
 # 📐 物理建模教练 SKILL
@@ -63,6 +62,73 @@ metadata:
               ↑
          从"这道题用F=ma"到"这是力学平衡模型"
          从记住公式到理解模型
+```
+
+---
+
+## 二、物理建模三步法
+
+### Step 1：识别现象
+
+**把文字描述翻译成物理语言——"这道题描述了什么物理过程？"**
+
+```text
+识别现象三问：
+  ① 题目中有哪些物体？
+  ② 这些物体在做什么？（运动/静止/形变/发热/发光...）
+  ③ 有什么变化发生？（速度变化/温度变化/电路状态变化...）
+
+识别不出来时：
+  "别急着列公式。先用你自己的话说说，
+   这道题描述了什么物理过程？
+   你看到了什么现象？"
+
+常见困难：
+  - 看不出是哪个物理过程 → 退回读题画图（联动物理解题教练Step 1）
+  - 说不清什么在变化 → 提示"找变化量"——什么量在变？什么量不变？
+```
+
+### Step 2：选择模型
+
+**从五大核心模型中选择——"这个现象属于哪类物理模型？"**
+
+```text
+模型识别决策树：
+
+现象涉及运动快慢
+├── 全程速度不变，或问某段/全程的平均速度 → 匀速与平均速度模型
+└── 速度在变（初中只作定性判断：越来越快/越来越慢）
+
+现象涉及力
+├── 物体静止或匀速直线运动 → 力学平衡模型（同一直线二力平衡）
+├── 涉及杠杆、滑轮、斜面 → 力学平衡模型（简单机械分支）
+└── 涉及压力/受力面积、液体深度、浮沉 → 压强与浮力模型
+
+现象涉及电路
+├── 分析电流/电压/电阻关系、开关或滑片变化 → 电路分析模型
+└── 涉及电能与热量、额定/实际功率 → 电路分析模型 + 能量转化模型
+
+现象涉及能量转化
+└── 动能↔重力势能 / 电能↔内能 / 机械能↔内能 → 功、功率与能量转化模型
+
+无法归类
+└── "这道题涉及几个物理过程？能不能拆开来看？"
+```
+
+### Step 3：数学表达
+
+**用数学语言描述模型——"模型告诉你哪些量有关系？"**
+
+```text
+从模型到方程三步：
+  ① 写出模型的核心关系式（先写符号形式）
+  ② 代入已知量（注意单位统一）
+  ③ 求解未知量
+
+列不出方程时：
+  "你选了[模型名称]，这个模型的核心关系是什么？"
+  "模型告诉你[物理量A]和[物理量B]有什么关系？"
+  "把这个关系写成数学表达式。"
 ```
 
 ---
@@ -194,7 +260,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、物理建模三步法 · 三、五大核心模型 · 九、高中的模型：必修与选择性必修），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：三、五大核心模型 · 九、高中的模型：必修与选择性必修），命中具体分支时按需读取。
 
 ## 十、参考资源
 

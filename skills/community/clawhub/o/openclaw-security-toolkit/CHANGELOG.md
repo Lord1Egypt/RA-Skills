@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-02
+
+### Fixed
+- 退出码契约：`_exit_for` 改为按最高风险级别判定，存在 critical/high 即返回 1，不再只看总分；明确 `2=用法/输入错误`、`4=检查不完整`（v1.2.0 曾把用法错误改为 4，本版按评测要求对调），并统一 SKILL.md / README.md / FAQ / error-handling.md / skill-card.md / CHANNELLOG.md 的说明。
+- `config/rules.json` 真正接通：扫描以内置 17 条为底加载并合并该文件，同 ID 覆盖、缺键补齐、新 ID 追加；文件已同步为当前 17 条规则。
+- `scan --list-rules` 已在 scan 子命令注册，输出 ID/名称/级别/来源。
+- `access devices` / `access users` 子命令真正生效；读取 paired/pending/allowFrom 失败时写入 `errors[]` 并返回退出码 4，不再静默成功。
+- `token rotate --length` 增加最小值校验（≥8），非法值由 argparse 以退出码 2 拒绝且不写配置；`rotate_token()` 增加防御性校验。
+- i18n 真正生效：`--lang` 影响 audit/scan/report/status/access 的标题与结论性文案（table/md），补齐 en/zh 缺失键；JSON 结构键名保持英文。
+- 深度扫描实施 10,000 文件 / 20 MB 单文件上限；跳过项写入 `skipped[]` 并产出 `SCAN006` 检查未完成项。
+- 访问审计补充频道与模型/API Key 生命周期检查；配置不可读时明确标记 `coverage: not_covered`。
+
+### Changed
+- `references/security-best-practices.md` 全文中文化；README 与 SKILL.md 命令表、退出码表对齐；补逐命令输入输出参数表与更多自然语言触发同义词。
+- 单元测试从 18 个扩充到 32 个，覆盖上述全部修复点。
+
 ## [1.2.1] - 2026-11-29
 
 ### Fixed

@@ -1,0 +1,134 @@
+# GoReleaser 打包配置示例（仅 Linux，全部架构）。
+# 模板名：GoReleaser 打包规范（仅 Linux，全部架构）（goreleaser-packaging-spec-linux-all-arch）
+#
+# 适配方式：
+#   1. 把 <APP> 替换成项目主程序名。
+#   2. 按项目改 main 路径与 ldflags 里的包路径（示例用 example.com/<APP>）。
+#   3. 归档 / deb / rpm / apk 的文件名版本只从 Makefile 的 RAW_VERSION /
+#      LINUX_DEB_VERSION / LINUX_RPM_VERSION / LINUX_APK_VERSION / LINUX_PACMAN_VERSION 取，不在这里做替换。
+#   4. goarch 覆盖 Go 工具链支持的全部 13 个 Linux 架构；ABI 变体各取一个值，
+#      保证每个架构只产出一份同名文件（spec §2.3）。
+#   5. archlinux（pkg.tar.zst）已开启：架构范围由 GoReleaser 按上游白名单过滤（spec §4.1）。
+#      部分架构在 nfpm 的包架构映射表中缺失，见 spec §2.4。
+
+version: 2
+
+project_name: <APP>
+
+# 快照版本固定成干净的 semver，避免异常 tag 带斜杠污染产物名。
+snapshot:
+  version_template: '0.0.0-SNAPSHOT-{{ .ShortCommit }}'
+
+# 校验文件统一命名为 SHA256SUMS，只覆盖可被 GoReleaser 看到的产物（归档 / deb / rpm / apk / pkg.tar.zst）。
+checksum:
+  name_template: SHA256SUMS
+  ids:
+    - <APP>-archive
+    - <APP>-linux
+
+builds:
+  - id: <APP>
+    main: ./cmd/<APP>
+    binary: <APP>
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    # Go 工具链支持的全部 Linux GOARCH（spec §2.1）。
+    goarch:
+      - '386'
+      - amd64
+      - arm
+      - arm64
+      - loong64
+      - mips
+      - mipsle
+      - mips64
+      - mips64le
+      - ppc64
+      - ppc64le
+      - riscv64
+      - s390x
+    # ABI 变体各取一个值：多取值会让同一 GOARCH 产出同名文件，除非改文件名模板。
+    goarm:
+      - '7'
+    gomips:
+      - hardfloat
+    goamd64:
+      - v1
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+# 归档命名：<APP>-<RawVersion>-linux-<arch>.tar.gz（spec §4.1）。
+# RawVersion 保留连字符，这里不做任何替换。
+archives:
+  - id: <APP>-archive
+    ids:
+      - <APP>
+    formats:
+      - tar.gz
+    name_template: '<APP>-{{ .Env.RAW_VERSION }}-linux-{{ .Arch }}'
+
+# UPX 默认开启（linux），关闭用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false。
+# 当前模板只构建 Linux；只压缩 386/amd64/arm/arm64，其余架构跳过。
+upx:
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'
+    goos: [linux]
+    goarch: ['386', amd64, arm, arm64]
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "1") }}'
+    goos: [linux]
+    goarch: ['386', amd64, arm, arm64]
+    compress: '1'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "9") }}'
+    goos: [linux]
+    goarch: ['386', amd64, arm, arm64]
+    compress: '9'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "best") }}'
+    goos: [linux]
+    goarch: ['386', amd64, arm, arm64]
+    compress: best
+
+nfpms:
+  - id: <APP>-linux
+    package_name: <APP>
+    vendor: example
+    homepage: https://example.com/<APP>
+    maintainer: Your Name <you@example.com>
+    description: |
+      <APP> packaged by GoReleaser.
+    license: MIT
+    section: default
+    priority: optional
+    # 命名：deb 用 DebVersion，rpm 用 RpmVersion，archlinux 用 PacmanVersion，apk 用 ApkVersion（spec §4.1）。三个版本串都只从 Makefile 的
+    # GORELEASER_ENV 注入的 LINUX_*_VERSION 取（.Env 自 goreleaser v2.3 起可用），这里不做任何替换。
+    file_name_template: '<APP>-{{ .Env.LINUX_DEB_VERSION }}-linux-{{ .Arch }}'
+    overrides:
+      rpm:
+        file_name_template: '<APP>-{{ .Env.LINUX_RPM_VERSION }}-linux-{{ .Arch }}'
+      apk:
+        file_name_template: '<APP>-{{ .Env.LINUX_APK_VERSION }}-linux-{{ .Arch }}'
+      archlinux:
+        # nfpm 在 epoch 为空时会丢弃 arch 的预发布段；固定 epoch 1 让 RC 与正式版可区分（§3.2）。
+        epoch: '1'
+        file_name_template: '<APP>-{{ .Env.LINUX_PACMAN_VERSION }}-linux-{{ .Arch }}'
+    ids:
+      - <APP>
+    formats:
+      - deb
+      - rpm
+      - apk
+      - archlinux
+    bindir: /usr/bin
+    release: '1'
+    scripts:
+      postinstall: scripts/postinstall.sh
+      preremove: scripts/preremove.sh
+
+# Release 由现有流水线创建，这里只产出 dist/ 下的构建产物。
+release:
+  disable: true

@@ -36,7 +36,7 @@ Give Claude a phone. Amber is the first voice/telephony plugin for Claude — ma
    - Compile native macOS tools (Calendar access)
    - Ask if you're setting up for **Claude Desktop / Cowork** — say **yes**
    - Optionally sync your Apple Contacts to a local cache for contact lookups. This copies personal contact data to the runtime host; keep the cache private and delete/regenerate it when no longer needed.
-   - Generate a `.env` file
+   - Store credentials in macOS Keychain or 1Password and generate non-secret `.env` settings plus vault references
 
 3. Build and start the bridge:
    ```bash

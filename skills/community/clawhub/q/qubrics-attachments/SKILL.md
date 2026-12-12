@@ -1,7 +1,7 @@
 ---
 name: "qubrics-attachments"
 description: "Move email attachments through Qubrics without putting file bytes in model context, using presigned URLs through MCP or file paths through CLI and SDK helpers."
-version: "2.0.8"
+version: "2.0.18"
 metadata:
   openclaw:
     skillKey: "qubrics-attachments"
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: "QUBRICS_ACCESS_TOKEN"
         required: false
-        description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
+        description: "Optional externally managed OAuth access token for CLI HTTP requests. The CLI does not refresh it."
       - name: "QUBRICS_API_KEY"
         required: false
         description: "Optional Qubrics API key or scoped agent token used by CLI, SDK, HTTP, or MCP examples."
@@ -19,7 +19,7 @@ metadata:
         description: "Optional Qubrics API base URL override for CLI examples."
       - name: "QUBRICS_MBX_KEY"
         required: false
-        description: "Example secret-store variable for a mailbox key; explicitly pass its value through QUBRICS_API_KEY or the authorised request header."
+        description: "Example secret-store variable for a mailbox key. Pass its value through QUBRICS_API_KEY or the authorised request header."
       - name: "QUBRICS_PROFILE"
         required: false
         description: "Optional Qubrics CLI profile name."
@@ -147,7 +147,7 @@ content_type: application/pdf
 size_bytes: 5242880
 ```
 
-If the exact local size exceeds the returned `max_size_bytes`, stop before transfer. Otherwise, execute the returned `PUT` against the upload URL with the exact returned `Content-Type`, `Content-Length`, and `X-Sendmux-Upload-Token` header values through a non-argv ephemeral channel:
+If the exact local size exceeds the returned `max_size_bytes`, stop before transfer. Otherwise, use the returned `X-Qubrics-Upload-Token`, `Content-Type` and `Content-Length` values for the `PUT`. The legacy `X-Sendmux-Upload-Token` header remains a compatibility alias. Pass the URL and headers through curl's standard input to keep them out of process arguments.
 
 ```bash
 UPLOAD_RESULT="$(
@@ -156,7 +156,7 @@ UPLOAD_RESULT="$(
     --data-binary @./report.pdf <<CURL_CONFIG
 request = "$UPLOAD_METHOD"
 url = "$UPLOAD_URL"
-header = "X-Sendmux-Upload-Token: $UPLOAD_TOKEN"
+header = "X-Qubrics-Upload-Token: $UPLOAD_TOKEN"
 header = "Content-Type: $UPLOAD_CONTENT_TYPE"
 header = "Content-Length: $UPLOAD_CONTENT_LENGTH"
 CURL_CONFIG
@@ -332,7 +332,7 @@ The combined package also exposes `@qubrics/sdk/node`.
 
 Mailbox:
 
-Python examples below use SDK source `a326bc923fff448470d908bb527afaaa35f6d739`. The `qubrics-mailbox` and `qubrics-sending` distributions are pending publication. Run an installed source build. Before installing either distribution from a package index, verify that the intended release is published.
+Use the published `qubrics-mailbox` package for Mailbox examples and `qubrics-sending` for Sending examples.
 
 ```python
 from qubrics.mailbox import create_mailbox_client, read_mailbox_text_attachment, send_mailbox_message_with_files

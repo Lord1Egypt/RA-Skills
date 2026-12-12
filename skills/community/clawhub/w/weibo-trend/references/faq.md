@@ -39,3 +39,8 @@ node scripts/weibo/search-cli.js --json-args '{"keyword":"AI 教程","search_typ
 ## 和抖音技能的差别
 
 本技能只有热搜、搜索、评论。没有用户主页作品列表，也没有单条详情。微博热搜是异步任务，必须等进程结束。搜索类型是 1-7，评论排序是 0 热度、1 时间。
+
+
+## 闸门
+
+- `npm run check`；CLI `--dry-run` / `--version` / `--doctor`；样例见 `examples/`。

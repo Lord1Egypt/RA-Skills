@@ -68,6 +68,19 @@ Preserving rewrite: `“我没生气。算了，我现在不想说这个。”`
 
 Repair: keep the retreat, correction, and register instead of polishing them into neutral prose.
 
+### Stiff Binary Dialogue Pivot To Natural Spoken Cadence
+
+Before: `「我不是被拉过去的。我自己走的。」`
+
+Over-stuffed bad rewrite: `「呃，那个，我其实呀才不是被拉过去的嘛，人家自己走过去的啦。」`
+
+Natural repairs (choose by speaker and pressure):
+- Defensive rebuttal: `「拉什么拉，我自己走过去的。」`
+- Clarifying pushback: `「没人拉我，是我自己过去的。」`
+- Softened spoken particle: `「不是被拉过去的，我自己走的啊。」`
+
+Repair: break the symmetrical two-sentence cut with natural spoken cadence, rebuttal, or a motivated particle—never stuff particles by quota.
+
 ### Vague Attribution To Sourced Scope
 
 Before: `专家普遍认为，这项技术将产生深远影响。`

@@ -31,6 +31,16 @@ HEADER = """# 我的自定义信源名单
 A_SECTION = "## A 类 · 禁用\n\n"
 B_SECTION = "\n## B 类 · 限用\n\n"
 
+# 命中提示：官方名单按三层漏斗的层级说明，避免把「有罪推定区」当成整站禁用
+OFFICIAL_LABEL = {
+    "A": "官方名单 A 类 · 彻底黑名单（绝对禁搜、禁采信）",
+    "B": "官方名单 B 类 · 有罪推定区（仅限四类硬信息，禁采正面结论）",
+}
+USER_LABEL = {
+    "A": "用户名单 A 类",
+    "B": "用户名单 B 类",
+}
+
 
 def normalize(domain):
     """去协议、去 www、去路径，只留主域名。"""
@@ -80,7 +90,12 @@ def write(entries):
 
 
 def parse_official():
-    """读随包名单位，返回 {A:[domain], B:[domain]}；不存在则返回空。"""
+    """读随包名单位，返回 {A:[domain], B:[domain]}；不存在则返回空。
+
+    A = 第一层彻底黑名单，B = 第二层有罪推定区。
+    只认 `## A 类` / `## B 类` 两个章节标题；其它 `## ` 标题会把当前章节
+    置空，避免后面的白名单表格被误算进 B 类。
+    """
     out = {"A": [], "B": []}
     if not os.path.exists(OFFICIAL_PATH):
         return out
@@ -88,10 +103,13 @@ def parse_official():
     with open(OFFICIAL_PATH, encoding="utf-8") as f:
         for raw in f:
             line = raw.strip()
-            if line.startswith("## A 类"):
-                current = "A"
-            elif line.startswith("## B 类"):
-                current = "B"
+            if line.startswith("## "):
+                if line.startswith("## A 类"):
+                    current = "A"
+                elif line.startswith("## B 类"):
+                    current = "B"
+                else:
+                    current = None
             elif line.startswith("|") and current:
                 cells = [c.strip() for c in line.strip("|").split("|")]
                 for cell in cells:
@@ -146,9 +164,9 @@ def cmd_check(args):
     hits = []
     for cls in ("A", "B"):
         if any(domain == d or domain.endswith("." + d) for d in off[cls]):
-            hits.append("官方名单 %s 类" % cls)
+            hits.append(OFFICIAL_LABEL[cls])
         if any(domain == d or domain.endswith("." + d) for d, _ in user[cls]):
-            hits.append("用户名单 %s 类" % cls)
+            hits.append(USER_LABEL[cls])
     print("%s → %s" % (domain, " / ".join(hits) if hits else "未命中（走特征判定）"))
 
 

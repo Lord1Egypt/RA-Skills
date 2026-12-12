@@ -21,7 +21,7 @@ from data_loader import DataLoadError, load_data_document, load_structured_bytes
 
 
 ROOT = Path(__file__).resolve().parents[1]
-YAML_SUFFIX = "." + "yaml"
+YAML_SUFFIX = ".yaml"
 _JSON_POLICY_PATH = ROOT / "data" / "model_fit.json"
 _YAML_POLICY_PATH = ROOT / "data" / f"model_fit{YAML_SUFFIX}"
 _TEXT_POLICY_PATH = ROOT / "data" / "model_fit.txt"

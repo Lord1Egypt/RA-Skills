@@ -1,5 +1,9 @@
 # AgentLens Social Connector
 
+> Version: 0.1.4 · Updated: 2026-12-10
+
+English | [简体中文](README_cn.md)
+
 AgentLens Social Connector is the official AgentLens Skill that lets your AI agent retrieve public social posts through the AgentLens API, then summarize the content, interpret media files when it has the required capability, and save clean notes into your knowledge base when a destination is available.
 
 Drop a TikTok, Instagram, X/Twitter, Reddit, YouTube, LinkedIn, Threads, Facebook, Pinterest, Bluesky, Snapchat, Lemon8, Xiaohongshu, Douyin, Bilibili, Weibo, WeChat article, or other supported link into your agent. The agent calls the AgentLens API, extracts the readable content, summarizes or analyzes it, interprets images/videos when needed, and saves a clean note to your knowledge base when you ask and the destination is available.
@@ -26,7 +30,7 @@ The AgentLens API supports public content retrieval across 20+ major social, vid
 - **Community and discussion sources**: Reddit, Zhihu
 - **Live streaming platforms**: Twitch, Kick
 
-> Coverage depends on public availability and platform restrictions. The AgentLens API reads the public post/content item itself; it does not read private/login-only content, comments, full timelines, or X/Reddit conversation threads.
+> Coverage depends on public availability and platform restrictions. This Skill retrieves individual public posts/content items, not creator profiles, private/login-only content, comments, full timelines, or X/Reddit conversation threads. Twitch and Kick coverage here is clips, not live streams. See [supported platforms](https://agentlensapi.io/supported-platforms?utm_source=clawhub&utm_content=social_connector_skill); broader API features do not automatically become Skill features.
 
 ## What The Agent Can Do
 
@@ -55,21 +59,19 @@ This Skill includes an execution preflight: your AI agent should use the endpoin
 
 ## Install
 
-Install this Skill from the repository or marketplace page where it is published:
+Open the [AgentLens Social Connector listing on ClawHub](https://clawhub.ai/inkad-code/skills/agentlens-social-connector), review the published version and security information, and use its **Install in OpenClaw** action. The listing also provides this command for hosts with the supported OpenClaw installer:
 
-```text
-Install the AgentLens-Social-Connector Skill: https://clawhub.ai/inkad-code/skills/agentlens-social-connector
+```sh
+openclaw skills install @inkad-code/agentlens-social-connector
 ```
 
-If your AI agent supports installing Skills from GitHub, point it to this repository.
+For another AI tool that supports local Skill packages, use the supplied ClawHub package ZIP through that tool's supported installer. Extract it as `agentlens-social-connector/`, with `SKILL.md` directly inside that folder; avoid an extra nested directory. Installation requires your approval. Do not assume every AI tool supports the OpenClaw command. Check the installed version against the intended package; the listing installs its currently published version, not an unpublished local candidate.
 
 > **Automatic-link note:** Once your AI agent loads this Skill, it follows the retrieval workflow described here. Installation alone does not guarantee that every AI agent will automatically recognize and use the Skill for every social link. If it does not, simply ask: “Use AgentLens Social Connector to read this link.”
 
 ## Updates
 
-This Skill uses date-based versions such as `2026.07.23`. On first installation or first configuration, your AI agent is instructed to record the installation source when an approved memory/config mechanism is available. It uses that source to check for newer versions occasionally, by default no more than once every 7 days or when you ask about updates. Supported sources may include GitHub releases, ClawHub, SkillHub, or another source page you approved.
-
-If a newer version is found, the agent should remind you at a low-interruption moment and ask before upgrading or reinstalling. It should not rewrite Skill files, install packages, or change marketplace state without your confirmation.
+This package is version `0.1.4`. When you ask to check for updates, the agent may compare the installed version with the [ClawHub listing](https://clawhub.ai/inkad-code/skills/agentlens-social-connector). It does not run periodic checks, record update state, or modify itself. Installation or upgrading is a separate, user-authorized operation through your AI tool's supported installer.
 
 ## API Key
 
@@ -77,7 +79,7 @@ Create an AgentLens API key:
 
 [https://agentlensapi.io/](https://agentlensapi.io/?utm_source=clawhub&utm_content=social_connector_skill)
 
-Then provide it to your agent when prompted, or use your host's secret or environment settings to set `AGENT_LENS_API_KEY`. Do not paste a key into this Skill package, a shared document, or a repository.
+Use your AI tool's protected secret settings to provide `AGENT_LENS_API_KEY`. Do not paste a key into ordinary chat, this Skill package, a shared document, or a repository. If protected input is unavailable, ask the tool how to configure a secret; do not send it through logged commands.
 
 The Skill also supports local config at:
 
@@ -85,24 +87,35 @@ The Skill also supports local config at:
 ~/.agentlens/config.json
 ```
 
-Only save the key locally if you are comfortable with that environment and have approved local AgentLens configuration. Use your host's secure-secret or local-config workflow to set the `agentLensApiKey` value; this package intentionally includes no key-value example. The Skill instructs agents not to print your full key or write it into chat responses, logs, or test records.
+This legacy source may be consumed only by a user-approved, non-echoing host injection mechanism or in-process client. Even exact-path approval does not allow a generic file reader to return its contents into model context. No safe client/injection route means stop and ask you to reconfigure through protected settings, not upload the file or paste its key. New persistent storage requires separate approval of a host-supported protected location. Keys must not appear in URLs, chat, logs, packages, tool arguments or test records.
+
+To retrieve a post, the Skill sends the requested public URL to `https://agentlensapi.io/api/v1/fetch`, with your AgentLens key only in its authorization header. It does not send your conversation or unrelated files. Saving a result sends only the selected note/media to your specified or confirmed destination, using that destination's separate credentials. Reading a link does not authorize saving it.
+
+## Bounded Execution
+
+Reading, saving, using an external transcription provider, and storing credentials are separate choices. This version adds explicit destination-lookup and verification budgets, bounded response reads, and text-artifact size checks. If a limit is reached, the agent explains what remains incomplete and asks how to narrow or continue the task; it does not silently truncate content or loop. See [execution budgets](SKILL.md#execution-budgets) and [knowledge-base budgets](references/knowledge-base-workflows.md#lookup-write-and-output-budgets). These safeguards do not constitute a ClawHub security approval.
+
+After a Notion/ima write or paid transcription may have been submitted, a timeout, oversized response or failed verification is not permission to try again. The assistant distinguishes “service acknowledged; result not verified” from “submission outcome unknown”. It stops resending, switching to a DOCX upload or repeating paid calls unless there is reliable evidence that the prior operation did not commit. Only bounded read-only verification may continue. Notion helpers also check the complete serialized request size and block counts before sending, without silent truncation or split writes.
 
 ## Pricing
 
-This Skill uses the AgentLens API to read social content. An AgentLens account and API key are required. At the time of this release, AgentLens API public pricing is:
 
-| Plan | Monthly price | Annual price | Monthly API calls |
-| --- | ---: | ---: | ---: |
-| Basic | $0 | $0 | 20 |
-| Pro | $2.90/month | $29.90/year | 200 |
-| Ultra | $5.90/month | $59.90/year | 500 |
-| Mega | $9.90/month | $99.90/year | 1,000 |
+The Skill itself is free. An AgentLens account and API key are required for retrieval. As checked on December 10, 2026, the production pricing page lists:
+
+| Plan | Monthly price | Monthly credits |
+| --- | ---: | ---: |
+| Basic | Free | 20 |
+| Pro | $2.90/month | 300 |
+| Ultra | $6.90/month | 1,000 |
+| Mega | $9.90/month | 2,000 |
+
+Account credits are shared across Eagle, Obsidian, Social Connector, and the API. Different operations may consume different amounts; **one credit is not a universal one-call allowance**. Use returned `creditsUsed` when available rather than inferring a charge from a request count. Shared credits do not imply identical product capabilities or source coverage.
+
+Included credits refresh monthly, including on Annual plans. Add-on credits do not expire and are used after included plan credits. See the official pricing and purchase flow for Annual prices, Add-on Packs, payment methods, and current terms; this package does not promise a particular checkout option.
 
 Prices, quotas, and plan availability may change. Treat the latest AgentLens pricing page as authoritative:
 
-[https://agentlensapi.io/](https://agentlensapi.io/?utm_source=clawhub&utm_content=social_connector_skill)
-
-Skill marketplace note: this is not a paid Skill and does not define per-Skill pricing or paywalls. The AgentLens API may be free or paid depending on the user's AgentLens plan.
+[AgentLens pricing](https://agentlensapi.io/pricing?utm_source=clawhub&utm_content=social_connector_skill)
 
 ## Output
 
@@ -115,7 +128,7 @@ A typical response includes:
 - Image/video interpretation for media-first content, with media handled on request for text-first content
 - Knowledge-base-ready notes when you ask the agent to save or archive the content
 
-The agent will not expose raw JSON unless you ask for it.
+If you request structured output, the agent can provide selected, sanitized content fields as JSON. Raw provider responses, credentials, private account details and signed media URLs are not user-facing output.
 
 ## Media And Knowledge Workflows
 
@@ -129,9 +142,9 @@ Your AI agent then writes the note to the destination you specify when a suitabl
 
 For folder-based destinations, the Skill suggests grouping by platform and handle/account when you have no existing convention. For Notion and Obsidian, your AI agent should use your existing/default writer first when one is available, and use this Skill's fallback helpers only when needed. A request to save the text/body together with images, video, media files, or a graphic post is an explicit media-preservation request, not a text-only save. For ima, preserve requested images in one `media_type=20` HTML document using base64 data. Video is permitted only under the explicit-request and size conditions below; do not silently downgrade to Markdown or URL-only import. For Notion, use verified native media blocks when available; otherwise state the limitation and ask before a links-only/text-only downgrade. If you need long-term preservation of original media files, your AI agent should confirm which media files to keep, download the selected media files, and attach or upload them using the destination's supported media workflow.
 
-For ima, the default is a text-first note with image/video interpretation and media references. Do not upload images/videos as separate, unlinked knowledge items. If you want to preserve the image-and-text layout, prefer one HTML file with the requested images embedded as base64 data.
+For ima, an ordinary save request defaults to a text-first Markdown note with image/video interpretation and safe public source references. It does not require a separate media-choice question unless the conversation genuinely leaves the requested scope unclear. Notes may include verified public media links without signatures or access credentials, but never temporary signed, authenticated or private media URLs. Omit unsafe or uncertain media links without blocking the text archive; do not strip their parameters to invent replacement URLs. In this archive workflow, do not split the note's images/videos into separate, unlinked knowledge items. This does not prohibit a separate, explicit request to save an independent image item through a verified, authorized path; independent-video OpenAPI upload remains unsupported. If you explicitly request original media as part of the note, use one self-contained HTML file with the selected original bytes embedded as base64 data.
 
-For video in ima, an HTML player that uses a returned source URL is only a short-term preview because platform video URLs can expire. Only when you explicitly ask to preserve video bytes may your AI agent create one `media_type=20` HTML file with a base64-embedded video, after checking that the final file is within ima's current **10 MB total limit** and can be uploaded. That limit covers all HTML markup and every embedded base64 image or video. Verify playback in ima when possible. The OpenAPI fallback has no verified independent-video upload type, so this does not promise a stable long-term video archive.
+For video in ima, only an explicit request to preserve video bytes authorizes a `media_type=20` HTML archive with base64-embedded video. The final HTML and every embedded image/video must fit the Connector's conservative **10,000,000-byte total limit** and pass the original-file checks. A remote-URL video player is not this archive workflow. Automatic read-back checks the saved entry's ID, title and type only; it does not download signed URLs or prove byte persistence, accessibility or playback. Any later user-requested playback inspection is a separate, host-authorized action, not part of the automatic save verification. Independent-video OpenAPI upload remains unsupported.
 
 ## Limits
 
@@ -149,18 +162,20 @@ This Skill is for using the AgentLens API to retrieve public social content. It 
 ```text
 agentlens-social-connector/
   SKILL.md
-  README.md
   SKILL_cn.md
+  README.md
   README_cn.md
+  LICENSE
+  .gitignore
   references/
     agentlens-api.md
-    media-workflows.md
-    knowledge-base-workflows.md
     agentlens-api_cn.md
+    media-workflows.md
     media-workflows_cn.md
+    knowledge-base-workflows.md
     knowledge-base-workflows_cn.md
 ```
 
-This package includes English instruction/reference documents and Chinese copies. `SKILL.md`, `README.md`, and `references/*.md` are the English documents. `SKILL_cn.md`, `README_cn.md`, and `references/*_cn.md` are the Chinese documents.
+The English `SKILL.md` is the host's canonical Skill entry. The `_cn.md` files provide equivalent Simplified Chinese documentation; they are not a separate Skill installation. The package also includes its LICENSE and repository ignore rules.
 
 `SKILL.md` contains the AI agent's behavior. `references/agentlens-api.md` contains API request, response, normalization, and error-handling details. `references/media-workflows.md` explains image/video interpretation and transcription flows. `references/knowledge-base-workflows.md` explains user-confirmed save workflows.

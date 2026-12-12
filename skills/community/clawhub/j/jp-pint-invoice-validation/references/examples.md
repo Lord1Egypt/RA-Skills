@@ -9,7 +9,7 @@ Set `JPVERIFY_API_KEY` (create one at https://www.jpverify.com/signup?ref=jp-pin
 jq -n --rawfile xml invoice.xml '{xml: $xml, registry_enhance: true}' |
   curl -X POST https://api.jpverify.com/v1/jp/invoices/validate-pint \
     -H "Authorization: Bearer $JPVERIFY_API_KEY" \
-    -H "X-JPVerify-Client: jp-pint-invoice-validation/1.3.5" \
+    -H "X-JPVerify-Client: jp-pint-invoice-validation/1.3.7" \
     -H "Content-Type: application/json" \
     --data-binary @-
 ```
@@ -20,7 +20,7 @@ import os, pathlib, requests
 response = requests.post(
     "https://api.jpverify.com/v1/jp/invoices/validate-pint",
     headers={"Authorization": f"Bearer {os.environ['JPVERIFY_API_KEY']}",
-             "X-JPVerify-Client": "jp-pint-invoice-validation/1.3.5"},
+             "X-JPVerify-Client": "jp-pint-invoice-validation/1.3.7"},
     json={"xml": pathlib.Path("invoice.xml").read_text(encoding="utf-8"), "registry_enhance": True},
     timeout=60,
 )

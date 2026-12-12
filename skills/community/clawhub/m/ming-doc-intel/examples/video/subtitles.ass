@@ -1,0 +1,29 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Microsoft YaHei,34,&H00FFFFFF,&H000000FF,&H001A1A1A,&H80000000,-1,0,0,0,100,100,0,0,1,2.5,1.2,2,60,60,100,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:07.28,Default,,0,0,0,,{\fad(140,140)}{\c&HFFFF8A}ming-doc-intel{\c&HFFFFFF}，\N一个运行在英特尔 AI PC 上的本地文档情报技能。
+Dialogue: 0,0:00:07.28,0:00:12.60,Default,,0,0,0,,{\fad(140,140)}把一份文档交给它，\N就能在离线环境下生成一份{\c&H5FD7FF}四色{\c&HFFFFFF}卡片知识报告，
+Dialogue: 0,0:00:12.60,0:00:14.02,Default,,0,0,0,,{\fad(140,140)}全程数据不出机。
+Dialogue: 0,0:00:14.02,0:00:17.62,Default,,0,0,0,,{\fad(140,140)}调用方式非常简单，\N只需一条命令。
+Dialogue: 0,0:00:17.62,0:00:23.47,Default,,0,0,0,,{\fad(140,140)}客户端传入文档路径，\N本地服务端自动编排{\c&HFFFF8A}八个内部模块{\c&HFFFFFF}，
+Dialogue: 0,0:00:23.47,0:00:29.54,Default,,0,0,0,,{\fad(140,140)}完成文档解析、安全审查、\N事实抽取、风险识别与行动拆解。
+Dialogue: 0,0:00:29.54,0:00:35.82,Default,,0,0,0,,{\fad(140,140)}核心模型采用 {\c&HFFFF8A}OpenVINO{\c&HFFFFFF} \N量化的 {\c&HFFFF8A}Qwen 3{\c&HFFFFFF} 四 B 模型，
+Dialogue: 0,0:00:35.82,0:00:39.88,Default,,0,0,0,,{\fad(140,140)}在英特尔集成显卡上，\N首字延迟仅{\c&H5FD7FF}零点一七五{\c&HFFFFFF}秒，
+Dialogue: 0,0:00:39.88,0:00:43.94,Default,,0,0,0,,{\fad(140,140)}每秒生成约{\c&H5FD7FF}十四个{\c&HFFFFFF}令牌，相比纯 \NCPU 推理，
+Dialogue: 0,0:00:43.94,0:00:45.79,Default,,0,0,0,,{\fad(140,140)}首字快了约{\c&H5FD7FF}三十八倍{\c&HFFFFFF}。
+Dialogue: 0,0:00:45.79,0:00:50.62,Default,,0,0,0,,{\fad(140,140)}输出分为四类卡片：{\c&HFF6F1E}蓝色{\c&HFFFFFF}事实卡，\N附原文依据；
+Dialogue: 0,0:00:50.62,0:00:53.83,Default,,0,0,0,,{\fad(140,140)}{\c&H2AB400}绿色{\c&HFFFFFF}解释卡，给出推理与背景；
+Dialogue: 0,0:00:53.83,0:00:56.82,Default,,0,0,0,,{\fad(140,140)}{\c&H5FD7FF}黄色{\c&HFFFFFF}风险卡，标注合规等级；
+Dialogue: 0,0:00:56.82,0:01:01.42,Default,,0,0,0,,{\fad(140,140)}{\c&H3F3FF5}红色{\c&HFFFFFF}行动卡，明确负责人、\N期限与验收标准。
+Dialogue: 0,0:01:01.42,0:01:09.43,Default,,0,0,0,,{\fad(140,140)}{\c&H2AB400}数据不出机{\c&HFFFFFF}，隐私不泄露，\N这就是面向英特尔 AI PC 的端侧文档情报新范式。
+Dialogue: 0,0:01:09.43,0:01:13.44,Default,,0,0,0,,{\fad(140,140)}欢迎到{\c&HFFFF8A}魔搭社区{\c&HFFFFFF}查看完整代码与实\N测报告。

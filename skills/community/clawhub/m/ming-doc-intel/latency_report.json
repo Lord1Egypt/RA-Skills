@@ -1,0 +1,34 @@
+{
+  "model": "qwen3-4b-int4",
+  "device": "GPU",
+  "runs": 3,
+  "max_tokens": 200,
+  "ttft_median_s": 0.1749,
+  "ttft_min_s": 0.1602,
+  "tok_per_s_avg": 13.86,
+  "raw": [
+    {
+      "device": "GPU",
+      "ttft_s": 0.858,
+      "gen_s": 14.9679,
+      "output_tokens": 200,
+      "tok_per_s": 13.36
+    },
+    {
+      "device": "GPU",
+      "ttft_s": 0.1749,
+      "gen_s": 14.2092,
+      "output_tokens": 200,
+      "tok_per_s": 14.08
+    },
+    {
+      "device": "GPU",
+      "ttft_s": 0.1602,
+      "gen_s": 14.1519,
+      "output_tokens": 200,
+      "tok_per_s": 14.13
+    }
+  ],
+  "ov_version": "2026.3.0.0-3277-bd8d6542e3c",
+  "ts": "2026-08-24 13:33:50"
+}

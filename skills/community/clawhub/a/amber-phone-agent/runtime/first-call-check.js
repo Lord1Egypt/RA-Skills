@@ -1,3 +1,4 @@
+import secrets from './secrets.cjs';
 import { execFile } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -14,9 +15,10 @@ async function packageVersion(path) {
   return JSON.parse(await readFile(path, 'utf8')).version;
 }
 
-async function loadedSkillVersion() {
+export async function loadedSkillVersion() {
   const { stdout } = await exec('openclaw', ['skills', 'info', 'amber-voice-assistant', '--json'], {
     timeout: requestTimeout,
+    env: Object.fromEntries(['PATH', 'HOME', 'USER', 'LOGNAME', 'TMPDIR', 'LANG', 'LC_ALL'].filter(name => process.env[name]).map(name => [name, process.env[name]])),
   });
   const skill = JSON.parse(stdout);
   if (skill.eligible !== true || skill.modelVisible === false) {
@@ -156,8 +158,7 @@ export async function firstCallCheck(cfg, {
 export async function runFirstCallCheck() {
   let cfg;
   try {
-    const { default: dotenv } = await import('dotenv');
-    cfg = dotenv.parse(await readFile(setupEnv));
+    cfg = secrets.loadConfig(dirname(setupEnv));
   } catch (error) {
     const message = error.code === 'ENOENT'
       ? 'Amber configuration is missing. Run npm run setup first.'
@@ -166,7 +167,7 @@ export async function runFirstCallCheck() {
     return false;
   }
 
-  const checks = await firstCallCheck({ ...cfg, ...process.env });
+  const checks = await firstCallCheck(cfg);
   for (const { status, message } of checks) {
     console.log(`  ${status === 'pass' ? '✓' : '✗'} ${message}`);
   }

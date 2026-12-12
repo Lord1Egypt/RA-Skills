@@ -1,0 +1,40 @@
+{
+ "_chart_type": "grouped_bar",
+ "_command": "python3 scripts/gen_figure.py -t grouped_bar -d templates/105-grouped-npk.json -o bar_npk.pdf --journal lancet --verify",
+ "_note": "数据：R datasets::npk 田间析因试验（n=24 小区，6 区组 N×P×K）：柱=各肥料「不施肥/施肥」均产，误差棒=SEM（真实计算）。",
+ "_insight": "析因主效应分组柱范式：三系列并读即见氮肥主效应最强、磷钾近平——与 1930s 结论对照。误用警示：主效应柱不展示交互（N×P 交互须交互图/lines）；SEM 不等于组间检验（aov 才是）。要点：lancet 预设；系列色=肥料语义。",
+ "labels": [
+  "不施肥",
+  "施肥"
+ ],
+ "series": {
+  "氮肥 N": [
+   52.07,
+   57.68
+  ],
+  "磷肥 P": [
+   55.47,
+   54.28
+  ],
+  "钾肥 K": [
+   56.87,
+   52.88
+  ]
+ },
+ "errors": {
+  "氮肥 N": [
+   1.55,
+   1.67
+  ],
+  "磷肥 P": [
+   1.92,
+   1.7
+  ],
+  "钾肥 K": [
+   2.11,
+   1.22
+  ]
+ },
+ "x_label": "施肥处理",
+ "y_label": "产量 (lb/plot)"
+}

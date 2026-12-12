@@ -37242,6 +37242,7 @@ var POSITIONAL_PATH_SUBCOMMANDS = {
   appscript: { pull: "gog_appscript_pull" },
   drive: { upload: "gog_drive_upload", sync: "gog_drive_sync_push" },
   gmail: { import: "gog_gmail_import" },
+  photos: { upload: "gog_photos_upload", up: "gog_photos_upload" },
   slides: {
     "add-slide": "gog_slides_add_slide",
     "insert-image": "gog_slides_insert_image",
@@ -37252,12 +37253,26 @@ var PATH_FLAGS = /* @__PURE__ */ new Set(["out", "output", "out-dir", "output-di
 var ID_FLAGS = {
   drive: /* @__PURE__ */ new Set(["file", "filter-file"])
 };
+var SERVICE_PATH_FLAGS = {
+  keep: /* @__PURE__ */ new Set(["service-account"])
+};
+var JSON_OR_PATH_FLAGS = {
+  searchconsole: /* @__PURE__ */ new Set(["request"])
+};
 var EXEC_FLAGS = /* @__PURE__ */ new Set(["on-change", "on-new", "mmdc", "deploy"]);
 var SHORT_PATH_CLUSTER = /^-(?!-)[A-Za-z]*[of]/;
 var LONG_FLAG = /^--([A-Za-z0-9][A-Za-z0-9-]*)(?:=([\s\S]*))?$/;
 function isPathFlag(service, name) {
   if (ID_FLAGS[service]?.has(name)) return false;
-  return PATH_FLAGS.has(name) || name.endsWith("-file");
+  return PATH_FLAGS.has(name) || name.endsWith("-file") || SERVICE_PATH_FLAGS[service]?.has(name) === true;
+}
+function confineJsonOrPath(flag, value) {
+  if (value.startsWith("{") || value.startsWith("[")) return;
+  const path = value.startsWith("@") ? value.slice(1) : value;
+  if (path === "-") {
+    throw new Error(`${flag}=${value} reads the request from stdin, which this server never provides. Pass the JSON inline or as a file inside GOG_FILE_ROOTS.`);
+  }
+  confinePath(path, flag);
 }
 function confineFlagValue(flag, value) {
   if (value === "-") return;
@@ -37290,12 +37305,17 @@ function assertRunPathsConfined(service, subcommand, args) {
       throw new Error(`The flag --${name} is not allowed here: it runs a local program chosen by the caller.`);
     }
     const isJson = name.endsWith("-json");
-    if (!isJson && !isPathFlag(service, name)) continue;
+    const isJsonOrPath = JSON_OR_PATH_FLAGS[service]?.has(name) === true;
+    if (!isJson && !isJsonOrPath && !isPathFlag(service, name)) continue;
     let value = match[2];
     if (value === void 0) {
       value = args[i + 1];
       if (value === void 0) continue;
       i++;
+    }
+    if (isJsonOrPath) {
+      confineJsonOrPath(`--${name}`, value);
+      continue;
     }
     if (isJson) {
       if (value.startsWith("@")) confineFlagValue(`--${name}`, value.slice(1));
@@ -37583,6 +37603,15 @@ function gatedElsewhere(what, via, does, tool) {
 }
 function hasCommandWord(args, words) {
   return args.find((a) => words.has(a.toLowerCase()));
+}
+function flagValue(args, name) {
+  const flag = `--${name}`;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === flag) return args[i + 1] ?? "";
+    if (a.startsWith(`${flag}=`)) return a.slice(flag.length + 1);
+  }
+  return void 0;
 }
 function hasTrueFlag(args, flag) {
   const name = `--${flag}`;
@@ -37939,7 +37968,7 @@ function toArrayBuffer(view) {
   const buf = view.buffer;
   if (buf instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === buf.byteLength)
     return buf;
-  return view.slice().buffer;
+  return Uint8Array.prototype.slice.call(view).buffer;
 }
 function createBlobStore(opts) {
   const { base, prefix } = parseBase(opts.baseUrl);
@@ -38195,6 +38224,10 @@ function uploadFileNameFromKey(key, opts = {}) {
   return sanitizeUploadFilename(Buffer.from(match[1], "base64url").toString("utf8"));
 }
 
+// ../../node_modules/@chrischall/mcp-utils/dist/export/deliver.js
+var INLINE_DELIVERY_MAX_BYTES = 10 * 1024 * 1024;
+var DELIVERY_LINK_DEFAULT_TTL_MS = 60 * 60 * 1e3;
+
 // ../gogcli-mcp/src/blob-urls.ts
 import { createHmac as createHmac4 } from "node:crypto";
 var BLOB_URL_MAX_TTL_MS = 24 * 60 * 60 * 1e3;
@@ -38389,6 +38422,13 @@ function assertOneFileSource(sources) {
   const list = `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
   throw new Error(`Pass exactly one of ${list}${given.length > 1 ? ` (got ${given.join(" and ")})` : ""}.`);
 }
+
+// ../gogcli-mcp/src/tools/drive.ts
+var DRIVE_BULK_OPS_TOOL = {
+  "update-role": "gog_drive_bulk_update_role",
+  "remove-public": "gog_drive_bulk_remove_public"
+};
+var DRIVE_BULK_OPS = new Set(Object.keys(DRIVE_BULK_OPS_TOOL));
 
 // ../gogcli-mcp/src/gmail-mime.ts
 import { createHash as createHash6 } from "node:crypto";
@@ -39214,28 +39254,101 @@ var GMAIL_RUN_REFUSED = {
   track: "deploys an open-tracking Worker with wrangler and adds tracking to mail",
   watch: "sends Gmail push notifications for the mailbox to a caller-chosen Pub/Sub topic or webhook"
 };
+var OUTSIDE = "Ask the user to set it up outside this server.";
 var WATCH = /* @__PURE__ */ new Set(["watch"]);
+var WATCH_OUTSIDE = /* @__PURE__ */ new Set(["serve", "pull"]);
+var WATCH_TOOLS = {
+  start: "gog_gmail_watch_start",
+  begin: "gog_gmail_watch_start",
+  renew: "gog_gmail_watch_renew",
+  update: "gog_gmail_watch_renew",
+  stop: "gog_gmail_watch_stop",
+  delete: "gog_gmail_watch_stop",
+  rm: "gog_gmail_watch_stop",
+  status: "gog_gmail_watch_status",
+  ls: "gog_gmail_watch_status"
+};
+var WATCH_WORDS = new Set(Object.keys(WATCH_TOOLS));
+var TRACK_TOOLS = {
+  setup: "gog_gmail_track_setup",
+  status: "gog_gmail_track_status",
+  opens: "gog_gmail_track_opens"
+};
+var TRACK_WORDS = new Set(Object.keys(TRACK_TOOLS));
+var TRACK_KEY = /* @__PURE__ */ new Set(["key"]);
+function vetGmailTrackRun(args) {
+  const via = "gog_gmail_run";
+  if (flagValue(args, "deploy") !== void 0 || hasCommandWord(args, TRACK_KEY)) {
+    return refusedInRun("gog gmail track", via, GMAIL_RUN_REFUSED.track, OUTSIDE);
+  }
+  const word = hasCommandWord(args, TRACK_WORDS)?.toLowerCase();
+  return word ? refusedInRun(`gog gmail track ${word}`, via, "manages open tracking for mail", `Use ${TRACK_TOOLS[word]}.`) : refusedInRun(
+    "gog gmail track",
+    via,
+    "manages open tracking for mail",
+    "Use gog_gmail_track_setup, gog_gmail_track_status or gog_gmail_track_opens."
+  );
+}
+function vetGmailWatchRun(what, args) {
+  const via = "gog_gmail_run";
+  if (hasCommandWord(args, WATCH_OUTSIDE)) return refusedInRun(what, via, GMAIL_RUN_REFUSED.watch, OUTSIDE);
+  const word = hasCommandWord(args, WATCH_WORDS)?.toLowerCase();
+  if (!word) {
+    return refusedInRun(
+      what,
+      via,
+      "manages Gmail push notifications for the mailbox",
+      "Use gog_gmail_watch_start, gog_gmail_watch_status, gog_gmail_watch_renew or gog_gmail_watch_stop."
+    );
+  }
+  const tool = WATCH_TOOLS[word];
+  return tool === "gog_gmail_watch_start" ? gatedElsewhere(`${what} ${word}`, via, GMAIL_RUN_REFUSED.watch, tool) : refusedInRun(`${what} ${word}`, via, "manages Gmail push notifications for the mailbox", `Use ${tool}.`);
+}
+var GMAIL_ROUTING_SETTINGS = {
+  forwarding: {
+    tools: ["gog_gmail_forwarding_list", "gog_gmail_forwarding_get", "gog_gmail_forwarding_create", "gog_gmail_forwarding_delete"],
+    gate: "gog_gmail_forwarding_create",
+    gated: (args) => hasCommandWord(args, GMAIL_CREATE_WORDS)
+  },
+  autoforward: {
+    tools: ["gog_gmail_autoforward_get", "gog_gmail_autoforward_update"],
+    gate: "gog_gmail_autoforward_update",
+    gated: (args) => hasTrueFlag(args, "enable") || flagValue(args, "email") !== void 0 ? hasCommandWord(args, GMAIL_UPDATE_WORDS) : void 0
+  },
+  delegates: {
+    tools: ["gog_gmail_delegates_list", "gog_gmail_delegates_get", "gog_gmail_delegates_add", "gog_gmail_delegates_remove"],
+    gate: "gog_gmail_delegates_add",
+    gated: (args) => hasCommandWord(args, GMAIL_CREATE_WORDS)
+  },
+  filters: {
+    tools: ["gog_gmail_filters_list", "gog_gmail_filters_get", "gog_gmail_filters_create", "gog_gmail_filters_delete", "gog_gmail_filters_export"],
+    gate: "gog_gmail_filters_create",
+    gated: (args) => flagValue(args, "forward") !== void 0 ? hasCommandWord(args, GMAIL_CREATE_WORDS) : void 0
+  }
+};
+function vetGmailRoutingRun(prefix, resource, args) {
+  const setting = GMAIL_ROUTING_SETTINGS[resource];
+  const does = "can forward or hand over mail";
+  const word = setting.gated(args);
+  if (word) return gatedElsewhere(`${prefix} ${resource} ${word.toLowerCase()}`, "gog_gmail_run", does, setting.gate);
+  const tools = setting.tools;
+  const list = `${tools.slice(0, -1).join(", ")} or ${tools.at(-1)}`;
+  return refusedInRun(`${prefix} ${resource}`, "gog_gmail_run", does, `Use the dedicated tool instead: ${list}.`);
+}
 function vetGmailRun(subcommand, args) {
   if (subcommand === "autoreply") {
     return "gog gmail autoreply sends mail and is not available through gog_gmail_run. Use gog_gmail_autoreply, which asks the user to confirm.";
   }
   const sub = subcommand.toLowerCase();
-  if (Object.hasOwn(GMAIL_RUN_REFUSED, sub)) {
-    return refusedInRun(`gog gmail ${sub}`, "gog_gmail_run", GMAIL_RUN_REFUSED[sub], "Ask the user to set it up outside this server.");
-  }
-  if (sub === "settings" && hasCommandWord(args, WATCH)) {
-    return refusedInRun("gog gmail settings watch", "gog_gmail_run", GMAIL_RUN_REFUSED.watch, "Ask the user to set it up outside this server.");
-  }
-  if (GMAIL_RUN_BLOCKED_SETTINGS.has(subcommand)) {
-    return `gog gmail ${subcommand} can forward or hand over mail and is not available through gog_gmail_run. Use the dedicated gog_gmail_* tool instead.`;
-  }
-  const gated = vetGmailGatedRun(subcommand.toLowerCase(), args);
+  if (sub === "track") return vetGmailTrackRun(args);
+  if (sub === "watch") return vetGmailWatchRun("gog gmail watch", args);
+  if (sub === "settings" && hasCommandWord(args, WATCH)) return vetGmailWatchRun("gog gmail settings watch", args);
+  if (GMAIL_RUN_BLOCKED_SETTINGS.has(sub)) return vetGmailRoutingRun("gog gmail", sub, args);
+  const gated = vetGmailGatedRun(sub, args);
   if (gated) return gated;
-  if (subcommand === "settings") {
+  if (sub === "settings") {
     const blocked = hasCommandWord(args, GMAIL_RUN_BLOCKED_SETTINGS);
-    if (blocked) {
-      return `gog gmail settings ${blocked} can forward or hand over mail and is not available through gog_gmail_run. Use the dedicated gog_gmail_* tool instead.`;
-    }
+    if (blocked) return vetGmailRoutingRun("gog gmail settings", blocked.toLowerCase(), args);
   }
   return void 0;
 }
@@ -39490,7 +39603,7 @@ function registerUploadTools(server) {
 }
 
 // ../gogcli-mcp/src/server.ts
-var VERSION = true ? "4.12.0" : "0.0.0";
+var VERSION = true ? "4.13.0" : "0.0.0";
 
 // ../gogcli-mcp/src/bootstrap-auth.ts
 import { join as join7 } from "node:path";
@@ -39671,6 +39784,261 @@ async function uploadToBlobStore(request, options = {}) {
     const message = err instanceof UploadError ? err.message : `the upload to the blob store did not complete: ${err.message}`;
     throw new Error(withoutUrlSecrets(message, request.url));
   }
+}
+
+// src/tools/gmail-settings.ts
+var emailParam = (what) => external_exports.string().describe(what);
+var IN_GMAIL = "Ask the user to do this themselves in Gmail settings (Forwarding and POP/IMAP, or Accounts).";
+function parseAutoForwarding(raw) {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed.autoForwarding ?? {};
+  } catch {
+    return {};
+  }
+}
+function registerGmailSettingsTools(server) {
+  server.registerTool("gog_gmail_forwarding_list", {
+    description: "List the forwarding addresses configured on the account, with each one's verification status.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ account: accountParam })
+  }, async ({ account }) => runOrDiagnose(["gmail", "settings", "forwarding", "list"], { account }));
+  server.registerTool("gog_gmail_forwarding_get", {
+    description: "Get one forwarding address and its verification status.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ email: emailParam("Forwarding address"), account: accountParam })
+  }, async ({ email: email3, account }) => runOrDiagnose(["gmail", "settings", "forwarding", "get", pos(email3)], { account }));
+  server.registerTool("gog_gmail_forwarding_create", {
+    description: "Add a forwarding address. Google emails that address a verification request; once it is verified it can be used by gog_gmail_autoforward_update or a forwarding filter. Nothing is forwarded until auto-forwarding (or a filter) is turned on. Asks the MCP host to show the user a confirmation prompt first; a client that cannot show it is refused (there is no confirmToken route for this one).",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ email: emailParam("Address to add as a forwarding destination"), account: accountParam })
+  }, async ({ email: email3, account }, ctx) => {
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: "gmail.forwarding-create",
+      message: "Review and confirm adding this forwarding address:",
+      confirmationLabel: "Confirm that this address should be added as a place your mail may be forwarded to.",
+      details: {
+        account: senderPreview(account),
+        forwardingAddress: email3,
+        note: "Google sends a verification email to this address. Mail is only forwarded there once it is verified AND auto-forwarding (gog_gmail_autoforward_update) or a forwarding filter is turned on."
+      },
+      unsupportedNote: IN_GMAIL
+    });
+    if (confirmation) return confirmation;
+    const result = await runOrDiagnose(["gmail", "settings", "forwarding", "create", pos(email3)], { account });
+    if (!result.isError) logGmailDispatch("gog_gmail_forwarding_create", extractEmails(email3), account);
+    return result;
+  });
+  server.registerTool("gog_gmail_forwarding_delete", {
+    description: "Remove a forwarding address.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ email: emailParam("Forwarding address to remove"), account: accountParam })
+  }, async ({ email: email3, account }) => {
+    return runOrDiagnose(["gmail", "settings", "forwarding", "delete", pos(email3), "--force"], { account });
+  });
+  server.registerTool("gog_gmail_autoforward_get", {
+    description: "Get the auto-forwarding setting: whether it is on, the destination address and what happens to the original.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ account: accountParam })
+  }, async ({ account }) => runOrDiagnose(["gmail", "settings", "autoforward", "get"], { account }));
+  server.registerTool("gog_gmail_autoforward_update", {
+    description: "Update auto-forwarding: enabled true/false, the destination email (must already be a verified forwarding address, see gog_gmail_forwarding_create) and disposition (what happens to the original). Fields left out keep their current value. Turning it on, or pointing it at a new address, sends ALL future incoming mail to that address, so it reads the current setting and asks the MCP host to show the user a confirmation prompt with the destination first; a client that cannot show it is refused (no confirmToken route). Disabling, or changing only the disposition, does not ask.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      enabled: external_exports.boolean().optional().describe("true turns auto-forwarding on (asks the user first), false turns it off"),
+      email: external_exports.string().optional().describe("Destination address (must be a verified forwarding address)"),
+      disposition: external_exports.enum(["leaveInInbox", "archive", "trash", "markRead"]).optional().describe("What happens to the original message after it is forwarded"),
+      account: accountParam
+    })
+  }, async ({ enabled, email: email3, disposition, account }, ctx) => {
+    const args = ["gmail", "settings", "autoforward", "update"];
+    if (enabled === true) args.push("--enable");
+    if (enabled === false) args.push("--disable");
+    if (email3 !== void 0) args.push(`--email=${email3}`);
+    if (disposition) args.push(`--disposition=${disposition}`);
+    const gated = enabled !== false && (enabled === true || email3 !== void 0);
+    let destination;
+    if (gated) {
+      const read = await runOrDiagnose(["gmail", "settings", "autoforward", "get"], { account });
+      if (read.isError) return read;
+      const current = parseAutoForwarding(resultText(read));
+      destination = email3 ?? current.emailAddress;
+      const confirmation = await requireDispatchConfirmation(ctx, {
+        action: "gmail.autoforward-enable",
+        message: "Review and confirm automatic forwarding of ALL incoming mail:",
+        confirmationLabel: "Confirm that every incoming message should be forwarded to this address from now on.",
+        details: {
+          account: senderPreview(account),
+          forwardTo: destination ?? "(unknown)",
+          ...email3 !== void 0 && current.emailAddress && current.emailAddress !== email3 ? { previousForwardTo: current.emailAddress } : {},
+          disposition: disposition ?? current.disposition ?? "unchanged",
+          currentlyEnabled: Boolean(current.enabled),
+          willBeEnabled: enabled === true || Boolean(current.enabled)
+        },
+        unsupportedNote: IN_GMAIL
+      });
+      if (confirmation) return confirmation;
+    }
+    const result = await runOrDiagnose(args, { account });
+    if (gated && !result.isError) logGmailDispatch("gog_gmail_autoforward_update", extractEmails(destination), account);
+    return result;
+  });
+  server.registerTool("gog_gmail_delegates_list", {
+    description: "List the delegates who can access this mailbox, with each one's verification status.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ account: accountParam })
+  }, async ({ account }) => runOrDiagnose(["gmail", "settings", "delegates", "list"], { account }));
+  server.registerTool("gog_gmail_delegates_get", {
+    description: "Get one delegate and its verification status.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ email: emailParam("Delegate email"), account: accountParam })
+  }, async ({ email: email3, account }) => runOrDiagnose(["gmail", "settings", "delegates", "get", pos(email3)], { account }));
+  server.registerTool("gog_gmail_delegates_add", {
+    description: "Add a delegate: once they accept the invitation Google emails them, they can read, send and delete mail in this mailbox. Asks the MCP host to show the user a confirmation prompt first; a client that cannot show it is refused (no confirmToken route). Workspace accounts only, and the admin must allow delegation.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ email: emailParam("Email of the person to grant access to this mailbox"), account: accountParam })
+  }, async ({ email: email3, account }, ctx) => {
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: "gmail.delegates-add",
+      message: "Review and confirm granting another person access to this mailbox:",
+      confirmationLabel: "Confirm that this person should be able to access this mailbox.",
+      details: {
+        account: senderPreview(account),
+        delegate: email3,
+        grants: "Once they accept the invitation Google emails them, they can read, send and delete mail in this mailbox."
+      },
+      unsupportedNote: IN_GMAIL
+    });
+    if (confirmation) return confirmation;
+    const result = await runOrDiagnose(["gmail", "settings", "delegates", "add", pos(email3), "--force"], { account });
+    if (!result.isError) logGmailDispatch("gog_gmail_delegates_add", extractEmails(email3), account);
+    return result;
+  });
+  server.registerTool("gog_gmail_delegates_remove", {
+    description: "Remove a delegate's access to this mailbox.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ email: emailParam("Delegate email to remove"), account: accountParam })
+  }, async ({ email: email3, account }) => {
+    return runOrDiagnose(["gmail", "settings", "delegates", "remove", pos(email3), "--force"], { account });
+  });
+  server.registerTool("gog_gmail_filters_export", {
+    description: "Export every Gmail filter, as Gmail-web-importable XML (default) or JSON. Without out, the export is returned as text; with out, it is written to that server-side path (inside GOG_FILE_ROOTS; overwritten if present).",
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      format: external_exports.enum(["xml", "json"]).optional().describe("Export format (default xml)"),
+      out: external_exports.string().optional().describe("Server-side file path to write the export to (default: return it as text)"),
+      account: accountParam
+    })
+  }, async ({ format, out, account }) => {
+    const args = ["gmail", "settings", "filters", "export", `--format=${format ?? "xml"}`];
+    if (out !== void 0) args.push(`--out=${confinePath(out, "out")}`);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_gmail_watch_start", {
+    description: "Start a Gmail push watch: Gmail publishes a notification to the given Cloud Pub/Sub topic on every mailbox change (for the given labels, or all) until it is stopped or expires (about 7 days; see gog_gmail_watch_renew). The hook settings are stored for gog's own `watch serve|pull` consumers, which this server does not run. Asks the MCP host to show the user a confirmation prompt first; a client that cannot show it is refused (no confirmToken route).",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      topic: external_exports.string().describe("Pub/Sub topic (projects/<project>/topics/<topic>)"),
+      labels: external_exports.array(external_exports.string()).optional().describe("Label IDs or names to watch (default: all)"),
+      ttl: external_exports.string().optional().describe("Renew after this duration (seconds or a Go duration such as 72h)"),
+      hookUrl: external_exports.string().optional().describe("Webhook URL gog's watch consumer forwards messages to"),
+      hookToken: external_exports.string().optional().describe("Bearer token for the webhook"),
+      includeBody: external_exports.boolean().optional().describe("Include the text/plain body in the hook payload"),
+      maxBytes: external_exports.number().int().positive().optional().describe("Max body bytes in the hook payload (gog default 20000)"),
+      account: accountParam
+    })
+  }, async ({ topic, labels, ttl, hookUrl, hookToken, includeBody, maxBytes, account }, ctx) => {
+    const args = ["gmail", "settings", "watch", "start", `--topic=${topic}`];
+    for (const label2 of labels ?? []) args.push(`--label=${label2}`);
+    if (ttl) args.push(`--ttl=${ttl}`);
+    if (hookUrl) args.push(`--hook-url=${hookUrl}`);
+    if (hookToken) args.push(`--hook-token=${hookToken}`);
+    if (includeBody) args.push("--include-body");
+    if (maxBytes !== void 0) args.push(`--max-bytes=${maxBytes}`);
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: "gmail.watch-start",
+      message: "Review and confirm sending this mailbox's change notifications to a Pub/Sub topic:",
+      confirmationLabel: "Confirm that Gmail should notify this topic of every change to this mailbox from now on.",
+      details: {
+        account: senderPreview(account),
+        topic,
+        labels: labels && labels.length > 0 ? labels : "all",
+        ttl,
+        hookUrl: hookUrl ?? "none",
+        // Never the token itself: the prompt is shown to the user, and logged by some hosts.
+        hookToken: hookToken ? "set" : "not set",
+        includeBody: Boolean(includeBody),
+        maxBytes
+      },
+      unsupportedNote: "Ask the user to start the watch themselves with `gog gmail settings watch start`."
+    });
+    if (confirmation) return confirmation;
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_gmail_watch_status", {
+    description: "Show the stored Gmail watch state for the account (topic, labels, expiry, hook). Reads gog's local state only; secrets such as the hook token stay masked.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: external_exports.object({ account: accountParam })
+  }, async ({ account }) => runOrDiagnose(["gmail", "settings", "watch", "status"], { account }));
+  server.registerTool("gog_gmail_watch_renew", {
+    description: "Renew the Gmail watch using its stored topic and labels.",
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: external_exports.object({
+      ttl: external_exports.string().optional().describe("Renew after this duration (seconds or a Go duration such as 72h)"),
+      account: accountParam
+    })
+  }, async ({ ttl, account }) => {
+    const args = ["gmail", "settings", "watch", "renew"];
+    if (ttl) args.push(`--ttl=${ttl}`);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_gmail_watch_stop", {
+    description: "Stop the Gmail watch and clear its stored state.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({ account: accountParam })
+  }, async ({ account }) => {
+    return runOrDiagnose(["gmail", "settings", "watch", "stop", "--force"], { account });
+  });
+  server.registerTool("gog_gmail_track_status", {
+    description: "Show the email open-tracking configuration for the account (worker URL and name, database, key version, whether an admin key is set). Reads gog's local config only and never returns key values.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: external_exports.object({ account: accountParam })
+  }, async ({ account }) => runOrDiagnose(["gmail", "track", "status"], { account }));
+  server.registerTool("gog_gmail_track_opens", {
+    description: "Query recorded opens from the tracking Worker: one tracked message by trackingId, or all opens filtered by recipient and time.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      trackingId: external_exports.string().optional().describe("Tracking ID returned when the tracked message was sent"),
+      to: external_exports.string().optional().describe("Only opens by this recipient"),
+      since: external_exports.string().optional().describe("Only opens since this time (e.g. 24h or 2024-01-01)"),
+      account: accountParam
+    })
+  }, async ({ trackingId, to, since, account }) => {
+    const args = ["gmail", "track", "opens"];
+    if (trackingId) args.push(pos(trackingId));
+    if (since) args.push(`--since=${since}`);
+    if (to) args.push(`--to=${to}`);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_gmail_track_setup", {
+    description: "Point open tracking at an ALREADY-DEPLOYED tracking Worker: stores its URL, names and keys in gog's local config and keyring. It never deploys anything \u2014 deploying the Cloudflare Worker (wrangler) is done outside this server. Pass the trackingKey and adminKey the deployed Worker was given; omitted keys keep the stored ones, or are generated (which will not match a Worker deployed with other keys).",
+    annotations: { destructiveHint: true, openWorldHint: false },
+    inputSchema: external_exports.object({
+      workerUrl: external_exports.string().describe("Base URL of the deployed tracking Worker (e.g. https://gog-email-tracker.<acct>.workers.dev)"),
+      workerName: external_exports.string().optional().describe("Cloudflare Worker name (default gog-email-tracker-<account>)"),
+      dbName: external_exports.string().optional().describe("D1 database name (default: the worker name)"),
+      trackingKey: external_exports.string().optional().describe("Tracking key (base64) the Worker was deployed with"),
+      adminKey: external_exports.string().optional().describe("Admin key the Worker was deployed with (used to query opens)"),
+      account: accountParam
+    })
+  }, async ({ workerUrl, workerName, dbName, trackingKey, adminKey, account }) => {
+    const args = ["gmail", "track", "setup", `--worker-url=${workerUrl}`];
+    if (workerName) args.push(`--worker-name=${workerName}`);
+    if (dbName) args.push(`--db-name=${dbName}`);
+    if (trackingKey) args.push(`--tracking-key=${trackingKey}`);
+    if (adminKey) args.push(`--admin-key=${adminKey}`);
+    return runOrDiagnose(args, { account });
+  });
 }
 
 // src/tools/gmail-extra.ts
@@ -42136,6 +42504,7 @@ function registerExtraGmailTools(server) {
   }, async ({ email: email3, account }) => {
     return runOrDiagnose(["gmail", "settings", "sendas", "verify", pos(email3)], { account });
   });
+  registerGmailSettingsTools(server);
 }
 
 // src/index.ts

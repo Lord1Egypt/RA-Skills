@@ -35,6 +35,27 @@ CEILINGS = {
     "outlook_open_loops": 40,
     "outlook_catch_up": 40,
     "outlook_brief": 40,
+    # §1.8: tidy reads the well-known folders (5), the folders it names with every
+    # folder above them up to the top (up to 11 each), and one listing or a scan of 10.
+    "outlook_tidy": 40,
+    # schedule reads the calendar listing (a page or two) when a calendar is named, the
+    # event with the key, the calendar view for overlaps and, when no event has the key,
+    # the key once as an event id (7a eval, B032): 6 at most, 10 with room.
+    "outlook_schedule": 10,
+    # undo reads each item a receipt names once, in `$batch`es (a sub-response that
+    # doesn't confirm its id family is read again alone), an event's calendar, the
+    # well-known folders and each folder a message goes back to, walked to the top:
+    # 40 + 2 per reversal, at most 100 reversals. A call uses only its own share.
+    "outlook_undo": 240,
+    # The private tools. compose resolves every name before it writes, so that a
+    # `choose` suggestion can carry the whole list: 40, against the contracts' 25,
+    # leaves room for two or three names (a name is 6 to 18 requests after the sent
+    # table) on top of the draft's own six and five reads of older sent mail.
+    "outlook_compose": 40,
+    # 10 + 2 per task, at most 30 (§1.8): the ten-task worst case.
+    "outlook_capture_task": 30,
+    "outlook_follow_up": 6,
+    "outlook_save_contact": 10,
 }
 
 # Units on the limiter: one request, an unordered `$batch` (all four slots), or a

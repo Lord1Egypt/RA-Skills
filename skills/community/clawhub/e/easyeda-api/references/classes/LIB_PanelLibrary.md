@@ -104,7 +104,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### copy
 
@@ -361,7 +361,7 @@ Delete Panel library
 ## Signature
 
 ```typescript
-function delete(panelLibraryUuid: string, libraryUuid: string): Promise<boolean>;
+function delete(panelLibraryUuid: string, libraryUuid: string): Promise<boolean | undefined>;
 ```
 
 ## Parameters
@@ -409,7 +409,7 @@ Library UUID, you can use [LIB\_LibrariesList](./LIB_LibrariesList.md) APIs in
 
 ## Returns
 
-Promise&lt;boolean&gt;
+Promise&lt;boolean \| undefined&gt;
 
 Whether the operation is successful
 
@@ -840,6 +840,10 @@ _(Optional)_ Page count
 Promise&lt;Array&lt;[ILIB\_PanelLibrarySearchItem](../interfaces/ILIB_PanelLibrarySearchItem.md)<!-- -->&gt;&gt;
 
 List of searched panel library properties
+
+## Remarks
+
+客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`<!-- -->；请稍后重试
 
 ## Example
 

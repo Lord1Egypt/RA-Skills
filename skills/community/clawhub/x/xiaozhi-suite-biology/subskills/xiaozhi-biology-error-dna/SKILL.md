@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 🧬 生物错误DNA
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 生物专项
   grade_bands:
@@ -16,7 +16,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["basicInfo", "subjectExtensions"], "write": [], "paths": ["basicInfo", "meta", "subjectExtensions.biology.subtypes"], "subject_extensions": ["biology"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["deep_analysis_writeback", "subject_profile_writeback"], "receive": ["wrong_answer_handover"], "activeTypes": ["deep_analysis_writeback", "subject_profile_writeback", "wrong_answer_handover"], "sender": ["xiaozhi-biology-error-dna", "xiaozhi-correction-notebook"], "recipient": ["xiaozhi-biology-error-dna", "xiaozhi-correction-notebook", "xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "wrongAnswerSubject": ["biology"], "consent": ["crossSkillSharing", "emotionSharingWithParent", "parentSharingConsent", "verifiedAt"], "subjectExtensionPatch": ["biology.subtypes"], "error_hub_role": "dedicated_error_dna", "error_hub_subjects": ["biology"]}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "dna-profile.schema.json", "handover-protocol.schema.json"]}
 ---
 
 # 🧬 生物错误DNA SKILL

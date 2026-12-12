@@ -25,7 +25,7 @@ class ProblemTests(unittest.TestCase):
         self.module = load()
         self.active = self.module.active
 
-    def test_missing_email_is_an_ordinary_nonmatch_without_assignment(self):
+    def test_read_only_scan_leaves_missing_email_quiet_without_mutations(self):
         issue = {'iid': 7, 'project_id': 1, 'web_url': 'https://gitlab.example.test/team/app/-/work_items/7', 'author': {'id': 88, 'username': 'alice'}}
         out, err = io.StringIO(), io.StringIO()
         with patch.object(self.active, 'configured_accept_entries', return_value=['@example.test']), \
@@ -35,7 +35,7 @@ class ProblemTests(unittest.TestCase):
                 patch.object(self.active, 'synchronize_forbidden') as labels, \
                 patch.object(self.active.subprocess, 'run') as mutation, \
                 redirect_stdout(out), redirect_stderr(err):
-            self.assertEqual(self.active.assign_unassigned_items(1, 'robot', 'owner', {}), [])
+            self.assertEqual(self.active.assign_unassigned_items(1, 'robot', 'owner', {}, dry_run=True), [])
         mutation.assert_not_called()
         labels.assert_not_called()
         self.assertEqual((out.getvalue(), err.getvalue()), ('', ''))

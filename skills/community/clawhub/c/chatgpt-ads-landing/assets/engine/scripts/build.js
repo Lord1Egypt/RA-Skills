@@ -80,7 +80,9 @@ function pixelHead(page) {
 }
 
 function pixelNoscript(page) {
-  if (!page.pixelId) { return ''; }
+  // Omit the <noscript> Image Tag whenever consent.countries is configured so
+  // JS-disabled visitors in consent-required regions are never tracked pre-consent.
+  if (!page.pixelId || (page.consent && (page.consent.countries || []).length)) { return ''; }
   // Image Tag fallback, only loads when JS is off: https://developers.openai.com/ads/image-tag
   const src = 'https://bzr.openai.com/v1/sdk/events?pid=' + encodeURIComponent(page.pixelId) +
     '&event=page_viewed&data[type]=contents';

@@ -4,7 +4,7 @@ description: '生物实验探究与课标活动教练（初中至高三53项活�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🌿 生物实验探究教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 生物专项
 grade_bands:

@@ -30,7 +30,7 @@ node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YO
 スクリプトやエージェントでは必ず `--with` を渡してください。対話式の選択は端末でのみ
 表示され、既定の通貨はありません。
 
-ネイティブコインは、インボイスの見積もりに含まれている場合のみ使えます（ETH・BNB・SOL は OpenRouter 10,000 クレジット（約 $10,500）までの請求、POL は $3,500、Ethereum の ETH は最低 $1）。
+ネイティブコインは、インボイスの見積もりに含まれている場合のみ使えます。1 件あたりの上限・下限はサービス側が決め、範囲外の請求は何も作成される前にサービス側が拒否し、CLI はそのメッセージをそのまま表示します（執筆時点：ETH・BNB・SOL は OpenRouter 10,000 クレジット（約 $10,500）までの請求、POL は $3,500、Ethereum の ETH は最低 $1）。
 受取額固定（exact-out）なので、表示された数量を価格固定の期限（約 1 時間。OpenRouter の支払いリンク自体は作成から約 24 時間支払い可能です）までに正確に送り、ガス代として同じコインを少し残してください。
 オンチェーン BTC、TRON の USDT/TRX、TON の USDT/Gram、Arc の USDC、Celo の USDC/USDT は専用ウェブページから利用できます。対応状況は https://docs.rozo.ai/start/accepted-currencies を確認してください。
 Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください。シールド ZEC（ベータ）は対応する見積もりで `--with zec --shielded` を指定し、自分の Zcash ウォレットから送金します。

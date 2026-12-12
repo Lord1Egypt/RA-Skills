@@ -4,7 +4,7 @@ description: '语文课标任务群与单篇/群文教案设计器（小高至�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 语文教案设计
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师语文
 grade_bands:

@@ -1,0 +1,13 @@
+{
+  "privacy": {"contains_real_personal_data": false},
+  "summary": {
+    "analyzed_jobs": 2,
+    "directions": [
+      {"direction": "Agent应用", "average_candidate_fit": 91, "job_count": 1},
+      {"direction": "AI解决方案", "average_candidate_fit": 72, "job_count": 1}
+    ],
+    "common_gaps": ["大模型底层能力证据", "Python 工程深度"],
+    "application_outcomes": {"planned": 1, "applied": 1, "interview": 0, "offer": 0},
+    "data_sufficiency": "样本不足；仅用于演示 Memory 输出格式。"
+  }
+}

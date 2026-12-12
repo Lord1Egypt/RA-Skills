@@ -38,8 +38,7 @@ fs.mkdirSync(outDir, { recursive: true });
 execFileSync('zip', ['-r', '-X', '-q', zipPath, '.', '-x', '.*', '*/.*', '__MACOSX/*'], { cwd: path.join(ROOT, 'dist', slug), stdio: 'inherit' });
 
 console.log(`\n✔ ${path.relative(ROOT, zipPath)}  (${(fs.statSync(zipPath).size / 1048576).toFixed(1)}MB)`);
-// publish.mjs uploads dist/<slug>/ itself and sets BV_PUBLISH — the manual steps below would mislead.
-if (process.env.BV_PUBLISH) { process.exit(0); }
+// Clean static ZIP built in out/<slug>-<yyyymmdd-hhmm>.zip.
 
 const page = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages', slug, 'page.json'), 'utf8'));
 console.log(`

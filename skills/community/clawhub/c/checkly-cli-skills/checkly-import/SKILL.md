@@ -1,11 +1,16 @@
 ---
 name: checkly-import
 description: Import existing Checkly resources into Monitoring as Code with the plan, apply, commit, and cancel lifecycle. Use when migrating UI-managed checks to code, generating Checkly resource code, safely reserving imported resources, or completing an import after merge. Triggers on import checks, migrate to code, import plan, import apply, import commit, import cancel, checkly import.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly import
 
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
+
 Import existing Checkly resources into code through an explicit plan → apply → commit lifecycle.
+
+CLI **10.9.0+** generates maintenance `statusPageVisibility` for v3 pages, including affected resources and reminders. CLI **10.10.0+** also generates deprecated v2 page links using `StatusPage` variables or `StatusPage.fromId()`; v2 component configs and linked pages affecting nothing are refused. Omission in deployed code hides and unlinks visibility, so review generated defaults and references before adoption. See [codegen details](references/codegen.md#maintenance-visibility-and-drift) for page-generation metadata, reference normalization and write-back limits.
 
 ## Safety model
 
@@ -25,20 +30,28 @@ Do not deploy generated import code before applying its plan: that can create du
 
 ```bash
 # Inspect generated code without creating a plan
-npx checkly import plan --preview
+checkly import plan --preview
 
 # Create a real import plan and write generated files under __checks__
-npx checkly import plan
+checkly import plan
 
 # Use another generated-code root when required
-npx checkly import plan --root src/__checks__
+checkly import plan --root src/__checks__
 ```
 
-Prefer the explicit `npx checkly import plan` subcommand; bare `npx checkly import` is a hidden alias for it and follows the same command path, including project validation. By default, all importable resources are considered; pass only documented resource selectors when narrowing the import. [Immutable alias registration](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/commands/import/plan.ts#L138-L140).
+Prefer the explicit `checkly import plan` subcommand; bare `checkly import` is a hidden alias for it and follows the same command path, including project validation. By default, all importable resources are considered; pass only documented resource selectors when narrowing the import. [Immutable alias registration](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/commands/import/plan.ts#L138-L140).
+
+CLI **10.8.0+** reports preview code generation and its directory on stdout, with the no-plan/duplicate-resource warning on stderr, then stops without apply or commit prompts. This applies to `import plan --preview` and the hidden `import --preview` alias. Preview still reads the account, loads/validates project code and writes generated files; it is not an offline operation. Preview files are not linked to resources and must not be deployed. A real import still requires a plan and the existing apply/commit lifecycle. [Immutable reporting and alias source](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/commands/import/plan.ts).
 
 ### 2. Review generated code before linking anything
 
 Generated check/group locations omit retired `me-south-1` (Bahrain). Review the remaining public/private coverage rather than reintroducing the region. Generation compares check properties against the loaded project's defaults to avoid silently adopting different settings.
+
+CLI **10.7.0+** rejects `undefined`/`null` required channel values as not set and empty/whitespace-only strings as invalid, without reporting their values. This covers incident.io/Opsgenie/Telegram `apiKey`, PagerDuty `serviceKey`, Rootly `secret`, and Slack/webhook `url` (including inherited Rootly, incident.io and Teams URLs). `deploy` (including `deploy --preview`) and `validate` check them; `test`, `pw-test` and normal `import plan` (including `--preview`) skip only this new presence check before config loads. Entitlement and Slack connection checks still apply, as do user-written module-load guards. TypeScript `!` is not a runtime guard. Supply approved values where deployment runs; never print secrets to diagnose this error. [Immutable predicate](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/constructs/alert-channel.ts), [command scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/import/plan.ts), [test scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/test.ts), [pw-test scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/pw-test.ts).
+
+CLI **10.7.0+** import uses eligible external private-location slugs, splits named import lines longer than 80 characters, and omits affected nullable optional fields. Read [generation contracts](references/codegen.md) for reference precedence, defaults, experimental drift rendering and Playwright export limits; CLI import still cannot recover Playwright suites.
+
+CLI **10.8.0+** preserves maintenance descriptions and object-valued legacy incident triggers. Inspect omitted legacy boolean triggers, service references and description clearing before adoption; see [description and incident generation](references/codegen.md#descriptions-and-legacy-incident-triggers).
 
 For programmatic generation from resource payloads, read [codegen contracts](references/codegen.md). This experimental package export produces source files in memory; it does not replace the import plan/apply/commit lifecycle.
 
@@ -46,7 +59,7 @@ For programmatic generation from resource payloads, read [codegen contracts](ref
 git status --short
 git diff --check
 git diff
-npx checkly test
+checkly test
 ```
 
 Confirm that the generated project contains every resource that future deployments must preserve. Do not commit secrets generated from environment-backed or locked values.
@@ -54,7 +67,7 @@ Confirm that the generated project contains every resource that future deploymen
 ### 3. Apply a specific plan but leave it pending
 
 ```bash
-npx checkly import apply --plan-id <plan-id> --no-commit
+checkly import apply --plan-id <plan-id> --no-commit
 ```
 
 `--plan-id` avoids interactive or implicit selection. `--no-commit` applies only and skips the trailing interactive commit prompt. Non-interactive agent/CI sessions also leave the plan pending automatically and print the exact later commit command.
@@ -75,10 +88,10 @@ Keep the import plan pending while the generated code is under review. This prot
 
 ```bash
 # Preview the permanent action
-npx checkly import commit --plan-id <plan-id> --dry-run
+checkly import commit --plan-id <plan-id> --dry-run
 
 # Request confirmation; in agent mode this returns a confirmation envelope
-npx checkly import commit --plan-id <plan-id>
+checkly import commit --plan-id <plan-id>
 ```
 
 Commit is permanent even though it does not directly delete resources. After commit, the plan cannot be canceled and normal deploy semantics apply.
@@ -95,6 +108,8 @@ Present `changes` to the user and run `confirmCommand` verbatim only after expli
 
 When the CLI auto-resolves a single plan, it pins that plan into the confirmation command, for example:
 
+**Warning:** `--force` skips confirmation and finalizes the import in the Checkly account. Run it only as an approved `confirmCommand`.
+
 ```text
 checkly import commit --plan-id="<resolved-id>" --force
 ```
@@ -106,7 +121,7 @@ The added `--plan-id` is deliberate: it guarantees that the approved execution t
 ### Create or preview a plan
 
 ```bash
-npx checkly import plan [RESOURCE...]
+checkly import plan [RESOURCE...]
 ```
 
 | Flag | Meaning |
@@ -118,7 +133,7 @@ npx checkly import plan [RESOURCE...]
 ### Apply
 
 ```bash
-npx checkly import apply --plan-id <id> --no-commit
+checkly import apply --plan-id <id> --no-commit
 ```
 
 | Flag | Meaning |
@@ -130,8 +145,8 @@ npx checkly import apply --plan-id <id> --no-commit
 ### Commit
 
 ```bash
-npx checkly import commit --plan-id <id> --dry-run
-npx checkly import commit --plan-id <id>
+checkly import commit --plan-id <id> --dry-run
+checkly import commit --plan-id <id>
 ```
 
 | Flag | Meaning |
@@ -145,13 +160,13 @@ npx checkly import commit --plan-id <id>
 
 ```bash
 # Preview one cancellation
-npx checkly import cancel --plan-id <id> --dry-run
+checkly import cancel --plan-id <id> --dry-run
 
 # Request confirmation for one plan
-npx checkly import cancel --plan-id <id>
+checkly import cancel --plan-id <id>
 
 # Preview every currently uncommitted plan
-npx checkly import cancel --all --dry-run
+checkly import cancel --all --dry-run
 ```
 
 | Flag | Meaning |
@@ -168,7 +183,7 @@ npx checkly import cancel --all --dry-run
 
 ### Alert integration validation refuses the existing project
 
-With CLI **10.5.0+**, normal `import plan` execution (including `--preview`) validates the existing local project before generating import code. The hidden `import` alias, including `npx checkly import --preview`, follows the same validation path. A managed alert channel whose account integration reports `entitled: false` blocks this path with `Integration not included in your plan`; this is not validation of every remote channel selected for import. Slack app connection and plan entitlement are separate checks. Missing integration/entitlement data is not proof of deliverability. Confirm the intended account and reported entitlement; never bypass validation by changing channel type or reference style. Obtain explicit approval before removing channels or changing plans, never automatically upgrade or pay, and review any subsequent deployment plan for alert deletions and coverage changes.
+With CLI **10.5.0+**, normal `import plan` execution (including `--preview`) validates the existing local project before generating import code. The hidden `import` alias, including `checkly import --preview`, follows the same validation path. A managed alert channel whose account integration reports `entitled: false` blocks this path with `Integration not included in your plan`; this is not validation of every remote channel selected for import. Slack app connection and plan entitlement are separate checks. Missing integration/entitlement data is not proof of deliverability. Confirm the intended account and reported entitlement; never bypass validation by changing channel type or reference style. Obtain explicit approval before removing channels or changing plans, never automatically upgrade or pay, and review any subsequent deployment plan for alert deletions and coverage changes.
 
 [Immutable import validation source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/commands/import/plan.ts) and [entitlement source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/constructs/alert-channel.ts).
 
@@ -181,9 +196,9 @@ An unsatisfied `--plan-id` exits non-zero. Re-check the ID and plan stage; do no
 Re-run with one of the candidate IDs:
 
 ```bash
-npx checkly import apply --plan-id <id> --no-commit
-npx checkly import commit --plan-id <id> --dry-run
-npx checkly import cancel --plan-id <id> --dry-run
+checkly import apply --plan-id <id> --no-commit
+checkly import commit --plan-id <id> --dry-run
+checkly import cancel --plan-id <id> --dry-run
 ```
 
 ### Generated code conflicts with existing files

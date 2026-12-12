@@ -198,3 +198,7 @@ def statement(month: str) -> dict:
 ```
 
 (Use a new `Idempotency-Key` for each new sandbox and the same one when you retry that request.)
+
+## Sizes (pay as you go)
+
+`size` on create: `small` $0.012 an awake hour + $0.05 a disk day, `medium` $0.024 + $0.09, `large` $0.04 + $0.17, `xl` $0.07 + $0.34. Locked at create; part of the Idempotency-Key request hash. Reads return `size` and `machine`. Platform sandboxes are never paid directly (credits only).

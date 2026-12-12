@@ -34,7 +34,7 @@ Routing boundary:
 | Task | Owner |
 |---|---|
 | Instance provisioning, renewal, flavor changes, backup policy | Cloud console — out of scope for this skill |
-| MCP server registration (after instance creation/selection) | references/mcp-installation-guide.md (installation sources in preference order, registration template, full guide) |
+| MCP server registration (after instance creation/selection) | references/mcp-installation-guide.md (uvx installation of the latest published version, registration template, full guide) |
 | `public.migrations` table | Platform-internal object: do not read, write, or depend on it |
 
 ## Safety and Authority Boundaries
@@ -50,7 +50,7 @@ Routing boundary:
 
 ## Prerequisites
 
-1. An RDS Supabase instance is created or selected, and three configuration items are available from the provisioning flow: `HUAWEICLOUD_MCP_RDS_SUPABASE_URL` (gateway URL, composed as `http(s)://<rds_supabase_eip>:<rds_supabase_port>` from the instance's EIP and port), `HUAWEICLOUD_MCP_RDS_SUPABASE_ANON_KEY`, and `HUAWEICLOUD_MCP_RDS_SUPABASE_SERVICE_ROLE_KEY` (required for SQL execution and user management). Register the MCP server with them — installation sources in preference order and registration template in references/mcp-installation-guide.md.
+1. An RDS Supabase instance is created or selected, and three configuration items are available from the provisioning flow: `HUAWEICLOUD_MCP_RDS_SUPABASE_URL` (gateway URL, composed as `http(s)://<rds_supabase_eip>:<rds_supabase_port>` from the instance's EIP and port), `HUAWEICLOUD_MCP_RDS_SUPABASE_ANON_KEY`, and `HUAWEICLOUD_MCP_RDS_SUPABASE_SERVICE_ROLE_KEY` (required for SQL execution and user management). Register the MCP server with them — uvx installs the latest published version, and the registration template is in references/mcp-installation-guide.md.
 2. When only read access is needed, set `HUAWEICLOUD_MCP_READ_ONLY=true`.
 
 ## Workflow
@@ -159,7 +159,7 @@ Follow references/verification-method.md (load when validating a deployment): th
 
 ## References
 
-- references/mcp-installation-guide.md — load when the MCP server is not yet registered or a connection fails (installation sources in preference order, client registration template, environment variables).
+- references/mcp-installation-guide.md — load when the MCP server is not yet registered or a connection fails (uvx installation of the latest published version, client registration template, environment variables).
 - references/iam-policies.md — load when configuring credentials, deciding which key an operation needs, or handling a key-related error.
 - references/init-sql-guide.md — load before writing or reviewing init.sql.
 - references/related-tools.md — load when choosing tools or when a tool errors (tool groups, access channels, unified error format).
@@ -169,7 +169,7 @@ Follow references/verification-method.md (load when validating a deployment): th
 ## Notes
 
 - Two independent layers of read-only enforcement: the `execute_sql` parameter `read_only` limits a single call to read-only statements (the gate also rejects data-modifying WITH and EXPLAIN ANALYZE), while `HUAWEICLOUD_MCP_READ_ONLY=true` blocks all WRITE tools at the server level.
-- RLS identity predicates: prefer `auth.uid()` (the platform helper is deployed on current instances); on instances without it, use `(select current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid`. Never reference `request.jwt.claims` bare — PostgreSQL parses it as a table reference and the statement fails with SQLSTATE 42P01.
+- RLS identity predicates: prefer `auth.uid()` (platform-maintained, tracks claim plumbing, `NULL` without JWT); keep the fallback `(select current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid` for instances without the helper — helper existence is generation-dependent, and a missing helper fails the whole batch at `CREATE POLICY` validation. Never reference `request.jwt.claims` bare — PostgreSQL parses it as a table reference and the statement fails with SQLSTATE 42P01.
 - Advisor security codes: `0013` RLS not enabled, `0007` policy exists but RLS disabled, `0008` RLS enabled without a policy.
 - `public.migrations` is a platform-internal object: do not read, write, or depend on it.
 - The Kong gateway times out at about 60 s; split long scripts into multiple batches.

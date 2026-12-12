@@ -4,7 +4,7 @@ Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credit
 
 ### MiniMax H3 — Text-to-Video
 
-H3 is **duration-based**, not frame-based: it ignores `--num-frames` / `--fps` (output is
+MiniMax H3 is **duration-based**, not frame-based: it ignores `--num-frames` / `--fps` (output is
 always 24fps) and bills per output second. Pick the frame size with
 `--resolution-tier` + `--aspect` instead of `--width/--height`.
 
@@ -255,4 +255,3 @@ python3 scripts/phosor_client.py import-lora \
 python3 scripts/phosor_client.py lora-status <lora_id>
 python3 scripts/phosor_client.py submit "A person walking" --lora-id <lora_id>
 ```
-

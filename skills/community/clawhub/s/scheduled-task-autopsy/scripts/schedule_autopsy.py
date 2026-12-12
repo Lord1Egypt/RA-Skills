@@ -57,6 +57,24 @@ def cmd_hourly(a):
         print("  %s  %5d  %s" % (hour, counts[hour], bar))
     if total == 0:
         print("VERDICT: no matching events on this date — the task (or app) likely did NOT run.")
+    elif a.task_hour is not None:
+        # correlate: compare the scheduled hour's count against the median of
+        # the other hours (idle apps show a flat heartbeat baseline ~240 lines/h
+        # for full-event scans; for named-event scans the baseline is near zero)
+        hour_key = None
+        for h in counts:
+            if h.endswith(" %02d:00" % a.task_hour):
+                hour_key = h
+        others = sorted(c for h, c in counts.items() if h != hour_key)
+        med = others[len(others) // 2] if others else 0
+        cur = counts.get(hour_key, 0)
+        if cur > max(med * 2, 3):
+            print("VERDICT: burst in the scheduled hour (%d events vs median %d) — the task DID trigger."
+                  % (cur, med))
+            print("If output is still missing, the failure is downstream: execution error or delivery channel.")
+        else:
+            print("VERDICT: no burst in the scheduled hour (%d events vs median %d) — the scheduler likely did NOT run the task."
+                  % (cur, med))
     else:
         print("VERDICT: events present — the app was active; correlate bursts with the scheduled hour.")
     sys.exit(0)
@@ -102,6 +120,8 @@ def main():
     h.add_argument("--logs-dir", required=True)
     h.add_argument("--date", required=True, help="UTC date used in log filenames, YYYY-MM-DD")
     h.add_argument("--pattern", default="zwork.model.request.issued")
+    h.add_argument("--task-hour", type=int, default=None,
+                   help="scheduled hour (local, 0-23); adds a burst-vs-median verdict")
     m = sub.add_parser("mtime")
     m.add_argument("--path", required=True)
     m.add_argument("--warn-hours", type=float, default=30)

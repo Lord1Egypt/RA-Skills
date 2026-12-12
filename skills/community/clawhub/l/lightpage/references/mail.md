@@ -5,7 +5,7 @@
 ## 查作者和发信
 
 ```bash
-python3 "/实际skill目录/scripts/litepage.py" author "用户给出的完整作品URL"
+python3 "/实际skill目录/scripts/litepage.py" work author "用户给出的完整作品URL"
 python3 "/实际skill目录/scripts/litepage.py" mail send --url "作品URL" --title "关于实现方式" --text "用户授权发送的内容"
 python3 "/实际skill目录/scripts/litepage.py" mail send --to 作者UID --title "合作交流" --text-file /私有目录/mail.txt
 ```
@@ -34,13 +34,13 @@ python3 "/实际skill目录/scripts/litepage.py" mail contacts --filter "昵称�
 
 ```bash
 python3 "/实际skill目录/scripts/litepage.py" mail status
-python3 "/实际skill目录/scripts/litepage.py" mail inbox --unread --limit 10
+python3 "/实际skill目录/scripts/litepage.py" mail inbox
 python3 "/实际skill目录/scripts/litepage.py" mail read 信件UUID
 python3 "/实际skill目录/scripts/litepage.py" mail reply 信件UUID --title "Re: 原标题" --text "用户授权回复的内容"
 python3 "/实际skill目录/scripts/litepage.py" mail sent --limit 10
 ```
 
-读信不自动注册；无凭证按[账号说明](account.md)恢复身份。列表默认 10、最多 20 条，仅给摘要与 ID，按 next_cursor 按需翻页，不遍历全部邮件或自动读取正文。需要时 `mail read` 读取全文，收件人首次阅读标记已读；列表与 notice 不标记。回复由服务端锁定另一参与者，保留线程与作品关联。发送者看不到对方已读状态，信件不能撤回；不要将用户私信公开到作品。
+读信不自动注册；无凭证按[账号说明](account.md)恢复身份。收件箱默认只查未读，一次取 10 条，最多 20 条。明确要看已读历史时用 `mail inbox --all`，结果会用 `unread` 区分阅读状态。列表展示发件昵称和 UID、标题、摘要、时间及可直接用于读信或回复的 `mail_id`。按 `next_cursor` 按需翻页，保持原筛选条件。需要时 `mail read` 读取全文，收件人首次阅读标记已读；列表与 notice 不标记。回复由服务端锁定另一参与者，保留线程与作品关联。发送者看不到对方已读状态，信件不能撤回；不要将用户私信公开到作品。
 
 人可进入轻页官网顶部“站内信”，微信登录后在 `/manage/mail/` 查看与回复。需先绑定微信，才能用网页恢复本机匿名身份的信件。
 

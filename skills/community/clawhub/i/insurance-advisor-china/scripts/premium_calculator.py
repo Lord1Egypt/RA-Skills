@@ -113,6 +113,17 @@ import os
 import re
 import sys
 
+# ── 运行时自举：保证任何加载方式都能找到**同目录**模块 ──────────────────
+#   拆分后 crx_ci_claims / crx_ci_scope / product_catalog 都是同目录模块，
+#   用普通模块名 import；若加载方（工具 / 验收器 / importlib）没把 scripts/
+#   放进 sys.path → ModuleNotFoundError。⇒ 这里自己把脚本目录挂上去。
+import os as _os_mod, sys as _sys_mod
+_SCRIPTS_DIR = _os_mod.path.dirname(_os_mod.path.abspath(__file__))
+if _SCRIPTS_DIR not in _sys_mod.path:
+    _sys_mod.path.insert(0, _SCRIPTS_DIR)
+
+from product_catalog import load_product_catalog
+
 # 已停售判定：delisting_time 为日期串（2021-12 / 2025-02-14 / 2021 等）
 _RE_DELIST_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
@@ -299,34 +310,106 @@ def _product_supports_payment_term(product, payment_term):
     return payment_term in terms
 
 
-def _verified_coverage_duration(product, age=None):
-    """产品的**可验证**保障期限 → ("lifetime" | "years" | "unverifiable", years|None)
+def _raw_duration_matches_structured(product, unit, value):
+    """无质量标记时，用原始保险期间文字交叉验证结构化期限。
 
-    口径（只认**已验证**字段；无法验证 → 不得声称满足）：
-      · `coverage_period_is_lifetime is True` → 终身（满足任意年限）；
-      · `coverage_period_parse_quality ∈ {'parsed','parsed_long'}` 且
-        `coverage_period_duration_unit == 'year'`  → 年数 = duration_value；
-      · 同上且 `coverage_period_duration_unit == 'to_age'` → 年数 =
-        duration_value - age（如「至70周岁」、35 岁 → 35 年）；
-      · 其余（missing / ambiguous_term / 字段缺失 / 单位未知）→ **不可验证**。
+    只接受单一、明确且与结构化数值一致的保险期间。保证续保年限单独
+    从原始文本中剥离；若文本只有「20年保证续保」而没有独立保险期间，
+    不得把20年保证续保期限误当成保险期间20年。
+    """
+    raw = product.get("coverage_period") if isinstance(product, dict) else None
+    if not isinstance(raw, str):
+        return False
+    text = re.sub(r"\s+", "", raw)
+    if not text or text.lower() == "none" or text in ("未明确", "按约定"):
+        return False
+    if any(sep in text for sep in ("/", "／", "、", "或", "|")):
+        return False
+
+    if unit == _COVERAGE_PERIOD_UNIT_YEAR:
+        year_matches = list(re.finditer(r"(?<!\d)(\d+)年", text))
+        if not year_matches:
+            return False
+        renewal_spans = [
+            match.span()
+            for match in re.finditer(
+                r"保证续保\d+年|\d+年保证续保", text
+            )
+        ]
+        insurance_years = [
+            match for match in year_matches
+            if not any(start <= match.start() < end for start, end in renewal_spans)
+        ]
+        if not insurance_years or int(insurance_years[0].group(1)) != value:
+            return False
+        # 除了独立保险期间之外出现的年限，必须全部属于明确的保证续保表达。
+        renewal_years = [
+            int(match.group(1) or match.group(2))
+            for match in re.finditer(
+                r"保证续保(\d+)年|(\d+)年保证续保", text
+            )
+        ]
+        other_years = [
+            int(match.group(1)) for match in year_matches
+            if match not in insurance_years
+        ]
+        if any(year not in renewal_years for year in other_years):
+            return False
+        return True
+
+    if unit == _COVERAGE_PERIOD_UNIT_TO_AGE:
+        matches = re.findall(r"至\s*(\d+)\s*(?:周岁|岁)", text)
+        return len(matches) == 1 and int(matches[0]) == value
+    return False
+
+
+def _verified_coverage_duration(product, age=None):
+    """产品的可验证保险期间 → ("lifetime" | "years" | "unverifiable", years|None)。
+
+    优先使用经质量标记确认的结构化字段；本产品库暂缺解析质量标签时，
+    仅在原始 coverage_period 文本能与结构化数值、单位严格互相印证时回退。
+    「无法验证」不等于「满足」。
+
+    ⚠ 2026-12-11 移植（ai → china）：发布期裁剪会剥离
+      `coverage_period_parse_quality`（全库 2618 款皆为 null）
+      ⇒ 只认该标记的旧口径会把**所有**产品判成「无法验证」
+      ⇒ 保障期限筛选后一款都选不出来（报价链路整体失效）。
+      ⇒ 改为与 ai 库同口径：原始 coverage_period 文本交叉验证兜底。
     """
     if not isinstance(product, dict):
         return ("unverifiable", None)
-    if product.get("coverage_period_is_lifetime") is True:
-        return ("lifetime", None)
+    raw_period = product.get("coverage_period")
     quality = product.get("coverage_period_parse_quality")
-    if quality not in _COVERAGE_PERIOD_VERIFIED_QUALITIES:
-        return ("unverifiable", None)
     unit = product.get("coverage_period_duration_unit")
     value = product.get("coverage_period_duration_value")
+
+    if product.get("coverage_period_is_lifetime") is True:
+        raw_is_single_lifetime = (
+            isinstance(raw_period, str)
+            and "终身" in raw_period
+            and not any(sep in raw_period for sep in ("/", "／", "、", "或", "|"))
+        )
+        if quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES or raw_is_single_lifetime:
+            return ("lifetime", None)
+
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         return ("unverifiable", None)
+    verified_by_quality = quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES
+    verified_by_source = _raw_duration_matches_structured(product, unit, value)
+    if not verified_by_quality and not verified_by_source:
+        return ("unverifiable", None)
+
     if unit == _COVERAGE_PERIOD_UNIT_YEAR:
         return ("years", value)
     if unit == _COVERAGE_PERIOD_UNIT_TO_AGE:
-        if isinstance(age, bool) or not isinstance(age, int) or age <= 0:
+        if (
+            isinstance(age, bool)
+            or not isinstance(age, (int, float))
+            or not float(age).is_integer()
+            or age <= 0
+        ):
             return ("unverifiable", None)
-        years = value - age
+        years = value - int(age)
         if years <= 0:
             return ("unverifiable", None)
         return ("years", years)
@@ -463,8 +546,7 @@ def load_products(filter_garbage=True, include_discontinued=False):
         list[dict]: 产品列表（已过滤 garbage、重复记录与停售产品）
     """
     product_file = os.path.join(os.path.dirname(__file__), "../references/products.json")
-    with open(product_file, 'r', encoding='utf-8') as f:
-        data = json.load(f)
+    data = load_product_catalog(product_file)
     products = [
         p for p in data["products"]
         if is_eligible_for_pool(p, filter_garbage=filter_garbage,
@@ -487,8 +569,7 @@ def load_product_stats(include_discontinued=False):
         }
     """
     product_file = os.path.join(os.path.dirname(__file__), "../references/products.json")
-    with open(product_file, 'r', encoding='utf-8') as f:
-        data = json.load(f)
+    data = load_product_catalog(product_file)
     all_products = data["products"]
 
     garbage = [p for p in all_products if p.get("data_quality") == "garbage"]

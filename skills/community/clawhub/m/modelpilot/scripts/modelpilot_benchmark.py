@@ -6,10 +6,11 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import subprocess
 import time
 from pathlib import Path
 from typing import Any
+
+from modelpilot_local import endpoint, local_ollama_model, request
 
 
 THINK_LEAK_PATTERNS = (
@@ -56,36 +57,26 @@ def format_passes(output: str, expected_format: str) -> bool:
     return True
 
 
-def run_ollama(model: str, prompt: str, timeout: int) -> tuple[bool, str, str, float]:
+def run_ollama(model: str, prompt: str, timeout: int, url: str = "http://127.0.0.1:11434") -> tuple[bool, str, str, float]:
     started = time.monotonic()
     try:
-        completed = subprocess.run(
-            ["ollama", "run", model],
-            input=prompt,
-            text=True,
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        elapsed = time.monotonic() - started
-        return False, exc.stdout or "", f"timeout after {timeout}s", elapsed
-    except FileNotFoundError:
-        elapsed = time.monotonic() - started
-        return False, "", "ollama command not found", elapsed
-
-    elapsed = time.monotonic() - started
-    ok = completed.returncode == 0
-    error = completed.stderr.strip()
-    return ok, completed.stdout, error, elapsed
+        exact, _ = local_ollama_model(request(url, "/api/tags"), model)
+        result = request(url, "/api/generate", timeout, {"model": exact, "prompt": prompt, "stream": False})
+        output = result.get("response")
+        if result.get("done") is not True or result.get("model") != exact or not isinstance(output, str):
+            raise ValueError("Unexpected Ollama generation response or model identity.")
+        # Keep legacy wall time semantics; do not store separate reasoning.
+        return True, output, "thinking field present" if result.get("thinking") else "", time.monotonic() - started
+    except ValueError as exc:
+        return False, "", str(exc), time.monotonic() - started
 
 
-def build_records(models: list[str], prompts: list[dict[str, Any]], rounds: int, timeout: int) -> list[dict[str, Any]]:
+def build_records(models: list[str], prompts: list[dict[str, Any]], rounds: int, timeout: int, url: str = "http://127.0.0.1:11434") -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for round_number in range(1, rounds + 1):
         for model in models:
             for prompt in prompts:
-                ok, output, error, elapsed = run_ollama(model, prompt["prompt"], timeout)
+                ok, output, error, elapsed = run_ollama(model, prompt["prompt"], timeout, url)
                 expected_format = str(prompt.get("expected_format", "plain_text"))
                 records.append(
                     {
@@ -99,8 +90,8 @@ def build_records(models: list[str], prompts: list[dict[str, Any]], rounds: int,
                         "duration_seconds": round(elapsed, 3),
                         "output_chars": len(output),
                         "format_pass": format_passes(output, expected_format),
-                        "think_leak": has_think_leak(output),
-                        "error": error,
+                        "think_leak": has_think_leak(output) or error == "thinking field present",
+                        "error": "" if ok else error,
                         "output": output.strip(),
                     }
                 )
@@ -109,6 +100,7 @@ def build_records(models: list[str], prompts: list[dict[str, Any]], rounds: int,
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run a local Ollama two-round model benchmark.")
+    parser.add_argument("--url", default="http://127.0.0.1:11434", help="Ollama loopback HTTP URL.")
     parser.add_argument("--models", nargs="+", required=True, help="Installed local Ollama model names.")
     parser.add_argument("--prompts", required=True, type=Path, help="Path to prompt JSON file.")
     parser.add_argument("--rounds", type=int, default=2, help="Benchmark rounds. Use 2 for replacement decisions.")
@@ -122,10 +114,20 @@ def main() -> int:
     if args.rounds < 1:
         raise SystemExit("--rounds must be at least 1")
 
+    if args.timeout < 1:
+        raise SystemExit("--timeout must be at least 1")
+    try:
+        endpoint(args.url)
+        catalog = request(args.url, "/api/tags")
+        for model in args.models:
+            local_ollama_model(catalog, model)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     prompts = load_prompts(args.prompts)
-    records = build_records(args.models, prompts, args.rounds, args.timeout)
+    records = build_records(args.models, prompts, args.rounds, args.timeout, args.url)
     payload = {
         "version": "1.5.0",
+        "tool_version": "1.6.0",
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "local_only": True,
         "rounds_requested": args.rounds,

@@ -6,6 +6,27 @@
 
 export const COMMANDS_WITH_SUBCOMMANDS = new Set(['wallet'])
 
+/** Exit status of a gated command (a token transfer or remark) run without --confirm. Nothing was signed or sent. */
+export const UNCONFIRMED_EXIT_CODE = 2
+
+/**
+ * Flags that take a value. Any other flag given without one reads as "true",
+ * so a missing value here would otherwise be used as the text "true", for
+ * example as remark data or a wallet passphrase.
+ */
+export const VALUE_FLAGS = new Set([
+  'address',
+  'amount',
+  'cid',
+  'data',
+  'from',
+  'mnemonic',
+  'name',
+  'network',
+  'passphrase',
+  'to',
+])
+
 export function parseArgs(argv: string[]): {
   command: string
   subcommand?: string
@@ -27,6 +48,8 @@ export function parseArgs(argv: string[]): {
       if (next && !next.startsWith('--')) {
         flags[key] = next
         i += 2
+      } else if (VALUE_FLAGS.has(key)) {
+        throw new Error(`--${key} needs a value. A value cannot be empty or start with "--".`)
       } else {
         flags[key] = 'true'
         i++
@@ -38,6 +61,19 @@ export function parseArgs(argv: string[]): {
   }
 
   return { command, subcommand, flags, positional }
+}
+
+/**
+ * Whether --confirm was passed. The flag takes no value: parseArgs would read a
+ * following word as its value, so anything other than a bare flag is rejected.
+ */
+export function isConfirmed(flags: Record<string, string>): boolean {
+  const value = flags.confirm
+  if (value === undefined) return false
+  if (value !== 'true') {
+    throw new Error(`--confirm takes no value, but got "${value}". Pass it on its own: --confirm`)
+  }
+  return true
 }
 
 /**

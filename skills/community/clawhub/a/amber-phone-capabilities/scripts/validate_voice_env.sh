@@ -9,61 +9,10 @@ skill_dir="$(cd "$script_dir/.." && pwd)"
 runtime_dir="$skill_dir/runtime"
 crm_dir="$skill_dir/amber-skills/crm"
 
-if [[ -f "$runtime_dir/.env" ]]; then
-  while IFS='=' read -r key value; do
-    [[ "$key" =~ ^[A-Z0-9_]+$ ]] || continue
-    case "$key" in
-      TWILIO_ACCOUNT_SID|TWILIO_AUTH_TOKEN|TWILIO_CALLER_ID|OPENAI_API_KEY|OPENAI_PROJECT_ID|OPENAI_WEBHOOK_SECRET|PUBLIC_BASE_URL|OPENCLAW_GATEWAY_URL|OPENCLAW_GATEWAY_TOKEN|AMBER_REALTIME_MODEL|AMBER_REALTIME_VAD_THRESHOLD|AMBER_REALTIME_VAD_PREFIX_PADDING_MS|AMBER_REALTIME_VAD_SILENCE_DURATION_MS|AMBER_CRM_ENABLED|AMBER_CRM_TRANSCRIPT_ENRICHMENT)
-        value="${value%$'\r'}"
-        value="${value%\"}"
-        value="${value#\"}"
-        export "$key=$value"
-        ;;
-    esac
-  done < "$runtime_dir/.env"
-fi
-
-required=(
-  TWILIO_ACCOUNT_SID
-  TWILIO_AUTH_TOKEN
-  TWILIO_CALLER_ID
-  OPENAI_API_KEY
-  OPENAI_PROJECT_ID
-  OPENAI_WEBHOOK_SECRET
-  PUBLIC_BASE_URL
-)
-
-optional=(
-  OPENCLAW_GATEWAY_URL
-  OPENCLAW_GATEWAY_TOKEN
-  AMBER_REALTIME_MODEL
-  AMBER_REALTIME_VAD_THRESHOLD
-  AMBER_REALTIME_VAD_PREFIX_PADDING_MS
-  AMBER_REALTIME_VAD_SILENCE_DURATION_MS
-  AMBER_CRM_ENABLED
-  AMBER_CRM_TRANSCRIPT_ENRICHMENT
-)
-
 missing=0
-
-echo "[amber-voice-assistant] Checking required env vars..."
-for key in "${required[@]}"; do
-  if [[ -z "${!key:-}" ]]; then
-    echo "  ✗ missing: $key"
-    missing=1
-  else
-    echo "  ✓ $key"
-  fi
-done
-
-echo "[amber-voice-assistant] Checking optional env vars..."
-for key in "${optional[@]}"; do
-  if [[ -z "${!key:-}" ]]; then
-    echo "  - not set: $key"
-  else
-    echo "  ✓ $key"
-  fi
-done
+node "$runtime_dir/validate-config.cjs" || missing=1
+# Only the non-secret CRM switch is needed by this shell check.
+AMBER_CRM_ENABLED="$(node -e 'try { const s=require(process.argv[1]); process.stdout.write(s.settings(process.argv[2]).config.AMBER_CRM_ENABLED || "false"); } catch { process.exit(1); }' "$runtime_dir/secrets.cjs" "$runtime_dir")" || missing=1
 
 echo "[amber-voice-assistant] Tool checks..."
 if command -v node >/dev/null 2>&1; then
@@ -74,7 +23,7 @@ else
 fi
 
 if command -v openclaw >/dev/null 2>&1; then
-  echo "  ✓ openclaw $(openclaw --version | head -n1)"
+  echo "  ✓ openclaw $(env -i PATH="$PATH" HOME="${HOME:-}" LANG="${LANG:-C}" TMPDIR="${TMPDIR:-/tmp}" openclaw --version | head -n1)"
 else
   echo "  - openclaw CLI not found in PATH"
 fi

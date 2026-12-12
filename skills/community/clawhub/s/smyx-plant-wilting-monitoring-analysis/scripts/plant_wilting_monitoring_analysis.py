@@ -1,96 +1,21 @@
-#!/usr/bin/env python3
-import sys
-import os
+"""Plant Leaf Posture Review for user-selected local media."""
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+from skills.video_review_runtime.scripts.engine import main
 
-import argparse
-import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
-import sys
-import os
-
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
-
-
-def monitor_wilting(input_path=None, url=None, api_url=None, api_key=None, output_level=None):
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
-
-
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
-
-
-def main():
-    parser = argparse.ArgumentParser(description="植物枯萎监测分析工具")
-    parser.add_argument("--input", help="本地图片文件路径")
-    parser.add_argument("--url", help="网络图片URL地址")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示植物枯萎监测分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
-    args = parser.parse_args()
-
-    try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在监测植物早期枯萎状况，请稍候...")
-        output_content = monitor_wilting(
-            input_path=args.input,
-            url=args.url,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 植物枯萎监测分析失败: {str(e)}")
-        exit(1)
-
+PROFILE = {'title': 'Plant Leaf Posture Review',
+ 'task': 'Review only the leaves in this crop. Compare the outline of the entire visible plant: many '
+         'softened, rolled, downward-hanging leaf blades means drooping. Full open leaves with stable '
+         'stems means supported. Do not guess watering needs or disease.',
+ 'choices': {'drooping': ('Many leaf blades visibly droop', '多片叶片可见下垂'),
+             'supported': ('Leaf blades look open or supported', '叶片可见展开或保持支撑'),
+             'mixed': ('Both upright and drooping leaf blades visible', '可见展开与下垂叶片'),
+             'unclear': ('Not clear from the provided image or frames', '所选画面证据不足')},
+ 'review': 'Compare images from the same angle and time of day for changes.',
+ 'review_zh': '对比同一角度、相近时间拍摄的画面复核变化。',
+ 'allow_photo': True,
+ 'single_frame': True,
+ 'region': True,
+ 'photo_edge': 640}
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main(PROFILE))

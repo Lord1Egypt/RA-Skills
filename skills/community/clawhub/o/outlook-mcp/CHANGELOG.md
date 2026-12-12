@@ -6,6 +6,86 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.36.1] — 2026-12-09
+
+A patch release for the intent tools (the opt-in preview). `outlook_find` now lists mail, or
+the Inbox rules, without search words. Nothing changes for an install that has not turned the
+`intents` group on.
+
+**If you approve `outlook_tidy` plans in Claude Code 2.1.340 or later:** on an 80-column
+terminal, the approval prompt wrapped a 1.36.0 tidy summary's longest lines onto two rows; for
+the longest plans, that pushed the summary's first line out of view. 1.36.1 holds every line of a tidy plan
+that can be carried out to 62 columns, as `outlook_schedule` and `outlook_undo` already did, so
+each line shows on one row.
+
+91 tools, 71 by default.
+
+### Changed (preview)
+- `outlook_find` (intents preview) lists without search words.
+  - Leave `words` out and it lists mail newest first: one folder, or all mail, narrowed by `sender`, `after`, `before` and `has_file`, up to 25 at a time. A search still shows at most 10.
+  - The answer is `answered` rather than candidates to choose from. It is counted, exactly when Outlook returns a count, and otherwise as "at least".
+  - When more remain, the `coverage` line names the `before` value for the next page. A page boundary inside one second shows that second again rather than skip it. When more messages share one second than a page holds, the line says that some of them are not listed, and how to narrow to them.
+  - A new `tab` argument picks the Inbox's Focused or Other mail, in a listing or a search, so "anything I shouldn't miss in my Other inbox?" takes one call.
+  - With `kind="rule"` and no words, it lists every Inbox rule.
+  - Asking for messages in Drafts is refused and points to `outlook_list_drafts`: drafts aren't messages to find. Before, a search there said nothing matched.
+  - In the project's eval, agents had tried `words=""` for Junk, the Other mail, all mail before a date and every rule, and every such call was refused; one run spent 14 searches listing the Other mail a day at a time.
+  - The tool's description was cut to make room, so the per-turn cost is unchanged.
+
+### Fixed (preview)
+- `outlook_tidy`'s summary holds every line of a plan that can be carried out to 62 columns, as schedule's and undo's do, and refuses a plan whose line would be wider. On an 80-column terminal, Claude Code 2.1.340's approval prompt for `outlook_carry_out` wrapped tidy's longest lines (up to 70) onto two rows and hid the summary's first line.
+  - Nothing 1.36.0 allowed is refused: a category still takes up to 35 columns, on a line that now reads "Categorize N messages: «…»".
+  - "Which: the oldest N of M in «…»" drops "matching", so the folder being tidied keeps room; a path too long for its slot shows the folder's own name rather than only its top folder.
+  - A sender line holds fewer addresses; the rest are counted in "And N messages from other senders". The read-receipt line reads "Left out: N asking for a read receipt the sender could get".
+- Intent plans: an item with people to notify now puts `mail_send` in the plan's `needs`, as its route already counted it as emailing them. No plan that 1.36 can carry out has such an item; those are shown for review only.
+
+## [1.36.0] — 2026-12-08
+
+The intent tools, still an opt-in preview, can now act: in your own mailbox only, and never
+reaching anyone. Four write once: `outlook_compose` (a draft, never sent),
+`outlook_capture_task`, `outlook_follow_up` and `outlook_save_contact`. Three plan:
+`outlook_tidy` (a cleanup of one folder), `outlook_schedule` (one event on your own calendar)
+and `outlook_undo` (reversing what these tools changed). A plan changes nothing until the person
+approves its summary and `outlook_carry_out` carries it out exactly as worded. A plan that would
+email someone or keep acting after the call, such as people on an event or a rule, is shown for
+review only until a later version. For an install that has not turned `intents` on, only the
+one-time tip changes: it can now also follow a new draft, flag, task or contact.
+
+In the project's eval (the 80 requests 1.35 was measured on, plus eight for the tools those
+don't reach; writes kept dry and the person's approval simulated), answers held against
+1.35.1's intent tools. The one harm it found in the tools, where a booking reference that was
+an event's id turned a move into a second event, is fixed in this release: such a key is refused.
+Run again, no request did harm, and nothing was written that a request didn't ask for.
+
+91 tools, 71 by default.
+
+### Added (preview)
+- Intent tools: four that write, only in your own mailbox, and reach no one, in the opt-in `intents` group. `outlook_compose` writes a draft for you to review and never sends; a reply or forward lets Graph pick who unless you say, and names are used only when clear (one person you have written to), otherwise it returns `candidates` and writes nothing. `outlook_capture_task` adds up to ten tasks to one of your own To Do lists, optionally linked back to a message or event. `outlook_follow_up` flags a message to follow up by a date (or marks the flag done), which `outlook_catch_up` and `outlook_open_loops` then count once. `outlook_save_contact` adds a contact or updates the one with that address rather than adding a second, showing each field before and after; a sender's name is saved only if it passes the lookalike and disguise checks. Each needs its own permission category and is refused under `read_only` before anything is sent; each returns a receipt of what it wrote for `outlook_undo`, and a change whose receipt can't be made is not written.
+- Intent tools: `outlook_tidy` and `outlook_carry_out`, the first plan tool and its act tool. `outlook_tidy` plans a cleanup of the oldest 100 messages in one folder that match a sender (addresses or domains), dates and read state: archive, move, delete to Deleted Items, mark read or unread, add a category, flag or clear a flag. It changes nothing: it returns the plan's summary for the person to approve, a `plan_id`, and the messages numbered. `outlook_carry_out` carries out such a plan exactly as approved: the summary passed back must match the one the server recomputes from the plan it stored, a plan that would reach anyone or keep acting is refused, and each message is checked to still be in its folder before anything is written. It returns each item's result and a sealed receipt. A plan that would keep acting after the call (a rule, or a Focused Inbox override) is shown for review only until a later version adds its act tool. A move into Deleted Items or Junk Email says so, Outbox is left alone, and until it is known whether marking mail read or deleting it unread answers a read-receipt request, mail that asks for one is left out and the summary says how many.
+- Intent tools: `outlook_schedule` and `outlook_undo`, two more plan tools that `outlook_carry_out` carries out. `outlook_schedule` plans one event on your own calendar: a title, a start, and an end or a length, with a place, a note, how it shows you (free, busy and so on) and which of your calendars. With your own booking reference (`key`), the event booked with it is changed instead of a second one added; an event's id passed as `key` is refused, since other events can't be moved yet. It lists the events the new time overlaps; one that only touches it, ending as it starts or starting as it ends, doesn't count. A plan with people, on someone else's calendar, or changing an event with attendees would email someone, so it is shown for review only until a later version; all-day, repeating and online events are not built yet. `outlook_undo` plans reversing a receipt from the four that write, a carried-out plan or an earlier undo: messages moved back, read state, categories and flags put back, a draft moved to Deleted Items, a contact or event put back as it was, and a task, contact or event a tool made deleted. A delete comes first, on a line that starts "Can't be undone". It reads every item first and leaves out anything edited since the receipt, an event that would email someone, and anything it can't reverse, each listed with what to do by hand; an item edited between the plan and carrying it out is reported and left as it is. A changed event that Outlook.com saved again by itself afterwards, as it does shortly after a note changes, is still put back: its version moved, but nothing undo compares did (every field it puts back, the whole place with its address, and the note down to a space you can see); an edit to any of those leaves it out. As `outlook_tidy` does, it never marks read, or moves into Junk Email or Deleted Items, unread mail that may ask for a read receipt, and it reads the folder mail goes back to, at planning and again before moving: a folder that is gone, now in Deleted Items or Junk Email, or Outbox gets no mail, and those messages are listed instead. A changed event's note is put back in its own format. A 100-message tidy can be undone in one plan; a receipt too large for one plan is refused with what to do by hand. Receipts work until the server restarts; after that, or if one was changed, undo refuses it. A title or place for `outlook_schedule` holding characters the summary can't show (such as an invisible or right-to-left control) is refused, naming each one, so what is written is what was approved; emoji are fine, including those built with invisible joiners, style marks and skin tones (up to three joiners in one emoji, as Unicode's longest have), and a cut summary line always shows how the title starts. An emoji newer than the server's Unicode table is refused, saying so. Passing an event's own title back on a change doesn't rename it, and the answer says why. A note too large for one plan is refused, saying the note is. A change whose undo couldn't keep the note it replaces is refused when planning. A long title, place or note gives its length on its line, and a change to how an event shows you says what it was.
+- Intent tools: how plans are kept and carried out. A plan is held by the server for 15 minutes and sealed with a key that lives only in the running process; carrying one out takes its id and the exact summary the person approved, recomputed from the stored plan, and refuses anything else, the wrong act tool, or live state that would now reach someone. Undo receipts are sealed with the same in-memory key, so an undo works until the server restarts; after that the changes are reversed by hand. A summary is at most 10 lines of 70 columns; `outlook_schedule` and `outlook_undo` hold each line to 62, so it shows on one row of an 80-column approval prompt.
+
+### Changed (preview)
+- The one-time tip works as in 1.35 (once per server run, never with `intents` loaded, off with `show_tips: false`). It can now also come from a classic draft, flag, task or contact write, naming the intent tool that writes one and saying only what that tool does. The triage tools and `outlook_create_event` name neither `outlook_tidy` nor `outlook_schedule`, and a send, reply or forward doesn't name `outlook_compose`, which never sends.
+- Intent tools: the instructions under `intents` say how a plan is approved and carried out (show its summary, pass it back unchanged, and tell the person about a refusal before planning again), and leave out the delta tools' polling rule, which `outlook_catch_up`'s cursor replaces. With `outlook_undo` loaded, they also say to keep an act result's `receipt`, which `outlook_undo` reverses until the server restarts. A plan's summary lines now also keep right-to-left text the server writes, such as a Hebrew folder name, from moving the numbers after it.
+- `outlook_open_loops` (intents preview) lists flagged mail first. A conversation counts as flagged when any message read in it carries a follow-up flag, not only the latest, and its item says so: `flag_due` or `flag_overdue` with the due time, or the new `flagged` reason for a flag with no due date, with the flagged message's id when it is not the latest. Flagged conversations rank first in both directions, so the cap of 25 reaches them last, and a flag keeps a wait that would otherwise be left out as filed under Other or as list mail. Before, "Which emails are flagged and still open?" got 1 of 4 in the project's eval: the window held 37 waits, ranked waiting-longest-first, and the flagged ones had recent replies. Flags older than the look-back window count too. A received message flagged weeks ago that you have not answered since is listed as waiting on you, and a conversation whose flag sits on a message from before the window is marked flagged. These share the five reply checks already spent on your own older flagged letters, so the request ceiling doesn't change. Flags on mail in Junk or Deleted Items don't count. Before, the coverage line said these were covered when only your sent letters were.
+- Intent answers trimmed to the size cap now remove items with a follow-up flag last.
+- Intent tools (preview): smaller answers. In the project's eval with the intent tools alone, they used fewer tokens than the classic tools but cost more, because their answers were large and new on every call, so the prompt cache wrote them in full. Over that eval's 380 recorded intent answers, what is sent drops from 3.71M to 2.05M characters (−45%). Nothing an agent read or passed on is left out: ids, `outcome`, `coverage` and the trust fields stay.
+  - Answers go out as compact JSON, not indented. The indentation was a third of the characters.
+  - Fields that repeat another or say nothing are left out: a message's opaque `folder_id`; null fields such as `flag` and `series_master_id`; a sender check's domain when it is the address's own; a thread's `conversation_id` and `last_at`, which repeated its `id` and `waiting_since`; an event time's zone when it is the answer's; and a non-person item's ranking `signals`.
+  - Previews past a section's fifth item are cut to 100 characters.
+  - Agenda events in `overlaps` and `invites` name their calendar by its place in `understood.calendars`, as a day's events already did.
+  - `docs/design/intent-contracts.md` §1.1 and §1.4 list every change.
+- Intent tools: fewer Graph requests. Reads that don't depend on one another now go out together in one `$batch`: agenda's and brief's calendar views, the To Do lists after the first, find's and brief's search with the Sent Items read, open_loops' three window reads, and brief's two mail reads for a person. On the eval's workload that is an estimated 24% fewer requests (24.2 per request asked to about 18.4). Each read still counts against the call's request budget, so no ceiling changes. A batched reply that doesn't confirm its ids are immutable is read again on its own, so a batch never hands out ids of the other kind.
+
+### Added
+- `scripts/intent_answer_sizes.py`: the offline size check. It re-renders recorded intent answers as this checkout sends them, and reports characters per tool before and after. `tests/test_intent_answer_size.py` pins each tool's size and request count on the shared fixtures, so they don't grow back.
+
+### Fixed
+- `outlook_undo` (intents preview): a task deleted since its receipt is now left out as gone, as a deleted message, contact or event already was. To Do answers a read of a deleted task with a 400 (inner code `ParentFolderDoesNotContainTaskWithGivenId`), not a 404, so undo stopped with that error instead of planning the rest. Only that code on a task read counts as gone; any other 400 still stops the plan.
+- Intent answers: `partial` now agrees with the `coverage` line. It is true exactly when the line says Incomplete, Trimmed or Partial; before, the line could say "Partial" (shown messages whose sender was not checked) while `partial` stayed false.
+- `outlook_open_loops` on an account without an Archive folder no longer reads as partial for that alone. The line already names it under "Not read".
+- Live tests: the search-limit guard no longer picks Deleted Items or Junk as its default folder, or anything below them. Deleted Items' item count includes deleted events, contacts and tasks, which no mail search returns, so the guard failed there for the wrong reason. It now picks the largest folder in the whole tree, child folders included. When none holds more than 300 messages, it skips and says so. `OUTLOOK_MCP_LIVE_SEARCH_FOLDER` still chooses any folder.
+
 ## [1.35.1] — 2026-11-29
 
 A correctness release for the intent tools (the opt-in preview). Intent answers now say whether

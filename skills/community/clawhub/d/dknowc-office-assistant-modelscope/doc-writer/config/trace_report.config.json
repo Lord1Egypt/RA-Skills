@@ -1,0 +1,57 @@
+{
+  "brand": {
+    "product_name": "深知公文写作"
+  },
+  "channels": {
+    "route_keywords": {
+      "deep": [
+        "深度"
+      ],
+      "trusted": [
+        "可信"
+      ]
+    },
+    "labels": {
+      "deep": "深度搜索",
+      "trusted": "可信搜索"
+    },
+    "summary": {
+      "deep": "深度搜索 {deep} 路",
+      "trusted": "深知可信搜索 {trusted} 次",
+      "fallback": "深知检索 {n} 路"
+    },
+    "step1_fallback": "深知检索",
+    "internal_token_filter": [
+      "联网",
+      "可信联网",
+      "宿主 WebSearch"
+    ],
+    "tokens": {
+      "宿主 WebSearch（公开网络）": "公开网络检索"
+    }
+  },
+  "selfcheck": {
+    "labels": {
+      "fact_basis": "事实有据",
+      "binding": "角标绑定",
+      "consistency": "答案一致",
+      "freshness": "时效确认",
+      "no_gap": "无未核验断言"
+    }
+  },
+  "agent_track": {
+    "enabled": true,
+    "require_evidence": true,
+    "require_complete": true
+  },
+  "stage": {
+    "enable": false
+  },
+  "charts": {
+    "enable": false
+  },
+  "verify": {
+    "enabled": true,
+    "required": false
+  }
+}

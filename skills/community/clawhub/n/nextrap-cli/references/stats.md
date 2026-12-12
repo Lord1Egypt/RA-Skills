@@ -37,13 +37,29 @@ nextrap-cli stats distribution --query 'url="*/api/auth/login*"' \
 
 | 输入或输出 | 约束 |
 |---|---|
-| 条件与维度 | `--query` 与 `--by` 必填；`ip/path/type/product` 仅调用所选接口。没有自定义排序参数，沿用请求数降序。 |
+| 条件与维度 | `--query` 与 `--by` 必填。分页维度为 `ip/path/type/product`，沿用请求数降序。另有不分页的 [URL 匹配分布](#url-匹配分布)。 |
 | `value` / `total` | 桶内请求数 / 去重桶种类数，两者都可能近似；当前页求和不是全量，空页仍可能有正数 total。 |
 | 分布投影与答复 | `data[].name` 是桶标签，`data[].value` 是桶内请求数；一起保留 `name/value` 和必要的打码解释，不仅报告桶数或数值。 |
 | `masked` / `can_filter` | `null` 保持未知；可回填只是值的可用性，不是账号权限。只有明确未脱敏的合法 IP 可用 `filter_value`。 |
 | 其他维度回填 | 路径没有等价公共查询字段，类型编号需要正确检索枚举，产品名可能重名；不把这些桶名直接拼成条件，不猜产品 ID。 |
 | 产品 | 保留上游字符串 ID，明确脱敏的桶不输出 ID；同名或相同脱敏名称的桶不合并。 |
 <!-- slot: 参数 -->
+
+### URL 匹配分布
+
+```bash
+nextrap-cli stats distribution --by url-match --query "$QUERY" --start "$START" --end "$END" -o json
+```
+
+沿用原检索的完整 DSL 和日期范围。`--query` 传明文，由 CLI 编码。日期成对提供，均省略时默认请求最近一个月。这个维度仅支持公共数据，自带完整分类列表，省略 `--page` 和 `--size`。
+
+| 字段 | 口径 |
+|---|---|
+| `data[].code` | 平台分类编码 `all`（爬虫）、`half`（变体探测）、`not`（扫描）、`unclassified`（未分类）。 |
+| `data[].name` 和 `value` | 服务端展示名称和该类命中的请求条数。 |
+| `total` | 返回的分类数。 |
+
+按服务端实际返回的分类报告。缺少某类时保留缺项。`unclassified` 是统计分类编码。需要按分类继续检索时，先核对查询字段支持的取值。
 
 ## 注意事项
 

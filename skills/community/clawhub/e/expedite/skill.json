@@ -1,8 +1,8 @@
 {
-  "id": "expedite",
-  "version": "0.2.0",
+  "id": "fix-findings",
+  "version": "0.3.0",
   "tests": [
-    "bash ../../../tests/lint-skills.sh expedite"
+    "bash ../../../tests/lint-skills.sh fix-findings"
   ],
   "trust_level": "workspace"
 }

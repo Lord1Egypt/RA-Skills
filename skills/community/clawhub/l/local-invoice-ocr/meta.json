@@ -1,0 +1,15 @@
+{
+    "display_name": "本地发票台账助手",
+    "display_description": "发票/收据本地OCR+二维码+大模型抽取，一键生成31列台账Excel，数据不出机",
+    "detail_describe": "把一个文件夹里的发票（图片/PDF）批量识别并整理成标准报销Excel表。全程本地运行：RapidOCR(OpenVINO) 负责识别，Qwen3 INT4(OpenVINO) 负责字段抽取，规则引擎负责报销分类与金额校验，自动汇总金额、标记疑似重复发票。财务数据不出机，无云端调用、零 API 成本。支持增值税发票、电子发票、火车票、出租车票、餐饮小票等常见票据。",
+    "name": "local-invoice-ocr",
+    "icon": "https://resouces.modelscope.cn/avatar/56d9e1ec-12f1-4d2b-a749-04ade9830aba.png",
+    "use_cases": [
+        "把这个文件夹里的发票整理成报销单Excel",
+        "识别这张发票的金额、日期和销售方",
+        "本月出差的火车票和餐饮发票汇总一下总金额",
+        "检查这批发票里有没有重复提交的"
+    ],
+    "author": "xiongwenhao85",
+    "version": "1.0.0"
+}

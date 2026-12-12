@@ -1,6 +1,6 @@
 {
-  "version": "4.1.0",
-  "total_tools": 49,
+  "version": "4.2.0",
+  "total_tools": 50,
   "packs": {
     "core": {"name": "核心包", "description": "默认加载：数据换算/文本/教育/开发/实用/系统工具", "default": true},
     "ent": {"name": "娱乐包", "description": "娱乐/生活模块（笑话/壁纸/BMI/番茄钟）", "default": false},
@@ -14,7 +14,8 @@
       "pack": "core",
       "tools": {
         "calc.mortgage":   {"description": "房贷计算器", "deps": [], "safety": "safe"},
-        "calc.insurance":  {"description": "五险一金计算器（13城市查表累进）", "deps": [], "safety": "safe"},
+        "calc.insurance":  {"description": "五险一金计算器（19城市配置包查表）", "deps": [], "safety": "safe"},
+        "calc.tax_v2":     {"description": "个税引擎v2（年终奖双模式/三类所得/年度汇算）", "deps": [], "safety": "safe"},
         "calc.date":       {"description": "日期计算器", "deps": [], "safety": "safe"},
         "calc.unit":       {"description": "单位换算器（28种）", "deps": [], "safety": "safe"},
         "calc.exchange":   {"description": "汇率查询（72h TTL时效治理）", "deps": [], "safety": "safe"}

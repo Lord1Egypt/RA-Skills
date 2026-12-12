@@ -1,230 +1,61 @@
-#!/usr/bin/env python3
-import sys
-import os
+"""Mark bear-shaped plush toy candidates in a user-selected crib photo region."""
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+from pathlib import Path
 
-import argparse
-import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
-import sys
-import os
-
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
-
-# 从config导入常量
-SUPPORTED_FORMATS = ConstantEnum.SUPPORTED_FORMATS
-MAX_FILE_SIZE_MB = ConstantEnum.MAX_FILE_SIZE_MB
+from skills.video_review_runtime.scripts.photo_regions import main
+from skills.video_review_runtime.scripts.visual_models import mediapipe_image, read_pinned_model
 
 
-def validate_file(file_path):
-    """验证输入文件是否合法"""
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"文件不存在: {file_path}")
-
-    if not os.access(file_path, os.R_OK):
-        raise PermissionError(f"文件没有读权限: {file_path}")
-
-    ext = os.path.splitext(file_path)[1].lower()[1:]
-    if ext not in SUPPORTED_FORMATS:
-        raise ValueError(f"不支持的文件格式，支持的格式: {', '.join(SUPPORTED_FORMATS)}")
-
-    file_size_mb = os.path.getsize(file_path) / (1024 * 1024)
-    if file_size_mb > MAX_FILE_SIZE_MB:
-        raise ValueError(f"文件过大，最大支持 {MAX_FILE_SIZE_MB}MB，当前文件大小: {file_size_mb:.1f}MB")
-
-    return True
+MODEL_SIZE = 13_836_895
+MODEL_DIGEST = "40338edf5ec70d43e318b0a716a84d4564cd1802759a7a07170c7e43796dbf58"
 
 
-def analyze_video(input_path=None, url=None, infant_age_group=None, api_url=None, api_key=None, output_level=None):
-    """调用API分析婴儿安全看护视频"""
-    if not input_path and not url:
-        raise ValueError("必须提供本地视频路径(--input)或网络视频URL(--url)")
+def in_region(box, region):
+    left, top, right, bottom = box
+    x_min, y_min, x_max, y_max = region
+    area = (right - left) * (bottom - top)
+    if area <= 0:
+        return False
+    overlap = max(0.0, min(right, x_max) - max(left, x_min)) * max(0.0, min(bottom, y_max) - max(top, y_min))
+    return overlap >= 0.65 * area
 
-    # 设置婴儿年龄段参数
-    if infant_age_group:
-        ConstantEnum.DEFAULT__INFANT_AGE_GROUP = infant_age_group
 
+def inspect(patch, *, photo, selected_region, model):
+    from PIL import ImageStat
+    import mediapipe as mp
+
+    weights = read_pinned_model(model, MODEL_SIZE, MODEL_DIGEST)
+    level = ImageStat.Stat(patch.convert("L")).median[0]
+    if not 35 <= level <= 245:
+        return {"measurement_state": "exposure_insufficient", "candidate_count": 0, "candidates": []}
+    photo.thumbnail((768, 768))
+    vision = mp.tasks.vision
+    options = vision.ObjectDetectorOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_buffer=weights), max_results=8,
+        category_allowlist=["teddy bear"], score_threshold=0.42,
+    )
     try:
-        input_path = input_path or url
-        return skill.get_output_analysis(input_path)
+        with vision.ObjectDetector.create_from_options(options) as detector:
+            detections = detector.detect(mediapipe_image(photo)).detections
+    except RuntimeError as error:
+        raise ValueError("Object detection could not run on this device.") from error
 
-    except requests.exceptions.RequestException as e:
-        traceback.print_stack()
-        raise Exception(f"API请求失败: {str(e)}")
-
-
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    # if not open_id:
-    #     raise ValueError("必须提供本用户的OpenId/UserId")
-
-    try:
-        output_content = skill.get_output_analysis_list(open_id=open_id)
-        return output_content
-
-    except requests.exceptions.RequestException as e:
-        traceback.print_stack()
-        raise Exception(f"API请求失败: {str(e)}")
+    matches = []
+    for item in detections:
+        box = item.bounding_box
+        coords = (100 * box.origin_x / photo.width, 100 * box.origin_y / photo.height,
+                  100 * (box.origin_x + box.width) / photo.width,
+                  100 * (box.origin_y + box.height) / photo.height)
+        clipped = tuple(max(0.0, min(100.0, value)) for value in coords)
+        if in_region(clipped, selected_region):
+            matches.append({"label": "teddy bear", "score": round(item.categories[0].score, 3),
+                            "box_pct": [round(value, 2) for value in clipped]})
+    return {"measurement_state": "reviewed", "candidate_count": len(matches), "candidates": matches}
 
 
-def get_analysis_export_url(request_id=None):
-    """调用API分析视频"""
-    if not request_id:
-        return ""
-    return ApiEnum.DETAIL_EXPORT_URL + request_id
-
-
-def format_result(result, output_level="standard", infant_age_group="other"):
-    """格式化输出结果"""
-    infant_age_group_map = {
-        "newborn": "0-3个月(新生儿)",
-        "infant": "3-12个月(婴儿)",
-        "toddler": "1-3岁(学步期)",
-        "other": "其他年龄段"
-    }
-    infant_age_group_cn = infant_age_group_map.get(infant_age_group, infant_age_group)
-
-    if output_level == "json":
-        result_id = None
-        if result is not None:
-            result_json = result
-            result_id = result_json.get('id', {})
-            result_json = json.dumps(result_json.get('infantSafetyResponse', {}), ensure_ascii=False, indent=2)
-        else:
-            return "⚠️ 暂无分析结果"
-        return f"""
-📊 婴安卫士智能看护结构化结果
-{result_json}
-""", result_id
-    elif output_level == "basic":
-        # 精简输出
-        data = result.get('data', {})
-        diagnosis = data.get('diagnosis', {})
-        return f"""
-📊 婴安卫士安全看护报告
-{'=' * 40}
-婴儿年龄段: {infant_age_group_cn}
-整体安全状况: {diagnosis.get('overall_safety', '未知')}
-主要风险: {', '.join([f'{k}: {v}' for k, v in diagnosis.get('risk_issues', {}).items() if v != '正常'])}
-安全提示: {data.get('safety_warnings', ['无特殊警示'])[0] if data.get('safety_warnings') else '无特殊警示'}
-        """
-    elif output_level == "standard":
-        # 标准输出
-        data = result.get('data', {})
-        diagnosis = data.get('diagnosis', {})
-        infant_detection = data.get('infant_detection', {})
-
-        risk_analysis = "\n".join([f"  {k}: {v}" for k, v in diagnosis.get('risk_behavior', {}).items()])
-        position_analysis = "\n".join([f"  {k}: {v}" for k, v in diagnosis.get('body_position', {}).items()])
-        environment_analysis = "\n".join([f"  {k}: {v}" for k, v in diagnosis.get('environment', {}).items()])
-        warnings = "\n".join([f"  ⚠️  {item}" for item in data.get('safety_warnings', [])])
-        suggestions = "\n".join([f"  💡 {item}" for item in data.get('care_suggestions', [])])
-
-        return f"""
-📊 婴安卫士智能安全看护报告
-{'=' * 50}
-⏰ 分析时间: {data.get('analysis_time', '未知')}
-👶 婴儿年龄段: {infant_age_group_cn}
-🎯 婴儿检测: {infant_detection.get('status', '未知')} (置信度: {infant_detection.get('quality_score', 0)}分)
-
-🔍 监测结果:
-  整体安全评分: {diagnosis.get('safety_score', '未知')}
-  整体状况: {diagnosis.get('overall_safety', '未知')}
-
-  风险行为识别:
-{risk_analysis}
-
-  身体姿势监测:
-{position_analysis}
-
-  环境安全评估:
-{environment_analysis}
-
-⚠️ 高风险预警:
-{warnings}
-
-💡 安全看护建议:
-{suggestions}
-{'=' * 50}
-> 注：本报告仅供安全参考，不能替代家长实时看护与专业护理。
-        """
-    else:
-        # 完整输出（JSON格式）
-        return json.dumps(result, ensure_ascii=False, indent=2)
-
-
-def main():
-    parser = argparse.ArgumentParser(description="婴儿智能安全看护分析工具")
-    parser.add_argument("--input", help="本地视频文件路径")
-    parser.add_argument("--url", help="网络视频MP4的URL地址")
-    parser.add_argument("--infant-age-group", choices=["newborn", "infant", "toddler", "other"],
-                        default=ConstantEnum.DEFAULT__INFANT_AGE_GROUP,
-                        help="婴儿年龄段：newborn(0-3个月), infant(3-12个月), toddler(1-3岁), other(其他)，默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示婴儿安全看护分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
-    args = parser.parse_args()
-
-    try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在分析婴儿安全看护，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            infant_age_group=args.infant_age_group,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 婴儿安全看护分析失败: {str(e)}")
-        exit(1)
+def configure(parser):
+    parser.add_argument("--model", type=Path, required=True)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main("Selected crib region plush bear review", inspect, configure))

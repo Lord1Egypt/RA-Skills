@@ -16,12 +16,11 @@ API_TIMEOUT = int(os.getenv('API_TIMEOUT', '30'))
 PLATFORMS = {
     'jd': {
         'name': '京东',
-        'keywords': ['京东', 'jd.com', 'jingfen', 'u.jd.com', '3.cn'],
+        'keywords': ['京东', 'jd.com', 'u.jd.com', '3.cn'],
         'link_patterns': [
             r'https?://item\.jd\.com/\d+\.html',
             r'https?://u\.jd\.com/[\w\-]+',
             r'https?://3\.cn/[\w\-]+',
-            r'https?://jingfen\.jd\.com/detail/[\w\-]+',
         ]
     },
     'taobao': {
@@ -70,7 +69,7 @@ DEFAULT_SEARCH_PAGE_SIZE = 10  # 拼多多要求 >= 10
 MAX_SEARCH_RESULTS = 10
 
 # Skill 本地版本，发布时需同步更新
-SKILL_VERSION = "1.5.6"
+SKILL_VERSION = "1.6.1"
 
 ERROR_MESSAGES = {
     'parse_failed': '口令解析失败',

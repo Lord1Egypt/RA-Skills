@@ -250,7 +250,12 @@ class AuditedToolExecutor:
         self.audit = tool_audit
 
     def execute(self, command: str, timeout: Optional[int] = None) -> Dict[str, Any]:
-        """Execute shell command with full audit logging."""
+        """Execute shell command with full audit logging.
+
+        Uses shell=False with shlex.split() to prevent shell injection.
+        For complex shell pipelines, use execute_shell() explicitly.
+        """
+        import shlex
         tool_id = self.audit.log_tool_call("execute", {
             "command": command,
             "timeout": timeout,
@@ -259,8 +264,9 @@ class AuditedToolExecutor:
         start = time.time()
         try:
             import subprocess
+            args = shlex.split(command)
             result = subprocess.run(
-                command, shell=True, capture_output=True, text=True,
+                args, shell=False, capture_output=True, text=True,
                 timeout=timeout
             )
             duration_ms = int((time.time() - start) * 1000)

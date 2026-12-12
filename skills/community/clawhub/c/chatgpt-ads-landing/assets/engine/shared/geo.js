@@ -67,7 +67,11 @@
     return '';
   }
 
-  // Only a country that has a configured site counts as a match; otherwise
+  function detectCountry() {
+    return countryFromTimeZone() || countryFromLanguage() || '';
+  }
+
+  // Only a country that has a configured site counts as a routing match; otherwise
   // try the next signal, and finally fall back.
   function resolveCountry() {
     var tz = countryFromTimeZone();
@@ -77,10 +81,11 @@
     return '';
   }
 
+  var detectedCountry = detectCountry();
   var country = resolveCountry();
 
   var consent = 'not_required';
-  if (consentCountries.indexOf(country) !== -1) {
+  if (consentCountries.indexOf(country) !== -1 || consentCountries.indexOf(detectedCountry) !== -1) {
     var stored = null;
     try { stored = window.localStorage.getItem(CONSENT_KEY); } catch (e) { stored = null; }
     consent = stored === 'granted' || stored === 'denied' ? stored : 'pending';

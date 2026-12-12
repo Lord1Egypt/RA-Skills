@@ -209,12 +209,14 @@ BARK_PARAMS = {
 }
 ```
 
+> **隐私与传输说明**：`BarkClient` 仅向已配置的 HTTPS Bark 端点（默认 `https://api.day.app`，禁用 HTTP 重定向）发送 POST 请求。请求中包含接收人的 `device_key`、消息内容及所选参数，请仅在信任目标 Bark 服务并确认无未授权敏感数据时发送。
+
 **请求示例**：
 ```
 POST https://api.day.app/push
 Content-Type: application/json; charset=utf-8
 
-{"device_key":"xxx","title":"标题","body":"内容"}
+{"device_key":"<your_device_key>","title":"标题","body":"内容"}
 ```
 
 ---
@@ -449,20 +451,22 @@ def parse_users(self, user_input: str) -> List[Tuple[str, str]]:
 
 ### 推送消息流程
 
+> **数据流提示**：推送过程会将 `device_key` 和消息内容经 HTTPS 发送到配置的 `default_push_url`；本地 `HistoryManager` 仅保存脱敏后的元数据（不落盘 `device_keys`、`ciphertext`、`copy` 及原始响应，且默认不保存正文）。
+
 ```
 1. main.py 接收命令行参数
    ↓
 2. CommandHandler.handle_push() 处理推送命令
    ↓
-3. ContentParser.parse() 识别内容类型
+3. ContentParser.parse() 识别内容类型（支持 zh/en 标签）
    ↓
-4. UserManager.parse_users() 解析用户
+4. UserManager.parse_users() 解析用户别名
    ↓
-5. ConfigManager.get_defaults() 获取默认参数
+5. ConfigManager.get_defaults() 获取默认参数并校验 HTTPS 端点
    ↓
-6. BarkAPI.push() 发送推送（循环多个用户）
+6. BarkClient.push_json() 经 HTTPS 发送推送（禁用重定向、错误脱敏）
    ↓
-7. HistoryManager.add_record() 保存历史记录
+7. HistoryManager.upsert() 写入脱敏后的最小元数据历史
    ↓
 8. 返回结果给 main.py 格式化输出
 ```
@@ -653,32 +657,6 @@ python main.py push alice "Hello"
 $env:BARK_USERS='{"alice": "key1", "bob": "key2"}'
 $env:BARK_CIPHERTEXT="secret"
 python main.py push alice "Hello"
-```
-
-## 发布与安装
-
-### 发布到 ClawHub
-
-前置条件：仓库根目录包含 SKILL.md，并填写完整元数据。
-
-```bash
-npm i -g clawhub
-clawhub login
-clawhub publish ./bark_bot --slug barkpush --name "barkpush" --version 1.2.0 --changelog "更新说明"
-```
-
-### 安装到 OpenClaw
-
-推荐使用 npx 方式：
-
-```bash
-npx clawhub@latest install barkpush
-```
-
-或使用已安装的 CLI：
-
-```bash
-clawhub install barkpush
 ```
 
 ## 总结

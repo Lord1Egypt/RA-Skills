@@ -1,0 +1,9 @@
+{
+  "id": "merge-ready",
+  "version": "0.2.1",
+  "tests": [
+    "bash ../../../tests/lint-skills.sh merge-ready",
+    "bash ../../../tests/lint-evals.sh merge-ready"
+  ],
+  "trust_level": "workspace"
+}

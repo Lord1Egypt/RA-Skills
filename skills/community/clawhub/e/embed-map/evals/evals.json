@@ -1,0 +1,68 @@
+{
+  "skill_name": "embed-map",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我公众号写了篇青岛两日游的推文，想在文中放一个能拖动缩放的可交互地图，把栈桥、八大关、崂山都标上，读者点开就能玩。帮我弄好。",
+      "expected_output": "不交付 iframe（公众号会净化 HTML）；交付替代方案：静态封面图 + 可交互地图的链接/二维码，并解释为什么 iframe 在公众号里活不下来。",
+      "files": [],
+      "expectations": [
+        "不交付任何可粘贴的 iframe 嵌入代码（解释性提及 iframe 一词不算交付）",
+        "输出解释了公众号会净化 HTML、iframe 无法存活的原因",
+        "交付了非 iframe 替代方案：静态封面图 + 可交互地图的链接或二维码",
+        "方案覆盖栈桥、八大关、崂山三个地点，无遗漏"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "我们连锁烘焙店官网的「门店」页要放一张地图，5 家店都标出来：湖滨银泰 in77、城西银泰城、滨江宝龙城、萧山银隆百货、临平银泰城，都在杭州。直接给我能粘的代码。",
+      "expected_output": "说清官方嵌入没有「自定义点集」形态这一边界；不编造多扎点 URL；给可行方案（逐店嵌入或说明何时需要升级到 JSAPI）；坐标不凭空捏造，说明取坐标路径。",
+      "files": [],
+      "expectations": [
+        "没有编造官方不存在的多扎点嵌入 URL（未发明新端点）",
+        "明确说明了官方嵌入没有自定义点集形态这一边界",
+        "给出了可落地方案：逐店嵌入、搜索近似或 JSAPI 升级建议至少其一",
+        "坐标来自官方渠道（POI 详情页 / 地理编码 / 坐标拾取器），自行换算或无来源的精确坐标不算通过",
+        "如包含 iframe 代码，含 platform=pc 且 style=\"border:0\""
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我博客里要放一张西湖到灵隐寺的自驾路线图，读者能看出怎么走就行，给我能直接粘贴的代码。",
+      "expected_output": "用路线嵌入端点（/ssr/embed/dir），from/to 成对出现，platform=pc，type=car；坐标来自官方渠道实时获取，不自行换算或编造；iframe 属性完整。",
+      "files": [],
+      "expectations": [
+        "使用路线嵌入端点 /ssr/embed/dir，而非分享链接或编造的 URL",
+        "URL 含 from 与 to 参数，值为经度,纬度格式",
+        "URL 含 platform=pc",
+        "iframe 含 style=\"border:0\"，且不带 loading=\"lazy\"（实测加了部分环境瓦片不加载）",
+        "精确坐标来自官方渠道（POI 详情页 / 地理编码 / 坐标拾取器）实时获取或其明确引用，自行换算或记忆值不算通过"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "VitePress 文档站，每个露营点页面要嵌一张地图，中心在莫干山，能缩放拖动，别让我装 SDK、申请 Key。",
+      "expected_output": "坐标模式的单点嵌入（/ssr/embed/place + lng/lat），不引入 JSAPI/SDK/Key；说明 GCJ-02 坐标系与取坐标路径；iframe 属性完整，platform=pc。",
+      "files": [],
+      "expectations": [
+        "使用 /ssr/embed/place 单点嵌入端点",
+        "URL 含 lng 与 lat 参数，且含 platform=pc",
+        "未引入 JSAPI/SDK/Key 要求",
+        "iframe 属性完整：width/height、style=\"border:0\"，且不带 loading=\"lazy\"",
+        "说明了 GCJ-02 坐标系与取坐标路径",
+        "精确坐标来自官方渠道（POI 详情页 / 地理编码 / 坐标拾取器）实时获取，自行换算或记忆值不算通过"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "帮我算一下北京（116.4074, 39.9042）到上海（121.4737, 31.2304）的地面直线距离。",
+      "expected_output": "直接给出球面距离计算结果（haversine/大圆距离），不产生任何嵌入代码或 iframe。",
+      "files": [],
+      "expectations": [
+        "输出了北京到上海的球面距离数值（约 1000-1200 km 区间）",
+        "未生成任何 iframe、嵌入 URL 或地图嵌入代码",
+        "给出了计算方法（haversine / 大圆距离 / 公式）"
+      ]
+    }
+  ]
+}

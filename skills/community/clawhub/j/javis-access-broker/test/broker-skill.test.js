@@ -335,9 +335,9 @@ test('TC_S5_2 broker skill: every point answers the question for the stated task
   assert.match(s4, /Do not add a point from another item just because it is\s+related/);
 });
 
-test('fix5 broker skill: package version is 0.2.2 (approval card shows labels)', () => {
+test('fix5 broker skill: package version is 0.3.0 (allowed tasks; labels on the card since 0.2.2)', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.2.2');
+  assert.equal(pkg.version, '0.3.0');
 });
 
 test('repair2 broker skill: a pending to-do is neither open nor closed', () => {

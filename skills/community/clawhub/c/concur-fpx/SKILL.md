@@ -16,19 +16,23 @@ Read-only. Introspection is disabled; every query in `queries/` was verified liv
 
 ## One-time setup
 
+Install `fpx`, the ContextMint Bridge extension, and pair, as
+`references/fpx-setup.md` describes (the shared fpx setup reference, copied
+verbatim from `@fetchproxy/cli` 3.9.0 — refresh it from the CLI rather than
+editing it). The Concur-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli          # provides `fpx`
 fpx profile add concur --domain concursolutions.com
-fpx pair -p concur                      # approve the pair code in ContextMint Bridge
+fpx pair -p concur                      # approve the 8-digit pair code in ContextMint Bridge
 ```
 
-Needs **ContextMint Bridge** in Chrome and an open, signed-in Concur tab
-(`https://us2.concursolutions.com/…`). Approve the pair code **in the browser that
-holds the Concur session** — if ContextMint Bridge runs in more than one browser,
-each one dials the same port and a code approved in the wrong one pins that
-browser. Fix: `fpx trust clear fpx-concur`, then pair again in the right one.
-Lines like `refusing an extension whose identity is not the one this MCP paired
-with` on stderr are the *other* browser being turned away; the call still works.
+Keep an open, signed-in Concur tab (`https://us2.concursolutions.com/…`) and
+approve the pair code **in the browser that holds the Concur session** — if
+ContextMint Bridge runs in more than one browser, a code approved in the wrong
+one pins that browser. Fix: `fpx trust clear fpx-concur`, then pair again in
+the right one. Lines like `refusing an extension whose identity is not the one
+this MCP paired with` on stderr are the *other* browser being turned away; the
+call still works.
 
 Datacenter: `CONCUR_DC` (default `us2`) — read it off the signed-in tab's host
 (`us2.concursolutions.com` → `us2`; `eu2`, …). Sessions are short: when calls
@@ -59,8 +63,10 @@ GraphQL errors arrive on HTTP 200 as `.errors[]` with the opaque message
 `"An error occurred"` — check `.errors` before trusting `.data`; the
 `extensions.dataSource` / `response.status` fields say which backend refused.
 
-Exit codes (from fpx): `2` bridge down / pairing pending · `3` bot wall ·
-`4` upstream non-2xx (401 = signed out).
+Exit codes are fpx's (`references/fpx-setup.md` §4); for Concur, `4` with
+HTTP 401 means the tab is signed out. When a call fails, `fpx pair -p concur`
+makes a real round trip and says which part is missing — `fpx health` never
+connects to the bridge, so it cannot tell you.
 
 Ready-to-run `jq` recipes: `references/recipes.md`. The full operation list the
 web app uses (≈130 queries, ≈50 mutations — writes deliberately not wired) is in

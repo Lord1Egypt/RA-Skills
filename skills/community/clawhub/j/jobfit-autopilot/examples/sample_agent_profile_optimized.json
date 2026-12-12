@@ -1,0 +1,17 @@
+{
+  "profile_version": "anonymous-agent-v1",
+  "privacy": {"contains_real_personal_data": false},
+  "education": [{"degree": "本科", "major": "软件工程", "graduation_year": 2027}],
+  "skills": ["Python", "Git", "Docker", "LangChain"],
+  "programming": {"languages": ["Python"], "level": "能够独立完成项目开发"},
+  "ai_capabilities": ["Agent 工作流设计", "工具调用", "Prompt 设计", "RAG 原型"],
+  "projects": [
+    {"name": "匿名 Agent 知识助手", "facts": ["使用 Python 与 LangChain 构建 Agent 工作流", "实现工具调用、检索增强和结果记录", "编写 Prompt 并记录评测结果"], "evidence": ["匿名课程项目代码", "项目说明文档"]},
+    {"name": "匿名流程自动化工具", "facts": ["使用 Python 处理结构化数据", "设计人工复核步骤"], "evidence": ["项目说明文档"]}
+  ],
+  "target_directions": ["AI应用", "Agent应用", "AI解决方案"],
+  "resumes": {
+    "A": {"summary": "AI 应用课程项目实践，完成 Agent 知识库问答原型与评测记录。", "skills": [{"name": "Python", "level": "项目开发"}, {"name": "RAG", "level": "原型实践"}, {"name": "LangChain", "level": "项目实践"}], "projects": [{"name": "匿名知识库问答原型", "facts": ["实现文档切分与检索", "记录评测结果"]}]},
+    "B": {"summary": "使用 Python 与 LangChain 构建 Agent 工作流，完成工具调用、检索增强、Prompt 设计与评测记录。", "skills": [{"name": "Python", "level": "项目开发"}, {"name": "LangChain", "level": "项目实践"}, {"name": "RAG", "level": "原型实践"}], "projects": [{"name": "匿名 Agent 知识助手", "facts": ["使用 Python 与 LangChain 构建 Agent 工作流", "实现工具调用、检索增强和结果记录", "编写 Prompt 并记录评测结果"]}]}
+  }
+}

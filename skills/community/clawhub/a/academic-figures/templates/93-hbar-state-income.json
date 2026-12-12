@@ -1,0 +1,53 @@
+{
+ "_chart_type": "hbar",
+ "_command": "python3 scripts/gen_figure.py -t hbar -d templates/93-hbar-state-income.json -o hbar_income.pdf --journal lancet --verify",
+ "_note": "数据：R datasets::state.x77（美国 50 州 1970s 真实统计）：取人均收入最高 10 州与最低 10 州（选择口径在案），横条=真实人均收入（美元）。",
+ "_insight": "排名横条范式：两端对照呈现地区收入差距（最高 10 州均 >4500 vs 最低 10 州 <3700）。误用警示：选择两端子集后中间 30 州不可见——分布全貌直方/箱线补；名义值未按通胀跨期可比（1970s 美元）。要点：lancet 预设；单系列免图例。",
+ "labels": [
+  "Mississippi",
+  "Arkansas",
+  "Louisiana",
+  "New Mexico",
+  "West Virginia",
+  "Alabama",
+  "South Carolina",
+  "Maine",
+  "Kentucky",
+  "Tennessee",
+  "New York",
+  "Hawaii",
+  "North Dakota",
+  "Illinois",
+  "California",
+  "Nevada",
+  "New Jersey",
+  "Maryland",
+  "Connecticut",
+  "Alaska"
+ ],
+ "series": {
+  "人均收入 ($)": [
+   3098.0,
+   3378.0,
+   3545.0,
+   3601.0,
+   3617.0,
+   3624.0,
+   3635.0,
+   3694.0,
+   3712.0,
+   3821.0,
+   4903.0,
+   4963.0,
+   5087.0,
+   5107.0,
+   5114.0,
+   5149.0,
+   5237.0,
+   5299.0,
+   5348.0,
+   6315.0
+  ]
+ },
+ "x_label": "人均收入 ($)，1970s 美国州级，最高 10 州 + 最低 10 州"
+}

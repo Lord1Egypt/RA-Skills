@@ -8,9 +8,11 @@ address it would hand to a socket, never a real connection. Exit 0 = all pass.
 """
 import ipaddress
 import os
+import re
 import socket
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import geo_scan as gs
@@ -520,6 +522,87 @@ try:
     check("https connection requires an explicit timeout (EA4)", False)
 except TypeError:
     check("https connection requires an explicit timeout (EA4)", True)
+
+# ------------------------------------------- 1.2.12: the live-verify findings, 2026-12-07
+# ClawScan named two things on 1.2.11: "a reported weakness in how it handles
+# private-network access" and "a potential scan-stalling regex issue". Both were
+# reproduced against the published code first (artifacts/2026-12-07/probe-before.txt):
+# with --allow-private the resolver permitted 169.254.169.254, ::, 224.0.0.1 and
+# friends; and STAT took 1.36 s on 10 KB and >20 s from 40 KB up on digit/comma text.
+
+# (a) the always-refused set, independent of the flag
+NEVER = ["169.254.169.254", "169.254.1.1", "169.254.255.254", "fe80::1", "fe80::abcd",
+         "0.0.0.0", "::", "224.0.0.1", "239.10.10.10", "ff02::1", "240.0.0.1",
+         "::ffff:169.254.169.254", "2002:a9fe:a9fe::",      # 6to4 wrapping metadata
+         "2001:0000:4136:0000:8000:63bf:5601:5601"]         # Teredo (XOR'd) -> 169.254.169.254
+for s in NEVER:
+    check(f"never allowed even with --allow-private: {s}",
+          gs.ip_is_never_allowed(ipaddress.ip_address(s)))
+
+# the flag still does what it is for: staging space stays dialable with it
+# (::1 counts as loopback AND reserved in Python's tables — a localhost demo box
+# is exactly what the flag is for, so loopback is deliberately not always-refused)
+STAGING_OK = ["127.0.0.1", "::1", "10.0.0.5", "192.168.1.1", "172.16.9.9",
+              "100.64.5.6", "fd00::1"]
+for s in STAGING_OK:
+    check(f"staging address still permitted with the flag: {s}",
+          not gs.ip_is_never_allowed(ipaddress.ip_address(s)))
+
+# literal hosts, decision only — no socket is ever opened here
+for s in ["169.254.169.254", "0.0.0.0", "fe80::1", "224.0.0.1"]:
+    try:
+        gs.resolve_public_ips(s, 80, public_only=False)
+        check(f"literal {s} refused with public_only=False", False)
+    except gs.Skipped:
+        check(f"literal {s} refused with public_only=False", True)
+for s in ["127.0.0.1", "10.0.0.1"]:
+    try:
+        got = gs.resolve_public_ips(s, 80, public_only=False)
+        check(f"literal {s} accepted with public_only=False", bool(got))
+    except gs.Skipped:
+        check(f"literal {s} accepted with public_only=False", False)
+
+# a name that resolves to the metadata address is refused with the flag too
+socket.getaddrinfo = lambda h, p, *a, **k: [(2, 1, 6, "", ("169.254.169.254", p))]
+try:
+    gs.resolve_public_ips("metadata.example", 80, public_only=False)
+    check("DNS answer 169.254.169.254 refused with public_only=False", False)
+except gs.Skipped:
+    check("DNS answer 169.254.169.254 refused with public_only=False", True)
+socket.getaddrinfo = real
+
+# (b) STAT is linear again on digit/comma text, and matches what it matched before
+t1 = time.perf_counter()
+gs.STAT.findall("1,2,3," * (12_500))          # 50 KB
+mid = time.perf_counter()
+gs.STAT.findall("1,2,3," * (50_000))          # 200 KB — >20 s before the bound
+big = time.perf_counter()
+low, high = (mid - t1), (big - mid)
+check(f"STAT on 200 KB of digit/comma text is bounded ({high * 1000:.0f} ms)", high < 2.0)
+check(f"STAT scales ~linearly (4x input -> {high / max(low, 1e-9):.1f}x)",
+      high / max(low, 1e-9) < 6.0)
+
+# the bound must only have cost, not behaviour: the pre-1.2.12 pattern, verbatim
+STAT_1_2_11 = re.compile(
+    r"(?:[$€£]\s?\d[\d.,]*(?:\s?(?:k|m|bn|million|billion|euro|eur|cent|ct\.?)\b)?"
+    r"|\d[\d.]{1,3}\s?(?:Euro|EUR|cent|Prozent|Minuten|Sekunden|Stunden|Tagen|Jahren|Monaten|"
+    r"Km|km|kg|Kg|Meter|Metern|GB|MB|TB|ms|fach|mal)\b"
+    r"|\b\d[\d.,]*\s?(?:%|percent\b|ms\b|GB\b|MB\b|TB\b|kg\b|km\b|USD\b|EUR\b|€|"
+    r"million\b|billion\b|x\b))",
+    re.I)
+FIGURES = ["$1.2 million", "€89,90", "42 kg", "12 GB", "50%", "1.250 Euro", "250 USD",
+           "3 Prozent", "100.000 km", "1,234.56%", "$ 25 cents", "5x", "12 months",
+           "2024-05-01", "3,5 Prozent", "99,9 Prozent", "no numbers here",
+           "Der Verein hat 1.250 Mitglieder und 12 Jahre Erfahrung.",
+           "Preis: 1.299,00 Euro (8,5 % Rabatt)", "0,8 ms Antwortzeit"]
+same = all(STAT_1_2_11.findall(t) == gs.STAT.findall(t) for t in FIGURES)
+check(f"STAT matches the 1.2.11 pattern on {len(FIGURES)} figure strings", same)
+# what the parity check is really asserting: German decimal-comma figures ("3,5
+# Prozent") are unmatched in BOTH — a pre-existing gap in branch 2's `[\d.]{1,3}`,
+# not something this bound introduced. Fixing it moves scores, so it needs its own
+# measured release, not a side trip.
+check("STAT still does not match a bare '3,5 Prozent' (known gap, unchanged)",
+      gs.STAT.findall("3,5 Prozent") == STAT_1_2_11.findall("3,5 Prozent") == [])
 
 print(f"geo-scan {gs.__version__} guard tests: {len(checks) - len(fails)} passed, "
       f"{len(fails)} failed")

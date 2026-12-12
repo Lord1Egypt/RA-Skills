@@ -101,11 +101,11 @@ contradictions intact and leave no claim apart from one it depends on. Repairing
 the failing claim on its own also narrows what the next review weighs.
 
 For example, Azure Language offers an account-free demo but requires Azure setup
-for SDK use. An unqualified `account_required: true` mixes those scopes. Read
-the rationale, then correct or omit the flag and explain the scope correction. A
-provider timeout is an execution failure: let the existing check retry. For an
-ambiguous HTTP submit response, retry the same request with its original
-idempotency key.
+for SDK use. An unqualified `account_requirement: "required"` mixes those
+scopes. Read the rationale, then correct or omit the flag and explain the scope
+correction. A provider timeout is an execution failure: let the existing check
+retry. For an ambiguous HTTP submit response, retry the same request with its
+original idempotency key.
 
 **Unwedging a slug held open by a review-side stall.** This applies to a
 **create** submission (a new record claiming a `slug`), not an update. If the

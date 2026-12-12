@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">LocalShield</title>
+  <desc id="desc">A shield with a local circuit check mark</desc>
+  <rect width="512" height="512" rx="72" fill="#102A43"/>
+  <path d="M256 64 416 124v116c0 101-61 171-160 208C157 411 96 341 96 240V124z" fill="#0FA3B1"/>
+  <path d="M256 105 376 150v90c0 75-42 130-120 164-78-34-120-89-120-164v-90z" fill="#F7FAFC"/>
+  <path d="m188 252 46 46 94-104" fill="none" stroke="#0B6E75" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="160" cy="160" r="12" fill="#F9C74F"/>
+  <circle cx="352" cy="160" r="12" fill="#F9C74F"/>
+</svg>

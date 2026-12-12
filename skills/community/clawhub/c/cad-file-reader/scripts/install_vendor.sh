@@ -47,7 +47,7 @@ pip_fallback() {
     return 1
   fi
   "$PYTHON_BIN" -m pip install --disable-pip-version-check --no-input --quiet --target "$_DEST" \
-    "ezdwg==0.12.6" "ezdxf==1.4.4" fonttools pyparsing numpy typing_extensions || return 1
+    "ezdwg==0.17.3" "ezdxf==1.4.4" fonttools pyparsing numpy typing_extensions || return 1
   if _unpacked_ok; then
     echo "vendor 已安装到 ${_DEST}（公共 PyPI）"
     return 0
@@ -145,7 +145,7 @@ if [ -z "$REPO" ]; then
     err=$?
     cat >&2 <<'MSG'
 未自动补齐 vendor。请手动执行：
-  python3 -m pip install --target <skill>/vendor "ezdwg==0.12.6" "ezdxf==1.4.4" fonttools pyparsing numpy
+  python3 -m pip install --target <skill>/vendor "ezdwg==0.17.3" "ezdxf==1.4.4" fonttools pyparsing numpy
 然后重试；或设置 CAD_FILE_READER_REPO 指向带 SHA256SUMS 的 Release 仓库。
 MSG
     exit $err

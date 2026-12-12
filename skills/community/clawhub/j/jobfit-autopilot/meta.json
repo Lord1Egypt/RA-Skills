@@ -1,0 +1,11 @@
+{
+  "display_name": "JobFit Autopilot｜本地 AI 求职决策与申请协作",
+  "display_description": "本地发现岗位、匹配真实能力、准备可审计投递，并沉淀长期求职记忆。",
+  "detail_describe": "使用 OpenVINO 本地模型补充 JD 语义解析和解释，同时由可审计的确定性引擎计算匹配分。飞书 ATS 支持受控 dry run；档案、历史和简历产物默认不离开本机。",
+  "name": "jobfit-autopilot",
+  "icon": "",
+  "use_cases": ["我不知道应该投什么", "找今天值得投的岗位", "准备并 dry-run 飞书投递", "总结求职记忆"],
+  "author": "JobFit Autopilot",
+  "version": "0.5.0",
+  "tags": ["AIPC", "AI PC", "OpenVINO", "Local AI", "Productivity", "Career"]
+}

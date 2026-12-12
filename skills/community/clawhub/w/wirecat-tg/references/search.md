@@ -106,9 +106,9 @@ stale links are marked and not traversed.
 ## Conversations (threads by meaning)
 
 In MCP, `tg_read` with `command` `"conversations list"`, `"conversations show"`, `"search conversations"`,
-`"conversations related"` and `"conversations status"` reads what is built; `tg_write` (`command: "conversations rebuild"`)
-catches up on this computer. MCP offers `tg_read` (`command: "conversations batches status"`), `tg_read` (`command: "conversations batches show"`), `tg_write` (`command: "conversations links add"`),
-`tg_write` (`command: "conversations links clear"`) and `tg_write` (`command: "conversations links rebuild"`), plus the `link-conversations` prompt. Report batch
+`"conversations related"` and `"conversations status"` reads what is built; `tg_read` (`command: "conversations rebuild"`)
+catches up on this computer. MCP offers `tg_read` (`command: "conversations batches status"`), `tg_read` (`command: "conversations batches show"`), `tg_read` (`command: "conversations links add"`),
+`tg_read` (`command: "conversations links clear"`) and `tg_read` (`command: "conversations links rebuild"`), plus the `link-conversations` prompt. Report batch
 cost and obtain the owner's consent before reading batches. Stored links require `conversations.links`; rebuild
 afterwards, including after clearing links. Remote embedding settings also affect MCP searches and can send query
 text.

@@ -1,0 +1,21 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "title": "抖音热榜 - 命令行入参",
+    "description": "按类目获取抖音实时热榜。省略 category 时为 default（热点榜）。显式非法类目直接失败。",
+    "properties": {
+        "category": {
+            "type": "string",
+            "description": "热榜类目：default=热点榜；seeding=种草榜；fun=娱乐榜；social=社会榜；challenge=挑战榜",
+            "enum": [
+                "default",
+                "seeding",
+                "fun",
+                "social",
+                "challenge"
+            ],
+            "default": "default"
+        }
+    },
+    "additionalProperties": false
+}

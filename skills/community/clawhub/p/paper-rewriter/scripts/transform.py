@@ -205,35 +205,45 @@ def normalize_fullwidth_alnum(text):
 
 def main():
     ap = argparse.ArgumentParser(description="确定性机械清洗（不改数据/引用/术语）")
+    _g_common = ap.add_argument_group("常用")
+    _g_adv = ap.add_argument_group("高级与 CI 集成")
+
     ap.add_argument("file", nargs="?", help="输入文件；缺省读 stdin")
-    ap.add_argument("-o", "--output", help="输出文件（缺省 stdout）")
-    ap.add_argument("-a", "--aggressive", action="store_true", help="激进档")
-    ap.add_argument("--deep", action="store_true",
+    _g_common.add_argument("-o", "--output", help="输出文件（缺省 stdout）")
+    _g_common.add_argument("-a", "--aggressive", action="store_true", help="激进档")
+    _g_common.add_argument("--deep", action="store_true",
                     help="深改档（v2.4.0）：句式级确定性转换——句首八股删除、"
                          "「不仅X而且Y」→「X，且Y」。零信息损失；不替代 agent 深改，"
                          "操作全部进 --track 可审计")
-    ap.add_argument("--track", help="输出修订记录到此路径（同时生成 .md 与 .json）")
-    ap.add_argument("-q", "--quiet", action="store_true", help="只写文件不打印报告")
-    ap.add_argument("--lang", choices=["zh", "en", "auto"], default="auto")
-    ap.add_argument("--lexicon", metavar="文件",
+    _g_common.add_argument("--track", help="输出修订记录到此路径（同时生成 .md 与 .json）")
+    _g_common.add_argument("--stat", action="store_true",
+                           help="输出人读改动统计摘要（字符/句数变化+逐操作处数+前后特征分；"
+                                "替代缺省 JSON 报告；与 --batch/--dry-run 互斥；"
+                                "--stat --csv 文件 同时导出统计 CSV）")
+    _g_adv.add_argument("-q", "--quiet", action="store_true", help="只写文件不打印报告")
+    _g_adv.add_argument("--lang", choices=["zh", "en", "auto"], default="auto")
+    _g_adv.add_argument("--lexicon", metavar="文件",
                     help="外挂词表 JSON（v5.11.0）：同名键逐项追加，多 skill 共享同一外部词表")
-    ap.add_argument("--dry-run", action="store_true",
+    _g_common.add_argument("--dry-run", action="store_true",
                     help="预览模式：只报告将执行的替换与删除，不写输出文件、不改文本")
-    ap.add_argument("--batch", metavar="目录",
+    _g_common.add_argument("--batch", metavar="目录",
                     help="批量清洗（v5.19.0）：目录内全部 .txt/.md 逐文件清洗，写 <名>_clean.txt"
                          "（输出已存在=跳过，断点续跑）；--in-place 则原地覆盖。互斥 file/-o/--dry-run")
-    ap.add_argument("--in-place", action="store_true",
+    _g_common.add_argument("--in-place", action="store_true",
                     help="配合 --batch：原地覆盖原文件（不生成 _clean 副本，先备份 .bak）")
-    ap.add_argument("--csv", metavar="文件",
-                    help="批量汇总 CSV（v5.19.0：文件/替换类数/替换次数/删除句数）——配 --batch")
+    _g_adv.add_argument("--csv", metavar="文件",
+                    help="批量汇总 CSV（v5.19.0）配 --batch；或 --stat --csv 文件 导出改动统计 CSV（v5.27.0）")
     ap.add_argument("--version", action="version", version="%(prog)s " + hxt_core.__version__)
     args = ap.parse_args()
 
     # ── 批量清洗（v5.19.0）：目录逐文件，输出已存在=跳过（断点续跑）──
+    if getattr(args, "stat", False) and getattr(args, "dry_run", False) and not args.batch:
+        print("错误: --stat 与 --dry-run 互斥（统计面向实际执行）", file=sys.stderr)
+        sys.exit(2)
     if getattr(args, "batch", None):
         # v5.20 审计 P1：--batch 与单文件旗标互斥——同给响亮拒绝（防 --dry-run 静默写盘）
-        if getattr(args, "dry_run", False) or args.file or args.output:
-            print("错误: --batch 与 --dry-run/-o/单文件输入互斥——预览请去掉 --batch 单跑 --dry-run",
+        if getattr(args, "dry_run", False) or args.file or args.output or getattr(args, "stat", False):
+            print("错误: --batch 与 --dry-run/-o/单文件输入/--stat 互斥——预览请去掉 --batch 单跑 --dry-run",
                   file=sys.stderr)
             sys.exit(2)
         import glob as _glob
@@ -374,6 +384,58 @@ def main():
             print("错误: 无法写入修订记录（%s）" % e, file=sys.stderr)
             sys.exit(2)
         print("修订记录已写入 %s.md / %s.json" % (base, base), file=sys.stderr)
+
+    if getattr(args, "stat", False):
+        ro = hxt_core.scan(text, lang=None if args.lang == "auto" else args.lang)
+        rn = hxt_core.scan(out, lang=None if args.lang == "auto" else args.lang)
+        n_s_orig = len([s for s in hxt_core.split_sentences(text) if len(s.strip()) >= 2])
+        n_s_new = len([s for s in hxt_core.split_sentences(out) if len(s.strip()) >= 2])
+        stat = {"stat": True,
+                "chars": [len(text), len(out)],
+                "sentences": [n_s_orig, n_s_new],
+                "ops": dict(sorted(applied.items(), key=lambda kv: -kv[1])),
+                "removed_sentences": len(removed),
+                "removed_samples": [str(x)[:48] for x in removed[:3]],
+                "score": [ro["score"], ro["level"], rn["score"], rn["level"]],
+                "output": args.output or "(stdout)",
+                "note": "机械清洗只覆盖语法安全层；深改按 references 指南，改完跑 verify.py"}
+        if True:
+            print("== 改动统计 ==")
+            print("字符: %d → %d（%+.1f%%）| 句数: %d → %d" % (
+                stat["chars"][0], stat["chars"][1],
+                (stat["chars"][1] - stat["chars"][0]) * 100.0 / max(1, stat["chars"][0]),
+                n_s_orig, n_s_new))
+            print("前后特征分: %d[%s] → %d[%s]（机械层预期小幅下降）" % (
+                ro["score"], ro["level"], rn["score"], rn["level"]))
+            total_ops = sum(stat["ops"].values())
+            print("替换明细: %d 类 %d 处" % (len(stat["ops"]), total_ops))
+            for k, v in stat["ops"].items():
+                print("  · %s ×%d" % (k, v))
+            if stat["removed_sentences"]:
+                print("删除句: %d 句" % stat["removed_sentences"])
+                for smp in stat["removed_samples"]:
+                    print("    - %s" % smp)
+            print("口径: " + stat["note"])
+        if getattr(args, "csv", None):
+            import csv as _csvm
+            try:
+                with open(args.csv, "w", encoding="utf-8-sig", newline="") as cf:
+                    _w = _csvm.writer(cf)
+                    _w.writerow(["metric", "value"])
+                    _w.writerow(["chars_before", stat["chars"][0]])
+                    _w.writerow(["chars_after", stat["chars"][1]])
+                    _w.writerow(["sentences_before", stat["sentences"][0]])
+                    _w.writerow(["sentences_after", stat["sentences"][1]])
+                    _w.writerow(["score_before", "%d %s" % (stat["score"][0], stat["score"][1])])
+                    _w.writerow(["score_after", "%d %s" % (stat["score"][2], stat["score"][3])])
+                    _w.writerow(["removed_sentences", stat["removed_sentences"]])
+                    for k, v in stat["ops"].items():
+                        _w.writerow(["op:%s" % k, v])
+                print("改动统计 CSV 已写入 %s" % args.csv, file=sys.stderr)
+            except OSError as e:
+                print("错误: 无法写入 %s（%s）" % (args.csv, e), file=sys.stderr)
+                sys.exit(2)
+        sys.exit(0)
 
     if not args.quiet:
         report = {

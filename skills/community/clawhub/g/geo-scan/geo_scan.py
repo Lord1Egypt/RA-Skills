@@ -30,7 +30,10 @@ Safety: every address is validated before the socket opens. Hosts that are or re
 to loopback, RFC1918, link-local (including the cloud metadata address), unique-local,
 CGNAT, reserved, multicast or unspecified addresses are refused, redirects included;
 the validated address is the connect target, so a second DNS answer cannot move the
-request elsewhere. No proxy from the environment is used. `--allow-private` opts out.
+request elsewhere. No proxy from the environment is used. `--allow-private` relaxes the
+check to private space for staging boxes, but link-local and cloud-metadata
+(169.254.169.254, fe80::), all-zero, multicast and reserved addresses stay refused
+either way.
 
 Exit codes: 0 report produced (a low score is a finding, not a failure);
             2 scan or output failed (DNS, TLS, unreachable robots.txt, no page, a
@@ -60,7 +63,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
 
-__version__ = "1.2.10"
+__version__ = "1.2.12"
 UA_TOKEN = "geo-scan"
 UA = f"{UA_TOKEN}/{__version__} (+https://github.com/AureliusClaw/geo-scan; answer-engine readiness audit)"
 
@@ -162,6 +165,32 @@ def ip_is_public(ip):
     return bool(ip.is_global)
 
 
+def ip_is_never_allowed(ip):
+    """True for ranges no run dials, `--allow-private` included.
+
+    The flag exists so a scan can reach a staging box on loopback, RFC1918, ULA
+    or a 100.64/10 overlay; none of those use cases is a link-local address.
+    169.254.169.254 is the cloud-instance metadata endpoint and the standard
+    pivot once something is allowed to dial internal space, and the all-zero,
+    multicast and reserved ranges are not hosts at all — so these stay refused
+    whichever way the flag sits (registry finding on private-network handling,
+    2026-12-07: with the flag the resolver used to permit every one of them).
+    """
+    if ip.version == 6:
+        inner = _embedded_v4(ip)
+        if inner is not None and ip_is_never_allowed(inner):
+            return True
+        mapped = getattr(ip, "ipv4_mapped", None)
+        if mapped is not None and ip_is_never_allowed(mapped):
+            return True
+    if ip.is_loopback:
+        # ::1 is classed as reserved as well as loopback in Python's tables; the
+        # flag's own use case is a localhost staging box, so loopback is the one
+        # non-public space it is allowed to open (the default still refuses it).
+        return False
+    return bool(ip.is_link_local or ip.is_unspecified or ip.is_multicast or ip.is_reserved)
+
+
 def _getaddrinfo_bounded(host, port, deadline=None):
     """`socket.getaddrinfo` with a wall-clock bound.
 
@@ -206,6 +235,9 @@ def resolve_public_ips(host, port, public_only=True, deadline=None):
     except ValueError:
         literal = None
     if literal is not None:
+        if ip_is_never_allowed(literal):
+            raise Skipped(f"{host} is a link-local/metadata, all-zero, multicast or reserved "
+                          "address; refused even with --allow-private")
         if public_only and not ip_is_public(literal):
             raise Skipped(f"{host} is a private/loopback/link-local address; refused")
         return [(literal.version, str(literal))]
@@ -220,6 +252,9 @@ def resolve_public_ips(host, port, public_only=True, deadline=None):
             ip = ipaddress.ip_address(raw)
         except ValueError:
             raise Skipped(f"{host} resolved to an unusable address {raw!r}; refused") from None
+        if ip_is_never_allowed(ip):
+            raise Skipped(f"{host} resolves to {ip}, a link-local/metadata, all-zero, "
+                          "multicast or reserved address; refused even with --allow-private")
         if public_only and not ip_is_public(ip):
             raise Skipped(f"{host} resolves to {ip}, not a public address; refused")
         if (ip.version, raw) not in seen:
@@ -1106,11 +1141,19 @@ QUOTABLE = re.compile(
     re.I)
 # Figures: currency amounts, percentages, measured quantities. Plain durations
 # ("5 min read", "30 days") are left out — they are mostly UI widgets.
+# The digit runs are BOUNDED ({0,16}) on purpose: with `[\d.,]*` the third branch
+# consumed every following digit and comma before trying its 13 unit alternatives,
+# so a page whose text was 40 KB of digit/comma sequences (a price list, a numeric
+# table) took >20 s in one findall and 2 MB — CAP_PAGE — was hours (measured
+# 2026-12-07: 1.36 s at 10 KB, TIMEOUT >20 s from 40 KB up, quadratic). That CPU
+# runs after the socket watchdog, so the 120 s ceiling did not bound it. A number
+# longer than 17 characters in front of a unit is not a statistic; the bound costs
+# nothing and makes the scan linear again.
 STAT = re.compile(
-    r"(?:[$€£]\s?\d[\d.,]*(?:\s?(?:k|m|bn|million|billion|euro|eur|cent|ct\.?)\b)?"
+    r"(?:[$€£]\s?\d[\d.,]{0,16}(?:\s?(?:k|m|bn|million|billion|euro|eur|cent|ct\.?)\b)?"
     r"|\d[\d.]{1,3}\s?(?:Euro|EUR|cent|Prozent|Minuten|Sekunden|Stunden|Tagen|Jahren|Monaten|"
     r"Km|km|kg|Kg|Meter|Metern|GB|MB|TB|ms|fach|mal)\b"
-    r"|\b\d[\d.,]*\s?(?:%|percent\b|ms\b|GB\b|MB\b|TB\b|kg\b|km\b|USD\b|EUR\b|€|"
+    r"|\b\d[\d.,]{0,16}\s?(?:%|percent\b|ms\b|GB\b|MB\b|TB\b|kg\b|km\b|USD\b|EUR\b|€|"
     r"million\b|billion\b|x\b))",
     re.I)
 QUESTION_TITLE = re.compile(
@@ -1626,9 +1669,11 @@ def main():
                          "--json/--md cannot point outside it")
     ap.add_argument("--quiet", action="store_true", help="no output; exit code only")
     ap.add_argument("--allow-private", dest="allow_private", action="store_true",
-                    help="dial private/loopback/link-local HTTP(S) addresses too (staging "
-                         "boxes); off by default, and the report is marked as not a public "
-                         "audit. Never re-enables ftp:, file: or any other scheme")
+                    help="dial private/loopback HTTP(S) addresses too (staging boxes); off by "
+                         "default, and the report is marked as not a public audit. Link-local/"
+                         "metadata (169.254.169.254, fe80::), all-zero, multicast and reserved "
+                         "addresses stay refused either way. Never re-enables ftp:, file: or "
+                         "any other scheme")
     ap.add_argument("--version", action="version", version=f"geo-scan {__version__}")
     args = ap.parse_args()
 

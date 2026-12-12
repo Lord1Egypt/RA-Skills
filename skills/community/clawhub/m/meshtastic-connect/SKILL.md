@@ -1,73 +1,119 @@
 ---
 name: meshtastic-connect
-description: Connect an OpenClaw gateway to a Meshtastic LoRa mesh node in minutes — install the maintained channel plugin (@fintlp/openclaw-meshtastic), run the probe-first setup wizard, and verify the first DM over radio. Use when a user wants their AI agent reachable via Meshtastic, off-grid messaging, or LoRa mesh comms.
+description: Put an OpenClaw agent on a Meshtastic LoRa mesh. Install @fintlp/openclaw-meshtastic, run the probe-first setup, verify the first DM, fix the usual traps.
+homepage: https://github.com/fintlp/openclaw-meshtastic
 ---
 
 # Meshtastic Connect
 
-Get a user's OpenClaw agent onto their Meshtastic mesh — reachable by DM from any node in range, fully local (no MQTT, no cloud). The path below is verified end-to-end against live hardware; follow it in order and the user is connected in ~3 minutes once their node is on the LAN.
+Get a user's OpenClaw agent onto their Meshtastic mesh: reachable by DM from any node in range, fully local, no MQTT, no cloud. The path below is verified against live hardware. Follow it in order and the user is connected in about 3 minutes once their node is on the LAN.
 
 ## When to use this
 
-- "I want my OpenClaw/agent to speak Meshtastic"
-- "Connect my AI to my LoRa mesh"
+- "I want my OpenClaw agent to speak Meshtastic"
+- "Connect my AI to my LoRa mesh" (and the user's radios run Meshtastic)
 - "Let people DM my bot from the radio"
+- "My Meshtastic channel stopped working after an OpenClaw update"
+
+**Which mesh?** Meshtastic and MeshCore are different firmware and do not talk to each other. If the user's node runs MeshCore (phone app "MeshCore", companion TCP port 5000), use the sibling skill `@fintlp/meshcore-connect` instead. If unsure, ask which app the user pairs the radio with.
+
+## What the user gets
+
+- Their own agent, answering DMs from any Meshtastic radio in range, with zero internet in the loop.
+- Safe defaults out of the box: new contacts need approval, nothing is transmitted on channels unless the operator opts in, and outbound airtime is capped.
+- Messages already received when the gateway restarts or updates are kept and answered afterwards (at-least-once).
 
 ## Prerequisites (check BEFORE installing)
 
-1. **A Meshtastic node the gateway can reach.** Any device with WiFi (Heltec V3, T-Beam, LilyGo) on the same LAN, or a USB-serial node on the gateway machine.
-2. **LoRa region set on the node** (Meshtastic phone app → LoRa → Region). Region UNSET = the node cannot transmit. This is also law, not preference.
-3. Current firmware (2.7.15+ recommended — older releases carry the unpatched CVE-2025-53627 PKI vulnerability, and the plugin warns at startup below 2.7.15).
+1. **A Meshtastic node the gateway can reach.** Any device with WiFi (Heltec V3/V4, T-Beam, LilyGo) on the same LAN, or a USB-serial node on the gateway machine.
+2. **LoRa region set on the node** (Meshtastic phone app, LoRa, Region). Region UNSET means the node cannot transmit. This is also law, not preference.
+3. **Current firmware.** 2.7.15 or newer is recommended: older releases carry the unpatched CVE-2025-53627 PKI vulnerability, and the plugin warns at startup below 2.7.15.
 
 ## Compatibility (read before installing)
 
-- **Minimum OpenClaw: 2026.10.1** — the plugin's declared floor (peerDependencies, compat.pluginApi and install.minHostVersion are all >=2026.10.1).
-- **OpenClaw 2026.10.5 or newer requires plugin 2026.10.24 or newer.** 2026.10.5 removed the SDK export runStoppablePassiveMonitor; older plugin versions fail to register at gateway boot with: The requested module 'openclaw/plugin-sdk/extension-shared' does not provide an export named 'runStoppablePassiveMonitor'. Fix: update or reinstall to the current release, then restart the gateway.
+- **Minimum OpenClaw: 2026.10.5.** The plugin declares it in `peerDependencies`, `compat.pluginApi` and `install.minHostVersion`.
+- **Use plugin 2026.12.3 or newer before running `openclaw channels status --probe` on a live gateway with TCP.** In older versions the probe opens a second TCP client, and the node firmware closes the running channel's connection when a new client connects, so the channel can restart after a probe.
+- **OpenClaw 2026.12.x needs plugin 2026.12.1 or newer.** Older plugin versions make `openclaw doctor --fix` fail with an ENOENT on `@serialport/parser-delimiter`. Updating the plugin fixes it, no hand edit needed.
+- **OpenClaw 2026.10.5 or newer needs plugin 2026.10.24 or newer.** Older plugins fail to register at gateway boot with: The requested module 'openclaw/plugin-sdk/extension-shared' does not provide an export named 'runStoppablePassiveMonitor'.
+- Transports: TCP (4403) is verified daily in production. HTTP (4433) and USB serial are implemented and test-covered but not yet run on production hardware.
+- Current matrix: [docs/COMPATIBILITY.md](https://github.com/fintlp/openclaw-meshtastic/blob/main/docs/COMPATIBILITY.md) in fintlp/openclaw-meshtastic.
 
-## Fast path
+## Fast path (new install)
 
 ```bash
 openclaw plugins install clawhub:@fintlp/openclaw-meshtastic
-openclaw onboard   # choose Meshtastic
+openclaw onboard
 ```
 
-The wizard asks how the gateway reaches the node (TCP 4403 / HTTP 4433 / USB serial), **probes the connection before writing any config** — with targeted fixes when it fails — reads the node's identity (ID, name, region, firmware) off the radio as proof, and walks access policy with safe defaults pre-selected.
+Choose Meshtastic in the wizard. It asks how the gateway reaches the node (TCP 4403, HTTP 4433 or USB serial), **probes the connection before writing any config**, gives targeted fixes when the probe fails, reads the node's identity (ID, name, region, firmware) off the radio as proof, and walks through access policy with safe defaults pre-selected.
 
 Non-interactive alternative:
 
 ```bash
 openclaw channels add meshtastic --transport tcp --host 192.168.1.10
-# also: --serial-path /dev/cu.usbserial-0001 --baud-rate 115200 --dm-policy pairing|allowlist|open|disabled --group-transmit
 ```
+
+Also available: `--tls`, `--serial-path /dev/cu.usbserial-0001`, `--baud-rate 115200`, `--dm-policy pairing|allowlist|open|disabled` and `--group-transmit`. Keep `pairing` and leave `--group-transmit` off unless the user has a reason.
+
+## Already installed? Update
+
+Check the installed version with `openclaw plugins list`. To update, stop the gateway first (OpenClaw 12.x refuses `plugins update` while it runs), update, then start it again:
+
+```bash
+openclaw gateway stop
+openclaw plugins update meshtastic
+openclaw gateway start
+openclaw channels status --probe
+```
+
+If the gateway runs under a service manager (launchd, systemd), stop and start it through that instead. Update one plugin at a time and check status after each.
 
 ## Verified traps (each one cost someone an evening)
 
-- **4403 ≠ 4433.** TCP (native protobuf stream) is port 4403 and works out of the box. HTTP (the node's web API) is port 4433 and must be explicitly enabled in the node's network settings. Mixing them up fails in ways that look like everything *except* a wrong port. When in doubt: `transport tcp`, port 4403. The wizard's probe detects this exact case and offers to switch.
-- **TCP/serial payloads arrive encrypted** and `@meshtastic/core` does NOT decrypt them. The plugin decrypts client-side (per-channel PSKs, zero config). A raw TCP client shows ciphertext — that is not a bug.
+- **4403 is not 4433.** TCP (native protobuf stream) is port 4403 and works out of the box. HTTP (the node's web API) is port 4433 and must be enabled in the node's network settings. Mixing them up fails in ways that look like everything except a wrong port. When in doubt: `transport tcp`, port 4403. The wizard's probe detects this case and offers to switch.
+- **TCP/serial payloads arrive encrypted** and `@meshtastic/core` does NOT decrypt them. The plugin decrypts client-side (per-channel PSKs, zero config). A raw TCP client shows ciphertext; that is not a bug.
 - **Region UNSET.** The node receives but cannot transmit. Set the region in the phone app first; the wizard warns when it reads UNSET from the node.
-- **Serial: only one process may own the port.** Stop other Meshtastic apps/CLIs first. And use a USB *data* cable — charge-only cables are the #1 serial trap.
+- **Serial: only one process may own the port.** Stop other Meshtastic apps and CLIs first, and use a USB *data* cable. Charge-only cables are the most common serial trap.
 - **IoT VLANs with client isolation** make a healthy node look dead. Probe from the same VLAN when in doubt.
 
 ## Access & safety defaults (do not loosen without a reason)
 
-- `dmPolicy: "pairing"` — every new contact needs explicit approval.
-- `groupTransmit: false` — the send path **refuses all channel/broadcast messages** until deliberately enabled (LoRa airtime is a shared commons; there is no delete button on the airwaves). Group listening with mention-gating is available either way.
-- `dmIdentity: "known-keys"` (default since plugin 2026.11.1) — an inbound identity gate drops DMs from senders whose pinned or tombstoned key fails verification, before pairing or dispatch, logging one throttled line per sender (fingerprints only, never bodies or keys). Senders the gateway has never seen a key for still pass; `dmIdentity: "strict"` demands a verified key from everyone and locks out nodes on firmware before 2.5. HTTP transport carries no PKI provenance — use `tcp` or serial if verified identity matters to you.
-- Flood guard: 20 DMs / 10 min, 3 channel msgs / 10 min — a message is sent whole or refused whole, never partially aired.
+- `dmPolicy: "pairing"`: every new contact needs explicit approval. Approve with `openclaw pairing list meshtastic` and `openclaw pairing approve meshtastic <code>`, or in the Control UI.
+- `groupPolicy: "disabled"`: channel traffic never triggers the agent unless the operator opts in. With `"allowlist"`, list both the channels and the senders (`groupAllowFrom`), or nobody is admitted, and use `requireMention: true`.
+- `groupTransmit: false`: the send path **refuses all channel messages** until deliberately enabled, and the broadcast address is refused unconditionally. LoRa airtime is a shared commons and there is no delete button on the airwaves. Listening and transmitting are separate switches: `groupTransmit` never admits inbound traffic, and `groupPolicy` never allows sending.
+- `dmIdentity: "known-keys"` (default since plugin 2026.11.1): an inbound identity gate drops DMs from senders whose pinned or tombstoned key fails verification, before pairing or dispatch, and logs one throttled line per sender (fingerprints only, never bodies or keys). Senders the gateway has never seen a key for still pass. `dmIdentity: "strict"` demands a verified key from everyone and locks out nodes on firmware before 2.5. HTTP transport carries no PKI provenance, so use TCP or serial if verified identity matters.
+- **Flood guards.** An account-wide guard allows 20 DM packets and 3 channel packets per 10 minutes, and a per-session guard 10 DM packets and 2210 bytes per 10 minutes, so one runaway session cannot drain the shared budget. A message is sent whole or refused whole, never partially aired.
+
+## Suggest a use (once connected)
+
+When the user asks "what can I do with this now?", offer one of these:
+
+1. **Off-grid assistant** (default): a full agent session per admitted DM peer. Pair strangers deliberately.
+2. **Emergency / backup channel:** a node on the LAN keeps the agent reachable when the internet is down. Durability is on by default and replays admitted messages after gateway updates or crashes, at-least-once, so a restart mid-turn can duplicate a reply. Replays older than one hour are dropped as stale. Nothing is received while the gateway itself is down.
+3. **Unattended-site monitor:** a node in a shed, attic or hut; the agent answers DMs about what the node book shows (last heard, SNR, hops, role).
+4. **Field-expedition hub:** a base-camp gateway; approve each handheld once (pairing) and the hub answers everyone by DM.
+5. **Mesh-community bot:** pairing-gated, and with `groupTransmit` off it cannot speak on channels at all.
+6. **Cross-channel bridge:** a mesh DM can trigger effects on the agent's other channels (WhatsApp, notes, reminders). Never for unpaired strangers, and the other channels' policies still apply.
+7. **Node map on demand:** see the next section.
+
+Before suggesting 1, 4, 5 or 6, point the user at "Optional: dedicate an agent to mesh traffic" in the [plugin README](https://github.com/fintlp/openclaw-meshtastic/blob/main/README.md): a mesh DM opens a full agent session, so decide which tools mesh peers may use. Allowlists are policy, not identity; high-impact actions (locks, alarms, purchases) need out-of-band confirmation.
+
+## Node map on demand
+
+The plugin writes `~/.openclaw/state/meshtastic-nodes.json` (named accounts: `meshtastic-nodes.<accountId>.json`): every known node with name, role, `lat`/`lon` (when shared), `lastHeard` (epoch seconds), `precisionBits` and `self`. These are the real-world positions of other people's radios. Treat the file and anything derived from it as sensitive (it is written mode 0600; keep it out of shared folders).
+
+For "show me the mesh", prefer the local path: keep nodes with lat/lon, build a GeoJSON FeatureCollection (coordinates `[lon, lat]`), write it to a local file and open it in a local or offline viewer. Nothing leaves the machine. A `precisionBits` value below 32 means the position is an area, not a point.
+
+The zero-airtime shortcut is a `https://geojson.io/#data=data:application/json,<encodeURIComponent(json)>` link. Generate it only on an explicit owner request, and attach the warning: the fragment is never sent to geojson.io's server (the page decodes it locally), but opening the link exposes every coordinate to the viewer's JavaScript and to basemap tile servers, and the full link stays in chat and browser history, so anyone holding it sees the nodes. Owner only, never in reply to a mesh DM session. Full recipe: [docs/meshtastic.md](https://github.com/fintlp/openclaw-meshtastic/blob/main/docs/meshtastic.md), "Node book".
 
 ## Verify it works
 
-1. `openclaw channels status --probe` → meshtastic ok.
-2. Self-test: DM the node's `!id` (shown by the wizard) from a second device or phone app. Expect the agent's reply within ~a minute — LoRa is slow, that is normal. If nothing arrives, check the gateway log for a throttled `identity-gate` line first — a sender whose pinned key fails verification is a gate decision, not a radio fault.
-
-## Node map on demand (once connected)
-
-The plugin writes `~/.openclaw/state/meshtastic-nodes.json` (named accounts: `.<accountId>.json`): every known node with name, role, `lat`/`lon` (when shared), `lastHeard` (epoch s), `precisionBits`, `self`. These are the real-world positions of other people's radios — treat the file and anything derived from it as sensitive (it is written mode 0600; keep it out of shared folders).
-
-For "show me the mesh", prefer the local path: keep nodes with lat/lon, build a GeoJSON FeatureCollection (coordinates `[lon, lat]`), write it to a local file and open it in a local/offline viewer — nothing leaves the machine.
-
-The zero-airtime shortcut is a `https://geojson.io/#data=data:application/json,<encodeURIComponent(json)>` link — generate it only on explicit owner request, with the warning attached: the fragment is never sent to geojson.io's server (the page decodes it locally), but opening the link exposes every embedded coordinate to the third-party viewer's JavaScript and to basemap tile servers, and the full link persists in chat and browser history — anyone holding it sees the nodes. Owner only, never in reply to a mesh DM session. Full recipe: docs/meshtastic.md, "Node book".
+1. `openclaw channels status --probe` shows meshtastic ok.
+2. Self-test: DM the node's `!id` (shown by the wizard) from a second device or phone app. Expect the agent's reply within about a minute; LoRa is slow and that is normal.
+3. Nothing arrives? Read `openclaw channels logs --channel meshtastic` and look for an `identity gate drop` line first. A sender whose pinned key fails verification is a gate decision, not a radio fault. Then check the pairing list.
 
 ## Maintenance & support
 
-Maintained line: `fintlp/openclaw-meshtastic` (fork of the dormant skrashevich original). Issues: https://github.com/fintlp/openclaw-meshtastic/issues
+Day-2 help: plugin 2026.12.2 and newer ship an owner-only `/meshtastic-operate` command for status, pairing, updates and troubleshooting (on Telegram it shows as `/meshtastic_operate`). It is never offered to the model.
+
+Maintained line: `fintlp/openclaw-meshtastic` (fork of the dormant skrashevich original). Issues: https://github.com/fintlp/openclaw-meshtastic/issues. Changes to this skill: [skills/CHANGELOG.md](https://github.com/fintlp/openclaw-meshtastic/blob/main/skills/CHANGELOG.md) in the same repo.

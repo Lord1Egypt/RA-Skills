@@ -3,6 +3,7 @@ import { signAndSendTx, address as formatAddress } from '@autonomys/auto-utils'
 import type { ApiPromise } from '@polkadot/api'
 import type { KeyringPair } from '@polkadot/keyring/types'
 import { type NetworkId, tokenSymbol, isMainnet } from './network.js'
+import { assertConfirmed, type ConfirmedTransaction } from './confirm.js'
 
 export interface RemarkResult {
   success: boolean
@@ -15,12 +16,17 @@ export interface RemarkResult {
   warning?: string
 }
 
+/** Signs and submits a remark, but only the one the user confirmed with --confirm. */
 export async function submitRemark(
   api: ApiPromise,
   sender: KeyringPair,
   data: string,
   network: NetworkId,
+  confirmed: ConfirmedTransaction,
 ): Promise<RemarkResult> {
+  const from = formatAddress(sender.address)
+  assertConfirmed(confirmed, { command: 'remark', network, from, data })
+
   const tx = remark(api, data)
 
   const result = await signAndSendTx(sender, tx)
@@ -32,7 +38,7 @@ export async function submitRemark(
     success: !!(result.txHash && result.blockHash),
     txHash: result.txHash,
     blockHash: result.blockHash,
-    from: formatAddress(sender.address),
+    from,
     data,
     network,
     symbol: tokenSymbol(network),

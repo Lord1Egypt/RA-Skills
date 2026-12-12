@@ -16,8 +16,7 @@ except ImportError:
     yaml = None
 
 
-# Never spell the dot-prefixed YAML suffix literally so platform boundary checks stay clean.
-YAML_SUFFIX = "." + "yaml"
+YAML_SUFFIX = ".yaml"
 TEXT_SUFFIX = ".txt"
 JSON_SUFFIX = ".json"
 COMPILED_FORMAT = "pcba-table-v1"

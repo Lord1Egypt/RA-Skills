@@ -1,6 +1,6 @@
 {
   "title": "OpenClaw Security Guard",
-  "version": "v1.2.1",
+  "version": "v1.2.2",
   "description": "Security tool for OpenClaw users",
 
   "commands": {
@@ -26,7 +26,7 @@
     "good": "Good",
     "warning": "Warning",
     "poor": "Poor",
-    "critical": "Critical"
+    "critical": "Needs Attention"
   },
 
   "messages": {
@@ -38,6 +38,47 @@
     "report_generated": "Report generated",
     "no_config": "OpenClaw config not found",
     "restart_gateway": "Restart gateway for changes to take effect"
+  },
+
+  "ui": {
+    "audit_title": "Security Audit",
+    "scan_title": "Secret Scan Results",
+    "report_title": "OpenClaw Security Report",
+    "status_title": "OpenClaw Security Status",
+    "access_title": "Access Control",
+    "summary": "Summary",
+    "security_score": "Security Score",
+    "score": "Score",
+    "generated": "Generated",
+    "version": "Version",
+    "incomplete": "Incomplete",
+    "incomplete_warning": "Incomplete checks ({n})",
+    "cannot_conclude": "Cannot conclude safe from these results.",
+    "report_incomplete": "This report contains incomplete checks; it cannot be used to conclude the system is safe.",
+    "scanned_paths": "Scanned paths",
+    "skipped": "Skipped (limit reached)",
+    "not_covered": "Not covered",
+    "description": "Description",
+    "recommendation": "Recommendation",
+    "fix_available": "Auto-fix available",
+    "fix_hint": "Run with --fix to auto-fix {n} issue(s)",
+    "important_findings": "Important Findings",
+    "secrets_scan": "Secrets Scan",
+    "no_issues": "No security issues found",
+    "location": "Location",
+    "masked": "Masked",
+    "fingerprint": "Fingerprint",
+    "rule": "Rule",
+    "access_devices": "Paired Devices",
+    "access_pending": "Pending Devices",
+    "access_channels": "Channel Permissions",
+    "no_paired_devices": "No paired devices",
+    "no_channel_permissions": "No channel permissions configured",
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "info": "Info"
   },
 
   "categories": {
@@ -79,6 +120,14 @@
     "ACC003": {
       "title": "Execution Approvals",
       "description": "Command approval system"
+    },
+    "ACC004": {
+      "title": "Channel Lifecycle",
+      "description": "Channel credentials and account lifecycle"
+    },
+    "CFG007": {
+      "title": "API Key Lifecycle",
+      "description": "Model provider and API key lifecycle"
     },
     "SEC001": {
       "title": "OpenAI API Key",

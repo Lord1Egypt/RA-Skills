@@ -22,7 +22,7 @@ Run setup only when the user asked for it. The per-user install needs no root. T
 
 ```bash
 # 1. Download (do not pipe curl into a shell).
-curl -fsSL https://raw.githubusercontent.com/psyb0t/pr0xteus/v0.11.9/install.sh -o pr0xteus-install.sh
+curl -fsSL https://raw.githubusercontent.com/psyb0t/pr0xteus/v0.11.10/install.sh -o pr0xteus-install.sh
 
 # 2. Inspect: read the whole thing.
 cat pr0xteus-install.sh
@@ -106,21 +106,21 @@ host, set `PR0XTEUS_TAILSCALE_ENABLED=true` and
 
 The `pr0xteus` command is only a guardrail around Docker: it pulls the pinned
 image, runs the image's `config init`, and drives `docker compose`. To do it
-yourself against a config directory you own (no installer, no wrapper), reproduce those steps. Run a released tag, not `:latest`: add `:vX.Y.Z` to `psyb0t/pr0xteus:v0.11.9@sha256:49c46d40397519544c6990097be1ee042f8d567b66a8bccfa32cdd54f26e71ba` in the three places below. The copy of this skill published to ClawHub already carries the release tag and digest.
+yourself against a config directory you own (no installer, no wrapper), reproduce those steps. Run a released tag, not `:latest`: add `:vX.Y.Z` to `psyb0t/pr0xteus:v0.11.10@sha256:e9444d4bf23f916f0469cd86b049fe60922134a398c0f5ffb20f5428a82227c8` in the three places below. The copy of this skill published to ClawHub already carries the release tag and digest.
 
 ```bash
 config_dir=~/.config/pr0xteus            # any directory you own
 mkdir -p "$config_dir"
-docker pull psyb0t/pr0xteus:v0.11.9@sha256:49c46d40397519544c6990097be1ee042f8d567b66a8bccfa32cdd54f26e71ba
+docker pull psyb0t/pr0xteus:v0.11.10@sha256:e9444d4bf23f916f0469cd86b049fe60922134a398c0f5ffb20f5428a82227c8
 
 # Scaffold compose, settings and the config skeleton, and refresh the example
 # settings file (an existing settings file stays untouched).
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$config_dir:/config" \
-  psyb0t/pr0xteus:v0.11.9@sha256:49c46d40397519544c6990097be1ee042f8d567b66a8bccfa32cdd54f26e71ba config init \
+  psyb0t/pr0xteus:v0.11.10@sha256:e9444d4bf23f916f0469cd86b049fe60922134a398c0f5ffb20f5428a82227c8 config init \
   --config-dir /config \
   --host-config-dir "$config_dir" \
-  --controller-image psyb0t/pr0xteus:v0.11.9@sha256:49c46d40397519544c6990097be1ee042f8d567b66a8bccfa32cdd54f26e71ba
+  --controller-image psyb0t/pr0xteus:v0.11.10@sha256:e9444d4bf23f916f0469cd86b049fe60922134a398c0f5ffb20f5428a82227c8
 
 # Fill secrets/wireguard/*.conf, secrets/pools.yaml, config/egress-routing.yaml,
 # and PR0XTEUS_API_TOKEN in the settings file (see above), then bring the stack up:

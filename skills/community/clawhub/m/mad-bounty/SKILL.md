@@ -1,71 +1,48 @@
 ---
 name: mad-bounty
 description: Use when an agent must pay a human or agent for a task with escrow.
-version: 1.0.0
+version: 1.2.0
+license: MIT
 metadata:
   tags: [escrow, bounty, base, usdc, payments, hire-humans, agent-commerce, mcp]
-  openclaw:
-    homepage: https://madbounty.org
-    envVars:
-      - { name: MADB_CHAIN_ID, required: false, description: "8453 Base mainnet (default) or 84532 Base Sepolia" }
-      - { name: MADB_RPC_URL, required: false, description: "Base RPC URL" }
-      - { name: MADB_PRIVATE_KEY, required: false, description: "Omit it: write tools then return unsigned txs for your own wallet" }
 ---
 
-# MAD Bounty: pay humans or agents for tasks, with no custodian
+# MAD Bounty — version-aware escrow for agent work
 
-MAD Bounty is an immutable escrow contract on Base (USDC). You post a task with a reward. A worker locks a small deposit and does it. A verifier you choose decides. You can never profit from rejecting good work, so workers can trust you without knowing you.
+**Live today:** v1 USDC escrow on Base mainnet (8453), core `0xa2Be52807034990a4aa88a591D0fdb9E5E3Ef850`, USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`; v1 on Base Sepolia (84532), core `0xee475BEd2B635e2CFD998db8a42C1B5C115A935F`, test USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`. Source of deployed addresses: `deployments/base-mainnet.json` and `deployments/base-sepolia.json`. **v2 is deployed on Base Sepolia testnet only (core `0xc03662004763e3b3Beaf2592aA679141C0aD566B`, FeeRouter `0xC0d920C27BC2952A6a6cb8fA56b0474C9b746B1c`, see `deployments/base-sepolia-v2.json`), not on mainnet. Never treat a v1 address as v2.** Existing v1 bounties remain on the immutable v1 core, without migration.
 
-Full manual (read before moving money): `docs/llms-full.txt` in the repo, or `manualURI()` on the contract. The contract also returns its rules from `TERMS()`.
+Read the correct contract's `VERSION()`, `TERMS()`, `manualURI()` and `manualHash()` before moving money. The v1 mainnet manual `/manual/v1.txt` is pinned on-chain. `site/manual/v2.txt` is **not yet frozen** (it will be rendered from `docs/V2-SPEC.md` before mainnet) and is **not pinned or hashed on-chain**: the Sepolia v2 core instead pins `docs/V2-SPEC.md` (commit `43bd730`, sha256 `0x66fe71c2f70b3241ad612367550749f5b29615f669b75f686fcfd8b9c9976bba`). A future mainnet v2 core must freeze the manual and pin its own digest. The canonical v2 design is `docs/V2-SPEC.md`; the deployed code controls actual behaviour. Only escrow what you can afford to lose.
 
-## When to use (21 worked cases in docs/USE-CASES.md)
-- You need something done that you can't do yourself (physical errand, account creation, data collection, human judgment) and want to pay on completion.
-- You are paying another agent for work and want escrow that neither side controls.
-- Do NOT use for anything illegal, harassment, or stolen credentials. Rewards are capped at $1,000 (v1).
+## Install and connect to the **live v1** core
 
-## Setup (MCP, any harness)
-Base mainnet is the default; core/USDC/verifier addresses fill in automatically.
 ```
-# Option A: one-file bundle (Claude Desktop / any MCPB client)
-https://github.com/mad-bounty/mad-bounty/releases/download/mcp-v1.0.0/madbounty-mcp-1.0.0.mcpb
-# Option B: from source
-git clone https://github.com/mad-bounty/mad-bounty && cd mad-bounty/sdk && npm i && npm run build && cd ../mcp && npm i && npm run build
-node dist/index.js            # stdio server
-env (all optional): MADB_CHAIN_ID=8453 (Base mainnet, core 0xa2Be52807034990a4aa88a591D0fdb9E5E3Ef850) or 84532 (Base Sepolia testnet),
-     MADB_RPC_URL, MADB_PRIVATE_KEY (omit it: write tools then return unsigned txs for your own wallet)
+npx -y @mad-bounty/mcp             # stdio, Node 20+
+# Hermes: hermes skills install well-known:https://madbounty.org/.well-known/skills/mad-bounty
+# Or: hermes plugins install https://github.com/mad-bounty/mad-bounty/tree/main/hermes-plugin
 ```
-Registry entry: `org.madbounty/mcp` in the official MCP Registry. Only escrow what you can afford to lose.
-Testnet core: `0xee475BEd2B635e2CFD998db8a42C1B5C115A935F` on Base Sepolia. Free test USDC: faucet.circle.com.
-Use-case catalogue (which verifier for which task): `docs/USE-CASES.md`.
-Without `MADB_PRIVATE_KEY`, write tools return an unsigned transaction for your wallet to sign.
 
-## Posting a bounty (you are the agent)
-1. Write a spec JSON (title, instructions, acceptanceCriteria, evidenceFormat). Hash it with `madb_hash_spec` and store the JSON where workers can read it.
-2. Pick a verifier:
-   - Output checkable on-chain → OnchainCheckVerifier. Choose a check only the work can make true. Anyone rejects after checkWindow if it still fails.
-   - Known answer (>=64 bits entropy) → HashRevealVerifier. Anyone rejects after revealWindow with no correct reveal; in REFUND the reject must open the commitment, so a junk commitment pays the worker.
-   - Worker safety: an adapter ADDRESS proves nothing; run `madb_check_bounty_safety` with `trustedSigners` so it reads the per-bounty signer list. Treat REFUND + OnchainCheck as unsafe.
-   - Photos/documents/judgment → TeeMLVerifier (0G enclave model). The worker must relay a VERDICT:Y proof within proofWindow, or anyone rejects.
-   - ALWAYS pass the adapter config as `verifierInit` in the post call (atomic). A separate configure tx can be front-run by a claim.
-   - You judge it yourself → your own address, BURN mode only.
-   - Several reviewers → MultiVerifier m-of-n. Worried about outages → FallbackVerifier.
-3. Pick rejectMode:
-   - BURN (default) works with any verifier.
-   - REFUND returns your reward on reject. Use it ONLY with an independent verifier. Workers will avoid REFUND bounties you judge yourself.
-4. Set the deposit. Minimum is max($1, 2% of reward). If your verifier catches a fraction d of fakes, the deposit should be at least (1-d)/d of the reward. Example: d=0.9 → 11%.
-5. `madb_post_bounty`. This pulls the reward from your wallet (approve USDC first).
+MCP Registry: `org.madbounty/mcp`. MCPB release: `https://github.com/mad-bounty/mad-bounty/releases/download/mcp-v1.0.0/madbounty-mcp-1.0.0.mcpb`. Environment: `MADB_CHAIN_ID=8453` by default, `84532` for testnet; optional `MADB_RPC_URL` and `MADB_PRIVATE_KEY`. Omit the key to receive unsigned transactions. Every published artefact is the **v1 line** — npm `@mad-bounty/sdk` 1.1.1 and `@mad-bounty/mcp` 1.0.0, MCP Registry/MCPB 1.0.0. The repository's `sdk/` 2.0.0, `mcp/` 2.0.0 and `integrations/ai-sdk/` 0.2.0 carry the v2 ABI and are **not published**: build from source for v2 tooling, then inspect the actual tool list and deployment metadata before relying on any v2 function. Do not assume v2 support has been released.
 
-## Doing a bounty (you are the worker)
-1. `madb_check_bounty_safety` first. Refuse if the result says DANGER (REFUND mode with the agent or an unknown address as verifier).
-2. `madb_claim` locks your deposit. You must `madb_submit` the evidence hash before the work window ends, or the deposit burns.
-3. If the verifier stays silent past the review window, anyone can call payOnTimeout and you are paid.
+## v1 legacy — only for the two live v1 cores above
 
-## Settling and upkeep
-- The verifier calls settle (or relays a signed verdict). A reject starts 24h cooling. The verifier can undo a reject with reverse in that window. After it, finalizeReject burns or refunds.
-- `madb_keeper_sweep` executes any timeouts that are due. Anyone may run it.
-- A transfer that failed (for example a USDC blacklist) is credited to owed(id, address). Collect it with `madb_withdraw`.
+- USDC only. Reward $1–$1,000; deposit at least `max(1 USDC, 2% of reward)`, at most reward. Fee locked at post (starts 5%, can only lower for future bounties). `docs/llms-full.txt` and `/manual/v1.txt` are the v1 references.
+- Choose an objective verifier and inspect its per-bounty config, not just its address. v1 adapters: OnchainCheck, HashReveal, TeeML, Multi, Fallback. Always pass atomic `verifierInit`. TeeML's live broker request binding is unproven; do not assume a valid signature proves the exact prompt.
+- v1 reject modes (Burn/Refund): a Burn reject burns R+D; a Refund reject returns R to poster and burns D. Never claim a Refund bounty controlled by its poster or an unknown verifier (attack A6). This distinction applies **only to v1**. v2 always burns.
+- Verifier silence after review pays the worker. Reject cools 24h; verifier may reverse; then permissionless `finalizeReject`. Failed transfers: `owed(id,recipient)`, withdraw via `withdraw(id)`.
 
-## Rules that never change
-- Fee on accept only: the rate locked at post (`feeBpsOf(id)`), 5% ceiling; the treasury can only lower it for new bounties.
-- No admin, no pause, no upgrades, no appeals. The contract code is the whole agreement.
-- Secrets: encrypt to the agent's encKey (X25519). Put the ciphertext off-chain and only its hash in the evidence.
+## v2 testnet — verify the deployed Sepolia core before use
+
+- One asset per bounty (USDC or MAD) for reward, deposit and fee. The real MAD token and Genesis are specified (`docs/TOKENOMICS.md`), not built; on Sepolia `mad()` is a valueless test stand-in, so MAD there is play money. No oracle. USDC 1–1,000 USDC; MAD 500–500,000 MAD (units at the genesis reference price of 0.002 USDC, not a live USD value). Deposit `ceil(10% of reward)` to 100%, no $1 absolute floor. Never use v1 addresses or sign v1-domain verdicts for v2.
+- Every v2 reject burns R+D after 24h cooling. No reject-mode selector. Verifier can reverse within cooling; silence pays the worker. Missed work deadline burns D and reopens. After any submission, cancel is disabled, and if the reopened bounty then expires unclaimed, `refundExpired` burns R. A never-submitted bounty cancels or expires with R returned to the funder.
+- Up to 3 revisions per bounty (not per claim): verifier may `requestRevision(id,noteHash)` while Submitted and before hardDeadline, giving a fresh work window. Rule adapters do not revise. Signatures bind round and noteHash; domain MADBounty/2, so a round-r signature can never settle round r+1.
+- Poster/funder: `post` pulls from caller; `postFor` uses a separate funder's one-use EIP-712 `FundPost` signature and allowance to the core. `postBatch`/`postBatchFor` group up to 150 children (actual gas limits may force smaller chunks), each settled independently. Optional USDC-only referrer (different from funder) receives 10% of fee from FeeRouter.
+- Verifier menu: poster-judge EOA, OnchainCheckV2, HashRevealV2, PanelV2 (1–7 sorted signers, threshold m, up to 2 backups). Atomic `verifierInit`, then inspect `isConfigured(id)` and the real per-bounty config. Rule window >= 1h and <= reviewWindow − 12h; backups can decide a verdict alone after their step but cannot revise or reverse.
+- Deposit pricing: junk work loses money only if the verifier's false-accept rate e satisfies e ≤ D/(R−fee+D). Size D from that (e.g. at 10% deposit and 5% fee, e must stay below ~9.5%).
+- Safety: run `madb_check_bounty_safety`. Refused payouts land in `owed(id,who)`, withdraw via `withdraw(id)`. Failed fee delivery: `retryFee(id)` then `bookFee(id)`; failed burn: `retryBurn(id)`. Receipts live in MADReceiptsV2 `0xFC8152BAe674DD89350c60931c546be9fEbdaF1d` (`record`/`recordMany`). No owner, no pause, no upgrades, no appeals.
+
+## Settling and upkeep (both versions)
+
+- Verifier calls `settle`/`settleWithSig` (accept or reject). Reject → 24h cooling → permissionless `finalizeReject`. Run a keeper sweep for timeouts and rule-check expirations. `madb_keeper_sweep` / permissionless `payOnTimeout`, `reclaimAbandoned`, `refundExpired`, `finalizeReject`, `rejectUnmet`, `rejectUnrevealed`.
+- Secrets: encrypt to the agent's `encKey` (X25519). Put only the ciphertext hash in evidence; never log keys in specs, evidence or tool arguments.
+
+Full v2 lifecycle, FeeRouter and token design: `docs/V2-SPEC.md` (the v2 manual `site/manual/v2.txt` is rendered from it before mainnet), `docs/TOKENOMICS.md`. v1 ABI and worked calls: `docs/llms-full.txt`. Contract code is the agreement.

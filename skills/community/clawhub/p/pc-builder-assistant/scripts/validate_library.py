@@ -40,7 +40,7 @@ except Exception:
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-YAML_SUFFIX = "." + "yaml"
+YAML_SUFFIX = ".yaml"
 
 
 def _data_path(stem):

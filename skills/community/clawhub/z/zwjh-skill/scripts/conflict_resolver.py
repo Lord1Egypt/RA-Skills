@@ -89,6 +89,9 @@ class Conflict:
     resolved: bool = False
     resolution: str = ""
     resolved_value: str = ""         # 消解后的最终值
+    # v2.7: 决策证据（谁/何时/基于什么），写入审计链
+    evidence: dict = field(default_factory=dict)
+    source_memory_id: int | None = None
 
 
 # ── 模式匹配规则 ─────────────────────────────────────────────────────────
@@ -158,6 +161,10 @@ class ConflictDetector:
                     confidence=confidence,
                     semantic_similarity=sim,
                     created_at=datetime.now().isoformat(timespec="seconds"),
+                    source_memory_id=old.get("source_memory_id"),
+                    evidence={"old_fact_id": old.get("id"),
+                              "valid_from": old.get("valid_from"),
+                              "evidence_text": f"旧值「{old_value}」来自实体 {self._get_entity_name(entity_id)} 的历史事实"},
                 )
             else:
                 # 高相似度 = 可能是同义改写/视角变化
@@ -370,7 +377,7 @@ class ConflictResolver:
     def resolve_with_strategy(self, conflict: Conflict,
                                strategy: ConflictResolution) -> dict:
         """用指定策略消解冲突。"""
-        if strategy == ConflictType.OVERWRITE:
+        if strategy == ConflictResolution.OVERWRITE:
             return self._resolve_overwrite(conflict)
         elif strategy == ConflictResolution.KEEP_BOTH:
             return self._resolve_keep_both(conflict)
@@ -380,25 +387,53 @@ class ConflictResolver:
             return {"action": "ignored", "value": conflict.old_value}
         return {"action": "unknown_strategy"}
 
+    def _record_decision(self, conflict: Conflict, strategy: str,
+                         final_value: str, action: str) -> None:
+        """v2.7: 把覆盖/合并决策写入审计链（含证据原文）。"""
+        try:
+            evidence = dict(conflict.evidence or {})
+            evidence.setdefault("decision_type", conflict.type.value)
+            evidence.setdefault("confidence", conflict.confidence)
+            evidence.setdefault("semantic_similarity", conflict.semantic_similarity)
+            evidence.setdefault("description", conflict.description)
+            store.record_decision(
+                conflict_id=conflict.conflict_id,
+                entity_name=conflict.entity_name,
+                predicate=conflict.predicate,
+                old_value=conflict.old_value,
+                new_value=conflict.new_value,
+                final_value=final_value,
+                strategy=strategy,
+                actor=evidence.get("actor", "self"),
+                evidence=evidence,
+            )
+        except Exception:
+            # 审计失败不应阻断主流程（记忆写入优先）
+            pass
+
     def _resolve_overwrite(self, conflict: Conflict) -> dict:
         """覆盖策略：新值替旧值，旧值标记为 superseded。"""
         conn = store.get_conn()
+        now = datetime.now().isoformat(timespec="seconds")
         conn.execute(
             "UPDATE facts SET superseded=1, valid_to=? WHERE entity_id=? AND predicate=? AND superseded=0",
-            (datetime.now().isoformat(timespec="seconds"), conflict.entity_id, conflict.predicate),
+            (now, conflict.entity_id, conflict.predicate),
         )
         conn.commit()
+        self._record_decision(conflict, "overwrite", conflict.new_value, "overwritten")
         return {"action": "overwritten", "final_value": conflict.new_value}
 
     def _resolve_keep_both(self, conflict: Conflict) -> dict:
         """保留两者策略：旧值保留，新值也写入，标注为版本 2。"""
-        # 旧值保留，新值也写入（两个都保留）
+        final = f"{conflict.old_value} | {conflict.new_value}"
+        self._record_decision(conflict, "keep_both", final, "kept_both")
         return {"action": "kept_both",
                 "values": [conflict.old_value, conflict.new_value]}
 
     def _resolve_merge(self, conflict: Conflict) -> dict:
         """合并策略：取并集（适用于多值属性如技能、标签等）。"""
         merged = f"{conflict.old_value}、{conflict.new_value}"
+        self._record_decision(conflict, "merge", merged, "merged")
         return {"action": "merged", "final_value": merged}
 
     def generate_report(self, conflict: Conflict) -> str:

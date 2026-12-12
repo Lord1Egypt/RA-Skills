@@ -10,6 +10,7 @@
 |---|---|
 | `nextrap-cli ip info` | 查询地理归属、运营商、ASN等基础信息 |
 | `nextrap-cli ip activity` | 查询窗口内活动、请求总数、每日趋势及按需分布 |
+| `nextrap-cli ip labels` | 查询窗口内的 Nextrap 平台标签 |
 <!-- slot: 命令清单 -->
 
 ### nextrap-cli ip info
@@ -41,6 +42,16 @@ nextrap-cli ip activity 8.8.8.8 --include types,products -o json
 | 分布 | 未请求 `types/products` 为 null，请求后无桶为 []；可能近似，不保证完整。产品只有标签，`product_id=null`，不猜 ID、不合并同名桶；类型标签不等于检索枚举。 |
 | 一致性与准入 | 多接口不是同一快照，任何所选接口失败整条失败；访问权限和 IP 查询余额门槛仍由后台执行。 |
 <!-- slot: 参数 -->
+
+### nextrap-cli ip labels
+
+```bash
+nextrap-cli ip labels "$IP" --start "$START" --end "$END" -o json
+```
+
+使用一个 IPv4 或 IPv6 地址。日期成对提供，格式为 `YYYY-MM-DD`，均省略时默认请求最近一个月。仅支持公共数据，服务端可以缩小有效范围。
+
+`data[].name` 和 `value` 保留平台返回的标签编码和数值，`total` 是返回的标签数。遇到数字编码（包括 `"0"`）时，只有已知平台对应名称才附上解释。标签证据只用于说明平台分类，判断攻击成功仍需额外证据。
 
 ## 注意事项
 

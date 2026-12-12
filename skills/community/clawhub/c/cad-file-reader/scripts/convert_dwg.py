@@ -16,7 +16,7 @@ if VENDOR_DIR.is_dir():
 
 SUPPORTED_SUFFIXES = {".dwg", ".dwt"}
 
-from cad_common import peak_rss_mb
+from cad_common import peak_rss_mb, swallow
 from cad_preflight import preflight_file
 def start_watchdog(cap_mb: int) -> str:
     try:
@@ -162,8 +162,8 @@ def main() -> int:
     cap_state = start_watchdog(args.cap_mb)
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("main", exc)
 
     files = collect_files(args.paths, args.recursive)
     if not files:

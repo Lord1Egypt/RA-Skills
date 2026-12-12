@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cellmath-mcp",
+  "version": "1.1.0",
+  "description": "Durable agent memory governance and pre-execution safety gate over MCP",
+  "homepage": "https://cellmath.ai.studio",
+  "repository": "https://github.com/ymchominzzo/cellmath-mcp",
+  "license": "MIT",
+  "keywords": ["mcp", "memory", "governance", "safety-gate", "cellmath"]
+}

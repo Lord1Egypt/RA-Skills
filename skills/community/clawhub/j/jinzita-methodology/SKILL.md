@@ -2,7 +2,7 @@
 name: "jinzita-methodology"
 description: "金字塔原理结构化表达框架（结论先行/MECE分类/SCQA序言/归纳演绎排序/自上而下表达）+ 场景化法则库。Use when: 汇报被批没重点/写方案搭框架/邮件一句话讲不清/述职答辩/拆解复杂问题/文案需要结构支撑（表达定调、搭架、收尾三用）。Pyramid Principle structured communication frameworks + scenario-mapped rules; original paraphrase of Minto concepts with attribution, zero verbatim quotes (copyrighted book), no templates pretending to be the book."
 metadata:
-  version: "1.0.3"
+  version: "1.0.4"
   tags: ["communication", "methodology", "structure", "金字塔原理", "writing", "reporting"]
   author: "Jarvis"
   category: "thinking"
@@ -166,7 +166,7 @@ metadata:
 
 如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
 
-- 收藏页：https://clawhub.ai/Shuocheng64/jinzita-methodology
+- 收藏页：https://clawhub.ai/shuocheng64/skills/jinzita-methodology
 - 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
 - 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
 

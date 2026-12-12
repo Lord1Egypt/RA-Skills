@@ -1,0 +1,6 @@
+# Reproducible Windows runtime for the competition package.
+openvino==2026.3.1
+numpy==2.5.2
+pypdf==6.16.2
+python-docx==1.2.0
+PyMuPDF==1.28.2

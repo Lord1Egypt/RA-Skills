@@ -53,7 +53,12 @@ HTTP 402 means "here is what this costs". It is the intended, healthy response
 to an unpaid call of a paid `/v2` route. Do not log it as a failure, do not retry
 it, and do not treat it as a transient condition.
 
-A real x402 v2 challenge, observed live on 2026-12-01 (descriptions shortened):
+The `GET` (discovery) answer of a paid route, observed live on 2026-12-01
+(descriptions shortened). **This is a discovery document, not the quote for a
+payment.** Its `accepts[]` entries carry extra marketplace fields
+(`maxAmountRequired`, `price`, `resource`, `method`, …); a payment whose
+`accepted` is copied from here does not match and is refused. For a payment,
+use the requirements in the `PAYMENT-REQUIRED` header of the unpaid `POST`:
 
 ```
 HTTP/2 402
@@ -181,6 +186,29 @@ tells you how long the quote is valid — it does not tell you whether your
 payment landed.
 
 The only safe automatic action after an ambiguous settlement is **none**.
+
+### 8a. One authorization, one attempt
+
+- Each signed payment authorization is sent **once**. After any paid attempt
+  the gateway treats it as spent: re-sending it is answered with HTTP `409`
+  (`payment_attempt_spent`, `retryable_with_same_payment: false`), even when
+  nothing was charged. Never re-send an authorization.
+- A `402` after signing, or a `503` with `"charged": false` and no
+  `PAYMENT-RESPONSE` header, is a **confirmed non-settlement**. A new attempt
+  needs a new quote, a new authorization and the principal's **explicit**
+  approval. Never create a replacement authorization automatically.
+- A `409` `payment_already_settled_result_retrievable` means an earlier
+  attempt **did** settle: do not pay again. The 409 body's `retrieval`
+  object describes how the payer can fetch the result without a new payment:
+  an `x-payment-retrieval` header carrying an EIP-191 signature by the paying
+  wallet over `retrieval.message_template`. That is a signature by the
+  principal's key, so it is the principal's decision; this skill does not
+  create it.
+- Anything else that leaves the status open (timeout, dropped connection,
+  other `5xx`, `200` without `PAYMENT-RESPONSE`) is **uncertain**: stop and
+  reconcile as above. For reconciliation keep the `x-t82-intent` header
+  value if the response had one, otherwise the payer address and the
+  authorization nonce, plus the time of the attempt.
 
 ## 9. Testing
 

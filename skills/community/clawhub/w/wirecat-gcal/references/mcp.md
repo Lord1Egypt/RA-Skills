@@ -1,8 +1,8 @@
 # gcal over MCP
 
 When `gcal <profile> mcp serve` is connected, it serves three tools instead of a shell: `gcal_tools_search` finds a
-command by what it does, `gcal_read` runs a command that only reads, and `gcal_write` runs one that changes Google
-Calendar. Each takes `command` (such as `events list`) and `arguments` named as in the command's help, and answers the
+command by what it does, `gcal_read` runs a command that changes nothing on Google (a read, and local work such as
+`meetings export` or `meetings repair`), and `gcal_write` runs one that changes Google Calendar. Each takes `command` (such as `events list`) and `arguments` named as in the command's help, and answers the
 same JSON as `--json`.
 
 - `api call`, `calendars.clear`, `session` and `mcp` are not offered; ask the owner to run them. Nor are

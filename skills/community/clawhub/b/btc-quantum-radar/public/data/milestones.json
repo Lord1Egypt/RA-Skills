@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-07",
+  "items": [
+    {
+      "date": "2025-04",
+      "category": "bounty",
+      "status": "completed",
+      "title": "Project Eleven 发起 Q-Day Prize（1 BTC 悬赏）",
+      "summary": "悬赏 1 BTC 给首个在公开量子硬件上运行 Shor 变体算法攻破玩具级椭圆曲线密钥的团队，用于度量真实量子破译进度。",
+      "url": "https://www.projecteleven.com/"
+    },
+    {
+      "date": "2026-04-24",
+      "category": "quantum",
+      "status": "completed",
+      "title": "云量子硬件攻破 15-bit 椭圆曲线密钥，领走 Q-Day Prize",
+      "summary": "独立研究者 Giancarlo Lelli 在云端量子硬件上攻破 15-bit ECC（较 2025 年底的 6-bit 提升 512 倍）。离真实 256-bit secp256k1 仍有巨大差距，但云端门槛正在快速下降。",
+      "url": "https://thequantuminsider.com/"
+    },
+    {
+      "date": "2026-07",
+      "category": "canary",
+      "status": "completed",
+      "title": "Bitcoin Puzzle #135 被经典 GPU（Pollard's Kangaroo）攻破",
+      "summary": "已知公钥的 135-bit 谜题地址（16RGFo6hjq9ym6Pj7N5H7L1NR1rVPJyw2v）被清空。目前更高位的 #140 / #145 / #150 / #155 / #160（合计 75+ BTC）成为全网核心金丝雀。",
+      "url": "https://mempool.space/address/16RGFo6hjq9ym6Pj7N5H7L1NR1rVPJyw2v"
+    },
+    {
+      "date": "2026-Q4",
+      "category": "quantum",
+      "status": "active",
+      "title": "Google Quantum AI 资源估算压低至 ~1,200–1,450 逻辑比特",
+      "summary": "优化后的量子线路大幅压缩了破解 secp256k1 的理论资源需求（约几十万物理比特以内）。NSA 与多家科技巨头同期敦促加速向后量子密码（PQC）迁移。",
+      "url": "https://bip360.org/"
+    },
+    {
+      "date": "2026-12",
+      "category": "protocol",
+      "status": "draft",
+      "title": "BIP-360 (P2MR) 与 BIP-361 仍在草案讨论阶段",
+      "summary": "BIP-360 提出 Pay-to-Merkle-Root 以消除 Taproot 的长期公钥暴露，但尚未引入后量子签名。主网目前没有任何可用的原生后量子地址类型。",
+      "url": "https://bips.dev/360/"
+    },
+    {
+      "date": "2027 预计",
+      "category": "protocol",
+      "status": "upcoming",
+      "title": "Bitcoin Core 后量子签名提案推进窗口（SHRINCS / ML-DSA 路线）",
+      "summary": "社区核心争议聚焦在后量子签名体积膨胀，以及未来是否通过类似 QRAMP 的软分叉冻结未迁移的远古 P2PK 暴露币。",
+      "url": "https://bips.dev/360/"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "btc-quantum-radar",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Zero-dependency, read-only Bitcoin public-key quantum exposure inspector & raw-block canary radar.",
+  "license": "Apache-2.0",
+  "homepage": "https://web3.hequbing.com/btc-quantum/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dongsheng123132/btc-quantum-radar.git"
+  },
+  "bin": {
+    "btc-quantum-check": "./bin/btc-quantum-check.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node bin/btc-quantum-check.mjs",
+    "scan": "node scripts/scan-canary.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

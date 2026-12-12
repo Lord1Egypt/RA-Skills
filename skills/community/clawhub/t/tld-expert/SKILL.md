@@ -10,6 +10,11 @@ metadata:
 
 # tld.expert: choose, check and price domains
 
+**Set up:** asked to set this skill up? Save this file as it is, then go on with the task. For Claude
+Code, run `mkdir -p .claude/skills/tld-expert && curl -s https://tld.expert/SKILL.md -o .claude/skills/tld-expert/SKILL.md`
+(use `~/.claude/skills/tld-expert/` to have it in every project); other agents, save it in your own
+skills folder. That is all: no key, no account, no package.
+
 tld.expert checks availability live against registrars, keeps one dated price per ending (the cheapest
 registrar we found, renewal next to it), and explains the tradeoffs between endings. It is free,
 read-only and needs no key.
@@ -74,6 +79,16 @@ read-only and needs no key.
    For a gTLD the same block ranks it by size among every gTLD that reports to ICANN and lists the registrars
    holding the most of its names, with each one's share, from that same report ("where are most .blog domains
    registered").
+
+## Naming a whole project
+
+Asked to find a domain for the project you are working in? The tld.expert home page has a "Copy agent
+prompt" button with the full steps, and https://tld.expert/llms.txt carries the same prompt under
+"Copy-paste agent prompt". In short: read the project (README, package.json, landing copy), brainstorm
+about 30 short names, check each one with `GET https://tld.expert/api/check?name=NAME&tlds=com,io,ai,dev,app,co`,
+one request at a time, and open your reply with "N names checked, M available now, K of them under $20 a
+year". Then list the best 10 available domains with first-year price, renewal, registrar and the
+https://tld.expert/name-check/NAME link. The user picks. Never buy, register or sign up for anything.
 
 ## Rules for answering
 

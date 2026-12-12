@@ -1,0 +1,46 @@
+{
+ "_command": "python3 scripts/gen_figure.py -t dumbbell -d templates/69-dumbbell-chickd2.json -o dumb_chickd2.pdf --journal lancet --verify",
+ "_insight": "同源不同组哑铃对照范式：与 68 号并排读即得『饲粮 2 的生长分布是否更分散』。误用警示：跨组比较仍需统计检验，哑铃图不替代推断。要点：lancet 预设；show_gap 增量直标。",
+ "labels": [
+  "Chick 21",
+  "Chick 22",
+  "Chick 23",
+  "Chick 24",
+  "Chick 25",
+  "Chick 26",
+  "Chick 27",
+  "Chick 28",
+  "Chick 29",
+  "Chick 30"
+ ],
+ "from": [
+  40.0,
+  41.0,
+  43.0,
+  42.0,
+  40.0,
+  42.0,
+  39.0,
+  39.0,
+  39.0,
+  42.0
+ ],
+ "to": [
+  331.0,
+  167.0,
+  175.0,
+  74.0,
+  265.0,
+  251.0,
+  192.0,
+  233.0,
+  309.0,
+  150.0
+ ],
+ "from_label": "出生日体重 (g)",
+ "to_label": "21 日龄体重 (g)",
+ "show_gap": true,
+ "_chart_type": "dumbbell",
+ "_note": "数据：R datasets::ChickWeight（Diet 2 组幼鸡 0→21 日，n=10 只两时点齐全者）。与 68 号同源不同饲粮组，供跨组对比。",
+ "x_label": "体重 (g)"
+}

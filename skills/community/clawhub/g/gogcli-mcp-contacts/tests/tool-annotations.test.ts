@@ -4,7 +4,7 @@ import { describeToolAnnotations, LOCAL_AUTH_TOOLS } from '../../gogcli-mcp/test
 
 // The same registrar list src/index.ts hands to runMcp.
 describeToolAnnotations([authToolsFor('contacts'), registerContactsTools, registerExtraContactsTools] as never, {
-  tools: 29,
+  tools: 31,
   destructive: 12,
   local: [...LOCAL_AUTH_TOOLS],
 });

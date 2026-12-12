@@ -29,6 +29,17 @@ Description
 </th></tr></thead>
 <tbody><tr><td>
 
+[findPrimitives(options)](./PCB_Primitive.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 按条件分页查询局部图元
+
+</td></tr>
+<tr><td>
+
 [getPrimitiveBoardLine(primitiveId, layers)](./PCB_Primitive.md)
 
 </td><td>
@@ -53,7 +64,67 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
+
+### findprimitives
+
+# PCB\_Primitive.findPrimitives() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+按条件分页查询局部图元
+
+## Signature
+
+```typescript
+function findPrimitives(
+	options: IPCB_FindPrimitivesOptions,
+): Promise<IPCB_PageResult<IPCB_PrimitiveSummary>>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+options
+
+</td><td>
+
+[IPCB\_FindPrimitivesOptions](../interfaces/IPCB_FindPrimitivesOptions.md)
+
+</td><td>
+
+查询条件，至少传入一个过滤条件
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;[IPCB\_PageResult](../interfaces/IPCB_PageResult.md)<!-- -->&lt;[IPCB\_PrimitiveSummary](../interfaces/IPCB_PrimitiveSummary.md)<!-- -->&gt;&gt;
+
+图元摘要分页结果
+
+## Remarks
+
+纯只读：不写入选区，也不触发界面事件；不受当前界面过滤器影响
+
+分页：`limit` 取 `1..1000`<!-- -->（默认 `200`<!-- -->），超过上界返回 `INVALID_PARAM`<!-- -->；结果不止一页时把返回值里的 `nextCursor` 作为下一次调用的 `cursor` 继续取，直到 `nextCursor` 为空
+
+只读 `total` 而忽略 `nextCursor` 会漏掉超出一页的图元 ADD since EDA v4.1.93
 
 ### getprimitiveboardline
 
@@ -158,7 +229,7 @@ Get The BBox of the primitive
 ```typescript
 function getPrimitivesBBox(
 	primitiveIds: Array<string | IPCB_Primitive>,
-): Promise<{ minX: number; minY: number; maxX: number; maxY: number } | undefined>;
+): Promise<IPCB_PrimitiveBBox | undefined>;
 ```
 
 ## Parameters
@@ -193,7 +264,7 @@ Array of Primitive ID array or primitive objects
 
 ## Returns
 
-Promise&lt;{ minX: number; minY: number; maxX: number; maxY: number } \| undefined&gt;
+Promise&lt;[IPCB\_PrimitiveBBox](../interfaces/IPCB_PrimitiveBBox.md) \| undefined&gt;
 
 The BBox of the primitive. If the primitive does not exist or has no BBox, `undefined` will be returned
 

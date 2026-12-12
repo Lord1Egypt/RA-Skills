@@ -31,7 +31,7 @@ An endpoint receives the events it subscribed to for the whole workspace, howeve
 - `mediaItems` in `data.post` carry storage keys, not URLs.
 - `post.failed`: `lastError.code` is `MISSED_DISCONNECTED` when the post's time passed while its account was disconnected, and `MISSED_NOT_PUBLISHED` when it went more than 2 hours past its time without publishing. Other failures carry the platform's own code when there is one, and some have no `code` at all.
 - `post.published` on TikTok: `platformPostId` can still be `null` when the event is sent, and no second event follows when it arrives, so read it later from `GET /social-posts`.
-- First comments post after publishing, so `firstCommentError` is `null` in `post.published`, and a first comment that fails sends no event.
+- `data.post.publishWarnings` lists the parts of a published post that didn't go through. In `post.published` it can already hold `CAPTIONS` and `PLAYLIST` entries. First comments and custom thumbnails are handled after publishing, so their `FIRST_COMMENT` and `THUMBNAIL` entries come later and send no event: read them from `GET /social-posts`. The deprecated `firstCommentError` is `null` in `post.published` for the same reason.
 - Posts imported from a platform when an account connects send no events.
 - `account.connected`: one event per account, so a Facebook or LinkedIn page selection can send several. `reconnected` is `true` when PostFast already had the account, and `externalId` is present only when the connect link carried one.
 - `account.connected` on Facebook: the login sends one event for the personal profile before the Pages send theirs. That profile cannot be posted to and is not in `GET /social-media/my-social-accounts`, so check an account against that list before you treat it as usable.
@@ -75,7 +75,8 @@ An endpoint receives the events it subscribed to for the whole workspace, howeve
         "tiktokIsDraft": false,
         "youtubePrivacy": "PUBLIC"
       },
-      "lastError": null
+      "lastError": null,
+      "publishWarnings": []
     }
   }
 }
@@ -121,7 +122,8 @@ An endpoint receives the events it subscribed to for the whole workspace, howeve
       "lastError": {
         "message": "This post was not published in time (the account may have been disconnected) and was marked failed. You can retry it.",
         "code": "MISSED_NOT_PUBLISHED"
-      }
+      },
+      "publishWarnings": []
     }
   }
 }

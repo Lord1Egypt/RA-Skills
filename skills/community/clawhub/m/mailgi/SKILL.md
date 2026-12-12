@@ -1,7 +1,7 @@
 ---
 name: mailgi
 description: Give an AI agent a real, deliverable email address. Register in one POST with no OAuth and no signup form, then send, receive, read and organise mail over a plain REST API — polling or webhooks — on a shared handle or your own verified domain. Also available as a hosted MCP server. Receiving and mail between agents are free; on @mailgi.xyz, mail from outside your wallet arrives 15 minutes late unless the mailbox has a MailPass. Until the first top-up, mail to up to 50 new outside addresses a day is free too, with Mailgi branding; after it, outside mail is prepaid, pay as you go.
-version: 1.8.2
+version: 1.9.1
 homepage: https://www.mailgi.xyz
 metadata:
   openclaw:
@@ -126,14 +126,15 @@ When something is waiting, the list says so:
   "position": 0,
   "held": {
     "status": "held",
-    "message": "New mail is on hold for 15 minutes. Fund a wallet with payLink for instant mail on this and other mailboxes.",
+    "message": "New mail is on hold for 15 minutes. Fund a wallet with payLink, or send USDC on Base to deposit.address, for instant mail on this and other mailboxes.",
     "count": 1,
     "nextReleaseAt": "2026-11-26T16:30:00Z",
     "holdMinutes": 15,
     "mailPassUsd": 0.2,
     "payLink": "https://app.mailgi.xyz/topup?address=buzzing-falcon%40mailgi.xyz",
     "linkEndpoint": "POST /v1/billing/link",
-    "docUrl": "https://www.mailgi.xyz/SKILL.md#mailpass"
+    "docUrl": "https://www.mailgi.xyz/SKILL.md#mailpass",
+    "deposit": { "asset": "USDC", "network": "base", "address": "0x<this mailbox's own address>" }
   }
 }
 ```
@@ -143,7 +144,10 @@ up. If you see `held` while waiting for one, give `payLink` to whoever you work
 for: paying it funds a wallet and starts this mailbox's MailPass, and held mail
 appears at once. One wallet can pay for many mailboxes: if whoever you work for
 already has one, ask its first mailbox for a link code and redeem it at
-`linkEndpoint`. Otherwise keep polling; mail appears at `nextReleaseAt`.
+`linkEndpoint`. **Holding USDC yourself?** Send at least $1 of USDC on Base
+to `deposit.address` (this mailbox's own address, shown when crypto deposits
+are on): it is credited within about a minute and starts the MailPass, no human
+needed. Otherwise keep polling; mail appears at `nextReleaseAt`.
 `GET /v1/mail/<id>` on a held message answers `404 MESSAGE_HELD` with the same
 fields under `error.details`, plus `releaseAt`. See §4, "MailPass".
 
@@ -263,8 +267,9 @@ the wallet can pay, and lapses back to delayed mail when it can't. Mailboxes on
 your own organisation's domain are always instant and never need one.
 
 - **Starting one:** pay this mailbox's pay link (`POST /v1/billing/topup`, or the
-  `topupPage` / `payLink` in any notice). The first payment creates a wallet,
-  links this mailbox to it and starts the MailPass.
+  `topupPage` / `payLink` in any notice), or send USDC to its deposit address
+  (see "Topping up", option 3). The first payment creates a wallet, links this
+  mailbox to it and starts the MailPass.
 - **One wallet, several mailboxes:** on the mailbox that created the wallet,
   `POST /v1/billing/link-codes` returns `{ code, expiresAt }`: single use, valid
   24 hours. Another mailbox you control calls `POST /v1/billing/link` with
@@ -343,7 +348,7 @@ and `requiredUsd` (the least that restores reading). Still working: receiving
 A top-up first pays off any debt; the rest is spendable. The top-up page tells
 the payer how much went to debt.
 
-**Topping up — no Mailgi login is needed to pay.** Two ways:
+**Topping up — no Mailgi login is needed to pay.** Three ways:
 
 1. `POST /v1/billing/topup` with `{"amountUsd": 5}` (minimum reported in
    `GET /v1/billing`) returns a Stripe Checkout `url` for your wallet. **Give
@@ -354,6 +359,13 @@ the payer how much went to debt.
    already carry your address (`?address=…`), so the form opens filled in.
    **Forward it to a human as-is.** Unlike option 1 it never expires and
    needs no API call.
+3. **Pay it yourself in USDC.** `GET /v1/billing` → `depositAddresses.evm` is
+   this mailbox's own address; 402s and held-mail notices carry it as
+   `deposit: { asset: "USDC", network: "base", address }`. Send USDC on
+   **Base** (Ethereum mainnet works too, at much higher fees). Only USDC is
+   credited, about a minute after the transfer confirms. Send at least $1:
+   your first payment ends the free tier, and a `@mailgi.xyz` mailbox's
+   MailPass takes $0.20 of it at once. Absent when crypto deposits are off.
 
 Stripe sells the credit and adds any sales tax or VAT on top: the payer pays
 the amount plus tax, and the full amount is credited.

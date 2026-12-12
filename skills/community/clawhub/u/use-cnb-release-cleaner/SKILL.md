@@ -6,7 +6,7 @@ slug: use-cnb-release-cleaner
 
 displayName: CNB Release / Tag 清理插件使用
 
-version: "1.1.9"
+version: '1.2.1'
 
 summary: "在 CNB 流水线中配置、预演和清理 Release，并可独立清理 Git Tag。"
 
@@ -42,25 +42,26 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 
 ## 参数
 
-| 参数             | 默认值                     | 说明                                              |
-|------------------|----------------------------|---------------------------------------------------|
-| `mode`           | `by_count`                 | 清理模式：`by_count` / `by_days` / `regex`        |
-| `config_file`    | `.cnb/release-cleaner.yml` | YAML 配置文件路径                                 |
-| `keep`           | `5`                        | `by_count` 下保留最近多少个未受保护版本，非负整数 |
-| `days`           | `30`                       | `by_days` 下保留多少天内的版本，非负整数          |
-| `regex`          | 空                         | `regex` 模式下必填，匹配要删除的版本名            |
-| `protect`        | `^(v\d+\.\d+\.\d+`         | `latest`                                          |
-| `delete_git_tag` | `false`                    | 是否同时独立清理 Git Tag                          |
-| `dry_run`        | `true`                     | 是否只输出计划、不执行删除                        |
+| 参数             | 默认值             | 说明                                              |
+|------------------|--------------------|---------------------------------------------------|
+| `mode`           | `by_count`         | 清理模式：`by_count` / `by_days` / `regex`        |
+| `config_file`    | 空（自动探测）     | 配置文件路径，仅支持 `.yml` / `.yaml`             |
+| `keep`           | `5`                | `by_count` 下保留最近多少个未受保护版本，非负整数 |
+| `days`           | `30`               | `by_days` 下保留多少天内的版本，非负整数          |
+| `regex`          | 空                 | `regex` 模式下必填，匹配要删除的版本名            |
+| `protect`        | `^(v\d+\.\d+\.\d+` | `latest`                                          |
+| `delete_git_tag` | `false`            | 是否同时独立清理 Git Tag                          |
+| `dry_run`        | `true`             | 是否只输出计划、不执行删除                        |
 
 ## 配置文件
 
-可选使用 YAML 配置文件（默认 `.cnb/release-cleaner.yml`，可用 `config_file` 指定）：
+可选使用 YAML 配置文件（`config_file` 留空时依次探测 `.cnb/release-cleaner.yml`、`.cnb/release-cleaner.yaml`）：
 
 - 全局配置直接写在顶层；`modes` 下按 `by_count` / `by_days` / `regex` 细分，覆盖全局同名参数。
 - 优先级：CI settings > `modes` 中当前模式 > 全局配置 > 内置默认值。
 - 可配置项：`keep`、`days`、`regex`、`protect`、`delete_git_tag`、`dry_run`。
-- 显式指定的文件不存在会报错；默认路径不存在则忽略。
+- 配置文件不是必需的：默认文件或显式指定的文件不存在都只提示、不报错，直接按内置默认值继续。
+- 只识别 `.yml` / `.yaml` 后缀，显式指定其他后缀会报错。
 - 未知字段和未知模式名会报错；执行日志会标注每个参数的实际来源。
 
 ## 清理规则
@@ -78,58 +79,7 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 
 将阶段合并到项目 `.cnb.yml` 现有事件的 `stages` 中，不要覆盖其他阶段。
 
-### 保留 90 天内 Release
-
-```yaml
-- name: 预演 Release 清理
-  image: docker.cnb.cool/dtapp/plugins/release-cleaner:latest
-  settings:
-    mode: by_days
-    days: 90
-    delete_git_tag: false
-    dry_run: true
-```
-
-### 保留最近 5 个未受保护 Release
-
-```yaml
-- name: 预演 Release 数量清理
-  image: docker.cnb.cool/dtapp/plugins/release-cleaner:latest
-  settings:
-    mode: by_count
-    keep: 5
-    protect: '^(v\d+\.\d+\.\d+|latest|stable|release-.*)$'
-    delete_git_tag: false
-    dry_run: true
-```
-
-### 清理测试版本
-
-```yaml
-- name: 预演测试 Release 清理
-  image: docker.cnb.cool/dtapp/plugins/release-cleaner:latest
-  settings:
-    mode: regex
-    regex: '^test-'
-    protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
-    delete_git_tag: false
-    dry_run: true
-```
-
-### 同时清理 Git Tag
-
-Git Tag 删除不可恢复。仅在用户明确要求时开启，并先预演：
-
-```yaml
-- name: 预演 Release 与 Git Tag 清理
-  image: docker.cnb.cool/dtapp/plugins/release-cleaner:latest
-  settings:
-    mode: by_days
-    days: 30
-    protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
-    delete_git_tag: true
-    dry_run: true
-```
+按模式的完整示例见 [examples/](examples/) 目录：[by_count.md](examples/by_count.md)、[by_days.md](examples/by_days.md)、[regex.md](examples/regex.md)。
 
 ## 预演与真实删除
 

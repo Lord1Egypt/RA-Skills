@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video to Storyboard"
+  short_description: "Break down a video into a storyboard, shot list, and edit timeline."
+  default_prompt: "Use $video-to-storyboard to break down this video and separate observed shots from reshoot suggestions."

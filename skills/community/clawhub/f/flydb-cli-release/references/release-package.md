@@ -12,7 +12,7 @@ https://github.com/zzxCoding/Flydb/releases/download/v<version>/flydb-cli-<versi
 https://gitee.com/zzhenxuan/Flydb/releases/download/v<version>/flydb-cli-<version>.zip
 ```
 
-[GitHub Release v0.3.10](https://github.com/zzxCoding/Flydb/releases/tag/v0.3.10) 提供 CLI ZIP 和同名 `.sha256` 文件；未核验该版本的 Gitee 附件。
+[GitHub Release v0.3.11](https://github.com/zzxCoding/Flydb/releases/tag/v0.3.11) 提供 CLI ZIP 和同名 `.sha256` 文件；未核验该版本的 Gitee 附件。
 
 tag `v<version>` 必须对应同版本 `flydb-cli-<version>.zip`，不能混用 tag 与资产版本。解压后得到基目录 `flydb-cli-<version>/`，布局如下：
 
@@ -20,6 +20,7 @@ tag `v<version>` 必须对应同版本 `flydb-cli-<version>.zip`，不能混用 
 |---|---|
 | `bin/flydb` | POSIX sh 启动器（负责解析 Java 并启动 CLI） |
 | `bin/flydb.bat` | Windows 启动器 |
+| `bin/flydb-service.sh` | 0.3.11+ 的 Linux 在线服务启停、状态和日志（需要 `/proc` 和 `flock`） |
 | `lib/` | 全部运行时 JAR |
 | `conf/flydb.conf.sample` | 配置模板 |
 | `drivers/` | JDBC 驱动目录（附说明；**不捆绑任何 JDBC 驱动**） |

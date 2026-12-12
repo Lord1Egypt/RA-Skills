@@ -6,8 +6,8 @@ OpenClaw Security Guard - Main Entry Point
     main.py --format json audit
     main.py audit --format json
 
-退出码：
-    0 正常 / 1 发现风险 / 2 检查不完整 / 3 配置错误 / 4 用法错误
+退出码契约（0/1/2/3/4 语义互不重叠）：
+    0 正常 / 1 发现风险 / 2 用法或输入错误 / 3 配置错误 / 4 检查不完整
 """
 
 import argparse
@@ -23,7 +23,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 from utils import (
     VERSION, EXIT_OK, EXIT_FINDINGS, EXIT_INCOMPLETE, EXIT_CONFIG_ERROR,
     EXIT_USAGE_ERROR, load_i18n, detect_language, print_header, eprint,
-    check_openclaw_installed, has_incomplete, Colors,
+    check_openclaw_installed, has_incomplete, has_risk_finding, tr,
 )
 from audit import run_audit, print_audit_results
 from scanner import scan_secrets, print_scan_results, list_rules
@@ -35,12 +35,26 @@ from recovery import list_backups, restore_config, doctor, print_doctor
 
 
 class ToolArgumentParser(argparse.ArgumentParser):
-    """把 argparse 的用法错误映射到本工具的退出码 4，避免与「检查不完整(2)」冲突。"""
+    """argparse 用法/输入错误统一映射到退出码 2。
+
+    契约：2 = 用法错误，4 = 检查不完整。二者不得混用。
+    """
 
     def error(self, message):
         eprint(f"用法错误: {message}")
         eprint("请用 --help 查看正确用法。")
         raise SystemExit(EXIT_USAGE_ERROR)
+
+
+def token_length(value: str) -> int:
+    """token rotate --length 的输入校验；非法值由 argparse 以退出码 2 拒绝。"""
+    try:
+        length = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError("令牌长度必须是整数")
+    if length < 8:
+        raise argparse.ArgumentTypeError("令牌长度必须 >= 8（避免生成空令牌或弱令牌）")
+    return length
 
 
 def _normalize(args) -> None:
@@ -79,15 +93,22 @@ def _header_enabled(args) -> bool:
 
 
 def _exit_for(results: dict) -> int:
-    if has_incomplete(results.get("findings", [])) or results.get("incomplete"):
+    """按最高风险级别决定退出码；高分 + critical/high 也必须非 0。
+
+    优先级：检查不完整(4) > 发现风险(1) > 正常(0)。
+    只采用分数判断会让 CI 把「高分但有高危项」误判为安全。
+    """
+    findings = results.get("findings", []) + results.get("audit_findings", []) \
+        + results.get("secrets_findings", [])
+    if has_incomplete(findings) or results.get("incomplete"):
         return EXIT_INCOMPLETE
-    if results.get("score", 100) < 50:
+    if has_risk_finding(findings) or results.get("score", 100) < 50:
         return EXIT_FINDINGS
     return EXIT_OK
 
 
 def cmd_audit(args, i18n: dict) -> int:
-    print_header(i18n.get("title", "OpenClaw Security Guard"), i18n,
+    print_header(tr(i18n, "ui.audit_title", "Security Audit"), i18n,
                  enabled=_header_enabled(args))
     results = run_audit(deep=args.deep, quiet=args.quiet)
     if args.fix:
@@ -97,7 +118,7 @@ def cmd_audit(args, i18n: dict) -> int:
     if args.format == "json":
         _emit(args, json.dumps(results, indent=2, ensure_ascii=False))
     elif args.format == "md":
-        _emit(args, format_markdown(results))
+        _emit(args, format_markdown(results, i18n))
     else:
         _emit(args, _render_table(
             lambda: print_audit_results(results, i18n, verbose=args.verbose)
@@ -106,7 +127,7 @@ def cmd_audit(args, i18n: dict) -> int:
 
 
 def cmd_scan(args, i18n: dict) -> int:
-    print_header(i18n.get("title", "OpenClaw Security Guard"), i18n,
+    print_header(tr(i18n, "ui.scan_title", "Secret Scan Results"), i18n,
                  enabled=_header_enabled(args))
 
     custom_patterns = []
@@ -130,14 +151,17 @@ def cmd_scan(args, i18n: dict) -> int:
     if args.format == "json":
         _emit(args, json.dumps(results, indent=2, ensure_ascii=False))
     elif args.format == "md":
-        lines = ["# 密钥扫描结果", ""]
+        lines = [f"# {tr(i18n, 'ui.scan_title', '密钥扫描结果')}", ""]
+        if results.get("skipped"):
+            lines += [f"> ⚠️ {tr(i18n, 'ui.skipped', '已跳过（触及上限）')}: "
+                      f"{len(results['skipped'])}", ""]
         for f in results["findings"]:
             if f.get("incomplete"):
-                lines.append(f"- ⚠️ 检查未完成: {f['description']}")
+                lines.append(f"- ⚠️ {tr(i18n, 'ui.incomplete', '检查未完成')}: {f['description']}")
             else:
                 lines.append(
                     f"- `{f['file']}:{f['line']}` - {f['name']} "
-                    f"[{f['severity']}] 掩码 {f['matched']}"
+                    f"[{f['severity']}] {tr(i18n, 'ui.masked', '掩码')} {f['matched']}"
                 )
         _emit(args, "\n".join(lines))
     else:
@@ -147,20 +171,39 @@ def cmd_scan(args, i18n: dict) -> int:
 
     if results["summary"].get("incomplete"):
         return EXIT_INCOMPLETE
-    return EXIT_FINDINGS if results["findings"] else EXIT_OK
+    return EXIT_FINDINGS if has_risk_finding(results["findings"]) else EXIT_OK
 
 
 def cmd_access(args, i18n: dict) -> int:
     print_header(i18n.get("title", "OpenClaw Security Guard"), i18n,
                  enabled=_header_enabled(args))
-    results = list_access_info(verbose=args.verbose)
+    section = getattr(args, "access_command", "list") or "list"
+    results = list_access_info(verbose=args.verbose, section=section)
     if args.format == "json":
         _emit(args, json.dumps(results, indent=2, ensure_ascii=False))
+    elif args.format == "md":
+        lines = [f"# {tr(i18n, 'ui.access_title', '访问控制清单')}", ""]
+        for error in results.get("errors", []):
+            lines.append(f"- ⚠️ {tr(i18n, 'ui.incomplete', '检查未完成')}: {error}")
+        if "devices" in results:
+            lines.append(f"## {tr(i18n, 'ui.access_devices', '已配对设备')}")
+            for d in results["devices"]["paired"]:
+                lines.append(f"- {d['client_id']} ({d['platform']})")
+            for p in results["devices"]["pending"]:
+                lines.append(f"- {tr(i18n, 'ui.access_pending', '待配对设备')}: {p}")
+            lines.append("")
+        if "channels" in results:
+            lines.append(f"## {tr(i18n, 'ui.access_channels', '频道权限')}")
+            for channel, users in results["channels"].items():
+                lines.append(f"- {channel}: {len(users)}")
+            lines.append("")
+        _emit(args, "\n".join(lines))
     else:
         _emit(args, _render_table(
             lambda: print_access_info(results, i18n, verbose=args.verbose)
         ))
-    return EXIT_OK
+    # 读取失败不得静默成功：给出明确错误并以「检查不完整」退出。
+    return EXIT_INCOMPLETE if results.get("incomplete") else EXIT_OK
 
 
 def cmd_token(args, i18n: dict) -> int:
@@ -197,11 +240,13 @@ def cmd_token(args, i18n: dict) -> int:
 
 
 def cmd_report(args, i18n: dict) -> int:
+    print_header(tr(i18n, "ui.report_title", "OpenClaw Security Report"), i18n,
+                 enabled=_header_enabled(args))
     report = generate_report(format=args.format, deep=args.deep, include_secrets=True)
     if args.format == "json":
         output = format_json(report)
     elif args.format == "md":
-        output = format_markdown(report)
+        output = format_markdown(report, i18n)
     else:
         output = _render_table(lambda: print_table_report(report, i18n))
     _emit(args, output)
@@ -278,15 +323,16 @@ def cmd_status(args, i18n: dict) -> int:
     if args.format == "json":
         _emit(args, json.dumps(summary, indent=2, ensure_ascii=False))
     else:
+        status_key = {"Good": "good", "Warning": "warning",
+                      "Needs Attention": "critical"}.get(status, "good")
+        status_text = tr(i18n, f"status.{status_key}", status)
         lines = [
-            "🔐 OpenClaw Security Status", "",
-            f"  Score: {score}/100  {status}", "",
-            f"  Critical: {summary.get('critical', 0)}",
-            f"  High: {summary.get('high', 0)}",
-            f"  Medium: {summary.get('medium', 0)}",
-            f"  Low: {summary.get('low', 0)}",
-            f"  Incomplete: {summary.get('incomplete', 0)}",
+            f"🔐 {tr(i18n, 'ui.status_title', 'OpenClaw Security Status')}", "",
+            f"  {tr(i18n, 'ui.security_score', 'Score')}: {score}/100  {status_text}", "",
         ]
+        for key in ("critical", "high", "medium", "low"):
+            lines.append(f"  {tr(i18n, f'ui.{key}', key.capitalize())}: {summary.get(key, 0)}")
+        lines.append(f"  {tr(i18n, 'ui.incomplete', 'Incomplete')}: {summary.get('incomplete', 0)}")
         _emit(args, "\n".join(lines))
     return _exit_for(results)
 
@@ -338,6 +384,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("--deep", action="store_true", help="扫描 credentials 与 workspace")
     p_scan.add_argument("--pattern", help="追加自定义正则规则")
     p_scan.add_argument("--path", action="append", help="指定扫描路径，可重复")
+    p_scan.add_argument("--list-rules", action="store_true", default=argparse.SUPPRESS,
+                        help="列出当前生效规则（ID/名称/级别/来源，JSON）")
 
     p_access = sub.add_parser("access", parents=[common], help="查看访问控制状态")
     p_access.add_argument("access_command", nargs="?", choices=["list", "devices", "users"],
@@ -347,7 +395,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_token.add_argument("token_command", nargs="?",
                          choices=["status", "rotate", "restore", "list-backups"],
                          default="status")
-    p_token.add_argument("--length", type=int, default=32, help="新令牌长度")
+    p_token.add_argument("--length", type=token_length, default=32,
+                         help="新令牌长度（最小 8，默认 32）")
     p_token.add_argument("--yes", "-y", action="store_true", help="确认轮换")
     p_token.add_argument("--from", dest="from_backup",
                          help="从指定备份文件恢复（文件名，非路径）")

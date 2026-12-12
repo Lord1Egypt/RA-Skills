@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from humanwriting.linter import format_lint_report, lint_text
+from humanwriting.linter import format_lint_report, lint_rule_catalog, lint_text
 
 
 class LinterTests(unittest.TestCase):
@@ -417,6 +417,134 @@ class LinterTests(unittest.TestCase):
         slop_text = "This serves as a beacon of innovation to foster and unleash a nuanced ecosystem, bolstered by data."
         slop_report = lint_text(slop_text, style="argumentative")
         self.assertIn("LEX001", {f.rule_id for f in slop_report.findings})
+
+    def test_reports_stiff_dialogue_pivots_without_false_positives_on_natural_speech(self):
+        for stiff in (
+            "「我不是被拉过去的。我自己走的」",
+            "“我没有生气。我只是累了。”",
+            '"I wasn\'t dragged here. I walked here myself."',
+        ):
+            with self.subTest(stiff=stiff):
+                fiction = lint_text(stiff, style="fiction")
+                self.assertIn("DIAL001", {f.rule_id for f in fiction.findings})
+                news = lint_text(stiff, style="news-report")
+                self.assertNotIn("DIAL001", {f.rule_id for f in news.findings})
+                allowed_id = lint_text(stiff, style="fiction", allow={"DIAL001"})
+                self.assertNotIn("DIAL001", {f.rule_id for f in allowed_id.findings})
+                allowed_cat = lint_text(stiff, style="fiction", allow={"stiff-dialogue-pivot"})
+                self.assertNotIn("DIAL001", {f.rule_id for f in allowed_cat.findings})
+
+        for natural in (
+            "「拉什么拉，我自己走过去的。」",
+            "「不是被拉过去的，我自己走的啊。」",
+            "“我没生气。算了，我现在不想说这个。”",
+            "「我不是不想去呀。我只是今天真走不开。」",
+        ):
+            with self.subTest(natural=natural):
+                report = lint_text(natural, style="fiction")
+                self.assertNotIn("DIAL001", {f.rule_id for f in report.findings})
+
+    def test_reports_robotic_dialogue_register_and_particle_starved_dialogue(self):
+        robotic = "“我非常理解你的感受，但是我们必须冷静并系统地分析当前局势。”"
+        self.assertIn("DIAL002", {f.rule_id for f in lint_text(robotic, style="fiction").findings})
+        self.assertNotIn("DIAL002", {f.rule_id for f in lint_text(robotic, style="news-report").findings})
+
+        flat_dialogue = "\n\n".join(
+            [
+                "「我明天上午十点准时把所有文件送过去。」",
+                "「我已经提前把门禁权限和名单都核对完毕。」",
+                "「我们现在不需要在这里浪费多余的时间。」",
+                "「你应该把那份备用钥匙立刻放回原处。」",
+                "「我昨天晚上已经确认过走廊里的监控记录。」",
+                "「这件事接下来由我一个人负责处理结果。」",
+            ]
+        )
+        self.assertIn("DIAL003", {f.rule_id for f in lint_text(flat_dialogue, style="fiction").findings})
+        self.assertNotIn("DIAL003", {f.rule_id for f in lint_text(flat_dialogue, style="news-report").findings})
+        self.assertNotIn(
+            "DIAL003",
+            {f.rule_id for f in lint_text(flat_dialogue, style="fiction", allow={"particle-starved-dialogue"}).findings},
+        )
+
+        natural_dialogue = "\n\n".join(
+            [
+                "「我明天十点就把文件送过去，成吧。」",
+                "「门禁和名单我都对过了，放心。」",
+                "「咱们别在这儿干耗着了行吗？」",
+                "「那把备用钥匙你先放回去啊。」",
+                "「监控记录我昨晚就看过了。」",
+                "「行了，这事儿我来兜底。」",
+            ]
+        )
+        self.assertNotIn("DIAL003", {f.rule_id for f in lint_text(natural_dialogue, style="fiction").findings})
+
+    def test_corner_quotes_participate_in_dialogue_orphan_checks(self):
+        text = (
+            "「你为什么不告诉我？」\n\n"
+            "窗外的雨落在玻璃上。\n\n"
+            "『你必须回答。』\n\n"
+            "远处的灯一盏盏亮起来。"
+        )
+        self.assertIn("NAT004", {f.rule_id for f in lint_text(text, style="fiction").findings})
+
+    def test_str001_catches_english_isnt_and_not_just_without_double_negative(self):
+        report = lint_text("This isn't just a delay, but a structural failure.", style="argumentative")
+        self.assertIn("STR001", {f.rule_id for f in report.findings})
+
+    def test_rhythm_and_dash_density_honor_allowlist(self):
+        uniform = "第一句十个字整。第二句十个字整。第三句十个字整。第四句十个字整。第五句十个字整。"
+        self.assertIn("RHYTHM001", {f.rule_id for f in lint_text(uniform, style="fiction").findings})
+        self.assertNotIn(
+            "RHYTHM001",
+            {f.rule_id for f in lint_text(uniform, style="fiction", allow={"RHYTHM001"}).findings},
+        )
+        dashed = "他停住了——或者说不敢动——门外有人——灯也灭了。"
+        self.assertIn("PUNCT001", {f.rule_id for f in lint_text(dashed, style="fiction").findings})
+        self.assertNotIn(
+            "PUNCT001",
+            {f.rule_id for f in lint_text(dashed, style="fiction", allow={"dash-density"}).findings},
+        )
+
+    def test_dynamic_rule_catalog_matches_emitted_categories_and_severities(self):
+        catalog = {item["id"]: item for item in lint_rule_catalog()}
+        self.assertTrue({"HEAD001", "HEAD002", "DIAL001", "DIAL002", "DIAL003"} <= set(catalog))
+
+        samples = [
+            ("fiction", "上午等待。\n\n## 现场\n\n午后\n\n她推开门。"),
+            (
+                "general",
+                "- **目标：** 审稿\n- **范围：** 两章\n- **结果：** 已改\n"
+                "## Product Strategy Review\n## Market Risk Analysis\n## Customer Value Report\n"
+                "😀😀😀",
+            ),
+            (
+                "fiction",
+                "主人公推门。主角停下。中心人物离开。\n\n"
+                "这不是谨慎，是拖延。那是拒绝，不是犹豫。他不是镇定，而是麻木。\n\n"
+                "「我不是被拉过去的。我自己走的」\n\n"
+                "“我非常理解你的感受，但是我们必须冷静并系统地分析问题。”\n\n"
+                "他三十八岁，身高一米八，体重七十五公斤，职业是律师。\n\n"
+                "雨像旧胶片，灯仿佛一只眼，门如同一张嘴，风宛如叹息。",
+            ),
+            (
+                "fiction",
+                "第一章 到站\n\n傍晚六点半，临港机场二号航站楼，落日照着玻璃。她身穿深色制服，心里莫名有一股说不清的感觉。\n\n"
+                "她不知道为什么没说话，莫名觉得不安，似乎有某种情绪，隐约感到忐忑，仿佛又像是失落，难以形容。",
+            ),
+            (
+                "webnovel",
+                "第一章 到站\n\n清晨，临港车站下着雨。她穿着灰色外套，走进大厅。\n\n"
+                "第二章 见面\n\n傍晚，滨江酒店亮起灯光。她换上黑色西装，走向前台。\n\n"
+                "第三章 离开\n\n夜里，城南码头吹着冷风。她穿着长裙，站在路口。",
+            ),
+        ]
+        for style, text in samples:
+            for finding in lint_text(text, style=style).findings:
+                self.assertIn(finding.rule_id, catalog)
+                entry = catalog[finding.rule_id]
+                self.assertEqual(finding.category, entry["category"])
+                if finding.rule_id != "LEX003":
+                    self.assertEqual(finding.severity, entry["severity"])
 
 
 if __name__ == "__main__":

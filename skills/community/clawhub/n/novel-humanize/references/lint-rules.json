@@ -26,7 +26,7 @@
   "cliche4_weight": {"general": 2, "webnovel": 1, "romance": 1, "mystery": 2, "literary": 0.5},
   "whitelist": [
     {"rule": "simile_buffer", "context": "似乎没|似乎不|似乎有|仿佛没|仿佛不|仿佛有"},
-    {"rule": "para_moral", "context": "[？?]\\\\s*$"},
+    {"rule": "para_moral", "context": "[？?]\\s*$"},
     {"rule": "emotion_named", "context": "觉得(这|那|他|她|自己)[^，。]{0,6}(说|做|看|想|对|错)"}
   ],
   "ngram": {
@@ -38,6 +38,8 @@
     "sentence_cv_low": 0.45,
     "para_cv_low": 0.35,
     "dash_per_kilo": 3,
-    "di_per_kilo": 5
+    "di_per_kilo": 5,
+    "sentence_cv_exempt_genres": ["mystery"],
+    "short_sample_chars": 600
   }
 }

@@ -1,9 +1,9 @@
 metadata:
-  price_date: '2026-11-21'
-  cpu_price_date: '2026-11-21'
-  gpu_price_date: '2026-11-21'
-  memory_price_date: '2026-11-21'
-  storage_price_date: '2026-11-21'
+  price_date: '2026-12-08'
+  cpu_price_date: '2026-12-08'
+  gpu_price_date: '2026-12-08'
+  memory_price_date: '2026-12-08'
+  storage_price_date: '2026-12-08'
   source_type: network_public_price_observation
   scope: default_downrank_reference_only
   notes:
@@ -21,76 +21,76 @@ metadata:
     cards are moving too fast; always warn users to verify the current price.
   - CPU selector R9-9900X is absent from the latest daily-low table; its 2279 CNY
     floor retains explicit 2026-10-20 evidence.
-  - Dated daily-low observations cover the verified selectors through 2026-11-21.
+  - Dated daily-low observations cover the verified selectors through 2026-12-08.
     Selectors absent from a dated table retain their earlier evidence.
   - Legacy GPU rows absent from the latest daily-low table retain their previous evidence;
     historical lows, second-hand prices and trend charts are not daily floors.
 cpus:
 - model: U7-270KPLUS
-  floor_cny: 1935
+  floor_cny: 1859
 - model: U7-265K
-  floor_cny: 1499
+  floor_cny: 1479
 - model: U7-265KF
-  floor_cny: 1499
+  floor_cny: 1479
 - model: U5-250K
-  floor_cny: 1199
+  floor_cny: 1175
 - model: U5-250KF
-  floor_cny: 1199
+  floor_cny: 1175
 - model: U5-245K
-  floor_cny: 959
+  floor_cny: 955
 - model: U5-245KF
-  floor_cny: 959
+  floor_cny: 955
 - model: I9-14900K
-  floor_cny: 2470
+  floor_cny: 2500
 - model: I9-14900KF
-  floor_cny: 2470
+  floor_cny: 2500
 - model: I7-14700K
-  floor_cny: 1909
+  floor_cny: 1809
 - model: I7-14700KF
-  floor_cny: 1909
+  floor_cny: 1809
 - model: I5-14600K
-  floor_cny: 1149
+  floor_cny: 1099
 - model: I5-14600KF
-  floor_cny: 1149
+  floor_cny: 1099
 - model: R9-9950X
-  floor_cny: 2679
+  floor_cny: 2639
 - model: R9-9900X
   floor_cny: 2279
 - model: R7-9700X
-  floor_cny: 1318
+  floor_cny: 1303
 - model: R5-9600X
-  floor_cny: 975
+  floor_cny: 949
 - model: R5-9500F
-  floor_cny: 789
+  floor_cny: 749
 - model: R9-9950X3D
-  floor_cny: 3788
+  floor_cny: 3839
 - model: R7-9850X3D
-  floor_cny: 2589
+  floor_cny: 2599
 - model: R7-9800X3D
-  floor_cny: 2309
+  floor_cny: 2299
 - model: R7-7800X3D
-  floor_cny: 1649
+  floor_cny: 1559
 - model: R5-7500F
-  floor_cny: 587
+  floor_cny: 565
 gpus:
 - chip: RTX5080
   min_vram_gb: 16
-  floor_cny: 13999
+  floor_cny: 13298
 - chip: RTX5070TI
   min_vram_gb: 16
-  floor_cny: 10388
+  floor_cny: 9949
 - chip: RTX5070
   min_vram_gb: 12
-  floor_cny: 6899
+  floor_cny: 6550
 - chip: RTX5060TI
   min_vram_gb: 16
-  floor_cny: 5849
+  floor_cny: 5509
 - chip: RTX5060TI
   max_vram_gb: 8
-  floor_cny: 3849
+  floor_cny: 3699
 - chip: RTX5060
   min_vram_gb: 8
-  floor_cny: 3367
+  floor_cny: 3198
 - chip: RTX5050
   min_vram_gb: 8
   floor_cny: 2649
@@ -102,63 +102,63 @@ gpus:
   floor_cny: 1350
 - chip: RX9070XT
   min_vram_gb: 16
-  floor_cny: 6099
+  floor_cny: 6000
 - chip: RX9070GRE
   min_vram_gb: 12
-  floor_cny: 4028
+  floor_cny: 4050
 - chip: RX9070
   min_vram_gb: 16
-  floor_cny: 5199
+  floor_cny: 5494
 - chip: RX9060XT
   min_vram_gb: 16
-  floor_cny: 3826
+  floor_cny: 3794
 - chip: RX9060XT
   max_vram_gb: 8
-  floor_cny: 2864
+  floor_cny: 2709
 - chip: RX7900XT
   min_vram_gb: 20
   floor_cny: 3184
 - chip: ARCB580
   min_vram_gb: 12
-  floor_cny: 2699
+  floor_cny: 2899
 - chip: ARCB570
   min_vram_gb: 10
-  floor_cny: 2094
+  floor_cny: 2042
 memory:
 - generation: DDR4
   capacity_gb: 16
   module_count: 2
-  floor_cny: 483
+  floor_cny: 384
 - generation: DDR4
   capacity_gb: 32
   module_count: 2
-  floor_cny: 916
+  floor_cny: 712
 - generation: DDR5
   capacity_gb: 32
   module_count: 2
-  floor_cny: 1974
+  floor_cny: 1958
 - generation: DDR5
   capacity_gb: 48
   module_count: 2
-  floor_cny: 3899
+  floor_cny: 3749
 - generation: DDR5
   capacity_gb: 64
   module_count: 2
-  floor_cny: 4999
+  floor_cny: 4513
 - generation: DDR5
   capacity_gb: 96
   module_count: 2
-  floor_cny: 8399
+  floor_cny: 8600
 storage:
 - pcie_generation: 3
   capacity_gb: 1000
-  floor_cny: 794
+  floor_cny: 744
 - pcie_generation: 3
   capacity_gb: 2000
-  floor_cny: 1599
+  floor_cny: 1279
 - pcie_generation: 4
   capacity_gb: 1000
-  floor_cny: 819
+  floor_cny: 669
 - pcie_generation: 4
   capacity_gb: 2000
-  floor_cny: 1499
+  floor_cny: 1385

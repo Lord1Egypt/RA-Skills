@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gogcli-mcp-calendar",
   "display_name": "gogcli (Calendar)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Extended Google Calendar for Claude via gogcli — auth + Calendar events + Meet space management",
   "author": {
     "name": "Chris Hall",
@@ -181,6 +181,62 @@
     {
       "name": "gog_calendar_delete_calendar",
       "description": "Delete an owned secondary calendar (asks the user to confirm)"
+    },
+    {
+      "name": "gog_calendar_create_calendar",
+      "description": "Create a new secondary calendar"
+    },
+    {
+      "name": "gog_calendar_update_calendar",
+      "description": "Update a calendar's name, description, location or timezone (check: read-only timezone report)"
+    },
+    {
+      "name": "gog_calendar_subscribe",
+      "description": "Add an existing calendar to your calendar list"
+    },
+    {
+      "name": "gog_calendar_conflicts",
+      "description": "Find overlapping events across calendars in a time window"
+    },
+    {
+      "name": "gog_calendar_team",
+      "description": "Show a Google Group's members' events or busy blocks (Workspace; needs the groups scope)"
+    },
+    {
+      "name": "gog_calendar_users",
+      "description": "List directory users whose calendars you can query (needs the contacts/directory scope)"
+    },
+    {
+      "name": "gog_calendar_time",
+      "description": "Show the current time in a calendar's timezone"
+    },
+    {
+      "name": "gog_calendar_alias_list",
+      "description": "List local calendar aliases"
+    },
+    {
+      "name": "gog_calendar_alias_set",
+      "description": "Set a local calendar alias"
+    },
+    {
+      "name": "gog_calendar_alias_unset",
+      "description": "Remove a local calendar alias"
+    },
+    {
+      "name": "gog_calendar_focus_time",
+      "description": "Create a Focus Time block (asks the user to confirm unless autoDecline is none)"
+    },
+    {
+      "name": "gog_calendar_working_location",
+      "description": "Set your working location for a date range"
+    },
+    {
+      "name": "gog_calendar_propose_time",
+      "description": "Build the URL to propose a new time for an event"
+    },
+    {
+      "name": "gog_calendar_raw",
+      "description": "Dump the raw Calendar API event JSON, verbatim"
     },
     {
       "name": "gog_meet_create",

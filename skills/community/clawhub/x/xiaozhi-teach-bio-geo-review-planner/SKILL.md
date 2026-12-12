@@ -4,7 +4,7 @@ description: '生物地理会考与合格考跨周复习规划师。依据本地
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 生地学业水平考试复习规划
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师生地
 grade_bands:

@@ -4,7 +4,7 @@ description: '💼 独立教师一对一/小班工作台套件：独立教师一
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 💼 独立教师一对一/小班工作台套件
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: teacher-suite
 grade_bands:

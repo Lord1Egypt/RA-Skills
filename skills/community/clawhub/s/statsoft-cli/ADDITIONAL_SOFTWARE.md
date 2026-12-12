@@ -42,6 +42,7 @@ This file contains configuration information for additional statistical software
 33. [TSP](#tsp)
 34. [Weka](#weka)
 35. [jamovi](#jamovi)
+36. [GNU Octave](#gnu-octave)
 
 ---
 
@@ -57,22 +58,22 @@ This file contains configuration information for additional statistical software
 
 | Software | Configuration Script | CLI Wrapper | Verify |
 |----------|----------------------|-------------|--------|
-| AMOS | `scripts/windows-only/AMOS/setup_amos.ps1` | — | Check install |
-| EViews | `scripts/windows-only/EViews/setup_eviews.ps1` | `scripts/windows-only/EViews/statsoft-eviews.ps1` | `EViews.exe /?` |
-| GraphPad | `scripts/windows-only/GraphPad/setup_graphpad.ps1` | — (GUI-only, no CLI wrapper) | No CLI (manual GUI launch to verify) |
-| JMP | `scripts/windows-only/JMP/setup_jmp.ps1` | `scripts/windows-only/JMP/statsoft-jmp.ps1` | `JMP.exe /R "Exit();"` |
-| LIMDEP | `scripts/windows-only/Limdep/setup_limdep.ps1` | — | `limdep commands.txt` |
-| Mathematica | `scripts/windows-only/Mathematica/setup_mathematica.ps1` | `scripts/cross-platform/Mathematica/setup_mathematica.sh` | `wolframscript -code "Print[1]"` |
-| Microfit | `scripts/windows-only/Microfit/setup_microfit.ps1` | — | `microfit commands.txt` |
-| Minitab | `scripts/windows-only/Minitab/setup_minitab.ps1` | — | No CLI (manual GUI launch; `mtb.exe /run` opens GUI) |
-| Mplus | `scripts/windows-only/Mplus/setup_mplus.ps1` | — | `mplus model.inp` |
-| NCSS | `scripts/windows-only/NCSS/setup_ncss.ps1` | — | Check install |
-| NLOGIT | `scripts/windows-only/NLOGIT/setup_nlogit.ps1` | — | `nlogit commands.txt` |
-| Q (MRKS) | `scripts/windows-only/Q_MRKS/setup_q.ps1` | — | Check install |
-| SHAZAM | `scripts/windows-only/SHAZAM/setup_shazam.ps1` | — | `shazam commands.txt` |
-| SPSS Modeler | `scripts/windows-only/SPSS/setup_modeler.ps1` | — | `clemb -local -stream test.str -execute` |
-| Statistica | `scripts/windows-only/Statistica/setup_statistica.ps1` | `scripts/windows-only/Statistica/statsoft-statistica.ps1` | `Statistica.exe /?` |
-| Origin | `scripts/windows-only/Origin/setup_origin.ps1` | — | `origin97 -h test.ogs` |
+| AMOS | `scripts/wo-AMOS-setup_amos.ps1` | — | Check install |
+| EViews | `scripts/wo-EViews-setup_eviews.ps1` | `scripts/wo-EViews-statsoft-eviews.ps1` | `EViews.exe /?` |
+| GraphPad | `scripts/wo-GraphPad-setup_graphpad.ps1` | — (GUI-only, no CLI wrapper) | No CLI (manual GUI launch to verify) |
+| JMP | `scripts/wo-JMP-setup_jmp.ps1` | `scripts/wo-JMP-statsoft-jmp.ps1` | `JMP.exe /R "Exit();"` |
+| LIMDEP | `scripts/wo-Limdep-setup_limdep.ps1` | — | `limdep commands.txt` |
+| Mathematica | `scripts/wo-Mathematica-setup_mathematica.ps1` | `scripts/cp-Mathematica-setup_mathematica.sh` | `wolframscript -code "Print[1]"` |
+| Microfit | `scripts/wo-Microfit-setup_microfit.ps1` | — | `microfit commands.txt` |
+| Minitab | `scripts/wo-Minitab-setup_minitab.ps1` | — | No CLI (manual GUI launch; `mtb.exe /run` opens GUI) |
+| Mplus | `scripts/wo-Mplus-setup_mplus.ps1` | — | `mplus model.inp` |
+| NCSS | `scripts/wo-NCSS-setup_ncss.ps1` | — | Check install |
+| NLOGIT | `scripts/wo-NLOGIT-setup_nlogit.ps1` | — | `nlogit commands.txt` |
+| Q (MRKS) | `scripts/wo-Q_MRKS-setup_q.ps1` | — | Check install |
+| SHAZAM | `scripts/wo-SHAZAM-setup_shazam.ps1` | — | `shazam commands.txt` |
+| SPSS Modeler | `scripts/wo-SPSS-setup_modeler.ps1` | — | `clemb -local -stream test.str -execute` |
+| Statistica | `scripts/wo-Statistica-setup_statistica.ps1` | `scripts/wo-Statistica-statsoft-statistica.ps1` | `Statistica.exe /?` |
+| Origin | `scripts/wo-Origin-setup_origin.ps1` | — | `origin97 -h test.ogs` |
 
 ### Cross-Platform
 
@@ -80,29 +81,29 @@ This file contains configuration information for additional statistical software
 
 | Software | Configuration Script | CLI Wrapper | Verify |
 |----------|----------------------|-------------|--------|
-| CmdStan | — | `scripts/cross-platform/CmdStan/setup_cmdstan.sh` | Check install |
-| GenStat | — | `scripts/cross-platform/GenStat/setup_genstat.sh` | `genstat --help` |
-| Gretl | — | `scripts/cross-platform/Gretl/setup_gretl.sh` | `gretlcli -v` |
-| H2O.ai | — | `scripts/cross-platform/H2O/setup_h2o.sh` | `h2o --help` |
-| JAGS | — | `scripts/cross-platform/JAGS/setup_jags.sh` | `jags scriptfile` |
-| JASP | — | `scripts/cross-platform/JASP/setup_jasp.sh` | Check install |
-| Julia | — | `scripts/cross-platform/Julia/setup_julia.sh` | `julia -v` |
-| KNIME | — | `scripts/cross-platform/KNIME/setup_knime.sh` | Check install |
-| Mathematica | — | `scripts/cross-platform/Mathematica/setup_mathematica.sh` | `wolframscript -code "Print[1]"` |
-| Matlab | — | `scripts/cross-platform/Matlab/setup_matlab.sh` | `matlab -batch "exit"` |
-| Minitab | — | `scripts/cross-platform/Minitab/setup_minitab.sh` | No CLI (manual GUI launch; `mtb.exe /run` opens GUI) |
-| Mplus | — | `scripts/cross-platform/Mplus/setup_mplus.sh` | `mplus model.inp` |
-| OpenBUGS | — | `scripts/cross-platform/OpenBUGS/setup_openbugs.sh` | `openbugs --help` |
-| Orange | — | `scripts/cross-platform/Orange/setup_orange.sh` | `orange-canvas --help` |
-| OxMetrics | — | `scripts/cross-platform/OxMetrics/setup_oxmetrics.sh` | `oxmetrics --help` |
-| PSPP | — | `scripts/cross-platform/PSPP/setup_pspp.sh` | Check install |
-| Rattle | — | `scripts/cross-platform/Rattle/setup_rattle.sh` | `rattle --cli` |
-| SHAZAM | — | `scripts/cross-platform/SHAZAM/setup_shazam.sh` | `shazam commands.txt` |
-| Stat/Transfer | `scripts/cross-platform/StatTransfer/setup_stattransfer.sh` | `scripts/windows-only/StatTransfer/statsoft-stattransfer.ps1` + `st` (built-in) | `st -v` |
-| TSP | — | `scripts/cross-platform/TSP/setup_tsp.sh` | `tsp commands.txt` |
-| Tanagra | — | `scripts/cross-platform/Tanagra/setup_tanagra.sh` | `tanagra --help` |
-| Weka | — | `scripts/cross-platform/Weka/setup_weka.sh` | Check install |
-| jamovi | — | `scripts/cross-platform/jamovi/setup_jamovi.sh` | Check install |
+| CmdStan | — | `scripts/cp-CmdStan-setup_cmdstan.sh` | Check install |
+| GenStat | — | `scripts/cp-GenStat-setup_genstat.sh` | `genstat --help` |
+| Gretl | — | `scripts/cp-Gretl-setup_gretl.sh` | `gretlcli -v` |
+| H2O.ai | — | `scripts/cp-H2O-setup_h2o.sh` | `h2o --help` |
+| JAGS | — | `scripts/cp-JAGS-setup_jags.sh` | `jags scriptfile` |
+| JASP | — | `scripts/cp-JASP-setup_jasp.sh` | Check install |
+| Julia | — | `scripts/cp-Julia-setup_julia.sh` | `julia -v` |
+| KNIME | — | `scripts/cp-KNIME-setup_knime.sh` | Check install |
+| Mathematica | — | `scripts/cp-Mathematica-setup_mathematica.sh` | `wolframscript -code "Print[1]"` |
+| Matlab | — | `scripts/cp-Matlab-setup_matlab.sh` | `matlab -batch "exit"` |
+| Minitab | — | `scripts/cp-Minitab-setup_minitab.sh` | No CLI (manual GUI launch; `mtb.exe /run` opens GUI) |
+| Mplus | — | `scripts/cp-Mplus-setup_mplus.sh` | `mplus model.inp` |
+| OpenBUGS | — | `scripts/cp-OpenBUGS-setup_openbugs.sh` | `openbugs --help` |
+| Orange | — | `scripts/cp-Orange-setup_orange.sh` | `orange-canvas --help` |
+| OxMetrics | — | `scripts/cp-OxMetrics-setup_oxmetrics.sh` | `oxmetrics --help` |
+| PSPP | — | `scripts/cp-PSPP-setup_pspp.sh` | Check install |
+| Rattle | — | `scripts/cp-Rattle-setup_rattle.sh` | `rattle --cli` |
+| SHAZAM | — | `scripts/cp-SHAZAM-setup_shazam.sh` | `shazam commands.txt` |
+| Stat/Transfer | `scripts/cp-StatTransfer-setup_stattransfer.sh` | `scripts/wo-StatTransfer-statsoft-stattransfer.ps1` + `st` (built-in) | `st -v` |
+| TSP | — | `scripts/cp-TSP-setup_tsp.sh` | `tsp commands.txt` |
+| Tanagra | — | `scripts/cp-Tanagra-setup_tanagra.sh` | `tanagra --help` |
+| Weka | — | `scripts/cp-Weka-setup_weka.sh` | Check install |
+| jamovi | — | `scripts/cp-jamovi-setup_jamovi.sh` | Check install |
 
 ---
 
@@ -1083,5 +1084,28 @@ jamovi is an open-source statistical analysis software with a spreadsheet-style 
 
 - ⚠️⚠️⚠️ jamovi requires GUI, cannot fully avoid splash screen
 - 💡 Open-source, user-friendly, suitable for academic research and teaching
+
+---
+
+## GNU Octave
+
+### Introduction
+
+GNU Octave is a free, open-source, cross-platform numerical computing language largely compatible with MATLAB. Its CLI (`octave-cli`) is fully headless — no splash screen, no GUI — making it a natural complement to Matlab for batch statistical/numerical work.
+
+### Platform Support
+
+| Platform | Supported | CLI Support | Splash Screen |
+|----------|-----------|-------------|---------------|
+| Windows | ✅ | ✅ (`octave-cli.exe`) | ❌ |
+| macOS | ✅ | ✅ (`octave-cli`) | ❌ |
+| Linux | ✅ | ✅ (`octave-cli`) | ❌ |
+
+### Configuration Completion Notes
+
+- ✅ Pure CLI, completely GUI-free, no splash screen; MATLAB-compatible syntax
+- 💡 Detection script: `scripts/cp-Octave-setup_octave.sh` (read-only by default; paths/versions hidden unless `STATSOFT_REVEAL=1`)
+- 💡 Batch invocation: `octave-cli --no-gui --quiet --eval "run('script.m')"`
+- 💡 Free and open source — no license server required
 
 ---

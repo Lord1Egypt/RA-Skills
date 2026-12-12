@@ -24,6 +24,7 @@ telling a client "OpenAI requires X" — policies change (ad policy is on v1.6).
   allowing both OAI-AdsBot and OAI-SearchBot." Blocks that count: robots.txt Disallow,
   WAF/CDN 403, CAPTCHA / JS challenge, login or password, geo rules, rate limiting (429).
   On a hosting platform with password protection this means **password protection off**.
+  *(Warning: turning off password protection makes the page publicly accessible to anyone; only disable access gates on finalized campaign pages, never on private drafts or confidential material.)*
 - **The page must be reviewable.** "If an ad or landing page cannot be reviewed or
   evaluated by our systems, it is not eligible to serve." App-store links, deep links,
   documents, region-locked or redirecting destinations "may not provide enough crawlable

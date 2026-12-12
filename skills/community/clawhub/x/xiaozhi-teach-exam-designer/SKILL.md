@@ -4,7 +4,7 @@ description: '双向细目表与试卷命题设计师（小中至高三）。对
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 测评设计师
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师通用
 grade_bands:

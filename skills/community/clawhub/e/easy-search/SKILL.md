@@ -3,8 +3,8 @@ name: "easy-search"
 description: "无需 API Key 的网页搜索。单引擎模式自动选引擎并故障切换；多引擎模式跨 18 个引擎入口并行聚合、URL 规范化去重、按查询相关性重排（标题/摘要匹配、域名权威度、site 意图、多源交叉验证），操作符参与排序，GitHub/Stack Overflow 可拿真实结果，仍有链接兜底、时间过滤、区域偏好与健康诊断。用户说「搜一下」「网上查」「查查最新」「多找几个来源」「核实一下」「搜索 X」「web search」「查最近的新闻」时使用；只处理公开网页检索，不用于私有数据、登录后才可见的内容或批量抓取。"
 slug: easy-search
 displayName: Easy Search
-version: 1.4.1
-summary: 无需 API Key 的搜索技能：保留自动选引擎/健康缓存/故障切换/交互诊断，具备跨引擎并行聚合、查询意图解析与相关性重排、GitHub/Stack Overflow 真实结果、链接兜底；默认纯标准库。
+version: 1.4.3
+summary: 无需 API Key 的搜索技能：自动选引擎/健康缓存/故障切换，跨引擎并行聚合、查询意图解析与相关性重排、GitHub/Stack Overflow 真实结果、链接兜底；输出标签可国际化，聚合全失败明确报错；默认纯标准库。
 tags: [搜索, 信息检索, web-search, 多引擎, 多源验证, 无需API, 国内搜索]
 license: MIT
 tools: [exec, web_fetch]
@@ -17,12 +17,29 @@ category: Knowledge
 
 本技能有两套互补的工作方式：
 
-1. **单引擎模式（原有强项）**：`auto` 并行健康探测 → 只在可用引擎里按「静态优先级 + 区域加分」选一个 → 失败自动切换。带 5 分钟健康缓存、1 小时结果缓存、交互模式与网络诊断。
-2. **多引擎聚合模式**：指定 2–5 个引擎或 `--cn/--global/--all` → **4 线程并行抓取**（单引擎失败被隔离）→ URL 规范化去重 → **查询相关性重排**：标题/摘要关键词命中、权威域名、`site:` 意图、多源交叉验证加权，引擎原始名次只作小权重 → 输出成功/失败引擎与可点击链接。
+1. **单引擎模式（原有强项）**：`auto` 并行健康探测 → 只在可用引擎里按「静态优先级 + 区域加分 / 查询语言加分」选一个 → 失败自动切换。带 5 分钟健康缓存、1 小时结果缓存、交互模式与网络诊断。
+2. **多引擎聚合模式**：指定 2–5 个引擎或 `--cn/--global/--all` → **4 线程并行抓取**（单引擎失败被隔离）→ URL 规范化去重 → **查询相关性重排**：标题/摘要关键词、`"精确短语"`、`intitle:`、`filetype:`、权威域名、`site:` 意图、多源交叉验证加权，引擎原始名次只作小权重 → 输出成功/失败引擎与可点击链接。
 
-**搜索质量核心（v1.4.0）**：不再把「引擎排第 1」等同于「最相关」。操作符 `site:` `filetype:` `"精确短语"` `-排除` 会解析成排序信号，直接参与打分；GitHub / Stack Overflow 垂直站走免 key 公开 API 拿真实结果，其余站点保留链接兜底。
+**搜索质量核心（v1.4.3）**：不再把「引擎排第 1」等同于「最相关」。`auto` 会按查询语言选引擎（中文优先百度/360，英文优先 Bing/DuckDuckGo）；操作符 `site:` `filetype:` `-排除` 现在是**硬约束**，不满足的结果直接剔除，`"精确短语"` 参与重排；`site:github.com` / `site:stackoverflow.com` 会自动接上对应垂直 API；摘要会清洗页面内嵌 JSON；GitHub / Stack Overflow 垂直站走免 key 公开 API 拿真实结果，其余站点保留链接兜底。
 
 任何情况下都能用 `--links` 生成搜索链接：不发网络请求、不依赖页面结构、永远可用。
+
+## 目录
+
+- [30 秒快速开始](#quickstart)
+- [参数 Parameters](#params)
+- [怎么选引擎](#engines)
+- [查询构造与操作符](#operators)
+- [两种模式的输出](#outputs)
+- [失败降级顺序](#fallback)
+- [边界 Boundaries](#boundaries)
+- [错误处理](#errors)
+- [常见问题 FAQ（反模式）](#faq)
+- [依赖说明](#deps)
+- [Version History](#versions)
+- [文件结构](#files)
+
+<a id="quickstart"></a>
 
 ## 30 秒快速开始
 
@@ -54,7 +71,9 @@ python3 {baseDir}/scripts/search.py --diagnose
 python3 {baseDir}/scripts/search.py -i
 ```
 
-输出里的 `hint` 是排障提示；`engine` 是实际使用的引擎；`cached: true` 表示命中 1 小时缓存。聚合模式额外给 `engines_ok` / `engines_failed` / `results[].engines` / `search_links`。
+输出里的 `hint` 是排障提示；`engine` 是实际使用的引擎；`cached: true` 表示命中 1 小时缓存；`total` 与 `result_count` 在所有有结果的模式下都存在且一致。聚合模式额外给 `engines_ok` / `engines_failed` / `results[].engines` / `search_links`。
+
+<a id="params"></a>
 
 ## 参数 Parameters
 
@@ -63,7 +82,7 @@ python3 {baseDir}/scripts/search.py -i
 | `query` / `--query, -q` | 搜索词（位置参数或 flag，二选一）；支持 `site:` `filetype:` `"精确"` `-排除` 操作符 |
 | `--engine, -e` | 单引擎：`auto`（默认）或 18 个引擎 id 之一 |
 | `--engines` | 逗号分隔的多引擎 id，如 `bing-cn,baidu,sogou`；触发聚合模式 |
-| `--cn` / `--global` / `--all` | 国内 7 个 / 国际 10 个 / 全部 18 个引擎入口；触发聚合模式 |
+| `--cn` / `--global` / `--all` | 国内 7 个 / 国际 11 个（含 `wolframalpha`）/ 全部 18 个引擎入口；触发聚合模式 |
 | `--vertical` | 追加垂直站点：`github` / `stackoverflow` 返回真实结果（免 key，失败降级）；知乎/B站/学术/微博等仅生成链接 |
 | `--links` | 链接模式：零网络请求，只输出各引擎可点击搜索 URL |
 | `--results, -r` | 单引擎结果条数，默认 5，上限 20；聚合模式为最终去重后条数 |
@@ -76,9 +95,11 @@ python3 {baseDir}/scripts/search.py -i
 | `--no-cache` / `--no-fallback` | 关闭缓存 / 关闭自动切换 |
 | `--check-engines` `--diagnose` `--clear-cache` `--interactive, -i` | 工具命令 |
 
-退出码：`0` 有结果或链接模式 ｜ `1` 无结果或引擎失败 ｜ `2` 参数错误（含未知引擎 id）。
+退出码：`0` 有结果或链接模式 ｜ `1` 无结果或引擎失败（聚合模式所有引擎失败且无结果时也返回 1 并带顶层 `error`）｜ `2` 参数错误（含未知引擎 id）。
 
-环境变量：`ALL_PROXY` / `HTTPS_PROXY` 代理；`EASYSEARCH_LANG=zh|en|auto` 提示语言（默认跟随查询语言）。
+环境变量：`ALL_PROXY` / `HTTPS_PROXY` 代理；`EASYSEARCH_LANG=zh|en|auto` 提示语言（默认跟随查询语言），同时决定 md / simple 输出标签语言。代理提示只在真实网络失败时出现。
+
+<a id="engines"></a>
 
 ## 怎么选引擎
 
@@ -92,11 +113,13 @@ python3 {baseDir}/scripts/search.py -i
 
 完整目录、优先级与可用性现状见 [references/engines.md](references/engines.md)。
 
+<a id="operators"></a>
+
 ## 查询构造与操作符
 
 支持 `site:域名`、`filetype:pdf`、`"精确短语"`、`-排除词`、`intitle:词`，可叠加；URL 编码时对 `:` `=` 保留原样，操作符不会被引号吞掉。
 
-**操作符不只是传给引擎，也参与本地排序**：`site:github.com` 让 github.com 的结果加权、其他域名降权；`"精确短语"` 在标题命中加 8 分；`-排除词` 命中降 20 分；`filetype:` 优先对应后缀。所以 `site:github.com "asyncio" -tutorial` 即使单引擎模式也会重排。
+**操作符不只是传给引擎，也参与本地排序**：`site:github.com` 让 github.com 的结果加权、其他域名降权；`"精确短语"` 标题命中加 8 分；`intitle:词` 标题命中加 6 分；`-排除词` 命中降 20 分；`filetype:` 命中后缀加 2 分、否则 -1 分。单引擎路径在出现 `site:` / `filetype:` / `intitle:` / 精确短语 / 排除词时都会重排，所以 `site:github.com "asyncio" -tutorial` 即使单引擎模式也会重排。
 
 ```bash
 python3 {baseDir}/scripts/search.py "site:docs.pytest.org fixture 报错" --links
@@ -106,6 +129,8 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 ```
 
 中文词给国内引擎、英文词给国际引擎；同一主题可双语各搜一轮。先宽后窄，空结果换同义词而不是原样重试。各引擎时间参数与 DuckDuckGo Bangs 见 [references/operators.md](references/operators.md)。
+
+<a id="outputs"></a>
 
 ## 两种模式的输出
 
@@ -132,7 +157,7 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
   "engines_ok": ["bing-cn", "sogou"],
   "engines_failed": [{"engine": "baidu", "reason": "HTTP 403（会话预热后仍被拦截）"}],
   "parallel": true,
-  "intent": {"keywords": [...], "phrases": [], "sites": [], "excluded": [], "filetype": null},
+  "intent": {"keywords": [...], "phrases": [], "sites": [], "excluded": [], "filetype": null, "intitles": []},
   "result_count": 12,
   "results": [
     {"rank": 1, "title": "…", "url": "https://…", "engines": ["bing-cn", "sogou"], "snippet": "…"}
@@ -141,7 +166,47 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 }
 ```
 
+### 其他输出格式样例
+
+Markdown（`--format md`，`EASYSEARCH_LANG=en`；设为 `zh` 时标签变中文）：
+
+````text
+## Search Results: python asyncio
+Engine: **BING**
+Method: _HTML scraping_
+
+1. [asyncio — Python docs](https://docs.python.org/3/library/asyncio.html)
+   - Sources: bing
+   > asyncio 是 Python 标准库中编写并发代码的框架。
+
+## Search links (open in browser for full results)
+| Engine | Link |
+|---|---|
+| bing | https://www.bing.com/search?q=python+asyncio |
+````
+
+CSV（`--format csv`，表头固定英文）：
+
+````csv
+Title,URL,Snippet,Engine,Sources
+asyncio — Python docs,https://docs.python.org/3/library/asyncio.html,"asyncio 是 Python 标准库中...",bing,bing
+````
+
+simple（`--format simple`，`EASYSEARCH_LANG=en`）：
+
+````text
+1. asyncio — Python docs
+   https://docs.python.org/3/library/asyncio.html
+   Sources: bing
+   asyncio 是 Python 标准库中...
+
+Search links:
+  bing: https://www.bing.com/search?q=python+asyncio
+````
+
 回答时先给结论，再列编号来源；来源冲突就写明分歧，不编造统一说法。摘要只作线索，关键事实必须打开 `url` 核实。
+
+<a id="fallback"></a>
 
 ## 失败降级顺序
 
@@ -151,6 +216,8 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 4. **站点绕行**：知乎 / Stack Overflow / 公众号直连被拒时，改用综合引擎加 `site:` 检索。
 5. **链接兜底**：全部抓取失败仍输出 `search_links` 和可点击表格；`--links` 保证零网络也能用。
 6. **验证码即停**：出现验证码/人机校验立即停止该引擎，不规避、不反复重试。
+
+<a id="boundaries"></a>
 
 ## 边界 Boundaries
 
@@ -167,6 +234,8 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 - 规避验证码、模拟登录、绕过站点风控
 - 单次最多 20 条（聚合模式最终也按 `--results` 截断），没有翻页
 
+<a id="errors"></a>
+
 ## 错误处理
 
 | 场景 | 原因 | 处理 |
@@ -179,6 +248,8 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 | 结果是中转链接 | 百度/搜狗/360 用 `/link?url=` 跳转 | 脚本尝试解包真实地址；失败保留可点击中转地址 |
 | 中文乱码 | 响应编码识别失败 | 按 UTF-8 / GBK / GB2312 / Latin-1 顺序解码 |
 | 未知引擎 id | 拼写错误 | 退出码 2 并列出未知 id，不静默忽略 |
+
+<a id="faq"></a>
 
 ## 常见问题 FAQ（反模式）
 
@@ -198,12 +269,18 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 
 更多排障见 [references/troubleshooting.md](references/troubleshooting.md)。
 
+<a id="deps"></a>
+
 ## 依赖说明
 
 默认只用 Python 3.8+ 标准库，不需要 pip 安装任何包，也不需要 API Key。`ddgs` 与 `requests` 只是可选增强：装上更稳，不装自动退回纯标准库 HTML 抓取。
 
+<a id="versions"></a>
+
 ## Version History
 
+- **v1.4.3** - 按评测逐条收口：聚合全失败且无结果时输出顶层 `error` 并返回退出码 1（有任何结果仍为 0）；`intitle:` 参与打分、`filetype:` 单引擎路径也触发重排；md/simple 输出标签改用 `T()` 跟随 `EASYSEARCH_LANG`；代理提示只在真实网络失败时出现；`references/engines.md` 按代码行为全面更新（4 线程并行、GitHub/Stack Overflow 真实 API、`--global` 11 入口、搜狗时间过滤按路径区分）；README 精简、SKILL.md 补目录与三种输出样例；新增 17 个单测（含 4 个 mock CLI 端到端），共 54 个。
+- **v1.4.2** - 修复"不好用"的四点：`auto` 按查询语言选引擎（中文不再选 Bing、英文不再选搜狗）；`site:`/`filetype:`/`-排除` 改为硬过滤；清洗摘要中的页面内嵌 JSON 与首页/搜索页噪音；单引擎与聚合统一输出 `total` 和 `result_count`。
 - **v1.4.1** - 移除包内 Python 字节码，满足 ClawHub 安全扫描要求；功能与 v1.4.0 一致。
 - **v1.4.0** - 搜索能力强化：新增 `parse_query_intent` 把 `site:`/`filetype:`/`"精确短语"`/`-排除` 解析为排序信号；新增 `relevance_score`（标题/摘要命中、域名权威度、site 意图、排除词、多源交叉验证、引擎名次小加权）并在聚合与显式操作符单引擎中重排；聚合改为 4 线程并行（失败隔离，不再强制 sleep）；GitHub/Stack Overflow 走免 key 公开 API 返回真实结果并支持降级；新增 `--no-parallel`；补 12 个单测（共 24 个）。
 - **v1.3.0** - 学习多引擎搜索长处：新增 `--engines/--cn/--global/--all/--vertical` 聚合、URL 规范化去重、多源命中排序、`--links` 零网络兜底；引擎扩到 18 个（含微信搜索、神马、必应中国/国际、Google HK、Ecosia、Yahoo、Qwant、WolframAlpha）+ 9 个垂直站；支持操作符；新增会话预热重试、端点降级、验证码即停；强化边界/FAQ/错误表；保留并继续强化 auto 选引擎、健康缓存、区域偏好、缓存、交互与诊断。
@@ -211,6 +288,8 @@ python3 {baseDir}/scripts/search.py 'site:github.com "asyncio" -tutorial' --form
 - **v1.1.0** - 新增 Startpage、区域感知、双语提示、消除裸 except 并统一退出码。
 - **v1.0.1** - 网络诊断与错误信息改进。
 - **v1.0.0** - 多引擎自动选择、故障切换、时间过滤、交互模式与缓存。
+
+<a id="files"></a>
 
 ## 文件结构
 

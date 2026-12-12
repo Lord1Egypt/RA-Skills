@@ -1,0 +1,18 @@
+{
+  "venv_name": "local-doc-guardian",
+  "python_version": "3.11",
+  "mem_need_gb": 2.0,
+  "server_alive_timeout": 300,
+  "runtime_dir": ".runtime",
+  "models": [
+    {
+      "model_id": "RapidAI/RapidOCR",
+      "dir_name": "rapidocr-openvino-bundled",
+      "required_files": [
+        "ch_PP-OCRv4_det_infer.onnx",
+        "ch_PP-OCRv4_rec_infer.onnx",
+        "ch_ppocr_mobile_v2.0_cls_infer.onnx"
+      ]
+    }
+  ]
+}

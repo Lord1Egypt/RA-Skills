@@ -8,13 +8,18 @@ The command line is the default. MCP is the rare case for a client that cannot r
 a remote agent): `tg <profile> mcp serve` starts the server, `tg <profile> mcp config` prints the client entry.
 One server for several profiles: `tg mcp serve --profiles work,personal` or `--profiles all`; with neither it refuses.
 Its permissions are the profile's, the same as on the command line. Prefer the command line when you can run it.
-MCP uses `tg_tools_search`, then `tg_read` or `tg_write` with `{command, arguments}`.
+MCP uses `tg_tools_search`, then `tg_read` or `tg_write` with `{command, arguments}`. `tg_write` is only for a
+change on Telegram (send, edit, delete, react, mark read, join). Everything that changes only this computer runs
+through `tg_read`: `messages download`, `attachments download|extract|update`, `messages transcribe`, exports, tags,
+tasks, saved searches, contact notes and conversation links. `tg_write` refuses them and names `tg_read`. Store
+commands that delete or replace local data (`store reset|clear|import|restore`) stay on `tg_write`.
 Use the CLI path such as `stats messages show`.
 Bots use `tg_bot_tools_search/read/write` with commands without `bot`; arguments are the command's options in
 snake_case. There are no forms;
 profile permissions decide access. Over MCP, `ask` does not ask: it permits the write the owner requested, and only
 the MCP client can ask first. Tell the owner to turn on approval for `tg_write` in their client, or to set `readonly`
-for a profile that should not write. On the command line `ask` still asks.
+for a profile that should not change anything on Telegram. `readonly` still lets downloads, transcription, tags and
+tasks run, through `tg_read`. On the command line `ask` still asks.
 
 An agent without a terminal (Claude Desktop, Cursor) uses the MCP server instead: `tg personal mcp serve`. The
 profile's `permissions` decide which commands may run, through `tg_tools_search`, `tg_read` and
@@ -23,7 +28,7 @@ with a reason and permission key. There is no confirmation form: approval for a 
 the owner to turn it on. `tg personal mcp config` prints the entry with full paths.
 
 `tg personal mcp serve --http --public-url https://<name>.ts.net` serves behind your tunnel with its own owner-code login;
-MCP has no server forms. `deny`/`readonly` block writes; `ask`/`allow` permit the requested write without asking,
+MCP has no server forms. `readonly` blocks changes on Telegram, `deny` blocks the action entirely; `ask`/`allow` permit the requested write without asking,
 so the client's approval is the only prompt.
 Repeat `--permission key=level` to tighten permissions for the server; it never loosens them. Never change permissions to bypass a refusal.
 `tg personal mcp revoke` forgets browser logins for the profile.

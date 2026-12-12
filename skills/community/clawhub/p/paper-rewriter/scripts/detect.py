@@ -36,53 +36,56 @@ def _now_str():
 
 def main():
     ap = argparse.ArgumentParser(description="写作风格特征自查（本地启发式）")
+    _g_common = ap.add_argument_group("常用")
+    _g_adv = ap.add_argument_group("高级与 CI 集成")
+
     ap.add_argument("file", nargs="?", help="文本文件；缺省读 stdin（--batch 模式下传目录）")
-    ap.add_argument("-j", "--json", action="store_true", help="JSON 输出")
-    ap.add_argument("-s", "--score", action="store_true", help="只输出分数与档位")
-    ap.add_argument("--lang", choices=["zh", "en", "mix", "auto"], default="auto")
-    ap.add_argument("--profile", choices=["academic", "general"], default="academic",
+    _g_common.add_argument("-j", "--json", action="store_true", help="JSON 输出")
+    _g_common.add_argument("-s", "--score", action="store_true", help="只输出分数与档位")
+    _g_common.add_argument("--lang", choices=["zh", "en", "mix", "auto"], default="auto")
+    _g_adv.add_argument("--profile", choices=["academic", "general"], default="academic",
                     help="academic=论文口径（默认）；general=非学术文本，八股/公文信号降权")
-    ap.add_argument("--suggestions", help="输出修订建议工作单（markdown 侧车）到此路径")
-    ap.add_argument("--html", help="生成单文件 HTML 报告到此路径")
-    ap.add_argument("--batch", help="批量模式：扫描目录内全部 .txt/.md/.docx/.pdf，输出逐文件评分汇总（stdout；--json/--html 可同用）")
-    ap.add_argument("--resume", action="store_true",
+    _g_adv.add_argument("--suggestions", help="输出修订建议工作单（markdown 侧车）到此路径")
+    _g_adv.add_argument("--html", help="生成单文件 HTML 报告到此路径")
+    _g_common.add_argument("--batch", help="批量模式：扫描目录内全部 .txt/.md/.docx/.pdf，输出逐文件评分汇总（stdout；--json/--html 可同用）")
+    _g_adv.add_argument("--resume", action="store_true",
                     help="断点续传（v3.7.0，配 --batch）：跳过上次已完成的文件（进度存于目录下 "
                          ".pr_batch_state.json）；文件有变动（大小/修改时间）或上次失败的自动重跑。"
                          "不加本旗标则从头重建进度；请以与首跑相同的参数续跑"
                          "（进度只存结果不存参数，换参续跑会混口径）")
-    ap.add_argument("--review", help="生成结构化审稿报告（markdown）到此路径")
-    ap.add_argument("--pdf-min-confidence", choices=["高", "中", "低"], default="中",
+    _g_adv.add_argument("--review", help="生成结构化审稿报告（markdown）到此路径")
+    _g_adv.add_argument("--pdf-min-confidence", choices=["高", "中", "低"], default="中",
                  help="PDF 最低置信度门闸（v3.3.0 引入；v3.8.0 起缺省=中）：低于阈值即拒收"
                       "并给处置建议——乱码形态的抽取不再混进报告；"
                       "--pdf-min-confidence 低 恢复「只标注不拦」旧行为")
-    ap.add_argument("--sentences", action="store_true",
+    _g_common.add_argument("--sentences", action="store_true",
                     help="逐句归因表：逐句特征分/主导类别/句摘（原文顺序；-j 同用时输出 sentence_attrib[]；"
                          "句级分数=单句特征命中，与全文分口径不同，用于定位特征最密句）")
-    ap.add_argument("--top", type=int, default=0, metavar="N",
+    _g_common.add_argument("--top", type=int, default=0, metavar="N",
                     help="只输出权重×命中数排序的前 N 类命中（0=全部，缺省）——大文件快速浏览")
-    ap.add_argument("--csv", metavar="文件",
+    _g_adv.add_argument("--csv", metavar="文件",
                     help="批量汇总 CSV 导出（v5.19.0，配 --batch：文件/评分/档位/语言/单元数）")
-    ap.add_argument("--raw-markdown", action="store_true",
+    _g_adv.add_argument("--raw-markdown", action="store_true",
                     help="对 .md 输入保留 markdown 标记扫描（缺省 v3.6.0 起自动剥离"
                          "结构后扫描正文，结构统计单列不计分）")
-    ap.add_argument("--structure", action="store_true",
+    _g_common.add_argument("--structure", action="store_true",
                     help="章节感知：识别论文结构（摘要/引言/方法/结果/讨论），分章节评分（方法/结果自动降权）")
-    ap.add_argument("--section", choices=["abstract", "introduction", "methods",
+    _g_adv.add_argument("--section", choices=["abstract", "introduction", "methods",
                                           "results", "discussion", "conclusion"],
                     help="章节专项（v4.5.0）：只切出指定章节独立诊断——审稿人第一眼重点节"
                          "（摘要/结论）的模板腔最浓缩；全文总分用不带本参数的 detect（与"
                          " --structure/--batch 互斥）")
-    ap.add_argument("--summary-json", action="store_true",
+    _g_adv.add_argument("--summary-json", action="store_true",
                     help="单行 JSON 摘要（v5.18.0）：score/level/lang/top_categories——agent 快消费，输出后退出（不做完整报告）")
-    ap.add_argument("--fail-under", type=float, default=0, metavar="分数",
+    _g_adv.add_argument("--fail-under", type=float, default=0, metavar="分数",
                     help="分数门禁（v5.17.0）：综合评分 ≥ 分数时 exit 3——与 --exit-verdict 兼容")
-    ap.add_argument("--exit-verdict", action="store_true",
+    _g_adv.add_argument("--exit-verdict", action="store_true",
                     help="自动化集成（CI/agent 管线）：按判定设退出码——0=低/无残留，"
                          "3=风格特征中及以上（需深改），4=命中模型残留（critical）。"
                          "缺省恒 0（判定写在报告里，人读口径不变）")
-    ap.add_argument("--ci", action="store_true", dest="exit_verdict",
+    _g_adv.add_argument("--ci", action="store_true", dest="exit_verdict",
                  help="CI 门禁模式：--exit-verdict 的短别名（机器退出码 0/3/4；1 仅 pipeline）")
-    ap.add_argument("--lexicon", metavar="文件",
+    _g_adv.add_argument("--lexicon", metavar="文件",
                     help="外挂词表 JSON（v5.11.0）：与内置词表同名键逐项追加——多 skill 共享"
                          "同一外部词表（单一来源）；schema 见 references/customization.md")
     ap.add_argument("--version", action="version", version="%(prog)s " + hxt_core.__version__)
@@ -532,7 +535,13 @@ def main():
     r["hints"] = hxt_core.build_hints(text, r, profile=args.profile)
 
     sent_rows = None
-    if getattr(args, "sentences", False):
+    _sent_wanted = getattr(args, "sentences", False) and not (
+        getattr(args, "score", False) or getattr(args, "summary_json", False))
+    if getattr(args, "sentences", False) and (
+            getattr(args, "score", False) or getattr(args, "summary_json", False)):
+        print("[提示] --sentences 与 -s/--summary-json 同用时跳过逐句扫描（快消费无逐句输出）",
+              file=sys.stderr)
+    if _sent_wanted:
         _ext = os.path.splitext(args.file or "")[1].lower()
         _sents = [s.strip() for s in hxt_core.split_sentences(text) if len(s.strip()) >= 2]
         _cap = 400
@@ -540,7 +549,8 @@ def main():
         for _i, _s in enumerate(_sents[:_cap], 1):
             _sr = hxt_core.scan(_s, source_ext=_ext,
                                 lang=None if args.lang == "auto" else args.lang,
-                                profile=args.profile)
+                                profile=args.profile,
+                                lexicon=getattr(args, "lexicon", None))
             _cats = sorted(_sr.get("categories", {}).items(),
                            key=lambda kv: -(kv[1]["weight"] * kv[1]["count"]))
             sent_rows.append({
@@ -551,8 +561,22 @@ def main():
         if len(_sents) > _cap:
             print("[提示] --sentences 句数上限 %d（实际 %d 句，仅归因前 %d 句；"
                   "长文建议先按章节拆分）" % (_cap, len(_sents), _cap), file=sys.stderr)
-        if sent_rows:
+        if getattr(args, "sentences", False):
             r["sentence_attrib"] = sent_rows
+        if getattr(args, "csv", None):
+            import csv as _csv
+            try:
+                with open(args.csv, "w", encoding="utf-8-sig", newline="") as cf:
+                    _w = _csv.writer(cf)
+                    _w.writerow(["i", "score", "level", "top", "hits", "text"])
+                    for _row in sent_rows:
+                        _w.writerow([_row["i"], _row["score"], _row["level"],
+                                     _row["top"], _row["hits"], _row["text"]])
+                print("逐句归因 CSV 已写入 %s（%d 行）" % (args.csv, len(sent_rows)),
+                      file=sys.stderr)
+            except OSError as e:
+                print("错误: 无法写入 %s（%s）" % (args.csv, e), file=sys.stderr)
+                sys.exit(2)
 
     if args.suggestions:
         guide = {"zh": "references/style_guide_zh.md",
@@ -588,7 +612,7 @@ def main():
             sys.exit(2)
 
     if (getattr(args, "csv", None) or getattr(args, "summary_json", False)) and not args.batch:
-        print("[提示] --csv/--summary-json 需配 --batch 生效（单文件用 -j/--score）", file=sys.stderr)
+        print("[提示] --csv 需配 --batch（批量汇总）或 --sentences（逐句表）；--summary-json 需配 --batch（单文件用 -j/--score）", file=sys.stderr)
     if getattr(args, "summary_json", False):
         import json as _json
         _top = sorted(r.get("categories", {}).items(),

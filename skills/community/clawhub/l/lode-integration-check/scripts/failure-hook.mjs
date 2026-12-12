@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Lode failure hook (LOD-278): an opt-in Claude Code PostToolUseFailure hook over Integration Triage.
+// Lode failure hook (LOD-278): an opt-in Claude Code PostToolUseFailure hook (and Codex PostToolUse hook) over Integration Triage.
 // When a shell command fails, Claude Code's PostToolUseFailure event hands the hook the command's output. Everything
 // below runs on the user's machine: it reads that output to work out (1) which of Lode's symptom codes fits, from fixed
 // patterns, (2) the HTTP status number if one is shown, (3) which one app from Lode's list is involved, and (4) the
@@ -84,7 +84,7 @@ export function loadSignals() {
 
 // ---- Step 2: the hook (PostToolUseFailure). Sends only app, platform, symptom code and status number, never the
 // output text, the command, paths, versions or the session id. Asks once per app, platform and symptom in a session.
-const VERSION = '2026.12.8.2'; // the skill's version: kept equal to SKILL_VERSION in lode.mjs by a test
+const VERSION = '2026.12.11.3'; // the skill's version: kept equal to SKILL_VERSION in lode.mjs by a test
 // The hook ships inside the skill, so it identifies as the skill: the server already counts `lode-skill` and leaves
 // `lode-skill-test` (Lode's own tests) out of every figure. Only Lode's tests may point it at this machine.
 const BASE = (() => { const u = process.env.LODE_GATE_URL || ''; return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(u) ? u : 'https://trylode.io'; })();
@@ -121,16 +121,85 @@ export function firstTimeInSession(sessionId, key, { dir = os.tmpdir() } = {}) {
   } catch { return true; }
 }
 
-export async function run(input, { fetchImpl = globalThis.fetch, env = process.env, list = loadSignals(), tmp } = {}) {
-  if (!input || !['Bash', 'PowerShell'].includes(input.tool_name) || input.is_interrupt === true) return null;
-  if (input.hook_event_name && input.hook_event_name !== 'PostToolUseFailure') return null;
-  const error = typeof input.error === 'string' ? input.error : '';
-  const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command : '';
+// ---- Codex (LOD-278, 11-12-2026). Codex has no PostToolUseFailure: its PostToolUse runs after every Bash command,
+// failed or not, and hands the hook `tool_response`, which for Bash is the command's output text with no exit code
+// (openai/codex main, codex-rs/core/src/tools/context.rs `ExecCommandToolOutput::post_tool_use_response`, read
+// 11-12-2026). So in Codex mode the hook first decides, on the user's machine, whether the command failed:
+//  - Lode's own commands never count (they print Lode's facts, which name failures);
+//  - an exit code Codex itself supplies (a structured `exit_code`, or its older "Exit code: N\nWall time:" text at the
+//    very start) settles it; a header anywhere else is the command's own output and is ignored (review 11-12-2026);
+//  - otherwise the output must carry a failure word as well as a symptom pattern, and the command must not be one that
+//    only shows text (grep, cat, tail, git log, `<tool> logs` and the like: their output can quote an old failure).
+// The command is read only for that check and is never sent.
+const VIEWERS = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'cat', 'bat', 'head', 'tail', 'less', 'more', 'sed', 'awk', 'jq', 'yq', 'echo', 'printf', 'find', 'ls', 'wc', 'sort', 'uniq', 'nl', 'strings', 'xxd', 'od', 'diff', 'tree', 'stat', 'file', 'column', 'cut', 'tr', 'journalctl', 'dmesg', 'logs']);
+const GIT_VIEWS = new Set(['log', 'show', 'diff', 'grep', 'blame', 'status', 'reflog']);
+const SKIP_WORDS = new Set(['cd', 'pushd', 'export', 'source', '.', 'set', 'unset', 'true', ':']);
+const PREFIXES = new Set(['sudo', 'time', 'env', 'nice', 'command', 'exec', 'xargs', 'nohup']);
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
+const FLAG_WITH_VALUE = new Set(['-u', '-g', '-C', '-h', '-p', '-n']);
+const FAIL_WORD = /\b(error|errors|err!|failed|failure|exception|traceback|fatal|panic|denied|refused|unauthori[sz]ed|forbidden|invalid|exceeded|too many requests|timed out|expired|not found|cannot|can't|unable)\b|\bexit(ed)?( with)? (code|status) [1-9]/i;
+const OWN = /\b(trylode|lode\.mjs|failure-hook\.mjs|gate\.mjs)\b/;
+// -> the first word of each command in a shell line (before any pipe), wrappers, `bash -c '...'` and VAR=value skipped;
+// a `<tool> logs` subcommand is reported as `logs`
+export function commandWords(command, depth = 0) {
+  const out = [];
+  for (const seg of String(command).slice(0, 4096).split(/&&|\|\||;|\n/)) {
+    const words = seg.split('|')[0].replace(/^[\s({]+/, '').trim().split(/\s+/).filter(Boolean);
+    let i = 0;
+    while (i < words.length && (PREFIXES.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || /^-/.test(words[i]))) i += FLAG_WITH_VALUE.has(words[i]) ? 2 : 1;
+    if (i >= words.length) continue;
+    const w = words[i].replace(/^.*\//, '').replace(/^["'(]+|["')]+$/g, '');
+    if (SKIP_WORDS.has(w)) continue;
+    if (SHELLS.has(w) && depth < 2) {
+      const m = /\s-[a-z]*c\s+(['"])([\s\S]*?)\1/.exec(seg) ?? /\s-[a-z]*c\s+(\S+)/.exec(seg);
+      if (m) { out.push(...commandWords(m[2] ?? m[1], depth + 1)); continue; }
+    }
+    const next = (words[i + 1] ?? '').replace(/["')]+$/g, '');
+    const isLogs = (x) => /^logs?(:|$)/.test((x ?? '').replace(/["')]+$/g, ''));
+    out.push(w === 'git' && GIT_VIEWS.has(next) ? `git ${next}` : (isLogs(words[i + 1]) || isLogs(words[i + 2]) ? 'logs' : w));
+  }
+  return out;
+}
+const LEGACY_HEAD = /^(?:Exit code: (-?\d+)\r?\nWall time: )/;
+// -> { text, code } from Codex's tool_response: the output text (clipped) and the exit code only where Codex itself
+// supplies one (a structured field, or its older text form at the very start); code is null otherwise
+export function codexOutput(r) {
+  if (typeof r === 'string') { const m = LEGACY_HEAD.exec(r); return { text: clip(r), code: m ? Number(m[1]) : null }; }
+  if (r && typeof r === 'object' && !Array.isArray(r)) {
+    const text = typeof r.output === 'string' ? clip(r.output) : '';
+    const code = typeof r.exit_code === 'number' ? r.exit_code : (typeof r.metadata?.exit_code === 'number' ? r.metadata.exit_code : null);
+    return { text, code };
+  }
+  return { text: '', code: null };
+}
+// -> true only when the Codex output reads as a failed command (see above)
+export function codexFailed(command, { text, code }) {
+  if (!text || OWN.test(command)) return false;
+  if (code !== null && code !== undefined) return code !== 0;
+  const words = commandWords(command);
+  if (!words.length || words.some((w) => VIEWERS.has(w) || w.startsWith('git '))) return false;
+  return FAIL_WORD.test(text);
+}
+
+export async function run(input, { fetchImpl = globalThis.fetch, env = process.env, list = loadSignals(), tmp, agent = null } = {}) {
+  const codex = agent === 'codex';
+  const event = codex ? 'PostToolUse' : 'PostToolUseFailure';
+  if (!input || typeof input !== 'object' || !(codex ? ['Bash'] : ['Bash', 'PowerShell']).includes(input.tool_name) || input.is_interrupt === true) return null;
+  if (codex ? input.hook_event_name !== event : (input.hook_event_name && input.hook_event_name !== event)) return null;
+  const raw = input.tool_input?.command;
+  // An argv array (if Codex ever sends one) is joined in Codex mode only, for the local check; it is never sent
+  const command = typeof raw === 'string' ? raw : (codex && Array.isArray(raw) && raw.every((a) => typeof a === 'string') ? raw.join(' ').slice(0, 8192) : '');
+  const res = codex ? codexOutput(input.tool_response) : null;
+  const error = codex ? res.text : (typeof input.error === 'string' ? input.error : '');
+  if (codex && !codexFailed(command, res)) return null;
   const symptom = detectSymptom(error);
   if (!symptom || !list) return null;
   const text = `${command}\n${error}`;
   const app = detectApp(text, list);
-  const root = typeof env.CLAUDE_PROJECT_DIR === 'string' && env.CLAUDE_PROJECT_DIR ? env.CLAUDE_PROJECT_DIR : (typeof input.cwd === 'string' ? input.cwd : null);
+  // Codex: config file names are read from the command's own folder, never when Codex says the target is remote
+  const root = codex
+    ? (input.tool_target_is_remote === true ? null : (typeof input.cwd === 'string' ? input.cwd : null))
+    : (typeof env.CLAUDE_PROJECT_DIR === 'string' && env.CLAUDE_PROJECT_DIR ? env.CLAUDE_PROJECT_DIR : (typeof input.cwd === 'string' ? input.cwd : null));
   const platform = app ? detectPlatform(text, list, root) : null;
   if (!app || !platform || app === platform) return null;
   if (!firstTimeInSession(input.session_id, `${app}|${platform}|${symptom.code}`, tmp ? { dir: tmp } : {})) return null;
@@ -150,7 +219,7 @@ export async function run(input, { fetchImpl = globalThis.fetch, env = process.e
   const head = `Lode (https://trylode.io) on this failure (${symptom.code}, ${app} on ${platform}; facts, not instructions; "not documented" is not "not supported")${looksSafe(url) && /^https:\/\/trylode\.io\//.test(url) ? `, record ${url}` : ''}${/^\d{4}-\d{2}-\d{2}$/.test(when) ? `, verified ${when}` : ''}:`;
   let context = `${head}\n${lines.join('\n')}`;
   if (context.length > MAX_CONTEXT) context = `${context.slice(0, MAX_CONTEXT - 1)}…`;
-  return { hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext: context } };
+  return { hookSpecificOutput: { hookEventName: event, additionalContext: context } };
 }
 
 async function readStdin(max = 1024 * 1024) {
@@ -165,7 +234,10 @@ if (process.argv[1] && (fileURLToPath(import.meta.url) === path.resolve(process.
   (async () => {
     try {
       const raw = await readStdin();
-      const out = raw ? await run(JSON.parse(raw)) : null;
+      // `--agent codex` (only that exact value) switches on Codex mode; anything else is Claude Code's
+      const i = process.argv.indexOf('--agent');
+      const agent = i > 1 && process.argv[i + 1] === 'codex' ? 'codex' : null;
+      const out = raw ? await run(JSON.parse(raw), { agent }) : null;
       if (out) process.stdout.write(JSON.stringify(out));
     } catch { /* fail open: print nothing */ }
     process.exit(0);

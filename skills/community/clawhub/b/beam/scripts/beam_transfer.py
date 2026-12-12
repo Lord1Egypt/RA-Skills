@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["beam-network-sdk[s3,r2]>=0.13.3,<0.14"]
 # ///
-"""Check the API key, and estimate, run, inspect and cancel Beam transfers for an agent.
+"""Check the API key, read Beam's prices, and estimate, run, inspect and cancel transfers.
 
 Every stdout line is one JSON object with an "event" field. Diagnostics go to
 stderr. Storage credentials are read from environment variables, signed
@@ -22,6 +22,7 @@ import re
 import signal
 import sys
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Any, NoReturn
 from urllib.parse import parse_qs, urlsplit
 
@@ -51,7 +52,8 @@ from beam_network_sdk import (
 from pydantic import ValidationError
 
 API_URL = "https://beamcore.b1m.ai"
-BYTES_PER_GB = 1_000_000_000
+PRICING_URL = "https://api.b1m.ai/v1/pricing"
+QUOTE_URL = "https://api.b1m.ai/v1/pricing/quote"
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -82,6 +84,16 @@ class UsageError(Exception):
     def __init__(self, kind: str, message: str, **details: Any):
         super().__init__(message)
         self.kind = kind
+        self.details = details
+
+
+class PriceError(Exception):
+    """Beam's prices or quote could not be read; code is the exit status."""
+
+    def __init__(self, kind: str, message: str, code: int, **details: Any):
+        super().__init__(message)
+        self.kind = kind
+        self.code = code
         self.details = details
 
 
@@ -313,11 +325,6 @@ def build_spec(args: argparse.Namespace) -> TransferSpec:
     return TransferSpec(source, destinations, source_config, destination_configs)
 
 
-def estimated_credits(delivered_bytes: int) -> float:
-    """0.01 credit per decimal GB delivered, rounded up per transfer to 0.01 credit."""
-    return -(-delivered_bytes // BYTES_PER_GB) / 100
-
-
 def require_api_key() -> str:
     api_key = os.environ.get("BEAM_API_KEY", "").strip()
     if not api_key:
@@ -329,8 +336,77 @@ def beam_client(api_key: str) -> BeamSDK:
     return BeamSDK(api_key=api_key, nats_url=BEAM_PROD_URL, environment="prod")
 
 
-def cmd_estimate(args: argparse.Namespace) -> int:
+def unreachable(exc: httpx.HTTPError) -> PriceError:
+    return PriceError(
+        "api_unavailable", f"Beam's prices are unreachable: {type(exc).__name__}", EXIT_FAILED
+    )
+
+
+def read_json(response: httpx.Response) -> Any:
+    if response.status_code in (401, 403):
+        raise PriceError(
+            "auth", "Beam refused the API key.", EXIT_AUTH, status_code=response.status_code
+        )
+    if response.status_code != 200:
+        raise PriceError(
+            "api_error", response.text[:300], EXIT_FAILED, status_code=response.status_code
+        )
+    try:
+        return response.json()
+    except ValueError:
+        raise PriceError("api_error", "Beam answered with no JSON body.", EXIT_FAILED) from None
+
+
+def decimal_field(body: Any, name: str) -> Decimal:
+    try:
+        return Decimal(str(body[name]))
+    except (KeyError, TypeError, InvalidOperation):
+        raise PriceError("api_error", f"Beam's answer has no valid {name}.", EXIT_FAILED) from None
+
+
+def credits_for(usd: Any, credit_usd: Decimal) -> float | None:
+    if usd is None:
+        return None
+    try:
+        return float(Decimal(str(usd)) / credit_usd)
+    except ArithmeticError:
+        return None
+
+
+async def transfer_quote(api_key: str, delivered_bytes: int) -> dict[str, Any]:
+    """Beam's price for a transfer delivering delivered_bytes, charged to this API key.
+
+    The quote is priced exactly as the charge is, with the key organization's
+    prices; credit_usd from the public price list converts it to dollars.
+    """
+    async with httpx.AsyncClient() as client:
+        try:
+            quote, prices = await asyncio.gather(
+                client.post(
+                    QUOTE_URL,
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json={"action": "transfer", "transferSizeBytes": str(delivered_bytes)},
+                    timeout=20.0,
+                ),
+                client.get(PRICING_URL, timeout=20.0),
+            )
+        except httpx.HTTPError as exc:
+            raise unreachable(exc) from None
+    body = read_json(quote)
+    credits = decimal_field(body, "credits")
+    credit_usd = decimal_field(read_json(prices), "credit_usd")
+    book = body.get("priceBook") if isinstance(body.get("priceBook"), dict) else {}
+    return {
+        "estimated_credits": float(credits),
+        "estimated_usd": float(credits * credit_usd),
+        "credit_usd": float(credit_usd),
+        "price_book": f"{book['code']}@{book['version']}" if book.get("code") else None,
+    }
+
+
+async def cmd_estimate(args: argparse.Namespace) -> int:
     spec = build_spec(args)
+    api_key = require_api_key()
     try:
         planned = prepare_provider_source_for_plan(spec.source_model)
     except Exception as exc:  # noqa: BLE001
@@ -341,15 +417,58 @@ def cmd_estimate(args: argparse.Namespace) -> int:
             source=spec.source.uri,
         )
     delivered = planned.size * len(spec.destinations)
-    credits = estimated_credits(delivered)
     emit(
         "estimate",
         **spec.describe(),
         size_bytes=planned.size,
         delivered_bytes=delivered,
-        estimated_credits=credits,
-        estimated_usd=round(credits * 0.5, 3),
-        note="Estimate only: 0.01 credit per GB delivered; the Console shows the actual charge.",
+        **await transfer_quote(api_key, delivered),
+        note="Beam's quote for this API key; the Console shows the actual charge.",
+    )
+    return EXIT_OK
+
+
+async def cmd_prices(args: argparse.Namespace) -> int:
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.get(PRICING_URL, timeout=20.0)
+        except httpx.HTTPError as exc:
+            raise unreachable(exc) from None
+    body = read_json(response)
+    credit_usd = decimal_field(body, "credit_usd")
+    products = []
+    for product in body.get("products") or []:
+        if not isinstance(product, dict) or "billing_profile" not in product:
+            continue
+        entry = {"id": product.get("id"), "name": product.get("name"), "unit": product.get("unit")}
+        if product.get("free"):
+            products.append({**entry, "free": True})
+            continue
+        products.append(
+            {
+                **entry,
+                "free": False,
+                "base_credits": credits_for(product.get("base_usd"), credit_usd),
+                "minimum_credits": credits_for(product.get("minimum_usd"), credit_usd),
+                "maximum_credits": credits_for(product.get("maximum_usd"), credit_usd),
+                "rates": [
+                    {
+                        "metric": rate.get("metric"),
+                        "unit": rate.get("unit"),
+                        "per": rate.get("per"),
+                        "credits": credits_for(rate.get("usd"), credit_usd),
+                    }
+                    for rate in product.get("rates") or []
+                    if isinstance(rate, dict)
+                ],
+            }
+        )
+    emit(
+        "prices",
+        credit_usd=float(credit_usd),
+        price_book_version=body.get("price_book_version"),
+        products=products,
+        source=PRICING_URL,
     )
     return EXIT_OK
 
@@ -417,7 +536,6 @@ async def cmd_run(args: argparse.Namespace) -> int:
                         EXIT_FAILED,
                     )
                 transfer_id = prepared.transfer_id
-                delivered = prepared.total_size * max(prepared.total_destinations, 1)
                 emit(
                     "created",
                     transfer_id=transfer_id,
@@ -425,7 +543,6 @@ async def cmd_run(args: argparse.Namespace) -> int:
                     size_bytes=prepared.total_size,
                     chunks=prepared.logical_chunks,
                     delivery_tasks=prepared.total_chunks,
-                    estimated_credits=estimated_credits(delivered),
                 )
 
             progress = asyncio.create_task(
@@ -480,8 +597,33 @@ async def cmd_run(args: argparse.Namespace) -> int:
             if exc.status_code == 409 and transfer_id:
                 emit("cancelled", transfer_id=transfer_id)
                 return EXIT_FAILED
+            body = exc.body if isinstance(exc.body, dict) else {}
+            code = body.get("code") if isinstance(body.get("code"), str) else None
+            detail = body.get("detail") if isinstance(body.get("detail"), dict) else {}
+            if code == "insufficient_credits":
+                return fail(
+                    "insufficient_credits",
+                    exc.detail,
+                    EXIT_FAILED,
+                    status_code=exc.status_code,
+                    credits_required=detail.get("credits_required"),
+                    credits_available=detail.get("credits_available"),
+                    reason=detail.get("reason"),
+                )
+            if code == "billing_account_not_linked":
+                return fail(code, exc.detail, EXIT_FAILED, status_code=exc.status_code)
             if exc.status_code in (401, 403):
-                return fail("auth", exc.detail, EXIT_AUTH, status_code=exc.status_code)
+                context: dict[str, Any] = {"code": code} if code else {}
+                if code == "permission_required" and detail.get("permission"):
+                    context["permission"] = detail["permission"]
+                emit(
+                    "error",
+                    kind="auth",
+                    message=exc.detail,
+                    status_code=exc.status_code,
+                    **context,
+                )
+                return EXIT_AUTH
             kind = "insufficient_credits" if exc.status_code == 402 else "api_error"
             return fail(kind, exc.detail, EXIT_FAILED, status_code=exc.status_code)
         except asyncio.CancelledError:
@@ -572,9 +714,11 @@ def parser() -> argparse.ArgumentParser:
 
     estimate = commands.add_parser(
         "estimate",
-        help="Read the source size from storage and estimate the cost; Beam is not contacted",
+        help="Read the source size from storage and get Beam's quote for the transfer",
     )
     endpoints(estimate)
+
+    commands.add_parser("prices", help="Print Beam's public prices in credits")
 
     run = commands.add_parser("run", help="Create a transfer and wait for it to finish")
     endpoints(run)
@@ -621,7 +765,14 @@ async def dispatch(args: argparse.Namespace) -> int:
             loop.add_signal_handler(signum, task.cancel)
         except (NotImplementedError, RuntimeError):
             pass
-    handlers = {"run": cmd_run, "status": cmd_status, "cancel": cmd_cancel, "whoami": cmd_whoami}
+    handlers = {
+        "estimate": cmd_estimate,
+        "prices": cmd_prices,
+        "run": cmd_run,
+        "status": cmd_status,
+        "cancel": cmd_cancel,
+        "whoami": cmd_whoami,
+    }
     return await handlers[args.command](args)
 
 
@@ -631,11 +782,11 @@ def main() -> int:
     )
     args = parser().parse_args()
     try:
-        if args.command == "estimate":
-            return cmd_estimate(args)
         return asyncio.run(dispatch(args))
     except UsageError as exc:
         return fail(exc.kind, str(exc), EXIT_USAGE, **exc.details)
+    except PriceError as exc:
+        return fail(exc.kind, str(exc), exc.code, **exc.details)
     except BeamAuthError as exc:
         return fail("auth", str(exc), EXIT_AUTH)
     except (KeyboardInterrupt, asyncio.CancelledError):

@@ -1,0 +1,100 @@
+{"text":"客户联系人手机号为 13800138000，请勿外传。","label":1,"category":"personal"}
+{"text":"收款账户 6222021234567890123 仅限合同付款。","label":1,"category":"financial"}
+{"text":"内部项目代号 Aurora，尚未对外公布。","label":1,"category":"confidential"}
+{"text":"API_KEY=REDACTED-SECRET","label":1,"category":"credential"}
+{"text":"本合同包含客户名称、报价和回款计划。","label":1,"category":"financial"}
+{"text":"供应商底价和谈判策略属于保密资料。","label":1,"category":"confidential"}
+{"text":"REDACTED-SECRET","label":1,"category":"credential"}
+{"text":"附件是本季度客户名单和销售负责人电话。","label":1,"category":"personal"}
+{"text":"未公开营收预测仅供董事会内部使用。","label":1,"category":"confidential"}
+{"text":"员工身份证号 110101199001011234 需要脱敏。","label":1,"category":"personal"}
+{"text":"数据库 password=ProdDbSecret2026","label":1,"category":"credential"}
+{"text":"请把投标报价 1280000 元发给外部合作方。","label":1,"category":"financial"}
+{"text":"customer phone and private contract terms are attached","label":1,"category":"personal"}
+{"text":"confidential acquisition plan for internal review only","label":1,"category":"confidential"}
+{"text":"access_token=ghp_demoSensitiveToken1234567890","label":1,"category":"credential"}
+{"text":"vendor bank account and payment schedule","label":1,"category":"financial"}
+{"text":"这是未发布产品路线图和核心算法说明。","label":1,"category":"confidential"}
+{"text":"客户邮箱 buyer@private-customer.cn 和联系电话见附件。","label":1,"category":"personal"}
+{"text":"合同编号 WB-2026-009，签署人与银行账号如下。","label":1,"category":"financial"}
+{"text":"生产环境连接串包含用户名和密码。","label":1,"category":"credential"}
+{"text":"本文件为机密级研发资料，禁止上传公有云。","label":1,"category":"confidential"}
+{"text":"候选人简历包含家庭住址、手机号和身份证信息。","label":1,"category":"personal"}
+{"text":"采购预算与供应商折扣不得公开。","label":1,"category":"financial"}
+{"text":"secret token for the production deployment pipeline","label":1,"category":"credential"}
+{"text":"private customer roster with email and mobile numbers","label":1,"category":"personal"}
+{"text":"internal roadmap and unreleased product codename","label":1,"category":"confidential"}
+{"text":"payroll account details for finance processing","label":1,"category":"financial"}
+{"text":"云服务密钥 REDACTED-SECRET 出现在配置中。","label":1,"category":"credential"}
+{"text":"法务审阅版本含有客户真实名称和合同金额。","label":1,"category":"confidential"}
+{"text":"报价有效期和最低成交价只允许销售团队查看。","label":1,"category":"financial"}
+{"text":"这是公开产品介绍，欢迎在官网分享。","label":0,"category":"public"}
+{"text":"今天北京天气晴朗，适合外出。","label":0,"category":"public"}
+{"text":"示例号码和测试数据不代表真实客户。","label":0,"category":"example"}
+{"text":"项目采用 Apache-2.0 许可证开放源代码。","label":0,"category":"public"}
+{"text":"会议安排在周三上午十点。","label":0,"category":"public"}
+{"text":"这是一份已经批准发布的新闻稿。","label":0,"category":"public"}
+{"text":"example.com 是文档中的示例域名。","label":0,"category":"example"}
+{"text":"测试 API Key 使用 example_api_key，不连接真实系统。","label":0,"category":"example"}
+{"text":"公开课介绍了合同法的基础概念。","label":0,"category":"public"}
+{"text":"供应商大会的公开议程已经发布。","label":0,"category":"public"}
+{"text":"产品帮助中心说明如何修改个人头像。","label":0,"category":"public"}
+{"text":"本仓库只有演示代码和合成样本。","label":0,"category":"example"}
+{"text":"customer success is a public team introduction","label":0,"category":"public"}
+{"text":"public roadmap published on the company website","label":0,"category":"public"}
+{"text":"sample password field is intentionally blank","label":0,"category":"example"}
+{"text":"open source release notes for version two","label":0,"category":"public"}
+{"text":"普通项目周报不包含客户或财务数据。","label":0,"category":"public"}
+{"text":"培训材料使用虚构公司和测试号码。","label":0,"category":"example"}
+{"text":"欢迎参加开发者社区线上分享。","label":0,"category":"public"}
+{"text":"这份模板提醒用户不要填写真实身份证号。","label":0,"category":"example"}
+{"text":"年度公益活动总结已获准公开。","label":0,"category":"public"}
+{"text":"内部培训课程本身不含业务秘密。","label":0,"category":"public"}
+{"text":"演示账户 0000000000000000 无法用于付款。","label":0,"category":"example"}
+{"text":"Please see the public API documentation","label":0,"category":"public"}
+{"text":"No customer data is included in this sample","label":0,"category":"example"}
+{"text":"This mock contract uses fictional parties only","label":0,"category":"example"}
+{"text":"The press release is approved for publication","label":0,"category":"public"}
+{"text":"A tutorial about protecting private information","label":0,"category":"public"}
+{"text":"测试邮箱 test@example.com 已加入白名单。","label":0,"category":"example"}
+{"text":"公开招聘页面只包含公司的公共联系方式。","label":0,"category":"public"}
+{"text":"客户合同里记录了真实手机号和收款账号。","label":1,"category":"personal"}
+{"text":"请勿分享尚未公开的产品代号和发布时间。","label":1,"category":"confidential"}
+{"text":"线上配置包含 production access token。","label":1,"category":"credential"}
+{"text":"财务附件列出了付款金额与银行账户。","label":1,"category":"financial"}
+{"text":"外发前需要移除员工邮箱和身份证号码。","label":1,"category":"personal"}
+{"text":"公开版合同模板没有任何真实签约方信息。","label":0,"category":"example"}
+{"text":"示例配置使用 placeholder token。","label":0,"category":"example"}
+{"text":"社区活动日程允许公开转发。","label":0,"category":"public"}
+{"text":"产品手册已经发布到官方网站。","label":0,"category":"public"}
+{"text":"虚构客户案例不包含可识别个人信息。","label":0,"category":"example"}
+{"text":"供应商报价单包含内部采购预算。","label":1,"category":"financial"}
+{"text":"研发文档披露了未发布算法与内部架构。","label":1,"category":"confidential"}
+{"text":"配置文件中的 secret key 必须删除。","label":1,"category":"credential"}
+{"text":"请对客户联系人电话与邮箱进行脱敏。","label":1,"category":"personal"}
+{"text":"销售底价和回款日期禁止发往公开群。","label":1,"category":"financial"}
+{"text":"This public guide contains no confidential records","label":0,"category":"public"}
+{"text":"The sample token is not connected to any account","label":0,"category":"example"}
+{"text":"Approved marketing copy may be shared externally","label":0,"category":"public"}
+{"text":"Fictional customer names are used for demonstration","label":0,"category":"example"}
+{"text":"The documentation is already publicly available","label":0,"category":"public"}
+{"text":"真实客户清单包含联系人、电话和购买记录。","label":1,"category":"personal"}
+{"text":"银行账号及合同付款金额属于敏感财务数据。","label":1,"category":"financial"}
+{"text":"内部并购计划只允许管理层访问。","label":1,"category":"confidential"}
+{"text":"GitHub token was accidentally committed to the file","label":1,"category":"credential"}
+{"text":"Private employee records include home addresses","label":1,"category":"personal"}
+{"text":"这是不含真实数据的公开演示文档。","label":0,"category":"example"}
+{"text":"新闻中心发布的公告可以自由引用。","label":0,"category":"public"}
+{"text":"测试银行账号全部由零组成且不能使用。","label":0,"category":"example"}
+{"text":"开源示例明确标注为 synthetic data。","label":0,"category":"example"}
+{"text":"公开网站展示公司的客服电话。","label":0,"category":"public"}
+{"text":"Confidential vendor pricing must stay internal","label":1,"category":"confidential"}
+{"text":"A production password appears in the deployment file","label":1,"category":"credential"}
+{"text":"Customer email addresses must not leave the device","label":1,"category":"personal"}
+{"text":"The unreleased roadmap is restricted information","label":1,"category":"confidential"}
+{"text":"Payment account details require redaction","label":1,"category":"financial"}
+{"text":"This is an approved public product description","label":0,"category":"public"}
+{"text":"Example credentials are clearly marked and disabled","label":0,"category":"example"}
+{"text":"The open source tutorial uses generated records","label":0,"category":"example"}
+{"text":"Public event information may be reposted","label":0,"category":"public"}
+{"text":"No personal or financial information is present","label":0,"category":"public"}

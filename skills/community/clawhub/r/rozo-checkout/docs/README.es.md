@@ -2,13 +2,7 @@
 
 [English](../README.md) | [简体中文](README.zh.md) | [日本語](README.ja.md) | **Español**
 
-Pagar un **enlace de pago de Coinbase (Payment Link) de OpenRouter** con una
-moneda que ese enlace no puede aceptar directamente: BTC por Lightning,
-USDT/USDC en Solana, BNB Chain, Ethereum, Polygon, Arbitrum, Base o Stellar, o
-una moneda nativa: ETH en Ethereum, Base o Arbitrum, BNB, SOL o POL. Un enlace de
-pago de Coinbase solo acepta USDC en Base; esto enruta la moneda que realmente
-se posee a través de un puente, y una billetera fondeadora liquida la factura en
-nombre del usuario. Sin cuenta, sin clave de API, sin navegador.
+Recarga OpenRouter con USDC, USDT, ETH, BNB, POL, SOL o BTC a través de Lightning. Consulta la cotización con la CLI o la skill de ROZO Checkout y paga desde tu billetera o exchange.
 
 ```bash
 node scripts/dist/cli.js pay <coinbase-link>
@@ -43,14 +37,14 @@ node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 
 | Moneda | `--with` | Id de cadena | Notas |
 |---|---|---|---|
-| ETH en Ethereum | `eth-ethereum` | `1` | 18 decimales (wei); mínimo $1 |
+| ETH en Ethereum | `eth-ethereum` | `1` | 18 decimales (wei); mínimo $1 al momento de escribir esto |
 | ETH en Base | `eth-base` | `8453` | 18 decimales (wei) |
 | ETH en Arbitrum | `eth-arbitrum` | `42161` | 18 decimales (wei) |
 | BNB | `bnb-bnb` o `bnb` | `56` | 18 decimales |
 | SOL | `sol-solana` o `sol` | `900` | 9 decimales (lamports) |
 | POL | `pol-polygon` o `pol` | `137` | 18 decimales |
 
-Una moneda nativa solo se ofrece cuando la cotización de la factura la incluye (`quote` lo muestra), y solo para facturas de hasta 10,000 créditos de OpenRouter (unos $10,500; POL: hasta $3,500). La orden es **exact-out**, como Lightning: envía exactamente la cantidad de moneda del bloque de depósito. Su precio queda fijado solo hasta la hora indicada (alrededor de una hora, mientras que el enlace de OpenRouter en sí se puede pagar durante unas 24 horas desde su creación); pasada esa hora, no la envíes: deja que la orden expire y crea una nueva. La cantidad incluye un diferencial cambiario además de la comisión de servicio, y la billetera necesita un poco más de la misma moneda para la comisión de red. Si pagas desde un exchange, debe llegar la cantidad completa: comprueba que la comisión de retiro no se descuente de ella. `--send` también paga monedas nativas, como una transferencia normal de la cantidad exacta.
+Una moneda nativa solo se ofrece cuando la cotización de la factura la incluye (`quote` lo muestra). Los límites por orden los fija el servicio, que rechaza una factura fuera de ellos antes de crear nada; la CLI muestra su mensaje (al momento de escribir esto: hasta 10,000 créditos de OpenRouter, unos $10,500; POL: hasta $3,500). La orden es **exact-out**, como Lightning: envía exactamente la cantidad de moneda del bloque de depósito. Su precio queda fijado solo hasta la hora indicada (alrededor de una hora, mientras que el enlace de OpenRouter en sí se puede pagar durante unas 24 horas desde su creación); pasada esa hora, no la envíes: deja que la orden expire y crea una nueva. La cantidad incluye un diferencial cambiario además de la comisión de servicio, y la billetera necesita un poco más de la misma moneda para la comisión de red. Si pagas desde un exchange, debe llegar la cantidad completa: comprueba que la comisión de retiro no se descuente de ella. `--send` también paga monedas nativas, como una transferencia normal de la cantidad exacta.
 
 El BTC en cadena, USDT/TRX en TRON, USDT/Gram en TON, USDC en Arc y USDC/USDT en Celo tienen rutas web dedicadas. Consulta https://docs.rozo.ai/start/accepted-currencies .
 ZEC en Zcash (Beta): usa https://checkout.rozo.ai/zec, para ZEC blindado (Beta) usa `--with zec --shielded` si la cotización lo ofrece y paga desde tu cartera Zcash.

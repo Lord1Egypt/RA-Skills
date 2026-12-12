@@ -26,9 +26,11 @@ const zlib = require('zlib');
 const child_process = require('child_process');
 const { AsyncLocalStorage } = require('async_hooks');
 
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const CLI_VALUE_OPTS = new Set(['--type', '--limit', '--days', '--out', '--owner', '--agent', '--agent-id', '--agent-key', '--agent-key-file', '--plugin-data', '--threshold', '--scope', '--host', '--port', '--dir', '--name', '--user', '--relationship', '--source', '--weight', '--budget', '--password', '--new-password', '--recovery-key', '--recovery-key-out', '--reason', '--merge', '--model', '--subject', '--embedding', '--focus', '--embedding-timeout', '--min-age', '--min-idle', '--max-utility', '--min-group', '--period', '--to', '--id', '--time', '--tools', '--mcp-config', '--skill-dir', '--year', '--evalset', '--k', '--seed', '--bootstrap', '--gate', '--against', '--template', '--path', '--from', '--from-plan', '--batch', '--profile']);
 const CLI_FLAG_OPTS = new Set(['--project', '--all', '--unsafe', '--no-auth', '--stdio', '--onstart', '--from-current', '--restart', '--force', '--attach', '--allow-same-volume', '--verify', '--no-hint', '--encrypt', '--no-encrypt', '--password-stdin', '--json', '--manual', '--skip-schedule', '--useful', '--useless', '--undo', '--dry-run', '--apply', '--purge', '--dedup', '--batches', '--propose', '--audit', '--capacity', '--rules', '--explain', '--semantic', '--runtime', '--ablate', '--timing', '--baseline', '--probe', '--quarantine', '--restore', '--no-usage', '--yes', '--keep-memories', '--keep-identity', '--stats', '--include-flat', '--no-policy', '--policy-candidates']);
+
+CLI_FLAG_OPTS.add('--quick');
 
 function helpOption(flag, arg, what, when, caution) {
   return { flag: flag, arg: arg || '', what: what, when: when || '', caution: caution || '' };
@@ -118,6 +120,7 @@ const HELP_MODEL = [
       helpOption('--baseline', '', '追加恢复 / 迁移基线探针（六类，只读）', '恢复、迁移或升级后要确认记忆真的可用时', '探针失败会列出缺失清单并以非零状态退出'),
       helpOption('--against', '<库路径>', '探针的对比库（通常是迁移前的源库）', '要确认目标库没有丢条目时', '差集条目缺失会逐条列出'),
       helpOption('--template', '<文件>', '用模板声明显式期望（owner / 最小条数 / 类型条数 / 查询）', '有明确验收清单、要按清单核对时', '模板只加严判定，不会放宽或改写探针'),
+      helpOption('--quick', '', '只查版本 / 库位置 / 身份 / 密钥四项并输出单行结论', '开工前想快速确认能否读写时', '只读；严重项失败返回退出码 2'),
       helpOption('--json', '', '输出 JSON', '脚本或自动化读取体检结果时', ''),
     ] },
     { name: 'index', usage: 'index --stats [--json]', what: '只读分析公共索引体积、字段占比与 gzip 分片预估', when: '判断是否需要升级索引格式、压缩或分片时', options: [
@@ -7823,6 +7826,15 @@ function viewRememberCore(root, payload) {
   });
 }
 
+function uniqueViewHistoryRel(root, originalRel, stamp) {
+  let suffix = 0;
+  let rel = path.posix.join('.trash', 'view-history', stamp, originalRel);
+  while (fs.existsSync(path.join(root, rel))) {
+    suffix += 1;
+    rel = path.posix.join('.trash', 'view-history', stamp + '-' + suffix, originalRel);
+  }
+  return rel;
+}
 function viewUpdateCore(root, payload) {
   payload = payload || {};
   const found = resolveMemoryFile(root, String(payload.file || ''));
@@ -7865,7 +7877,7 @@ function viewUpdateCore(root, payload) {
   }
   if (!Object.keys(patch).length) return { error: true, text: '没有可更新的字段（subject / statement / tags / owner）。' };
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
-  const undoRel = path.posix.join('.trash', 'view-history', ts, rel);
+  const undoRel = uniqueViewHistoryRel(root, rel, ts);
   const undoPath = path.join(root, undoRel);
   try {
     fs.mkdirSync(path.dirname(undoPath), { recursive: true });
@@ -7919,7 +7931,7 @@ function viewRestoreCore(root, payload) {
     // 编辑历史撤销允许覆盖：先把当前版本留作重做快照；回收区直恢复仍 fail-closed。
     if (!isHistory) return { error: true, text: '原位置已有文件，拒绝覆盖: ' + originalRel };
     const ts = new Date().toISOString().replace(/[:.]/g, '-');
-    redoRel = path.posix.join('.trash', 'view-history', ts, originalRel);
+    redoRel = uniqueViewHistoryRel(root, originalRel, ts);
     const redoAbs = path.join(root, redoRel);
     try {
       fs.mkdirSync(path.dirname(redoAbs), { recursive: true });
@@ -8599,7 +8611,55 @@ async function cmdBackupDrill(id, opts) {
   console.log(r.text);
   if (r.error) process.exit(2);
 }
+// v1.0.5：开工四项快速检查（只读）。不复用 doctorCore，避免索引一致性校准产生写入。
+function doctorQuickCore(opts) {
+  opts = opts || {};
+  const root = path.resolve(opts.root || userRoot());
+  const resolvedIdentity = resolveIdentity(opts);
+  const identity = identityDiagnostic(resolvedIdentity);
+  const exists = isExistingStore(root);
+  const encrypted = isEncrypted(root);
+  const saltOk = fs.existsSync(encSaltPath(root));
+  const recoveryOk = fs.existsSync(encRecoveryEncPath(root));
+  const problems = [];
+  if (!exists) problems.push('记忆库不存在: ' + root);
+  if (encrypted && !saltOk) problems.push('缺少 keys/salt');
+  if (encrypted && !recoveryOk) problems.push('缺少 keys/recovery.key.enc');
+  if (resolvedIdentity.error) problems.push(resolvedIdentity.error);
+  const identityLabel = identity.mode === 'invalid'
+    ? '无效'
+    : (identity.agentId ? identity.agentId + '（' + identity.mode + '）' : '未绑定');
+  const keyLabel = encrypted
+    ? (saltOk && recoveryOk ? '加密（密钥齐）' : '加密（密钥缺失）')
+    : '明文';
+  const ok = problems.length === 0;
+  const line = '[' + (ok ? 'OK' : 'FAIL') + '] 元忆 v' + VERSION
+    + ' · 库 ' + root + (exists ? '' : '（不存在）')
+    + ' · 身份 ' + identityLabel
+    + ' · 密钥 ' + keyLabel
+    + (ok ? '' : ' · 原因: ' + problems.join('；'));
+  return {
+    ok: ok,
+    version: VERSION,
+    store: { path: root, exists: exists },
+    identity: identity,
+    keys: {
+      encrypted: encrypted,
+      salt: encrypted ? saltOk : null,
+      recovery: encrypted ? recoveryOk : null,
+    },
+    problems: problems,
+    line: line,
+  };
+}
 function cmdDoctor(opts) {
+  if (opts.quick) {
+    const quick = doctorQuickCore(opts);
+    if (opts.json) console.log(JSON.stringify(quick, null, 2));
+    else console.log(quick.line);
+    if (!quick.ok) process.exit(2);
+    return;
+  }
   const r = doctorCore(opts);
   if (opts.json) console.log(JSON.stringify(r, null, 2));
   else console.log(r.text);
@@ -13802,6 +13862,7 @@ async function main() {
     else if (a === '--ablate') opts.ablate = true;
     else if (a === '--timing') opts.timing = true;
     else if (a === '--baseline') opts.baseline = true;
+    else if (a === '--quick') opts.quick = true;
     else if (a === '--probe') opts.probe = true;
     else if (a === '--quarantine') opts.quarantine = true;
     else if (a === '--restore') opts.restore = true;
@@ -14056,6 +14117,7 @@ module.exports = {
   decayRecency: decayRecency,
   decayHalflifeDays: decayHalflifeDays,
   mcpTools: mcpTools,
+  doctorQuickCore: doctorQuickCore,
   callTool: callTool,
   handleMessage: handleMessage,
   loadConfig: loadConfig,

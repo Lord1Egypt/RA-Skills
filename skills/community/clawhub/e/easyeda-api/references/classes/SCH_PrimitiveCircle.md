@@ -105,7 +105,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### create
 
@@ -255,7 +255,7 @@ _(Optional)_ Fill style, `null` indicates the default
 
 Promise&lt;[ISCH\_PrimitiveCircle](./ISCH_PrimitiveCircle.md) \| undefined&gt;
 
-Circle primitive object
+Circle primitive object  cli - 画布图元创建需前端已打开对应图页；写盘场景请改用 [add](./SCH_SourcePrimitiveCircle.md)
 
 ## Example
 
@@ -577,16 +577,7 @@ Modify the circle
 ```typescript
 function modify(
 	primitiveId: string | ISCH_PrimitiveCircle,
-	property: {
-		centerX?: number;
-		centerY?: number;
-		radius?: number;
-		color?: string | null;
-		fillColor?: string | null;
-		lineWidth?: number | null;
-		lineType?: ESCH_PrimitiveLineType | null;
-		fillStyle?: ESCH_PrimitiveFillStyle | null;
-	},
+	property: ISCH_PrimitiveCircleModifyOptions,
 ): Promise<ISCH_PrimitiveCircle | undefined>;
 ```
 
@@ -624,7 +615,7 @@ property
 
 </td><td>
 
-{ centerX?: number; centerY?: number; radius?: number; color?: string \| null; fillColor?: string \| null; lineWidth?: number \| null; lineType?: [ESCH\_PrimitiveLineType](../enums/ESCH_PrimitiveLineType.md) \| null; fillStyle?: [ESCH\_PrimitiveFillStyle](../enums/ESCH_PrimitiveFillStyle.md) \| null }
+[ISCH\_PrimitiveCircleModifyOptions](../interfaces/ISCH_PrimitiveCircleModifyOptions.md)
 
 </td><td>
 

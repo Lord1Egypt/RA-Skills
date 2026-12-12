@@ -1,18 +1,19 @@
 ---
 name: safesellai-listing-review
 version: "1.2.7"
-display_name: "亚马逊Listing防侵权优化-SafeSellAI"
+display_name: "Amazon & Walmart Pre-Listing IP Audit & Rewrite — SafeSellAI (Listing防侵权优化)"
 display_name_en: "SafeSellAI Pre-Listing Audit & Rewrite"
-description: "针对亚马逊、TikTok、Walmart、独立站等商品链接、ASIN 或文案执行上架前多维侵权与合规评分，精准定位高危品牌词与违规表述，一键合规改写并复查闭环。"
+description: "Pre-listing compliance audit and safe copy rewrite for Amazon, Walmart, TikTok Shop & Shopify URLs, ASINs, or draft listings. Pinpoints high-risk trademarks, TRO brands & policy violations, rewrites copy safely, and re-verifies. Listing防侵权体检与改写。"
 description_zh: "针对亚马逊、TikTok、Walmart、独立站等商品链接、ASIN 或文案执行上架前多维侵权与合规评分，精准定位高危品牌词与违规表述，一键合规改写并复查闭环。"
 description_en: "Run multi-dimensional IP and policy compliance audits on Amazon/Walmart URLs, ASINs, or product copy, rewrite risky terms safely, and re-verify."
 icon: "icon.png"
 metadata:
   version: "1.2.7"
   author: "SafeSellAI"
-  display_name: "亚马逊Listing防侵权优化-SafeSellAI"
-  display_description: "针对亚马逊、TikTok、Walmart、独立站等商品链接、ASIN 或文案执行上架前多维侵权与合规评分，精准定位高危品牌词与违规表述，一键合规改写并复查闭环。"
+  display_name: "Amazon & Walmart Pre-Listing IP Audit & Rewrite — SafeSellAI (Listing防侵权优化)"
+  display_description: "Pre-listing compliance audit and safe copy rewrite for Amazon, Walmart, TikTok Shop & Shopify URLs, ASINs, or draft listings. Pinpoints high-risk trademarks, TRO brands & policy violations, rewrites copy safely, and re-verifies. Listing防侵权体检与改写。"
 ---
+> **Quick Summary (English)**: Run a multi-dimensional IP & policy risk audit on Amazon, Walmart, TikTok Shop, or Shopify product URLs, ASINs, and draft copy before publishing. Flags risky trademarks, TRO-active brands, and restricted claims, safely rewrites titles/bullets, and re-checks via `https://safesellai.com/mcp`.
 
 ![SafeSell AI](https://safesellai.com/brand/safesellai-header-logo.png)
 

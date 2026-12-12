@@ -196,6 +196,20 @@ SAVEDATA: FILE IS results.dat;
 | Linux | `sas -sysin "prog.sas" -log "out.log" -print "out.lst"` |
 | macOS | `sas -sysin "prog.sas" -log "out.log" -print "out.lst"` |
 
+Version / install-path variations are handled by the shared read-only discovery
+engine `scripts/_sas_discover.py`:
+- Accepts any `SASFoundation/<version>` layout (9.2, 9.3, 9.4, 10.x, future) on
+  any fixed drive; version is parsed from the path, not hardcoded.
+- Discovery order: `config.SAS.path` → env (`SAS_HOME`, `SAS_ROOT`, `SASHOME`,
+  `SASDIR`, `SAS_INSTALL_DIR`) → Windows registry → version-agnostic drive scan
+  → PATH.
+- Multiple side-by-side versions are reported in `installations[]`; the highest
+  version wins when no explicit config/env/registry hint is present.
+- `statsoft-sas.ps1` reuses discovery at execution time, so a stale config path
+  after an upgrade no longer breaks invocation.
+- Set `SAS_HOME` to a custom install root to shortcut discovery without editing
+  any script or `config.json`.
+
 ---
 
 ## JMP Version Differences

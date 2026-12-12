@@ -1,0 +1,9 @@
+interface:
+  display_name: "LocalShield"
+  short_description: "在生产力 Agent 对外发送前完成本地隐私预检"
+  icon_small: "./assets/localshield-icon.svg"
+  icon_large: "./assets/localshield-icon.svg"
+  brand_color: "#0B6E75"
+  default_prompt: "Use $localshield to inspect this contract before WorkBuddy sends it to an external partner."
+policy:
+  allow_implicit_invocation: true

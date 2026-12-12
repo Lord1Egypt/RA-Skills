@@ -5,7 +5,7 @@ homepage: https://orshot.com/agents/skills/carousel
 license: MIT
 metadata:
   author: Orshot
-  version: "1.2.2"
+  version: "1.3.0"
   openclaw:
     emoji: "🎠"
     homepage: https://orshot.com/agents/skills/carousel
@@ -36,7 +36,7 @@ A carousel is six images with the same layout and different words. That is a tem
 
 1. Connect the Orshot MCP server at `https://mcp.orshot.com/full` (OAuth, no key): https://orshot.com/docs/integrations/mcp-server.md. Headless jobs use `ORSHOT_API_KEY` over REST. The `orshot` skill covers both.
 2. Find a carousel template: `orshot_list_studio_templates` with a search for "carousel". None? Create one (below). Already have it in Canva? The user imports it in Orshot Studio from a public share link, and each page comes in with `pageN@` keys: https://orshot.com/docs/importing-templates/import-from-canva.md.
-3. Decide where it posts: Orshot social accounts (`orshot_list_social_accounts`) or Postiz.
+3. Do not look up social accounts yet. Where it posts (Orshot social accounts or Postiz) is decided after the slides are rendered: see Post it.
 
 ## Music
 
@@ -127,7 +127,7 @@ The render `publish` object reads `isDraft` and `schedule.scheduledFor` for timi
 
 **Through Orshot, MCP.** Render with `orshot_render_template`, then `orshot_publish_social_post` with the page URLs as `mediaUrls`, `accounts`, `content` and `status: "draft"` (add `tiktokSettings` for TikTok music). The render only renders; posting is always this second call.
 
-Keep it a draft until the user has seen the slides (`orshot_get_social_post` shows the post as a card). Then `orshot_publish_social_draft`, or schedule with `orshot_update_social_post`, `status: "scheduled"` and `scheduledFor`. No accounts connected yet? The user connects them in the dashboard (https://orshot.com/docs/publish/connect-account.md). It is a paid add-on: https://orshot.com/docs/publish/pricing.md. The `orshot-social-media-scheduler` skill covers the rest.
+Keep it a draft until the user has seen the slides (`orshot_get_social_post` shows the post as a card). Then `orshot_publish_social_draft`, or schedule with `orshot_update_social_post`, `status: "scheduled"` and `scheduledFor`. No accounts connected yet? `orshot_connect_social_account` returns a sign-in link where that tool is available; otherwise the user connects them in the dashboard (https://orshot.com/docs/publish/connect-account.md). It is a paid add-on: https://orshot.com/docs/publish/pricing.md. The `orshot-social-media-scheduler` skill covers the rest.
 
 Before posting, check the image count and caption length for each target platform: https://orshot.com/docs/publish/social-posting-guidelines.md. On TikTok photo posts the caption becomes the title, which has a much lower limit than a video caption.
 
@@ -170,6 +170,18 @@ Judge a hook after several posts, not one. Track saves and link clicks next to v
 
 Keep a short log the user can read: date, hook, views, change made.
 
+## Finish the job
+
+A saved template is not the deliverable. Every run ends with a render the user has seen, before you stop or ask what next:
+
+1. Render it with `orshot_render_template` and show the output. A carousel is shown as all of its slides.
+2. Offer two variants in one line: another layout or colour, another size (`extraSizes`), or the next post in the series.
+3. Save it as a post draft: `orshot_publish_social_post` with the render's URL as `mediaUrls` and `status: "draft"`. This is the first point to look up accounts (`orshot_list_social_accounts`). With none connected, save the draft with `platforms` instead, and send the sign-in link from `orshot_connect_social_account` where that tool is available, otherwise the dashboard (https://orshot.com/docs/publish/connect-account.md). Nothing posts without the user's yes.
+4. **Recurring?** When the user wants this every day, every week or for each new topic, load the `orshot-autopilot` skill. This render is the job's first post and style reference, so the setup starts at its Step 1.
+<!-- directory-omit -->
+4a. Jobs like this usually repeat: offer it once, in the same line as the variants ("or a new one like this every week").
+<!-- /directory-omit -->
+
 ## Safety
 
 - Never publish without the user seeing the slides. A batch can be shown and approved once as a whole.
@@ -180,7 +192,7 @@ Keep a short log the user can read: date, hook, views, change made.
 
 1. On a multi-page template, a content key without a `pageN@` prefix changes no page; the response carries a warning. Send one prefixed key per page. A bare style key such as `title.color` does apply to every page that has a `title` layer. Details: https://orshot.com/docs/image-generation/multi-page-images.md.
 2. Keep every slide under about 20 words so fit mode does not shrink the text too far. Lists (ingredients, a day plan) go in two short columns or one `body` field with one item per line.
-3. PDFs cannot be posted. Render png, jpg or webp.
+3. A PDF render posts only to LinkedIn, as a document carousel people swipe through (set its title in `platformOptions`). Every other platform needs png, jpg or webp pages.
 4. Reuse one template. A new template per post is slow and spends design effort twice.
 5. Background photos must be public URLs. Orshot render URLs are.
 

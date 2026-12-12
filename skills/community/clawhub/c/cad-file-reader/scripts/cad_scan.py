@@ -46,6 +46,16 @@ from cad_scan_cache import (
 
 from cad_preflight import preflight_file
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import polyline_area, swallow, swallowed_report  # noqa: F401
+except ImportError:  # pragma: no cover
+    polyline_area = None
+
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 def _resolve_vendor() -> Path:
     """vendor 定位：环境变量 → 技能自身 vendor → 其他 Agent 技能目录（跨 Agent 复用）。"""
     env = os.environ.get("CAD_SKILL_VENDOR")
@@ -77,8 +87,8 @@ def ensure_runtime() -> None:
         sys.path.insert(0, str(VENDOR)) if str(VENDOR) not in sys.path else None
         import ezdwg  # noqa: F401
         return
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("ensure_runtime", exc)
     import glob
     cands = [str(Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3")]
     cands += sorted(glob.glob(str(Path.home() / ".cache/codex-runtimes/*/dependencies/python/bin/python3")))
@@ -241,8 +251,8 @@ def _worker(name: str, path: str) -> int:
 
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("_worker", exc)
 
     def safe(v):
         if isinstance(v, str):
@@ -272,13 +282,13 @@ def _worker(name: str, path: str) -> int:
                 for ent_handle, layer_handle in ent_layers:
                     name_text = str(layer_names.get(layer_handle, "") or "").strip()
                     layer_by_handle[ent_handle] = name_text if name_text else handle_layer_label(layer_handle)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+            swallow("safe", exc)
     if name not in ("layers", "blocks") and rows and not layer_names_ok:
         try:
             sys.stdout.write(json.dumps({"__note__": "图层名解码失败（图层表可读但名称为空），已用句柄标识图层（#xxxx）；语义图层名不可得，分类请依赖文字/几何"}) + "\n")
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+            swallow("safe", exc)
     if name == "placements":
         for row in rows:
             if not isinstance(row, (tuple, list)) or len(row) < 3:
@@ -522,8 +532,8 @@ def _f(row, idx, comp):
         v = row[idx]
         if isinstance(v, (tuple, list)) and len(v) > comp:
             return float(v[comp])
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("_f", exc)
     return None
 
 
@@ -1313,6 +1323,58 @@ def dxf_geometry_segments(path, budget, log, include_layers=False, roi=None, max
     return (segs, seg_layers, notes) if include_layers else (segs, notes)
 
 
+def dxf_closed_areas(path, budget: float = 60.0, log=None, max_rows: int = 5000):
+    """取 DXF 里闭合多段线的面积（图纸单位²），供 --with-area 使用。
+
+    只读顶点与 bulge，不改原图、也不参与几何线段生成：闭合边是否补齐是另一条
+    已知缺陷（test_cad_scan_e2e 里 expectedFailure 那条），这里不顺手改口径，
+    否则所有下游的线段数与长度会在同一次改动里一起变。
+    """
+    log = log or (lambda _msg: None)
+    rows: list[dict] = []
+    notes: list[str] = []
+    try:
+        import ezdxf
+    except Exception as exc:  # noqa: BLE001 - 缺依赖是环境问题，如实说明
+        return rows, [f"面积计算不可用（ezdxf 导入失败）：{type(exc).__name__}"]
+    try:
+        with stage(budget):
+            doc = ezdxf.readfile(str(path))
+            for e in doc.modelspace():
+                if max_rows and len(rows) >= max_rows:
+                    notes.append(f"闭合多段线达上限 {max_rows}，面积已截断")
+                    break
+                try:
+                    kind = e.dxftype()
+                    if kind == "LWPOLYLINE":
+                        raw = list(e.get_points("xyseb"))
+                        pts = [(float(p[0]), float(p[1])) for p in raw]
+                        bulges = [float(p[4] or 0.0) for p in raw]
+                        closed = bool(e.closed)
+                    elif kind == "POLYLINE" and e.is_2d_polyline:
+                        pts, bulges = [], []
+                        for v in e.vertices:
+                            loc = v.dxf.location
+                            pts.append((float(loc.x), float(loc.y)))
+                            bulges.append(float(getattr(v.dxf, "bulge", 0.0) or 0.0))
+                        closed = bool(e.is_closed)
+                    else:
+                        continue
+                except Exception as exc:  # noqa: BLE001 - 单条多段线坏掉不影响整图
+                    swallow("dxf_closed_areas", exc)
+                    continue
+                if not closed or len(pts) < 2:
+                    continue
+                area = polyline_area(pts, bulges, closed=True)
+                if area is None or area <= 0:
+                    continue
+                rows.append({"layer": str(e.dxf.layer or ""), "vertices": len(pts),
+                             "has_bulge": any(bulges), "area": round(area, 3)})
+    except Exception as exc:  # noqa: BLE001 - 面积是附加产物，失败要写进 notes 而不是吞掉
+        notes.append(f"面积计算失败：{type(exc).__name__} {exc}")
+    return rows, notes
+
+
 def dxf_block_geometries(path, budget, log, max_rows=None):
     """用 ezdxf 从 DXF 块定义提取几何指纹所需的线段。
 
@@ -1646,15 +1708,15 @@ def _dwg_expand_block_geometry(path, budget, log):
             layer_names = {}
             try:
                 layer_names = {int(h): str(n or "") for h, n in (raw.decode_layer_names(path) or [])}
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("_dwg_expand_block_geometry", exc)
             all_handles = [int(r[0]) for r in lines + lwps + pols + inserts if r and isinstance(r[0], int)]
             layer_by_handle = {}
             try:
                 for ent_h, layer_h in raw.decode_object_entity_layer_handles(path, all_handles) or []:
                     layer_by_handle[int(ent_h)] = layer_names.get(int(layer_h), "")
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("_dwg_expand_block_geometry", exc)
 
             block_by_name = {}
             for handle, name in raw.decode_block_header_names(path) or []:
@@ -2528,6 +2590,8 @@ def main():
                          "LINE 取两端点 Z、LWPOLYLINE 取 elevation；需配合 --with-geom")
     ap.add_argument("--with-geom-layer", action="store_true",
                     help="额外保存每段几何所在的图层（DWG 需解码实体句柄，供识图定位）")
+    ap.add_argument("--with-area", action="store_true",
+                    help="统计闭合多段线面积（图纸单位²，含 bulge 圆弧），写入 detail 的 closed_areas；仅 DXF")
     ap.add_argument("--geom-radius", type=float, default=3000.0, help="几何候选关联取标注点附近多大范围，默认 3000")
     ap.add_argument("--cluster", type=float, default=0.0, help="按此网格尺寸(图纸单位,如 1500)合并邻近文字，还原平法集中标注")
     ap.add_argument("-o", "--out", default=None, help="输出前缀，写 .md/.json/.csv/.xlsx/.docx")
@@ -2595,8 +2659,8 @@ def main():
                 return round(rss / 1e6)
             if sys.platform.startswith("linux"):
                 return round(rss / 1024)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+            swallow("rss_mb", exc)
         try:
             import psutil
             return round(psutil.Process().memory_info().rss / 1048576.0)
@@ -3197,8 +3261,8 @@ def main():
                 import cad_tch as _gmod
                 tch_gate = _gmod.gate(f, probe=tch_gate,
                                       graphics=tch_reports[-1]["graphics"])
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("rss_mb", exc)
         st = {"name": f.name, "path": str(f), "fmt": fmt,
               "texts": len(recs), "layers": len(layers), "secs": round(time.time() - t0, 1), "rss": rss_mb(),
               "cache": "hit" if cached is not None else "miss",
@@ -3419,6 +3483,28 @@ def main():
         detail["geometry_layers"] = seg_layers_files if args.with_geom_layer else []
         detail["geometry_entities"] = gents_all if args.with_geom else []
         detail["block_geometry"] = block_geometry_entries if args.with_block_expand else []
+        if args.with_area:
+            area_rows: list[dict] = []
+            area_notes: list[str] = []
+            for _p in (args.paths or []):
+                if Path(_p).suffix.lower() != ".dxf":
+                    area_notes.append(f"{Path(_p).name}: 面积仅支持 DXF，DWG 请先转 DXF")
+                    continue
+                _rows, _notes = dxf_closed_areas(str(_p), args.budget or 60.0)
+                area_rows.extend(_rows)
+                area_notes.extend(f"{Path(_p).name}: {n}" for n in _notes)
+            detail["closed_areas"] = area_rows
+            if area_notes:
+                detail.setdefault("notes", []).extend(area_notes)
+        else:
+            detail["closed_areas"] = []
+        # 被降级跳过的地方与次数：以前这些异常被 pass 掉，出了偏差只能靠结果反推。
+        _swallowed = swallowed_report()
+        if _swallowed:
+            detail["swallowed"] = _swallowed
+            detail.setdefault("notes", []).append(
+                "本次有 " + "、".join(f"{r['where']}×{r['count']}" for r in _swallowed)
+                + " 处解析降级，详见 swallowed 字段")
         detail_path = Path(args.detail_json)
         detail_path.parent.mkdir(parents=True, exist_ok=True)
         detail_path.write_text(

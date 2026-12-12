@@ -47,7 +47,9 @@
 | 约定 | YAML 敏感字符清单 | `write_protocol.md`「结构化短字段 → write」 | 指针 |
 | 字段 | 批次账本内容与读用面 | `write_protocol.md`「批次账本」 | 指针 |
 | 字段 | 合批范围 | `write_protocol.md`「合批范围」 | 指针 |
-| 字段 | CT 八字段 | `phase_dramatist.md`「写入」 | 指针 |
+| 字段 | CT 字段（含 施压契约） | `phase_dramatist.md`「写入」 | 指针 |
+| 字段 | 施压契约（受力点/赌注/载体/验收事实） | `phase_dramatist.md` D11 | 指针 |
+| 字段 | 本拍阻力/本拍代价/验收事实/顶点约束.不可逆代价 | `phase_storyliner.md` D6 | 指针 |
 | 字段 | 连续行动轨迹七子字段 | `actor_decision.md`「必写项」 | 指针 |
 | 字段 | 世界推演规则（W0/W1·行动/W1·时间/RWS/`###WORLD`） | `world_dynamics.md` | 指针 |
 | 字段 | 世界进程 / 群像态势键表 | `keys.md` | 指针 |

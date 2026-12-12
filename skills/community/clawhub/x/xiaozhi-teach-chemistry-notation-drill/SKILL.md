@@ -4,7 +4,7 @@ description: '班级化学用语八级过关训练设计师（初中至高三）
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 化学用语过关训练设计
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师化学
 grade_bands:

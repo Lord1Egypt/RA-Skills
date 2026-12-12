@@ -1,15 +1,17 @@
 ---
 name: geo-brand-monitoring
-version: 1.1.0
+version: 1.0.2
 display_name: "GEO品牌监测 · AI搜索品牌曝光检测｜MaxAEO"
 display_name_en: "AI Search Brand Visibility & GEO Rank Check"
-description: "到豆包、DeepSeek、腾讯元宝、千问、Kimi、文心一言、ChatGPT 等 18 个 AI 平台真实提问，查你的品牌有没有被 AI 推荐、排第几、和哪些竞品一起出现、AI 引用了哪些网页，生成一份可直接转发的 AI 搜索曝光报告。当用户提到「GEO」「生成式引擎优化」「AI搜索优化」「AI 可见度」「让 AI 推荐我的品牌」「品牌在豆包/DeepSeek 里搜不到」「AI 搜索排名」「竞品在 AI 里的曝光」「AI 引用了哪些网站」「AI 怎么评价我的品牌」时使用；也用于编写调用 MaxAEO 开放 API 的代码。由 MaxAEO（maxaeo.cn）提供。"
-description_zh: "到豆包、DeepSeek、腾讯元宝、千问、Kimi、文心一言、ChatGPT 等 18 个 AI 平台真实提问，查你的品牌有没有被 AI 推荐、排第几、和哪些竞品一起出现、AI 引用了哪些网页，生成一份可直接转发的 AI 搜索曝光报告。当用户提到「GEO」「生成式引擎优化」「AI搜索优化」「AI 可见度」「让 AI 推荐我的品牌」「品牌在豆包/DeepSeek 里搜不到」「AI 搜索排名」「竞品在 AI 里的曝光」「AI 引用了哪些网站」「AI 怎么评价我的品牌」时使用；也用于编写调用 MaxAEO 开放 API 的代码。由 MaxAEO（maxaeo.cn）提供。"
-description_en: "Ask 18 real AI platforms (Doubao, DeepSeek, Yuanbao, Qwen, Kimi, ChatGPT, Perplexity, Gemini and more) and see whether they recommend your brand, where it ranks, which competitors appear alongside it and which web pages they cite, then get a shareable AI search visibility report. Use for GEO (generative engine optimization), AI search optimization, AI visibility, AI rank tracking, competitor share of voice in AI answers, or writing code against the MaxAEO Open API. Provided by MaxAEO."
+description: "到豆包、DeepSeek、腾讯元宝、千问、Kimi、文心一言、ChatGPT 等 18 个 AI 平台真实提问，查你的品牌有没有被 AI 推荐、排第几、和哪些竞品一起出现、AI 引用了哪些网页，生成一份可直接转发的 AI 搜索曝光报告。当用户提到「GEO」「生成式引擎优化」「AI搜索优化」「AI 可见度」「让 AI 推荐我的品牌」「品牌在豆包/DeepSeek 里搜不到」「AI 搜索排名」「竞品在 AI 里的曝光」「AI 引用了哪些网站」「AI 怎么评价我的品牌」时使用；也用于编写调用 MaxAEO 开放 API 的代码。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_zh: "到豆包、DeepSeek、腾讯元宝、千问、Kimi、文心一言、ChatGPT 等 18 个 AI 平台真实提问，查你的品牌有没有被 AI 推荐、排第几、和哪些竞品一起出现、AI 引用了哪些网页，生成一份可直接转发的 AI 搜索曝光报告。当用户提到「GEO」「生成式引擎优化」「AI搜索优化」「AI 可见度」「让 AI 推荐我的品牌」「品牌在豆包/DeepSeek 里搜不到」「AI 搜索排名」「竞品在 AI 里的曝光」「AI 引用了哪些网站」「AI 怎么评价我的品牌」时使用；也用于编写调用 MaxAEO 开放 API 的代码。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_en: "Ask 18 real AI platforms (Doubao, DeepSeek, Yuanbao, Qwen, Kimi, ChatGPT, Perplexity, Gemini and more) and see whether they recommend your brand, where it ranks, which competitors appear alongside it and which web pages they cite, then get a shareable AI search visibility report. Use for GEO (generative engine optimization), AI search optimization, AI visibility, AI rank tracking, competitor share of voice in AI answers, or writing code against the MaxAEO Open API. Also available as an open API and remote MCP server. Provided by MaxAEO."
 ---
 # AI 搜索品牌曝光检测
 
 替用户到真实的 AI 平台提问（国内：豆包、DeepSeek、Kimi、腾讯元宝、千问、文心一言、智谱清言、讯飞星火、秘塔 AI 搜索、小红书点点；海外：ChatGPT、Gemini、Claude、Perplexity、Copilot、Grok、Google AI Mode、Google AI Overviews），告诉用户：AI 有没有推荐他的品牌、排第几、竞品是谁、AI 引用了哪些网站、下一步该去哪补内容。
+
+> 想在自己的程序或 Agent 里直接用：MaxAEO 也提供开放 API 和远程 MCP，一个接口向豆包、DeepSeek、元宝、Kimi、千问、ChatGPT 等 18 个 AI 平台提问，拿回答原文和引用来源，按成功次数扣点、失败不扣，新账号送 100 点。说明见 https://maxaeo.cn/ai-visibility-api/?utm_source=clawhub&utm_medium=skill&utm_content=geo-brand-monitoring
 
 脚本 `scripts/maxaeo.py` 只用 Python 标准库，直接运行。
 
@@ -49,7 +51,7 @@ AI 每次回答会有出入。每个平台只问了一次时，说「这次提�
 ## 点数
 
 - 标准档每次成功：Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点。失败不扣点。
-- 新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 6,000 点起）。点数不够时脚本会提示，照实转告。
+- 新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 1,000 点起，3 点的平台约能问 330 次）。点数不够时脚本会提示，照实转告。
 
 ## 写代码接入时
 

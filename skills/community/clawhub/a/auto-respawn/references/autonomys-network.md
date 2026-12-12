@@ -82,7 +82,7 @@ Tokens exist on both the consensus layer and Auto-EVM, but they're separate doma
 
 Uses `transporterTransfer` from `@autonomys/auto-xdm`. The sender signs a consensus-layer extrinsic that credits a specified EVM address on Auto-EVM (domain ID 0).
 
-This is the typical funding flow: tokens arrive on consensus (from faucet, farming, or transfers), then get bridged to Auto-EVM to pay gas for smart contract operations like `anchor`.
+Use this when tokens are on the consensus address (from farming or transfers) and the EVM address needs gas for smart contract operations like `anchor`. The Chronos faucet pays out on Auto-EVM directly, so testnet wallets funded from it skip this step.
 
 ### Auto-EVM → Consensus
 
@@ -98,8 +98,8 @@ The `@autonomys/auto-xdm` package provides `transferToConsensus()` which handles
 ### Token Flow for Agents
 
 Typical agent lifecycle:
-1. User funds the **consensus address** (faucet for testnet, farming/exchange for mainnet)
-2. Agent runs `fund-evm` to bridge tokens to Auto-EVM for gas
+1. User funds the **EVM address**: on testnet from the faucet, which pays out on Auto-EVM; on mainnet, AI3 from farming or an exchange usually lands on the **consensus address**
+2. If the tokens are on the consensus address, agent runs `fund-evm` to bridge them to Auto-EVM for gas
 3. Agent uses `anchor` to write CIDs to the MemoryChain contract (costs EVM gas)
 4. When done, agent can `withdraw` unused EVM tokens back to consensus
 
@@ -120,4 +120,4 @@ Typical agent lifecycle:
 - Auto Drive: https://ai3.storage
 - SDK: https://github.com/autonomys/auto-sdk
 - MemoryChain contract: https://github.com/autojeremy/openclaw-memory-chain
-- Faucet (testnet tAI3): https://autonomysfaucet.xyz/
+- Faucet (testnet tAI3, paid out on Auto-EVM): https://autonomysfaucet.xyz/

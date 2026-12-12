@@ -57,6 +57,14 @@ import time
 from collections import Counter
 from pathlib import Path
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 # vendor 里是 ezdxf/ezdwg 等随包依赖；直接 python3 跑本文件时也要能找到
 _VENDOR = Path(__file__).resolve().parent.parent / "vendor"
 if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
@@ -1724,8 +1732,8 @@ def main() -> int:
     try:
         import pyboot
         pyboot.ensure_utf8_io()
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("main", exc)
     ap = argparse.ArgumentParser(
         description="天正(TCH)图纸识读：判定、类清单、标注文字恢复、可读性结论")
     ap.add_argument("path", nargs="?", help="DWG / DXF 图纸")

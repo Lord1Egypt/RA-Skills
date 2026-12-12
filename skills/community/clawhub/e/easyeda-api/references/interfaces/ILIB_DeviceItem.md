@@ -142,7 +142,7 @@ Extension property
 
 </td><td>
 
-\[\]
+Array&lt;string&gt;
 
 </td><td>
 
@@ -168,7 +168,7 @@ Device UUID
 
 ---
 
-## 属性详情
+## Property Details
 
 ### association
 
@@ -263,7 +263,7 @@ Sub-part name array
 ## Signature
 
 ```typescript
-subPartNames: [];
+subPartNames: Array<string>;
 ```
 
 ### uuid

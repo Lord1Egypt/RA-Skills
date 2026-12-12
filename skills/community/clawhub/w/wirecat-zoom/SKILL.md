@@ -27,7 +27,7 @@ recordings) and changes meetings in Zoom when the owner asks.
 
 The first word is the profile: `zm work meetings list` is profile `work`. **Never pick one for the owner**, not the
 only one, not the first in a list; without one, a command fails and `details.profiles` lists the choices: ask which.
-Never invent a profile name. `ZM_PROFILE_LOCK`, when set, pins the process to one profile.
+Never invent a profile name. `WCZM_PROFILE_LOCK`, when set, pins the process to one profile.
 
 ## Typical flow
 

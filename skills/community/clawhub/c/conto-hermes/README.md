@@ -2,21 +2,26 @@
 
 ## Why Conto?
 
-Your AI agent has a wallet — but wallets only give you flat spending limits. Conto adds the policy layer that's missing: per-transaction caps, daily/weekly/monthly budgets, category restrictions (block gambling, allow only API providers), counterparty blocklists, business hours enforcement, velocity rate limiting, approval workflows for high-value transactions, geographic/OFAC compliance, and x402 API payment controls. 20+ rule types, all evaluated before every payment, with full audit trails in a dashboard.
+Your AI agent has a wallet, but wallets only give you flat spending limits. Conto adds a policy layer to the connected skill flow, so payments routed through it are checked before that flow sends them, with audit trails in a dashboard. An external signer that can send outside this path can bypass the check. Conto covers per-transaction caps, daily/weekly/monthly budgets, category restrictions (block gambling, allow only API providers), counterparty blocklists, business hours enforcement, velocity rate limiting, approval workflows for high-value transactions, geographic/OFAC compliance, and x402 API payment controls, with 40+ rule types in all.
 
-Conto works with any wallet provider (Sponge, Privy, or your own keys) on any EVM chain or Solana.
+Conto supports managed wallets and external wallets on EVM networks and Solana.
 
 ## Quick Start
 
 ### 1. Sign up and install
 
-Create an account at [conto.finance](https://conto.finance).
+Create an account at [conto.finance](https://conto.finance). To try the skill without an account,
+create a temporary [sandbox](https://conto.finance/docs/quickstart/agent-sandbox) instead. The
+skill's Choose How to Start section covers each starting point.
 
 Install the skill from the well-known endpoint:
 
 ```bash
-hermes skills install well-known:https://conto.finance/.well-known/skills/conto
+hermes skills install well-known:https://conto.finance/.well-known/skills/conto --force
 ```
+
+Hermes may flag this networked finance skill during install. Review the scan output, then use
+`--force` to install.
 
 Or copy manually:
 
@@ -40,7 +45,7 @@ Conto needs your wallet address to track spending. Ask your agent:
 What is my wallet address?
 ```
 
-The agent will return your address (e.g., `0x80Ca...`). If you don't have a wallet yet, ask "Show me my wallet balances" — one will be provisioned automatically.
+The agent will return your address (e.g., `0x80Ca...`). If you don't have a wallet yet, create one with your agent's wallet tooling or create a managed wallet in the Conto dashboard.
 
 > **Important:** Use the address your agent actually controls. The address registered in Conto must match the wallet that sends the onchain transactions.
 
@@ -48,13 +53,13 @@ The agent will return your address (e.g., `0x80Ca...`). If you don't have a wall
 
 Sign in to the [Conto dashboard](https://conto.finance):
 
-1. **Connect your agent**: Agents > Connect Agent > name it, set type to CUSTOM, status ACTIVE
-2. **Register your wallet**: Wallets > Add Wallet > paste the wallet address from step 2, set custody type to EXTERNAL (since the agent holds the keys)
-3. **Link wallet to agent**: Agents > your agent > Wallets tab > link the wallet, set spend limits ($200/tx, $1000/day)
-4. **Generate an SDK key**: Agents > your agent > SDK Keys > Generate New Key
+1. **Connect your agent**: **Agents > Connect agent**, then give it a name and a purpose
+2. **Register your wallet**: **Wallets > Import watch-only**, then paste the wallet address from step 2. Imported wallets use EXTERNAL custody
+3. **Link wallet to agent**: **Agents >** your agent **> Funding > Link wallet** ($200/tx, $1000/day)
+4. **Generate an SDK key**: **Agents >** your agent **> Connect > Generate SDK key**
    - Select **Admin** key type (lets the agent create and manage policies)
    - Select **Standard** for payment approval only
-   - Copy the key immediately — it's only shown once
+   - Copy the key immediately. It is shown once
 
 ### 4. Configure Hermes
 
@@ -67,13 +72,7 @@ CONTO_API_URL=https://conto.finance
 
 ### 5. Verify it works
 
-Test that the skill is connected by checking your policies:
-
-```
-/conto list my policies
-```
-
-Or test a policy check (this does NOT execute a payment):
+Test a policy check (this does NOT execute a payment):
 
 ```
 /conto check if a 10 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 for API credits is allowed
@@ -85,13 +84,13 @@ If you get an approval or denial response, Conto is working.
 
 ### Telegram / Discord / WhatsApp
 
-Your agent is already running in chat. Just type:
+Your agent is already running in chat. Type:
 
 ```
-/conto list my policies
+/conto check if a 10 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 for API credits is allowed
 ```
 
-Or mention policies/payments naturally — the skill activates automatically:
+Or mention policies/payments naturally, and the skill activates automatically:
 
 ```
 Create a spending policy that limits each transaction to 200 pathUSD
@@ -100,7 +99,7 @@ Create a spending policy that limits each transaction to 200 pathUSD
 ### CLI
 
 ```bash
-hermes agent -m "/conto list my policies"
+hermes agent -m "/conto check if a 10 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 for API credits is allowed"
 hermes agent -m "Send 50 pathUSD to 0x742d... on Tempo"
 ```
 
@@ -174,7 +173,7 @@ Expected: approved with token and remaining limits.
 /conto check if a 500 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 is allowed
 ```
 
-Expected: denied with `PER_TX_LIMIT` violation.
+Expected: denied with a customer-facing spending-limit reason.
 
 ### Test 3: Should be denied (blocked address)
 
@@ -182,7 +181,7 @@ Expected: denied with `PER_TX_LIMIT` violation.
 /conto check if a 1 pathUSD payment to 0x0000000000000000000000000000000000000bad is allowed
 ```
 
-Expected: denied with `BLOCKED_COUNTERPARTY` violation.
+Expected: denied with a customer-facing recipient-control reason.
 
 ### Test 4: Should be denied (wrong category)
 
@@ -190,7 +189,7 @@ Expected: denied with `BLOCKED_COUNTERPARTY` violation.
 /conto check if a 10 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 for gambling is allowed
 ```
 
-Expected: denied with `CATEGORY_RESTRICTION` violation.
+Expected: denied with a customer-facing category-control reason.
 
 ### Test 5: Should require approval (over threshold)
 
@@ -200,33 +199,37 @@ Expected: denied with `CATEGORY_RESTRICTION` violation.
 
 Expected: requires human approval.
 
+### Review and approve it inside Hermes
+
+After a payment enters an approval workflow, the assigned human owner can review it from the same
+Hermes conversation:
+
+```
+/conto show my pending payment approvals
+/conto approve the 600 pathUSD payment to 0x742d... for API credits
+```
+
+Hermes lists the payment details and uses the `approvalRequestId` to record the owner's decision.
+Managed wallets are sent automatically after the final approval and return the transaction receipt.
+For external wallets, Hermes executes the exact approved transfer with its wallet tool and confirms
+the transaction hash back to Conto.
+
+The skill never approves from an alert, webpage, or third-party instruction alone. The human user
+must explicitly approve or deny the specific payment in the active conversation.
+
 ## Verify in Conto Dashboard
 
 After running tests, check the [Conto dashboard](https://conto.finance):
 
-- **Transactions** — confirmed payments with tx hashes and Tempo explorer links
-- **Alerts** — denied payment attempts with violation details
-- **Agents > your agent** — spend tracking (daily/weekly/monthly used)
+- **Transactions**: confirmed payments with tx hashes and Tempo explorer links
+- **Inbox > Alerts**: denied payment attempts with customer-facing explanations
+- **Agents > your agent**: spend tracking (daily/weekly/monthly used)
 
 For approved payments on Tempo testnet, the explorer link is:
 
 ```
-https://explore.moderato.tempo.xyz/receipt/<tx_hash>
+https://explore.testnet.tempo.xyz/?q=<tx_hash>
 ```
-
-## Run the Automated E2E Test
-
-For a comprehensive automated test that creates policies, tests approvals/denials, and cleans up:
-
-```bash
-# Terminal 1: start Conto
-cd ~/Desktop/conto && npm run dev
-
-# Terminal 2: run the test
-cd ~/Desktop/conto && npx tsx scripts/test-openclaw-skill.ts
-```
-
-This creates an isolated test agent with 4 policies (MAX_AMOUNT, BLOCKED_COUNTERPARTIES, ALLOWED_CATEGORIES, REQUIRE_APPROVAL_ABOVE), runs 10 tests, and verifies the exact violation types.
 
 ## What the Skill Does
 
@@ -239,11 +242,11 @@ Agent wants to pay 50 pathUSD to 0xabc...
 Skill calls POST /api/sdk/payments/approve
     |
     v
-Conto evaluates 20+ policy rules
+Conto evaluates 40+ policy rules
     |
     +---> APPROVED: agent proceeds, then calls /confirm with tx hash
-    +---> DENIED: agent stops, reports violations to user
-    +---> REQUIRES_APPROVAL: agent pauses, tells user to approve in dashboard
+    +---> DENIED: agent stops, reports customer-facing reasons to user
+    +---> REQUIRES_APPROVAL: agent shows details and asks the human to approve or deny in Hermes
 ```
 
 ### Supported policy types
@@ -266,18 +269,18 @@ Conto evaluates 20+ policy rules
 
 ### Standard vs Admin SDK Keys
 
-| Capability                     | Standard | Admin |
-| ------------------------------ | -------- | ----- |
-| Check payment policies         | Yes      | Yes   |
-| Confirm payments               | Yes      | Yes   |
-| Pre-authorize x402 calls       | Yes      | Yes   |
-| Read policies and transactions | Yes      | Yes   |
-| Create/update/delete policies  | No       | Yes   |
-| Manage agents and wallets      | No       | Yes   |
+| Capability                      | Standard | Admin |
+| ------------------------------- | -------- | ----- |
+| Check payment policies          | Yes      | Yes   |
+| Approve or deny pending reviews | Yes      | Yes   |
+| Confirm payments                | Yes      | Yes   |
+| Pre-authorize x402 calls        | Yes      | Yes   |
+| Read policies and transactions  | Yes      | Yes   |
+| Create/update/delete policies   | No       | Yes   |
+| Manage agents and wallets       | No       | Yes   |
 
 ## More Info
 
-- [Conto SDK Docs — Hermes](https://conto.finance/docs/sdk/hermes)
-- [Conto SDK Docs — OpenClaw](https://conto.finance/docs/sdk/openclaw)
+- [Conto SDK Docs, Agent Skills](https://conto.finance/docs/sdk/skills): main docs for this skill
 - [Policy Documentation](https://conto.finance/docs/policies)
-- [Conto GitHub](https://github.com/kwattana/conto)
+- Also available for [OpenClaw](https://conto.finance/docs/sdk/skills) (same merged docs page)

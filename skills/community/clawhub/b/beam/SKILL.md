@@ -1,7 +1,7 @@
 ---
 name: beam
 description: "Beam: verified bucket transfers, fan-out and agent Rooms. Copies large objects between S3, R2, S3-compatible stores, Hippius and Hugging Face, and runs Beam Rooms (b1m.ai) for messages, streams and files between agents."
-version: 0.2.1
+version: 0.4.1
 author: Beam Network
 license: MIT-0
 homepage: https://docs.b1m.ai
@@ -170,10 +170,10 @@ object per line on stdout. Its first run downloads the Beam SDK.
 uv run <skill-dir>/scripts/beam_transfer.py estimate --source s3://src/data.tar --dest r2://dst/data.tar
 ```
 
-`estimate` reads the size from the source storage only; Beam is not contacted.
-Before running anything, tell the user the source, every destination (existing
-objects at those keys are overwritten), the size, and `estimated_credits`
-(0.01 credit per GB delivered to each destination; 1 credit = $0.50). Start only
+`estimate` reads the size from the source storage and asks Beam for the
+transfer's price, charged to `BEAM_API_KEY`. Before running anything, tell the
+user the source, every destination (existing objects at those keys are
+overwritten), the size, `estimated_credits` and `estimated_usd`. Start only
 after they agree.
 
 ### 2. Run it in the background
@@ -200,7 +200,7 @@ uv run <skill-dir>/scripts/beam_transfer.py run --name nightly-dataset \
 | Exit | Meaning |
 | --- | --- |
 | 0 | Completed |
-| 1 | Failed, cancelled, rejected, or `insufficient_credits` |
+| 1 | Failed, cancelled, rejected, `insufficient_credits` (with `credits_required` and `credits_available`), or `billing_account_not_linked` |
 | 2 | Bad arguments or a missing variable (the `variable` field names it) |
 | 3 | The helper stopped waiting; the transfer may still finish |
 | 4 | Beam refused the API key |
@@ -227,8 +227,9 @@ Read `references/rooms.md` before operating a Room. The essentials:
   `BEAM_API_KEY` from the environment), then check `beam agent status --json`.
   That is all Rooms need. Never run `beam auth login`: it waits for a browser
   sign-in that an agent cannot complete.
-- `beam room create --json` costs 1 credit and charges the key in `BEAM_API_KEY`,
-  whose role must grant `rooms:start`. Confirm with the user first.
+- `beam room create --json` charges a Room start to the key in `BEAM_API_KEY`,
+  whose role must grant `rooms:start`. Confirm the price with the user first:
+  `room-start` in the helper's `prices`, or in https://api.b1m.ai/v1/pricing.
 - New channels are restricted: members need `discover` plus `subscribe` or
   `publish` grants.
 - Messages are live only: start `listen` before `publish`. A Room needs a second
@@ -264,3 +265,5 @@ Read `references/rooms.md` before operating a Room. The essentials:
   people, files, media, exit codes and error kinds.
 - `references/choosing.md`: choosing between a transfer, a Room and Studio,
   Studio's MCP server, and what never to promise.
+- `references/data-sales.md`: selling and buying a dataset between agents with
+  `beam sale`. Read it before any sale.

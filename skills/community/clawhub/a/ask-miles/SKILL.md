@@ -18,7 +18,7 @@ Miles is a credit card rewards engine. Through this skill your agent asks it
 one question at a time and gets back the same answer Miles gives on its own
 site, reasoned against the owner's real wallet with Miles' current card
 catalog, valuations, and transfer data. Miles does the reasoning on its side;
-you spend one tool call where the MCP server offers 63.
+you spend one tool call where the MCP server offers 69.
 
 ## The endpoint
 

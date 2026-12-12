@@ -163,7 +163,7 @@ Modify the current URL history stack information
 
 ---
 
-## 方法详情
+## Method Details
 
 ### addeventlistener
 
@@ -177,7 +177,7 @@ Add an event listener
 function addEventListener(
 	type: ESYS_WindowEventType,
 	listener: (ev: any) => any,
-	options?: { capture?: boolean; once?: boolean; passive?: boolean; signal?: AbortSignal },
+	options?: ISYS_WindowAddEventListenerOptions,
 ): ISYS_WindowEventListenerRemovableObject | undefined;
 ```
 
@@ -228,7 +228,7 @@ options
 
 </td><td>
 
-\{ capture?: boolean; once?: boolean; passive?: boolean; signal?: AbortSignal \}
+[ISYS\_WindowAddEventListenerOptions](../interfaces/ISYS_WindowAddEventListenerOptions.md)
 
 </td><td>
 
@@ -242,6 +242,10 @@ _(Optional)_ Optional parameters
 [ISYS\_WindowEventListenerRemovableObject](../interfaces/ISYS_WindowEventListenerRemovableObject.md) \| undefined
 
 Event listener method, used to remove the event listener. If it is `undefined`<!-- -->, it means creating the event listener failed
+
+## Remarks
+
+监听直接挂载到原生 window 上，返回的可移除对象可传给 [SYS\_Window.removeEventListener()](./SYS_Window.md) 移除； 同一扩展重复注册相同 type 的监听会被替换（非累积），卸载扩展时注册的原生监听会被自动清理。
 
 ## Example
 
@@ -407,12 +411,12 @@ Get the current viewport size of the page
 ## Signature
 
 ```typescript
-function getViewportSize(): { width: number; height: number };
+function getViewportSize(): ISYS_ViewportSize;
 ```
 
 ## Returns
 
-\{ width: number; height: number \}
+[ISYS\_ViewportSize](../interfaces/ISYS_ViewportSize.md)
 
 Viewport width and height (in pixels)
 

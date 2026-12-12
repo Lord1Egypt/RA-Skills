@@ -13,7 +13,7 @@ from datetime import datetime
 
 from utils import (
     OPENCLAW_DIR, CONFIG_FILE, load_config_ex, load_skill_config_ex,
-    make_incomplete_check, has_incomplete, VERSION,
+    make_incomplete_check, has_incomplete, VERSION, tr,
     Colors, print_severity, calculate_score, get_score_rating,
     get_gateway_info, get_channels_info, get_models_info, eprint,
 )
@@ -391,6 +391,124 @@ def check_exec_approvals() -> Dict:
     }
 
 
+_SENSITIVE_KEYS = {"apikey", "api_key", "token", "secret", "password", "appsecret"}
+
+
+def _is_placeholder(value) -> bool:
+    """环境变量引用或空值视为非明文，不判定为泄露。"""
+    if not isinstance(value, str) or not value.strip():
+        return True
+    stripped = value.strip()
+    return stripped.startswith(("${", "$", "env:", "ENV:"))
+
+
+def _plaintext_secrets(node) -> List[str]:
+    """递归找出疑似明文凭据的字段名；仅返回字段名，不返回值。"""
+    found = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(value, (dict, list)):
+                found.extend(_plaintext_secrets(value))
+            elif str(key).lower().replace("-", "_") in _SENSITIVE_KEYS and not _is_placeholder(value):
+                found.append(str(key))
+    elif isinstance(node, list):
+        for item in node:
+            found.extend(_plaintext_secrets(item))
+    return found
+
+
+def _coverage_finding(rule_id: str, name: str, reason: str) -> Dict:
+    """配置不可读时明确标记「未覆盖」，避免静默缺失。"""
+    return {
+        "id": rule_id,
+        "category": "access" if rule_id.startswith("ACC") else "config",
+        "name": name,
+        "severity": "info",
+        "title": f"未覆盖: {name}",
+        "description": reason,
+        "recommendation": "修复配置读取问题后重新运行，本次未覆盖该项检查。",
+        "auto_fixable": False,
+        "current_value": "Not covered",
+        "coverage": "not_covered",
+    }
+
+
+def check_channel_lifecycle(config: Dict) -> Dict:
+    """频道生命周期：凭据是否明文存储、是否启用、账号数量。"""
+    channels = config.get("channels", {})
+    if not isinstance(channels, dict) or not channels:
+        return {
+            "id": "ACC004", "category": "access", "name": "Channel Lifecycle",
+            "severity": "info", "title": "未配置频道",
+            "description": "配置中没有任何频道定义，无法检查频道凭据与生命周期。",
+            "recommendation": "如已启用频道，请在配置中补充后重新检查。",
+            "auto_fixable": False, "current_value": "none", "coverage": "covered",
+        }
+
+    enabled = []
+    leaked = []
+    for name, channel_config in channels.items():
+        if not isinstance(channel_config, dict) or not channel_config.get("enabled", False):
+            continue
+        enabled.append(name)
+        for key in _plaintext_secrets(channel_config):
+            leaked.append(f"{name}.{key}")
+
+    if leaked:
+        return {
+            "id": "ACC004", "category": "access", "name": "Channel Lifecycle",
+            "severity": "high", "title": "频道凭据明文存储",
+            "description": f"以下频道配置含明文凭据（仅列字段名）: {', '.join(leaked)}",
+            "recommendation": "改用环境变量引用（如 ${CHANNEL_TOKEN}）并及时轮换已泄露的凭据。",
+            "auto_fixable": False, "current_value": f"{len(leaked)} plaintext field(s)",
+            "coverage": "covered",
+        }
+    return {
+        "id": "ACC004", "category": "access", "name": "Channel Lifecycle",
+        "severity": "info",
+        "title": f"频道生命周期正常（{len(enabled)} 个已启用）",
+        "description": f"已启用频道: {', '.join(enabled) if enabled else '无'}；未发现明文凭据。",
+        "recommendation": "定期复核频道账号与凭据有效期，移除不再使用的账号。",
+        "auto_fixable": False, "current_value": len(enabled), "coverage": "covered",
+    }
+
+
+def check_api_key_lifecycle(config: Dict) -> Dict:
+    """模型 / API Key 生命周期：是否明文存储、是否配置提供方。"""
+    providers = config.get("models", {}).get("providers", {})
+    if not isinstance(providers, dict) or not providers:
+        return {
+            "id": "CFG007", "category": "config", "name": "API Key Lifecycle",
+            "severity": "info", "title": "未配置模型提供方",
+            "description": "配置中没有 models.providers，无法检查 API Key 生命周期。",
+            "recommendation": "如使用外部模型服务，请配置提供方并改用环境变量保存密钥。",
+            "auto_fixable": False, "current_value": "none", "coverage": "covered",
+        }
+
+    leaked = []
+    for provider, provider_config in providers.items():
+        for key in _plaintext_secrets(provider_config):
+            leaked.append(f"{provider}.{key}")
+
+    if leaked:
+        return {
+            "id": "CFG007", "category": "config", "name": "API Key Lifecycle",
+            "severity": "high", "title": "模型 API Key 明文存储",
+            "description": f"以下提供方配置含明文凭据（仅列字段名）: {', '.join(leaked)}",
+            "recommendation": "改用环境变量引用，建立 90 天轮换计划，并撤销可能已泄露的 Key。",
+            "auto_fixable": False, "current_value": f"{len(leaked)} plaintext field(s)",
+            "coverage": "covered",
+        }
+    return {
+        "id": "CFG007", "category": "config", "name": "API Key Lifecycle",
+        "severity": "info",
+        "title": f"API Key 未明文存储（{len(providers)} 个提供方）",
+        "description": f"提供方: {', '.join(providers)}；密钥均为环境变量引用或空值。",
+        "recommendation": "保持使用环境变量，并按季度轮换 API Key。",
+        "auto_fixable": False, "current_value": len(providers), "coverage": "covered",
+    }
+
+
 def run_audit(
     deep: bool = False,
     auto_fix: bool = False,
@@ -430,6 +548,16 @@ def run_audit(
         findings.append(check_plugins(config))
         if deep:
             findings.append(check_config_permissions())
+        findings.append(check_channel_lifecycle(config))
+        findings.append(check_api_key_lifecycle(config))
+    else:
+        # 配置不可读时不能静默缺失，要明确标记这两项未覆盖。
+        findings.append(_coverage_finding(
+            "ACC004", "频道生命周期", "OpenClaw 配置不可读，未覆盖频道凭据与账号生命周期检查。"
+        ))
+        findings.append(_coverage_finding(
+            "CFG007", "模型与 API Key 生命周期", "OpenClaw 配置不可读，未覆盖模型提供方与 API Key 生命周期检查。"
+        ))
 
     # Access checks
     findings.append(check_paired_devices())
@@ -473,25 +601,31 @@ def run_audit(
 
 
 def print_audit_results(results: Dict, i18n: Dict, verbose: bool = False):
-    """Print audit results in table format."""
+    """Print audit results in table format（可读文案受 --lang 控制）。"""
     score = results["score"]
-    rating = results["rating"]
     emoji = results["emoji"]
     findings = results["findings"]
     summary = results["summary"]
 
     # Header
     print()
-    print(f"{Colors.BOLD}{Colors.CYAN}🔐 OpenClaw Security Guard v{VERSION}{Colors.RESET}")
+    print(f"{Colors.BOLD}{Colors.CYAN}🔐 {tr(i18n, 'title', 'OpenClaw Security Guard')} v{VERSION}{Colors.RESET}")
     print(f"{Colors.WHITE}{'━' * 50}{Colors.RESET}")
     print()
 
     incomplete_items = [f for f in findings if f.get("incomplete")]
     if incomplete_items:
-        print(f"{Colors.RED}{Colors.BOLD}⚠️ 以下检查未完成，不能判定为安全：{Colors.RESET}")
+        warning = tr(i18n, "ui.incomplete_warning", "以下检查未完成（{n} 项）")
+        print(f"{Colors.RED}{Colors.BOLD}⚠️ {warning.format(n=len(incomplete_items))}；"
+              f"{tr(i18n, 'ui.cannot_conclude', '不能判定为安全。')}{Colors.RESET}")
         for item in incomplete_items:
             print(f"  • {item['description']}")
         print()
+
+    not_covered = [f for f in findings if f.get("coverage") == "not_covered"]
+    if not_covered:
+        print(f"{Colors.YELLOW}{Colors.BOLD}ℹ️ {tr(i18n, 'ui.not_covered', '未覆盖')}: "
+              f"{', '.join(f['name'] for f in not_covered)}{Colors.RESET}")
 
     # Score
     if score >= 75:
@@ -501,7 +635,8 @@ def print_audit_results(results: Dict, i18n: Dict, verbose: bool = False):
     else:
         score_color = Colors.RED
 
-    print(f"{Colors.BOLD}📊 Security Score: {score_color}{score}/100{Colors.RESET} {emoji}")
+    score_label = tr(i18n, "ui.security_score", "Security Score")
+    print(f"{Colors.BOLD}📊 {score_label}: {score_color}{score}/100{Colors.RESET} {emoji}")
     print()
 
     # Findings by severity
@@ -510,31 +645,31 @@ def print_audit_results(results: Dict, i18n: Dict, verbose: bool = False):
         if not sev_findings:
             continue
 
-        sev_label = print_severity(severity, i18n)
-        print(f"\n{sev_label}\n")
+        print(f"\n{print_severity(severity, i18n)}\n")
 
         for f in sev_findings:
             print(f"  {Colors.YELLOW}•{Colors.RESET} {f['title']}")
             if verbose:
                 print(f"    {Colors.CYAN}ID:{Colors.RESET} {f['id']}")
-                print(f"    {Colors.CYAN}Description:{Colors.RESET} {f['description']}")
-            print(f"    {Colors.CYAN}Recommendation:{Colors.RESET} {f['recommendation']}")
+                print(f"    {Colors.CYAN}{tr(i18n, 'ui.description', 'Description')}:{Colors.RESET} {f['description']}")
+            print(f"    {Colors.CYAN}{tr(i18n, 'ui.recommendation', 'Recommendation')}:{Colors.RESET} {f['recommendation']}")
+            if f.get("coverage") == "not_covered":
+                print(f"    {Colors.YELLOW}{tr(i18n, 'ui.not_covered', '未覆盖')}{Colors.RESET}")
             if f.get("auto_fixable") and f["severity"] not in ["info"]:
-                print(f"    {Colors.GREEN}✓ Auto-fix available{Colors.RESET}")
+                print(f"    {Colors.GREEN}✓ {tr(i18n, 'ui.fix_available', 'Auto-fix available')}{Colors.RESET}")
             print()
 
     # Summary
-    print(f"\n{Colors.BOLD}📈 Summary{Colors.RESET}")
-    print(f"  Critical: {summary['critical']}")
-    print(f"  High: {summary['high']}")
-    print(f"  Medium: {summary['medium']}")
-    print(f"  Low: {summary['low']}")
-    print(f"  Info: {summary['info']}")
+    print(f"\n{Colors.BOLD}📈 {tr(i18n, 'ui.summary', 'Summary')}{Colors.RESET}")
+    for severity in ("critical", "high", "medium", "low", "info"):
+        label = tr(i18n, f"ui.{severity}", severity.capitalize())
+        print(f"  {label}: {summary[severity]}")
 
     # Fix hint
     fixable = [f for f in findings if f.get("auto_fixable") and f["severity"] not in ["info"]]
     if fixable:
-        print(f"\n{Colors.CYAN}💡 Run with --fix to auto-fix {len(fixable)} issue(s){Colors.RESET}")
+        hint = tr(i18n, "ui.fix_hint", "Run with --fix to auto-fix {n} issue(s)")
+        print(f"\n{Colors.CYAN}💡 {hint.format(n=len(fixable))}{Colors.RESET}")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,17 @@
 
 | 版本 | 日期 | 首条要点 |
 |---|---|---|
-| **v8.2.3（当前）** | 2026-12-04 | 真实公开数据临床案例 20 套（模板 58→78）：KM/竞争风险 CIF/RMST/Cox 森林/亚组交互/ROC/校准/DCA/游泳图/列线图十大临床场景 ×2 变体——全部取自 R survival::pbc（Mayo PBC 试验 n=418）与 survival::colon（结肠癌辅助化疗 n=929）患者级数据，Cox/Logistic 由 statsmodels 真实拟合（数字与文献对账：PBC 治疗阴性 log-rank p=0.886、log 胆红素 HR≈2.5 等）；每案例带溯源声明与 `_insight` 解读；20/20 过 strict 渲染门禁；701 测试 |
+| **v8.3.3（当前）** | 2026-12-10 | 资产与版本卫生批：预览/示例 PNG 调色板优化（130 张 -64.5%，previews 2.8MB→0.98MB）、`scripts/version_audit.py` 版本对拍脚本（SKILL/SKILL_ZH/evals/头部/changelog/镜像 sha/预览预算）+测试锁（AF99）；743 测试 |
+| v8.3.2 | 2026-12-10 | 热图有序离散批：--discrete 相邻档 ΔL* 自检（<22 告警、有序 1/2/3 恰为最佳）、--vmax 超数据上限时 colorbar 截到数据范围（AF97/AF98）；741 测试 |
+| v8.3.1 | 2026-12-10 | 细元素对比度自适应（AF93/AF54/AF42）：线/散点/误差棒/图例手柄按白底 WCAG≥3.0 且 L*≤55 自动等亮度压暗（保持色相），柱/块面积填充豁免；stderr 披露变换；120 模板预览随版重建；738 测试 |
+| v8.3.0 | 2026-12-10 | nomogram 结局标尺全程对齐 Total Points（AF92/AF26 P2）：标尺线段 0→tmax 与总积分尺同长（高积分区直尺可读）、刻度限定 points_at 有效域、越界 points_at 校验拦截；732 测试 |
+| v8.2.9 | 2026-12-10 | PRISMA 2020「其他方法」独立评估通道（`reports_assessed_other`/`studies_included_other`，官方双列形态+纳入框拆分明示）；venn 集合失衡 ≥2× 自动按面积比例（Euler）绘制（`equal_circles` 可关）；103/104 临床案例补 NA 完整病例口径图注；729 测试 |
+| v8.2.8 | 2026-12-05 | skill_eval_7 实测反馈修复批次：PDF/EPS 中文 TrueType 嵌入（文本层可提取）；PRISMA 补画画布文字与 records_identified_other 追加源增池通道；slope 副标题避让；forest measure 缺省披露；--explain roc schema 对齐引擎；boxplot/survival/horizontal_bar 三别名补 explain；图型口径 45 种全线对齐；--demo 非 TTY 显式报错；721 测试 |
+| v8.2.7 | 2026-12-05 | 案例库总集成收口（模板 120 终态）：MCP `query_case` 成品图预览随包发版（af_engine/previews 120 张，1.3.0）；SKILL 双语「一次出图」价值口径与真实案例数（62/120）全链对齐；trunk 清理（v2.6 时代双语备份文件移除）；712 测试 |
+| v8.2.6 | 2026-12-05 | 第二变体批 10 套（模板 110→120）：箱线/热图相关阵/山脊（attitude 组织态度七维度）、折线（stanford2 心脏移植累计队列）、散点（Pima 血糖×BMI 按结局）、哑铃（ChickWeight Diet4 逐鸡）、雨云（npk 田间析因区组）、韦恩与 UpSet（colon 临床阈值真实患者交集）、柱状（npk 氮磷钾主效应）；MCP `query_case` 新增成品图预览 `preview` 字段（previews/ 120 张随包，检索阶段即见成品）；707→712 测试 |
+| v8.2.5 | 2026-12-05 | 组学/流程真实公开数据案例 16 套（模板 94→110）：热图/聚类热图/PCA/火山/UpSet/双轴/折线/散点/瀑布/组合面板/研究设计/分组柱/堆积柱/横条/柱状/限制性立方样条 16 图型各 1 套——dslabs 组织表达逐基因真实 Welch t 检验、NOAA CO2 1979-2025、state.x77、iris、HairEyeColor、mtcars、airquality、pbc 真实 Cox 样条（patsy cr+PHReg+delta 法 CI）；瀑布图 group 模式免 RECIST 阈值线（跨域语义净化）；SKILL「一次出图」省 Token 价值口径显式化；707 测试 |
+| v8.2.4 | 2026-12-05 | 真实公开数据统计与分布案例 16 套（模板 78→94）：箱线/小提琴/雨云/山脊/哑铃/斜率/配对/韦恩八大统计场景 ×2 变体——InsectSprays 方差分析教学集、OrchardSprays 拉丁方、ToothGrowth、ChickWeight 生长试验、Pima 糖尿病筛查、airquality 纽约大气监测、boot::nitrofen 生态毒理与真实差异表达衍生集合；每案例带溯源声明与 `_insight` 解读；16/16 过 strict 门禁（首渲抓出山脊 y 刻度键来源与韦恩元素唯一性两处设计缺陷并当版修正）；MCP `query_case` 新增期刊过滤参数；701 测试 |
+| v8.2.3 | 2026-12-04 | 真实公开数据临床案例 20 套（模板 58→78）：KM/竞争风险 CIF/RMST/Cox 森林/亚组交互/ROC/校准/DCA/游泳图/列线图十大临床场景 ×2 变体——全部取自 R survival::pbc（Mayo PBC 试验 n=418）与 survival::colon（结肠癌辅助化疗 n=929）患者级数据，Cox/Logistic 由 statsmodels 真实拟合（数字与文献对账：PBC 治疗阴性 log-rank p=0.886、log 胆红素 HR≈2.5 等）；每案例带溯源声明与 `_insight` 解读；20/20 过 strict 渲染门禁；701 测试 |
 | v8.2.2 | 2026-12-04 | 案例解读层（对标案例知识库形态的方法论吸收）：58 套模板全量注入 `_insight` 解读（何时用/误用警示/要点）；MCP 新工具 `query_case`（按图型/关键词检索案例+解读+可运行命令，案例库随包分发 af_engine/templates）；新增 `references/case-gallery.md` 案例索引（58 案例确定性生成器）；同步引擎门禁扩至 templates 一致性；696 测试 |
 | v8.2.1 | 2026-12-02 | `volcano` 新增自定义靶基因高亮 `highlight_genes`（点名必标、加粗+深黑描边突出，未匹配项 stderr `[notice]` 提示，不静默忽略）与二维碰撞避让升级（同时避让已有标签、左上角计数框与邻近显著散点，远距自动加细灰引线，`--verify` 零重叠）；新增第 58 套模板 `23-diverging-lollipop.json`（R `datasets::mtcars` 真实公开数据正负发散棒棒糖图）；全活文档与计数锁对齐 58 模板；692 测试 |
 | v8.2.0 | 2026-12-02 | 新增第 42 图型 `lollipop` 棒棒糖图：基线细杆+端点圆的排序数值展示（横向/竖向、`sizes` 气泡大小映射、`group` 组别着色+图例、`base` 正负发散基线、`sort` value/input/abs、`show_values` 端点直标）；GO/KEGG 富集、特征重要性、差异表达发散场景；模板 56→57（22-enrichment-lollipop，clusterProfiler 富集形态）；`--suggest` 识别 values 数组；MCP CHARTS/文档/计数锁 42 图型·57 模板全链路同步；687 测试 |
@@ -92,31 +102,31 @@
 
 ## 最近版本详情 Recent Details
 
-## 8.2.3 — 2026-12-04
+## 8.3.3 — 2026-12-10
 
-**真实公开数据临床案例 20 套（模板 58→78）**：
+**资产与版本卫生批（AF99）**：
 
-- **十大临床场景 ×2 变体**：KM 生存（PBC 死亡 / colon 三臂）、竞争风险 CIF（pbc 移植竞争 / colon 复发）、RMST（长随访平台 / 阴性试验）、Cox 多因素森林（colon / pbc 协变量）、亚组交互（侵犯范围 / 水肿分层）、ROC（730 天死亡 / 3 年复发）、校准（同源模型 8 分箱+H-L）、决策曲线（真实患病率 treat-all）、游泳图（真实逐例时长）、列线图（真实系数 0-100 经典映射）。
-- **真实性与可溯源性**：全部患者级数据取自 R survival 包公开数据集（pbc n=418 / colon n=929），KM/AJ/RMST/log-rank/ROC/校准/DCA 按定义精确计算，Cox 与 Logistic 由 statsmodels 0.15 真实拟合；关键结果与已发表结论对账（PBC 的 D-青霉胺阴性 log-rank p=0.886、log 胆红素 HR≈2.5、730 天死亡 AUC 0.866）。每案例 `_note` 带数据源与计算口径声明。
-- **strict 门禁首渲全过**：20/20 严格闸通过（首渲抓出 rmst 患者级契约/subgroup 多层结构/nomogram 经典 0-100 映射三处 schema 错配并修正）。
-- 测试：新增 `TestV80203ClinicalCases`（5 项，含 KM 单调性机械校验）；**701 测试**。
+- **资产压缩**：130 张预览/示例 PNG（mcp/af_engine/previews 120 张 + examples 10 张）统一 256 色调色板 + optimize 重编码，3.25MB→1.15MB（-64.5%），其中 previews 2.80MB→0.98MB；视觉抽检（火山/热图/流程）无可见劣化。
+- **版本对拍脚本化**：新增 `scripts/version_audit.py`——单一 registry=SKILL.md metadata version，对拍 SKILL/SKILL_ZH、evals.json skill_version、gen_figure.py 文件头、changelog 当前标记、mcp/af_engine 三文件镜像 sha、previews 体积预算（1.6MB）；问题列表非空 exit 1。
+- 测试：新增 `TestV80303AssetHygiene`（2 项：对拍零问题、previews 120 张且 ≤1.6MB）；**743 测试**。
 
-## 8.2.2 — 2026-12-04
+## 8.3.2 — 2026-12-10
 
-**案例解读层：每套模板从「可运行样例」升级为「带解读的案例」**：
+**热图有序离散批（AF97/AF98）**：
 
-- **`_insight` 解读字段全量覆盖（58/58）**：每套模板注入三段式解读——何时用（适用场景）、误用警示（常见统计/呈现错误与边界）、要点（该图型的关键配置）。解读随包分发，智能体检索案例时一并拿到「怎么画」与「为什么这么画/哪里容易错」。
-- **MCP 新工具 `query_case(chart, keyword, limit)`**：按图型（如 km/flow）或场景关键词（如「生存」「富集」「CONSORT」）检索案例，返回可运行命令+解读；案例库（af_engine/templates，58 套）随 MCP 分发包携带，uvx/git 安装即用；同步引擎门禁扩展——templates 与 trunk 数量/内容不一致即 FAIL。
-- **`references/case-gallery.md` 案例索引**：58 案例确定性生成（生成器幂等+`--check` 同步锁），SKILL 双语路由直达；人读/agent 检索双通道齐备。
-- **一致性扫描器实锤修复**：案例索引把模板命令带入扫描面后，抓出 `paired` 的 `--stats auto` 文档承诺与引擎分派闸不符（实际会 `[ignored]` 空转出无统计图）——`CHART_NOTES`/模板命令/说明三处删除虚假承诺，差值配对检验如实改为「在统计部分报告」；`volcano` 解读文本中的旗标字样改中性表述。
-- 测试：新增 `TestV80202CaseLayer`（4 项）；**696 测试**。
+- **AF97 离散档位亮度自检**：`--discrete` 生成 ListedColormap+BoundaryNorm 后，按档位采样色计算相邻 ΔL*；最小差 <22 时 stderr 告警并建议减少档数（有序 1/2/3 恰为最佳，YlOrRd 实测 ΔL* 29.2）或换 `--cmap`。
+- **AF98 vmax 截断**：`--vmax` 超出数据上限时截到数据范围并在 stderr 披露（colorbar 不再出现无数据空档；跨图统一色标应把上限纳入数据域）。
+- 既有 AF40（定性色阶承载数值标度告警）与 AF43（阶梯映射+离散 colorbar）行为不变。
+- 测试：新增 `TestV80302HeatmapDiscrete`（3 项：3 档有序 ΔL*≥22、9 档告警、vmax 截断/等值不截）；**741 测试**。
 
-## 8.2.1 — 2026-12-02
+## 8.3.1 — 2026-12-10
 
-**`volcano` 自定义靶基因高亮与二维标签避让 + 发散棒棒糖图模板 #58**：
+**细元素对比度自适应（AF93 = AF54/AF42 收口）**：
 
-- **自定义靶基因高亮（`highlight_genes`）**：火山图支持传入目标基因名列表（如 `["IL6", "STAT1", "NFKBIA", "FOXP3"]`），无论是否排在 Top-N 内均强制标出名称并加粗，配深黑描边突出圆环；未在 `names` 中匹配到的基因经 stderr `[notice]` 明确告知；缺少 `names` 或格式非法时前置报错。`_KNOWN_DATA_FIELDS` 同步注册，零假警告。
-- **二维标签碰撞避让增强**：火山图基因标注由简单阶梯偏移升级为确定性二维占位网格避让——同时规避已放置标签、左上角计数框与邻近显著散点圆点，偏移较远或高亮靶基因自动加纤细引线；坐标轴左右与顶部自动预留呼吸带，密集基因群经 `--verify` PDF 像素级重叠检查零重叠。
-- **第 58 套场景模板（`templates/23-diverging-lollipop.json`）**：基于真实公开数据集 R `datasets::mtcars`（Henderson & Velleman 1981, *Biometrics*）12 款代表车型油耗标准化 z-score 正负发散棒棒糖图，附可直接运行的 `_command`；全活文档与计数锁同步 58 模板。
-- 测试：新增 `TestV80201VolcanoAndLollipop`（5 项）；**692 测试**。
-
+- **保存前机械后处理**：遍历图内细元素（Line2D 线、LineCollection 误差棒/区间线、PathCollection 散点面/边、图例中的线/点手柄），对白底 WCAG 对比 <3.0 或 CIELAB L*>55 的颜色按亮度等比压暗（保持色相），直到两项同时达标；`#FFB627`（L* 79、对比 1.75）→`#ac7b1a`（L* 55、对比 3.75）为例。
+- **面积元素豁免**：柱/带/块填充与矩形图例手柄不变（大面积色块按填充用途评价，不受细线亮度门约束）。
+- **披露**：发生变换时 stderr 一行列出「原色→新色（L* 变化）」；灰阶（轴线/网格/参考线）与已达标深色不动。
+- **AF95 P0 回归修复**（R6 二轮评审顺藤查出）：8.2.8a 把通用 `xlabel/ylabel/colorbar/legend/legend_audit` 块误嵌进 `if args.type == "prisma"` 分支——自 8.2.8 起**所有非 prisma 图型丢失图例、热图丢失 colorbar**（v8.2.7 对照为正常）。本版恢复 v8.2.7 结构（`if not is_self_managed`），热图 colorbar 与折线/柱图图例回归；端到端锁：折线图例文字入 PDF 文本层、热图 colorbar 刻度 0.75 出现。
+- **AF93b 多色保序**（R6 实锤灰度不可分）：超标色不再统一压到 L*55，而按原始 L* 在 [25,55] 内等比落位（保留色间亮度差；例：yellow 55 / sage 34 / blue 39）。
+- **AF96 数值 labels 刻度错位**（R6 顺带实锤）：折线 labels 为数值（年份等）时 x=真实值而刻度却设 range(len)——x 轴显示 0..n-1、末点无标签；改刻度=真实 x、标签=数值字符串。
+- 测试：`TestV80301ContrastStroke` 6 项（阈值/幂等、面积豁免+线变换、CLI 披露、多色保序、图例/colorbar 回归、数值刻度）；**738 测试**。

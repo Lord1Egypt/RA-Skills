@@ -1,0 +1,532 @@
+{
+  "chain_anchor": "7160f5fd53dbe0b805d38575da7237cfb7596fd52a62690542f3216b3585a20e",
+  "events": [
+    {
+      "binding_id": "rb-demo-a17-function-baseline-v1",
+      "comparison_context": {
+        "domain": "python",
+        "knowledge_kind": "causal_structure",
+        "prior_band": "partial",
+        "target_performance": "explain",
+        "task_difficulty": "medium"
+      },
+      "concept_id": "kc-python-function",
+      "context_key": "domain=python|knowledge_kind=causal_structure|target_performance=explain|prior_band=partial|task_difficulty=medium",
+      "contract_id": "mc-python-function-baseline",
+      "contract_version": 1,
+      "event_hash": "1b244c2a6878a40a3bc98432d7be373515d13b6128fd07eeb219728bf2374c83",
+      "event_kind": "route_issued",
+      "goal_id": "goal-demo-a17-recursion",
+      "immutable": true,
+      "intervention_fingerprint": "cbda4487101488e714830f153a2dc762dfd0338073cbfea8fd5cbe695a49402d",
+      "issuance_snapshot": {
+        "intervention": {
+          "current_checkpoint": "kc-python-function",
+          "goal_id": "goal-demo-a17-recursion",
+          "id": "int-hist-function-baseline-v1",
+          "resource_ids": [
+            "res-hist-function-contrast-v1"
+          ],
+          "route_id": "route-python-function-baseline-v1",
+          "route_version": 1
+        },
+        "resources": [
+          {
+            "carrier": "text_hybrid",
+            "diagnostic_probe": {
+              "id": "probe-python-function-call-v1",
+              "prompt": "指出函数定义、参数与调用表达式分别在哪里。",
+              "success_criteria": "能区分形参与实参，并指出返回值流向。"
+            },
+            "duration_minutes": 7.0,
+            "id": "res-hist-function-contrast-v1",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [],
+            "supported_activities": [
+              "contrast_cases"
+            ],
+            "teaches": [
+              "kc-python-function"
+            ],
+            "verification_task": {
+              "id": "verify-python-function-call-v1",
+              "prompt": "给定两个未见函数调用，独立说明实参如何绑定形参以及返回值是什么。",
+              "protected_answers": [
+                "实参在调用时按位置绑定形参",
+                "返回值交给调用表达式"
+              ],
+              "success_criteria": "A0 下正确说明两次绑定与返回过程。"
+            }
+          }
+        ]
+      },
+      "issued_at": "2026-08-19T05:55:00Z",
+      "learner_id": "demo-a17",
+      "previous_hash": "7160f5fd53dbe0b805d38575da7237cfb7596fd52a62690542f3216b3585a20e",
+      "resource_fingerprint": "c1217b0e5b2e860c9d2371d47472338fb7846c4591dde7d8b9e446f9429a5b1a",
+      "route_id": "route-python-function-baseline-v1",
+      "route_version": 1,
+      "sequence": 1,
+      "source_ref_ids": [
+        "assets/demo-seed.json"
+      ],
+      "verification_task_fingerprint": "06829718f5b0de10f0c8f1329201addb650c8d7b9aa223646083b03522f4339b",
+      "verification_task_id": "verify-python-function-call-v1"
+    },
+    {
+      "binding_id": "rb-demo-a17-function-retention-v1",
+      "comparison_context": {
+        "domain": "python",
+        "knowledge_kind": "causal_structure",
+        "prior_band": "partial",
+        "target_performance": "explain",
+        "task_difficulty": "medium"
+      },
+      "concept_id": "kc-python-function",
+      "context_key": "domain=python|knowledge_kind=causal_structure|target_performance=explain|prior_band=partial|task_difficulty=medium",
+      "contract_id": "mc-python-function-baseline",
+      "contract_version": 1,
+      "event_hash": "ad825561d56cd6f08008b6516c61ba69baf9440f4d252d31f7c8e246cc3f3847",
+      "event_kind": "route_issued",
+      "goal_id": "goal-demo-a17-recursion",
+      "immutable": true,
+      "intervention_fingerprint": "151c624f16d4b3f29e669cf2679a93f7d559148c2dc82921a067d21567f5440d",
+      "issuance_snapshot": {
+        "intervention": {
+          "current_checkpoint": "kc-python-function",
+          "goal_id": "goal-demo-a17-recursion",
+          "id": "int-hist-function-retention-v1",
+          "resource_ids": [
+            "res-hist-function-retention-v1"
+          ],
+          "route_id": "route-python-function-retention-v1",
+          "route_version": 1
+        },
+        "resources": [
+          {
+            "carrier": "text_hybrid",
+            "diagnostic_probe": {
+              "id": "probe-python-function-retention-v1",
+              "prompt": "不看旧例，说明参数进入函数后发生什么。",
+              "success_criteria": "能独立复述参数绑定和返回关系。"
+            },
+            "duration_minutes": 4.0,
+            "id": "res-hist-function-retention-v1",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [],
+            "supported_activities": [
+              "contrast_cases"
+            ],
+            "teaches": [
+              "kc-python-function"
+            ],
+            "verification_task": {
+              "id": "retain-python-function-call-v1",
+              "prompt": "比较两个未见函数调用，解释它们的参数传递和返回差异。",
+              "protected_answers": [
+                "参数在调用时绑定",
+                "return 的结果返回调用处"
+              ],
+              "success_criteria": "七天后 A0 下正确解释差异。"
+            }
+          }
+        ]
+      },
+      "issued_at": "2026-08-26T05:55:00Z",
+      "learner_id": "demo-a17",
+      "previous_hash": "1b244c2a6878a40a3bc98432d7be373515d13b6128fd07eeb219728bf2374c83",
+      "resource_fingerprint": "5d37a07b409ee87e71517afd132a3a2aceb85907e24ac4790ff175264d03cf2a",
+      "route_id": "route-python-function-retention-v1",
+      "route_version": 1,
+      "sequence": 2,
+      "source_ref_ids": [
+        "assets/demo-seed.json"
+      ],
+      "verification_task_fingerprint": "ecd5638af235f86cc68bc52c95bebdb7b80731ce27bda373f982762604943649",
+      "verification_task_id": "retain-python-function-call-v1"
+    },
+    {
+      "binding_id": "rb-demo-a17-iteration-baseline-v1",
+      "comparison_context": {
+        "domain": "python",
+        "knowledge_kind": "causal_structure",
+        "prior_band": "partial",
+        "target_performance": "explain",
+        "task_difficulty": "medium"
+      },
+      "concept_id": "kc-python-iteration",
+      "context_key": "domain=python|knowledge_kind=causal_structure|target_performance=explain|prior_band=partial|task_difficulty=medium",
+      "contract_id": "mc-python-iteration-baseline",
+      "contract_version": 1,
+      "event_hash": "4df7f64ba8b54c5ddcd517dcbe66a09ce7eed88daa3ff88369c21a9268f6b071",
+      "event_kind": "route_issued",
+      "goal_id": "goal-demo-a17-recursion",
+      "immutable": true,
+      "intervention_fingerprint": "182d94e91998cc3971200031740fa2678c4b5a4149bf619f70d0a5e42e106875",
+      "issuance_snapshot": {
+        "intervention": {
+          "current_checkpoint": "kc-python-iteration",
+          "goal_id": "goal-demo-a17-recursion",
+          "id": "int-hist-iteration-baseline-v1",
+          "resource_ids": [
+            "res-hist-iteration-contrast-v1"
+          ],
+          "route_id": "route-python-iteration-baseline-v1",
+          "route_version": 1
+        },
+        "resources": [
+          {
+            "carrier": "text_hybrid",
+            "diagnostic_probe": {
+              "id": "probe-python-iteration-choice-v1",
+              "prompt": "比较两个循环目标，先判断哪一个适合 for、哪一个适合 while。",
+              "success_criteria": "能依据边界是否预先可知作出判断。"
+            },
+            "duration_minutes": 7.0,
+            "id": "res-hist-iteration-contrast-v1",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [
+              "kc-python-function"
+            ],
+            "supported_activities": [
+              "contrast_cases"
+            ],
+            "teaches": [
+              "kc-python-iteration"
+            ],
+            "verification_task": {
+              "id": "verify-python-iteration-baseline-v1",
+              "prompt": "对两个未见迭代任务独立选择 for 或 while，并解释依据。",
+              "protected_answers": [
+                "次数或序列边界明确时可用 for",
+                "结束条件动态变化时可用 while"
+              ],
+              "success_criteria": "A0 下选择正确且解释规则边界。"
+            }
+          }
+        ]
+      },
+      "issued_at": "2026-08-19T06:05:00Z",
+      "learner_id": "demo-a17",
+      "previous_hash": "ad825561d56cd6f08008b6516c61ba69baf9440f4d252d31f7c8e246cc3f3847",
+      "resource_fingerprint": "a6cd2624d18c10eacef5d7264997ca704e669abe7a4e8d29f8e3b10d0cf9f99b",
+      "route_id": "route-python-iteration-baseline-v1",
+      "route_version": 1,
+      "sequence": 3,
+      "source_ref_ids": [
+        "assets/demo-seed.json"
+      ],
+      "verification_task_fingerprint": "6ce45a5c93c9d3379e25028d0822be9c751e911397c4cb55dd343e3f00515894",
+      "verification_task_id": "verify-python-iteration-baseline-v1"
+    },
+    {
+      "binding_id": "rb-demo-a17-iteration-retention-v1",
+      "comparison_context": {
+        "domain": "python",
+        "knowledge_kind": "causal_structure",
+        "prior_band": "partial",
+        "target_performance": "explain",
+        "task_difficulty": "medium"
+      },
+      "concept_id": "kc-python-iteration",
+      "context_key": "domain=python|knowledge_kind=causal_structure|target_performance=explain|prior_band=partial|task_difficulty=medium",
+      "contract_id": "mc-python-iteration-baseline",
+      "contract_version": 1,
+      "event_hash": "0a682c12b8013bf943ca925456283b9a036876e2bd6890c86ef1e50a48b10f12",
+      "event_kind": "route_issued",
+      "goal_id": "goal-demo-a17-recursion",
+      "immutable": true,
+      "intervention_fingerprint": "2e8f9456d890d43bee98baccab839273bbce9e42de4f0aa3a13100e46b2f5ad9",
+      "issuance_snapshot": {
+        "intervention": {
+          "current_checkpoint": "kc-python-iteration",
+          "goal_id": "goal-demo-a17-recursion",
+          "id": "int-hist-iteration-retention-v1",
+          "resource_ids": [
+            "res-hist-iteration-retrieval-v1"
+          ],
+          "route_id": "route-python-iteration-retention-v1",
+          "route_version": 1
+        },
+        "resources": [
+          {
+            "carrier": "text_dialogue",
+            "diagnostic_probe": {
+              "id": "probe-python-iteration-retention-v1",
+              "prompt": "不看笔记，说出 for 与 while 的主要选择边界。",
+              "success_criteria": "能独立说出一项可操作的判断依据。"
+            },
+            "duration_minutes": 4.0,
+            "id": "res-hist-iteration-retrieval-v1",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [
+              "kc-python-function"
+            ],
+            "supported_activities": [
+              "retrieval_prompt"
+            ],
+            "teaches": [
+              "kc-python-iteration"
+            ],
+            "verification_task": {
+              "id": "retain-python-iteration-unseen-v1",
+              "prompt": "七天后对一个未见循环任务选择结构并解释理由。",
+              "protected_answers": [
+                "根据边界是否预先可知选择循环结构"
+              ],
+              "success_criteria": "A0 下选择和理由均正确。"
+            }
+          }
+        ]
+      },
+      "issued_at": "2026-08-26T06:05:00Z",
+      "learner_id": "demo-a17",
+      "previous_hash": "4df7f64ba8b54c5ddcd517dcbe66a09ce7eed88daa3ff88369c21a9268f6b071",
+      "resource_fingerprint": "cefee198df38a9e16e75a07943495b7edf0e49ddaa5e88b69a0a4a0e42de3f47",
+      "route_id": "route-python-iteration-retention-v1",
+      "route_version": 1,
+      "sequence": 4,
+      "source_ref_ids": [
+        "assets/demo-seed.json"
+      ],
+      "verification_task_fingerprint": "0875303e6d1878dc17ae96fcaf129cee2db40eaca9611a74419c953612d829db",
+      "verification_task_id": "retain-python-iteration-unseen-v1"
+    },
+    {
+      "binding_id": "rb-demo-a17-call-stack-current-v1",
+      "comparison_context": {
+        "domain": "python",
+        "knowledge_kind": "causal_structure",
+        "prior_band": "partial",
+        "target_performance": "explain",
+        "task_difficulty": "medium"
+      },
+      "concept_id": "kc-python-call-stack",
+      "context_key": "domain=python|knowledge_kind=causal_structure|target_performance=explain|prior_band=partial|task_difficulty=medium",
+      "contract_id": "mc-python-call-stack",
+      "contract_version": 1,
+      "event_hash": "1825cb6e06080751217e6bc2954d10a612cabd449fdaa26e79922fe2cf47cfa2",
+      "event_kind": "route_issued",
+      "goal_id": "goal-demo-a17-recursion",
+      "immutable": true,
+      "intervention_fingerprint": "e52ab6aac5454d6472858b3a2883fa6e718e301fd1ef59a6f1f0bae7d89c79ae",
+      "issuance_snapshot": {
+        "intervention": {
+          "current_checkpoint": "kc-python-call-stack",
+          "goal_id": "goal-demo-a17-recursion",
+          "id": "int-demo-a17-recursion-path",
+          "resource_ids": [
+            "res-python-call-stack-contrast",
+            "res-python-call-stack-faded",
+            "res-python-call-stack-trace"
+          ],
+          "route_id": "route-demo-a17-recursion",
+          "route_version": 1
+        },
+        "resources": [
+          {
+            "carrier": "text_hybrid",
+            "cost_vector": {
+              "core_learning": 5.0,
+              "diagnosis": 0.5,
+              "maintenance_relearning": 1.5,
+              "practice_feedback": 1.5,
+              "prerequisites": 0.5,
+              "verification": 2.5
+            },
+            "diagnostic_probe": {
+              "id": "probe-python-call-stack-contrast-v1",
+              "prompt": "比较一个嵌套函数调用和一个单分支递归调用，标出两者入栈与返回的共同顺序规则。",
+              "success_criteria": "能指出先调用的栈帧后返回，并区分展开方向与返回方向。"
+            },
+            "duration_minutes": 6.0,
+            "id": "res-python-call-stack-contrast",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [
+              "kc-python-function"
+            ],
+            "supported_activities": [
+              "contrast_cases"
+            ],
+            "teaches": [
+              "kc-python-call-stack"
+            ],
+            "verification_task": {
+              "id": "verify-python-call-stack-unseen-v1",
+              "prompt": "给定 h(n)：n 等于 0 时返回 1，否则返回 h(n-1)+2。不要运行代码，写出 h(3) 的最大同时存在栈帧数和返回顺序。",
+              "protected_answers": [
+                "最大同时存在四个栈帧",
+                "h(0)=1，h(1)=3，h(2)=5，h(3)=7"
+              ],
+              "success_criteria": "A0 独立完成，最大深度和逐层返回结果均正确。"
+            }
+          },
+          {
+            "carrier": "text_hybrid",
+            "cost_vector": {
+              "core_learning": 4.0,
+              "diagnosis": 0.5,
+              "maintenance_relearning": 1.0,
+              "practice_feedback": 4.0,
+              "prerequisites": 0.5,
+              "verification": 1.0
+            },
+            "diagnostic_probe": {
+              "id": "probe-python-call-stack-faded-v1",
+              "prompt": "这次只练习：一个函数结束后，接着执行哪一步。不必运行代码。下面每个函数是一组有名字的步骤；“调用”表示让另一个函数开始执行。“送信①”就是送信函数的第①步，箭头表示下一步的位置。\n\n完整示例：\n函数送信：①写下“取信”；②调用盖章；③写下“出发”。\n函数盖章：①写下“盖章”。\n从送信开始。\n已完成：送信① → 送信② → 盖章① → 送信③。\n\n现在轮到你：\n函数整理：①写下“取书”；②调用贴签；③写下“放好”。\n函数贴签：①写下“贴标签”；②写下“检查标签”。\n从整理开始。\n待补：整理① → 整理② → 贴签① → ___ → ___。\n\n请补最后两个位置，再说说贴签函数结束后回到哪里继续。\n答题格式：两个空依次是___、___；因为___。如果没把握，指出卡在哪一步即可。",
+              "success_criteria": "能补对两个执行位置，并用自己的话说明被调用的函数结束后从哪一步继续。"
+            },
+            "duration_minutes": 4.0,
+            "id": "res-python-call-stack-faded",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [
+              "kc-python-function"
+            ],
+            "supported_activities": [
+              "worked_example_fading"
+            ],
+            "teaches": [
+              "kc-python-call-stack"
+            ],
+            "verification_task": {
+              "id": "verify-python-call-stack-unseen-v1",
+              "prompt": "给定 h(n)：n 等于 0 时返回 1，否则返回 h(n-1)+2。不要运行代码，写出 h(3) 的最大同时存在栈帧数和返回顺序。",
+              "protected_answers": [
+                "最大同时存在四个栈帧",
+                "h(0)=1，h(1)=3，h(2)=5，h(3)=7"
+              ],
+              "success_criteria": "A0 独立完成，最大深度和逐层返回结果均正确。"
+            }
+          },
+          {
+            "carrier": "text_hybrid",
+            "cost_vector": {
+              "core_learning": 4.5,
+              "diagnosis": 0.5,
+              "maintenance_relearning": 2.0,
+              "practice_feedback": 2.5,
+              "prerequisites": 0.5,
+              "verification": 2.0
+            },
+            "diagnostic_probe": {
+              "id": "probe-python-call-stack-order-v1",
+              "prompt": "在不运行代码的情况下，写出 f(3) 到基例再返回的调用与返回顺序。",
+              "success_criteria": "独立区分入栈顺序与返回顺序，并正确标出基例。"
+            },
+            "duration_minutes": 6.0,
+            "id": "res-python-call-stack-trace",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [
+              "kc-python-function"
+            ],
+            "supported_activities": [
+              "predict_explain"
+            ],
+            "teaches": [
+              "kc-python-call-stack"
+            ],
+            "verification_task": {
+              "id": "verify-python-call-stack-unseen-v1",
+              "prompt": "给定 h(n)：n 等于 0 时返回 1，否则返回 h(n-1)+2。不要运行代码，写出 h(3) 的最大同时存在栈帧数和返回顺序。",
+              "protected_answers": [
+                "最大同时存在四个栈帧",
+                "h(0)=1，h(1)=3，h(2)=5，h(3)=7"
+              ],
+              "success_criteria": "A0 独立完成，最大深度和逐层返回结果均正确。"
+            }
+          }
+        ]
+      },
+      "issued_at": "2026-08-26T06:15:00Z",
+      "learner_id": "demo-a17",
+      "previous_hash": "0a682c12b8013bf943ca925456283b9a036876e2bd6890c86ef1e50a48b10f12",
+      "resource_fingerprint": "367f9c54d8f014249debb47c087852a4d47323f36d9f35a7a03df24c6b0569fa",
+      "route_id": "route-demo-a17-recursion",
+      "route_version": 1,
+      "sequence": 5,
+      "source_ref_ids": [
+        "assets/demo-seed.json"
+      ],
+      "verification_task_fingerprint": "f6001c2c67083ba0ccacf61a94f424e3edcda4f5e8b67b42930ba676181ea88b",
+      "verification_task_id": "verify-python-call-stack-unseen-v1"
+    },
+    {
+      "binding_id": "rb-demo-a17-recursion-diagnostic-v1",
+      "comparison_context": {
+        "domain": "python",
+        "knowledge_kind": "causal_structure",
+        "prior_band": "none",
+        "target_performance": "predict",
+        "task_difficulty": "low"
+      },
+      "concept_id": "kc-python-recursion",
+      "context_key": "domain=python|knowledge_kind=causal_structure|target_performance=predict|prior_band=none|task_difficulty=low",
+      "contract_id": "mc-python-recursion",
+      "contract_version": 1,
+      "event_hash": "fb848b5b5a4b03aaed118b5e9e7268c20fe7141280d1c28689b436d819845655",
+      "event_kind": "route_issued",
+      "goal_id": "goal-demo-a17-recursion",
+      "immutable": true,
+      "intervention_fingerprint": "7c78f243f48c2c80f3086f8fc7846028a882c04d8d97cf7d38392f02bfd1d112",
+      "issuance_snapshot": {
+        "intervention": {
+          "current_checkpoint": "kc-python-recursion",
+          "goal_id": "goal-demo-a17-recursion",
+          "id": "int-hist-recursion-diagnostic-v1",
+          "resource_ids": [
+            "res-hist-recursion-diagnostic-v1"
+          ],
+          "route_id": "route-demo-a17-recursion",
+          "route_version": 1
+        },
+        "resources": [
+          {
+            "carrier": "text_dialogue",
+            "diagnostic_probe": {
+              "id": "probe-python-recursion-order-v1",
+              "prompt": "预测一个单分支递归在到达基例前的调用顺序。",
+              "success_criteria": "能区分继续调用与开始返回。"
+            },
+            "duration_minutes": 3.0,
+            "id": "res-hist-recursion-diagnostic-v1",
+            "protocol_version": "text-demo-v0.5",
+            "requires": [
+              "kc-python-call-stack",
+              "kc-python-function"
+            ],
+            "supported_activities": [
+              "predict_explain"
+            ],
+            "teaches": [
+              "kc-python-recursion"
+            ],
+            "verification_task": {
+              "id": "verify-python-recursion-diagnostic-v1",
+              "prompt": "对一个未见的简短递归例子预测展开顺序。",
+              "protected_answers": [
+                "先逐层调用到基例，再按相反方向返回"
+              ],
+              "success_criteria": "A0 下写出正确的展开与返回方向。"
+            }
+          }
+        ]
+      },
+      "issued_at": "2026-08-26T06:25:00Z",
+      "learner_id": "demo-a17",
+      "previous_hash": "1825cb6e06080751217e6bc2954d10a612cabd449fdaa26e79922fe2cf47cfa2",
+      "resource_fingerprint": "16ae2f654be8fce2bf00d166f6a0fc6572307437602fec0b2c28e69dc687c91e",
+      "route_id": "route-demo-a17-recursion",
+      "route_version": 1,
+      "sequence": 6,
+      "source_ref_ids": [
+        "assets/demo-seed.json"
+      ],
+      "verification_task_fingerprint": "1cd5627606ccce12d85203a279a10347bd82b480fea33ed041a27c9ec6cceb14",
+      "verification_task_id": "verify-python-recursion-diagnostic-v1"
+    }
+  ],
+  "head_hash": "fb848b5b5a4b03aaed118b5e9e7268c20fe7141280d1c28689b436d819845655",
+  "head_sequence": 6,
+  "schema": "uc-route-bindings/0.2",
+  "source": "assets/demo-seed.json#route_bindings"
+}

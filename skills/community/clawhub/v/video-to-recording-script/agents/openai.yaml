@@ -1,0 +1,4 @@
+interface:
+  display_name: "长视频转可录制脚本"
+  short_description: "把长视频改写成可直接录制的口播稿，附分段时长、画面提示和原视频出处"
+  default_prompt: "用 $video-to-recording-script 把这期访谈做成一条两分钟的中文口播稿，附画面提示和原视频出处。"

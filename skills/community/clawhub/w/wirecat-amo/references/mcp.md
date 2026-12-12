@@ -4,7 +4,7 @@
 
 The command line is the default. MCP is for a client that cannot run commands (a chat app, a remote agent).
 
-- `amo work mcp serve` serves one profile on stdin and stdout; `amo work mcp add claude-code --allow-writes` (or
+- `amo work mcp serve` serves one profile on stdin and stdout; `amo work mcp add claude-code` (or
   `codex`) adds it to that client; `amo work mcp config` prints the entry for any other client. One server for
   several profiles: `amo mcp serve --profiles work,sales` or `--profiles all`; each tool then takes `profile`.
   `amo work mcp check` checks the handshake and the tool list.

@@ -63,6 +63,23 @@ class InteractionRoutingTests(unittest.TestCase):
                     self.assertIn("wordless", prompt)
                     self.assertIn("pending boundary check", prompt)
 
+    def test_unattributed_corner_quote_dialogue_activates_voice_and_deep_humanize(self):
+        draft = (
+            "「你到底去不去？」\n\n"
+            "「我不是被拉过去的。我自己走的」\n\n"
+            "「随你便。」\n\n"
+            "「那我先走了。」"
+        )
+        decisions = {d.profile: d for d in detect_audit_profiles(draft)}
+        self.assertTrue(decisions["voice"].selected)
+        serious = {d.profile: d for d in detect_audit_profiles(draft, serious_document=True)}
+        self.assertFalse(serious["voice"].selected)
+
+        deep_dialogue = compile_humanize_prompt_text(draft, "fiction", mode="deep")
+        deep_narration = compile_humanize_prompt_text("她停在门口，说不清自己在等什么。", "fiction", mode="deep")
+        self.assertIn("Technique Module: dialogue-voice-audit", deep_dialogue)
+        self.assertNotIn("Technique Module: dialogue-voice-audit", deep_narration)
+
 
 if __name__ == "__main__":
     unittest.main()

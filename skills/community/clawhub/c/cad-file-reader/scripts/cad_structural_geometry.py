@@ -187,20 +187,30 @@ def member_candidates(records, rules):
     return out
 
 
+_REBAR_PART_ORDER = ("rebar_code", "rebar_count", "rebar_diameter", "rebar_grade")
+# 兜底正则（规则文件未给 rebar 相关键时使用）。
+# 注意：绝不能出现 `\d+\s*[xX×]\s*\d+` 这类“纯数字×数字”分支——那会把梁截面、图幅、
+# 加长尺寸全部误判成配筋（实测 448/448 全误判）。配筋必须有钢筋语义（等级符号/@间距/根数×直径）。
+_REBAR_FALLBACK = (
+    r"(?<![A-Za-z0-9])("
+    r"%%13[0-2]\d{1,2}(?:\s*@\s*\d{2,4}(?:/\d{2,4})?(?:\(\d+\))?)?(?:\s*[xX×]\s*\d+(?:\s*[xX×]\s*\d+)*)?"
+    r"|\d+\s*(?:%%13[0-2]|[Φφ])\s*\d{1,2}"
+    r"|[Φφ]\s*\d{1,2}(?:\s*@\s*\d{2,4}(?:/\d{2,4})?(?:\(\d+\))?)?"
+    r"|(?:HPB300|HRB300|HRB335|HRB400|HRB500|CRB550|RRB400|[ABC]\d{1,2})(?:\s+\d{1,2})?\s*@\s*\d{2,4}(?:/\d{2,4})?(?:\(\d+\))?"
+    r")"
+)
+
+
+def _rebar_regex(rules: dict):
+    """配筋正则：优先用 rules 的四条具名子模式按固定顺序拼装，其次老的单条 rebar_pattern，最后内置兜底。"""
+    parts = rules.get("rebar_patterns") or {}
+    joined = "|".join(str(parts[k]) for k in _REBAR_PART_ORDER if parts.get(k))
+    return re.compile(joined or rules.get("rebar_pattern") or _REBAR_FALLBACK, re.I)
+
+
 def rebar_candidates(records, rules):
     out, seen = [], set()
-    # 兜底正则（规则文件未给 rebar_pattern 时使用），与 packs/structural-geometry/rules.json 保持一致。
-    # 注意：绝不能出现 `\d+\s*[xX×]\s*\d+` 这类“纯数字×数字”分支——那会把梁截面、图幅、
-    # 加长尺寸全部误判成配筋（实测 448/448 全误判）。配筋必须有钢筋语义（等级符号/@间距/根数×直径）。
-    _FALLBACK = (
-        r"(?<![A-Za-z0-9])("
-        r"%%13[0-2]\d{1,2}(?:\s*@\s*\d{2,4}(?:/\d{2,4})?(?:\(\d+\))?)?(?:\s*[xX×]\s*\d+(?:\s*[xX×]\s*\d+)*)?"
-        r"|\d+\s*(?:%%13[0-2]|[Φφ])\s*\d{1,2}"
-        r"|[Φφ]\s*\d{1,2}(?:\s*@\s*\d{2,4}(?:/\d{2,4})?(?:\(\d+\))?)?"
-        r"|(?:HPB300|HRB300|HRB335|HRB400|HRB500|CRB550|RRB400|[ABC]\d{1,2})(?:\s+\d{1,2})?\s*@\s*\d{2,4}(?:/\d{2,4})?(?:\(\d+\))?"
-        r")"
-    )
-    regex = re.compile(rules.get("rebar_pattern") or _FALLBACK, re.I)
+    regex = _rebar_regex(rules)
     for rec in records:
         for m in regex.finditer(rec["text"]):
             value = compact(m.group(0)).upper()

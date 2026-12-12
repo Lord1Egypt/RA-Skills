@@ -1,5 +1,18 @@
 interface:
   display_name: "Peal"
-  short_description: "Draft, schedule and publish social media posts in a Peal workspace, and read how they did."
-  icon_small: "assets/icon.png"
-  icon_large: "assets/icon.png"
+  short_description: "Run a Peal social workspace when the user asks for Peal."
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.png"
+  brand_color: "#415EEE"
+  default_prompt: "Draft a social media post in Peal and check it against my connected platforms' rules."
+
+policy:
+  allow_implicit_invocation: true
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "peal"
+      description: "Peal Cloud remote MCP server for a Peal workspace: posts, media, social accounts, inbox, analytics and webhooks. Public and destructive actions run only when the user asks."
+      transport: "streamable_http"
+      url: "https://app.peal.social/api/mcp"

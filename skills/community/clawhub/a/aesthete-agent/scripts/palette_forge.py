@@ -2209,7 +2209,8 @@ def cmd_narrate(args):
         sys.exit(2)
     roles = _viz_roles(hexes, dark=bool(getattr(args, "dark", False)))
     body, verdict = narrate_kit.emit(report, hexes, roles, args.name or args.theme or "",
-                                     out=args.out)
+                                     out=args.out,
+                                     golden=bool(getattr(args, "golden", False)))
     print(body)
     if not args.out:
         default = os.path.join(_safe_out_dir(), (args.name or args.theme or "palette")
@@ -2643,6 +2644,8 @@ def main():
     s.add_argument("--theme", default=None, help="主题包名(与 --palette 二选一)")
     s.add_argument("--name", default=None, help="板名(写入标题)")
     s.add_argument("--dark", action="store_true", help="按暗底推导角色")
+    s.add_argument("--golden", action="store_true",
+                   help="0.36:追加黄金默认值段(双语七维默认+本板实测对照)")
     s.add_argument("--out", default=None, help="输出 md 路径")
     s.set_defaults(fn=cmd_narrate)
 

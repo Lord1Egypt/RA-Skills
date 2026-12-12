@@ -156,3 +156,12 @@ Feedback on running this with a specific local model is genuinely useful —
 open an issue at
 [github.com/AIops-tools/Fabric-AIops](https://github.com/AIops-tools/Fabric-AIops/issues)
 with the model, runtime, and what went wrong.
+
+Historical port statistics: `aci_interface_get` / `aci interface` additionally
+reads three direct five-minute history objects under the physical port DN.
+`historicalStatistics` is separate from RMON `counters`, preserving native
+interval boundaries and cumulative/per-interval strings. Repeated reads may
+cover the same interval. Missing/failed reads are unknown, not zero. No rates,
+egress-drop total or statistics-clear timestamp are inferred. Visibility using
+the MCP identity is not yet live-verified. `operSpeed` on a down port is a
+reported value, not evidence of negotiated speed.

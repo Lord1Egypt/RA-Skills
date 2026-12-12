@@ -66,9 +66,50 @@ def narrate(report, hexes, roles, name=""):
     return zh, en, verdict
 
 
-def emit(report, hexes, roles, name="", out=None):
-    """→ (markdown 全文, verdict)。out 给定则写文件。"""
+# -- 0.36 黄金默认值(落 SKILL「黄金默认值」3 秒表的机器版) ---------------------------
+GOLDEN = [
+    ("字阶", "display 级 clamp,端点 rem,max≤2.5×min(缩放恒过 WCAG 1.4.4)",
+     "Type scale", "fluid clamp, rem endpoints, max≤2.5×min (WCAG 1.4.4 always holds)"),
+    ("行高", "展示 1.15 / 标题 1.3 / 正文 1.7(CJK 区间 1.5-2.0) / 辅助 1.5",
+     "Line height", "display 1.15 / heading 1.3 / body 1.7 (CJK band) / caption 1.5"),
+    ("中西文", "text-autospace + text-spacing-trim 渐进;间距≤1/4 汉字宽,禁手写空格",
+     "CJK-Latin", "text-autospace + progressive text-spacing-trim; ≤1/4 em, never hand-typed"),
+    ("字距", "展示级 --track-display:-0.011em;正文零字距(palt 收标点)",
+     "Tracking", "display -0.011em; zero body tracking (palt handles punctuation)"),
+    ("色阶", "12 步 Radix 角色;文字步对 step-2 底 APCA Lc≥60/90(--contrast high 75/90+)",
+     "Color scale", "Radix 12 roles; text steps APCA Lc≥60/90 (high: 75/90+)"),
+    ("令牌", "全 CSS 变量;透明变体 color-mix(in oklab);OKLCH 伴生坐标",
+     "Tokens", "all CSS vars; color-mix(in oklab) alpha; OKLCH companions"),
+    ("动效", "150/300/600ms;进入编排错峰 60-120ms,终态=无动效版",
+     "Motion", "150/300/600ms; entry stagger 60-120ms, end state = no-motion"),
+]
+
+
+def golden_section(report):
+    """0.36 黄金默认值段:双语陈述 + 本板实测对照(数字全部取自 report)。"""
+    g = report.get("gates", {})
+    c = g.get("contrast", {})
+    sc = _score(report.get("score", ""))
+    zh = ["黄金默认值(引擎默认即最佳,偏离请改输入不改产物):"]
+    en = ["Golden defaults (engine defaults are the product; change inputs, not artifacts):"]
+    for k_zh, v_zh, k_en, v_en in GOLDEN:
+        zh.append(f"  - {k_zh}:{v_zh}")
+        en.append(f"  - {k_en}: {v_en}")
+    zh.append(f"本板实测对照:对比最佳对 {c.get('best', '?')}(门槛 4.5:1);"
+              f"评分 {sc}/20;一致口径见 report 明细。")
+    en.append(f"Measured for this board: best contrast pair {c.get('best', '?')} (floor 4.5:1); "
+              f"score {sc}/20; see report for details.")
+    return zh, en
+
+
+def emit(report, hexes, roles, name="", out=None, golden=False):
+    """→ (markdown 全文, verdict)。out 给定则写文件。
+    golden=True(0.36):追加黄金默认值段(双语陈述+本板实测对照)。"""
     zh, en, verdict = narrate(report, hexes, roles, name)
+    if golden:
+        gz, ge = golden_section(report)
+        zh = zh + gz
+        en = en + ge
     head = f"# 配色叙事 · {name or ' '.join('#' + h for h in hexes)} — {verdict}\n\n"
     body = head + "\n".join(f"- {s}" for s in zh) + "\n\n" + \
            "\n".join(f"- {s}" for s in en) + "\n"

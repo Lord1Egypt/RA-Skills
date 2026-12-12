@@ -1,8 +1,8 @@
 # JSON 输出参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/json-output.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/json-output.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
-`--json` 让任何程序（CI、IDE、外部宿主、Agent）稳定消费 Flydb CLI 的结果。设计与兼容承诺见[机器契约设计](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/design/10-machine-contract.md)；本文是 schema 事实来源。
+`--json` 让任何程序（CI、IDE、外部宿主、Agent）稳定消费 Flydb CLI 的结果。设计与兼容承诺见[机器契约设计](https://github.com/zzxCoding/Flydb/blob/8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9/docs/design/10-machine-contract.md)；本文是 schema 事实来源。
 
 ## 通道与格式
 
@@ -85,4 +85,4 @@ result=$(bin/flydb -c "$CONF" --json migrate)
 code=$(echo "$result" | jq -r '.error.code')   # FLYDB-3001 锁冲突可重试
 ```
 
-完整流水线示例见[CI 集成指南](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/getting-started/ci-integration.md)。
+完整流水线示例见[CI 集成指南](https://github.com/zzxCoding/Flydb/blob/8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9/docs/getting-started/ci-integration.md)。

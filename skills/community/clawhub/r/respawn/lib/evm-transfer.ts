@@ -5,6 +5,7 @@
 import { ethers } from 'ethers'
 import type { NetworkId } from './network.js'
 import { tokenSymbol, isMainnet } from './network.js'
+import { assertConfirmed, type ConfirmedTransaction } from './confirm.js'
 
 export interface EvmTransferResult {
   success: boolean
@@ -23,15 +24,19 @@ export interface EvmTransferResult {
 /**
  * Send native tokens from an EVM wallet to another EVM address on Auto-EVM.
  *
- * Pre-checks the sender's balance before sending. If insufficient,
- * throws with the available balance so the caller can act.
+ * Sends only the transfer the user confirmed with --confirm. Pre-checks the
+ * sender's balance before sending. If insufficient, throws with the available
+ * balance so the caller can act.
  */
 export async function transferEvmTokens(
   signer: ethers.Wallet,
   to: string,
   amount: string,
   network: NetworkId,
+  confirmed: ConfirmedTransaction,
 ): Promise<EvmTransferResult> {
+  assertConfirmed(confirmed, { command: 'evm-transfer', network, from: signer.address, to, amount })
+
   const provider = signer.provider
   if (!provider) {
     throw new Error('Signer has no provider — cannot estimate gas or check balance.')

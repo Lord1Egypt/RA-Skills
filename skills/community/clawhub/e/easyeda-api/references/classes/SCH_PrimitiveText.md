@@ -105,7 +105,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### create
 
@@ -297,7 +297,7 @@ _(Optional)_ Alignment mode
 
 Promise&lt;[ISCH\_PrimitiveText](./ISCH_PrimitiveText.md) \| undefined&gt;
 
-Text primitive object
+Text primitive object  cli - 画布图元创建需前端已打开对应图页；写盘场景请改用 [add](./SCH_SourcePrimitiveText.md)
 
 ## Example
 
@@ -634,19 +634,7 @@ Modify Text
 ```typescript
 function modify(
 	primitiveId: string | ISCH_PrimitiveText,
-	property: {
-		x?: number;
-		y?: number;
-		content?: string;
-		rotation?: number;
-		textColor?: string | null;
-		fontName?: string | null;
-		fontSize?: number | null;
-		bold?: boolean;
-		italic?: boolean;
-		underLine?: boolean;
-		alignMode?: ESCH_PrimitiveTextAlignMode;
-	},
+	property: ISCH_PrimitiveTextModifyOptions,
 ): Promise<ISCH_PrimitiveText | undefined>;
 ```
 
@@ -684,7 +672,7 @@ property
 
 </td><td>
 
-{ x?: number; y?: number; content?: string; rotation?: number; textColor?: string \| null; fontName?: string \| null; fontSize?: number \| null; bold?: boolean; italic?: boolean; underLine?: boolean; alignMode?: [ESCH\_PrimitiveTextAlignMode](../enums/ESCH_PrimitiveTextAlignMode.md) }
+[ISCH\_PrimitiveTextModifyOptions](../interfaces/ISCH_PrimitiveTextModifyOptions.md)
 
 </td><td>
 
@@ -713,7 +701,7 @@ const beforeContent = text.getState_Content();
 const beforeColor = text.getState_TextColor();
 const beforeFontSize = text.getState_FontSize();
 
-// 3. 批量修改：平移位置、内容更新、颜色改蓝、字号 20、加粗
+// 3. 批量修改：平移位置、内容更新、颜色改蓝、字号 20（单位 0.01inch，即 0.2inch）、加粗
 await eda.sch_PrimitiveText.modify(textId, {
 	x: x + 200,
 	y: y + 100,

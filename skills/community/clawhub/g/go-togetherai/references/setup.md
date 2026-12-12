@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Go 1.26.11 or newer, per the module's `go.mod`.
+- Go 1.26.12 or newer, per the module's `go.mod`.
 - A Together AI API key, created in the API keys section of the account settings.
 
 ## Install

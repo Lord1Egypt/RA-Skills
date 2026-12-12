@@ -165,6 +165,22 @@ const GPT25_TABLE = {
 };
 const gpt25Cost = (o) => GPT25_TABLE[o.quality][GPT25_SIZES.indexOf(o.size)] + 2 * (o.image || []).length;
 
+// Nano Banana 3：与后端 config.js 同公式，按官方价 × 1.3 折算点数（68 元 = 1000 点，汇率 7.2）
+// 输入（文本/图片）$1.5/1M、文本与思考输出 $7.5/1M、图片输出 $30/1M；出图后按实际 usage 精确结算
+const NB3_SIZES = ['1K', '2K', '4K', '8K'];
+const NB3_RATIOS = ['auto', '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
+const NB3_IMAGE_OUT_TOKENS = { '1K': 1120, '2K': 1680, '4K': 3780, '8K': 11340 };
+const NB3_POINTS_PER_USD = (7.2 * 1.3) / 0.068;
+function nanoBanana3Cost(o) {
+  const size = String(o.size || '1K').toUpperCase();
+  const task = String(o.task || 'NONE').toUpperCase();
+  const imgOut = NB3_IMAGE_OUT_TOKENS[size] || 1120;
+  const textOut = task === 'SVG_LAYERING' ? 9500 : (task === 'UPSCALE' ? 0 : 500);
+  const refs = task === 'UPSCALE' ? Math.max(1, (o.image || []).length) : (o.image || []).length;
+  const usd = ((60 + refs * 1120) * 1.5 + imgOut * 30 + textOut * 7.5) / 1e6;
+  return Math.max(1, Math.ceil(usd * NB3_POINTS_PER_USD));
+}
+
 // Seedance：和网站 src/seedance/contract.js 同一个公式，68 元 = 1000 点，整次任务向上取整
 const SEEDANCE_PIXELS = { '480p': 864 * 496, '720p': 1280 * 720, '1080p': 1920 * 1080, '4k': 3840 * 2160 };
 const SEEDANCE = {
@@ -268,6 +284,62 @@ const MODELS = [
       if (o.image?.length) body.image_urls = await ensureUrls(o.image, token);
       const final = await runStream('gpt-image-2-generate', body, { token, log });
       return { cost: final.data?.cost ?? 8, results: [img(final.data.img_url, { id: final.data.id })] };
+    },
+  },
+  {
+    id: 'nano-banana-3',
+    type: 'image',
+    sites: BOTH,
+    promptOptional: true,
+    name: 'Nano Banana 3（Gemini Nano Banana 3）',
+    summary: 'Google 最新一代生图 / 改图模型：1K～8K 超清分辨率、原生透明背景 PNG、分层可编辑 SVG、纯图无损放大、多图编辑、视觉思考控制与 Google Search 联网生图',
+    details: [
+      '支持 --size 1K / 2K / 4K / 8K 与 10 种画面比例（--ratio），不指定比例时由模型按提示词决定',
+      '--background TRANSPARENT 输出原生 32-bit RGBA 透明背景 PNG（适合贴纸、图标、商品抠图）',
+      '--task SVG_LAYERING 同时输出可编辑分层 SVG 文件和 PNG 预览图',
+      '--task UPSCALE 为纯图无损放大（必须传 --image，可不写 --prompt），直接放大到目标分辨率',
+      '--search 开启 Google Search 实时联网检索生图；--thinking MINIMAL/MEDIUM/HIGH 控制构图思考深度',
+      `按实际 token 用量折合官网价格的 1.3 倍结算${P()}（参考：1K 约 6 / 2K 约 8 / 4K 约 17 / 8K 约 48 ${P()}；分层 SVG 1K 约 15 ${P()}）`,
+    ],
+    options: [
+      { key: 'size', type: 'enum', values: NB3_SIZES, default: '1K', desc: '分辨率：1K / 2K / 4K / 8K' },
+      { key: 'ratio', type: 'enum', values: NB3_RATIOS, default: 'auto', desc: '画面比例（auto 由模型自动决定；UPSCALE 模式下忽略）' },
+      { key: 'image', type: 'file', multiple: true, max: 10, desc: '参考图 / 要编辑或放大的原图，本地路径或 URL，可传多次' },
+      { key: 'background', type: 'enum', values: ['AUTO', 'OPAQUE', 'TRANSPARENT'], default: 'AUTO', desc: '背景：TRANSPARENT 输出原生透明 PNG' },
+      { key: 'task', type: 'enum', values: ['NONE', 'SVG_LAYERING', 'UPSCALE'], default: 'NONE', desc: '任务模式：普通生图/改图、分层可编辑 SVG、纯图无损放大' },
+      { key: 'thinking', type: 'enum', values: ['MINIMAL', 'MEDIUM', 'HIGH'], desc: '思考深度（可选）' },
+      { key: 'search', type: 'bool', default: false, desc: '开启 Google Search 实时联网检索生图' },
+    ],
+    costText: () => `按实际用量（官网价 × 1.3）结算：1K 约 6 / 2K 约 8 / 4K 约 17 / 8K 约 48${P()}；分层 SVG 1K 约 15${P()}`,
+    cost: nanoBanana3Cost,
+    validate(o, prompt) {
+      if (o.task === 'UPSCALE') {
+        if (!(o.image || []).length) return '--task UPSCALE 纯图无损放大必须至少传 1 张 --image 原图';
+        return '';
+      }
+      if (!prompt) return 'nano-banana-3 需要提示词：--prompt "…"（仅 --task UPSCALE 可省略）';
+      return '';
+    },
+    async run({ prompt, o, token, log }) {
+      const body = {
+        version: '3',
+        prompt: prompt || 'upscale',
+        image_size: o.size,
+      };
+      if (o.task && o.task !== 'NONE') body.task = o.task;
+      if (o.task !== 'UPSCALE') {
+        if (o.ratio && o.ratio !== 'auto') body.aspect_ratio = o.ratio;
+        if (o.background && o.background !== 'AUTO') body.background = o.background;
+        if (o.thinking) body.thinking_level = o.thinking;
+        if (o.search) body.google_search = true;
+      }
+      if (o.image?.length) body.image_urls = await ensureUrls(o.image, token);
+      const final = await runStream('nanobanana-generate', body, { token, log });
+      const results = [img(final.data.img_url, { id: final.data.id })];
+      if (final.data?.svg_url && final.data.svg_url !== final.data.img_url) {
+        results.push({ kind: 'image', title: '分层可编辑 SVG', url: fullUrl(final.data.svg_url), ext: 'svg', id: final.data.id });
+      }
+      return { cost: final.data?.cost, results };
     },
   },
   {
@@ -712,7 +784,8 @@ export function findModel(id) {
   const key = String(id || '').toLowerCase();
   const alias = {
     'gpt-image-2.5': 'gpt-image-2.5-flare', flare: 'gpt-image-2.5-flare', sunburst: 'gpt-image-2.5-sunburst',
-    'nano-banana': 'nano-banana-pro', nanobanana: 'nano-banana-pro', mj: 'midjourney',
+    'nano-banana': 'nano-banana-3', nanobanana: 'nano-banana-3', nanobanana3: 'nano-banana-3', nb3: 'nano-banana-3', banana3: 'nano-banana-3', 'gemini-nano-banana-3': 'nano-banana-3',
+    mj: 'midjourney',
     'gpt-4o': 'gpt-4o-image', seedream: 'seedream-5', 'seedream-5-flash': 'seedream-5', 'seedream-5.0-flash': 'seedream-5', jimeng: 'seedream-5', seedance: 'seedance-2.0-fast', h3: 'minimax-h3', hailuo: 'minimax-h3',
     music: 'suno', matting: 'remove-bg', speech: 'tts', voice: 'tts', doubao: 'tts',
   }[key] || key;

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Go 1.26.11 or newer, per the module's `go.mod`.
+- Go 1.26.12 or newer, per the module's `go.mod`.
 - Runtime dependency: `github.com/oapi-codegen/runtime`.
 - A Supabase personal access token (dashboard, Account, Access Tokens) or an OAuth access token from a Supabase OAuth app, in `SUPABASE_ACCESS_TOKEN`.
 

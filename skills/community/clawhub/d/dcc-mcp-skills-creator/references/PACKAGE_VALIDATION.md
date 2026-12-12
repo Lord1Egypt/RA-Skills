@@ -16,7 +16,7 @@
 ### Validate an existing skill
 
 ```bash
-dcc-mcp-cli lint /path/to/my-skill
+dccmcp lint /path/to/my-skill
 ```
 
 The CLI loads the sibling `tools.yaml` table and invokes every declaration
@@ -61,4 +61,4 @@ The validator checks:
 - **Version metadata**: `metadata.dcc-mcp.version` is accepted and projected
   to `SkillMetadata.version`; top-level `version` fails with an actionable
   migration hint
-- **Skill helper adoption**: `validate_skill_dir` emits `skill-helper-adoption` warnings when scripts import avoidable dependencies covered by `dcc_mcp_core.skills_helper`, such as `requests`, `httpx`, PyYAML, or local JSON/HTTP/file/path helper modules
+- **Skill helper adoption**: In a repository checkout, run the optional development lint when auditing imports and helper reuse.

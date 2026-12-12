@@ -26,40 +26,44 @@ RAG Evaluation filetype:pdf              # 找报告原文
 
 操作符可叠加，多个条件之间用空格表示「且」。
 
-## 1.1 操作符参与本地排序（v1.4.0）
+## 1.1 操作符：硬约束 + 本地排序（v1.4.3）
 
-操作符不只是原样转发给搜索引擎，脚本还会解析成排序信号：
+操作符既原样转发给搜索引擎，也在本地做二次处理：
 
-| 操作符 | 本地排序效果 |
+| 操作符 | 本地行为 |
 |---|---|
-| `site:域名` | 目标域名结果 +12 分；非目标域名 -6 分 |
-| `"精确短语"` | 标题命中 +8 分；摘要命中 +3 分 |
-| `-排除词` | 标题或摘要命中 -20 分（几乎沉底） |
-| `filetype:后缀` | URL 不是该后缀 -1 分 |
+| `site:域名` | **硬过滤**：只保留目标域名（含子域）结果；无匹配时明确提示改用 `--vertical` 或放宽条件 |
+| `-排除词` | **硬过滤**：标题或摘要命中排除词的结果直接剔除 |
+| `filetype:后缀` | **硬过滤**：只保留 URL 路径以该后缀结尾的结果；**同时参与重排**（命中后缀 +2 分，否则 -1 分） |
+| `intitle:词` | 排序信号：标题命中 +6 分；摘要命中 +1 分 |
+| `"精确短语"` | 排序信号：标题命中 +8 分；摘要命中 +3 分 |
 | 普通关键词 | 标题命中 +4 分/词，摘要命中 +1.5 分/词（中文按 2-gram 匹配） |
 | 权威域名 | `docs.python.org`、`github.com`、`stackoverflow.com` 等 +2.5 分 |
-| 低质站特征 | 域名含 `spam`/`farm`/`promo-page` 等 -5 分 |
+| 低质站特征 | 域名含 `spam`/`farm`/`promo-page` 等 -5 分；搜索引擎结果页与带登录/导航文案的首页直接剔除 |
 | 多源命中 | 每多一个引擎命中 +3 分（交叉验证） |
 | 引擎原始名次 | 仅小加权：最高 +2 分，第 5 名以后归零 |
 
-因此 `site:github.com "asyncio" -tutorial` 在单引擎模式也会重排，不必非得聚合。注意这是启发式打分：关键词堆砌的站点仍可能排前，关键事实必须打开原文核实。
+因此 `site:github.com "asyncio" -tutorial` 在单引擎和聚合模式下都只返回 github.com 的结果；聚合模式检测到 `site:github.com` / `site:stackoverflow.com` 时会自动追加对应垂直 API（免 key），避免综合引擎忽略操作符后返回空结果。注意排序仍是启发式：关键词堆砌的站点仍可能排前，关键事实必须打开原文核实。
 
 ## 2. 时间过滤
 
 脚本统一使用 `--time day|week|month|year`：
 
-| 引擎 | 实际参数 | 说明 |
+按代码路径区分（`TIME_FILTERS` 用于 HTML 抓取，`build_search_links` 用于链接输出）：
+
+| 引擎 | 路径 | 实际参数 |
 |---|---|---|
-| Google / Google HK | `&tbs=qdr:d/w/m/y` | 脚本自动换算 |
-| 搜狗 | `&tsn=1/2/3/4` | 一天 / 一周 / 一月 / 一年 |
-| DuckDuckGo | 表单字段 `df=d/w/m/y` | 走 `ddgs` 的 `timelimit` |
-| Bing / bing-cn / bing-int | `&filters=ex1:"ez1..ez4"` | 与 `--time` 映射 |
-| 百度 | `&lm=1/7/30/365` | 简化天数范围 |
-| 其他引擎 | 无稳定公开短参数 | 用「关键词 + 年份」收窄 |
+| Google | HTML 抓取 | `&tbs=qdr:d/w/m/y` |
+| Bing | HTML 抓取 | `&filters=ex1:"ez1..ez4"`（仅 `bing`；`bing-cn` / `bing-int` 抓取时不加时间参数） |
+| 百度 | HTML 抓取 | `&lm=1/7/30/365` |
+| Google / Google HK | 链接输出 | `&tbs=qdr:d/w/m/y` |
+| 搜狗 | 链接输出 | `&tsn=1/2/3/4`（天/周/月/年）；HTML 抓取路径不加参数 |
+| DuckDuckGo | 库路径 / 链接输出 | `ddgs` 用 `timelimit=d/w/m/y`；链接用 `&df=d/w/m/y` |
+| 其他引擎 | — | 无稳定公开短参数，用「关键词 + 年份」收窄 |
 
 ```bash
 python3 scripts/search.py "AI 新闻" --time day --format md
-python3 scripts/search.py "发布会" --engine sogou --time week
+python3 scripts/search.py "发布会" --engine baidu --time week
 ```
 
 ## 3. DuckDuckGo Bangs

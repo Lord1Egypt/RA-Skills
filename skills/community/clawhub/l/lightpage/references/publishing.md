@@ -13,7 +13,7 @@ HTML src、link href、poster、srcset/imagesrcset、内联样式和 CSS url/@im
 需要只做本地检查时：
 
 ```bash
-python3 "/实际skill目录/scripts/litepage.py" publish /作品/dist --check
+python3 "/实际skill目录/scripts/litepage.py" publish create /作品/dist --check
 ```
 
 该命令不会注册或上传，输出文件数、大小、摘要、外部资源标记和 review（最多 20 条提示、has_more/total、browser_verified=false）。提示不含匹配的源码或完整外链；有 has_more 时按文件继续人工检查，不能当作没有其他问题。列表默认 10 条、上限 50，使用响应 next_cursor 按需翻页，不遍历全量。
@@ -23,7 +23,7 @@ python3 "/实际skill目录/scripts/litepage.py" publish /作品/dist --check
 
 ## 兼容字段与作品预览
 
-Skill 不提供 feed 命令，网页首页保留作品发现。作品通过链接分享，未保护作品任何持链接者无需登录即可访问。public/private 与 visibility 命令保留兼容，新作品缺省 private，更新保留原值；public 作品可在首页发现，private 不进入首页；它们不提供密码保护，启用密码的作品始终不进入首页。
+Skill 不提供 feed 命令，网页首页保留作品发现。作品通过链接分享，未保护作品任何持链接者无需登录即可访问。新作品默认仅链接可访问；需要在首页展示时，发布用 `--visibility public`。更新内容保留当前可见范围。
 
 截图可选，不传 --preview 可直接发布。用户要求时按[作品预览截图](preflight.md#作品预览截图)提供真实本地首屏，用 `--preview /截图/cover.png` 上传，可用 `--description "简短介绍"` 提供最多 240 字符的说明。更新不传 --preview 清除旧版本预览，避免误认为当前截图；不为普通发布默认安装截图依赖。
 
@@ -32,18 +32,18 @@ Skill 不提供 feed 命令，网页首页保留作品发现。作品通过链�
 用户要求密码分享时，使用上传目录之外的 UTF-8 密码文件（4–128 字符），不把密码写入命令字面量、URL、回执或作品内容。末尾换行会移除。客户端先检查服务支持 password，不支持时停止，不能去掉密码选项继续发布。
 
 ```bash
-python3 "/实际skill目录/scripts/litepage.py" publish "/作品/dist" --password-file "/私有目录/password.txt"
+python3 "/实际skill目录/scripts/litepage.py" publish create "/作品/dist" --visibility password --password-file "/私有目录/password.txt"
 ```
 
-首次发布可原子启用保护；普通更新不带密码文件保留原密码，用户要求更换时明确传入新密码文件。已有作品的重设／移除流程见[重设页面密码](management.md#重设页面密码)，无需重新上传页面或提供旧分享密码。重试原发布操作须使用原密码；幂等冲突不能换 ID 绕过。
+首次发布可原子启用保护；`work update` 保留原密码；更换密码时用 `publish visibility` 传入新密码文件。已有作品的重设／移除流程见[重设页面密码](management.md#重设页面密码)，无需重新上传页面或提供旧分享密码。重试原发布操作须使用原密码；幂等冲突不能换 ID 绕过。
 
-返回 password_protected=true 才能说明密码已启用；CLI 还检查未授权公开入口跳转到密码页。保护覆盖作品 HTML 及嵌套图片、脚本等资源，。访客输入分享者提供的密码后获得一小时浏览器授权；更换密码使旧授权失效，链接不变。分别交付链接和用户指定的密码，避免在不合适的公开渠道泄露；分享二维码只编码链接。HEAD 只能验证密码入口，不能证明授权后的页面运行正常。移除密码后，持链接者无需密码即可访问，应按用户要求执行。
+返回 password_protected=true 才能说明密码已启用；CLI 还检查未授权公开入口跳转到密码页。保护覆盖作品 HTML 及嵌套图片、脚本等资源。访客输入分享者提供的密码后获得一小时浏览器授权；更换密码使旧授权失效，链接不变。分别交付链接和用户指定的密码，避免在不合适的公开渠道泄露；分享二维码只编码链接。HEAD 只能验证密码入口，不能证明授权后的页面运行正常。移除密码后，持链接者无需密码即可访问，应按用户要求执行。
 
 密码保护不能收回已经下载的副本，也不提供同域作品间的浏览器隔离；能力边界和既有同源存储风险仍按[发布前审查](preflight.md)处理。
 
 ## Markdown 与 TXT
 
-沿用 publish／update，无新参数：`publish /作品/guide.md` 或 `publish /作品/notes.txt`。文档入口最多 2 MiB，须为 UTF-8 且无 NUL，上传保留原始字节。分享链接在浏览器明确请求 HTML 时显示阅读页；无格式偏好或请求 text/markdown／text/plain 时返回原文。发布结果的 source_url 是明确的原文地址（index.md／index.txt），始终返回原文；默认分享链接通过 Link 头给出该地址。HTML 原有行为不变。
+用 `publish create /作品/guide.md` 或 `publish create /作品/notes.txt` 发布，已有作品用 `work update`。文档入口最多 2 MiB，须为 UTF-8 且无 NUL，上传保留原始字节。分享链接在浏览器明确请求 HTML 时显示阅读页；无格式偏好或请求 text/markdown／text/plain 时返回原文。发布结果的 source_url 是明确的原文地址（index.md／index.txt），始终返回原文；默认分享链接通过 Link 头给出该地址。HTML 原有行为不变。
 
 Markdown 阅读页支持标题、列表、引用、代码、链接、图片、表格和删除线，原始 HTML 只作为文本显示，不执行。TXT 保留换行、空白并转义 HTML。本文档入口的本地预览只显示转义原文，线上由内容网关渲染 Markdown；不可把本地源码预览当作已验证线上排版。密码、可见性、更新和下架沿用原规则。
 
@@ -81,11 +81,11 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 
 ## 统一分享方式
 
-新任务优先使用一个 `--sharing public|link|password|approval|onlyme`，与旧 `--visibility` 互斥；更新省略保留原设置。指定人可见、密码参数和审批操作见[访问授权](access.md)。
+新作品通过 `publish create --visibility` 选择 `public`、`link`、`password`、`approval` 或 `onlyme`。已有作品通过 `publish visibility <作品UUID> <方式> --revision <版本号>` 修改。指定人可见、密码参数和审批操作见[访问授权](access.md)。
 
 ## Home 导航
 
-新发布默认显示发布者主页入口。publish/update --without-home 关闭，--with-home 恢复；更新省略保持现值。参数控制整份作品与文档阅读页，不改源文件。管理页亦可切换，无需重新上传。HTML 默认接入标准评论，publish/update --without-comments 隐藏入口，--with-comments 恢复，更新省略保留。Home 与评论均关闭且未独立接入登录 SDK 时没有可见平台控件，统计独立。自定义跳转先查 capabilities home 并按需读取 guide_url，不能把发布者 UID 写死。显式参数在上传前核对服务 publishing_features，旧实例不支持时不上传。
+新发布默认显示发布者主页入口。`publish create` 和 `work update` 可用 --without-home 关闭，--with-home 恢复；更新省略保持现值。参数控制整份作品与文档阅读页，不改源文件。管理页亦可切换，无需重新上传。HTML 默认接入标准评论，用 --without-comments 隐藏入口，--with-comments 恢复，更新省略保留。Home 与评论均关闭且未独立接入登录 SDK 时没有可见平台控件，统计独立。自定义跳转先查 capabilities show home 并按需读取 guide_url，不能把发布者 UID 写死。显式参数在上传前核对服务 publishing_features，旧实例不支持时不上传。
 
 
 ## 作品标签

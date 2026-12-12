@@ -1,6 +1,6 @@
 # 本机 Web API 与执行记录 v1
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/web-api.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/web-api.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 本接口服务于 `flydb web`，不是远程管理平台或替代 MCP 的公开机器协议。
 CLI JSON 和 Plan Artifact v1 继续保持原契约。所有请求仅允许服务打印的回环来源；

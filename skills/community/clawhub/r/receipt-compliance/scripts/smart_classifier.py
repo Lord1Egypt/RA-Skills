@@ -84,21 +84,36 @@ class SmartClassifier:
         """
         对发票进行智能分类
         自动填充：expense_category, debit_account, credit_account, voucher_summary
+        v4.6.0：同时填充 subsidy_tax_label（补贴税前税后标注）
         """
         # 1. 费用类型分类
         if not invoice.expense_category:
             invoice.expense_category = self._classify_expense(invoice)
-        
+
         # 2. 会计科目匹配
         invoice.debit_account = self.account_mapping["debit"].get(
             invoice.expense_category, "6602.99"  # 默认其他费用
         )
         invoice.credit_account = self.account_mapping["credit"]["default"]
-        
+
         # 3. 生成凭证摘要
         if not invoice.voucher_summary:
             invoice.voucher_summary = self._generate_summary(invoice)
-        
+
+        # 4. 补贴税务标注（v4.6.0）：延迟导入避免循环依赖，规则缺失不影响主分类
+        try:
+            from subsidy_tax import SubsidyAnnotator
+            text = f"{invoice.expense_category or ''} " \
+                   f"{getattr(invoice, 'voucher_summary', '') or ''} " \
+                   f"{getattr(invoice, 'raw_text', '') or ''}"
+            label = SubsidyAnnotator().annotate_item(
+                text, float(invoice.total or invoice.amount or 0))
+            invoice.subsidy_tax_label = label["label"]
+            invoice.subsidy_taxable_amount = label["taxable_amount"]
+        except Exception:
+            # 标注失败不影响原有分类功能（降级）
+            pass
+
         return invoice
     
     def _classify_expense(self, invoice: UnifiedInvoice) -> str:

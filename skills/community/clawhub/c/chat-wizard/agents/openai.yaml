@@ -1,0 +1,5 @@
+interface:
+  display_name: "Chat Wizard"
+  short_description: "Walk the user through steps only they can do"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,155 @@
+# =====================================================================
+# DocGuard AI - Model Configuration
+# ---------------------------------------------------------------------
+# Default: all models run locally on localhost; no document leaves the machine.
+# Optional "cloud" provider lets you offload LLM reasoning to an OpenAI-compatible
+# endpoint (e.g. DashScope / DeepSeek / OpenAI) when local hardware is unavailable.
+# Cloud mode is DISABLED by default and requires explicit admin enablement.
+# Switch device between CPU / GPU / NPU based on your AI PC hardware.
+# ---------------------------------------------------------------------
+# 重要：Skill 不会自动下载任何模型。所有本地模型需用户自行准备（放到本地目录），
+# 或用 scripts/convert_model.py 从 HuggingFace 转换为 OpenVINO IR；未准备模型时自动降级为规则引擎。
+# 下列 name 仅为「示例值」，path 为相对本 skill 根目录的路径，请按你实际放置的模型替换。
+# =====================================================================
+
+model:
+  # 模型选择策略：auto / explicit
+  #
+  # auto（推荐默认）：
+  #   - 优先扫描 <skill>/.openvino/models/* 找合法 OpenVINO IR；
+  #   - 否则读取 ~/.workbuddy/local-models/state.json 注册的 GGUF 模型，
+  #     并探测 127.0.0.1:{8888,8889,9999,8080,8000} 上的 llama-server；
+  #   - 两个都找不到时降级为规则引擎（不会崩）。
+  #   - 也可设置环境变量 DOCGUARD_LLAMA_SERVER_ENDPOINT 显式指向 OpenAI 兼容服务。
+  #
+  # explicit：
+  #   - 把 model.auto_discover 设为 false 并指定 model.path 完全手动加载。
+  auto_discover: true
+  name: "auto"
+  path: "auto"
+  runtime: "openvino"          # openvino | transformers
+  # AUTO：在 Intel Core Ultra AI PC 上由 OpenVINO 自动调度 NPU/GPU 加速；
+  # 无独立加速器时自动回退 CPU。现场演示端侧硬件加速请保持 AUTO。
+  device: "AUTO"               # CPU | GPU | NPU | AUTO
+  max_new_tokens: 1024
+  temperature: 0.1             # low temperature for deterministic legal review
+  top_p: 0.9
+  context_window: 32768
+
+  # Fallback used when the primary model is unavailable.
+  # The engine still performs REAL rule-based document analysis even
+  # when no LLM is present; the LLM only enriches summarization.
+  fallback:
+    name: "auto"
+    path: "auto"
+    runtime: "openvino"
+    device: "CPU"
+
+# ----------------------------------------------------------------------
+# Providers: local(默认) vs cloud(可选，混合智能 Hybrid-Intelligence 就绪)。
+#
+# 设计遵循决赛指南「混合智能」架构：
+#   - 默认 security.local_only=true —— 敏感文档/原始文件 100% 本地闭环，符合赛事端侧硬性要求；
+#   - 如需「通用知识云端增强 + 弱网优雅降级」：将下方 security.local_only 设为
+#     false 且 cloud.enabled=true 并配置 api_key_env，即可启用可选云端增强；
+#   - 云端不可用(弱网/未配置)时自动回退本地规则引擎，核心功能不中断。
+# 切换 provider 也可通过 Agent 工具参数 use_cloud=true（仅当 local_only=false 时生效）。
+# ----------------------------------------------------------------------
+providers:
+  local:
+    enabled: true
+    display_name: "本地 OpenVINO"
+    description: "本地大模型，文档不上云"
+    # 装有 openvino-genai 的 Python 解释器【绝对路径】——请按你机器修改！
+    # 留空或路径无效时，OpenVINO 子进程后端会被跳过，Skill 自动降级为规则引擎模式（仍可正常工作）。
+    # 相对路径示例（需与 skill 根目录对应、且确实存在时可用）：.openvino/venv/dataanalysis/Scripts/python.exe
+    # 也可用环境变量覆盖：设置 DOCGUARD_OPENVINO_PYTHON 指向该解释器（见 README），无需改动本文件。
+    python: ".openvino/venv/dataanalysis/Scripts/python.exe"
+  cloud:
+    # 云端/本机 llama-server 通道【默认关闭】。交付/评审复现时保持默认：
+    #   1) 自动发现（local_model_discovery）只扫描并填充下方 endpoint/model 字段，
+    #      但【不会】把 enabled 翻成 true —— 该开关只能由用户在 yaml 里显式打开；
+    #   2) 对方机器即使 8888/8000 等端口恰好有别的 OpenAI 兼容服务，也不会自动外发。
+    # 需要演示本机 GGUF + llama-server 时（endpoint 为 127.0.0.1 回环，数据不出机）：
+    #   方案一：临时把本文件 security.local_only 改为 false 并把本项 enabled 改为 true；
+    #   方案二（推荐，免改文件）：导出环境变量 DOCGUARD_CLOUD_FORCE_ENABLE=1 再启动服务。
+    # 走的是 OpenAI 兼容协议。endpoint 指向 127.0.0.1 回环网卡时数据未出机。
+    enabled: false              # 默认关闭（赛事端侧合规默认值）；演示时才打开
+    display_name: "本机 llama-server (auto-discovered)"
+    description: "OpenAI 兼容接口，自动发现于 WorkBuddy local-models"
+    endpoint: ""                 # 自动发现注入；手动覆盖填 https://dashscope.aliyuncs.com/compatible-mode/v1
+    model: ""                    # 自动发现注入 llama-server 注册的 GGUF 路径
+    # API key is read from the environment variable below.  Never commit it.
+    # llama-server 不校验 key，但本 Skill 会做非空强校验，故必须设置一个占位值。
+    api_key_env: "DOCGUARD_CLOUD_API_KEY"
+    timeout: 900                # 35B 模型在纯 CPU/共享显存下约 3 tok/s，需放宽超时
+    max_tokens: 1024
+    temperature: 0.1
+    top_p: 0.9
+    # 后端专属附加字段：关闭 Qwen3 思考模式，否则输出只进 reasoning_content
+    request_extras:
+      chat_template_kwargs:
+        enable_thinking: false
+    # What data may leave the machine when cloud is active:
+    #   text_summary  -> sends only a 6000-char text sample + rule findings
+    #   never_upload  -> original file bytes are NEVER uploaded
+    data_scope: "text_summary"
+
+embedding:
+  # 示例 embedding 模型：BGE-small-zh 适合中文企业文档；英文可选 all-MiniLM-L6-v2。
+  # 任意本地 sentence-transformers / OpenVINO embedding 模型均可替换。Skill 不自动下载。
+  name: "BAAI/bge-small-zh-v1.5"
+  path: ".openvino/models/bge-small-zh-v1.5"
+  device: "CPU"
+  dimension: 512
+  max_length: 512
+  fallback_name: "sentence-transformers/all-MiniLM-L6-v2"
+  fallback_dimension: 384
+
+ocr:
+  enabled: true
+  # PaddleOCR (recommended for Chinese) or openvino OCR models.
+  engine: "paddleocr"          # paddleocr | openvino | none
+  lang: "ch"
+  device: "CPU"
+  use_angle_cls: true
+
+vectordb:
+  type: "faiss"
+  path: "data/vectordb"
+  index_type: "Flat"           # Flat for exact search on local docs
+  metric: "cosine"
+
+server:
+  host: "127.0.0.1"
+  port: 8765
+  workers: 1
+  cors_origins:
+    - "http://127.0.0.1:8765"
+    - "http://localhost:8765"
+    - "null"
+
+security:
+  # 端侧硬性开关：true=纯本地(文档永不离开本机，赛事合规默认值，交付版保持 true)。
+  # 设为 false 可启用「混合智能」——本地模型处理敏感内容，通用知识走云端增强，
+  # 且云端不可用时自动降级本地规则引擎(需同步将 providers.cloud.enabled 设为 true)。
+  # 演示本机 llama-server（endpoint 127.0.0.1 回环、数据不出机）的快捷方式：
+  #   不改本文件，启动前导出 DOCGUARD_CLOUD_FORCE_ENABLE=1 即可临时放行云端通道。
+  local_only: true
+  # Redact these patterns from logs.
+  log_redactions:
+    - pattern: '1[3-9]\d{9}'        # CN mobile phone
+      replacement: '[PHONE_REDACTED]'
+    - pattern: '\d{17}[\dXx]'       # CN ID card
+      replacement: '[ID_REDACTED]'
+    - pattern: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+      replacement: '[EMAIL_REDACTED]'
+    - pattern: '\b\d{16,19}\b'      # bank card
+      replacement: '[CARD_REDACTED]'
+  # Per-user workspace isolation (sub-directory named by session/user id).
+  isolate_users: true
+
+processing:
+  chunk_size: 500              # characters per chunk
+  chunk_overlap: 80
+  top_k: 6

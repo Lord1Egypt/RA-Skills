@@ -1,7 +1,7 @@
 ---
 name: douyin-open-cli-companion
 description: "抖音官方 CLI（douyin-open-cli）搭档 / Companion for Douyin's official douyin-open-cli. 官方 CLI 负责搜抖音、给作品文本和评论；LinkDigest 补上它没有的：带时间轴的逐字稿和 SRT 字幕、画面上的字及出现时间、核对过原话的要点、多条视频一页对比，以及小红书 / B站 / YouTube 的同一话题。Use when the user runs douyin-open-cli and wants subtitles with timestamps, a comparison report across several videos, or the same topic on other platforms."
-version: 1.0.0
+version: 1.0.1
 homepage: https://linkdigest.dev/zh/douyin-sousuo-api
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-douyin-open-cli-companion&next=/app/keys 创建，注册送 5 积分，不用绑卡"}],"homepage":"https://linkdigest.dev/zh/douyin-sousuo-api"}}
 required_environment_variables:

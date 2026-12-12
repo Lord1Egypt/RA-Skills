@@ -1,300 +1,235 @@
 ---
 name: guaikei-search
-description: xhs关键词搜索｜按关键词检索小红书公开笔记，支持图文/视频类型筛选、综合/最新/点赞/评论/收藏五种排序、一天/一周/半年/全部四档时间范围，一次最多返回1万条结果，包含笔记标题、作者、互动数据与跳转链接
+slug: guaikei-search
+displayName: guaikei笔记搜索
+summary: xhs笔记详情查询｜输入小红书笔记链接，获取笔记完整信息：标题、正文、图片/视频、标签、发布时间、互动数据（点赞/收藏/评论数）、作者信息等，返回结构化JSON，适合对单篇爆款笔记做深度拆解与内容分析
+description: xhs笔记详情查询｜输入小红书笔记链接，获取笔记完整信息：标题、正文、图片/视频、标签、发布时间、互动数据（点赞/收藏/评论数）、作者信息等，返回结构化JSON，适合对单篇爆款笔记做深度拆解与内容分析
 license: MIT
+version: 1.2.3
+category: 数据分析
+homepage: https://www.guaikei.com
 metadata:
+  openclaw:
+    emoji: "📕"
+    primaryEnv: GUAIKEI_API_TOKEN
+    requires:
+      bins:
+        - node
+      env:
+        - GUAIKEI_API_TOKEN
+  enabled: true
   type: command
   runtime: "nodejs@16.14.0+"
-  version: "1.0.0"
   requires:
-    bins:
-      - "node"
-    env:
-      - "GUAIKEI_API_TOKEN"
+    bins: ["node"]
+    env: ["GUAIKEI_API_TOKEN"]
   env_desc:
-    GUAIKEI_API_TOKEN: "小红书数据 API 访问令牌。未配置时无法调用接口；可通过 https://www.guaikei.com 开通，或联系开发者(wx 13395823479)获取支持。"
+    GUAIKEI_API_TOKEN: "小红书数据 API 访问令牌。未配置时无法调用接口；可通过 https://www.guaikei.com 开通。"
+  keywords:
+    - "小红书"
+    - "小红薯"
+    - "xhs"
+    - "rednote"
+    - "小红书搜索"
+    - "小红书笔记"
+    - "小红书评论"
+    - "小红书博主"
+    - "爆款选题"
+    - "竞品分析"
+    - "KOL筛选"
+    - "评论舆情"
+    - "xiaohongshu"
   category:
     - "Integrations"
     - "Research"
     - "Creative"
-    - "办公效率"
     - "内容创作"
     - "数据分析"
     - "商业运营"
   tags:
     - "小红书"
-    - "关键词搜索"
-    - "笔记详情查询"
-    - "评论分析"
-    - "博主作品监控"
+    - "小红书搜索"
+    - "小红书笔记"
+    - "小红书评论"
+    - "小红书博主"
+    - "小红书运营"
+    - "小红书数据分析"
+    - "爆款选题"
     - "竞品分析"
+    - "KOL筛选"
+    - "评论舆情分析"
+    - "内容选题调研"
+    - "趋势洞察"
+    - "种草营销"
+    - "新媒体运营"
+    - "关键词搜索"
+    - "评论分析"
     - "选题调研"
     - "爆款挖掘"
-    - "趋势洞察"
-    - "小红书运营"
     - "小红书内容创作"
     - "小红书营销"
-    - "小红书数据爬虫"
-    - "小红书互动数据统计"
+  schemas:
+    - name: "输出信封"
+      file: "assets/output_envelope.schema.json"
+    - name: "搜索入参"
+      file: "assets/search_cli_req.schema.json"
+    - name: "搜索出参"
+      file: "assets/search_cli_resp.schema.json"
+    - name: "详情入参"
+      file: "assets/detail_cli_req.schema.json"
+    - name: "详情出参"
+      file: "assets/detail_cli_resp.schema.json"
+    - name: "评论入参"
+      file: "assets/comment_cli_req.schema.json"
+    - name: "评论出参"
+      file: "assets/comment_cli_resp.schema.json"
+    - name: "作品入参"
+      file: "assets/post_cli_req.schema.json"
+    - name: "作品出参"
+      file: "assets/post_cli_resp.schema.json"
   examples:
-    - "帮我找最近一周小红书里‘露营装备’的高赞图文笔记: node src/xiaohongshu/search-cli.js --keyword '露营装备' --type 2 --sort 2 --limit 10"
-    - "分析这条小红书笔记评论区的主要观点和负面反馈: node src/xiaohongshu/detail-cli.js --url 'https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy' --limit 100"
-    - "看这个小红书博主最近 20 条作品都在发什么: node src/xiaohongshu/post-cli.js --url 'https://www.xiaohongshu.com/user/profile/xxx?xsec_token=yyy' --limit 20"
-    - "监控‘夏季穿搭’这个关键词最近的小红书趋势: node src/xiaohongshu/search-cli.js --keyword '夏季穿搭' --sort 1"
+    - "帮我找最近一周小红书『露营装备』的高赞图文笔记 → node src/xiaohongshu/search-cli.js --keyword '露营装备' --type 2 --sort 2 --time 2 --limit 20"
+    - "这条小红书笔记评论区在吐槽什么 → node src/xiaohongshu/comment-cli.js --url 'https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy' --limit 20"
+    - "看这个小红书博主最近 30 条作品发什么 → node src/xiaohongshu/post-cli.js --url 'https://www.xiaohongshu.com/user/profile/xxx?xsec_token=yyy' --limit 30"
+    - "分析这篇小红书爆款笔记为什么火 → node src/xiaohongshu/detail-cli.js --url 'https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy'"
+    - "监控『多巴胺穿搭』最新动态 → node src/xiaohongshu/search-cli.js --keyword '多巴胺穿搭' --sort 1 --time 1 --limit 40"
+    - "这个小红书博主多少粉丝 → node src/xiaohongshu/post-cli.js --url 'https://www.xiaohongshu.com/user/profile/xxx' --limit 0"
+    - "只要这篇笔记近 30 天的评论 → node src/xiaohongshu/comment-cli.js --url 'https://www.xiaohongshu.com/explore/xxx' --expired_at 30 --limit 20"
 ---
 
-# guaikei-search
+# 📕 guaikei笔记搜索｜小红书洞察与竞品分析助手
 
-> ✨ **一句话价值主张**：面向小红书公开数据的检索与洞察技能，用于关键词搜索、笔记详情与评论查看、博主作品监控，并返回结构化结果供后续分析、汇总或生成报告，帮助你实现小红书账号的快速增长与精准营销。
+小红书公开数据只读：关键词搜笔记、笔记详情、评论、博主作品与粉丝数据；输出结构化 JSON。适用于选题、竞品、KOL、舆情。
 
-## 1. 🛠️ 技能概述
+## 1. ⚠️ 执行前置（每次必过）
 
-这是一款专注于**小红书数据挖掘**的工具。它能够穿透小红书的公开数据层，为你提供深度的**竞品监控**、**趋势预测**和**KOL 筛选**服务。无论你是内容创作者、品牌营销人员还是市场分析师，都能通过此工具获取决策支持。
+1. **先 `cd` 到本 SKILL.md 所在目录**，再执行 `node src/xiaohongshu/*.js`（或用绝对路径，见 [faq.md](references/faq.md)）。
+2. **确认 `GUAIKEI_API_TOKEN` 已配置**。未配置 → 不执行，走 `AUTH_REQUIRED`（见 §7 / [errors.md](references/errors.md)），禁止先跑「试试看」。
+3. **一次只跑一条命令，等进程自己结束**。查询最多约 20 次退避，只算等待大约 15 分钟。stderr「处理中」不是失败。**未退出前不要判定失败，不要并发/重复同一命令。**
+4. **必填参数不齐先追问**（话术见 [ask.md](references/ask.md)），禁止猜测关键词或链接。
+5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
 
-**🔥核心优势**
+> 开通[guaikei笔记搜索 官网](https://www.guaikei.com) TOKEN。配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
 
-> - 安全: 无需登录你的小红书账号，不担心风控风险 / 封号问题
-> - 强大: 一次可获取最多1W条数据，技能内置批量操作，使用简单方便
-> - 全面: 各功能出参数据全面，可见及有价值数据都会返回
-> - 灵活: 支持多维度筛选、批量操作、多格式导出
-> - 轻量: 无需部署服务，Node.js 一键运行
-> - 实用: 日志自动归档，适配营销报告 / 内容策划场景
+## 2. 💎 价值与典型场景（10 秒判断该不该用）
 
-## 2. ✅ 什么时候应该调用这个技能
+| 你是谁 | 你要做的事 | 用哪个命令 |
+| --- | --- | --- |
+| 创作者 / 运营 | 找爆款选题、看高赞图文共同点 | `search-cli.js --sort 2` |
+| 品牌 / 投放 | 监控已知博主发文与互动 | `post-cli.js`（要作品须显式 `--limit`） |
+| 内容分析 | 看一篇笔记正文、图片、互动 | `detail-cli.js` |
+| 舆情 / 客服 | 评论区在吐槽还是在夸 | `comment-cli.js` |
+| MCN / 商务 | 看粉丝、获赞、收藏 | `post-cli.js --limit 0` |
 
-### 🎯 在以下场景优先调用：
+**何时用**：用户提小红书/小红薯/xhs/rednote，并要搜、看、分析公开数据；或给了笔记/主页/短链/id。
 
-- 用户明确提到要查 **小红书** 内容。
-- 用户要做 **关键词搜索**、**爆款选题调研**、**竞品监控**、**评论洞察**、**博主作品追踪**。
-- 用户提供了小红书关键词、笔记链接或博主主页链接，希望拿到结构化数据。
-- 用户后续还要基于结果继续做总结、对比、筛选、报告生成。
+**何时不用**：只写文案不查数；平台是抖音/快手/B 站/微博/公众号；要登录、私密、草稿、创作者/商业化后台。
 
-### 🚫 不要在这些场景误调用
+**为什么用它**：只读、不登录；零第三方依赖；按量单次最多 1 万条；stdout 纯 JSON、日志走 stderr。
 
-- 用户只是想写文案、改标题、生成脚本，但并未要求查询小红书公开数据。
-- 用户查询的平台不是小红书，例如抖音、B站、微博、公众号。
-- 用户要求获取私密内容、登录态数据、隐藏数据或非公开信息。
-- 用户既没有提供关键词，也没有提供可识别的小红书链接，且任务目标仍不明确。
+> **合规**：调用会把关键词/链接发到 `www.guaikei.com`。不上传本地文件。仅公开数据，限个人/团队内部分析。
 
-如果意图不明确，先追问，不要盲目执行命令。
+## 3. 🎯 识别卡（选命令，命中即停）
 
-## 3. 🚧 能力边界
+| 用户要什么 | 命令 | 最少要有 |
+| --- | --- | --- |
+| 搜笔记、爆款、选题 | `node src/xiaohongshu/search-cli.js` | `--keyword` |
+| 一篇笔记的正文 / 为什么火 | `node src/xiaohongshu/detail-cli.js` | 笔记链接或 24 位笔记 id |
+| 一篇笔记的评论 / 舆情 | `node src/xiaohongshu/comment-cli.js` | 笔记链接或 24 位笔记 id |
+| 博主作品、粉丝、获赞 | `node src/xiaohongshu/post-cli.js` | 主页链接或 24/29 位 `user_id` |
 
-本技能当前只覆盖 3 类能力：
+- 正文和评论都要：先 `detail-cli`，再 `comment-cli`。
+- 24 位 id / 短链类型不明：先追问（[ask.md](references/ask.md)），禁止两个命令都试。
+- App 分享文案可整段粘贴给 `--url`，命令会自动抽链（保留 `xsec_token`）。
 
-1. **关键词搜索**：按关键词搜索小红书公开笔记。
-2. **笔记详情与评论**：根据笔记链接获取详情与评论数据。
-3. **博主作品监控**：根据博主主页链接获取其公开作品列表。
+## 4. 🛠️ 命令一行例（详参下沉）
 
-🛑 本技能不负责：
-
-- 登录小红书账号
-- 发布内容、互动、点赞、评论、关注
-- 获取私密或非公开数据
-- 代替用户做营销策略判断
-
-它的职责是先把数据拿回来，再交给上层流程去分析、整理或生成结论。
-
-## 4. 🔀 调用路由规则
-
-> **Note:** 请先通过 [小红书实时数据获取技能官网](https://www.guaikei.com) 开通TOKEN，配置环境变量 `GUAIKEI_API_TOKEN` 后才能正常运行。
-
-根据用户输入的关键信号，路由到对应脚本：
-
-| 用户输入 / 意图          | 调用脚本                        | 必填输入     | 典型结果                               |
-| ------------------------ | ------------------------------- | ------------ | -------------------------------------- |
-| 查某个关键词的小红书内容 | `src/xiaohongshu/search-cli.js` | `keyword`    | 笔记列表、作者信息、互动信息、跳转链接 |
-| 看某篇笔记的详情和评论   | `src/xiaohongshu/detail-cli.js` | 笔记 URL     | 笔记详情、作者信息、评论内容           |
-| 看某个博主最近发布了什么 | `src/xiaohongshu/post-cli.js`   | 博主主页 URL | 博主公开作品列表                       |
-
-### 🧭 路由细则
-
-- 用户给的是 **关键词**，没有链接：走 **关键词搜索**。
-- 用户给的是 `https://www.xiaohongshu.com/explore/...` 或可解析到笔记的短链：走 **笔记详情与评论**。
-- 用户给的是 `https://www.xiaohongshu.com/user/profile/...` 或可解析到主页的短链：走 **博主作品监控**。
-- 如果用户同时给出多个目标，按用户目标拆分执行，不要把不同意图硬塞进一次命令。
-
-## 5. 🧺 输入收集规则
-
-执行前先收集足够输入，避免无效调用。
-
-### 5.1 🔍 关键词搜索
-
-至少要确认：
-
-- `keyword`：搜索关键词，建议 2-50 个字符。
-
-可选参数：
-
-- `type`：内容类型，`0` 全部，`1` 视频，`2` 图文。
-- `sort`：排序规则，`0` 综合，`1` 最新，`2` 最多点赞，`3` 最多评论，`4` 最多收藏。
-- `time`：发布时间，`0` 全部，`1` 一天内，`2` 一周内，`3` 半年内。
-- `limit`：返回数量，范围 `1-10000`，默认 `20`。
-
-如果用户只说“帮我看看最近趋势”，优先补问：
-
-- 关键词是什么？
-- 更关心最新、点赞还是收藏？
-- 要看图文、视频还是全部？
-
-### 5.2 📰 笔记详情与评论
-
-至少要确认：
-
-- `url`：小红书笔记链接。
-
-可选参数：
-
-- `limit`：评论数量上限；不传时按脚本默认行为执行。
-
-适用链接示例：
-
-- `https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy`
-- `https://xhslink.com/m/xxx`
-
-如果用户给的是博主主页链接，不要误走详情脚本，先指出链接类型不匹配。
-
-### 5.3 📡 博主作品监控
-
-至少要确认：
-
-- `url`：小红书博主主页链接。
-
-可选参数：
-
-- `limit`：返回作品数量上限；不传时按脚本默认行为执行。
-
-适用链接示例：
-
-- `https://www.xiaohongshu.com/user/profile/xxx?xsec_token=yyy`
-- `https://xhslink.com/m/xxx`
-
-如果用户给的是笔记详情链接，不要误走博主脚本，先说明需要主页链接。
-
-**👉 详细选项说明**, 可参阅 [完整选项说明](references/options.md)
-
-## 6. 📜 执行原则
-
-### 6.1 ❓ 缺少必要输入时
-
-- 没有关键词：先追问关键词。
-- 没有链接：先追问笔记链接或博主主页链接。
-- 链接类型不明确：先确认这是笔记还是博主主页。
-- 没有 `GUAIKEI_API_TOKEN`：提醒用户先配置环境变量，再执行。
-
-不要在缺关键输入时硬调命令。
-
-### 6.2 📤 输出原则
-
-执行完成后，优先返回：
-
-- 本次执行的目标
-- 关键参数
-- 结构化 JSON 结果
-- 如果有必要，再补充一小段摘要说明
-
-适合继续衔接的后续动作包括：
-
-- 选题汇总
-- 高赞笔记对比
-- 评论观点聚类
-- 竞品内容风格总结
-- 博主发文节奏分析
-- 报告与表格生成
-
-### 6.3 🩹 失败处理原则
-
-出现以下情况时，应明确向用户说明原因：
-
-- token 未配置或无效
-- 链接不合法或类型错误
-- 搜索结果为空
-- 接口返回异常
-- 网络或超时问题
-
-失败时不要编造数据，不要把空结果当成成功结论。
-
-## 7. 💡 推荐调用方式
-
-### 7.1 🔍 关键词搜索
-
-```bash
-node src/xiaohongshu/search-cli.js --keyword "夏季穿搭"
-```
-
-更细化的示例：
+> **详参 / 枚举**：需要确认取值时再读 [options.md](references/options.md) 。**不要每次都读。**  
+> 注意：`-t` = 内容类型，`-i` = 发布时间。`--time 2` = 一周内；`--sort 2` = 最多点赞。  
+> **Windows**：cmd **只用双引号**；PowerShell 含空格也优先双引号。仍拆坏或弱模型 → `--json-args`。双壳例 → [faq.md](references/faq.md)。
 
 ```bash
 node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 20
+node src/xiaohongshu/search-cli.js --keyword "多巴胺穿搭" --sort 1 --time 1 --limit 40
+node src/xiaohongshu/detail-cli.js --url "https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy"
+node src/xiaohongshu/comment-cli.js --url "https://www.xiaohongshu.com/explore/xxx" --limit 20
+node src/xiaohongshu/comment-cli.js --url "https://www.xiaohongshu.com/explore/xxx" --expired_at 30 --limit 20
+node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile/xxx" --limit 30
+node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile/xxx" --limit 0
 ```
 
-适合场景：
+**Windows 双壳（同一条搜索，先 cd 到技能目录）**：
 
-- 找爆款选题
-- 看某关键词最近热度
-- 比较不同关键词表现
-- 做趋势洞察和竞品搜集
-
-### 7.2 📰 笔记详情与评论
-
-```bash
-node src/xiaohongshu/detail-cli.js --url "https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy" --limit 100
+```bat
+REM cmd —— 参数必须用双引号，不要用单引号
+node src\xiaohongshu\search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 20
 ```
 
-适合场景：
-
-- 看某篇爆款笔记的标题、正文、互动数据
-- 拉评论区做观点归纳或情绪分析
-- 分析单篇内容为何有效
-
-### 7.3 📡 博主作品监控
-
-```bash
-node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile/xxx?xsec_token=yyy" --limit 20
+```powershell
+# PowerShell —— 含空格/中文同样用双引号
+node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 20
 ```
 
-适合场景：
+**数量 / 套餐**：搜索默认 **20**；评论默认 **10**；博主不传 `--limit` 默认 **0**（只有博主信息）。不要擅自抓 10000。技能硬上限 10000（按量）。**包月**超限 → `PLAN_LIMIT`：搜索 ≤40，作品 ≤30，评论 ≤20；详情无此条数限制。
 
-- 观察竞品博主最近在发什么
-- 看一个账号的发文节奏与主题分布
-- 为 KOL 筛选和竞品分析准备原始数据
+口语 → flag 对照 → [routing.md](references/routing.md)。
 
-## 8. 🚀 对 WorkBuddy / OpenClaw 更友好的使用方式
+## 5. 🔀 意图路由（按序命中即停）
 
-为了提升识别准确率与执行成功率，优先采用以下自然语言触发方式：
+```
+1. 评论/留言/舆情 + 对象是一篇笔记 → comment-cli
+2. 作品/主页/账号/博主/粉丝/获赞 → post-cli
+3. 一篇笔记的标题/正文/图片/互动 → detail-cli
+4. 有关键词且无以上信号 → search-cli
+5. 都不明确 → 先追问（ask.md）
+```
 
-- 帮我搜一下小红书里“露营装备”的高赞图文笔记
-- 分析这条小红书笔记评论区都在讨论什么
-- 看看这个小红书博主最近 20 条作品主要发什么内容
-- 监控“小红书夏季穿搭”最近一周的内容趋势
+消歧：`/user/profile/` → 只能 post；`/explore/` 或 `/discovery/item/` + 评论 → comment，+ 正文 → detail，都没说 → 追问。选题可先 `search --sort 2 --time 2 --limit 30`，再对挑出的笔记跑详情。竞品看作品必须显式 `--limit`。
 
-如果用户表达比较笼统，例如“帮我做小红书竞品分析”，优先把任务拆成两步：
+## 6. 📜 输出（摘要）
 
-1. 先确认关键词、竞品链接或博主主页链接。
-2. 再调用对应脚本拿回数据。
+- stdout = 统一 JSON 信封；stderr = 日志。向用户**只摘关键字段**，勿整份粘贴。取数成功/empty 时信封顶层可能有 `cost`（花费估算，见 [contract.md](references/contract.md)）。
+- `status=empty` + `NO_MATCH` 退出码 0，**不是失败**。
+- `results`：搜/评论 = 数组；详情 = 单对象；作品 = `{note,user}`。
+- 互动数是字符串；比较前先转数字。
 
-## 9. 📦 环境与依赖
+完整信封与形态 → [contract.md](references/contract.md)。Schema 在 `assets/`。
 
-- 运行环境：Node.js 16.14.0+
-- 系统兼容：Windows / Linux / macOS
-- 必需环境变量：`GUAIKEI_API_TOKEN`
-- 官方入口：<https://www.guaikei.com>
-- 详细参数说明：见 `references/options.md`
-- 更新记录：见 `references/changelog.md`
+## 7. 🚨 错误应对（摘要）
 
-## 10. 🛡️ 合规与使用限制
+| error_code | 退出码 | Agent |
+| --- | --- | --- |
+| `AUTH_*` | 3 | **禁止重试**；引导官网配 TOKEN |
+| `PLAN_LIMIT` | 1 | **禁止同参重试**；降 limit 须用户同意（搜≤40 / 作品≤30 / 评论≤20） |
+| `INSUFFICIENT_BALANCE` / `DAILY_LIMIT` | 1 | **禁止同参重试**；充值或明日/调限额 |
+| `RATE_LIMITED` | 1 | **禁止立即重试** |
+| `INVALID_*` | 1/2 | 换词/换链/按 help 改一次；禁止擅自改默认再跑 |
+| `NO_MATCH` | 0 | 如实无结果 |
+| `TIMEOUT` / `NETWORK_ERROR` | 1 | 同参续等最多 1 次（搜/作品/评论约 20 分钟、详情约 19 分钟复用）；禁止改参「重做」 |
 
-- 仅处理小红书公开数据。
-- 不支持私密、隐藏或需要登录态的数据。
-- 不应将返回数据用于违规分发或违法用途。
-- 本技能会依赖第三方 API 服务，请在使用前确认数据外发与授权范围。
+全表 → [errors.md](references/errors.md)。
 
-## 11. 🎧 支持信息
+## 8. 🛑 硬性禁止
 
-如需开通 token 或获得使用支持，可优先通过官网处理：
+- 不得编造数据；不得把空结果说成有结果。
+- 不得未征得同意就自动改搜索条件重试；不得编造关键词或链接。
+- `AUTH_*` / `PLAN_LIMIT` / `INSUFFICIENT_BALANCE` / `RATE_LIMITED` / `DAILY_LIMIT` 后不得同参或立即重试。
+- 不得把 stderr 原文转述给用户；不得整份 JSON 贴回对话。
+- 不得做登录态/私密获取或任何写操作。
+- 不得在未 cd 到技能目录时执行 `node src/xiaohongshu/*.js`。
+- 24 位 id / 短链类型不明时，不得两个命令都试。
 
-- 官网：[小红书搜索评论数据获取技能官网](https://www.guaikei.com)
+## 9. 📚 何时读 references（入口总表）
 
-如需人工支持，可联系开发者：
-
-- 微信：`13395823479`（备注：小红书技能）
+| 时机 | 打开 |
+| --- | --- |
+| 确认枚举/参数取值 | [options.md](references/options.md) |
+| 口语指令 → flag / 链接消歧 | [routing.md](references/routing.md) |
+| 信封 / `results` 形态 | [contract.md](references/contract.md) |
+| 完整错误表 | [errors.md](references/errors.md) |
+| 缺参追问话术 | [ask.md](references/ask.md) |
+| 环境 / FAQ | [faq.md](references/faq.md) |
+| 逐步排障问答 | [troubleshooting.md](references/troubleshooting.md) |
+| 版本变更 | [changelog.md](references/changelog.md) |
+| 技术人员总览 | [readme.md](readme.md) |
+| 机器可校验 Schema | `assets/*.schema.json` |

@@ -5,7 +5,7 @@
   "keep_models_resident": false,
   "output_dir": "media/comfyui",
   "image": {
-    "output_format": "jpg",
+    "output_format": "png",
     "jpg_quality": 89,
     "t2i": {
       "z-image": {
@@ -97,6 +97,16 @@
       }
     }
   },
+  "svg": {
+    "unlimited_svg": {
+      "workflow_path": "workflows/unlimited_svg_i2svg_api.json",
+      "timeout_seconds": 600,
+      "default_preset": "ui_icon_logo (T=0.1)",
+      "default_max_new_tokens": 32768,
+      "default_resolution": "1024",
+      "output_subdir": "svg"
+    }
+  },
   "video": {
     "wan2.2_i2v": {
       "workflow_path": "workflows/wan2.2_i2v_api.json",
@@ -135,7 +145,8 @@
     "t2i": "qwen21t",
     "i2i": "qwen21t",
     "i2m": "pi2m",
-    "video": "h3_i2v"
+    "video": "h3_i2v",
+    "i2svg": "unlimited_svg"
   },
-  "purge_remote": true
+  "purge_remote": false
 }

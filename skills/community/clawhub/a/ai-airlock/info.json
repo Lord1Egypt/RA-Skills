@@ -1,0 +1,7 @@
+{
+  "venv_name": "ai-airlock",
+  "python_version": "3.12",
+  "mem_need_gb": 1.0,
+  "server_alive_timeout": 300,
+  "models": []
+}

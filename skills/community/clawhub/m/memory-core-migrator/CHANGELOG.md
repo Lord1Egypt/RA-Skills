@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.8
+
+- Unified the CLI, GitHub, ClawHub, and SkillHub version number. Release
+  tooling and the CLI read the number from `package.json`.
+- Bundled an offline synthetic quick start for Windows, macOS, and Linux.
+  The demo previews two records without writing migration outputs. Package
+  checks now run the demo outside the source tree.
+- Added English and Chinese guidance for choosing a migration path and
+  recognizing stale retrieval results. Cutover and trust handling remain manual.
+
+## 0.1.0-rc.6
+
+- Added separate manual cutover checks for automatic-context exclusions,
+  settled indexes, and expected-path retrieval. Missing required evidence
+  blocks cutover sign-off.
+- Documented the OpenClaw 2026.12.5/2026.12.7 provenance distinction in the
+  compatibility reference and updated both operator recipes.
+- No migration runtime changes or automatic trust repair.
+
 ## 0.1.0-rc.5
 
 - Preserved Markdown and QMD section structure in the canonical body. Bodies keep

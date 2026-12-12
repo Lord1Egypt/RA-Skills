@@ -40,6 +40,16 @@ Organizations, plus Products, using current and former names and official
 domains. Inspect likely matches and record the identity to reuse, or why a new
 publisher is needed.
 
+Check the official site's copyright notice, Terms of Service, and About or
+operator page for the publisher's name. For software with published source, also
+inspect its LICENSE file and copyright holders. Read these together with
+official `Organization` or `Person` structured metadata to establish the
+publisher's kind. A published trading name can identify an organization; a
+registered legal name is not required. Confirm that the named party operates or
+publishes this product. A model provider, dependency licensor, or historical
+copyright holder may be a different party. Record the supporting name, passage,
+URL, and product scope before treating publisher identity as unresolved.
+
 Use `Person` when primary evidence identifies an individual as the
 maker/operator. For example, evidence identifying Dmytro Krasun as
 ScreenshotOne's individual operator calls for a Person-based draft. Use

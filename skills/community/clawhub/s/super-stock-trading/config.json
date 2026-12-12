@@ -2,10 +2,27 @@
   "_comment": "超级股票操盘 Skill 配置文件。SKILL.md / scripts / daily_pipeline.py 均会读取本文件。首次使用请填入真实值或通过 scripts/install.sh 交互式生成。所有 API Key 字段为占位符，请勿提交真实密钥到公开仓库。",
   "skill": {
     "name": "super-stock-trading",
-    "version": "1.0.0",
+    "version": "1.3.1",
     "language": "zh-CN",
     "market": "A-Share",
     "entry": "SKILL.md"
+  },
+  "account": {
+    "_comment": "账户本金与派生风控阈值（v1.3.1）。capital_base_cny 为唯一基准，派生阈值供编排层与交易日志调用；本金变更时按比例重算。",
+    "capital_base_cny": 100000.0,
+    "currency": "CNY",
+    "previous_capital_cny": 7000.0,
+    "effective_from": "2026-12-11",
+    "derived_limits": {
+      "single_trade_risk_2pct_cny": 2000.0,
+      "monthly_loss_circuit_6pct_cny": 6000.0,
+      "single_position_normal_5_10pct_cny": [
+        5000.0,
+        10000.0
+      ],
+      "single_position_hard_cap_30pct_cny": 30000.0
+    },
+    "rule": "单笔风险 = capital_base × 2%；月度熔断 = capital_base × 6%；单股常规 = 5%~10%；单股硬上限 = 30%。仓位股数 = 单笔风险 ÷ (入场价 − 止损价)。"
   },
   "data_sources": {
     "akshare": {
@@ -45,14 +62,45 @@
   "watchlist": {
     "_comment": "自选股 / 关注指数 / 关注题材占位，请按需替换",
     "stocks": [
-      { "code": "600519", "name": "贵州茅台", "exchange": "SH" },
-      { "code": "000858", "name": "五粮液", "exchange": "SZ" },
-      { "code": "300750", "name": "宁德时代", "exchange": "SZ" },
-      { "code": "601318", "name": "中国平安", "exchange": "SH" },
-      { "code": "002594", "name": "比亚迪", "exchange": "SZ" }
+      {
+        "code": "600519",
+        "name": "贵州茅台",
+        "exchange": "SH"
+      },
+      {
+        "code": "000858",
+        "name": "五粮液",
+        "exchange": "SZ"
+      },
+      {
+        "code": "300750",
+        "name": "宁德时代",
+        "exchange": "SZ"
+      },
+      {
+        "code": "601318",
+        "name": "中国平安",
+        "exchange": "SH"
+      },
+      {
+        "code": "002594",
+        "name": "比亚迪",
+        "exchange": "SZ"
+      }
     ],
-    "indices": ["000001.SH", "399001.SZ", "399006.SZ", "000688.SH"],
-    "themes": ["人工智能", "新能源", "半导体", "创新药", "高股息"]
+    "indices": [
+      "000001.SH",
+      "399001.SZ",
+      "399006.SZ",
+      "000688.SH"
+    ],
+    "themes": [
+      "人工智能",
+      "新能源",
+      "半导体",
+      "创新药",
+      "高股息"
+    ]
   },
   "risk_control": {
     "_comment": "7 条风控规则参数，对应 references/risk_rules.md。hard_limit 为硬性上限，不建议突破",
@@ -89,7 +137,11 @@
       "black_swan_circuit_breaker": {
         "enabled": true,
         "type": "systemic",
-        "triggers": ["千股跌停", "流动性骤缩", "指数单日跌幅>5%"],
+        "triggers": [
+          "千股跌停",
+          "流动性骤缩",
+          "指数单日跌幅>5%"
+        ],
         "action": "暂停新开仓，启动对冲评估，需人工确认解除",
         "hard_limit": true
       },
@@ -124,7 +176,6 @@
     "auto_run": false,
     "report_output_dir": "reports/"
   },
-
   "wealth_reports": {
     "directory": "references/wealth_reports",
     "reports": [
@@ -132,19 +183,35 @@
         "name": "莱坊2026财富报告",
         "file": "莱坊2026财富报告_中文版.html",
         "publisher": "Knight Frank",
-        "topics": ["超高净值人群", "全球地产", "奢侈品投资", "财富态度"]
+        "topics": [
+          "超高净值人群",
+          "全球地产",
+          "奢侈品投资",
+          "财富态度"
+        ]
       },
       {
         "name": "瑞银2026全球财富报告",
         "file": "瑞银2026全球财富报告_中文版.html",
         "publisher": "UBS",
-        "topics": ["全球财富分布", "财富不平等", "代际传承", "人均财富"]
+        "topics": [
+          "全球财富分布",
+          "财富不平等",
+          "代际传承",
+          "人均财富"
+        ]
       },
       {
         "name": "BCG2026全球财富报告",
         "file": "BCG_2026全球财富报告_中文版.html",
         "publisher": "BCG",
-        "topics": ["金融财富333万亿", "大重构", "新兴市场", "AI财富管理", "代际传承"]
+        "topics": [
+          "金融财富333万亿",
+          "大重构",
+          "新兴市场",
+          "AI财富管理",
+          "代际传承"
+        ]
       }
     ],
     "auto_reference": true

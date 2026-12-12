@@ -32,7 +32,7 @@ SCRIPTS_DIR = SKILL_DIR / "scripts"
 VENDOR_DIR = SKILL_DIR / "vendor"
 MIN_PY = (3, 10)
 PIP_PACKAGES = [
-    "ezdwg==0.12.6",
+    "ezdwg==0.17.3",
     "ezdxf==1.4.4",
     "fonttools",
     "pyparsing",

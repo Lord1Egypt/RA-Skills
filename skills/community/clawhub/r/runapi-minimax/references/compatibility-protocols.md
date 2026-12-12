@@ -1,6 +1,10 @@
 # MiniMax compatibility protocols
 
-Load this reference only for an existing Anthropic Messages or Gemini contents client.
+Load this reference only for an existing OpenAI Responses, Anthropic Messages, or Gemini contents client.
+
+For Responses, use base URL `https://runapi.ai/v1`, a RunAPI key, and a
+supported exact model ID. Verify final output text, `status`, and `usage`;
+streaming ends at `response.completed`.
 
 For Messages, use base URL `https://runapi.ai`, a RunAPI key, a supported exact
 model ID, `max_tokens`, and text messages. Verify final content, `stop_reason`,

@@ -22,7 +22,7 @@ metadata:
 | [`references/errors.md`](references/errors.md) | 按错误码（FLYDB-xxxx）与退出码分类处理失败 |
 | [`references/drivers.md`](references/drivers.md) | JDBC 驱动解析顺序、厂商驱动接入、FLYDB-1003 排查 |
 | [`references/jdbc-integration.md`](references/jdbc-integration.md) | 新数据库接入、驱动与方言区别、SPI JAR 与厂商验证边界 |
-| [`references/team-service.md`](references/team-service.md) | 0.3.10+ 的在线服务版、配置管理、高级操作、服务器制品和远程 MCP |
+| [`references/team-service.md`](references/team-service.md) | 0.3.10+ 的在线服务版、Linux 启停、内网访问、升级、环境管理、服务器制品和远程 MCP |
 | [`references/web.md`](references/web.md) | 启动本机 GUI、管理原配置、查看进度和同机 CLI 记录 |
 | [`references/web-api.md`](references/web-api.md) | 直接调用本机 API、配置冲突、确认引用、Run/SSE 状态 |
 | [`references/json-output.md`](references/json-output.md) | CI/Agent 读取机器信封、protocolVersion、错误与状态 token |
@@ -115,6 +115,10 @@ Java 缺失时报告并停止（安装任意 JDK 8+ 并设置 `JAVA_HOME` 后重
 **本机 stdio MCP**：先读 [`references/mcp-tools.md`](references/mcp-tools.md)，检查 CLI 版本握手与宿主现有配置。数据库工具只接收绝对 `workingDirectory`、`configPath`；密码由宿主环境或密码文件注入，驱动提前准备（调用固定 `--driver-download never`）。默认仅有只读/计划工具；启用 `FLYDB_MCP_ENABLE_WRITES=true` 只是开放工具，不能替代本次写入授权。先 plan 核对 `plan.id`、SQL 与目标，再按授权调用写工具；不臆造 clean/init/execute_sql/rawArgs。
 
 **团队服务 0.3.10+**：使用 `flydb remote` 或远程 MCP 时，按 [在线服务版指南](references/team-service.md) 从目录选择服务、项目、环境和已发布版本；不要把本机 `flydb.conf` 或文件路径传给远程工具。优先使用宿主注入的个人访问凭据或团队身份网关，不在命令或汇报里显示凭据。
+
+**部署或升级到 0.3.11**：Linux 用 `bin/flydb-service.sh` 启停和查看状态/日志；先备份并沿用原清单和状态目录，不让两个实例共用同一状态目录。默认监听回环；只有在明确允许的可信内网才绑定服务器网卡 IPv4 并让远程 CLI 用 `--allow-http`。内网 HTTP 凭据明文传输，跨非受信网络须走 HTTPS 反向代理。
+
+**0.3.11 配置与结果排查**：校验、预演和执行读取最新连接文件；文件中明确的驱动下载策略和离线开关优先于服务环境变量，核对页面显示的生效值及来源。旧版生成、且升级后仍打不开的刷新或预演记录，可在原环境重新刷新或预演，不要因此重新执行迁移。
 
 在远程 `/mcp` 先以 Streamable HTTP 连接并用 `tools/list` 检查权限；用 `flydb_catalog`、`flydb_preview` 选择版本并核对目标、制品 SHA-256 和计划。获得指定目标的写入授权后，由预演发起者用成功预演的同一确认引用和 `confirmed: true` 调用 `flydb_apply`，记录任务编号并以 `flydb_task` 查看执行及核验；远程 CLI 用 `remote task` / `remote wait`。同一已接受引用重试会取回原任务，不另起执行；未提交引用逾 30 分钟或服务重启即失效。结果未知时先查原任务，不换新计划重放。组织审批留在现有平台。
 

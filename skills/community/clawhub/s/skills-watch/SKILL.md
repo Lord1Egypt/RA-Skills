@@ -4,12 +4,12 @@ description: Check which installed agent skills and plugins have fallen behind t
 compatibility: Requires Node.js 18+ and git. Upstream checks need network access; --offline works without it.
 slug: skills-watch
 displayName: Skills Watch（技能更新巡检）
-version: "0.19.2"
+version: "0.19.3"
 summary: 只读巡检本机已安装的 Agent 技能与插件，指出哪些落后于上游、各自该怎么更新；不会自动安装、更新或删除任何东西。
 homepage: https://github.com/lzsusc2019/skills-watch
 metadata:
   author: lzsusc2019
-  version: "0.19.2"
+  version: "0.19.3"
   openclaw:
     requires:
       bins:
@@ -118,13 +118,21 @@ enough — say "its repository moved", not "this skill changed".
 
 ## Safety
 
-- Nothing is updated, installed or deleted. The only program started is `git`,
-  with an argument list and never through a shell, and only for read-only
-  queries: `ls-remote`, `rev-parse`, `status --porcelain`, `diff --quiet`.
+- Nothing is updated, installed or deleted. What is started is `git`, with an
+  argument list and never through a shell, and only for read-only queries:
+  `ls-remote`, `rev-parse`, `status --porcelain`, `diff --quiet` — and, from
+  `statusline` and `hook session-start` only, this script again under the same
+  Node, in the background.
 - Git is never run inside a repository that arrived with a skill. A repository's
   own settings can make git run a program (`core.fsmonitor`, `filter.*.clean`),
   so git reads such a repository through a view of it that carries none of its
   configuration, and the repository is found by looking, not by asking git.
+- The upstream check is not started in the directory the scanner was called
+  from. Git follows the settings of whatever repository it is started in, even
+  for `ls-remote`, and those can name a program (`core.sshCommand`, a
+  `url.<…>.insteadOf` pointing at an `ext::` helper). An agent is often called
+  from inside a repository, so the check is started in the user's home
+  directory instead.
 - A record inside a skill folder — `.source.json`, a project lock file — may
   only name a public forge; any other host is contacted only after the user
   allows it.

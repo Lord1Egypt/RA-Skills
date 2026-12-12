@@ -1,7 +1,7 @@
 ---
 name: "qubrics-token-efficient-usage"
 description: "Choose low-token Qubrics calls across MCP, CLI, SDKs, and HTTP by using snippets, counts, batches, deltas, cursors, ETags, and idempotency."
-version: "2.0.8"
+version: "2.0.18"
 metadata:
   openclaw:
     skillKey: "qubrics-token-efficient-usage"
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: "QUBRICS_ACCESS_TOKEN"
         required: false
-        description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
+        description: "Optional externally managed OAuth access token for CLI HTTP requests. The CLI does not refresh it."
       - name: "QUBRICS_API_KEY"
         required: false
         description: "Optional Qubrics API key or scoped agent token used by CLI, SDK, HTTP, or MCP examples."
@@ -51,7 +51,7 @@ For the documented keyless self-registration flow, complete registration first, 
 - Do not ask the user to paste an API key.
 - For API-key authentication, use `smx_mbx_*` keys for normal Mailbox calls.
 - For a self-registered agent, reuse one durable CLI profile. Mailbox reads become available after provisioning, before owner approval; Sending stays blocked until owner approval.
-- For API-key authentication, use `smx_root_*` for Management calls.
+- For API-key authentication, use `smx_int_*` (or older `smx_root_*`) keys for Management calls.
 - Do not default to MCP for every task. MCP is best when the required tool is curated; CLI and SDK cover broader surfaces.
 - Keep real attachment bytes outside model context and route their mechanics to `qubrics-attachments`; use the attachment route reference below.
 - Do not read full mailbox bodies, every message, or every log row unless the user asks for full content and narrower calls cannot answer.

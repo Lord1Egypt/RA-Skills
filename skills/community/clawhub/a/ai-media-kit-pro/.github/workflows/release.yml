@@ -1,0 +1,66 @@
+name: Release skill
+on:
+  push:
+    branches: [main]
+    paths: [SKILL.md]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check version
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version_of() {
+            ruby -ryaml -e 'v = YAML.safe_load(STDIN.read.split(/^---\s*$/, 3).fetch(1)).fetch("version").to_s; abort "Expected X.Y.Z version" unless /\A(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}\z/.match?(v); puts v'
+          }
+          version=$(version_of < SKILL.md)
+          previous=$(git show "$BEFORE:SKILL.md" | version_of)
+          if [[ "$version" != "$previous" ]]; then
+            echo "number=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create GitHub Release
+        if: steps.version.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          tag="v$VERSION"
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+            test "$(git rev-list -1 "$tag")" = "$GITHUB_SHA"
+          fi
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.number != ''
+        with:
+          node-version: 24
+      - name: Submit release to ClawHub
+        if: steps.version.outputs.number != ''
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          CLAWHUB_CONFIG_PATH: ${{ runner.temp }}/clawhub-config.json
+        run: |
+          umask 077
+          node -e 'if (!process.env.CLAWHUB_TOKEN) throw Error("Missing CLAWHUB_TOKEN"); require("node:fs").writeFileSync(process.env.CLAWHUB_CONFIG_PATH, JSON.stringify({registry:"https://clawhub.ai",token:process.env.CLAWHUB_TOKEN}))'
+          unset CLAWHUB_TOKEN
+          trap 'rm -f "$CLAWHUB_CONFIG_PATH"' EXIT
+          bundle="$RUNNER_TEMP/ai-media-kit-pro"
+          mkdir "$bundle"
+          cp -R SKILL.md README.md README.zh-CN.md reference "$bundle/"
+          npx --yes clawhub@0.27.0 skill publish "$bundle" \
+            --slug ai-media-kit-pro --owner gangbo --name 'AI 音视频图片智能处理' \
+            --version "$VERSION" --tags latest,audio,enhance,image,subtitle,video,watermark \
+            --source-repo "$GITHUB_REPOSITORY" --source-ref main --source-commit "$GITHUB_SHA" --source-path . \
+            --changelog "Release v$VERSION · https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION" --json

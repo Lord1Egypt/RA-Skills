@@ -1,8 +1,8 @@
 {
-  "id": "line-check",
-  "version": "0.1.0",
+  "id": "repo-audit",
+  "version": "0.2.0",
   "tests": [
-    "bash ../../../tests/lint-skills.sh line-check"
+    "bash ../../../tests/lint-skills.sh repo-audit"
   ],
   "trust_level": "workspace"
 }

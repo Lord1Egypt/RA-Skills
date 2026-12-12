@@ -1,0 +1,23 @@
+# 哈尔滨社保公积金配置包
+# 数据来源：黑龙江省2025年度社保基数公告
+
+code: "harbin"
+name: "哈尔滨"
+province: "黑龙江"
+province_name: "黑龙江"
+source: "黑龙江省2025年度社保基数公告"
+updated: "2026-01-01"
+
+# 社保缴费基数上下限（元/月）
+bases:
+  pension: { lower: 3659, upper: 18296 }
+  medical: { lower: 3659, upper: 18296 }
+  unemployed: { lower: 3659, upper: 18296 }
+  injury: { lower: 3659, upper: 18296 }
+  maternity: { lower: 3659, upper: 18296 }
+  housing_fund: { lower: 1800, upper: 18296 }
+
+# 缴费比例（个人 / 单位；未列项走 index.yaml 的 default_rates）
+rates:
+  personal: { housing_fund: 0.05 }
+  company:  { housing_fund: 0.05 }

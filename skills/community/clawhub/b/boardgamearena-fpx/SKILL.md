@@ -12,14 +12,17 @@ is ranked, say so and do not help with the game. Ranked = game option `201`
 shows `unranked: "0"`, so that field is only the fallback.
 
 BGA's session lives in the browser, so every call rides your signed-in BGA tab
-through the **ContextMint Bridge** extension and the `fpx` CLI
-(`npm i -g @fetchproxy/cli`). `jq` is needed too.
+through the **ContextMint Bridge** extension and the `fpx` CLI. `jq` is needed too.
 
 ## One-time setup
 
+Installing `fpx` and the extension, pairing, exit codes and what `fpx health` can and
+cannot see are in **`references/SETUP.md`** (the shared fpx reference from
+`@fetchproxy/cli`). For BGA:
+
 ```sh
 fpx profile add bga --domain boardgamearena.com
-fpx get https://boardgamearena.com/gameinprogress -p bga >/dev/null   # prints a pair code on stderr
+fpx pair -p bga        # prints an 8-digit pair code (NNNN-NNNN) on stderr; approve it
 ```
 
 No cookie or header scopes are needed (the request token is read from the page), so

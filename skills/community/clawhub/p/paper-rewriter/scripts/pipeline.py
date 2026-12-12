@@ -46,63 +46,69 @@ def _read(path):
 
 def main():
     ap = argparse.ArgumentParser(description="一键管线：自查→清理→深改简报→守卫")
+    _g_common = ap.add_argument_group("常用")
+    _g_adv = ap.add_argument_group("高级与 CI 集成")
+
     ap.add_argument("file", nargs="?", help="原稿（--batch 模式下传目录）")
-    ap.add_argument("-o", "--output", help="清理结果落盘文件（建议必填）")
-    ap.add_argument("--rewrite", help="已有改稿（提供则跳过机械清理，直接守卫+对比）")
-    ap.add_argument("--terms", help="术语表文件（每行一个）；传 auto 则先自动生成"
+    _g_common.add_argument("-o", "--output", help="清理结果落盘文件（建议必填）")
+    _g_common.add_argument("--rewrite", help="已有改稿（提供则跳过机械清理，直接守卫+对比）")
+    _g_common.add_argument("--terms", help="术语表文件（每行一个）；传 auto 则先自动生成"
                     "术语草稿（extract_terms 口径）再用——草稿未经人工确认，"
                     "守卫口径偏松，正式稿件建议人工过一遍后重跑")
-    ap.add_argument("--lang", choices=["zh", "en", "mix", "auto"], default="auto")
-    ap.add_argument("--profile", choices=["academic", "general"], default="academic",
+    _g_adv.add_argument("--lang", choices=["zh", "en", "mix", "auto"], default="auto")
+    _g_adv.add_argument("--profile", choices=["academic", "general"], default="academic",
                     help="academic=论文口径（默认）；general=非学术文本")
-    ap.add_argument("--max-length-change", type=float, default=25.0)
-    ap.add_argument("--suggestions", help="输出修订建议工作单（markdown 侧车）到此路径")
-    ap.add_argument("--handoff", metavar="文件",
+    _g_adv.add_argument("--max-length-change", type=float, default=25.0)
+    _g_adv.add_argument("--suggestions", help="输出修订建议工作单（markdown 侧车）到此路径")
+    _g_adv.add_argument("--handoff", metavar="文件",
                     help="深改交接块（v3.8.0）：随管线一并生成句级改写指令单"
                          "（哪句→什么操作→守什么→怎么验，plan --handoff 同款），"
                          "执行改写的 agent 可直接照做——省去单独跑 plan 一步")
-    ap.add_argument("--html", help="生成单文件 HTML 报告到此路径")
-    ap.add_argument("--track", help="输出修订记录（.md+.json）到此路径基名")
-    ap.add_argument("--batch", help="批量模式：目录内全部 .txt/.md/.docx/.pdf 逐个「清理+守卫」，汇总 CSV 输出到 stdout/此路径")
-    ap.add_argument("--resume", action="store_true",
+    _g_adv.add_argument("--html", help="生成单文件 HTML 报告到此路径")
+    _g_adv.add_argument("--track", help="输出修订记录（.md+.json）到此路径基名")
+    _g_adv.add_argument("--batch", help="批量模式：目录内全部 .txt/.md/.docx/.pdf 逐个「清理+守卫」，汇总 CSV 输出到 stdout/此路径")
+    _g_adv.add_argument("--resume", action="store_true",
                     help="断点续传（v3.7.0，配 --batch）：跳过上次已完成的文件（进度存于目录下 "
                          ".pr_batch_state.json）；文件有变动（大小/修改时间）或上次失败的自动重跑。"
                          "不加本旗标则从头重建进度；请以与首跑相同的参数续跑"
                          "（进度只存结果不存参数，换参续跑会混口径）")
-    ap.add_argument("--json", action="store_true")
-    ap.add_argument("--bundle", metavar="目录",
+    _g_common.add_argument("--json", action="store_true")
+    _g_common.add_argument("--bundle", metavar="目录",
                     help="投稿自查包（v3.4.0）：在指定目录下生成带时间戳子目录，汇集"
                          "检测报告/修订记录/风格画像/统计一致性/术语一致性/完整性判定等各件")
-    ap.add_argument("--raw-markdown", action="store_true",
+    _g_adv.add_argument("--raw-markdown", action="store_true",
                     help="对 .md 输入保留 markdown 标记扫描（缺省 v3.6.0 起自动剥离"
                          "结构后扫描正文；清理与完整性守卫始终基于原文）")
-    ap.add_argument("--check-stats", action="store_true", dest="check_stats",
+    _g_adv.add_argument("--check-stats", action="store_true", dest="check_stats",
                     help="统计一致性阶段（v3.3.0）：对原稿跑 check_stats 三查"
                          "（百分比求和/分组 n/风格混用），结果进报告与 JSON；仅提示不改退出码")
-    ap.add_argument("--pdf-min-confidence", choices=["高", "中", "低"], default="中",
+    _g_adv.add_argument("--pdf-min-confidence", choices=["高", "中", "低"], default="中",
                  help="PDF 最低置信度门闸（v3.3.0 引入；v3.8.0 起缺省=中）：低于阈值即拒收"
                       "并给处置建议——乱码形态的抽取不再混进报告与守卫；"
                       "--pdf-min-confidence 低 恢复「只标注不拦」旧行为")
-    ap.add_argument("--exit-verdict", action="store_true",
+    _g_common.add_argument("--exit-verdict", action="store_true",
                     help="自动化集成（CI/agent 门禁）：按判定设退出码——0=干净，"
                          "1=完整性 FAIL，3=风格特征中及以上，4=模型残留；"
                          "批量/单文件降级（覆盖不全）fail-closed=2。缺省恒 0")
-    ap.add_argument("--ci", action="store_true", dest="exit_verdict",
+    _g_adv.add_argument("--ci", action="store_true", dest="exit_verdict",
                  help="CI 门禁模式：--exit-verdict 的短别名（机器退出码 0/1/3/4）")
-    ap.add_argument("--deep", action="store_true",
+    _g_adv.add_argument("--deep", action="store_true",
                     help="深改档（v2.4.0）：清理阶段追加句式级确定性转换"
                          "（句首八股删除/排除式连接合并），操作进 --track 可审计。"
                          "--rewrite/--batch 下不生效")
-    ap.add_argument("--step-timeout", type=float, default=hxt_core.SCAN_TIME_BUDGET,
+    _g_adv.add_argument("--step-timeout", type=float, default=hxt_core.SCAN_TIME_BUDGET,
                     help="单步墙钟预算秒（v2.5.0，缺省 120，须 >0）：清理与扫描各阶段"
                          "超时即干净报错（exit 2）并给拆分建议；分块扫描时为每块独立"
                          "预算（最坏 k 块 k 倍）；JSON 报告含各步耗时")
-    ap.add_argument("--lexicon", metavar="文件",
+    _g_adv.add_argument("--lexicon", metavar="文件",
                     help="外挂词表 JSON（v5.11.0）：同名键逐项追加——多 skill 共享同一外部词表；"
                          "透传扫描与清理")
-    ap.add_argument("--summary-json", action="store_true",
+    _g_adv.add_argument("--summary-json", action="store_true",
                     help="单行 JSON 摘要（v5.20.0）：score 前后/guard/violations/残留——与 --summary 互斥，优先级更高")
-    ap.add_argument("--summary", action="store_true",
+    _g_adv.add_argument("--sentences-top", type=int, default=0, metavar="N",
+                    help="报告追加「特征最密句 Top N」（改后稿逐句分数降序，深改排序用；"
+                         "0=关闭（缺省）；与 --batch 互斥）")
+    _g_common.add_argument("--summary", action="store_true",
                     help="一行速览：单文件=SUMMARY 行替换详细报告（分数前后/档位/守卫/违规数）；"
                          "--batch=逐文件 SUMMARY 行——agent/CI 快消费")
     ap.add_argument("--version", action="version", version="%(prog)s " + hxt_core.__version__)
@@ -115,6 +121,9 @@ def main():
     if getattr(args, "resume", False) and not args.batch:
         print("[提示] --resume 仅在 --batch 下生效（本次按普通单文件处理）",
               file=sys.stderr)
+    if getattr(args, "sentences_top", 0) and args.batch:
+        print("错误: --sentences-top 与 --batch 互斥（逐句归因面向单稿）", file=sys.stderr)
+        sys.exit(2)
     if args.batch:
         import csv as _csv
         root = args.batch
@@ -604,9 +613,30 @@ def main():
             try:
                 _reg(os.path.join(bdir, "08_体检报告.html"), "体检报告 dashboard", "--bundle")
                 with open(os.path.join(bdir, "08_体检报告.html"), "w", encoding="utf-8") as f:
+                    _sent_top = []
+                    try:
+                        _sents = [s.strip() for s in hxt_core.split_sentences(scan_new)
+                                  if len(s.strip()) >= 2][:400]
+                        _rows = []
+                        for _s in _sents:
+                            _sr = hxt_core.scan(_s, lang=None if args.lang == "auto" else args.lang,
+                                                profile=args.profile,
+                                                lexicon=getattr(args, "lexicon", None))
+                            _cats = sorted(_sr.get("categories", {}).items(),
+                                           key=lambda kv: -(kv[1]["weight"] * kv[1]["count"]))
+                            _rows.append({"i": 0, "score": _sr["score"], "level": _sr["level"],
+                                          "top": _cats[0][1]["label"] if _cats else "",
+                                          "text": _s[:60]})
+                        _rows.sort(key=lambda x: -x["score"])
+                        _sent_top = [x for x in _rows if x["score"] > 0][:15]
+                        for _k, _x in enumerate(_sent_top, 1):
+                            _x["i"] = _k
+                    except Exception:
+                        _sent_top = []
                     f.write(_rep.render_dashboard(
                         ro, rn, vr, prof, st_issues, t_issues, led,
-                        meta=os.path.basename(str(args.file or "stdin"))))
+                        meta=os.path.basename(str(args.file or "stdin")),
+                        sentences=_sent_top))
                 print("[体检报告] 08_体检报告.html 已并入自查包", file=sys.stderr)
             except Exception as e:
                 print("[提示] 体检报告写盘失败（不影响其余件）：%s" % str(e)[:80], file=sys.stderr)
@@ -753,6 +783,27 @@ def main():
         print("  指南: " + brief["guide"])
         for p in brief["remaining_patterns"]:
             print("  · 剩余特征: " + p)
+        _stop = getattr(args, "sentences_top", 0) or 0
+        if _stop > 0 and scan_new:
+            _sents = [s.strip() for s in hxt_core.split_sentences(scan_new)
+                      if len(s.strip()) >= 2][:400]
+            _rows = []
+            for _s in _sents:
+                _sr = hxt_core.scan(_s, lang=None if args.lang == "auto" else args.lang,
+                                    profile=args.profile,
+                                    lexicon=getattr(args, "lexicon", None))
+                _cats = sorted(_sr.get("categories", {}).items(),
+                               key=lambda kv: -(kv[1]["weight"] * kv[1]["count"]))
+                _rows.append((_sr["score"], _cats[0][1]["label"] if _cats else "—", _s))
+            _rows.sort(key=lambda x: -x[0])
+            _show = [x for x in _rows if x[0] > 0][:_stop]
+            if _show:
+                print("  特征最密句 Top%d（改后稿逐句分数降序——深改先改这几句；"
+                      "句级分数=单句特征命中，与全文分口径不同）:" % len(_show))
+                for _sc, _cat, _s in _show:
+                    print("    [%3d %-14s] %s" % (_sc, (_cat or "—")[:14], _s[:56]))
+            else:
+                print("  特征最密句: 改后稿未检出句级特征")
         print("  下一步: " + brief["next_action"])
         if getattr(args, "suggestions", None):
             print("修订建议工作单: " + args.suggestions)

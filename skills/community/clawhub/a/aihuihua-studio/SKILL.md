@@ -1,7 +1,7 @@
 ---
 name: aihuihua-studio
-version: 1.0.19
-description: 用用户自己的 鼓鼓AI（aihuihua.ai）账号在 Agent 里直接 AI 生图、改图、做视频、写歌、文字转语音，消耗他在网站上的积分。能力：GPT Image 2.5 Flare、GPT Image 2.5 Sunburst、GPT Image 2、Nano Banana Pro、GPT-4o 图片、即梦 Seedream 5.0 Flash、Midjourney、即梦 Seedance 2.5、即梦 Seedance 2.0、即梦 Seedance 2.0 Fast、即梦 Seedance 2.0 mini、即梦 Seedance 1.0 Pro、MiniMax H3、Suno 音乐、文字转语音；还有图片高清放大、AI 换脸、AI 抠图。账号能力：授权码登录（浏览器里点一下授权）、查积分余额、查作品和任务、积分不够时选套餐生成微信支付二维码充值。当用户说「画一张 / 生成图片 / 做海报 / 改图 / P 图 / 换背景 / 生成视频 / 图生视频 / 做 MV / 写首歌 / 生成音乐 / 配乐 / 文字转语音 / 配音 / 朗读 / 旁白 / 放大图片 / 换脸」、点名上面任何一个模型、提到 鼓鼓AI / aihuihua.ai，或者问「我还有多少积分 / 充值 / 买积分」时使用。Generate images, videos, music and speech through the user's aihuihua.ai account (GPT Image 2.5, Nano Banana Pro, Midjourney, Seedance, Suno, Doubao TTS…), with device-code login, balance check and WeChat-Pay QR top-up.
+version: 1.0.20
+description: 用用户自己的 鼓鼓AI（aihuihua.ai）账号在 Agent 里直接 AI 生图、改图、做视频、写歌、文字转语音，消耗他在网站上的积分。能力：GPT Image 2.5 Flare、GPT Image 2.5 Sunburst、GPT Image 2、Nano Banana 3、Nano Banana Pro、GPT-4o 图片、即梦 Seedream 5.0 Flash、Midjourney、即梦 Seedance 2.5、即梦 Seedance 2.0、即梦 Seedance 2.0 Fast、即梦 Seedance 2.0 mini、即梦 Seedance 1.0 Pro、MiniMax H3、Suno 音乐、文字转语音；还有图片高清放大、AI 换脸、AI 抠图。账号能力：授权码登录（浏览器里点一下授权）、查积分余额、查作品和任务、积分不够时选套餐生成微信支付二维码充值。当用户说「画一张 / 生成图片 / 做海报 / 改图 / P 图 / 换背景 / 生成视频 / 图生视频 / 做 MV / 写首歌 / 生成音乐 / 配乐 / 文字转语音 / 配音 / 朗读 / 旁白 / 放大图片 / 换脸」、点名上面任何一个模型、提到 鼓鼓AI / aihuihua.ai，或者问「我还有多少积分 / 充值 / 买积分」时使用。Generate images, videos, music and speech through the user's aihuihua.ai account (GPT Image 2.5, Nano Banana 3 / Pro, Midjourney, Seedance, Suno, Doubao TTS…), with device-code login, balance check and WeChat-Pay QR top-up.
 ---
 
 # 鼓鼓AI AI 创作技能
@@ -74,6 +74,7 @@ node <技能目录>/scripts/studio.mjs login --wait --timeout 240
 | 图片 | `gpt-image-2.5-flare` | GPT Image 2.5 Flare | OpenAI 最新一代生图，速度快、性价比高：文生图、精确改图、多图融合、局部重绘、透明背景 | 按画质×尺寸计价，每张参考图 +2积分。1K（auto 与 1024/1536 三种尺寸）：low 4 / medium 6 / high 10 / xhigh 22 / max 50；2048x2048：6 / 8 / 25 / 45 / 100；3840x2160：8 / 12 / 30 / 50 / 110 |
 | 图片 | `gpt-image-2.5-sunburst` | GPT Image 2.5 Sunburst | GPT Image 2.5 精细版：细节和文字渲染更好、更听话，出图更慢；适合海报、带字设计、产品精修 | 按画质×尺寸计价，每张参考图 +2积分。1K（auto 与 1024/1536 三种尺寸）：low 4 / medium 6 / high 10 / xhigh 22 / max 50；2048x2048：6 / 8 / 25 / 45 / 100；3840x2160：8 / 12 / 30 / 50 / 110 |
 | 图片 | `gpt-image-2` | GPT Image 2 | 上一代 GPT 生图，对话式理解提示词，支持参考图改图；固定价格 | 每张 8积分 |
+| 图片 | `nano-banana-3` | Nano Banana 3（Gemini Nano Banana 3） | Google 最新一代生图 / 改图模型：1K～8K 超清分辨率、原生透明背景 PNG、分层可编辑 SVG、纯图无损放大、多图编辑、视觉思考控制与 Google Search 联网生图 | 按实际用量（官网价 × 1.3）结算：1K 约 6 / 2K 约 8 / 4K 约 17 / 8K 约 48积分；分层 SVG 1K 约 15积分 |
 | 图片 | `nano-banana-pro` | Nano Banana Pro（Gemini 3 Pro Image） | Google 的生图 / 改图模型：人物一致性强、换装换背景、多图合成、风格迁移（吉卜力、手办等） | 每张 8积分 |
 | 图片 | `gpt-4o-image` | GPT-4o 图片（gpt-image-1） | GPT-4o 生图 / 图片编辑，一次可出多张 | 每张 8积分（--n 张数 × 8） |
 | 图片 | `seedream-5` | 即梦 Seedream 5.0 Flash（豆包） | 字节即梦 / 豆包 Seedream 5.0 Flash：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案） | 每张 8积分，组图 / 故事书按实际生成张数计 |
@@ -92,10 +93,10 @@ node <技能目录>/scripts/studio.mjs login --wait --timeout 240
 
 **怎么选**（用户没指定模型时）：
 - 通用文生图、海报、带中文字的设计、电商图 → `gpt-image-2.5-flare`（默认 high 画质）；要更精细、文字更准 → `gpt-image-2.5-sunburst`
-- 改图、换背景、保持人物 / 商品一致、多图合成、风格迁移 → `nano-banana-pro`，或 `gpt-image-2.5-flare` 带 `--image`
+- 1K～8K 超清大图、多图编辑、分层可编辑 SVG、纯图无损放大、联网实时资讯生图 → `nano-banana-3`（性价比高、按实际用量结算）；经典固定价改图 → `nano-banana-pro`
 - 艺术插画、概念设计、摄影感大片、要四选一 → `midjourney`
 - 2K～3K 高清壁纸、一组风格统一的图、绘本故事书 → `seedream-5`
-- 透明底（贴纸、图标、商品抠图） → `gpt-image-2.5-flare --background transparent`；已有图片要去背景 → `remove-bg`
+- 透明底（贴纸、图标、商品抠图） → `nano-banana-3 --background TRANSPARENT` 或 `gpt-image-2.5-flare --background transparent`；已有图片要去背景 → `remove-bg`
 - 视频：默认 `seedance-2.0-fast`（快、便宜、带音效）；效果最好 / 要 30 秒长视频 → `seedance-2.5`；最便宜 → `seedance-2.0-mini`、`seedance-1.0-pro`；用户给了白模动画 / 动作参考 / 运镜参考视频 → Seedance 2.x 加 `--ref-video`；复杂运镜、物理效果、要用参考音频 → `minimax-h3`
 - 写歌、配乐、纯音乐 → `suno`
 - 文字转语音、配音、旁白、朗读 → `tts`（先 `voices` 挑音色，把几个候选的试听链接给用户听）
@@ -288,6 +289,37 @@ studio gen gpt-image-2.5-sunburst --prompt "高端护肤品电商主图，产品
 
 ```bash
 studio gen gpt-image-2 --prompt "赛博朋克风格的城市夜景，横版 16:9"
+```
+
+### `nano-banana-3` —— Nano Banana 3（Gemini Nano Banana 3）
+
+Google 最新一代生图 / 改图模型：1K～8K 超清分辨率、原生透明背景 PNG、分层可编辑 SVG、纯图无损放大、多图编辑、视觉思考控制与 Google Search 联网生图
+
+- 支持 --size 1K / 2K / 4K / 8K 与 10 种画面比例（--ratio），不指定比例时由模型按提示词决定
+- --background TRANSPARENT 输出原生 32-bit RGBA 透明背景 PNG（适合贴纸、图标、商品抠图）
+- --task SVG_LAYERING 同时输出可编辑分层 SVG 文件和 PNG 预览图
+- --task UPSCALE 为纯图无损放大（必须传 --image，可不写 --prompt），直接放大到目标分辨率
+- --search 开启 Google Search 实时联网检索生图；--thinking MINIMAL/MEDIUM/HIGH 控制构图思考深度
+- 按实际 token 用量折合官网价格的 1.3 倍结算积分（参考：1K 约 6 / 2K 约 8 / 4K 约 17 / 8K 约 48 积分；分层 SVG 1K 约 15 积分）
+- **价格**：按实际用量（官网价 × 1.3）结算：1K 约 6 / 2K 约 8 / 4K 约 17 / 8K 约 48积分；分层 SVG 1K 约 15积分
+
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| `--prompt` | 文本或 .txt 文件路径 | 提示词 |
+| `--size` | `1K` / `2K` / `4K` / `8K`，默认 `1K` | 分辨率：1K / 2K / 4K / 8K |
+| `--ratio` | `auto` / `1:1` / `2:3` / `3:2` / `3:4` / `4:3` / `4:5` / `5:4` / `9:16` / `16:9` / `21:9`，默认 `auto` | 画面比例（auto 由模型自动决定；UPSCALE 模式下忽略） |
+| `--image` | 本地路径或 URL，可重复，最多 10 个 | 参考图 / 要编辑或放大的原图，本地路径或 URL，可传多次 |
+| `--background` | `AUTO` / `OPAQUE` / `TRANSPARENT`，默认 `AUTO` | 背景：TRANSPARENT 输出原生透明 PNG |
+| `--task` | `NONE` / `SVG_LAYERING` / `UPSCALE`，默认 `NONE` | 任务模式：普通生图/改图、分层可编辑 SVG、纯图无损放大 |
+| `--thinking` | `MINIMAL` / `MEDIUM` / `HIGH` | 思考深度（可选） |
+| `--search` | 开关（`--search` / `--no-search`），默认关 | 开启 Google Search 实时联网检索生图 |
+
+```bash
+studio gen nano-banana-3 --prompt "温暖木桌上的极简青苹果，自然棚拍光" --size 2K --ratio 16:9
+studio gen nano-banana-3 --prompt "一只可爱的黄色香蕉贴纸，干净边缘，独立透明背景" --background TRANSPARENT --ratio 1:1
+studio gen nano-banana-3 --prompt "现代咖啡店海报，标题 MORNING BREW，极简咖啡杯" --task SVG_LAYERING --ratio 1:1
+studio gen nano-banana-3 --image ./small.jpg --task UPSCALE --size 4K
+studio gen nano-banana-3 --prompt "查询今天东京的天气并画一张简洁的天气信息图卡片" --search --ratio 1:1
 ```
 
 ### `nano-banana-pro` —— Nano Banana Pro（Gemini 3 Pro Image）

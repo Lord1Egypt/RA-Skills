@@ -21,9 +21,7 @@ from the selected path, not absent everywhere. A cached path is not proof of a
 working installation. Unknown versions remain null.
 
 If missing, explain that the Skill is present but the CLI is needed for the
-requested workflow. After setup consent, use the existing SHA-verified helper:
-`python scripts/check_cli.py --ensure-cli --pretty`. Do not create another
-installer, use an unreviewed shell download, or reinstall after a health error.
+requested workflow. After setup consent, follow [official CLI setup](CLI_CHEATSHEET.md#cli-setup).
 An installed but failing CLI needs diagnosis, not an installation assumption.
 
 Before version queries or discovery, follow the safe-entry check in
@@ -44,8 +42,8 @@ separately running gateway/adapter are different versions.
 The host commands already own local software discovery and provisioning:
 
 ```bash
-dcc-mcp-cli --output json host list
-dcc-mcp-cli --output json host doctor
+dccmcp --output json host list
+dccmcp --output json host doctor
 ```
 
 Prefer `host doctor <exact-host-id>` when the task names one host. `host list`
@@ -130,11 +128,11 @@ official installation route. Which would you like to use?” Replace every part
 with actual evidence and omit irrelevant products.
 
 When the user chooses an open-source host, use the existing
-`dcc-mcp-cli host install <exact-host-id>` workflow only after consent. It reads
+`dccmcp host install <exact-host-id>` workflow only after consent. It reads
 the manifest and lock, checks the platform channel and refuses commercial
 hosts. Do not copy a version out of a conversation into an installer. Review
 whether the install command remembers consent before selecting `--yes`.
-Host installation and `dcc-mcp-cli install --dcc-type <dcc>` adapter installation
+Host installation and `dccmcp install --dcc-type <dcc>` adapter installation
 are separate steps. Recheck host, registration, readiness, exact tool schema,
 and the actual requested effect afterward. Never automatically launch a host.
 

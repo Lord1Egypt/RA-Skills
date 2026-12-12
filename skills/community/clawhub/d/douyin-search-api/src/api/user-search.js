@@ -4,11 +4,10 @@
 const constants = require("../config/constants");
 const { SkillError } = require("../utils/errors");
 const { requestApi, pollTaskResult } = require("../utils/request");
-const { pickCost } = require("../utils/cost");
+const { pickCost, pickTaskId } = require("../utils/cost");
 
 /**
- * 处理用户搜索结果。字段原样透出，有 sec_uid 时补 author_url。
- * fans/type 筛选暂未对接采集端，请求侧固定为 0，不在此处理。
+ * 处理用户搜索结果。字段原样透出（含 uid / unique_id / gender / verification_* / live_status / room_id 等），有 sec_uid 时补 author_url。
  * @param {Array} data
  * @returns {Array}
  */
@@ -18,6 +17,7 @@ function processUserSearchResults(data) {
   }
 
   return data.map((item) => {
+    if (!item || typeof item !== "object") return item;
     const processedItem = { ...item };
     if (item.sec_uid) {
       processedItem.author_url = `https://www.douyin.com/user/${item.sec_uid}`;
@@ -31,22 +31,26 @@ function processUserSearchResults(data) {
  * @param {string} token
  * @param {string} keyword
  * @param {number} limit
+ * @param {number} [fans=0] 粉丝量筛选 0-5
+ * @param {number} [type=0] 认证类型筛选 0-3
+ * @returns {Promise<string|undefined>} Create 成功时的任务 id（uuid）；缺失则查询仅带业务字段
  */
-async function createUserSearchTask(token, keyword, limit) {
-  return await requestApi(
+async function createUserSearchTask(token, keyword, limit, fans = 0, type = 0) {
+  const response = await requestApi(
     "POST",
     "/api/douyin/user-search/keyword",
     { _: Date.now() },
     {
       keyword,
-      fans: 0,
-      type: 0,
+      fans,
+      type,
       limit,
     },
     token,
     constants.CREATE_MAX_ATTEMPTS,
     "创建任务",
   );
+  return pickTaskId(response);
 }
 
 /**
@@ -54,17 +58,18 @@ async function createUserSearchTask(token, keyword, limit) {
  * @param {string} token
  * @param {string} keyword
  * @param {number} limit
+ * @param {string} [taskId] Create 返回的任务 id；有则查询只传 id（不带业务字段）
+ * @param {number} [fans=0]
+ * @param {number} [type=0]
  * @returns {Promise<{ results: Array, cost?: number }>}
  */
-async function getUserSearchTask(token, keyword, limit) {
+async function getUserSearchTask(token, keyword, limit, taskId, fans = 0, type = 0) {
+  const params = taskId
+    ? { id: taskId }
+    : { keyword, fans, type, limit };
   const response = await pollTaskResult(
     "/api/douyin/user-search/info",
-    {
-      keyword,
-      fans: 0,
-      type: 0,
-      limit,
-    },
+    params,
     token,
     "查询任务",
   );

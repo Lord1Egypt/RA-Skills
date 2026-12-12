@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 英语听力材料设计
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师英语
   grade_bands:
@@ -20,7 +20,6 @@ metadata:
     - xiaozhi-teach-classroom-coach
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-english-listening-designer", "min_platform_version": "2.0", "max_round_limit": 20}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "examBlueprints", "itemScores", "itemStats", "lessonPlans", "reviewPlans", "weaknessRank"], "read": ["classProfile", "itemScores", "itemStats", "lessonPlans", "reviewPlans", "weaknessRank"], "write": ["examBlueprints", "lessonPlans", "reviewPlans", "weaknessRank"], "fields": {"examBlueprints": {"writes": ["items"]}, "lessonPlans": {"reads": ["segments"], "writes": ["segments"]}, "weaknessRank": {"writes": ["dimension", "errorRate", "evidenceExamIds", "knowledgePoint", "lastUpdated", "weaknessId"]}}, "rawReads": {"classProfile": [], "lessonPlans": ["segments"], "itemScores": [], "itemStats": [], "weaknessRank": [], "reviewPlans": []}, "rawWrites": {"lessonPlans": ["segments"], "examBlueprints": ["items", "itemType"], "weaknessRank": ["weaknessId", "knowledgePoint", "errorRate", "dimension", "evidenceExamIds", "lastUpdated"], "reviewPlans": []}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md"]}
 ---
 
 # 英语听力材料设计 SKILL
@@ -83,6 +82,62 @@ metadata:
 - **让材料"有梯度"**：精听/泛听/听写 分层
 - **让听法"有策略"**：预测/抓主旨/记关键
 - **让微技能"可训练"**：每个微技能都有训练法
+
+---
+
+## 二、触发时机
+
+| 触发场景 | 示例语句 |
+|---------|---------|
+| 听力教学 | "听力怎么教" |
+| 听力材料 | "听力材料选什么" |
+| 学员听不懂 | "学员听不懂" |
+| 听力策略 | "听力策略怎么教" |
+| 听力微技能 | "听力微技能" |
+| 精听/泛听 | "精听/泛听" |
+| 听写训练 | "听写怎么练" |
+| 学员听力弱 | "学员听力弱" |
+
+---
+
+## 三、核心流程
+
+```text
+                ┌──────────────────────────┐
+                │ ① 听力目标               │
+                │  主旨/细节/推断/观点     │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ② 材料选编               │
+                │  来源/难度/主题          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ③ 听前预测               │
+                │  标题/图片/问题          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ④ 听中分层               │
+                │  主旨/细节/推断          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑤ 听后任务               │
+                │  复述/讨论/写            │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑥ 微技能训练             │
+                │  → 学员档案              │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑦ 写回 student-analyzer  │
+                │  听力能力维度            │
+                └──────────────────────────┘
+```
 
 ---
 
@@ -161,6 +216,20 @@ metadata:
 
 ---
 
+## 十三、行为准则
+
+| ✅ 应该做 | ❌ 不能做 |
+|---------|---------|
+| 听力目标（主旨/细节/推断/观点） | 听力=刷题 |
+| 材料首听可懂约 90% | 听写=逐字复述 |
+| 听前预测 | 只听不教 |
+| 三遍听法 | 一遍就完事 |
+| 微技能训练 | 学员不学策略 |
+| 听力档案累积 | 学员不积累 |
+| 学员化名 | 公开批评学员听力 |
+
+---
+
 ## 十四、与其他 SKILL 的协同清单
 
 ```text
@@ -200,7 +269,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、触发时机 · 三、核心流程 · 四、听力目标与中考题型 · 五、听力材料选编 · 六、听前预测 · 七、听中分层 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、听力目标与中考题型 · 五、听力材料选编 · 六、听前预测 · 七、听中分层 · 八、听后任务 · 九、听力微技能训练 等），命中具体分支时按需读取。
 - 关联参考与共享契约：`shared/vocab.md`
 
 ## 十六、参考资源

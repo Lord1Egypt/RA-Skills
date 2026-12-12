@@ -113,7 +113,7 @@ memory/inbox/turns.jsonl                     ← 原始 turn，只追加        
      ├ 原始证据归档 evidence/raw-YYYYMMDD.json（先存证据）
      └ 规则挡寒暄 + 跨源去重 → candidates.json（正文不截断、不分类）  【0 LLM】
    │
-② agent 读 review-rules.md + candidates.json，逐条语义审核
+② agent 读 reference/review-rules.md + candidates.json，逐条语义审核
      → decisions.json（过滤/合并/分级 S1-S4/摘要，每条带证据锚点）   【★唯一 LLM】
    │
 ③ refine_daily.py apply
@@ -132,7 +132,7 @@ memory/inbox/turns.jsonl                     ← 原始 turn，只追加        
 
 - PicoClaw（含 process hook 支持，版本≥ `bbf6893`）。
 - `python3`（仅需标准库，无 pip/npm 依赖；clawhub 安装器声明 `requires.bins: ["python3"]` 即可）。
-- 已知**工作区绝对路径**（下文记为 `<WS>`）和 agent 实际加载的 memory 目录（即 `<WS>/memory`）。安装时由 agent 一次性写入 env，脚本不推断、不修正；见第 5 节。
+- 已知**工作区绝对路径**（下文记为 `<WS>`，例如 `/vol3/1000/picoclaw`）。脚本默认按本机路径写死，移植必须覆盖，见第 5 节。
 
 ### 4.2 配置 hook（关键）
 
@@ -149,8 +149,7 @@ memory/inbox/turns.jsonl                     ← 原始 turn，只追加        
         "command": ["python3", "<WS>/skills/memory-capture/scripts/capture_hook.py"],
         "observe": ["turn_end"],
         "env": {
-          "MEMORY_CAPTURE_WORKSPACE": "<WS>",
-          "MEMORY_CAPTURE_MEMORY_DIR": "<WS>/memory",
+          "MEMORY_CAPTURE_INBOX": "<WS>/memory/inbox/turns.jsonl",
           "MEMORY_CAPTURE_CHANNELS": ""
         }
       }
@@ -159,8 +158,7 @@ memory/inbox/turns.jsonl                     ← 原始 turn，只追加        
 }
 ```
 
-- `env.MEMORY_CAPTURE_WORKSPACE` / `env.MEMORY_CAPTURE_MEMORY_DIR` **必填**：安装时由 agent 一次性写入绝对路径。两者必须配套（后者等于 `<WS>/memory`）。脚本不按 `__file__` 推断、不给默认值兜底：缺失、相对路径、或与 agent 实际加载目录不一致，直接失败并提示。**安装配置给什么 memory 路径就是什么路径，agent 不会自行修正**。每日笔记只有落在 agent 原生加载的 memory 目录里才会被注入 system prompt，否则收集的记忆没有意义。
-- 触发提炼的 cron 任务同样依赖这两个 env（在任务脚本调用处导出）；所有路径由 `<MEMORY_DIR>` + 固定相对片段拼出。
+- `env.MEMORY_CAPTURE_INBOX` 可省略——脚本已能按 `command` 路径自推断 `<WS>`；但显式写绝对路径更稳（避免 gateway 拉起进程时 cwd 不确定的历史问题）。
 - `MEMORY_CAPTURE_CHANNELS` 留空 = 全频道；填 `"weixin,qq,wecom,dingtalk,feishu"` 则只收这些频道。任意 PicoClaw 频道名都可用，不限于 QQ。
 - 改完 **必须 reload**：`POST /reload`（本机可用 `picoclaw-config-reload` 技能的脚本；别的用户直接调网关 reload 接口或按官方方式操作）。**不要 kill 重启**。
 
@@ -176,7 +174,7 @@ memory/inbox/turns.jsonl                     ← 原始 turn，只追加        
 现在是每日记忆整理时间。严格按三步执行，不要跳步：
 
 1) 运行 `python3 <WS>/skills/memory-capture/scripts/refine_daily.py collect` 得到 candidates.json。
-2) 先读 `<WS>/skills/memory-capture/review-rules.md`，再读 `<WS>/memory/inbox/candidates.json`，
+2) 先读 `<WS>/skills/memory-capture/reference/review-rules.md`，再读 `<WS>/memory/inbox/candidates.json`，
    逐条语义审核，按其中 instruction + 规则写 `<WS>/memory/inbox/decisions.json`
    （过滤寒暄/状态、合并同主题、分级 S1-S4、精炼摘要；每条 keep 的 summary 必须能在
    evidence 文件里找到依据，禁止编造）。若 candidate_count=0，跳过第 2、3 步。
@@ -216,28 +214,27 @@ python3 <WS>/skills/memory-capture/scripts/guard_memory_size.py --json
 
 ---
 
-## 5. 路径契约与移植（上 clawhub 必读）
+## 5. 路径硬编码问题与移植（上 clawhub 必读）
 
-**当前版本零推断**：三个脚本都从 env 一次性读取路径，不再按 `__file__` 推断工作区，也不写默认值兜底。安装时由 agent 配置一次，之后路径错了就是错了——脚本直接失败并提示，绝不"修正"。
+这是移植最容易踩的坑。**当前版本已完成零硬编码改造**：三个脚本都从 `__file__` 自推断工作区，不再写死本机路径；env 仍可覆盖以适配非标准布局。下表记录改造点（供二次开发理解）：
 
-| 变量 | 必填 | 作用 |
-|---|---|---|
-| `MEMORY_CAPTURE_WORKSPACE` | 是 | 工作区根绝对路径，sessions 基于它 |
-| `MEMORY_CAPTURE_MEMORY_DIR` | 是 | agent 实际加载的 memory 目录绝对路径，必须等于 `<WORKSPACE>/memory` |
+| 位置 | 改造前硬编码默认值 | 改造后（当前版本） | env 覆盖 |
+|---|---|---|---|
+| `capture_hook.py` | `INBOX = /vol3/.../turns.jsonl` | `__file__` 上溯得 `<WS>` + `memory/inbox/turns.jsonl` | `MEMORY_CAPTURE_INBOX` |
+| `guard_memory_size.py` | `DEFAULT_MEM = /vol3/.../MEMORY.md` | `__file__` 上溯 4 级得 `<WS>` + `memory/MEMORY.md` | `MEMORY_CAPTURE_MEM` / `--path` |
+| `guard_memory_size.py` | `DEFAULT_LIMIT = 20480` | 同左（未变） | `MEMORY_CAPTURE_LIMIT` / `--limit` |
+| `refine_daily.py` | `WS = /vol3/1000/picoclaw` | `__file__` 上溯得 `<WS>` | `MEMORY_CAPTURE_WORKSPACE` |
+| hook `command` | 配置里写死脚本绝对路径 | — | 安装时替换 `<WS>`（见 4.2） |
+| 4.3 的 cron message | 写死 `<WS>` 多处 | — | 安装时替换 `<WS>` |
 
-从这两个根派生（固定相对片段，不可由运行时覆盖）：
+两级推断逻辑（脚本位于 `<WS>/skills/memory-capture/scripts/`）：
 
-| 派生路径 | 由谁派生 |
-|---|---|
-| `<WS>/sessions/*.jsonl` | `WORKSPACE` + `sessions` |
-| `<MEMORY_DIR>/inbox/turns.jsonl` | `MEMORY_DIR` + `inbox/turns.jsonl` |
-| `<MEMORY_DIR>/inbox/{evidence,candidates.json,decisions.json,.daily_seen}` | `MEMORY_DIR` + `inbox/...` |
-| `<MEMORY_DIR>/YYYYMM/YYYYMMDD.md`（每日笔记） | `MEMORY_DIR` + 日期 |
-| `<MEMORY_DIR>/MEMORY.md`（容量检测目标） | `MEMORY_DIR` + `MEMORY.md` |
+```python
+SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # .../skills/memory-capture
+WS = os.path.dirname(os.path.dirname(SKILL_DIR))                          # <WS>
+```
 
-**失败策略（不静默修正）**：env 缺失、非绝对路径、或 `MEMORY_DIR != <WORKSPACE>/memory` → stderr 打印明确原因 + 非 0 退出。之所以强制后者，是因为 PicoClaw 原生只把 `<WS>/memory/MEMORY.md` 和最近 3 天 `<WS>/memory/YYYYMM/YYYYMMDD.md` 注入 system prompt；写到别处 agent 不会自动加载，记忆收集就白费了。安装配置给出的 memory 路径就是脚本使用的路径。
-
-**写入安全边界**：所有可写目标都在 `<MEMORY_DIR>` 内，越界直接失败；脚本不提供任何路径改写/回退逻辑。hook 的 `command` 与 cron message 里的 `<WS>` 仍由安装时 agent 替换一次，之后不再变动。
+> hook 的 `command` 和 cron message 里的 `<WS>` 仍需安装时替换——这两处在配置/文案里，不是脚本能自推断的。若嫌替换麻烦，可把技能固定装在 `<WS>/skills/memory-capture`（标准位置），再用安装脚本做一次字符串替换即可。
 
 ### 5.2 其它平台差异
 
@@ -248,31 +245,30 @@ python3 <WS>/skills/memory-capture/scripts/guard_memory_size.py --json
 
 ---
 
-## 6. 环境变量速查（安装时由 agent 一次性配置）
+## 6. 可配置项速查（env）
 
-| 变量 | 必填 | 作用 |
+| 变量 | 默认 | 作用 |
 |---|---|---|
-| `MEMORY_CAPTURE_WORKSPACE` | 是 | 工作区根绝对路径，sessions/memory 都基于它；不推断、不修正 |
-| `MEMORY_CAPTURE_MEMORY_DIR` | 是 | agent 实际加载的 memory 目录绝对路径，必须 `<WORKSPACE>/memory`；每日笔记写这里 |
-| `MEMORY_CAPTURE_CHANNELS` | 否 | 频道白名单，逗号分隔，留空=全频道 |
-| `MEMORY_CAPTURE_LOOKBACK_DAYS` | 否 | 提炼回溯天数，默认 3 |
-| `MEMORY_CAPTURE_TARGET_DATE` | 否 | 手动补跑/验证时指定目标日 `YYYY-MM-DD` |
-| `MEMORY_CAPTURE_MAX_BYTES` | 否 | inbox 轮转阈值，默认 5MB |
-| `MEMORY_CAPTURE_LIMIT` | 否 | 容量阈值（字节），默认 20480 |
-
-> 不再有 `MEMORY_CAPTURE_INBOX` / `MEMORY_CAPTURE_MEM` 这类路径覆盖变量——所有路径从上面两个必填根派生；越界或不一致直接失败，脚本不修正。
+| `MEMORY_CAPTURE_WORKSPACE` | 自推断（`<WS>`） | 工作区根，sessions/memory 都基于它 |
+| `MEMORY_CAPTURE_INBOX` | `<WS>/memory/inbox/turns.jsonl` | turn inbox 路径 |
+| `MEMORY_CAPTURE_CHANNELS` | 空（全频道） | 频道白名单，逗号分隔 |
+| `MEMORY_CAPTURE_LOOKBACK_DAYS` | `3` | 提炼回溯天数 |
+| `MEMORY_CAPTURE_TARGET_DATE` | 空（取昨天） | 手动补跑/验证时指定目标日 `YYYY-MM-DD` |
+| `MEMORY_CAPTURE_MAX_BYTES` | `5MB` | inbox 轮转阈值 |
+| `MEMORY_CAPTURE_MEM` | `<WS>/memory/MEMORY.md` | 容量检测目标文件 |
+| `MEMORY_CAPTURE_LIMIT` | `20480` | 容量阈值（字节） |
 
 ---
 
 ## 7. 漏跑补录
 
-04:50 cron 若跳过：跳 1 天不用管（collect 窗口 = 目标日 + 前 2 天共 3 天，靠时间戳 + `.daily_seen` 去重，次日能补）。**连续跳过 ≥3 天**会永久漏记，需手动补：
+04:50 cron 若跳过：跳 1 天不用管（collect 窗口 = `[目标日-2, 目标日]` 共 3 天，靠时间戳 + `.daily_seen` 去重，后续能补）。**连续跳过 ≥2 天**会永久漏记（X 日的对话只落在 X+1/X+2/X+3 三次 collect 窗口，X 当天 04:50 不含 X），需手动补：
 
 ```sh
 # 逐天补，从最早漏掉那天开始；collect 与 apply 必须用同一个 TARGET_DATE
-MEMORY_CAPTURE_WORKSPACE=<WS> MEMORY_CAPTURE_MEMORY_DIR=<WS>/memory MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 <WS>/skills/memory-capture/scripts/refine_daily.py collect
-# 读 review-rules.md + candidates.json → 写 decisions.json（同三步）
-MEMORY_CAPTURE_WORKSPACE=<WS> MEMORY_CAPTURE_MEMORY_DIR=<WS>/memory MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 <WS>/skills/memory-capture/scripts/refine_daily.py apply
+MEMORY_CAPTURE_WORKSPACE=<WS> MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 <WS>/skills/memory-capture/scripts/refine_daily.py collect
+# 读 reference/review-rules.md + candidates.json → 写 decisions.json（同三步）
+MEMORY_CAPTURE_WORKSPACE=<WS> MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 <WS>/skills/memory-capture/scripts/refine_daily.py apply
 ```
 
 apply 会校验候选包 `date` == 目标日，不一致 rc=2 拒绝（防跨天串数据）。笔记是追加 + `.daily_seen` 幂等，重复补同一天不会重复写入。
@@ -285,7 +281,7 @@ apply 会校验候选包 `date` == 目标日，不一致 rc=2 拒绝（防跨天
 - **判断权在 agent 不在脚本**：脚本只做确定性采集 + 锚点校验，绝不关键词归纳；语义判断必须由大模型完成，所以三步里的第 ② 步不能省。
 - **inbox 无统一清理 cron**：`turns.jsonl` 只追加，超 5MB 改名备份（备份不自动删）。`candidates.json`/`decisions.json` 在 collect 时被覆盖。
 - **每日笔记无独立体积守护**：只有 MEMORY.md 有；同日多次 apply 靠 `.daily_seen` 幂等挡重复。
-- **摘要软性精简（非硬约束）**：审核 agent 要把每条摘要压到能独立看懂的最少字数（保留结论/数字/路径/命令/约束，删过程与铺垫，长报告浓缩成一条），但**不按 S1/S2 等级区别对待、不硬性要求高分级留全文**，准确性优先于篇幅。规则见 `review-rules.md`「摘要精简」节，同时写进了 collect 的 `instruction`。2026-11-29 落地。
+- **摘要软性精简（非硬约束）**：审核 agent 要把每条摘要压到能独立看懂的最少字数（保留结论/数字/路径/命令/约束，删过程与铺垫，长报告浓缩成一条），但**不按 S1/S2 等级区别对待、不硬性要求高分级留全文**，准确性优先于篇幅。规则见 `reference/review-rules.md`「摘要精简」节，同时写进了 collect 的 `instruction`。2026-11-29 落地。
 - **hook 只写 stdout 的 JSON-RPC 响应**：日志走 stderr，否则污染协议通道。
 
 ---
@@ -312,7 +308,10 @@ apply 会校验候选包 `date` == 目标日，不一致 rc=2 拒绝（防跨天
 memory-capture/
 ├─ SKILL.md            # 技能说明（触发词、数据流、关键事实、部署步骤）
 ├─ readme.md           # 本文档：原理 + 部署 + 移植
-├─ review-rules.md     # 精简审核规则（供 04:50 审核 agent 读，约 3.9KB）
+├─ reference/
+│  ├─ review-rules.md             # 精简审核规则（供 04:50 审核 agent 读，约 3.9KB）
+│  └─ memory-sync-borrowings.md   # 已删 agent-memory-sync 技能的设计思想存档
+├─ .clawhubignore      # 发布时排除 *.bak / __pycache__ 等
 └─ scripts/
    ├─ capture_hook.py       # process hook：turn_end → inbox（0 LLM）
    ├─ refine_daily.py       # collect / apply / status（0 LLM）

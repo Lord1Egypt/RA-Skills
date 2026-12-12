@@ -36,8 +36,9 @@ let timer = null;
 
 http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split('?')[0]);
-  let file = path.join(DIST, urlPath);
-  if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
+  let file = path.resolve(DIST, '.' + urlPath);
+  const rel = path.relative(DIST, file);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) { res.writeHead(403).end(); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
     if (!urlPath.endsWith('/')) { res.writeHead(301, { Location: urlPath + '/' }).end(); return; }
     file = path.join(file, 'index.html');
@@ -50,4 +51,4 @@ http.createServer((req, res) => {
   }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   fs.createReadStream(file).pipe(res);
-}).listen(PORT, () => console.log(`\npreview: http://localhost:${PORT}/`));
+}).listen(PORT, '127.0.0.1', () => console.log(`\npreview: http://127.0.0.1:${PORT}/`));

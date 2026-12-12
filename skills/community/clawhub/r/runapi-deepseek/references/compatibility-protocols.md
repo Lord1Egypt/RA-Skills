@@ -16,8 +16,9 @@ Responses or Gemini contents.
 For Messages, use base URL `https://runapi.ai`, a RunAPI key, a supported exact
 model ID, `max_tokens`, and text messages. `deepseek-v4-flash-vision-exp` is a retired
 compatibility alias. Prefer `deepseek-flash` for supported image requests and
-check the current model contract before using an `image_url` content part. Verify final content, `stop_reason`, and `usage`;
-streaming ends at `message_stop`.
+check the current model contract before sending an Anthropic `image` content
+block (`type: "image"` with `source`). Verify final content, `stop_reason`, and
+`usage`; streaming ends at `message_stop`.
 
 For Gemini contents, set `RUNAPI_MODEL` to a supported exact model ID and use
 `https://runapi.ai/v1beta/models/$RUNAPI_MODEL:generateContent`

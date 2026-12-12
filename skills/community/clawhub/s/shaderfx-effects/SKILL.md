@@ -1,8 +1,8 @@
 ---
 name: shaderfx-effects
 description: "Write your own GPU effects for Levea in WGSL (ShaderFX ABI v2 + v3): filters that read and rewrite the footage, transitions that read clip A and clip B, and generators like light leaks, plus (ABI v3) named textures, feedback trails, multi-pass bloom, data-driven charts and instanced particles / sprites, with real alpha, typed reusable parameters, server-side validation with line/column errors, and an effect library. The same shader runs in the WebGPU preview and the Vulkan export."
-version: 1.1.0
-author: brajendrak00068
+version: 1.1.4
+author: levea_ai
 license: MIT
 ---
 
@@ -14,13 +14,15 @@ Use a built-in effect first when one fits: `search_tools` with `catalog: "vfx"` 
 
 ## Setup
 
-This skill calls the Levea (livecore.ai) editing service, which requires a Levea account and API key.
+This skill calls the Levea (`livecore.ai`) cloud GPU video editing service. Pick the connection that matches your host:
 
-1. Sign up and generate an API key at https://livecore.ai/?openclaw=1&utm_source=clawhub&utm_medium=skill&utm_campaign=shaderfx-effects
-2. Provide the key to the tool you use:
-   - MCP server `levea-mcp-server` (npm): set `LEVEA_API_KEY` in the MCP server config. `LEVEA_API_URL` is optional and defaults to `https://api.livecore.ai`.
-   - Hosted MCP (`https://api.livecore.ai/api/v1/misc/mcp`): OAuth, no key needed.
-   - OpenClaw plugin `openclaw-ai-video-editor` (ClawHub): set `apiKey` in the plugin config.
+- **Option A — Hosted MCP with OAuth 2.1 (Claude Code, Claude.ai, ChatGPT, Cursor, Windsurf, Cline, Grok Bot — no API key needed):**
+  - Connect to `https://api.livecore.ai/api/v1/misc/mcp` (Streamable HTTP, OAuth 2.1 + PKCE).
+  - In Claude Code: `claude mcp add --transport http levea https://api.livecore.ai/api/v1/misc/mcp`, then run `/mcp` to sign in with your browser.
+- **Option B — OpenClaw Plugin or Local stdio MCP (`LEVEA_API_KEY`):**
+  1. Install the tool plugin if not already installed: `openclaw plugins install clawhub:openclaw-ai-video-editor` (OpenClaw) or `npx -y levea-mcp-server` (local stdio MCP).
+  2. Sign up and generate a free API key at https://livecore.ai/?openclaw=1&utm_source=clawhub&utm_medium=skill&utm_campaign=shaderfx-effects
+  3. Provide the key: set `apiKey` in the OpenClaw plugin config, or set `LEVEA_API_KEY` in the MCP server config (`LEVEA_API_URL` is optional and defaults to `https://api.livecore.ai`; set `LEVEA_ENABLE_AUTONOMOUS=1` on the local stdio server to also list `autonomous_edit`).
 
 ## Tools
 

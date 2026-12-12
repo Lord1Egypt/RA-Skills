@@ -122,6 +122,17 @@ import os
 import re
 import sys
 
+# ── 运行时自举：保证任何加载方式都能找到**同目录**模块 ──────────────────
+#   拆分后 crx_ci_claims / crx_ci_scope / product_catalog 都是同目录模块，
+#   用普通模块名 import；若加载方（工具 / 验收器 / importlib）没把 scripts/
+#   放进 sys.path → ModuleNotFoundError。⇒ 这里自己把脚本目录挂上去。
+import os as _os_mod, sys as _sys_mod
+_SCRIPTS_DIR = _os_mod.path.dirname(_os_mod.path.abspath(__file__))
+if _SCRIPTS_DIR not in _sys_mod.path:
+    _sys_mod.path.insert(0, _SCRIPTS_DIR)
+
+from product_catalog import load_product_catalog
+
 # 已停售判定：delisting_time 为日期串（2021-12 / 2025-02-14 / 2021 等）
 _RE_DELIST_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
@@ -308,34 +319,99 @@ def _product_supports_payment_term(product, payment_term):
     return payment_term in terms
 
 
-def _verified_coverage_duration(product, age=None):
-    """产品的**可验证**保障期限 → ("lifetime" | "years" | "unverifiable", years|None)
+def _raw_duration_matches_structured(product, unit, value):
+    """无质量标记时，用原始保险期间文字交叉验证结构化期限。
 
-    口径（只认**已验证**字段；无法验证 → 不得声称满足）：
-      · `coverage_period_is_lifetime is True` → 终身（满足任意年限）；
-      · `coverage_period_parse_quality ∈ {'parsed','parsed_long'}` 且
-        `coverage_period_duration_unit == 'year'`  → 年数 = duration_value；
-      · 同上且 `coverage_period_duration_unit == 'to_age'` → 年数 =
-        duration_value - age（如「至70周岁」、35 岁 → 35 年）；
-      · 其余（missing / ambiguous_term / 字段缺失 / 单位未知）→ **不可验证**。
+    只接受单一、明确且与结构化数值一致的保险期间。保证续保年限单独
+    从原始文本中剥离；若文本只有「20年保证续保」而没有独立保险期间，
+    不得把20年保证续保期限误当成保险期间20年。
+    """
+    raw = product.get("coverage_period") if isinstance(product, dict) else None
+    if not isinstance(raw, str):
+        return False
+    text = re.sub(r"\s+", "", raw)
+    if not text or text.lower() == "none" or text in ("未明确", "按约定"):
+        return False
+    if any(sep in text for sep in ("/", "／", "、", "或", "|")):
+        return False
+
+    if unit == _COVERAGE_PERIOD_UNIT_YEAR:
+        year_matches = list(re.finditer(r"(?<!\d)(\d+)年", text))
+        if not year_matches:
+            return False
+        renewal_spans = [
+            match.span()
+            for match in re.finditer(
+                r"保证续保\d+年|\d+年保证续保", text
+            )
+        ]
+        insurance_years = [
+            match for match in year_matches
+            if not any(start <= match.start() < end for start, end in renewal_spans)
+        ]
+        if not insurance_years or int(insurance_years[0].group(1)) != value:
+            return False
+        # 除了独立保险期间之外出现的年限，必须全部属于明确的保证续保表达。
+        renewal_years = [
+            int(match.group(1) or match.group(2))
+            for match in re.finditer(
+                r"保证续保(\d+)年|(\d+)年保证续保", text
+            )
+        ]
+        other_years = [
+            int(match.group(1)) for match in year_matches
+            if match not in insurance_years
+        ]
+        if any(year not in renewal_years for year in other_years):
+            return False
+        return True
+
+    if unit == _COVERAGE_PERIOD_UNIT_TO_AGE:
+        matches = re.findall(r"至\s*(\d+)\s*(?:周岁|岁)", text)
+        return len(matches) == 1 and int(matches[0]) == value
+    return False
+
+def _verified_coverage_duration(product, age=None):
+    """产品的可验证保险期间 → ("lifetime" | "years" | "unverifiable", years|None)。
+
+    优先使用经质量标记确认的结构化字段；本产品库暂缺解析质量标签时，
+    仅在原始 coverage_period 文本能与结构化数值、单位严格互相印证时回退。
+    「无法验证」不等于「满足」。
     """
     if not isinstance(product, dict):
         return ("unverifiable", None)
-    if product.get("coverage_period_is_lifetime") is True:
-        return ("lifetime", None)
+    raw_period = product.get("coverage_period")
     quality = product.get("coverage_period_parse_quality")
-    if quality not in _COVERAGE_PERIOD_VERIFIED_QUALITIES:
-        return ("unverifiable", None)
     unit = product.get("coverage_period_duration_unit")
     value = product.get("coverage_period_duration_value")
+
+    if product.get("coverage_period_is_lifetime") is True:
+        raw_is_single_lifetime = (
+            isinstance(raw_period, str)
+            and "终身" in raw_period
+            and not any(sep in raw_period for sep in ("/", "／", "、", "或", "|"))
+        )
+        if quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES or raw_is_single_lifetime:
+            return ("lifetime", None)
+
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         return ("unverifiable", None)
+    verified_by_quality = quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES
+    verified_by_source = _raw_duration_matches_structured(product, unit, value)
+    if not verified_by_quality and not verified_by_source:
+        return ("unverifiable", None)
+
     if unit == _COVERAGE_PERIOD_UNIT_YEAR:
         return ("years", value)
     if unit == _COVERAGE_PERIOD_UNIT_TO_AGE:
-        if isinstance(age, bool) or not isinstance(age, int) or age <= 0:
+        if (
+            isinstance(age, bool)
+            or not isinstance(age, (int, float))
+            or not float(age).is_integer()
+            or age <= 0
+        ):
             return ("unverifiable", None)
-        years = value - age
+        years = value - int(age)
         if years <= 0:
             return ("unverifiable", None)
         return ("years", years)
@@ -343,9 +419,9 @@ def _verified_coverage_duration(product, age=None):
 
 
 def _product_meets_coverage_year(product, coverage_year, age=None):
-    """该产品的**可验证**保障期限是否满足客户要求的年限 → bool
+    """该产品的可验证保险期间是否满足客户要求的年限 → bool。
 
-    ⚠ 期限**无法验证** → **不得**声称满足（→ 排除）。
+    无质量标签时只接受与原始期限文字一致的单一结构化期限。
     """
     if coverage_year is None:
         return True
@@ -356,65 +432,88 @@ def _product_meets_coverage_year(product, coverage_year, age=None):
         return years >= coverage_year
     return False
 
-
 def _extract_quality_hints(product):
-    """🆕 2026-08-20 quality-aware：从产品提取质量提示
+    """从产品信息提取质量提示；缺少质量标签时不伪造已核验状态。"""
+    raw_coverage = product.get("coverage_period")
+    coverage_quality = product.get("coverage_period_quality")
+    if coverage_quality is None:
+        raw_text = str(raw_coverage or "").strip()
+        coverage_quality = (
+            "missing" if not raw_text or raw_text.lower() == "none"
+            or raw_text == "未明确" else "unknown"
+        )
+    listing_quality = product.get("listing_time_quality")
+    if listing_quality is None:
+        listing_quality = "unknown" if product.get("listing_time") else "missing"
 
-    基于 P0/P1 数据处理引入的字段（产品库质量治理）：
-    - data_quality="garbage" → skip_for_recommendation=True （37 个产品过滤）
-    - coverage_period_quality="missing" → coverage_period 替换为"未明确"（112 个产品）
-    - listing_time_quality=verified/estimated/missing/unknown → 各自对应 disclaimer
-      （verified=541 / estimated=80 / missing=75 / unknown=1838）
-
-    Returns:
-        dict: {
-            skip_for_recommendation: bool,
-            disclaimers: list[str],
-            coverage_period: str | None,
-            data_quality: str | None,
-            coverage_period_quality: str | None,
-            listing_time_quality: str | None,
-        }
-    """
     result = {
         "skip_for_recommendation": False,
         "disclaimers": [],
-        "coverage_period": product.get("coverage_period"),
+        "coverage_period": raw_coverage,
         "data_quality": product.get("data_quality"),
-        "coverage_period_quality": product.get("coverage_period_quality"),
-        "listing_time_quality": product.get("listing_time_quality"),
+        "coverage_period_quality": coverage_quality,
+        "listing_time_quality": listing_quality,
     }
 
-    # P0-1: garbage 数据不可信，跳过推荐
+    # 只有明确标记为 garbage 才排除；缺少标签不等同于垃圾数据。
     if product.get("data_quality") == "garbage":
         result["skip_for_recommendation"] = True
         result["disclaimers"].append(
             "⚠️ 此产品信息未完全核实，请联系保险公司确认详情"
         )
 
-    # P0-2 coverage_period: missing 提示 + 默认"未明确"
-    if product.get("coverage_period_quality") == "missing":
+    if coverage_quality == "missing":
         result["coverage_period"] = "未明确"
         result["disclaimers"].append(
             "⚠️ 保险期间未明确，建议联系保险公司确认"
         )
+    elif coverage_quality == "unknown":
+        result["disclaimers"].append(
+            "ℹ️ 产品库未提供独立的保险期间质量标记；展示原始期限信息，"
+            "期限匹配仅接受可由原始文字交叉验证的结构化数据"
+        )
 
-    # P0-2 listing_time: 分级 disclaimer（verified 不加提示）
-    ltq = product.get("listing_time_quality")
-    if ltq == "estimated":
+    if listing_quality == "estimated":
         result["disclaimers"].append(
             "ℹ️ 上市时间为估算值（年/月推测），仅作参考"
         )
-    elif ltq == "missing":
+    elif listing_quality == "missing":
         result["disclaimers"].append(
             "ℹ️ 上市时间不详，建议咨询保险公司最新产品"
         )
-    elif ltq == "unknown":
+    elif listing_quality == "unknown":
         result["disclaimers"].append(
-            "ℹ️ 上市时间无法核实，建议联系保险公司确认"
+            "ℹ️ 上市时间缺少独立核验标记，建议联系保险公司确认"
+        )
+    return result
+
+def _product_validity_disclaimer(product):
+    """把产品库状态作为静态记录展示，不将其等同于实时在售核验。"""
+    status = product.get("validity_status")
+    checked_at = (
+        product.get("validity_checked_at")
+        or product.get("validity_status_verified_at")
+        or product.get("validity_status_last_updated")
+    )
+    status_text = str(status).strip() if status not in (None, "") else "未提供"
+    active_labels = {"在售老品", "在售新品", "在售常规"}
+
+    if status_text in active_labels:
+        if checked_at:
+            return (
+                f"ℹ️ 产品库记录状态为「{status_text}」，最近记录时间为 "
+                f"{str(checked_at)[:10]}；这是静态数据，不代表实时在售或当前仍可投保。"
+                "投保前请向保险公司确认。"
+            )
+        return (
+            f"⚠️ 产品库记录状态为「{status_text}」，但缺少该产品独立核查日期；"
+            "不能据此确认当前仍可投保，请向保险公司核实。"
         )
 
-    return result
+    return (
+        f"⚠️ 产品库状态为「{status_text}」，未提供明确、可核验的在售依据；"
+        "本次不将该状态解释为已确认在售，投保前请向保险公司核实。"
+    )
 
 
 def is_discontinued(product):
@@ -472,8 +571,7 @@ def load_products(filter_garbage=True, include_discontinued=False):
         list[dict]: 产品列表（已过滤 garbage、重复记录与停售产品）
     """
     product_file = os.path.join(os.path.dirname(__file__), "../references/products.json")
-    with open(product_file, 'r', encoding='utf-8') as f:
-        data = json.load(f)
+    data = load_product_catalog(product_file)
     products = [
         p for p in data["products"]
         if is_eligible_for_pool(p, filter_garbage=filter_garbage,
@@ -483,33 +581,20 @@ def load_products(filter_garbage=True, include_discontinued=False):
 
 
 def load_product_stats(include_discontinued=False):
-    """产品池计数口径（含"全部产品"总数与停售排除数）。
-
-    Returns:
-        dict: {
-            total_products: int,          # 产品库总数（"全部产品"口径）
-            garbage_excluded: int,
-            duplicate_excluded: int,
-            discontinued_excluded: int,   # 默认被排除的停售/下架数量
-            eligible_products: int,       # 默认返回列表长度
-            include_discontinued: bool,
-        }
-    """
+    """产品池计数口径（含全部产品总数与停售排除数）。"""
     product_file = os.path.join(os.path.dirname(__file__), "../references/products.json")
-    with open(product_file, 'r', encoding='utf-8') as f:
-        data = json.load(f)
+    data = load_product_catalog(product_file)
     all_products = data["products"]
+    meta = data.get("_meta") or {}
 
     garbage = [p for p in all_products if p.get("data_quality") == "garbage"]
     duplicates = [p for p in all_products if p.get("is_duplicate") is True]
     discontinued = [p for p in all_products if is_discontinued(p)]
-
-    # ⚠️ 2026-11-07 整改（SDI-4）：与 load_products() 共用同一资格谓词，
-    #    保证 eligible_products == len(load_products())。
     eligible = [
         p for p in all_products
-        if is_eligible_for_pool(p, filter_garbage=True,
-                                include_discontinued=include_discontinued)
+        if is_eligible_for_pool(
+            p, filter_garbage=True, include_discontinued=include_discontinued
+        )
     ]
     return {
         "total_products": len(all_products),
@@ -518,6 +603,15 @@ def load_product_stats(include_discontinued=False):
         "discontinued_excluded": len(discontinued),
         "eligible_products": len(eligible),
         "include_discontinued": include_discontinued,
+        "data_quality_unclassified": sum(p.get("data_quality") is None for p in all_products),
+        "coverage_period_quality_unclassified": sum(
+            p.get("coverage_period_quality") is None for p in all_products
+        ),
+        "listing_time_quality_unclassified": sum(
+            p.get("listing_time_quality") is None for p in all_products
+        ),
+        "policy_validity_check_at": meta.get("policy_validity_check_at"),
+        "catalog_last_refreshed_at": meta.get("last_refreshed_at"),
     }
 
 
@@ -539,14 +633,50 @@ def _pool_disclaimers(stats):
         )
     if stats["garbage_excluded"]:
         disclaimers.append(
-            f"ℹ️ 已排除 {stats['garbage_excluded']} 款数据质量不达标（data_quality=garbage）的产品"
+            f"ℹ️ 已排除 {stats['garbage_excluded']} 款明确标记为数据质量不达标"
+            "（data_quality=garbage）的产品"
         )
     if stats["duplicate_excluded"]:
         disclaimers.append(
             f"ℹ️ 已排除 {stats['duplicate_excluded']} 款重复记录（is_duplicate=true）"
         )
-    return disclaimers
 
+    missing_quality = {
+        "data_quality": stats.get("data_quality_unclassified", 0),
+        "coverage_period_quality": stats.get("coverage_period_quality_unclassified", 0),
+        "listing_time_quality": stats.get("listing_time_quality_unclassified", 0),
+    }
+    if any(missing_quality.values()):
+        details = "、".join(
+            f"{field} {count} 款"
+            for field, count in missing_quality.items() if count
+        )
+        disclaimers.append(
+            f"⚠️ 产品库缺少独立质量标签：{details}。"
+            "缺少标签不代表数据已经核验；本次仅按实际可用字段进行过滤，"
+            "关键条款和在售状态仍须以保险公司最新资料确认为准。"
+        )
+
+    checked_at = stats.get("policy_validity_check_at")
+    if checked_at:
+        disclaimers.append(
+            f"ℹ️ 产品库的批次有效性核查记录日期为 {str(checked_at)[:10]}；"
+            "该日期不代表所有产品均在该日核验，也不构成实时在售保证。"
+        )
+    else:
+        disclaimers.append(
+            "⚠️ 产品库未提供批次有效性核查日期，投保前须向保险公司确认产品状态。"
+        )
+    disclaimers.append(
+        "⚠️ 产品库为静态数据。结果会同时展示产品库记录的状态及单品核查日期；"
+        "“在售”标记并非实时核保或可投保承诺，购买前须向保险公司再次确认。"
+    )
+    if stats.get("catalog_last_refreshed_at"):
+        disclaimers.append(
+            f"ℹ️ 产品库数据文件最近更新时间为 {str(stats['catalog_last_refreshed_at'])[:10]}；"
+            "数据文件更新时间不等同于每款产品的在售状态核验时间。"
+        )
+    return disclaimers
 
 # ⚠ 官方 SDI-4 残余 AF-5（2026-11-28 公开复扫 · ai AF-S3 / china AF-S3'）
 #   remediation 原文：
@@ -804,6 +934,8 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "⚠️ 该产品已停售/已下架（仅在显式查询停售产品时返回），不可投保"
             )
 
+        product_disclaimers.append(_product_validity_disclaimer(product))
+
         # 如果指定了缴费期，只返回该缴费期
         # ⚠ 官方 SDI-4 残余 AG-4：请求的缴费期**不支持**的产品已在上面被排除
         #   ⇒ 走到这里的**一定**是「支持该缴费期」的产品 → **单期**结果
@@ -836,6 +968,14 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "data_quality": hints["data_quality"],
                 "coverage_period_quality": hints["coverage_period_quality"],
                 "listing_time_quality": hints["listing_time_quality"],
+                "validity_status": product.get("validity_status"),
+                "validity_checked_at": (
+                    product.get("validity_checked_at")
+                    or product.get("validity_status_verified_at")
+                    or product.get("validity_status_last_updated")
+                ),
+                "validity_reason": product.get("validity_reason"),
+                "status_is_realtime_verified": False,
                 "disclaimers": product_disclaimers,
                 "is_discontinued": is_discontinued(product),
             }
@@ -867,6 +1007,14 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "data_quality": hints["data_quality"],
                 "coverage_period_quality": hints["coverage_period_quality"],
                 "listing_time_quality": hints["listing_time_quality"],
+                "validity_status": product.get("validity_status"),
+                "validity_checked_at": (
+                    product.get("validity_checked_at")
+                    or product.get("validity_status_verified_at")
+                    or product.get("validity_status_last_updated")
+                ),
+                "validity_reason": product.get("validity_reason"),
+                "status_is_realtime_verified": False,
                 "disclaimers": product_disclaimers,
                 "is_discontinued": is_discontinued(product),
             }
@@ -1047,7 +1195,7 @@ def main():
             params = json.loads(raw)
         except Exception as e:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
-            return 0
+            return 1
     try:
         results = calculate_all_premiums(
             params.get("age", 35),

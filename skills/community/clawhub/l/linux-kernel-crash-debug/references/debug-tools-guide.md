@@ -1,8 +1,5 @@
 # Kernel Debug Tools Guide
 
-> Language note: Chinese explanations and original source titles are optional companion material. Follow the user’s preferred language and translate relevant passages when needed; no locale is required.
-
-
 > **This guide provides advanced debugging methods beyond crash utility analysis.**
 > These tools typically require kernel recompilation with specific config options or writing kernel modules.
 
@@ -40,6 +37,7 @@ When crash utility analysis cannot pinpoint the root cause, consider these advan
 | **DMA API debug** | DMA mapping lifecycle validation | If not already configured | Lab (§8.2) |
 | **fail-nth** | Deterministic error-path testing | Configured fault-injection facilities | Human-operated lab (§8.3) |
 | **Event triggers** | Freeze a bounded pre-symptom trace | Configured tracing/events | Approved capture (§8.4) |
+| **Leak triage** | Locate where leaked memory is held (slab, pages, unreferenced) | Mixed: `page_owner` and kmemleak need configuration | Lab / approved maintenance (§8.5) |
 
 ---
 
@@ -629,6 +627,55 @@ crash/reboot by themselves. If tracing must continue after the first hit, use
 persistent or remote capture separately if the host cannot remain readable.
 [Event trigger semantics](https://docs.kernel.org/trace/events.html),
 [ftrace buffers, clocks, and snapshots](https://docs.kernel.org/trace/ftrace.html).
+
+### 8.5 Memory Leaks: Three-Layer Triage
+
+> **Source**: [Kernel panic 实验室 - Kernel driver 内存泄露问题排查指南](https://mp.weixin.qq.com/s/RER260p6MN5NmymYdyKn0g) (Kernel Panic Lab, Chinese)
+
+**Use when:** free memory falls over time and you need to decide where the
+memory is held: slab objects, page allocations that bypass slab, or tracked
+allocations that are no longer referenced. These are three independent paths.
+Layer 1 is read-only. Enabling `page_owner` or writing kmemleak controls changes
+a live kernel and must follow the Live-System Safety Gate at the top of this
+file. Preserve the current output before clearing any detector state.
+
+```console
+# === Layer 1: the /proc trio (read from a running system or captured output) ===
+# Falling MemAvailable with rising SUnreclaim suggests slab growth; verify retention.
+cat /proc/meminfo
+cat /proc/slabinfo
+cat /proc/buddyinfo
+
+# === Layer 2: slab-specific (slub_debug) ===
+# In bootargs: slub_debug=u,kmalloc-512
+# Then read:
+cat /sys/kernel/debug/slab/kmalloc-512/alloc_traces
+cat /sys/kernel/debug/slab/kmalloc-512/free_traces
+
+# === Layer 3: page allocations not explained by slab growth (page_owner) ===
+# Large kmalloc allocations can bypass slab; the cutoff depends on PAGE_SIZE/build.
+# Enable CONFIG_PAGE_OWNER + boot with page_owner=on
+# If page_owner is not already enabled, use an approved maintenance runbook;
+# do not enable it as part of automated triage.
+# Periodic dumps, then diff:
+./page_owner_sort --cull name,ator,stacktrace page_owner_begin.txt begin.txt
+./page_owner_sort --cull name,ator,stacktrace page_owner_end.txt end.txt
+# Compare retained allocations across equivalent workload phases; growth is a lead, not proof of a leak.
+
+# === Alternative: kmemleak ===
+# CONFIG_DEBUG_KMEMLEAK + kmemleak=on bootarg
+# OPERATOR-ONLY: changes a live host; run by an authorized human, never by an agent
+echo scan > /sys/kernel/debug/kmemleak
+cat /sys/kernel/debug/kmemleak
+```
+
+**Read the capture:** a growing slab cache points to Layer 2 and the allocation
+stacks it records; growth that no slab cache explains points to Layer 3. For the
+detector details, see §3 (Kmemleak) and §5 (SLUB Debug).
+
+**Limit:** growth between two points is a lead, not proof of a leak. Compare
+equivalent workload phases, and confirm that the memory is retained and
+unreachable before assigning a root cause.
 
 ## Decision Tree: Which Tool to Use?
 

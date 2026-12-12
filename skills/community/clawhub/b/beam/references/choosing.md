@@ -76,7 +76,7 @@ pipelines and recurring jobs, because the agent never handles storage keys.
 - `beam.create_transfer`, `beam.run_transfer_now` and `beam.schedule_transfer`
   are Studio's retired transfer templates. Do not use them.
 
-A Studio workflow run costs 1 credit plus the transfers it starts.
+A Studio workflow run is charged for the transfers it starts.
 
 ## What Beam is not
 

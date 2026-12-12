@@ -124,6 +124,17 @@ Description
 </td></tr>
 <tr><td>
 
+[getStackup()](./PCB_Layer.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 读取当前 PCB 的物理叠层与铜厚
+
+</td></tr>
+<tr><td>
+
 [lockLayer(layer)](./PCB_Layer.md)
 
 </td><td>
@@ -302,7 +313,7 @@ Select a layer
 
 ---
 
-## 方法详情
+## Method Details
 
 ### addcustomlayer
 
@@ -400,7 +411,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 </tbody></table>
@@ -434,6 +445,10 @@ function getAllLayers(): Promise<Array<IPCB_LayerItem>>;
 Promise&lt;Array&lt;[IPCB\_LayerItem](../interfaces/IPCB_LayerItem.md)<!-- -->&gt;&gt;
 
 Detailed properties of all layers
+
+## Remarks
+
+返回结果 \*\*包含停用的内层\*\*（如 16 铜层下可能返回 34 个 `SIGNAL`<!-- -->，其中多个 `layerStatus=0`<!-- -->）； 筛选可用层的条件为 `type === 'SIGNAL' && layerStatus === 1`<!-- -->（或 `layerStatus !== EPCB_LayerStatus.NOT_USED`<!-- -->）
 
 ## Example
 
@@ -495,7 +510,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 </tbody></table>
@@ -625,7 +640,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 </tbody></table>
@@ -695,7 +710,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 </tbody></table>
@@ -709,6 +724,30 @@ Physical stacking configuration, `undefined` is does not exist this physical sta
 ## Remarks
 
 ADD since EDA v4.2
+
+### getstackup
+
+# PCB\_Layer.getStackup() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+读取当前 PCB 的物理叠层与铜厚
+
+## Signature
+
+```typescript
+function getStackup(): Promise<IPCB_Stackup>;
+```
+
+## Returns
+
+Promise&lt;[IPCB\_Stackup](../interfaces/IPCB_Stackup.md)<!-- -->&gt;
+
+物理叠层数据
+
+## Remarks
+
+返回层序、铜厚、介质厚度、材料与介电常数等物理参数 ADD since EDA v4.1.93
 
 ### locklayer
 
@@ -793,12 +832,7 @@ Modify Layer properties
 ```typescript
 function modifyLayer(
 	layer: TPCB_LayersInTheSelectable,
-	property: {
-		name?: string;
-		type?: TPCB_LayerTypesOfInnerLayer;
-		color?: string;
-		transparency?: number;
-	},
+	property: IPCB_LayerModifyOptions,
 ): Promise<boolean>;
 ```
 
@@ -836,7 +870,7 @@ property
 
 </td><td>
 
-{ name?: string; type?: [TPCB\_LayerTypesOfInnerLayer](../types/TPCB_LayerTypesOfInnerLayer.md)<!-- -->; color?: string; transparency?: number }
+[IPCB\_LayerModifyOptions](../interfaces/IPCB_LayerModifyOptions.md)
 
 </td><td>
 
@@ -933,7 +967,7 @@ Overwrite whether it is successful
 
 It will overwrite the current physical stacking configuration of the PCB. Please note the risk of data loss
 
-If the passed-in physical stacking configuration does not match the physical properties of the current PCB, `false` will be returned directly without modification ADD since EDA v4.2
+如果传入的物理叠层配置不符合当前 PCB 的物理属性，将会直接返回 `false` 且不进行修改 ADD since EDA v4.2
 
 ### removelayer
 
@@ -1075,7 +1109,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 </tbody></table>
@@ -1160,7 +1194,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 <tr><td>
@@ -1304,7 +1338,7 @@ physicalProps
 
 </td><td>
 
-_(Optional)_ Physical properties. If not passed in, the current PCB properties are used by default
+_(Optional)_ 物理属性，如若不传入则默认为当前 PCB 属性
 
 </td></tr>
 </tbody></table>

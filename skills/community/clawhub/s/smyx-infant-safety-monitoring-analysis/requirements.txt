@@ -1,0 +1,4 @@
+mediapipe==0.10.32
+Pillow==12.3.0
+-r skills/phone_vision_runtime/requirements.txt
+-r skills/video_review_runtime/requirements.txt

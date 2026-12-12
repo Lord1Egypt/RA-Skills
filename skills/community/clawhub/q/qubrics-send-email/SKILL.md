@@ -1,7 +1,7 @@
 ---
 name: "qubrics-send-email"
 description: "Send one or many emails through Qubrics using approved mailbox or agent credentials, idempotency keys, attachments, MCP, CLI, SDKs, or HTTP."
-version: "2.0.8"
+version: "2.0.18"
 metadata:
   openclaw:
     skillKey: "qubrics-send-email"
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: "QUBRICS_ACCESS_TOKEN"
         required: false
-        description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
+        description: "Optional externally managed OAuth access token for CLI HTTP requests. The CLI does not refresh it."
       - name: "QUBRICS_API_KEY"
         required: false
         description: "Optional Qubrics API key or scoped agent token used by CLI, SDK, HTTP, or MCP examples."
@@ -19,7 +19,7 @@ metadata:
         description: "Optional Qubrics API base URL override for CLI examples."
       - name: "QUBRICS_MBX_KEY"
         required: false
-        description: "Example secret-store variable for a mailbox key; explicitly pass its value through QUBRICS_API_KEY or the authorised request header."
+        description: "Example secret-store variable for a mailbox key. Pass its value through QUBRICS_API_KEY or the authorised request header."
       - name: "QUBRICS_PROFILE"
         required: false
         description: "Optional Qubrics CLI profile name."

@@ -1,9 +1,9 @@
 ---
 name: toutiao-to-text
-description: "今日头条转文字 / 今日头条文案提取 / 头条文章提取 / 今日头条 API：一条头条链接读成文字——文章的标题、作者、发布日期、正文全文、每张配图的描述和图上的字；视频的口播逐字稿（带时间）和画面文字；再加逐字核对的要点。用户发来 toutiao.com 或 m.toutiao.com 的文章、视频链接，要提取正文、扒视频文案、让 AI 总结或改写时使用。不用登录头条，不用 Cookie，不用自己起浏览器。文章 1 积分起，1 分钟视频 2 积分；注册送 10 积分。"
-version: 1.0.3
+description: "今日头条转文字 / 今日头条文案提取 / 头条文章提取 / 今日头条 API：一条头条链接读成文字——文章的标题、作者、发布日期、正文全文、每张配图的描述和图上的字；视频的口播逐字稿（带时间）和画面文字；再加逐字核对的要点。用户发来 toutiao.com 或 m.toutiao.com 的文章、视频链接，要提取正文、扒视频文案、让 AI 总结或改写时使用。不用登录头条，不用 Cookie，不用自己起浏览器。文章 1 积分起，1 分钟视频 2 积分；注册送 5 积分。"
+version: 1.0.5
 homepage: https://linkdigest.dev/zh/toutiao-api?ref=skill-toutiao-to-text
-metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-toutiao-to-text&next=/app/keys 创建，注册送 10 积分；没有 Key 时每天可免费看 2 条摘要"}],"homepage":"https://linkdigest.dev/zh/toutiao-api?ref=skill-toutiao-to-text"}}
+metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-toutiao-to-text&next=/app/keys 创建，注册送 5 积分；没有 Key 时每天可免费看 2 条摘要"}],"homepage":"https://linkdigest.dev/zh/toutiao-api?ref=skill-toutiao-to-text"}}
 required_environment_variables:
   - name: LINKDIGEST_API_KEY
     prompt: "LinkDigest API key (starts with ld_live_); optional"
@@ -88,7 +88,7 @@ Never invent a link or an id to test with; ask the user for one, or read the sam
 
 要完整结果：
 
-1. 在 https://linkdigest.dev/signin?ref=skill-toutiao-to-text&next=/app/keys 登录（邮件里有 6 位验证码，也可以点链接），创建 API Key。新账户送 10 积分，不用绑卡。
+1. 在 https://linkdigest.dev/signin?ref=skill-toutiao-to-text&next=/app/keys 登录（邮件里有 6 位验证码，也可以点链接），创建 API Key。新账户送 5 积分，不用绑卡。
 2. `export LINKDIGEST_API_KEY=ld_live_...`（只放在环境变量或技能配置里，不要贴进对话）。
 
 ## 交给用户时

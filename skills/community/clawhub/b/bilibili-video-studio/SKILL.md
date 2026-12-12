@@ -1,9 +1,9 @@
 ---
 name: bilibili-video-studio
-displayName: B站视频全解析
-description: B站视频一站式解析与创作工场。用户直接输入 B 站视频 URL 加一句简单要求即可：视频转文字（字幕/口播/画面内容）、内容分析总结、爆款视频拆解（按带货/流量逻辑拆结构分段、脚本类型、爆款归因、六维评分报告，照着学照着抄）、视频转脚本（镜头/运镜/转场/情绪/时间线/屏幕文字）、爆款脚本生成（原骨架改写成你的脚本，或按方向/目的/商品原创口播脚本，含分段表与六维质检评分）、视频提示词反推（画面和内容转成 agent 可理解的提示词）、视频提取 PPT 内容（关键帧文字+幻灯OCR+完整口播稿）、备考笔记整理（题库/考点/带背视频按题号+标准答案重组）。底层经 Cue Omni Reader 远程端点解析（自动绕过 B 站反爬），再由大模型按场景加工交付。
+displayName: B站视频深度提取解析（全能版）
+description: B站视频深度解析与创作工场：输入 B 站视频 URL + 一句需求，即可转文字（字幕/口播/画面）、分析总结、爆款拆解（六维评分）、转分镜脚本、爆款脚本生成、提示词反推、提取课件 PPT、整理备考笔记。擅长 B 站长视频/网课/讲座（>30 分钟，支持分P 与合集，口播按说话人分离并带 [说话人N] 时间轴）、批量解析（一次贴多个 B 站链接逐个解析、结果合并交付）、解析结果导出（Word/PDF/结构化笔记，并可整理成可复刻脚本、课件素材、备考题库，沉淀为可检索知识库）、高精度 OCR（视频关键帧画面文字提取：幻灯/课件/屏幕文字/标题卡）。底层经 Cue Omni Reader 远程端点自动绕过 B 站反爬完成解析，再由大模型按场景加工交付。
 description_zh: B站视频全解析：URL 直达，转文字/分析总结/爆款拆解六维评分/转脚本/脚本生成/提示词反推/PPT提取/备考笔记，八大场景全覆盖。
-version: 1.2.6
+version: 1.2.30
 author: sensedeal
 tags: [bilibili, video, 爆款拆解, 脚本生成, 视频转文字, 提示词反推, ppt提取, 备考笔记, omni-reader, 内容创作, 带货, 口播]
 ---
@@ -54,6 +54,8 @@ tags: [bilibili, video, 爆款拆解, 脚本生成, 视频转文字, 提示词�
 ---
 
 ## 前置依赖（新用户首次使用只需做这一件事）
+
+- **顺手扫企业微信二维码加企业客服，再得 200 积分**：注册登录后，顺手扫一下首页左下角的「企业微信二维码」添加企业客服，添加成功后额外获得 200 积分。
 
 - **Cue API Key**：与 cue-omni-reader 技能共用同一把 Key，无需新建。创建：[cuecue.cn/hub/api-key](https://cuecue.cn/api-key?src=clawhub-bilibili-video-studio)（新账号送 500 积分 + 每天 10 免费积分）。点击「创建 API Key」，生成 API Key 后一定要点击「复制」并粘贴发给我，我写进本机 `~/.cue/config.json` 就能跑。积分不够用：打开 [https://cuecue.cn/?open_reward=true](https://cuecue.cn/?open_reward=true)，复制「专属邀请链接」，分享给好友注册，当好友激活使用后积分即到账。详见「积分不足专项提示」。**如果你不想让 Key 出现在对话里**，也可以自己从下面选一种配好，配好告诉我一声即可（环境变量需写入 shell 启动文件并重开终端/客户端才生效）：
 
@@ -134,7 +136,7 @@ print('剩余积分 =', round(a + q, 2), '（可用', a, '+ 永久', q, '）')
 
 1. **B 站 URL 必须走 Cue 远程端点**：`https://mcp.cuecue.cn/api/omni-reader/mcp/`（streamable-http）。本地 Bridge 提交 B 站 URL 会立即被拒（`REMOTE_REQUEST_REJECTED`，`retryable:false`）——B 站有服务端反爬（直连也是 HTTP 412），本地 Bridge 撞墙即拒；远程端点由 Cue 服务端抓取，可正常解析。
 2. **远程端点仅 3 个工具**：`parse` / `get_parse_status` / `cancel_parse`，无 `read_result`。结果在 `get_parse_status` 返回 `completed` 时**内联携带**（`result` 字段）。
-3. **`detail` 只能用 `text`**：`grounded`/`layout` 在远程报 `UNSUPPORTED_DETAIL`。`text` 模式的结果已含关键帧画面文字（`[画面 mm:ss]` 标注）+ ASR 口播稿（`[说话人N mm:ss]` 标注）。
+3. **`detail` 默认用 `text`；`grounded`/`layout` 是否可用取决于来源是否在端点广告该能力（广告则返回 `kind: bundle`，未广告才 fail-closed 报 `UNSUPPORTED_DETAIL`，不静默降级）**。实测 B站视频 URL 传 `grounded` 可成功返回 bundle，但内容与 `text` 基本一致、只多一份把内容锚定到时间轴的 grounding 侧表，并不比 `text` 多出画面描述；纯字幕/音频源即便广告能力也可能 `layout.availability=unavailable`（请求本身成功）。`text` 模式的结果已含关键帧画面文字（`[画面 mm:ss]` 标注）+ ASR 口播稿（`[说话人N mm:ss]` 标注）。
 4. **信封解析**：`tools/call` 返回是 MCP 信封 `{content:[{type:"text",text:"<JSON字符串>"}]}`，必须先取 `content[].text` 再 `json.loads`，否则状态字段永远读不到。响应为 SSE 流（`data: ` 前缀行）。
 5. **耗时预期**：≤30 分钟视频 3-8 分钟解析完成；高峰期可能排队 5-15 分钟。**提交前必须告知用户预计等待时长**（如「这段 5 分钟的视频，预计 3-8 分钟出结果，高峰期可能排队」），避免用户误判卡死。
 6. **报错分两层，处理方式相反**：Omni 服务层错误（有 `code` 字段，如 `SOURCE_ACCESS_DENIED`）多数**不要重试**；宿主平台的模型调用错误（`[181001] model call failed`、`async stream error`）**必须自动重试**。详见「错误处理」与「宿主模型调用失败」。
@@ -503,7 +505,7 @@ text = r if isinstance(r, str) else (r or {}).get("text") or st.get("text") or "
 |--------|------|------|
 | `REMOTE_REQUEST_REJECTED` | 多半是误走了本地 Bridge，或 URL 非规范 BV 链接 | 确认走远程端点、URL 已预处理 |
 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 服务临时不可用（`retryable:true`） | 等 10 秒后用**原 `operation_id` 轮询 `get_parse_status`** 复用；**确无 operation 才重新 `parse`** |
-| `UNSUPPORTED_DETAIL` | 传了 `grounded`/`layout` | 改回 `detail:"text"` |
+| `UNSUPPORTED_DETAIL` | 来源未广告 `grounded`/`layout` 能力 | 改用 `detail:"text"`，或换支持该能力的来源；需要原始排版可试 `output:"hypertext"` |
 | `SOURCE_TOO_LARGE` / 超长视频 | >30 分钟或超出上限 | 引导用户按分P/剪辑分段 |
 | `INSUFFICIENT_CREDITS` | 积分不足 | **按「积分不足专项提示」主动引导**（邀请新用户得 500 积分 / 9.9 加油包 900 积分 / 小红书分享 200 积分） |
 
@@ -568,7 +570,7 @@ text = r if isinstance(r, str) else (r or {}).get("text") or st.get("text") or "
 
 **Q: 用户直接丢了个 b23.tv 短链？** 先 `curl -sI` 解析出 BV 号再提交，Omni 不认短链。
 
-**Q: 解析结果只有口播没有画面文字？** 该视频可能没有文字版面（纯真人出镜口播）。`detail:"text"` 已是画面信息最全的模式，`layout`/`grounded` 当前不可用，勿再尝试。
+**Q: 解析结果只有口播没有画面文字？** 该视频可能没有文字版面（纯真人出镜口播）。`detail:"text"` 已是画面信息最全的模式；`grounded`/`layout` 是否可用取决于来源是否广告该能力（实测 B站视频 URL 支持并返回 bundle，但内容与 `text` 基本一致、不补画面描述；未广告才 fail-closed，不会静默降级），可按需对目标 URL 尝试。
 
 **Q: 视频超过 30 分钟？** 引导用户：分P链接逐个解析；或剪辑分段后走降级方案本地解析。
 

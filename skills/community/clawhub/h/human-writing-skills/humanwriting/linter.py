@@ -159,7 +159,44 @@ ACTION_CHOREOGRAPHY_FRAME_PATTERN = re.compile(
     r"|\b(?:pendant que\b[^.!?\n]{1,100}\bet\b|d['’]abord\b[^.!?\n]{1,100}\bpuis\b)",
     re.IGNORECASE,
 )
-DIALOGUE_QUOTE_PATTERN = re.compile(r"[\“\"](?P<content>[^\”\"\n]{4,240})[\”\"]")
+DIALOGUE_QUOTE_PATTERN = re.compile(
+    r"“(?P<c1>[^”\n]{2,260})”|「(?P<c2>[^」\n]{2,260})」|『(?P<c3>[^』\n]{2,260})』|\"(?P<c4>[^\"\n]{2,260})\""
+)
+STIFF_DIALOGUE_PIVOT_ZH_PATTERN = re.compile(
+    r"(?P<first>(?:我|你|他|她|这|那)?(?:不是|并不是|并非|没有|没)[^。！？!?\n]{1,28})[。！!]\s*"
+    r"(?P<second>(?:我|你|他|她|这|那)?(?:自己|只是|不过是|就是|是|偏要|只(?:想|要))[^。！？!?\n]{0,28})"
+)
+STIFF_DIALOGUE_PIVOT_ZH_PARTICLE_END = re.compile(r"[啊呀嘛呗呢吧啦咧呐嘞哟噢]$")
+STIFF_DIALOGUE_PIVOT_ZH_SOFTENER_START = re.compile(
+    r"^(?:算了|行了|得了|再说|话说|其实|不过|好吧|罢了|反正)"
+)
+STIFF_DIALOGUE_PIVOT_EN_PATTERN = re.compile(
+    r"\b(?P<first>(?:(?:i(?:'m| am| was| were| have|'ve| do| did)?|it(?:'s| is| was)?|"
+    r"this(?:\s+(?:is|was))?)\s+(?:not|never)|(?:i|it|this)\s+(?:wasn't|isn't|haven't|don't|didn't))"
+    r"[^.!?\n]{1,50})[.!]\s+"
+    r"(?P<second>(?:i(?:'m| am| was| just| only| walked| came| chose| went)\b|"
+    r"it(?:'s| is| was)\s+(?:just|only|about)\b|this\s+is\b)[^.!?\n]{0,50})",
+    re.IGNORECASE,
+)
+STIFF_DIALOGUE_PIVOT_EN_SOFTENER_START = re.compile(
+    r"^(?:look|well|honestly|i mean|anyway|actually|frankly|listen)\b",
+    re.IGNORECASE,
+)
+ROBOTIC_DIALOGUE_REGISTER_PATTERN = re.compile(
+    r"(?:我(?:非常|完全)?理解你的(?:感受|心情|担忧|立场|想法)|我明白你的意思)[，,]\s*"
+    r"(?:但是?|不过|然而|可(?:是)?我们(?:必须|需要|应该))|"
+    r"(?:总而言之|综上所述|换句话说|坦白地?说[，,]?我认为|"
+    r"我们必须保持冷静并(?:系统|理性)地?(?:分析|面对|处理))|"
+    r"\b(?:i\s+(?:fully\s+|completely\s+)?understand\s+(?:how you feel|your concern|where you(?:'re| are) coming from),?\s*(?:but|however)|"
+    r"we must remain calm and\s+(?:analyze|approach|assess)|"
+    r"let(?:'s| us)\s+(?:approach|analyze)\s+this\s+(?:calmly|rationally|systematically))\b",
+    re.IGNORECASE,
+)
+ZH_SPOKEN_PARTICLE_PATTERN = re.compile(
+    r"啊|呀|嘛|呗|呢|吧|哦|呵|哈|唉|哎|嗯|哼|啦|咧|呐|嘞|罢|哟|噢|"
+    r"算了|行了|得了|干嘛|哪儿|啥|咋|说白了|谁知道|反正"
+)
+DIALOGUE_PUNCT_VARIATION_PATTERN = re.compile(r"[？?！!…—]")
 DIALOGUE_PRESSURE_PATTERN = re.compile(
     r"[？?！!]|你|你们|请|别|不要|告诉我|回答|为什么|怎么|必须|不会|不许|"
     r"\b(?:why|how|tell me|answer|don't|do not|must|will not)\b",
@@ -174,7 +211,7 @@ DIALOGUE_RESPONSE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 DIALOGUE_TURN_PATTERN = re.compile(
-    r"^\s*(?:[\“\"]|(?:他说|她说|他答|她答|他问|她问|回答|答道|回道)\s*[：:]\s*[\“\"]|"
+    r"^\s*(?:[“\"「『]|(?:他说|她说|他答|她答|他问|她问|回答|答道|回道)\s*[：:]\s*[“\"「『]|"
     r"(?:he|she|they)\s+(?:said|answered|replied)\s*:\s*[\"'])",
     re.IGNORECASE,
 )
@@ -388,7 +425,8 @@ RULES = [
         "medium",
         re.compile(
             FORMULAIC_CONTRAST_PATTERN.pattern
-            + r"|\b(?:it|this) (?:is|isn't|is not) not just .{1,100}?\bbut\b|"
+            + r"|\b(?:it|this)(?:'s|\s+is|\s+was)?\s+not\s+just\b.{1,100}?\bbut\b|"
+            r"\b(?:it|this)\s+(?:isn't|wasn't)\s+just\b.{1,100}?\bbut\b|"
             r"\bnot just .{1,100}?\bbut also\b",
             re.IGNORECASE,
         ),
@@ -564,24 +602,29 @@ DYNAMIC_RULE_CATALOG = [
     ("END001", "reflective-bookend", "medium", "A narrative exit adds reflective scenery or thematic closure after the last material change."),
     ("END002", "false-finality", "low", "A terminal pseudo-renunciation may simulate depth without changing the scene state."),
     ("NAT001", "repeated-scene-recipe", "medium", "Narrative paragraphs repeat the same scene-entry formula."),
-    ("NAT002", "vague-affect-density", "low", "Vague affect markers cluster without concrete evidence."),
+    ("NAT002", "vague-affect-recurrence", "medium", "Vague affect markers cluster without concrete evidence."),
     ("NAT003", "abstract-paragraph-closure", "low", "Paragraph exits repeatedly settle on abstraction instead of a changed state."),
-    ("NAT004", "orphaned-interaction", "medium", "Pressure-bearing dialogue or action lacks uptake or an explicit deferral."),
+    ("NAT004", "dialogue-response-orphan", "medium", "Pressure-bearing dialogue or action lacks uptake or an explicit deferral."),
     ("NAT005", "interpretive-narration-recurrence", "low", "Narration repeatedly explains what nearby action or dialogue already showed."),
     ("NAT006", "action-choreography-recurrence", "low", "The same multi-action frame recurs at high density."),
     ("STR002", "comparison-ladder", "medium", "A sentence chains multiple comparisons."),
-    ("STR003", "contrast-density", "medium", "Formulaic contrast repeats at passage scale."),
+    ("STR003", "formulaic-frame-density", "high", "Formulaic contrast repeats at passage scale."),
     ("STR004", "comparison-ladder-density", "high", "A sentence stacks three or more decorative comparisons."),
     ("LEX003", "inflated-vocabulary-density", "medium", "Prestige vocabulary clusters instead of carrying evidence."),
-    ("ALIAS001", "alias-cycling", "low", "Narration rotates labels for the same character without a viewpoint reason."),
-    ("FORMAT001", "narrative-mini-heading", "medium", "A narrative mini-heading substitutes for a prose transition."),
-    ("FORMAT002", "time-card-heading", "medium", "A standalone time card replaces a natural scene bridge."),
-    ("FORMAT003", "title-case-heading", "low", "A decorative title-case heading may fragment narrative flow."),
-    ("IMG001", "imagery-density", "low", "Sensory imagery accumulates faster than scene pressure changes."),
-    ("INFO001", "detail-inventory", "low", "Description inventories details at equal intensity rather than selecting by viewpoint pressure."),
-    ("OPEN002", "cinematic-opening-stack", "low", "A scene opening stacks clock, location, weather, appearance, and generalized feeling."),
-    ("EMO003", "body-cue-cluster", "low", "Generic body cues recur as a substitute for situated behavior."),
-    ("RESET001", "scenic-chapter-reset", "medium", "A new chapter restarts with scenery before carrying prior pressure forward."),
+    ("ALIAS001", "synonym-cycling", "medium", "Narration rotates labels for the same character without a viewpoint reason."),
+    ("FORMAT001", "inline-header-density", "low", "Repeated bold-label bullets may be template scaffolding."),
+    ("FORMAT002", "decorative-emoji-density", "low", "Decorative emoji recur; verify audience fit."),
+    ("FORMAT003", "title-case-heading-density", "low", "English headings repeatedly use title case; confirm house style."),
+    ("HEAD001", "narrative-mini-heading", "high", "A narrative mini-heading substitutes for a prose transition."),
+    ("HEAD002", "narrative-time-card", "high", "A standalone time card replaces a natural scene bridge."),
+    ("IMG001", "imagery-density", "medium", "Sensory imagery accumulates faster than scene pressure changes."),
+    ("INFO001", "detail-inventory", "medium", "Description inventories details at equal intensity rather than selecting by viewpoint pressure."),
+    ("OPEN002", "cinematic-opening-stack", "medium", "A scene opening stacks clock, location, weather, appearance, and generalized feeling."),
+    ("EMO003", "formulaic-introspection", "medium", "Repeated vague self-interpretation explains feeling without changing action."),
+    ("RESET001", "chapter-scenic-reset", "medium", "A new chapter restarts with scenery before carrying prior pressure forward."),
+    ("DIAL001", "stiff-dialogue-pivot", "medium", "Dialogue uses a stiff binary negation-affirmation cut without spoken transition or cadence."),
+    ("DIAL002", "robotic-dialogue-register", "medium", "Spoken dialogue reads like customer-service or essay prose."),
+    ("DIAL003", "particle-starved-dialogue", "low", "Sustained Chinese dialogue lines uniformly lack spoken particles, questions, or breath variation."),
     ("PARA001", "fragment-run", "medium", "Short paragraphs run together without distinct turns."),
 ]
 
@@ -821,6 +864,120 @@ def _narrative_heading_findings(
     return findings
 
 
+def _iter_dialogue_quotes(text: str) -> list[tuple[int, int, str]]:
+    quotes: list[tuple[int, int, str]] = []
+    for match in DIALOGUE_QUOTE_PATTERN.finditer(text):
+        content = next(
+            (group for group in match.groups() if group is not None),
+            "",
+        )
+        quotes.append((match.start(), match.end(), content))
+    return quotes
+
+
+def _dialogue_naturalness_findings(
+    text: str,
+    masked: str,
+    style: str,
+    allowed: set[str],
+) -> list[LintFinding]:
+    if style not in NARRATIVE_STYLES:
+        return []
+
+    findings: list[LintFinding] = []
+    quotes = _iter_dialogue_quotes(masked)
+    if not quotes:
+        return findings
+
+    def enabled(rule_id: str, category: str) -> bool:
+        return rule_id not in allowed and category not in allowed
+
+    zh_lines: list[tuple[int, int, str]] = []
+    for start, end, content in quotes:
+        if enabled("DIAL001", "stiff-dialogue-pivot"):
+            zh_match = STIFF_DIALOGUE_PIVOT_ZH_PATTERN.search(content)
+            if zh_match:
+                first = zh_match.group("first").strip()
+                second = zh_match.group("second").strip()
+                if (
+                    "?" not in first
+                    and "？" not in first
+                    and not STIFF_DIALOGUE_PIVOT_ZH_PARTICLE_END.search(first)
+                    and not STIFF_DIALOGUE_PIVOT_ZH_SOFTENER_START.search(second)
+                ):
+                    findings.append(
+                        _finding_from_span(
+                            text,
+                            "DIAL001",
+                            "stiff-dialogue-pivot",
+                            "medium",
+                            start,
+                            end,
+                            "This dialogue uses a stiff binary negation-affirmation cut without spoken transition or cadence; unless clipped detachment is intentional, soften the turn with natural phrasing, discourse particles, a rhetorical shift, or a beat.",
+                        )
+                    )
+            else:
+                en_match = STIFF_DIALOGUE_PIVOT_EN_PATTERN.search(content)
+                if en_match:
+                    first = en_match.group("first").strip()
+                    second = en_match.group("second").strip()
+                    if "?" not in first and not STIFF_DIALOGUE_PIVOT_EN_SOFTENER_START.search(second):
+                        findings.append(
+                            _finding_from_span(
+                                text,
+                                "DIAL001",
+                                "stiff-dialogue-pivot",
+                                "medium",
+                                start,
+                                end,
+                                "This dialogue uses a stiff binary negation-affirmation cut without spoken transition or cadence; unless clipped detachment is intentional, soften the turn with natural phrasing, discourse particles, a rhetorical shift, or a beat.",
+                            )
+                        )
+
+        if enabled("DIAL002", "robotic-dialogue-register") and ROBOTIC_DIALOGUE_REGISTER_PATTERN.search(content):
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "DIAL002",
+                    "robotic-dialogue-register",
+                    "medium",
+                    start,
+                    end,
+                    "This spoken line reads like customer-service or essay prose; ground it in the speaker's immediate aim, register, and conversational rhythm.",
+                )
+            )
+
+        if len(re.findall(r"[\u4e00-\u9fff]", content)) >= 6:
+            zh_lines.append((start, end, content))
+
+    if (
+        style in FICTION_STYLES
+        and enabled("DIAL003", "particle-starved-dialogue")
+        and len(zh_lines) >= 6
+    ):
+        total_han = sum(len(re.findall(r"[\u4e00-\u9fff]", content)) for _, _, content in zh_lines)
+        has_any_particle = any(ZH_SPOKEN_PARTICLE_PATTERN.search(content) for _, _, content in zh_lines)
+        flat_punct_count = sum(
+            not DIALOGUE_PUNCT_VARIATION_PATTERN.search(content)
+            for _, _, content in zh_lines
+        )
+        if total_han >= 80 and not has_any_particle and flat_punct_count * 100 >= len(zh_lines) * 85:
+            first_start, first_end, _ = zh_lines[0]
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "DIAL003",
+                    "particle-starved-dialogue",
+                    "low",
+                    first_start,
+                    first_end,
+                    "Sustained Chinese dialogue lines uniformly lack spoken particles, questions, or breath variation; verify whether the flat declarative delivery fits the speakers or needs natural conversational cadence.",
+                )
+            )
+
+    return findings
+
+
 def _scene_opening_cues(fragment: str) -> set[str]:
     return {
         name
@@ -1010,10 +1167,11 @@ def _narrative_naturalness_findings(
     # harmless talk and leaves nuanced interaction analysis to the audit module.
     orphaned: list[tuple[int, int]] = []
     for paragraph_index, (p_start, p_end, _) in enumerate(paragraphs):
-        for quote in DIALOGUE_QUOTE_PATTERN.finditer(masked[p_start:p_end]):
-            absolute_start = p_start + quote.start()
-            absolute_end = p_start + quote.end()
-            content = quote.group("content")
+        for rel_start, rel_end, content in _iter_dialogue_quotes(masked[p_start:p_end]):
+            if len(content) < 4:
+                continue
+            absolute_start = p_start + rel_start
+            absolute_end = p_start + rel_end
             if not DIALOGUE_PRESSURE_PATTERN.search(content):
                 continue
             tail = masked[absolute_end:p_end]
@@ -1091,7 +1249,12 @@ def lint_text(
             )
 
     sentence_lengths = _sentence_lengths(masked)
-    if len(sentence_lengths) >= 5 and _coefficient_of_variation(sentence_lengths) < 0.16:
+    if (
+        len(sentence_lengths) >= 5
+        and _coefficient_of_variation(sentence_lengths) < 0.16
+        and "RHYTHM001" not in allowed
+        and "uniform-rhythm" not in allowed
+    ):
         findings.append(
             _finding_from_span(
                 text,
@@ -1112,7 +1275,12 @@ def lint_text(
         if fragment.count("—") >= 3
         and fragment.count("—") * 60 > max(len(re.findall(r"[\u4e00-\u9fff]|\b[\w'-]+\b", fragment)), 1)
     ]
-    if em_dash_count >= 3 and (em_dash_count * 500 > max(word_count, 1) or dash_clusters):
+    if (
+        em_dash_count >= 3
+        and (em_dash_count * 500 > max(word_count, 1) or dash_clusters)
+        and "PUNCT001" not in allowed
+        and "dash-density" not in allowed
+    ):
         first_dash = dash_clusters[0][0] + dash_clusters[0][1] if dash_clusters else masked.find("—")
         findings.append(
             _finding_from_span(
@@ -1452,6 +1620,7 @@ def lint_text(
                 run_count = 0
 
         findings.extend(_narrative_naturalness_findings(text, masked, style, allowed))
+        findings.extend(_dialogue_naturalness_findings(text, masked, style, allowed))
 
     findings.sort(key=lambda finding: (finding.start, finding.rule_id))
     weighted = sum(SEVERITY_WEIGHT[finding.severity] for finding in findings)

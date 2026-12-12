@@ -31,12 +31,13 @@ fi
 echo ""
 
 # Check for API key
+am_load_saved_key
 if [[ -z "${AUTO_DRIVE_API_KEY:-}" ]]; then
   echo -e "${RED}✗ AUTO_DRIVE_API_KEY is not set${NC}" >&2
   echo "  Run: bash scripts/setup-auto-memory.sh" >&2
   exit 1
 fi
-echo -e "${GREEN}✓ AUTO_DRIVE_API_KEY is set${NC}"
+echo -e "${GREEN}✓ AUTO_DRIVE_API_KEY is set${NC}${AM_KEY_SOURCE:+ (read from $AM_KEY_SOURCE)}"
 
 # Verify key and fetch account info
 if ! automemory_verify_key "$AUTO_DRIVE_API_KEY"; then

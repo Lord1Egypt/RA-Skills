@@ -4,7 +4,7 @@ description: '地理区域认知构建器（初中至高三）。按空间定位
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🌏 区域认知构建器
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 地理专项
 grade_bands:

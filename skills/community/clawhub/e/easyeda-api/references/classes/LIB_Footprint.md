@@ -36,7 +36,7 @@ Description
 </td></tr>
 <tr><td>
 
-[create(libraryUuid, footprintName, classification, description, otherProperty)](./LIB_Footprint.md)
+[create(libraryUuid, footprintName, classification, description, otherProperty, model3D)](./LIB_Footprint.md)
 
 </td><td>
 
@@ -58,6 +58,17 @@ Description
 </td></tr>
 <tr><td>
 
+[generateFootprintByWizard(params)](./LIB_Footprint.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 通过向导生成封装
+
+</td></tr>
+<tr><td>
+
 [get(footprintUuid, libraryUuid)](./LIB_Footprint.md)
 
 </td><td>
@@ -65,6 +76,30 @@ Description
 </td><td>
 
 **_(BETA)_** Get all properties of the footprint
+
+</td></tr>
+<tr><td>
+
+[getDocumentSource(footprintUuid, libraryUuid)](./LIB_Footprint.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 获取封装的文档源码
+
+</td></tr>
+<tr><td>
+
+[getGeometry(footprintUuid, libraryUuid)](./LIB_Footprint.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 获取封装的几何信息
+
+ cli - 一次调用拿到全部焊盘的位置、尺寸、层与包围盒，可在写入 PCB 前完成摆放与间距校验
 
 </td></tr>
 <tr><td>
@@ -80,7 +115,7 @@ Description
 </td></tr>
 <tr><td>
 
-[modify(footprintUuid, libraryUuid, footprintName, classification, description, otherProperty)](./LIB_Footprint.md)
+[modify(footprintUuid, libraryUuid, footprintName, classification, description, otherProperty, model3D)](./LIB_Footprint.md)
 
 </td><td>
 
@@ -137,7 +172,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### copy
 
@@ -290,6 +325,7 @@ function create(
 	classification?: ILIB_ClassificationIndex | Array<string>,
 	description?: string,
 	otherProperty?: Record<string, boolean | number | string | undefined>,
+	model3D?: ILIB_FootprintModel3D,
 ): Promise<string | undefined>;
 ```
 
@@ -373,6 +409,19 @@ Record&lt;string, boolean \| number \| string \| undefined&gt;
 _(Optional)_ 其它属性
 
 </td></tr>
+<tr><td>
+
+model3D
+
+</td><td>
+
+[ILIB\_FootprintModel3D](../interfaces/ILIB_FootprintModel3D.md)
+
+</td><td>
+
+_(Optional)_ 关联 3D 模型（[ILIB\_FootprintModel3D](../interfaces/ILIB_FootprintModel3D.md)<!-- -->） ADD since EDA v4.1.22
+
+</td></tr>
 </tbody></table>
 
 ## Returns
@@ -408,7 +457,7 @@ Delete Footprint
 ## Signature
 
 ```typescript
-function delete(footprintUuid: string, libraryUuid: string): Promise<boolean>;
+function delete(footprintUuid: string, libraryUuid: string): Promise<boolean | undefined>;
 ```
 
 ## Parameters
@@ -456,7 +505,7 @@ Library UUID, you can use [LIB\_LibrariesList](./LIB_LibrariesList.md) APIs in
 
 ## Returns
 
-Promise&lt;boolean&gt;
+Promise&lt;boolean \| undefined&gt;
 
 Whether the operation is successful
 
@@ -477,6 +526,70 @@ const deleted = await eda.lib_Footprint.delete(footprintUuid, libraryUuid);
 console.log('footprintUuid:', footprintUuid);
 console.log('deleted:', deleted);
 ```
+
+### generatefootprintbywizard
+
+# LIB\_Footprint.generateFootprintByWizard() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+通过向导生成封装
+
+## Signature
+
+```typescript
+function generateFootprintByWizard(params: TLIB_FootprintWizardParams): Promise<boolean>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+params
+
+</td><td>
+
+[TLIB\_FootprintWizardParams](../types/TLIB_FootprintWizardParams.md)
+
+</td><td>
+
+封装向导参数，按 `type` 传入对应封装向导类型的字段
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;boolean&gt;
+
+是否成功生成封装
+
+## Remarks
+
+需要当前激活的编辑页是封装编辑页；所有尺寸的单位为毫米
+
+调用会先清空画布上的图元（保留带关键字的属性文本），再按参数创建，存在数据丢失风险；清空与创建记为一次历史，可一次撤回
+
+未传入的字段使用该封装向导类型的默认值；不在封装编辑页或参数不合法时返回 `false`
+
+画布存在锁定图元（且未保存过「不再询问」）或元件删除确认时，生成会推迟到用户在确认框点确认之后：此时仍返回 `false`<!-- -->，用户确认后仍会执行生成。即 `false` 表示「本次同步未完成」，不保证画布未被改动；需要确定结果时请在返回后检查画布内容再决定是否重试
+
+入参边界，超出即返回 `false`<!-- -->：
+
+- `pins` 为 `1`<!-- -->\~`2000` 的整数 - `rowsPins` / `columnsPins` 各为 `1`<!-- -->\~`200` 的整数，且乘积不超过 `10000` - 所有长度字段为 `0`<!-- -->\~`10000`<!-- -->（毫米） - 尺寸数组长度不超过 `8` - `footprintName` 为 `0`<!-- -->\~`255` 字符，不含控制字符（空串视同未传） ADD since EDA v4.1.109
 
 ### get
 
@@ -541,6 +654,162 @@ Promise&lt;[ILIB\_FootprintItem](../interfaces/ILIB_FootprintItem.md) \| undefin
 
 Footprint property
 
+### getdocumentsource
+
+# LIB\_Footprint.getDocumentSource() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+获取封装的文档源码
+
+## Signature
+
+```typescript
+function getDocumentSource(
+	footprintUuid: string,
+	libraryUuid?: string,
+): Promise<string | undefined>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+footprintUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+封装 UUID
+
+</td></tr>
+<tr><td>
+
+libraryUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 库 UUID，默认为系统库，可以使用 [LIB\_LibrariesList](./LIB_LibrariesList.md) 内的接口获取
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;string \| undefined&gt;
+
+封装的 3.0 文档源码（efoo JSON 字符串），获取失败返回 `undefined`
+
+## Remarks
+
+与 [LIB\_Footprint.updateDocumentSource()](./LIB_Footprint.md) 对称的读取接口；返回 \*\*3.0 格式\*\*（efoo）的封装源数据， 可直接用于组装 PCB 源数据（如 AI 生成 eprj3 工程）。
+
+支持工程库 / 非工程库（系统库 / 个人库 / 扩展库）： - 工程库：从当前打开的工程 worker 读取（含未保存内容）； - 非工程库：从 lib.worker 读取（含未保存内容），worker 无缓存时回退网络获取， 自动处理 `history_uuid`<!-- -->（历史版本）、`dataStrId`<!-- -->（远程存储）与 2.0 → 3.0 格式转换。
+
+获取失败（如库条目不存在）将返回 `undefined`
+
+### getgeometry
+
+# LIB\_Footprint.getGeometry() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+获取封装的几何信息
+
+ cli - 一次调用拿到全部焊盘的位置、尺寸、层与包围盒，可在写入 PCB 前完成摆放与间距校验
+
+## Signature
+
+```typescript
+function getGeometry(
+	footprintUuid: string,
+	libraryUuid: string,
+): Promise<ILIB_FootprintGeometry | undefined>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+footprintUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+封装 UUID
+
+</td></tr>
+<tr><td>
+
+libraryUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+库 UUID，必传；`'project'` 表示当前工程的工程库，可用 [LIB\_LibrariesList](./LIB_LibrariesList.md) 内的接口获取
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;[ILIB\_FootprintGeometry](../interfaces/ILIB_FootprintGeometry.md) \| undefined&gt;
+
+封装几何信息，获取失败返回 `undefined`
+
+## Exceptions
+
+UUID 缺失或不是非空字符串时抛出 `INVALID_PARAM`
+
+## Remarks
+
+返回封装的本体 / 整体包围盒，以及全部焊盘的位置、尺寸、层与各自包围盒， 供外部布局器与自动布线器在写入 PCB 前完成摆放、间距校验与路径规划
+
+与 [LIB\_Footprint.getDocumentSource()](./LIB_Footprint.md) 的区别：本接口直接给出结构化几何，调用方无需解析封装源码
+
+`libraryUuid` 必传，传 `'project'` 表示当前打开工程的工程库
+
+收藏库与扩展库暂不支持；获取失败（库条目不存在、工程未打开、库不可用）时返回 `undefined`<!-- -->，不抛异常 ADD since EDA v4.1.91
+
 ### getrenderimage
 
 # LIB\_Footprint.getRenderImage() method
@@ -552,10 +821,7 @@ Get the footprint render image
 ## Signature
 
 ```typescript
-function getRenderImage(source: {
-	footprintUuid: string;
-	libraryUuid: string;
-}): Promise<Blob | undefined>;
+function getRenderImage(source: ILIB_FootprintRenderImageSource): Promise<Blob | undefined>;
 ```
 
 ## Parameters
@@ -579,9 +845,11 @@ source
 
 </td><td>
 
-\{ footprintUuid: string; libraryUuid: string \}
+[ILIB\_FootprintRenderImageSource](../interfaces/ILIB_FootprintRenderImageSource.md)
 
 </td><td>
+
+封装索引（[ILIB\_FootprintRenderImageSource](../interfaces/ILIB_FootprintRenderImageSource.md)<!-- -->）：封装 UUID 与所属库 UUID
 
 </td></tr>
 </tbody></table>
@@ -628,6 +896,7 @@ function modify(
 	classification?: ILIB_ClassificationIndex | Array<string> | null,
 	description?: string | null,
 	otherProperty?: Record<string, boolean | number | string | undefined | null>,
+	model3D?: ILIB_FootprintModel3D,
 ): Promise<boolean>;
 ```
 
@@ -722,6 +991,19 @@ Record&lt;string, boolean \| number \| string \| undefined \| null&gt;
 </td><td>
 
 _(Optional)_ 其它属性，如希望清除某些属性，则将其的值设置为 `null`
+
+</td></tr>
+<tr><td>
+
+model3D
+
+</td><td>
+
+[ILIB\_FootprintModel3D](../interfaces/ILIB_FootprintModel3D.md)
+
+</td><td>
+
+_(Optional)_ 关联 3D 模型（[ILIB\_FootprintModel3D](../interfaces/ILIB_FootprintModel3D.md)<!-- -->） ADD since v4.1.22
 
 </td></tr>
 </tbody></table>
@@ -968,6 +1250,10 @@ Promise&lt;Array&lt;[ILIB\_FootprintSearchItem](../interfaces/ILIB_FootprintSear
 
 List of searched footprint properties
 
+## Remarks
+
+客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`<!-- -->；请稍后重试
+
 ## Example
 
 ```javascript
@@ -1046,6 +1332,10 @@ _(Optional)_ Library UUID, default is system library, you can use [LIB\_Librarie
 Promise&lt;Array&lt;[ILIB\_FootprintSearchItem](../interfaces/ILIB_FootprintSearchItem.md)<!-- -->&gt;&gt;
 
 List of searched footprint properties
+
+## Remarks
+
+该接口暂时不支持工程库的精确搜索
 
 ## Example
 

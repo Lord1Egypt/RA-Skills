@@ -18,7 +18,7 @@ try:
 except ImportError:  # 统计模块不在同目录时降级（标注函数自行判 None 提示）
     _afstats = None
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _ensure_ylabel_clear,
-                       _SKETCH_MODE, hero_panel_mode, fmt_ratio_ci, cell_text_color)
+                       _SKETCH_MODE, hero_panel_mode, fmt_ratio_ci, cell_text_color, lstar_of)
 
 # v7.9.1 AF40：定性色阶名单（承载有序/数值标度时 colorbar 语义易误读）
 _QUALITATIVE_CMAPS = {"Set1", "Set2", "Set3", "Pastel1", "Pastel2", "Accent",
@@ -559,6 +559,16 @@ def gen_bar(data, ax, theme, cjk_fp, **kwargs):
                            rotation=rotation, ha='right' if rotation else 'center',
                            fontproperties=cjk_fp if cjk_fp and any(has_cjk(l) for l in labels) else None)
 
+    # v8.2.5 AF84：数据级轴标题（提供才生效；bar 族横竖两态同契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
+
 
 def gen_heatmap(data, ax, theme, cjk_fp, **kwargs):
     """Heatmap with text annotations."""
@@ -600,6 +610,14 @@ def gen_heatmap(data, ax, theme, cjk_fp, **kwargs):
             vmin = vmin if vmin is not None else float(matrix.min())
             vmax = vmax if vmax is not None else float(matrix.max())
 
+    # v8.3.2 AF98：--vmax 超出数据上限 → 截到数据范围（colorbar 不留空档；
+    # 跨图统一色标应把上限纳入数据域，而不是让 colorbar 出现无数据色带）
+    if kwargs.get("vmax") is not None and float(vmax) > float(matrix.max()) + 1e-12:
+        print(f"NOTICE: --vmax {float(vmax):g} 超出数据上限 {float(matrix.max()):g}——"
+              f"已截到数据范围（colorbar 不留无数据空档；统一色标请把上限纳入数据域）",
+              file=sys.stderr)
+        vmax = float(matrix.max())
+
     # v7.9.1 AF40：定性色阶承载数值标度 → 提示（--discrete 才是正解）
     _cmap_name = str(kwargs.get("cmap") or ("RdBu_r" if has_neg else "YlOrRd"))
     if _cmap_name.split("_r")[0] in _QUALITATIVE_CMAPS and not kwargs.get("discrete"):
@@ -614,6 +632,12 @@ def gen_heatmap(data, ax, theme, cjk_fp, **kwargs):
         _bounds = np.linspace(float(vmin), float(vmax), _nd + 1)
         cmap = plt.get_cmap(cmap, _nd)
         _norm = BoundaryNorm(_bounds, cmap.N)
+        # v8.3.2 AF97：有序档位亮度分离自检——3 档有序应 ΔL*≥22；多档偏低给出告警
+        _ls = [lstar_of(cmap(k)) for k in range(_nd)]
+        _dl = [abs(a - b) for a, b in zip(_ls, _ls[1:]) if a is not None and b is not None]
+        if _dl and min(_dl) < 22:
+            print(f"NOTICE: --discrete 相邻档最小亮度差 {min(_dl):.1f}（<22）——档位灰度辨识度"
+                  f"偏低；建议减少档数（有序 1/2/3 恰为佳）或换 --cmap", file=sys.stderr)
         im = ax.imshow(matrix, cmap=cmap, norm=_norm, aspect='auto')
     else:
         im = ax.imshow(matrix, cmap=cmap, vmin=vmin, vmax=vmax, aspect='auto')
@@ -732,6 +756,16 @@ def gen_scatter(data, ax, theme, cjk_fp, **kwargs):
 
     ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
 
+    # v8.2.5 AF84：数据级轴标题（提供才生效；bar 族横竖两态同契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
+
 
 def gen_line(data, ax, theme, cjk_fp, **kwargs):
     """Line chart with optional error bands."""
@@ -788,13 +822,30 @@ def gen_line(data, ax, theme, cjk_fp, **kwargs):
         _annotate_peak(ax, list(x), labels, series[_best_n], False, theme, cjk_fp,
                        series_name=_best_n if len(series) > 1 else None)
 
-    ax.set_xticks(x if not any(isinstance(l, (int, float)) for l in labels) else range(len(labels)))
-    if not any(isinstance(l, (int, float)) for l in labels):
+    # AF96（R6 实锤）：数值型 labels（如年份 2019/2020）此前 x=labels 而刻度设
+    # range(len)——末点/年份全被静默丢弃。数值态改为刻度=真实 x、标签=数值字符串。
+    _num_labels = any(isinstance(l, (int, float)) for l in labels)
+    ax.set_xticks(x)
+    if _num_labels:
+        ax.set_xticklabels([("%g" % l) for l in labels],
+                           fontsize=theme["font_size"] - 1, rotation=45 if len(labels) > 10 else 0,
+                           ha='right' if len(labels) > 10 else 'center')
+    else:
         use_cjk = cjk_fp and any(has_cjk(l) for l in labels)
         rot = 45 if len(labels) > 10 else 0
         ax.set_xticklabels(labels, fontsize=theme["font_size"] - 1,
                            rotation=rot, ha='right' if rot else 'center',
                            fontproperties=cjk_fp if use_cjk else None)
+    # v8.2.5 AF84b：数据级轴标题（提供才生效；line 数值/类目两态同契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
+
 
 
 def gen_box(data, ax, theme, cjk_fp, **kwargs):
@@ -834,6 +885,16 @@ def gen_box(data, ax, theme, cjk_fp, **kwargs):
     ax.set_xticklabels(list(series.keys()), fontsize=theme["font_size"] - 1,
                        fontproperties=cjk_fp if use_cjk else None)
 
+    # v8.2.4 AF77：数据级轴标题（提供才生效，与 gen_km v8.2.3 同款契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
+
     if kwargs.get("stats_multi"):
         annotate_multi_stats(ax, series, positions, theme, "box")
     elif kwargs.get("stats_auto"):
@@ -852,6 +913,12 @@ def gen_forest(data, ax, theme, cjk_fp, **kwargs):
     weights = data.get("weights", None)  # Study weights for bubble size
     overall = data.get("overall", None)
     measure = data.get("measure", "OR")  # Effect measure label: OR, RR, HR, MD, SMD
+    if "measure" not in data:
+        # af-eval-M3（skill_eval_7 马拉松 R3）：HR 数据未声明 measure 时轴标/无效线
+        # 全按 OR 口径——评审实证「xlabel 默认 OR 需显式改 HR」。行为不变（OR 是
+        # 比率类惯例缺省），但必须在 stderr 点名，防 HR/MD 数据被静默错标。
+        print("forest: 未指定 measure，轴标与 CI 判读默认按 OR 口径——HR/RR/MD/SMD "
+              "数据请显式声明 measure 字段", file=sys.stderr)
     # v2.6.0 审核修复：缺省无效线按效应尺度自动取值——比率尺度（OR/RR/HR）无效线
     # 是 1.0，差值尺度（MD/SMD）是 0.0；旧默认恒取 0 会把自然尺度 OR/HR 的
     # "CI 是否跨过 1"画错位置，误导显著性判读。显式 ref_line 永远优先。
@@ -1033,6 +1100,16 @@ def gen_violin(data, ax, theme, cjk_fp, **kwargs):
     ax.set_xticklabels(list(series.keys()), fontsize=theme["font_size"] - 1,
                        fontproperties=cjk_fp if use_cjk else None)
 
+    # v8.2.4 AF77：数据级轴标题（提供才生效，与 gen_km v8.2.3 同款契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
+
     if kwargs.get("stats_multi"):
         annotate_multi_stats(ax, series, positions, theme, "violin")
     elif kwargs.get("stats_auto"):
@@ -1043,8 +1120,10 @@ def gen_violin(data, ax, theme, cjk_fp, **kwargs):
 
 def _km_note_box(ax, text, cjk_fp=None):
     """KM 右上角注释框（log-rank/中位生存）：实测宽度自适应字号，
-    保证不越出坐标区、不压 y 轴刻度；不透明底+高 zorder 防曲线横穿文字。"""
-    fs = 8.0
+    保证不越出坐标区、不压 y 轴刻度。v8.2.5 AF88：底框改半透明（α=0.82——
+    不透明白底在组合面板小图里盖住大段曲线，89 号实锤），窄面板起始字号下调。"""
+    _ax_w_in = ax.get_position().width * ax.figure.get_figwidth()
+    fs = 7.0 if _ax_w_in < 3.5 else 8.0
     t = None
     for _ in range(7):
         if t is not None:
@@ -1052,7 +1131,7 @@ def _km_note_box(ax, text, cjk_fp=None):
         t = ax.text(0.97, 0.96, text, transform=ax.transAxes, ha="right", va="top",
                     fontsize=fs, fontstyle="italic", color="#333333", zorder=6,
                     fontproperties=cjk_fp if (cjk_fp and has_cjk(text)) else None,
-                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=1.0,
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.82,
                               edgecolor="lightgray"))
         fig = ax.figure
         fig.canvas.draw()
@@ -1521,7 +1600,7 @@ def gen_stacked_bar(data, ax, theme, cjk_fp, **kwargs):
         totals = sum(np.array(s, dtype=float) for s in series.values())
         for j, (v, total) in enumerate(zip(vals, totals)):
             if total > 0 and v / total > 0.05:  # only label segments > 5%
-                ax.text(x[j], bottoms[j] + v / 2, f'{v:.1f}' if not percentage else f'{v/total*100:.1f}%',
+                ax.text(x[j], bottoms[j] + v / 2, (f'{v:g}' if float(v).is_integer() else f'{v:.1f}') if not percentage else f'{v/total*100:.1f}%',
                         ha='center', va='center', fontsize=7, color='white', fontweight='bold',
                         zorder=3)
 
@@ -1537,6 +1616,16 @@ def gen_stacked_bar(data, ax, theme, cjk_fp, **kwargs):
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=theme["font_size"] - 1,
                        fontproperties=cjk_fp if cjk_fp and any(has_cjk(l) for l in labels) else None)
+
+    # v8.2.5 AF84：数据级轴标题（提供才生效；bar 族横竖两态同契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
 
     if percentage:
         ax.set_ylim(0, max(bottoms) * 1.1)
@@ -1600,11 +1689,10 @@ def gen_slope(data, ax, theme, cjk_fp, **kwargs):
         ax.plot([x0, x1], [lv[i], rv[i]], color=c, lw=lw, zorder=z,
                 marker="o", markersize=4, markerfacecolor=c)
 
-    def _spread(vals):
+    def _spread(vals, gap):
         order = sorted(range(len(vals)), key=lambda k: vals[k])
         out = [0.0] * len(vals)
-        lo, hi = min(vals), max(vals)
-        gap = max((hi - lo) * 0.07, 1e-9)
+        out[order[0]] = vals[order[0]]  # v8.2.4 AF76：最小值项必须落真实值（原缺陷：停在 0.0，数值最小项两端标签掉到 y=0 底边与圆点脱节）
         for a in range(1, len(order)):
             p, q = order[a - 1], order[a]
             out[q] = max(out[p] + gap, vals[q]) if vals[q] >= vals[p] else vals[q]
@@ -1615,7 +1703,11 @@ def gen_slope(data, ax, theme, cjk_fp, **kwargs):
                 out[p] = out[q] - gap
         return out
 
-    ly, ry = _spread(lv), _spread(rv)
+    # v8.2.4 AF76：gap 取左右两侧合并全跨度的 7%（原缺陷：按单侧跨度算——出生重
+    # 几乎同值（跨度 1g）时 gap≈0.07，同值端标签全叠）
+    _vlo, _vhi = min(list(lv) + list(rv)), max(list(lv) + list(rv))
+    _gap = max((_vhi - _vlo) * 0.07, 1e-9)
+    ly, ry = _spread(lv, _gap), _spread(rv, _gap)
     # v7.9.1 AF37：把 _spread 溢出的标签纳入 ylim（左端全同值时 spread 会把最下项
     # 推到 ylim 外=标签掉出图框；扩框优于钳制——钳制会把多个标签挤到同一点互叠）
     _all = list(lv) + list(rv) + list(ly) + list(ry)
@@ -1634,6 +1726,12 @@ def gen_slope(data, ax, theme, cjk_fp, **kwargs):
 
     ll = str(data.get("left_label", "") or "")
     rl = str(data.get("right_label", "") or "")
+    ttl = str(data.get("title", "") or "")  # v8.2.4 AF76：可选副标题（子集说明等，如"增量最大的 4 只（全组 16 只）"）——
+    # 放图内顶部居中（y=0.97）：与两端 y=1.03 的时点角标同区会撞车，故下沉进框
+    if ttl:
+        ax.text(0.5, 0.97, ttl, transform=ax.get_xaxis_transform(), ha="center",
+                va="top", fontsize=theme["font_size"] - 0.5, color="#555555",
+                fontproperties=cjk_fp if cjk_fp and has_cjk(ttl) else None)
     ax.set_xlim(-0.6, 1.6)
     ax.set_xticks([x0, x1])
     ax.set_xticklabels([ll or "Before", rl or "After"],
@@ -1996,6 +2094,15 @@ def gen_raincloud(data, ax, theme, cjk_fp, **kwargs):
                        fontproperties=cjk_fp if cjk_fp and has_cjk("".join(map(str, show_labels))) else None)
     ax._af_category_axis = True  # 组名是数据：豁免刻度抽稀（同 waterfall）
     ax.set_xlim(-0.7, len(names) - 0.3 + 0.1 + jitter_w)
+    # v8.2.4 AF77：数据级轴标题（提供才生效，与 gen_km v8.2.3 同款契约）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
     apply_base_style(ax, theme)
     print(f"raincloud: {len(names)} 组 / 共 {sum(len(v) for v in series.values())} 个原始点"
           f"（云=KDE 密度，箱=五数概括，雨=原始点）", file=sys.stderr)
@@ -2139,18 +2246,39 @@ def gen_upset(data, ax, theme, cjk_fp, **kwargs):
     set_sizes = [len(member[nm]) for nm in names]
     ys = [row_of[nm] for nm in names]
     _smax = max(set_sizes)
-    ax_set.barh(ys, set_sizes, height=0.52, color=c0, alpha=0.55,
-                edgecolor="none", zorder=3)
+    # v8.2.5 AF79v3：渲染时实测集合名悬挂最左缘（期刊窄版面下名带估算欠额会侵
+    # 入本面板——84 号实锤「kid27ney」），条基=名称最左缘−pad 精确让位；span 收窄
+    # 1.45→1.12 让条占满余下面板（原版条面板近空的另一因）
+    _fig = ax_set.figure
+    _fig.canvas.draw()
+    _ren = _fig.canvas.get_renderer()
+    _bb = ax_set.get_window_extent(renderer=_ren)
+    _name_x0 = min([t.get_window_extent(renderer=_ren).x0
+                    for t in ax_mat.get_yticklabels() if t.get_text()] or [_bb.x1])
+    _span = _smax * 1.12
+    _pad_px = fs_s * 1.6
+    _base_px = max(_bb.x0, min(_name_x0 - _pad_px, _bb.x1))
+    # 闭合解：条基 data 值自身占 xlim 份额——gutter = span·(x1−base)/(base−x0)
+    _gutter = _span * (_bb.x1 - _base_px) / max(_base_px - _bb.x0, 1.0)
+    _panel_px = max(_bb.width, 1.0)
+    ax_set.barh(ys, set_sizes, height=0.52, left=[_gutter] * n, color=c0,
+                alpha=0.55, edgecolor="none", zorder=3)
     for y, v in zip(ys, set_sizes):
-        if v >= _smax * 0.12:
-            # 数值白字居柱内右端（柱足够长时）
-            ax_set.text(_smax * 0.04, y, str(v), va="center", ha="right",
+        # D-05 v2（AF80b）：内外分支按文本实际数据宽逐柱判定——固定 12% 阈值放行过
+        # 短柱（如 27/636）会让白字溢出柱外落白底半隐
+        _txt_data_w = (len(str(v)) * fs_s * 0.62 / _panel_px) * (_span + _gutter)
+        if v > _txt_data_w * 1.6 + _smax * 0.08:
+            # 数值白字居柱内右端（柱足够长时；锚在柱内 display 左侧、正文向柱内延伸）
+            ax_set.text(_gutter + _smax * 0.04, y, str(v), va="center", ha="right",
                         fontsize=fs_s, color="#FFFFFF", zorder=4)
         else:
-            # D-05：短柱时白字会落到柱外白底上不可见——改深色置于柱尖外侧
-            ax_set.text(v + _smax * 0.05, y, str(v), va="center", ha="right",
+            # 短柱：深色置于柱尖外侧
+            ax_set.text(_gutter + v + _smax * 0.05, y, str(v), va="center", ha="right",
                         fontsize=fs_s, color="#333333", zorder=4)
-    ax_set.set_xlim(_smax * 1.45, 0)
+    ax_set.set_xlim(_span + _gutter, 0)
+    # v8.2.4 AF80b：ax_set 在 ax_mat 之后绘制，白底会盖掉悬挂进本面板的集合名左段
+    # （7.2in 期刊版面下名称外悬更大，12in 探针不复现）——背景透明让跨轴文字可见
+    ax_set.set_facecolor("none")
     ax_set.set_ylim(-0.7, n - 0.3)
     ax_set.set_yticks([])
     ax_set.set_xticks([])
@@ -2334,12 +2462,15 @@ def gen_waterfall(data, ax, theme, cjk_fp, **kwargs):
                     ha="center", va="bottom" if v >= 0 else "top",
                     fontsize=fs_s, color="#333333")
 
-    # 零基线 + PR/PD 阈值虚线（右端小标注）
+    # 零基线 + PR/PD 阈值虚线（右端小标注）——仅分桶模式（group 未给）：
+    # 显式 group 是调用方自定语义（如跨域生长数据），百分比阈值线是不适用噪声
+    #（v8.2.5 AF82）
     ax.axhline(0, color="#4A4A4A", lw=1.0, zorder=2)
-    for cut, txt in ((pr_cut, f"{pr_cut:g}%"), (pd_cut, f"{pd_cut:g}%")):
-        ax.axhline(cut, color="#999999", ls="--", lw=0.9, zorder=1)
-        ax.text(n - 0.35, cut, txt, ha="left", va="center", fontsize=fs_s,
-                color="#777777")
+    if group is None:
+        for cut, txt in ((pr_cut, f"{pr_cut:g}%"), (pd_cut, f"{pd_cut:g}%")):
+            ax.axhline(cut, color="#999999", ls="--", lw=0.9, zorder=1)
+            ax.text(n - 0.35, cut, txt, ha="left", va="center", fontsize=fs_s,
+                    color="#777777")
 
     ax.set_xticks(x)
     # 标签自适应：>14 例竖排（发表惯例）；>60 例按 stride 抽稀+字号收缩
@@ -2365,7 +2496,14 @@ def gen_waterfall(data, ax, theme, cjk_fp, **kwargs):
                       boxstyle="round,pad=0.25"),
             zorder=5,
             fontproperties=cjk_fp if cjk_fp and has_cjk("缓解") else None)
-    print(f"waterfall: {n} 例（sort={sort_mode}，缓解≤{pr_cut:g}%，进展≥{pd_cut:g}%）"
+    # v8.2.5 AF82b：group 模式 stderr 报类别计数，不再引用未绘制的 RECIST 阈值
+    if group is not None:
+        from collections import Counter as _Ct
+        _cat = "、".join(f"{k} {v}" for k, v in _Ct(sgroup).most_common())
+        _head = f"类别计数：{_cat}"
+    else:
+        _head = f"缓解≤{pr_cut:g}%，进展≥{pd_cut:g}%"
+    print(f"waterfall: {n} 例（sort={sort_mode}，{_head}）"
           + (f"；x 标签每 {_stride} 例显示 1 个" if _stride > 1 else "")
           + f"；{fact}", file=sys.stderr)
     apply_base_style(ax, theme)
@@ -3172,6 +3310,11 @@ PRISMA_LABELS = {
         "assessed": "Reports assessed for\neligibility",
         "reasons": "Reports excluded:",
         "included_box": "Studies included in\nreview",
+        # v8.2.9 AF89：PRISMA 2020「其他方法」独立通道（官方双列形态）
+        "identified_other": "Records identified from\nother methods",
+        "assessed_other": "Reports assessed\n(other methods)",
+        "other_header": "Other methods\n(citation search, websites)",
+        "split_fmt": "(databases {db}; other methods {oth})",
     },
     "zh": {
         "identification": "识别", "screening": "筛选", "included": "纳入",
@@ -3184,6 +3327,11 @@ PRISMA_LABELS = {
         "assessed": "进行合格性评估\n的报告",
         "reasons": "排除的报告：",
         "included_box": "纳入综述的研究",
+        # v8.2.9 AF89：其他方法独立通道
+        "identified_other": "其他方法获得的\n记录",
+        "assessed_other": "进行合格性评估的\n报告（其他方法）",
+        "other_header": "其他方法（引文检索/网站等）",
+        "split_fmt": "（数据库 {db}；其他方法 {oth}）",
     },
 }
 
@@ -3202,8 +3350,19 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
       "reports_assessed": 41,          // default: sought - not_retrieved
       "exclusion_reasons": {"Wrong population": 5, "Wrong intervention": 7},
       "studies_included": 25,          // required
+      "records_identified_other": 12,  // optional: other-methods source (citation searching…)
+      "reports_assessed_other": 9,     // optional: other-methods independent channel
+      "studies_included_other": 4,     // optional: studies included via other methods
       "lang": "en"                     // or "zh" (standard Chinese wording)
     }
+    Channel semantics (PRISMA 2020):
+      - without *_other fields: single spine; records_identified_other (if any)
+        joins the identification pool (screened = identified + other − duplicates).
+      - with reports_assessed_other / studies_included_other: the other-methods
+        source becomes an independent right-hand column (official dual-column
+        form); the main screening conservation excludes it, and both channels
+        merge into one "Studies included" box whose count = studies_included +
+        studies_included_other.
     Layout: PRISMA 2020 three-phase spine (Identification / Screening /
     Included) with exclusion boxes to the right, per the official template.
     """
@@ -3217,9 +3376,17 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
         return v if isinstance(v, int) and not isinstance(v, bool) else 0
 
     identified = _n("records_identified")
+    # af-eval-M2（skill_eval_7 马拉松 R3）：追加源增池（PRISMA 2020「其他方法」通道）——
+    # 识别池 = 数据库/登记库 + 其他来源；初筛守恒按池校验（与 gen_figure 校验器同口径）。
+    other = _n("records_identified_other")
+    # v8.2.9 AF89：双通道——给了其他方法评估/纳入计数时右侧独立列，主池不再并入其他来源
+    dual = ("reports_assessed_other" in data) or ("studies_included_other" in data)
+    assessed_other = _n("reports_assessed_other")
+    included_other = _n("studies_included_other")
     dup = _n("duplicates_removed")
     screened = data.get("records_screened")
-    screened = (identified - dup) if not isinstance(screened, int) else screened
+    _pool = identified if dual else (identified + other)
+    screened = (_pool - dup) if not isinstance(screened, int) else screened
     excluded = _n("records_excluded")
     sought = data.get("reports_sought")
     sought = (screened - excluded) if not isinstance(sought, int) else sought
@@ -3228,6 +3395,9 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
     assessed = (sought - not_ret) if not isinstance(assessed, int) else assessed
     reasons = data.get("exclusion_reasons") or {}
     included = _n("studies_included")
+    included_total = included + included_other
+    # 右列只在确有其他方法盒子时出现（只给 studies_included_other 时仅体现在纳入框拆分行）
+    col2 = dual and bool(other or assessed_other)
 
     spine_color = theme["colors"][0]
     final_color = theme["colors"][1] if len(theme["colors"]) > 1 else spine_color
@@ -3242,6 +3412,12 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
     SW, BW = 4.6, 4.4                 # spine / side box widths
     SX, XX = 0.0, 7.4                 # x origins
     GAP = 0.78                        # vertical gap
+    CGAP = 1.35                       # v8.2.9 AF89：双通道模式下的列间距
+
+    def _xmax():
+        # 右缘必须把其他方法列一起算进去：所有自动拟合测量都发生在与最终画面
+        # 相同的跨度下（否则 BW/盒高在画前按窄跨度测量，落笔即溢出）
+        return XX + BW + (CGAP + SW if col2 else 0) + 0.5
     n_reasons = max(1, len(reasons))
     # 内容感知盒高：双行中文标签+计数行在固定盒高下会溢出框体——
     # 盒高 = 标签行数×行高 + 计数行 + 内边距，行高随字号缩放
@@ -3279,23 +3455,48 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
 
     # ── limits (set early so side-box text can be measured in data units) ──
     xmin, ymin = SX - 2.3, min(ys["included"], y_reasons) - 1.1
-    ymax = top + 0.75
-    ax.set_xlim(xmin, XX + BW + 0.5)
+    ymax = top + (0.95 if col2 else 0.75)  # AF89：双列时留出其他方法列的双行标题
+    ax.set_xlim(xmin, _xmax())
     ax.set_ylim(ymin, ymax)
     ax.set_aspect("equal")
     ax.axis("off")
     fig = ax.get_figure()
+    _fig_w0 = [None]  # 原始画布宽（首次记录）
+
+    def _sync_fig_width():
+        """v8.2.9 AF89：双列模式画布宽度随数据跨度同比放大，保持「每英寸数据单位数」
+        与单列一致——否则文字/盒体的相对尺寸随跨度漂移（先测盒高再落笔必溢出）。"""
+        if fig is None:
+            return
+        w = fig.get_size_inches()[0]
+        if _fig_w0[0] is None:
+            _fig_w0[0] = w
+        if not col2:
+            return
+        _x0 = XX + BW + 0.5 - xmin   # 单列跨度
+        _x1 = _xmax() - xmin         # 双列跨度
+        if _x0 > 0:
+            fig.set_size_inches(_fig_w0[0] * _x1 / _x0,
+                                fig.get_size_inches()[1])
+
     # 主框文字实测自愈：盒高系数是估算可能低估——以最终几何实测文字高度，
     # 超出盒体就放大该盒并整体重排，迭代到全部装下（同侧框 auto-fit 思路）
     if fig is not None:
         for _round in range(4):
+            _sync_fig_width()
             fig.canvas.draw()
             _rend = fig.canvas.get_renderer()
             _inv = ax.transData.inverted()
             grew = False
             for _name in order:
                 _label = L["included_box"] if _name == "included" else L[_name]
-                _t = ax.text(0.5, 0.5, _label + "\n" + "n = 000",
+                _probe = _label + "\n" + "n = 000"
+                if _name == "identified" and other and not dual:
+                    _probe += "\n" + "＋其他来源 n = 000"  # af-eval-M2：追加源行计入盒高自愈
+                if _name == "included" and dual:
+                    # v8.2.9 AF89：双通道纳入框带拆分行（数据库 X；其他方法 Y），计入盒高
+                    _probe += "\n" + L["split_fmt"].format(db="000", oth="000")
+                _t = ax.text(0.5, 0.5, _probe,
                              fontsize=fs - 1, fontweight="bold",
                              fontproperties=_fp(_label))
                 _need = _t.get_window_extent(renderer=_rend).transformed(_inv).height + 0.30
@@ -3341,11 +3542,12 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
         widths = {}
         need = BW
         for _pass in range(3):
-            ax.set_xlim(xmin, XX + BW + 0.5)
+            ax.set_xlim(xmin, _xmax())
             ax.set_ylim(ymin, ymax)
             meas = [ax.text(XX + BW / 2, (ymin + ymax) / 2, txt, fontsize=fsize,
                             fontproperties=fp, alpha=0, zorder=-10)
                     for txt, fsize, fp in specs]
+            _sync_fig_width()
             fig.canvas.draw()
             ren = fig.canvas.get_renderer()
             inv = ax.transData.inverted()
@@ -3366,6 +3568,7 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
             def _block_w(block, fsize, fp):
                 t = ax.text(XX + BW / 2, (ymin + ymax) / 2, block, fontsize=fsize,
                             fontproperties=fp, alpha=0, zorder=-10)
+                _sync_fig_width()
                 fig.canvas.draw()
                 bb = t.get_window_extent(fig.canvas.get_renderer())
                 t.remove()
@@ -3388,7 +3591,7 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
             RH += 0.30 * extra
             y_reasons = ys["assessed"] + BH_BY["assessed"] * 0.5 - RH
         ymin = min(ys["included"], y_reasons) - 1.1
-        ax.set_xlim(xmin, XX + BW + 0.5)
+        ax.set_xlim(xmin, _xmax())
         ax.set_ylim(ymin, ymax)
 
     # grow two-line side boxes vertically if label + count overflow BH
@@ -3402,6 +3605,7 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
         side_two.append(("not_retrieved", L["not_retrieved"]))
     side_h = {k: BH for k, _ in side_two}
     if fig is not None:
+        _sync_fig_width()
         fig.canvas.draw()
         _ren = fig.canvas.get_renderer()
         _inv = ax.transData.inverted()
@@ -3409,6 +3613,7 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
         def _text_h(text, fsize, fp):
             t = ax.text(XX + BW / 2, (ymin + ymax) / 2, text, fontsize=fsize,
                         fontproperties=fp, alpha=0, zorder=-10)
+            _sync_fig_width()
             fig.canvas.draw()
             bb = t.get_window_extent(fig.canvas.get_renderer())
             t.remove()
@@ -3419,33 +3624,76 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
                     + _text_h("n = 0", fs - 1.5, _fp("0")) + 0.52)
             side_h[key] = max(BH, need)
 
+    # v8.2.9 AF91（评审 R1 实锤，06 模板旧疾同根）：未获取框与原因框都在右侧同一列，
+    # 原因框顶锚在 assessed 中线、未获取框居中时会被压住计数（n=2/n=8 隐形）。
+    # 口径：未获取框底边钉在原因框顶上方；若该带高不够，把原因框整体下移让位。
+    nr_y0 = None
+    if show_notret:
+        _band_bot = ys["assessed"] + BH_BY["assessed"] * 0.5  # 原因框顶（约定位置）
+        _need_nr = side_h["not_retrieved"]
+        _avail = (ys["sought"] - _band_bot) - 0.18
+        if _need_nr <= _avail:
+            nr_y0 = _band_bot + 0.09
+        else:
+            nr_y0 = ys["sought"] - _need_nr - 0.09
+            y_reasons = nr_y0 - 0.09 - RH
+            ymin = min(ys["included"], y_reasons) - 1.1
+            ax.set_ylim(ymin, ymax)
+
+    # v8.2.9 AF89：双通道纳入框横跨两列——单列时纳入框在侧框左侧不相交，横跨后会被
+    # 原因框压住；把纳入行下移出原因框底，ymin 同步下探（箭头/相位带随后按新 ys 画）。
+    # 注意无 exclusion_reasons 时右侧仍有隐含「排除」框，同样要避让 → 无条件判 col2。
+    if col2:
+        _need_top = y_reasons - 0.55
+        if ys["included"] + BH_BY["included"] > _need_top:
+            ys["included"] = _need_top - BH_BY["included"]
+            ymin = min(ys["included"], y_reasons) - 1.1
+            ax.set_ylim(ymin, ymax)
+
     # phase bands + rotated phase labels (canonical three-phase template,
     # left-rail style: zero collision with the vertical flow)
+    X2 = (XX + BW + CGAP) if col2 else None  # v8.2.9 AF89：其他方法列 x 原点（BW 已定型）
     phases = [("identification", ["identified"]),
               ("screening", ["screened", "sought", "assessed"]),
               ("included", ["included"])]
     for label, rows in phases:
         y0 = min(ys[r] for r in rows) - 0.42
         y1 = max(ys[r] + BH for r in rows) + 0.42
-        ax.add_patch(FancyBboxPatch((SX - 0.45, y0), SW + 0.9, y1 - y0,
+        _bw = (X2 + SW + 0.45) - (SX - 0.45) if col2 else SW + 0.9
+        ax.add_patch(FancyBboxPatch((SX - 0.45, y0), _bw, y1 - y0,
                                     boxstyle="round,pad=0.05", facecolor=spine_color,
                                     edgecolor="none", alpha=0.06, zorder=0))
         ax.text(SX - 0.95, (y0 + y1) / 2, L[label], ha="center", va="center",
                 rotation=90, fontsize=fs, color="#555555", fontweight="bold",
                 fontproperties=_fp(L[label]))
 
-    def _main_box(name, label, count, color=None):
+    def _main_box(name, label, count, color=None, extra_line=None, x=None, width=None):
         c = color or spine_color
         _bh = BH_BY[name]
-        ax.add_patch(FancyBboxPatch((SX, ys[name]), SW, _bh, boxstyle="round,pad=0.08",
+        _x = SX if x is None else x
+        _w = SW if width is None else width
+        _cx = _x + _w / 2
+        ax.add_patch(FancyBboxPatch((_x, ys[name]), _w, _bh, boxstyle="round,pad=0.08",
                                     facecolor=c, edgecolor="white", linewidth=1.2,
                                     alpha=0.95, zorder=3))
-        ax.text(SX + SW / 2, ys[name] + _bh * 0.68, label, ha="center", va="center",
-                fontsize=fs - 1, color="white", fontweight="bold",
-                fontproperties=_fp(label))
-        ax.text(SX + SW / 2, ys[name] + _bh * 0.22, f"n = {count}", ha="center",
-                va="center", fontsize=fs - 1.5, color="white",
-                fontproperties=_fp(str(count)))
+        if extra_line:
+            # af-eval-M2：三行布局（标签/主计数/追加源行）——盒高自愈探针已计入第三行
+            ax.text(_cx, ys[name] + _bh * 0.72, label, ha="center", va="center",
+                    fontsize=fs - 1, color="white", fontweight="bold",
+                    fontproperties=_fp(label))
+            ax.text(_cx, ys[name] + _bh * 0.42, f"n = {count}", ha="center",
+                    va="center", fontsize=fs - 1.5, color="white",
+                    fontproperties=_fp(str(count)))
+            ax.text(_cx, ys[name] + _bh * 0.15, extra_line, ha="center",
+                    va="center", fontsize=fs - 2, color="white",
+                    fontproperties=_fp(extra_line))
+        else:
+            ax.text(_cx, ys[name] + _bh * 0.68, label, ha="center", va="center",
+                    fontsize=fs - 1, color="white", fontweight="bold",
+                    fontproperties=_fp(label))
+            ax.text(_cx, ys[name] + _bh * 0.22, f"n = {count}", ha="center",
+                    va="center", fontsize=fs - 1.5, color="white",
+                    fontproperties=_fp(str(count)))
 
     def _side_box(y0, h, lines, counts=None):
         ax.add_patch(FancyBboxPatch((XX, y0), BW, h, boxstyle="round,pad=0.08",
@@ -3477,15 +3725,40 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
                                      mutation_scale=14, zorder=2))
 
     # spine boxes + arrows
-    _main_box("identified", L["identified"], identified)
+    _main_box("identified", L["identified"], identified,
+              extra_line=(f"＋其他来源 n = {other}" if other and not dual else None))
     _main_box("screened", L["screened"], screened)
     _main_box("sought", L["sought"], sought)
     _main_box("assessed", L["assessed"], assessed)
-    _main_box("included", L["included_box"], included, color=final_color)
+    # v8.2.9 AF89：双通道模式纳入框横跨两列，计数=主通道+其他方法（拆分行明示）
+    _main_box("included", L["included_box"],
+              included_total if dual else included, color=final_color,
+              extra_line=(L["split_fmt"].format(db=included, oth=included_other)
+                          if dual else None),
+              width=((X2 + SW) - SX) if col2 else SW)
     for a, b in zip(order, order[1:]):
         # v7.9.1 AF24：箭头终点用该框实际高度 BH_BY[b]（原全局 BH——中文长标签使
         # 各框不对称长高时终点过冲钻进下一框底下=框间连接头被覆盖半截）
         _arrow(SX + SW / 2, ys[a], SX + SW / 2, ys[b] + BH_BY[b])
+
+    # v8.2.9 AF89：其他方法独立通道（右列）——识别→评估→汇入纳入框
+    if col2:
+        if other:
+            _main_box("identified", L["identified_other"], other, x=X2)
+        if assessed_other:
+            _main_box("assessed", L["assessed_other"], assessed_other, x=X2)
+            _arrow(X2 + SW / 2, ys["assessed"], X2 + SW / 2,
+                   ys["included"] + BH_BY["included"])
+        if other and assessed_other:
+            _arrow(X2 + SW / 2, ys["identified"], X2 + SW / 2,
+                   ys["assessed"] + BH_BY["assessed"])
+        elif other:
+            # 只有识别数、没给评估数：识别框直连纳入框（压缩通道）
+            _arrow(X2 + SW / 2, ys["identified"], X2 + SW / 2,
+                   ys["included"] + BH_BY["included"])
+        ax.text(X2 + SW / 2, top + 0.38, L["other_header"], ha="center", va="center",
+                fontsize=fs - 1, color="#555555", fontweight="bold",
+                fontproperties=_fp(L["other_header"]))
 
     # side boxes + arrows
     def _scy(key):
@@ -3500,24 +3773,41 @@ def gen_prisma(data, ax, theme, cjk_fp, **kwargs):
     _arrow(SX + SW, _scy("excluded"), XX, _scy("excluded"), lw=1.4)
     if show_notret:
         h = side_h["not_retrieved"]
-        _side_box(side["not_retrieved"] + BH / 2 - h / 2, h, (L["not_retrieved"], not_ret))
-        _arrow(SX + SW, _scy("not_retrieved"), XX, _scy("not_retrieved"), lw=1.4)
+        _side_box(nr_y0, h, (L["not_retrieved"], not_ret))
+        _arrow(SX + SW, nr_y0 + h / 2, XX, nr_y0 + h / 2, lw=1.4)
     if reasons:
         items = [("\n".join(item_display[r]), n) for r, n in reason_items]
         _side_box(y_reasons, RH, L["reasons"], items)
     else:
         _side_box(y_reasons, BH, (L["reasons"], implied_excluded))
-    _arrow(SX + SW, ys["assessed"] + BH_BY["assessed"] * 0.35, XX, ys["assessed"] + BH_BY["assessed"] * 0.35, lw=1.4)
+    # AF91 续（评审 R1 二轮）：原因框在让位分支会整体下移——入射箭头必须跟随框内
+    # 上部，否则会指进上方「未获取」框（原因框无入射箭头）。
+    _r_arr_y = y_reasons + (RH if reasons else BH) - 0.30
+    _arrow(SX + SW, _r_arr_y, XX, _r_arr_y, lw=1.4)
 
     # content-aware figure proportions (limits were set pre-draw for the
     # side-box auto-fit; BW/y_reasons carry the auto-fitted values)
-    xmax = XX + BW + 0.5
+    xmax = _xmax()
     ymin = min(ys["included"], y_reasons) - 1.1
     if fig is not None:
+        _sync_fig_width()  # AF89：双列宽度按最终跨度定尺（BW 已定型）
         span_h, span_w = ymax - ymin, xmax - xmin
         fig_w = fig.get_size_inches()[0]
         fig.set_size_inches(fig_w, max(4.0, fig_w * (span_h / span_w) * 0.92))
 
+    # af-eval-M1（马拉松 R3 P2）：prisma 自管路径画布文字——--title/--subtitle/--source
+    # transAxes 自绘（机制同 slope 副标题；gen_figure kwargs["canvas_text"] 透传）
+    _ct = kwargs.get("canvas_text") or {}
+    for _t, _y, _ha, _va, _fs, _w, _c in (
+            (_ct.get("title") or "", 1.038, "center", "bottom", fs + 1, "bold", None),
+            (_ct.get("subtitle") or "", 1.010, "center", "bottom", fs - 1, None, "#555555"),
+            (_ct.get("source") or "", -0.012, "right", "top", max(5.5, fs - 2), None, "#777777")):
+        _t = str(_t).strip()[:200]
+        if not _t:
+            continue
+        ax.text(0.5 if _va == "bottom" else 0.995, _y, _t.replace("\\n", "\n"), transform=ax.transAxes,
+                ha=_ha, va=_va, fontsize=_fs, fontweight=_w or "normal", color=_c or "#1a1a1a",
+                fontproperties=_fp(_t))
     return "diagram"
 
 
@@ -3581,9 +3871,19 @@ def alt_text_core(chart_type, data, title=""):
         cols = len(m[0]) if m else 0
         return f"热图，{len(m)} 行 × {cols} 列。{t}"
     if chart_type == "prisma":
+        _io = data.get("records_identified_other")
+        _so = data.get("studies_included_other")
+        _extra = ""
+        if isinstance(_io, int) and not isinstance(_io, bool):
+            _extra += f"其他方法识别 {_io} 条记录，"
+        if isinstance(_so, int) and not isinstance(_so, bool):
+            _extra += f"其他方法纳入 {_so} 项研究，"
+        _tot = data.get("studies_included")
+        if isinstance(_so, int) and isinstance(_tot, int):
+            _tot = _tot + _so
         return (f"PRISMA 2020 系统综述流程图：最初识别 "
-                f"{data.get('records_identified')} 条记录，最终纳入 "
-                f"{data.get('studies_included')} 项研究。{t}")
+                f"{data.get('records_identified')} 条记录，{_extra}最终纳入 "
+                f"{_tot} 项研究。{t}")
     if chart_type == "composite":
         panels = data.get("panels", [])
         names = "、".join(str(p.get("title", "")) for p in panels)
@@ -3872,8 +4172,8 @@ def gen_dumbbell(data, ax, theme, cjk_fp, **kwargs):
     elif sort_mode == "to":
         order = sorted(range(n), key=lambda i: (-tv[i], i))
 
-    c_from = theme["colors"][0]
-    c_to = theme["colors"][1 % len(theme["colors"])]
+    c_from = "#1874CD"  # v8.2.4 AF80：前后语义色固定（主题色序 nejm=[红,蓝]/lancet=[蓝,红] 曾致成对图语义互换）——对齐 volcano 上调暖橙/下调蓝的固定语义先例
+    c_to = "#D55E00"
     fs = theme["font_size"]
     fs_s = max(5.0, fs - 1.5)
     show_values = bool(data.get("show_values", False) or kwargs.get("show_values", False))
@@ -4392,6 +4692,15 @@ def gen_nomogram(data, ax, theme, cjk_fp, **kwargs):
     fs_s = max(5.0, fs - 1.5)
     cjk = cjk_fp
     fp = cjk  # 行名/刻度可能含中文，统一挂字体（无中文时 has_cjk 判空）
+
+    def _nfp(sz):
+        """带字号的字体副本：matplotlib 传 fontproperties 时 fontsize 参数失效
+        （AF94/R4 实锤：CJK 行名被固定成 rcParams 10pt，与刻度 6.5pt 不同级）。"""
+        if not fp:
+            return None
+        _c = fp.copy()
+        _c.set_size(sz)
+        return _c
     x0, x1 = 0.055, 0.955
     W = x1 - x0
 
@@ -4413,25 +4722,55 @@ def gen_nomogram(data, ax, theme, cjk_fp, **kwargs):
 
     n = len(rows)
     c_line, c_txt = "#333333", "#111111"
+    _total_idx = 1 + len(vnames)  # Total Points 行（其后的行=结局尺）
     for i, (nm, labs, pts, span, is_ruler) in enumerate(rows):
         y = -i * 1.0
         xs = [px(p, span) for p in pts]
         lw = 1.6 if is_ruler else 1.2
-        ax.plot([min(xs), max(xs)], [y, y], color=c_line, lw=lw,
+        # AF92（AF26 P2）：结局尺与 Total Points 同长（全程 0..tmax）——高积分区
+        # 直尺可读；刻度只在有效域内（points_at 覆盖区），越界刻度不画。
+        _full = is_ruler or i > _total_idx
+        _lx0, _lx1 = (x0, x1) if _full else (min(xs), max(xs))
+        ax.plot([_lx0, _lx1], [y, y], color=c_line, lw=lw,
                 solid_capstyle="butt", zorder=2)
         for k, x in enumerate(xs):
+            if i > _total_idx and not (-1e-9 <= pts[k] <= tmax + 1e-9):
+                continue
             ax.plot([x, x], [y, y - 0.14], color=c_line, lw=1.0, zorder=2)
             ax.text(x, y - 0.24, labs[k], ha="center", va="top", fontsize=fs_s,
                     color=c_txt, zorder=3,
-                    fontproperties=fp if fp and has_cjk(labs[k]) else None)
+                    fontproperties=_nfp(fs_s) if fp and has_cjk(labs[k]) else None)
         nm_disp = ("Points" if nm == "Points" and not cjk
                    else "Points 点数" if nm == "Points" else nm)
         ax.text(x0, y + 0.16, nm_disp, ha="left", va="bottom", fontsize=fs_s,
                 color=c_txt, zorder=3,
-                fontproperties=fp if fp and has_cjk(nm_disp) else None)
+                fontproperties=_nfp(fs_s) if fp and has_cjk(nm_disp) else None)
     ax.set_xlim(0, 1)
     ax.set_ylim(-(n - 1) * 1.0 - 0.75, 0.62)
     ax.axis("off")
+    # AF94（R4 评审 FAIL 根因）：自管版面补画布文字——JSON title / --title/--subtitle/
+    # --source（此前 nomogram 返回 diagram 哨兵走自管路径，模板 title 被静默丢弃）
+    # AF94b（R4 复核根因）：nomogram 文本已自带正确字体与字号——标记豁免
+    # gen_figure 的全局 CJK 兜底（否则被 set_fontproperties(cjk_fp) 重置成 10pt/常规）
+    for _t in list(ax.texts) + [ax.title]:
+        _t._af_keep_fp = True
+    _ct = kwargs.get("canvas_text") or {}
+    _ttl = str(_ct.get("title") or data.get("title") or "").strip()[:200]
+    if _ttl:
+        _tf = _nfp(fs + 0.5)  # fontproperties 优先级高于 fontweight 参数，粗体须写进副本
+        if _tf:
+            _tf.set_weight("bold")
+        ax.set_title(_ttl, fontsize=fs + 0.5, fontweight="bold", fontproperties=_tf)
+    _sub = str(_ct.get("subtitle") or "").strip()[:200]
+    if _sub:
+        ax.text(0.5, 1.01, _sub, transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=max(5.5, fs - 1), color="#555555",
+                fontproperties=_nfp(max(5.5, fs - 1)))
+    _src = str(_ct.get("source") or "").strip()[:200]
+    if _src:
+        ax.text(0.995, -0.01, _src, transform=ax.transAxes, ha="right", va="top",
+                fontsize=max(5.5, fs - 2), color="#777777",
+                fontproperties=_nfp(max(5.5, fs - 2)))
     # 自管版面：行多则增高图幅（≥0.6in/行），根治多变量行距压缩
     _w = ax.figure.get_size_inches()[0]
     _h = min(13.0, max(ax.figure.get_size_inches()[1], 1.9 + 0.62 * n))
@@ -4505,6 +4844,30 @@ def validate_nomogram(data):
                 fatal.append("nomogram: total_points_max 须为正数")
         except (TypeError, ValueError):
             fatal.append("nomogram: total_points_max 须为数值")
+    # AF92：结局尺有效域必须落在 Total Points 全程内（全程尺 0..tmax，越界刻度会画到尺外）
+    _tm = None
+    if tmax is not None:
+        try:
+            _tm = float(tmax)
+        except (TypeError, ValueError):
+            _tm = None
+    _opts = []
+    for o in outcomes:
+        if not isinstance(o, dict):
+            continue
+        try:
+            _, _pts = _nom_ticks(o, pts_hi=None, name_key="label")
+        except ValueError:
+            continue
+        _opts.append((str(o.get("label")), _pts))
+    if _tm is None:
+        _pool = [p for _, pts in _opts for p in pts]
+        _tm = max(_pool + [100.0]) if _pool else 100.0
+    for _lab, _pts in _opts:
+        _bad = [p for p in _pts if p < 0 or p > _tm]
+        if _bad:
+            fatal.append(f"nomogram: 结局尺「{_lab}」的 points_at {_bad[:3]} 超出 "
+                         f"Total Points 全程 0~{_tm:g}——请核对 total_points_max 或 points_at")
     return fatal
 
 
@@ -4567,13 +4930,19 @@ def gen_rcs(data, ax, theme, cjk_fp, **kwargs):
     ax.set_xlim(min(xs) - _xr, max(xs) + _xr)
     lo_all, hi_all = min(lo_s + [hline_at]), max(hi_s + [hline_at])
     _yr = (hi_all - lo_all) * 0.06 or 0.1
-    ax.set_ylim(lo_all - _yr, hi_all + _yr * 1.4)
     if log_y:
+        # v8.2.4 AF81b：对数轴 ylim 下限必须为正——线性式「下限−pad」会出负值
+        # （如 ci_lo=0.187、跨距大时 bottom=−0.73），log 轴遇非正域整轴视图崩坏
+        # （曲线呈贴顶平线；demo 数据恰巧 pad 后仍为正，v5.4 起未暴露）
+        _pos = [x for x in lo_s + e_s + [hline_at, hi_all] if x > 0]
+        _floor = (min(_pos) if _pos else 0.1) * 0.7
+        ax.set_ylim(max(lo_all - _yr, _floor), hi_all + _yr * 1.4)
         ax.set_yscale("log")
-        # 对数轴平实刻度（共享 helper，v5.5 起 subgroup 同用）
-        from matplotlib.ticker import ScalarFormatter, NullFormatter
+        # 对数轴平实刻度（AF81 纠正后的真·y 轴 helper）
         _plain_log_ticks_x(ax)
-        ax.yaxis.set_minor_formatter(NullFormatter())
+    else:
+        ax.set_ylim(lo_all - _yr, hi_all + _yr * 1.4)
+    _y0, _y1 = ax.get_ylim()
     # 参照线：水平（无效应）+ 竖直（参照值）
     ax.axhline(hline_at, color="#999999", lw=1.1, ls=(0, (5, 4)), zorder=2)
     handles = [plt.Line2D([], [], color=c_main, lw=1.8),
@@ -4587,16 +4956,23 @@ def gen_rcs(data, ax, theme, cjk_fp, **kwargs):
         handles.append(plt.Line2D([], [], color="#BBBBBB", lw=1.0, ls=(0, (3, 3))))
         lbls.append("参照值" if cjk_fp else "Reference")
     if bool(data.get("hist", True)):
+        # rug：对数轴用乘性带（负 y 在 log 轴不可见——AF81b 同源问题）
+        if log_y:
+            _rug_lo, _rug_hi = _y0 * 1.25, _y0 * 1.7
+        else:
+            _rug_lo, _rug_hi = _y0 + (_y1 - _y0) * 0.04, _y0 + (_y1 - _y0) * 0.12
         for v in xs:
-            ax.plot([v, v], [lo_all - _yr * 0.75, lo_all - _yr * 0.35],
-                    color="#AAAAAA", lw=0.9, zorder=2)
+            ax.plot([v, v], [_rug_lo, _rug_hi], color="#AAAAAA", lw=0.9, zorder=2)
     xl = str(data.get("x_label") or ("" if not cjk_fp else ""))
     yl = str(data.get("y_label") or ("比值（对数轴）" if cjk_fp and log_y else ""))
     if xl:
         ax.set_xlabel(xl, fontsize=fs, fontproperties=cjk_fp if cjk_fp and has_cjk(xl) else None)
     if yl:
         ax.set_ylabel(yl, fontsize=fs, fontproperties=cjk_fp if cjk_fp and has_cjk(yl) else None)
-    ax.legend(handles, lbls, loc="upper right", frameon=False, fontsize=fs_s,
+    # v8.2.5 AF86：图例白底框+loc=best（上升曲线右端与 upper right 图例必撞——
+    # 95 号实撞：参照值行穿过 HR 曲线与 CI 带）
+    ax.legend(handles, lbls, loc="best", fontsize=fs_s, frameon=True,
+              framealpha=0.85, facecolor="white", edgecolor="#DDDDDD",
               prop=cjk_fp if cjk_fp and has_cjk("".join(lbls)) else None)
     print(f"rcs: {len(vals)} 个网格点，value {min(xs):g}~{max(xs):g}"
           + (f"，ref={ref:g}" if ref is not None else "")
@@ -4662,12 +5038,19 @@ def validate_rcs(data):
 # ═══ v5.5：subgroup 亚组分析森林图（临床回归线，第 35 图型）═══
 
 def _plain_log_ticks_x(ax):
-    """_plain_log_ticks 的 y 轴变体（rcs 用）。"""
-    from matplotlib.ticker import LogLocator
-    _plain_log_ticks(ax)
+    """_plain_log_ticks 的 y 轴变体（rcs 用）。
+
+    v8.2.4 AF81 根修：历史版误委托 x 轴 helper——把 LogLocator/标量格式化装到
+    线性 x 轴上（x 刻度只剩 0.1 一类怪位），y 轴反而没拿到 ScalarFormatter
+    （刻度显示 10⁻¹ 科学记法）。纠正为真·y 轴配置。"""
+    from matplotlib.ticker import LogLocator, ScalarFormatter, NullFormatter
     ax.yaxis.set_major_locator(LogLocator(base=10.0,
                                           subs=(1.0, 1.5, 2.0, 3.0, 5.0, 7.0),
                                           numticks=100))
+    _sf = ScalarFormatter()
+    _sf.set_powerlimits((-3, 4))
+    ax.yaxis.set_major_formatter(_sf)
+    ax.yaxis.set_minor_formatter(NullFormatter())
 
 
 def _bold_fontprops(cjk_fp, fs):

@@ -1,0 +1,8 @@
+interface:
+  display_name: "Harmony Pilot Plugin Dev"
+  short_description: "Build and offline-test Harmony Pilot action plugins"
+  brand_color: "#0F766E"
+  default_prompt: "Use $harmony-pilot-plugin-dev to scaffold or verify an external Harmony Pilot action plugin offline."
+
+policy:
+  allow_implicit_invocation: true

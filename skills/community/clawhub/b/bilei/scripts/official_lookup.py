@@ -299,18 +299,21 @@ def selftest():
 
 
 def main():
+    global TIMEOUT
     ap = argparse.ArgumentParser(description="避雷 · 官方数据源直查")
     sub = ap.add_subparsers(dest="cmd")
 
     p_gb = sub.add_parser("gb", help="查国家标准元数据")
     p_gb.add_argument("--keyword", required=True)
     p_gb.add_argument("--size", type=int, default=10)
+    p_gb.add_argument("--timeout", type=float, default=TIMEOUT, help="网络超时秒数（默认 12）")
     p_gb.add_argument("--format", choices=["text", "json"], default="text")
 
     p_rc = sub.add_parser("recall", help="查 SAMR 产品召回公告")
     p_rc.add_argument("--query", required=True)
     p_rc.add_argument("--limit", type=int, default=20)
     p_rc.add_argument("--from", dest="date_from", default=None)
+    p_rc.add_argument("--timeout", type=float, default=TIMEOUT, help="网络超时秒数（默认 12，极速档建议 3）")
     p_rc.add_argument("--format", choices=["text", "json"], default="text")
 
     p_ccc = sub.add_parser("ccc", help="3C 官方查询入口（需人工核实）")
@@ -327,6 +330,7 @@ def main():
     p_all.add_argument("--query", required=True)
     p_all.add_argument("--limit", type=int, default=20)
     p_all.add_argument("--from", dest="date_from", default=None)
+    p_all.add_argument("--timeout", type=float, default=TIMEOUT, help="网络超时秒数（默认 12）")
     p_all.add_argument("--format", choices=["text", "json"], default="text")
 
     sub.add_parser("selftest", help="离线自检")
@@ -337,6 +341,8 @@ def main():
         sys.exit(1)
     if args.cmd == "selftest":
         selftest()  # 内部会 sys.exit，不返回
+    if getattr(args, "timeout", None) is not None:
+        TIMEOUT = max(0.5, float(args.timeout))
 
     as_json = getattr(args, "format", "text") == "json"
     if args.cmd == "gb":

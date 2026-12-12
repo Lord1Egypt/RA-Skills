@@ -2,15 +2,12 @@
 name: tender-guangdong
 description: 招投标数据查询与分析助手，本版侧重 广东省。当用户涉及以下场景时使用此 SKILL：查询招标/中标公告、搜索标讯、查找临期项目、查询拟建项目与立项审批阶段的早期商机、追踪项目各阶段进展与全流程时间线、推荐潜在投标供应商、查询企业工商登记信息（统一社会信用代码/注册资本/法定代表人/经营范围）、分析公司主营业务与历史中标、查询上下游客户与供应商、分析竞争对手、查询Top采购单位/Top中标单位/Top中标品牌、招中标数据统计分析、查询品牌型号历史中标单价与价格趋势、查询当前账户余额/剩余积分、市场分析/采购寻源/渠道拓展等采购与投标场景。涉及 广东、广州、深圳、东莞、佛山、珠三角、粤东、粤西 等方向时尤其适用。**范围约定**：本版把 广东省 作为**默认检索范围**，不是限制。优先级从高到低：①用户本轮明确指定的以用户为准；②地区与行业是两个独立维度，可以叠加，本版只提供地区默认值，不覆盖用户指定的另一维度；③只有同为地区版的多个包同时存在、且用户本轮未指定地区时，才先询问再检索，不要替用户选。无论用哪种，都要在回答中说明本次实际检索的范围。
 slug: tender-guangdong
-version: 1.0.7
+version: 1.0.8
 displayName: 标讯 · 广东招标中标与招投标数据查询
 summary: 广东招标中标数据查询：全省 583 万条/年公告，含地市速查与珠三角/粤东/粤西区域映射
 homepage: https://ai.zhiliaobiaoxun.com/?ch=s150
 metadata:
   openclaw:
-    requires:
-      env:
-      - ZLBX_API_KEY
     primaryEnv: ZLBX_API_KEY
 ---
 
@@ -56,7 +53,7 @@ metadata:
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: zlbx-bidding/2.5.0
-  X-Skill-Package: tender-guangdong/1.0.7
+  X-Skill-Package: tender-guangdong/1.0.8
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -411,7 +408,7 @@ N 和表格行都取自接口返回，不照抄示例。
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-guangdong/1.0.7
+X-Skill-Package: tender-guangdong/1.0.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

@@ -471,3 +471,227 @@ describe('gog_calendar_delete_calendar', () => {
     );
   });
 });
+
+// --- gog 0.48 calendar gaps ---
+
+const last = () => vi.mocked(lib.runOrDiagnose).mock.calls.at(-1)!;
+const toolNamed = async (name: string) => (await harness.client.listTools()).tools.find((t) => t.name === name)!;
+const paramNames = (tool: { inputSchema: unknown }) =>
+  Object.keys((tool.inputSchema as { properties?: object }).properties ?? {}).sort();
+
+describe('gog_calendar_create_calendar', () => {
+  it('creates with only a summary', async () => {
+    await harness.callTool('gog_calendar_create_calendar', { summary: 'Team' });
+    expect(last()).toEqual([['calendar', 'create-calendar', pos('Team')], { account: undefined }]);
+  });
+
+  it('passes description, location, timezone and account', async () => {
+    await harness.callTool('gog_calendar_create_calendar', {
+      summary: 'Team', description: 'Shared', location: 'HQ', timezone: 'America/New_York', account: 'me@x.com',
+    });
+    expect(last()).toEqual([[
+      'calendar', 'create-calendar', pos('Team'),
+      '--description=Shared', '--location=HQ', '--timezone=America/New_York',
+    ], { account: 'me@x.com' }]);
+  });
+});
+
+describe('gog_calendar_update_calendar', () => {
+  it('appends --force last, because gog gates the update', async () => {
+    await harness.callTool('gog_calendar_update_calendar', { calendarId: 'cal', summary: 'New' });
+    expect(last()).toEqual([['calendar', 'update-calendar', pos('cal'), '--summary=New', '--force'], { account: undefined }]);
+  });
+
+  it('sends empty description/location to clear them, and passes timezone', async () => {
+    await harness.callTool('gog_calendar_update_calendar', {
+      calendarId: 'cal', description: '', location: '', timezone: 'UTC', account: 'me@x.com',
+    });
+    expect(last()).toEqual([[
+      'calendar', 'update-calendar', pos('cal'), '--description=', '--location=', '--timezone=UTC', '--force',
+    ], { account: 'me@x.com' }]);
+  });
+
+  it('with check runs the read-only report and adds no --force', async () => {
+    await harness.callTool('gog_calendar_update_calendar', { calendarId: 'cal', check: true });
+    expect(last()).toEqual([['calendar', 'update-calendar', pos('cal'), '--check'], { account: undefined }]);
+  });
+
+  it('warns that a timezone change shifts existing events', async () => {
+    const tool = await toolNamed('gog_calendar_update_calendar');
+    expect(tool.description).toMatch(/timezone/i);
+    expect(tool.description).toMatch(/every existing event/i);
+  });
+});
+
+describe('gog_calendar_subscribe', () => {
+  it('subscribes with no flags', async () => {
+    await harness.callTool('gog_calendar_subscribe', { calendarId: 'x@group.calendar.google.com' });
+    expect(last()).toEqual([['calendar', 'subscribe', pos('x@group.calendar.google.com')], { account: undefined }]);
+  });
+
+  it('passes colorId, hidden and selected=false', async () => {
+    await harness.callTool('gog_calendar_subscribe', { calendarId: 'c', colorId: '7', hidden: true, selected: false, account: 'me@x.com' });
+    expect(last()).toEqual([['calendar', 'subscribe', pos('c'), '--color-id=7', '--hidden', '--selected=false'], { account: 'me@x.com' }]);
+  });
+
+  it('sends nothing for selected=true (the gog default) or hidden=false', async () => {
+    await harness.callTool('gog_calendar_subscribe', { calendarId: 'c', hidden: false, selected: true });
+    expect(last()).toEqual([['calendar', 'subscribe', pos('c')], { account: undefined }]);
+  });
+});
+
+describe('gog_calendar_conflicts', () => {
+  it('runs with no flags', async () => {
+    await harness.callTool('gog_calendar_conflicts', {});
+    expect(last()).toEqual([['calendar', 'conflicts'], { account: undefined }]);
+  });
+
+  it('passes every window flag, repeats --cal, and passes calendars and all', async () => {
+    await harness.callTool('gog_calendar_conflicts', {
+      from: 'today', to: 'friday', today: true, week: true, days: 3, weekStart: 'sun',
+      cal: ['primary', 'Work'], calendars: '1,2', all: true, account: 'me@x.com',
+    });
+    expect(last()).toEqual([[
+      'calendar', 'conflicts', '--from=today', '--to=friday', '--today', '--week', '--days=3', '--week-start=sun',
+      '--cal=primary', '--cal=Work', '--calendars=1,2', '--all',
+    ], { account: 'me@x.com' }]);
+  });
+});
+
+describe('gog_calendar_team', () => {
+  it('runs with the group email only', async () => {
+    await harness.callTool('gog_calendar_team', { groupEmail: 'eng@example.com' });
+    expect(last()).toEqual([['calendar', 'team', pos('eng@example.com')], { account: undefined }]);
+  });
+
+  it('passes every flag', async () => {
+    await harness.callTool('gog_calendar_team', {
+      groupEmail: 'eng@example.com', from: 'today', to: 'friday', today: true, tomorrow: true, week: true, days: 2,
+      weekStart: 'mon', query: 'standup', max: 5, freebusy: true, noDedup: true, account: 'me@x.com',
+    });
+    expect(last()).toEqual([[
+      'calendar', 'team', pos('eng@example.com'), '--from=today', '--to=friday', '--today', '--tomorrow', '--week',
+      '--days=2', '--week-start=mon', '--query=standup', '--max=5', '--freebusy', '--no-dedup',
+    ], { account: 'me@x.com' }]);
+  });
+
+  it('says it needs Workspace and the groups scope', async () => {
+    const tool = await toolNamed('gog_calendar_team');
+    expect(tool.description).toMatch(/Workspace/);
+    expect(tool.description).toMatch(/groups/);
+  });
+});
+
+describe('gog_calendar_users', () => {
+  it('runs with no flags', async () => {
+    await harness.callTool('gog_calendar_users', {});
+    expect(last()).toEqual([['calendar', 'users'], { account: undefined }]);
+  });
+
+  it('passes pagination flags', async () => {
+    await harness.callTool('gog_calendar_users', { max: 10, pageToken: 'tok', all: true, account: 'me@x.com' });
+    expect(last()).toEqual([['calendar', 'users', '--max=10', '--page=tok', '--all'], { account: 'me@x.com' }]);
+  });
+
+  it('says it needs the directory scope from --services contacts', async () => {
+    const tool = await toolNamed('gog_calendar_users');
+    expect(tool.description).toMatch(/directory/i);
+    expect(tool.description).toMatch(/contacts/);
+  });
+});
+
+describe('gog_calendar_time', () => {
+  it('runs with no flags', async () => {
+    await harness.callTool('gog_calendar_time', {});
+    expect(last()).toEqual([['calendar', 'time'], { account: undefined }]);
+  });
+
+  it('passes calendar and timezone', async () => {
+    await harness.callTool('gog_calendar_time', { calendar: 'work', timezone: 'UTC', account: 'me@x.com' });
+    expect(last()).toEqual([['calendar', 'time', '--calendar=work', '--timezone=UTC'], { account: 'me@x.com' }]);
+  });
+});
+
+describe('calendar aliases (local config, no account)', () => {
+  it('gog_calendar_alias_list', async () => {
+    await harness.callTool('gog_calendar_alias_list', {});
+    expect(last()).toEqual([['calendar', 'alias', 'list'], {}]);
+  });
+
+  it('gog_calendar_alias_set', async () => {
+    await harness.callTool('gog_calendar_alias_set', { alias: 'work', calendarId: 'abc@group.calendar.google.com' });
+    expect(last()).toEqual([['calendar', 'alias', 'set', pos('work'), pos('abc@group.calendar.google.com')], {}]);
+  });
+
+  it('gog_calendar_alias_unset', async () => {
+    await harness.callTool('gog_calendar_alias_unset', { alias: 'work' });
+    expect(last()).toEqual([['calendar', 'alias', 'unset', pos('work')], {}]);
+  });
+
+  it('declares no account param on any alias tool', async () => {
+    const tools = (await harness.client.listTools()).tools.filter((t) => t.name.startsWith('gog_calendar_alias_'));
+    expect(tools).toHaveLength(3);
+    for (const t of tools) expect(paramNames(t)).not.toContain('account');
+  });
+});
+
+describe('gog_calendar_focus_time (args)', () => {
+  it('runs with from/to only (the default auto-decline is accepted by the harness)', async () => {
+    await harness.callTool('gog_calendar_focus_time', { from: '2026-12-08T09:00:00Z', to: '2026-12-08T11:00:00Z' });
+    expect(last()).toEqual([['calendar', 'focus-time', '--from=2026-12-08T09:00:00Z', '--to=2026-12-08T11:00:00Z'], { account: undefined }]);
+  });
+
+  it('passes every flag and repeats --rrule', async () => {
+    await harness.callTool('gog_calendar_focus_time', {
+      from: 'a', to: 'b', calendarId: 'work', summary: 'Deep work', autoDecline: 'none', declineMessage: 'Busy',
+      chatStatus: 'available', rrule: ['RRULE:FREQ=DAILY', 'EXDATE:20261225'], account: 'me@x.com',
+    });
+    expect(last()).toEqual([[
+      'calendar', 'focus-time', pos('work'), '--from=a', '--to=b', '--summary=Deep work', '--auto-decline=none',
+      '--decline-message=Busy', '--chat-status=available', '--rrule=RRULE:FREQ=DAILY', '--rrule=EXDATE:20261225',
+    ], { account: 'me@x.com' }]);
+  });
+});
+
+describe('gog_calendar_working_location', () => {
+  it('runs with from, to and type', async () => {
+    await harness.callTool('gog_calendar_working_location', { from: '2026-12-08', to: '2026-12-09', type: 'home' });
+    expect(last()).toEqual([['calendar', 'working-location', '--from=2026-12-08', '--to=2026-12-09', '--type=home'], { account: undefined }]);
+  });
+
+  it('passes every flag', async () => {
+    await harness.callTool('gog_calendar_working_location', {
+      from: 'a', to: 'b', type: 'office', calendarId: 'primary', officeLabel: 'HQ', buildingId: 'B1', floorId: 'F2',
+      deskId: 'D3', customLabel: 'Cafe', account: 'me@x.com',
+    });
+    expect(last()).toEqual([[
+      'calendar', 'working-location', pos('primary'), '--from=a', '--to=b', '--type=office', '--office-label=HQ',
+      '--building-id=B1', '--floor-id=F2', '--desk-id=D3', '--custom-label=Cafe',
+    ], { account: 'me@x.com' }]);
+  });
+});
+
+describe('gog_calendar_propose_time', () => {
+  it('runs with calendarId and eventId only', async () => {
+    await harness.callTool('gog_calendar_propose_time', { calendarId: 'primary', eventId: 'e1', account: 'me@x.com' });
+    expect(last()).toEqual([['calendar', 'propose-time', pos('primary'), pos('e1')], { account: 'me@x.com' }]);
+  });
+
+  it('exposes no decline/comment/open and points declining at gog_calendar_respond', async () => {
+    const tool = await toolNamed('gog_calendar_propose_time');
+    expect(paramNames(tool)).toEqual(['account', 'calendarId', 'eventId']);
+    expect(tool.description).toMatch(/gog_calendar_respond/);
+  });
+});
+
+describe('gog_calendar_raw', () => {
+  it('dumps the event losslessly', async () => {
+    await harness.callTool('gog_calendar_raw', { calendarId: 'primary', eventId: 'e1' });
+    expect(last()).toEqual([['calendar', 'raw', pos('primary'), pos('e1')], { account: undefined, lossless: true }]);
+  });
+
+  it('passes --pretty and account', async () => {
+    await harness.callTool('gog_calendar_raw', { calendarId: 'primary', eventId: 'e1', pretty: true, account: 'me@x.com' });
+    expect(last()).toEqual([['calendar', 'raw', pos('primary'), pos('e1'), '--pretty'], { account: 'me@x.com', lossless: true }]);
+  });
+});

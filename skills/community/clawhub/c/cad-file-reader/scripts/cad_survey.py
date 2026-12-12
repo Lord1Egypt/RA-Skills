@@ -32,6 +32,7 @@ import re
 import sys
 from pathlib import Path
 
+from cad_common import common_pattern
 from cad_common import elevation_point_cloud as common_elevation_point_cloud
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -341,7 +342,7 @@ def sheet_declaration(texts: list[dict], rules: dict) -> dict:
         _s = str(t.get("text") or "").strip()
         if not _s or len(_s) > 60:
             continue
-        for _rx in (dp.get("scale") or []):
+        for _rx in (dp.get("scale") or [common_pattern("scale_pattern")]):
             _m = re.search(_rx, _s)
             if not _m:
                 continue

@@ -1,0 +1,8 @@
+interface:
+  display_name: "Harmony Pilot"
+  short_description: "Inspect and operate HarmonyOS NEXT devices safely"
+  brand_color: "#2563EB"
+  default_prompt: "Use $harmony-pilot to run read-only diagnostics and inspect the connected HarmonyOS NEXT device."
+
+policy:
+  allow_implicit_invocation: true

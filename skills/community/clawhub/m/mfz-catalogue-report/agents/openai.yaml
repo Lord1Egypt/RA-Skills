@@ -5,9 +5,9 @@ interface:
 dependencies:
   tools:
     - type: "mcp"
-      value: "mfz-catalogue-report"
-      description: "免费的 MedGroup DRG/DIP 目录报告 MCP"
+      value: "medgroup-drgdip-toolkit"
+      description: "DRG/DIP 工具包（MedGroup），登录授权 MedGroup 后可免费生成目录报告"
       transport: "streamable_http"
-      url: "https://medgroup.medchat.fun/catalogue-report/mcp"
+      url: "https://medgroup.medchat.fun/mcp/oauth"
 policy:
   allow_implicit_invocation: true

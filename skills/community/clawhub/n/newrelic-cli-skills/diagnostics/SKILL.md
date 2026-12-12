@@ -72,7 +72,7 @@ without separate authorization.
 
 ```bash
 # Verify an app is actively sending data
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT count(*)
   FROM Transaction
   WHERE appName = 'my-app'
@@ -142,6 +142,14 @@ newrelic entity search --name "my-host" --type HOST | \
 
 ## Profile Management
 
+Inspecting profiles is read-only. To target another stored profile during
+diagnostics, pass the global `--profile` flag on that one command; it changes
+nothing on disk and is the preferred approach.
+
+Never pass `--show-keys` (`-s`) to `profile list`: it prints the unmasked API and
+license keys of every stored profile. Only the exact command
+`newrelic profile list --format JSON` is pre-approved.
+
 ```bash
 # Machine-readable profile inventory; do not parse decorated table text
 newrelic profile list --format JSON
@@ -149,17 +157,31 @@ newrelic profile list --format JSON
 # Print the persisted default profile name (the JSON key is capitalized `Name`)
 newrelic profile list --format JSON | jq -r '.[] | select(.isDefault) | .Name'
 
-# Switch profile; shell-quote the exact profile name
+# Use another profile for one command only; shell-quote the exact profile name
+newrelic entity search --name "my-app" --type APPLICATION --domain APM \
+  --profile "production.us"
+```
+
+> **Persistent configuration change.** `profile add`, `profile default`, and `profile delete` modify the stored CLI configuration. The change outlives this task and redirects every later `newrelic` command that does not pass `--profile`. Run them only after the user approves the exact profile name, account ID, and region. See [Write operations](../SKILL.md#write-operations).
+
+```bash
+# Only after approval
+
+# Record the current default, then switch
+PREVIOUS_DEFAULT=$(newrelic profile list --format JSON | jq -r '.[] | select(.isDefault) | .Name')
 newrelic profile default --profile "production.us"
+
+# Later, when the task is done: restore the previous default if there was one
+[ -n "$PREVIOUS_DEFAULT" ] && newrelic profile default --profile "$PREVIOUS_DEFAULT"
 
 # Add a new profile
 newrelic profile add \
   --profile "staging.us" \
-  --apiKey $NEW_RELIC_API_KEY \
-  --accountId $NEW_RELIC_ACCOUNT_ID \
+  --apiKey "$NEW_RELIC_API_KEY" \
+  --accountId "$NEW_RELIC_ACCOUNT_ID" \
   --region US  # US, EU, JP, GOV, or FEDRAMP (alias for GOV)
 
-# Confirm an exact profile name before deleting it
+# Only after the user approves deleting this exact profile name
 PROFILE_NAME='production.us'
 if newrelic profile list --format JSON | \
   jq -e --arg p "$PROFILE_NAME" 'any(.[]; .Name == $p)' >/dev/null; then

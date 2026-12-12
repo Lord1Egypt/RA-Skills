@@ -1,0 +1,15 @@
+# Core runtime — required
+openvino>=2026.0
+openvino-genai>=2026.0
+numpy<2.0
+
+# Model download — required
+
+# Domain deps
+rapidocr>=3.4
+pillow
+pypdfium2
+openpyxl
+
+# Domestic mirror (used by install-env.ps1 first, falls back to public PyPI):
+#   https://mirrors.aliyun.com/pypi/simple/

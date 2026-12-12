@@ -4,7 +4,7 @@ description: '初中开卷考试方法教练（初中）。专教考前三级教
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🔖 开卷答题教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 通用核心
 grade_bands:

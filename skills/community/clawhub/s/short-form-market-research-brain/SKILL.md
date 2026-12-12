@@ -1,7 +1,7 @@
 ---
 name: short-form-market-research-brain
 description: Short-form video market research via the Virlo API: viral niche research, trend tracking, creator vetting, hashtag, sound, and hook intelligence across TikTok, YouTube Shorts, and Instagram Reels. Use when the user wants to research what's working in a niche, find rising creators, monitor trends, get viral hooks (opening lines) to model, or analyze social video performance.
-version: 1.36.5
+version: 1.36.7
 homepage: https://dev.virlo.ai/docs
 metadata:
   openclaw:
@@ -210,7 +210,7 @@ Responses use `{ "data": ... }`; lists add `pagination: { next_cursor, has_more 
 ```
 
 - `is_recurring` (bool, **required**): one-shot vs recurring.
-- `intent` (string, **required**, up to 500 characters): one plain-language sentence; drives keyword quality, the per-run off-topic filter (`intent_filtered`), and autopilot's keyword changes. See https://dev.virlo.ai/intent-cookbook.txt
+- `intent` (string, **required**, up to 500 characters): one plain-language sentence; drives keyword quality, the per-run off-topic filter (`intent_filtered`), and autopilot's keyword changes. See https://dev.virlo.ai/intent-cookbook.txt. One subject per agent: when the user names several unrelated subjects (EDM, plus-size fashion and car trends), propose one agent for each; one agent for all of them writes keywords that blend the subjects and a report split across them
 - `keywords` (string[], **required**, 1-50): 7-12 specific multi-word phrases work best (same price at any count). A leading `#` is stripped and whitespace collapsed, but tags are not split into words (`#progressivehouse` searches `progressivehouse`, not `progressive house`), so write multi-word tags as words. When keywords are too broad for the intent, the agent rewrites them into more specific phrases before the first run; the phrases actually searched appear in `intent_keywords`.
 - `name` (optional).
 - `platforms` (optional): any of `youtube`, `tiktok`, `instagram`; defaults to all three.
@@ -218,7 +218,8 @@ Responses use `{ "data": ... }`; lists add `pagination: { next_cursor, has_more 
 - `exclude_keywords` (string[], optional, max 100): whole-word noise filters, single words for the OTHER meaning (see Exclude keywords below), not phrases. If you send none, the agent writes its own from your intent when a run starts; check them after the first run. `exclude_keywords_strict` (bool, default false): also match the transcript.
 - `meta_ads_enabled` (bool, default false): also collect Meta ads, at no extra cost (runs can then take up to ~45 minutes).
 - `data_intelligence_enabled` (bool, default false, **+$1.00 per run**): 79 AI fields per analyzed video (70 per analyzed slideshow) plus per-video `intent_match`. Not every video is analyzed: off-intent, year-old and underperforming ones come back `intelligence_status: "skipped"`. Applies only to runs after it is turned on.
-- `english_only` (bool, default **true**), when true, collection is restricted to English-speaking Western markets: creators in the US, UK, Canada, Australia, Ireland and Western and Northern Europe, excluded elsewhere even when they post in English. Set **false** to collect content in **all languages and regions** (non-English / global research). Write `keywords` and `intent` in the target language when opting out, the keyword engine adapts to the language of your input. Applies to future runs on recurring agents; changing it never re-filters already-collected content.
+- `english_only` (bool, default **true**), when true, collection is restricted to English-speaking Western markets: creators in the US, UK, Canada, Australia, Ireland and Western and Northern Europe, excluded elsewhere even when they post in English. For specific languages, send `languages` instead. Set **false** to collect content in **all languages and regions** with no filter, and write `keywords` and `intent` in the language you want. Applies to future runs on recurring agents; changing it never re-filters already-collected content.
+- `languages` (string[], optional, no extra cost): collect in specific languages. 1 to 3 codes from `en`, `es`, `pt`, `fr`, `de`, `ja`, `ko`, `it`, `ar`, `hi`, `id`, `tr`, `ru`, `zh`, `nl`, `pl`, `vi`, `th`, for example `["fr"]` or `["es", "pt"]`. Use it when the user asks for a language or market ("French cooking videos", "what works in Brazil" = `["pt"]`). The agent writes its keywords in those languages, also searches from each language's home market, and keeps only videos spoken in them. Leave `keywords` out, or write them in those languages. When sent with `english_only`, `languages` wins: `["en"]` equals `english_only: true`, any other list sets it to `false`. Every agent returns `languages` (a list, or `null` when none is set). On `PUT /v1/agents/:id` it applies to future runs and keeps current keywords, so send new `keywords` in the same request; `[]` removes the list. `POST /v1/agents/suggest-keywords` takes the same `languages`.
 - `autopilot` (bool, default **true**): recurring agents tune their own keywords after each run (see Autopilot below). It never removes the keywords or exclude terms you send and never adds charges. Send `false` to keep the configuration exactly as you send it. No effect on one-shot agents.
 - **Collection scope is fully system-managed: `POST /v1/agents` rejects `min_views`, `time_period` and `time_range` with a 400.** Filter at read time on `/videos`.
 

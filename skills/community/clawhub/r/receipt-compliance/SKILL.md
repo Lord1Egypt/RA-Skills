@@ -1,7 +1,7 @@
 ---
 name: receipt-compliance
 description: 会计助手：发票OCR识别→真伪查验→报销单自动填充→对接审批系统。企业自主配置，数据本地处理。
-version: 4.5.0
+version: 4.6.0
 ---
 
 
@@ -37,6 +37,9 @@ version: 4.5.0
 | 20. 数电票直读 | PDF/OFD 文本层结构化（pypdf 优先，缺失降级 OFD/PDF 文本）+ 二维码 TLV 解码核对 | ✅ 直接可用 | 数电票 PDF/OFD | 结构化 JSON（含明细行） |
 | 21. 重复报销查重 | 三信号两阶段：票号精确哈希 + 金额（±0.01）+ 日期（±3 天）近似比对，检出 P 图改抬头重复 | ✅ 直接可用 | 台账/票据列表 | 重复组清单 |
 | 22. 查重复工单 | 可疑项生成复核清单（两张原始凭证缩略图对照+差异标注，移动端可读），财务确认后进台账/误报标记豁免 | ⚠️ 需台账 | 复核清单 | HTML 对照页 |
+| 23. 工资个税试算 | 累计预扣法查表累进引擎（10 组工资条零差异），逐月预扣明细+年度曲线，数据包与 dgngjx 互通 | ✅ 直接可用 | 月薪/入职月/专项扣除 | 逐月税额+年度曲线 |
+| 24. 补贴税前税后标注 | 通讯/交通/餐补/住房/差旅等 5 类补贴税务处理规则包（YAML 可配），逐项标注并入工资/免税限额内 | ✅ 直接可用 | 报销单条目 | 逐项标注+应税金额 |
+| 25. 社保调基提醒 + 报销算税联动 | 社保调基月（各地 7 月前后）模拟日期触发提醒；报销额↔税前扣除对账（补贴并入工资税额变化） | ✅ 直接可用 | 台账+算薪输入 | 调基提醒+对账报告 |
 
 > ✅ = 装即用 ｜ ⚠️ = 需在 config.yaml 中配置对应API密钥
 >
@@ -1118,6 +1121,93 @@ python scripts/ledger_db.py --resolve-review 工单ID exempt
 - 数电票渲染首页缩略图，纸票用扫描图；渲染失败仅展示要素差异表，不影响查阅
 - 误报标记 `exempt` 后自动沉淀为豁免规则，后续同组合不再重复告警
 
+## 个税与社保计算（v4.6.0）
+
+财务一岗多责（报销 + 算薪），本版补齐"算"的另一半：单据与算税在同一工具内对账。全部本地计算，无外部 API。
+
+### 23. 工资个税试算（累计预扣法）
+
+独立查表累进引擎，按累计收入 − 累计扣除 → 套预扣率表计算，输出逐月预扣明细与年度曲线。数据包结构与 dgngjx 的 tax_2026.yaml 互通、独立维护。
+
+```bash
+# 单人工资条试算（月薪 2 万，上海，专项附加扣除 2000/月）
+python scripts/payroll_tax.py calc --salary 20000 --city shanghai --special 2000
+
+# 指定计算月份（年中入职）
+python scripts/payroll_tax.py calc --salary 12000 --city wuhan --months 7-12
+
+# 10 组工资条零差异自检
+python scripts/payroll_tax.py self-test
+
+# 社保个人部分明细
+python scripts/payroll_tax.py social --city beijing --salary 10000
+
+# 从 dgngjx 数据包导入完整城市表（互通）
+python scripts/payroll_tax.py import-dgngjx --src D:/skill/dgngjx-skill/references/tax_2026.yaml --output payroll_tax_rules_merged.json
+```
+
+Python 调用：
+
+```python
+from scripts.payroll_tax import PayrollTaxEngine, Employee
+
+eng = PayrollTaxEngine()
+emp = Employee("张三", "beijing", 20000, special_additional_monthly=2000)
+result = eng.calculate_person(emp)      # monthly 明细 + annual 汇总 + curve 年度曲线
+print(result["annual"]["total_tax"])    # 全年预扣税额
+```
+
+- 数据包：`references/payroll_tax_rules.yaml`（改完即生效；PyYAML 缺失时自动降级内置解析器）
+- 覆盖 7 级超额累进率、三险一金个人部分（按各险种基数上下限 clamp）、专项附加扣除、年中入职
+- 本期累计多扣时不退税（记 0），年度汇算清缴时结算
+- ⚠️ 仅技术测算，不构成税务建议，以当地税务机关规定为准
+
+### 24. 补贴税前税后标注
+
+通讯/交通/餐补/住房/差旅等 5 类常见补贴的税务处理规则包（YAML 可配），报销单生成时逐项标注"并入工资计税 / 免税限额内 / 视发放形式而定"，超出免税限额的部分给出应计税金额。
+
+```bash
+# 单项标注
+python scripts/subsidy_tax.py --name "通讯补贴" --amount 500
+
+# 整张报销单标注（JSON 数组：name/amount/count）
+python scripts/subsidy_tax.py --file expenses.json --output labeled.json
+```
+
+标注结果写入 UnifiedInvoice 的 `subsidy_tax_label` / `subsidy_taxable_amount` 字段，智能分类时自动填充。规则见 `references/subsidy_tax_rules.yaml`（限额为常见参考值，按当地标准调整）。
+
+> "这个补贴要不要交税"——标注即答案。例如通讯补贴 500 元、限额 300 元/月，标注"免税限额内"，应计税 200 元。
+
+### 25. 社保调基提醒 + 报销算税联动
+
+**社保调基提醒**：基数年年变，忘了改 = 全员基数算错。按各地调基月（多数 7 月）自动提醒更新基数配置，支持模拟日期预演验收。
+
+```bash
+# 扫描社保调基提醒
+python scripts/cert_calendar.py --social-base
+
+# 模拟日期预演（验收"准时触发"）
+python scripts/cert_calendar.py --social-base --today 2026-06-28
+
+# 导出 CSV 供日历软件二次提醒
+python scripts/cert_calendar.py --social-csv
+```
+
+规则见 `references/social_base_rules.yaml`（各地调基月可配，距调基 ≤7 天为 urgent、≤30 天为 notice）。
+
+**报销 ↔ 税前扣除联动**：把台账报销数据转成算税扣除输入，对比补贴并入工资前后的个税差异。
+
+```bash
+# 归集某月报销数据（含补贴标注）
+python scripts/payroll_link.py --cmd collect --month 2026-06
+
+# 对账：应税补贴并入工资重算个税
+python scripts/payroll_link.py --cmd reconcile --month 2026-06 \
+    --name 张三 --salary 10000 --city beijing --merge-subsidy
+```
+
+输出报销总额、可抵扣进项、应税补贴、税额变化（delta）。数据库默认 `~/.workbuddy/output/receipt_ledger.db`，不污染仓库。
+
 ## 台账与合规管理（v4.4.0）
 
 ### 15. 进销项台账与月度统计
@@ -1260,6 +1350,7 @@ whitelist:
 
 ## 更新日志
 
+| v4.6.0 | 2026-12-06 | 新增：工资个税累计预扣引擎 payroll_tax.py，独立查表累进（7 级超额累进率+三险一金 personal 部分按基数上下限 clamp+专项附加扣除+年中入职），逐月预扣明细与年度曲线，数据包与 dgngjx tax_2026.yaml 结构互通可互导；新增：轻量 YAML 读取层 yaml_lite.py，PyYAML 优先、缺失降级内置解析器，支持内联字典以读取 dgngjx 数据包；新增：补贴税前税后标注 subsidy_tax.py，通讯/交通/餐补/住房/差旅 5 类规则包 YAML 可配，逐项标注并入工资计税/免税限额内并计算超额应税额，联动写入 UnifiedInvoice；新增：社保调基年度提醒，cert_calendar.py 扩展调基月（各地 7 月前后）模拟日期触发与 CSV 导出，基数表独立 social_base_rules.yaml；新增：报销↔税前扣除联动 payroll_link.py，从台账归集报销数据与补贴标注，对比补贴并入工资前后个税变化；优化：smart_classifier.py 智能分类时自动填充补贴税务标注；优化：unified_invoice.py 增加 subsidy_tax_label/subsidy_taxable_amount 字段；优化：expense_rules.md 补充补贴税务处理口径表 |
 | v4.5.0 | 2026-10-09 | 新增：数电票直读模块 digital_invoice_reader.py，PDF 文本层优先 pypdf 抽取、缺失降级 pdfminer/OCR，OFD 文字层经 ofdparser 直读，票面要素与明细行一并结构化；新增：二维码 TLV 解码核对（pyzbar 优先，缺失跳过），票面号码/代码与二维码交叉校验不一致告警；新增：查重三信号引擎 dedup_engine.py，票号精确哈希 + 金额 ±0.01 + 日期 ±3 天两阶段近似比对，检出 P 图改抬头重复；新增：查重复工单化，ledger_db.py 增加 review 与 exempt_rules 表，自动生成复核工单、财务确认进台账或误报豁免沉淀规则；新增：review_render.py 生成移动端可读双原始凭证缩略图对照 HTML，渲染失败仅展示要素差异表；优化：unified_invoice.py 增加 detail_lines 明细行字段；优化：xml_parser.py 实现数电票明细行结构化提取；优化：invoice_detector.py 数电票 PDF 路由直读（非通用 OCR）；修复：ledger_db.py 台账同号不同源文件被误合并为单行导致原样重复漏检，存在性判定补 source_file 区分 |
 | v4.4.0 | 2026-09-08 | 新增：进销项台账引擎 ledger_db.py，SQLite 持久化台账含认证期限字段，提供月度汇总、税负率趋势、供应商集中度（Top N 占比与环比变化）、异常波动 z-score 四类报表视图，支持 openpyxl 导出 Excel 月度附件（缺失时降级 CSV）；新增：认证期日历 cert_calendar.py，全电发票自动取数认证期限、纸票手工补录，30/7 天两档到期提醒，支持 schtasks 注册每日扫描与 CSV 导出供日历软件二次提醒；新增：轻量异常检测引擎 anomaly_detector.py，纯 numpy 随机切割树实现 Isolation Forest 思路，金额分布/开票时间间隔/供应商组合三维打分，异常分超阈值进二级预警并给出触发维度解释；新增：合规管理统一出口 compliance_suite.py，风险预警与归档四性检测合并为一次执行，输出统一合规报告；新增：统一审批连接器 approval_connector.py，抽象发送/查状态/回调验签三方法，钉钉/企微/飞书为实现类；优化：风险预警规则 YAML 化，支持热加载、规则开关与白名单（房租等天然整数金额不再误报）；优化：approval_engine.py 改造为兼容层，原有调用方式不受影响 |
 | v4.3.0 | 2026-08-24 | 新增：PaddleOCR 双引擎降级层（ocr_engine.py 重写），PaddleOCR 优先 + Tesseract 兜底，自动探测可用引擎；新增：定额票版式先验定位表（fixed_layout_prior），固定字段位置驱动 ROI 局部 OCR；新增：手写数字后处理约束（_cross_check 勾稽校验引擎），金额+税额=价税合计不通过则标记人工复核不入库；新增：混拍图检测与子图切分引擎 batch_splitter.py，行距聚类切分 + 边界接触边框特征二次切分，保持原图-子图索引；升级：invoice_detector.py 集成 PaddleOCR 双引擎 |

@@ -81,7 +81,7 @@ only when the current RunAPI contract verifies them for the exact model.
 
 ## Compatibility protocols
 
-Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Grok 4.5 or 4.7 through Anthropic Messages or Gemini contents.
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Grok 4.5, Grok 4.7, or `grok-4.20-0309-non-reasoning` (Messages only) through Anthropic Messages or Gemini contents.
 
 ## Supported models
 

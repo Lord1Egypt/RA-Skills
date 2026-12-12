@@ -4,7 +4,7 @@ description: '历史材料题与开放题命题及答题规范指导（初中至
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 历史命题与答题规范指导
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师历史
 grade_bands:

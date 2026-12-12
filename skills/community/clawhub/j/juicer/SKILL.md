@@ -1,7 +1,7 @@
 ---
 name: juicer
-description: Connect Juicer to OpenClaw. Juicer pulls public posts from Instagram, TikTok, X, Facebook, LinkedIn, YouTube, Reddit, Bluesky and more into one place: embed social feeds and walls on any website, track brand mentions, listen to topics and check competitors. Use when the user mentions Juicer, wants social posts on a website or wants social media data from several networks.
-version: 1.0.3
+description: Connect Juicer to OpenClaw. Juicer pulls public posts from Instagram, TikTok, X, Facebook, LinkedIn, YouTube, Reddit, Bluesky and more into one place and publishes your own posts to 13 networks: embed social feeds and walls on any website, track brand mentions, listen to topics, check competitors and schedule posts from chat. Use when the user mentions Juicer, wants social posts on a website, wants social media data from several networks or wants to schedule or publish social posts.
+version: 1.0.4
 metadata:
   openclaw:
     emoji: "🧃"
@@ -15,13 +15,15 @@ metadata:
 
 # Juicer
 
-Juicer collects public social media posts and turns them into embeddable feeds, social walls and data. This skill connects Juicer and explains what it can do. The task skills build on it:
+Juicer collects public social media posts and turns them into embeddable feeds, social walls and data. It also publishes the user's own posts to their social accounts. This skill connects Juicer and explains what it can do. The task skills build on it:
 
 - `juicer-brand-mentions`: daily alerts when people mention a brand
 - `juicer-social-listening`: what people say about a topic
 - `juicer-competitor-checker`: what competitors post and what works for them
 - `juicer-social-feed`: social posts on a website in one message
 - `juicer-social-wall`: a moderated live wall for an event
+- `juicer-social-publishing`: schedule and publish posts to 13 networks, with approval first
+- `juicer-content-loop`: the weekly loop of listening, drafting, approving, publishing and reporting
 
 ## Step 1: check if Juicer is already connected
 
@@ -47,7 +49,7 @@ openclaw mcp doctor juicer --probe
 
 `openclaw mcp login juicer` prints a www.juicer.io link and waits a few minutes for it. Give the user that link right away and ask them to open it and approve access. A new user can create a free Juicer account on that page. When they approve, the login finishes by itself ("MCP OAuth credentials saved"). If it times out, run the login again for a fresh link.
 
-`openclaw mcp doctor juicer --probe` should then report `juicer: ok`, and `openclaw mcp probe juicer` lists 33 Juicer tools.
+`openclaw mcp doctor juicer --probe` should then report `juicer: ok`, and `openclaw mcp probe juicer` lists the Juicer tools (52 as of December 2026).
 
 **B. Quick start with only an email (no dashboard, good for a first try).**
 
@@ -70,11 +72,12 @@ These keys expire after a few hours. For anything scheduled, use option A or a p
 
 `get_account` (or `GET https://api.juicer.io/v1/account`) returns the plan, feed limits and the credit balance.
 
-- Data lookups (`get_data_posts`, `get_data_profiles`) spend credits per platform per call: Facebook 6, Instagram, TikTok and LinkedIn 3, every other platform 1.
+- Data lookups (`get_data_posts`, `get_data_profiles`) spend credits per platform per call: Facebook 6, LinkedIn 3, every other platform 1. `get_account` returns the live cost per platform.
 - Every new Juicer account gets 30 Sandbox credits once. A full brand check can use 40 or more, so tell the user before a run that would use more than they have.
 - Adding a source (`create_source`) costs credits for its first fetch, at the same per-platform rates. On paid API plans each later sync of that source is metered too.
 - Creating feeds, moderating posts and getting embed codes do not spend credits; they follow the plan's feed and source limits.
 - On the free plan, after the trial: X, TikTok hashtag and keyword, Reddit and LinkedIn sources stop syncing, Bluesky needs Pro or Enterprise and feeds refresh once a day. Faster refresh needs a higher plan; it cannot be changed in the dashboard on the free plan.
+- Publishing does not spend credits. Each social account connected for publishing (a "channel") is billed monthly from the moment it connects, with no refund for part of a month. `create_publishing_channel_connect_url` quotes the monthly price: show it to the user before they connect.
 - A `402 insufficient_credits` or `422` with an upgrade link is not a failure to hide: show the user the message and the link.
 
 ## Without the MCP server (REST)
@@ -100,7 +103,7 @@ Full reference: https://developers.juicer.io
 
 ## What each network supports
 
-Call `list_platforms` for the live list. As of October 2026:
+Call `list_platforms` for the live list of networks for data lookups. As of October 2026:
 
 | Network | Data lookups by |
 |---|---|
@@ -113,7 +116,17 @@ Call `list_platforms` for the live list. As of October 2026:
 
 Say this plainly when the user asks for something a network cannot do, for example "find every Instagram post that mentions us": Instagram only supports their own account and hashtags.
 
+## Publishing
+
+Ten tools publish the user's own posts: `list_publishing_channels`, `create_publishing_channel_connect_url`, `delete_publishing_channel`, `create_publishing_post`, `list_publishing_posts`, `get_publishing_post`, `reschedule_publishing_post`, `delete_publishing_post`, `retry_publishing_post` and `get_publishing_post_analytics`.
+
+Networks: Instagram, Facebook, LinkedIn, TikTok, X, Reddit, YouTube, Bluesky, Pinterest, Google Business Profile, Snapchat, Telegram and Threads. Formats where the network has one: Reel and Story on Instagram and Facebook, Thread on X, Short on YouTube.
+
+Use the `juicer-social-publishing` skill for the full steps. The short version: call `list_publishing_channels` first, show the user the exact post, channel and time, wait for a yes, then call `create_publishing_post`. Sending is asynchronous, so report "scheduled" until `get_publishing_post` shows it went out.
+
 ## Rules
+
+- Publishing, moving, withdrawing or re-sending a post needs the user's yes to that exact post first. A scheduled or unattended run never publishes.
 
 - Destructive actions (delete feed, delete source, hard delete posts, disconnect a social account) need the user's explicit yes first.
 - Never invent posts, numbers or accounts. If a lookup returns nothing, say which terms and networks were searched.

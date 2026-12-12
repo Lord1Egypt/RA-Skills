@@ -1,11 +1,4 @@
 # Changelog
-## 0.5.1 — 2026-11-17
-
-发布面修正，无功能变更。
-
-- **首屏重写**：🔴 修裸 slug 显示名 + 首屏中文化 + 4 个 tag 从 0.1.1 刷新
-- **显示名**：发布时必须带 `--name "优先级教练 · Priority Coach"`（此前未能稳定带中文名）
-- **检索面**：tags 刷新到 0.5.1 并补齐语义 tag（`coaching,productivity,time-management,personal-growth`）；topics 同步为 `时间管理,优先级,专注,个人成长,主线`
 
 优先级教练 Priority Coach（`priority-coach`）的版本变更记录。
 

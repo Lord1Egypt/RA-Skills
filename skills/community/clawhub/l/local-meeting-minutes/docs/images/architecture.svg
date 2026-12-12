@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" font-family="sans-serif">
+  <rect width="800" height="400" fill="#f8f9fa"/>
+  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="bold">系统架构图</text>
+  <rect x="50" y="60" width="120" height="40" rx="5" fill="#4CAF50" stroke="none"/>
+  <text x="110" y="85" text-anchor="middle" fill="white">音频输入</text>
+  <rect x="220" y="60" width="120" height="40" rx="5" fill="#2196F3"/>
+  <text x="280" y="85" text-anchor="middle" fill="white">预处理</text>
+  <rect x="390" y="60" width="120" height="40" rx="5" fill="#2196F3"/>
+  <text x="450" y="85" text-anchor="middle" fill="white">ASR转写</text>
+  <rect x="560" y="60" width="120" height="40" rx="5" fill="#2196F3"/>
+  <text x="620" y="85" text-anchor="middle" fill="white">说话人分离</text>
+  <rect x="220" y="140" width="120" height="40" rx="5" fill="#2196F3"/>
+  <text x="280" y="165" text-anchor="middle" fill="white">内容结构化</text>
+  <rect x="390" y="140" width="120" height="40" rx="5" fill="#2196F3"/>
+  <text x="450" y="165" text-anchor="middle" fill="white">摘要生成</text>
+  <rect x="560" y="140" width="120" height="40" rx="5", fill="#4CAF50"/>
+  <text x="620" y="165" text-anchor="middle" fill="white">纪要输出</text>
+  <rect x="220" y="220" width="460" height="40" rx="5" fill="#+FF9800"/>
+  <text x="450" y="245" text-anchor="middle" fill="white">OpenVINO 异构加速 (NPU > GPU > CPU) → ONNXRuntime → PyTorch CPU</text>
+  <line x1="170" y1="80" x2="220" y2="80" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="340" y1="80" x2="390" y2="80" stroke="#333" stroke-width="2"/>
+  <line x1="510" y1="80" x2="560" y2="80" stroke="#333" stroke-width="2"/>
+  <line x1="620" y1="100" x2="620" y2="140" stroke="#333" stroke-width="2"/>
+  <line x1="560" y1="160" x2="510" y2="160" stroke="#333" stroke-width="2"/>
+  <line x1="390" y1="160" x2="340" y2="160" stroke="#333" stroke-width="2"/>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#333"/></marker></defs>
+</svg>

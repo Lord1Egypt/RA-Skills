@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>讀書會網站搬到 Cloudflare，三月讀《原子習慣》</title>
+<meta name="description" content="網站三月中前上線測試版，三四月書單定案，錄音整理先用新工具試兩場，紀錄要不要公開下次投票。">
+<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article"><meta property="og:title" content="讀書會網站搬到 Cloudflare，三月讀《原子習慣》">
+<meta property="og:description" content="網站三月中前上線測試版，三四月書單定案，錄音整理先用新工具試兩場，紀錄要不要公開下次投票。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23FAF7F2%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2222%22%20fill%3D%22%23171614%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2218.5%22%20r%3D%225%22%20fill%3D%22%23FAF7F2%22/%3E%3Ccircle%20cx%3D%2243.7%22%20cy%3D%2238.8%22%20r%3D%225%22%20fill%3D%22%23FAF7F2%22/%3E%3Ccircle%20cx%3D%2220.3%22%20cy%3D%2238.8%22%20r%3D%225%22%20fill%3D%22%23FAF7F2%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%225.5%22%20fill%3D%22%232F6B4F%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Noto+Serif+TC:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400;500;600&amp;display=swap">
+<style>/* base stylesheet for recording-to-meeting-notes. Adapted from Inkspool (https://github.com/ncchen99/inkspool), MIT.
+   build_html.py embeds this file in every record. Records override the variables in their own <record-style>. */
+:where(:root){--measure:780px;--wide:1000px;--pad:clamp(18px,5vw,40px);--leading:1.75;--pull-size:1.45rem;--photo-frame:0 solid transparent;--chart-rule:1.5;--paper:#FAF7F2;--surface:#F2ECE2;--ink:#171614;--muted:#5C574F;--rule:#D9D0C2;--vermilion:#D94B2B;--vermilion-ink:#B23A1E;--cobalt:#2554C7;--sage:#2E7D5B;--amber:#C47A1E;--amber-ink:#8A5410;--amber-wash:rgba(196,122,30,.14);--sage-wash:rgba(46,125,91,.12);--cobalt-wash:rgba(37,84,199,.1);
+--serif:"Fraunces","Noto Serif TC","Songti TC","Source Han Serif TC",serif;--sans:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:where(:root){--paper:#151412;--surface:#1F1D1A;--ink:#F4EFE6;--muted:#B5AC9E;--rule:#3A362F;--vermilion:#EC6847;--vermilion-ink:#F08A6E;--cobalt:#6C95F5;--sage:#5FB48C;--amber:#E0A04A;--amber-ink:#E0A04A;--amber-wash:rgba(224,160,74,.16);--sage-wash:rgba(95,180,140,.14);--cobalt-wash:rgba(108,149,245,.14)}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/var(--leading) var(--sans);font-feature-settings:"kern";overflow-wrap:break-word}
+::selection{background:rgba(37,84,199,.22)}
+.record-page{max-width:calc(var(--wide) + 2*var(--pad));margin:0 auto;padding:clamp(28px,6vw,72px) var(--pad) 96px}
+.record-page>:not(.wide):not(.bleed),.record-page>:is(section,header,main,footer)>:not(.wide):not(.bleed){max-width:clamp(760px,var(--measure),800px);margin-left:auto;margin-right:auto}
+.record-page>:is(section,header,main,footer):not(.wide):not(.bleed){max-width:none}
+.record-page .bleed{margin-left:calc(-1*var(--pad));margin-right:calc(-1*var(--pad))}
+.record-page .bleed img{border-radius:0}
+.record-page h1,.record-page h2,.record-page h3{font-family:var(--serif);font-weight:700;line-height:1.3;text-wrap:balance;letter-spacing:.01em;word-break:keep-all;overflow-wrap:anywhere}
+.record-page h1{font-size:clamp(2rem,1.4rem + 2.6vw,3rem);margin:0 0 .4em}
+.record-page h2{font-size:clamp(1.45rem,1.2rem + 1vw,1.85rem);margin:2.6em 0 .7em;padding-top:.9em;border-top:1px solid var(--rule)}
+.record-page h3{font-size:1.2rem;margin:1.9em 0 .5em;color:var(--vermilion-ink);padding-left:.6em;border-left:3px solid var(--vermilion)}
+.record-page .tldr h3{color:var(--vermilion-ink);padding-left:0;border-left:0}
+.record-page .ink-kicker{margin:3em 0 0;padding-top:1em;border-top:1px solid var(--rule);font:600 .78rem/1.4 var(--mono);letter-spacing:.06em;color:var(--vermilion-ink)}
+.record-page .ink-kicker .ts{color:inherit;font-size:1em}
+.record-page .ink-kicker+h2{margin-top:.35em;padding-top:0;border-top:0}
+.record-page p,.record-page li{text-wrap:pretty}
+.record-page p{margin:0 0 1em}
+.record-page a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--vermilion) 45%,transparent);text-decoration-thickness:1px;text-underline-offset:3px;transition:color .15s,text-decoration-color .15s}
+.record-page a:hover{color:var(--vermilion-ink);text-decoration-color:var(--vermilion)}
+.record-page ul,.record-page ol{padding-left:1.3em;margin:0 0 1.1em}
+.record-page li{margin:.3em 0}
+.record-page blockquote{margin:1.4em 0;padding:.2em 0 .2em 1.1em;border-left:1px solid var(--vermilion);font-family:var(--serif);font-size:1.08em;color:var(--ink)}
+.record-page blockquote footer,.record-page blockquote cite{display:block;margin-top:.4em;font:500 .85rem/1.5 var(--sans);font-style:normal;color:var(--muted)}
+.record-page .lede,.record-page .meta{color:var(--muted)}
+.record-page .meta{font-size:.92rem;margin-bottom:2em}
+.record-page .ts{font-family:var(--mono);font-size:.82em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.record-page .who{font-weight:600}
+.record-page mark.unsure{background:var(--amber-wash);color:inherit;border-bottom:1.5px dotted var(--amber);padding:0 .1em;border-radius:2px}
+.record-page .chip{display:inline-block;font-size:.8rem;line-height:1.6;padding:0 .55em;border:1px solid var(--rule);border-radius:4px;color:var(--muted);margin:0 .3em .3em 0}
+.record-page .tldr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:1.6em 0 2.4em;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.record-page .tldr>*{padding:1em 1.1em 1.1em 0}
+.record-page .tldr>*+*{padding-left:1.1em;border-left:1px solid var(--rule)}
+.record-page .tldr h3{margin:0 0 .5em;font-size:1.05rem}
+.record-page .tldr ul{margin:0;padding-left:1.1em;font-size:.95rem}
+.record-page table{width:100%;border-collapse:collapse;margin:1.2em 0 1.6em;font-size:.94rem;display:block;overflow-x:auto}
+.record-page th,.record-page td{text-align:left;vertical-align:top;padding:.55em .8em;border-bottom:1px solid var(--rule)}
+.record-page th{font-weight:600;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.record-page td{font-variant-numeric:tabular-nums}
+.record-page details{margin:1em 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.record-page summary{cursor:pointer;padding:.7em 0;font-weight:600;list-style-position:inside}
+.record-page summary:focus-visible,.record-page a:focus-visible,.record-page button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px;border-radius:2px}
+.record-page figure{margin:1.8em 0}
+.record-page figure img,.record-page figure svg{display:block;max-width:100%;height:auto}
+.record-page figure img{border:var(--photo-frame)}
+.record-page blockquote.pull{border-left:0;padding:0;margin:2.2em 0;font-size:var(--pull-size);line-height:1.5}
+.record-page blockquote.pull .en{display:block;margin-top:.5em;font:italic 400 .62em/1.6 Georgia,var(--serif);color:var(--muted)}
+.record-page svg [stroke]{stroke-width:var(--chart-rule)}
+.ink-toc{margin:1.4em auto 2.2em;font:14px/1.6 var(--sans)}
+.ink-toc details{width:fit-content;max-width:100%;border:1px solid var(--rule);border-radius:999px;padding:0 1.1em;transition:border-radius .2s}
+.ink-toc details[open]{width:100%;border-radius:14px;padding-bottom:.4em}
+.ink-toc summary{cursor:pointer;padding:.42em 0;font-weight:500;color:var(--ink);list-style:none;display:flex;align-items:center;gap:.6em}
+.ink-toc summary::-webkit-details-marker{display:none}
+.ink-toc summary::after{content:"";width:.42em;height:.42em;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-.15em) rotate(45deg);transition:transform .2s}
+.ink-toc details[open] summary::after{transform:translateY(.1em) rotate(225deg)}
+.ink-toc ol{list-style:none;margin:0 0 .6em;padding:0}
+.ink-toc a{display:flex;gap:.8em;padding:.3em 0;color:var(--muted);text-decoration:none}
+.ink-toc a:hover,.ink-toc a[aria-current="true"]{color:var(--ink)}
+.ink-toc a .ts{min-width:3.6em}
+@media (min-width:1280px){:root:has(.ink-toc){--wide:min(1000px,calc(100vw - 360px));--ml:max(16px,calc((100vw - var(--wide) - 2*var(--pad) - 214px)/2))}
+:root:has(.ink-toc) .record-page,:root:has(.ink-toc) .ink-colophon{margin-left:var(--ml);margin-right:auto}
+.record-page .ink-toc{position:fixed;top:72px;left:calc(var(--ml) + var(--wide) + 2*var(--pad) + 24px);width:190px;max-width:none;max-height:calc(100vh - 112px);overflow-y:auto;margin:0;padding:20px 0 36px;font-size:13px;scrollbar-width:none;-ms-overflow-style:none;-webkit-mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 40px),transparent)}
+.ink-toc::-webkit-scrollbar{display:none}
+.ink-toc details,.ink-toc details[open]{width:auto;border:0;border-radius:0;padding:0}
+.ink-toc summary{pointer-events:none;padding:0 0 .7em;font-size:11.5px;letter-spacing:.08em;color:var(--muted)}
+.ink-toc summary::after{display:none}
+.ink-toc ol{margin:0}
+.ink-toc a{padding:.32em 0 .32em .9em;margin-left:-1px;border-left:1.5px solid var(--rule);flex-direction:column;gap:0;line-height:1.45;transition:color .15s,border-color .15s}
+.ink-toc a[aria-current="true"]{border-left-color:var(--vermilion)}}
+.record-page img{max-width:100%;height:auto;border-radius:6px}
+.record-page figcaption{margin-top:.6em;font-size:.86rem;color:var(--muted)}
+.record-page svg text{fill:currentColor}
+.record-page button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:.35em .8em;cursor:pointer}
+.record-page button[aria-pressed="true"],.record-page button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.record-page hr{border:0;border-top:1px solid var(--rule);margin:2.4em 0}
+.record-page .ink-transcript ol{list-style:none;padding:0}
+.record-page .ink-transcript li{display:grid;grid-template-columns:5.2em 1fr;gap:.2em 1em;padding:.45em 0;border-bottom:1px solid var(--rule);margin:0}
+.record-page .ink-transcript li .who{grid-column:2}
+.record-page .ink-transcript li .t{grid-column:2}
+.record-page .ink-transcript li .ts{grid-row:1/span 2;padding-top:.15em}
+.ink-colophon{max-width:calc(var(--measure) + 2*var(--pad));margin:0 auto;padding:0 var(--pad) 48px;color:var(--muted);font:13px/1.6 var(--sans)}
+@media (max-width:640px){.record-page .tldr{grid-template-columns:1fr}.record-page .tldr>*+*{padding-left:0;border-left:0;border-top:1px solid var(--rule)}.record-page .ink-transcript li{grid-template-columns:1fr}.record-page .ink-transcript li .ts{grid-row:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.ink-toc{display:none!important}:root{--paper:#fff;--ink:#000;--muted:#444}body{background:#fff;font-size:11pt}.record-page{max-width:none;padding:0}.record-page h2{break-after:avoid}.record-page figure,.record-page table,.record-page blockquote{break-inside:avoid}.record-page details{border:0}.record-page details>summary{display:none}.record-page details>*{display:block}.record-page a{color:inherit;text-decoration:none}.ink-colophon,.no-print,button{display:none!important}@page{margin:18mm 16mm}}
+
+/* Mood presets: set data-mood="broadsheet|nocturne|lecture|reading-room" on the article.record-page element */
+:where(:root:has(.record-page[data-mood="broadsheet"])){--measure:780px;--leading:1.75;--pull-size:1.35rem;--photo-frame:0 solid transparent;--chart-rule:1.5;--paper:#FAF7F2;--surface:#F2ECE2;--ink:#171614;--muted:#5C574F;--rule:#D9D0C2;--vermilion:#D94B2B;--vermilion-ink:#B23A1E;--cobalt:#2554C7}@media (prefers-color-scheme:dark){:where(:root:has(.record-page[data-mood="broadsheet"])){--paper:#151412;--surface:#1F1D1A;--ink:#F4EFE6;--muted:#B5AC9E;--rule:#3A362F;--vermilion:#EC6847;--vermilion-ink:#F08A6E;--cobalt:#6C95F5}}
+:where(:root:has(.record-page[data-mood="nocturne"])){--measure:760px;--leading:1.95;--pull-size:1.7rem;--photo-frame:0 solid transparent;--chart-rule:1.25;--paper:#EDE7DD;--surface:#E3DACB;--ink:#1D1A17;--muted:#554C43;--rule:#CDC1AF;--vermilion:#A4522A;--vermilion-ink:#8A4520;--cobalt:#2E5262}@media (prefers-color-scheme:dark){:where(:root:has(.record-page[data-mood="nocturne"])){--paper:#15120F;--surface:#201B17;--ink:#EDE5D8;--muted:#B2A693;--rule:#3A332C;--vermilion:#E09A62;--vermilion-ink:#E8A877;--cobalt:#8FB6C6}}.record-page[data-mood=nocturne] h1{font-weight:600;letter-spacing:0}.record-page[data-mood=nocturne] h2{border-top:0;padding-top:0}.record-page[data-mood=nocturne] figure img{border-radius:2px}.record-page[data-mood=nocturne] blockquote.pull{color:var(--vermilion-ink)}
+:where(:root:has(.record-page[data-mood="lecture"])){--measure:800px;--leading:1.75;--pull-size:1.3rem;--photo-frame:1px solid var(--rule);--chart-rule:1.75;--paper:#F5F6F2;--surface:#E9ECE5;--ink:#14191C;--muted:#4D575C;--rule:#CCD3CF;--vermilion:#2F6B4F;--vermilion-ink:#23573F;--cobalt:#2D4F8A}@media (prefers-color-scheme:dark){:where(:root:has(.record-page[data-mood="lecture"])){--paper:#121614;--surface:#1B201D;--ink:#E8ECE7;--muted:#A9B3AD;--rule:#2F3833;--vermilion:#6FB894;--vermilion-ink:#8CCBA9;--cobalt:#8AA9E0}}.record-page[data-mood=lecture] h2{border-top:2px solid var(--ink)}.record-page[data-mood=lecture] figure:has(svg){background:var(--surface);padding:1em;border-radius:4px}
+:where(:root:has(.record-page[data-mood="reading-room"])){--measure:760px;--leading:1.9;--pull-size:1.45rem;--photo-frame:6px solid var(--surface);--chart-rule:1.5;--paper:#F5EDDF;--surface:#ECE1CE;--ink:#2A2119;--muted:#5E5043;--rule:#D8C9B2;--vermilion:#8E2F2A;--vermilion-ink:#7E2925;--cobalt:#3D5A47}@media (prefers-color-scheme:dark){:where(:root:has(.record-page[data-mood="reading-room"])){--paper:#1A1512;--surface:#251E19;--ink:#F0E6D6;--muted:#BBA990;--rule:#40352C;--vermilion:#E0857C;--vermilion-ink:#E99A92;--cobalt:#9DBFA6}}.record-page[data-mood=reading-room] blockquote{border-left:0;padding-left:1.6em;font-style:normal;text-indent:-.5em}
+</style>
+<style>/* direction: 社團例會的公告欄，清楚、俐落，決議一眼看得到; colors: 墨綠呼應讀書會的書皮 */
+:root{--vermilion:#2F6B4F;--vermilion-ink:#24543E;--measure:760px}
+@media (prefers-color-scheme:dark){:root{--vermilion:#6DBE95;--vermilion-ink:#8FD0AE}}
+.record-page .decisions{width:100%}
+.record-page .decisions td:first-child{white-space:nowrap;color:var(--muted)}
+.record-page .votes text{font:12px var(--sans);fill:var(--ink)}
+.record-page .votes .bar-a{fill:var(--vermilion)}
+.record-page .votes .bar-b{fill:var(--rule)}</style>
+</head>
+<body>
+<article class="record-page" data-mood="broadsheet">
+  <h1>讀書會網站搬到 Cloudflare，三月讀《原子習慣》</h1>
+  <p class="meta">幹部例會・主持人、阿哲、Mia・4 分 46 秒</p><nav class="ink-toc no-print" aria-label="章節"><details open><summary>章節（7）</summary><ol><li><a href="#website"><span class="ts">0:00:14</span><span>網站搬到 Cloudflare</span></a></li><li><a href="#books"><span class="ts">0:01:26</span><span>三月和四月的書單</span></a></li><li><a href="#recordings"><span class="ts">0:02:30</span><span>錄音整理交給新工具試兩場</span></a></li><li><a href="#publishing"><span class="ts">0:03:36</span><span>紀錄要不要公開</span></a></li><li><a href="#decisions"><span>定下來的事和要做的事</span></a></li><li><a href="#unsure"><span>沒把握的地方</span></a></li><li><a href="#fact-notes"><span>查證備註</span></a></li></ol></details></nav>
+
+  <div class="tldr">
+    <section><h3>定了什麼</h3><ul>
+      <li>網站搬到 Cloudflare Workers，3 月 15 日前測試版</li>
+      <li>三月讀《原子習慣》，12 票比 7 票</li>
+      <li>四月改成 agent 實作分享</li>
+      <li>錄音整理先用新工具試兩場</li>
+    </ul></section>
+    <section><h3>要做的事</h3><ul>
+      <li><span class="who">阿哲</span>搬網站，舊網址轉址</li>
+      <li><span class="who">Mia</span>測手機版報名表</li>
+      <li><span class="who">阿哲</span>三月底前確認四月講者</li>
+      <li><span class="who">Mia</span>試兩場錄音整理</li>
+    </ul></section>
+    <section><h3>還沒定</h3><ul>
+      <li>紀錄要不要公開，下次投票</li>
+      <li>四月講者能不能來</li>
+    </ul></section>
+  </div>
+
+  <p class="ink-kicker"><span class="ts">0:00:14–0:01:26</span></p>
+  <h2 id="website">網站搬到 Cloudflare</h2>
+  <p>讀書會網站現在放在一台每個月 300 元的小主機上。<span class="who">阿哲</span>說上個月掛了兩次，其中一次整整半天打不開報名表。<span class="who">Mia</span>那天還以為是自己家的網路壞了，重開了三次路由器。</p>
+  <p>搬到 Cloudflare Workers 的話，以讀書會的流量基本上不用錢。阿哲估算每天大約兩百個瀏覽，連免費額度的千分之一都不到。<span class="ts">0:00:34</span></p>
+  <p>主持人擔心搬家要多久、舊的報名連結會不會壞掉。阿哲會把舊網址都轉到新的地方，短網址保留，自己估兩個週末，最晚 3 月 15 日前上線測試版。<span class="ts">0:00:54</span></p>
+  <p>Mia 自願測手機版：上次報名表在 iPhone 上，送出按鈕被鍵盤擋住，有三個人私訊問她怎麼送出。<span class="ts">0:01:05</span></p>
+
+  <p class="ink-kicker"><span class="ts">0:01:26–0:02:30</span></p>
+  <h2 id="books">三月和四月的書單</h2>
+  <figure>
+    <svg class="votes" viewBox="0 0 360 96" role="img" aria-label="三月書單票數：原子習慣 12 票，agent 那本 7 票">
+      <title>三月書單票數</title>
+      <text x="0" y="30">《原子習慣》</text>
+      <rect class="bar-a" x="96" y="16" width="216" height="20" rx="3"/>
+      <text x="318" y="30">12</text>
+      <text x="0" y="70">agent 那本</text>
+      <rect class="bar-b" x="96" y="56" width="126" height="20" rx="3"/>
+      <text x="228" y="70">7</text>
+    </svg>
+    <figcaption>上次投票的結果，Mia 在 <span class="ts">0:01:26</span> 報告</figcaption>
+  </figure>
+  <p>阿哲投的是 agent 那本，因為四月剛好有人可以來做實作分享，兩個接在一起比較順。主持人覺得 12 比 7 差得不少，提議三月讀《原子習慣》，四月改成 agent 實作分享，不一定要讀完整本書。<span class="ts">0:01:46</span></p>
+  <p>Mia 同意，理由是《原子習慣》比較好帶新朋友，上次有四位新人是看到這本才報名的。</p>
+  <p>四月的講者由阿哲邀。他問過一位做客服 agent 的工程師，對方答應了，但四月可能出國，時間還不確定。主持人請他三月底前確認，不行的話就自己做一個小 demo。<span class="ts">0:02:20</span></p>
+
+  <p class="ink-kicker"><span class="ts">0:02:30–0:03:36</span></p>
+  <h2 id="recordings">錄音整理交給新工具試兩場</h2>
+  <p>這學期錄了六場，到現在只整理了一場，因為每場要花 Mia 大約四個小時。最花時間的是聽打加上對人名，上次有人講了三個書名、兩個英文縮寫，她來回聽了快十遍。<span class="ts">0:02:47</span></p>
+  <p>阿哲最近試了一個工具：丟錄音進去，用兩個轉錄引擎對照，把人名和數字對不上的地方標出來，最後排成一份網頁。對不上的地方不會自己猜，會列在最後一段請人確認。他試了一場一個半小時的錄音，費用大約台幣 40 元。</p>
+  <blockquote class="pull"><p>比我花一個晚上划算。</p><p><span class="who">阿哲</span><span class="ts">0:03:14</span></p></blockquote>
+  <p>錄音整理先交給 Mia，用這個工具試兩場，四月初看效果再決定要不要全部改用。<span class="ts">0:03:25</span></p>
+
+  <p class="ink-kicker"><span class="ts">0:03:36–0:04:46</span></p>
+  <h2 id="publishing">紀錄要不要公開</h2>
+  <p>Mia 提醒，有些人會講到自己公司的事，可能不想被放到網路上。阿哲建議只分享給成員、不公開索引，或是每份發出前先給有發言的人看。<span class="ts">0:03:46</span></p>
+  <p>今天先不決定，下次投票，主持人會先在群組問大家的意見。Mia 整理三個選項：全部公開、只給成員、每份先給發言者確認。<span class="ts">0:04:03</span></p>
+  <p>最後還有一件小事：新網站的網域五月續約，一年大約 600 元。阿哲說他先墊，主持人決定從讀書會的公基金出。<span class="ts">0:04:38</span></p>
+
+  <h2 id="decisions">定下來的事和要做的事</h2>
+  <table class="decisions">
+    <thead><tr><th>誰</th><th>做什麼</th><th>期限</th></tr></thead>
+    <tbody>
+      <tr><td>阿哲</td><td>網站搬到 Cloudflare Workers，舊網址轉址、短網址保留</td><td>3 月 15 日前測試版</td></tr>
+      <tr><td>Mia</td><td>測手機版報名表</td><td>測試版上線後</td></tr>
+      <tr><td>阿哲</td><td>確認四月 agent 實作分享的講者，不行就自己做 demo</td><td>3 月底前</td></tr>
+      <tr><td>Mia</td><td>用新工具試整理兩場錄音</td><td>4 月初檢討</td></tr>
+      <tr><td>Mia</td><td>整理紀錄公開方式的三個選項</td><td>下次投票前</td></tr>
+      <tr><td>主持人</td><td>在群組問大家對公開方式的意見</td><td>下次投票前</td></tr>
+    </tbody>
+  </table>
+  <p>網域續約費一年約 600 元，從讀書會公基金出。</p>
+
+  <h2 id="unsure">沒把握的地方</h2>
+  <ul>
+    <li>主持人的名字錄音裡沒有出現，這份紀錄寫成「主持人」。<mark class="unsure" title="錄音裡沒有人叫主持人的名字">待確認</mark></li>
+  </ul>
+
+  <h2 id="fact-notes">查證備註</h2>
+  <ul>
+    <li>阿哲提到每天約兩百個瀏覽「連免費額度的千分之一都不到」（0:00:34）。Cloudflare 官方定價頁寫 Workers 免費方案每天 10 萬次請求，兩百次約是千分之二，仍在免費額度內。來源：<a rel="noopener noreferrer" target="_blank" href="https://developers.cloudflare.com/workers/platform/pricing/">Cloudflare Workers Pricing</a>，2026-12-11 查詢。</li>
+  </ul>
+</article>
+<script>(function(){var n=document.querySelector(".ink-toc");if(!n)return;var d=n.querySelector("details");if(matchMedia("(max-width:1279px)").matches)d.removeAttribute("open");var a=[].slice.call(n.querySelectorAll("a"));if(!("IntersectionObserver"in window))return;var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting)a.forEach(function(l){l.setAttribute("aria-current",l.getAttribute("href")==="#"+x.target.id?"true":"false")})})},{rootMargin:"-15% 0px -75% 0px"});a.forEach(function(l){var t=document.getElementById(l.getAttribute("href").slice(1));if(t)io.observe(t)})})();</script>
+</body>
+</html>

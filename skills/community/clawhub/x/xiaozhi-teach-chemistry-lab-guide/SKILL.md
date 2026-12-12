@@ -4,7 +4,7 @@ description: '化学必做实验教学与安全管理指导（初中8个+高中1
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 化学实验教学指导
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师化学
 grade_bands:

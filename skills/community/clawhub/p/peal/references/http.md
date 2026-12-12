@@ -1,234 +1,232 @@
 # Peal over HTTP
 
-The same steps as [SKILL.md](../SKILL.md), with curl. Read that file first:
-its rules about publishing, idempotency and unconfirmed posts apply here
-unchanged.
+Every operation of Peal's public API, with curl. Read [SKILL.md](../SKILL.md)
+first: its rules about publishing, idempotency and unconfirmed posts apply
+here unchanged.
 
-A workspace's routes are under `/api/v1`. The API describes itself, without
-credentials, at `/api/openapi.json`.
+Every route is under `/api/v1`. The API describes itself, as OpenAPI, at
+`/api/v1/openapi.json`; `/api/health` answers when the server is up and
+`/api/ready` when its database answers too.
 
 ## Set up
 
 ```sh
-export PEAL_API_URL=https://peal.example.com
+export PEAL_URL=https://app.peal.social
 export PEAL_API_KEY=peal_your_key
 ```
 
-Send the key as a bearer token. Never print it, and never put it in a URL.
-A key belongs to one workspace, and every request it sends acts there: no
-request names the workspace. Any other bearer token (a person's sign-in)
-names it in the `Peal-Workspace` header, with the workspace's id, or the API
-answers 400 `workspace_required`.
-
-## Check the server
-
-No credentials. `health` answers 204 when the server is up, `ready` 204 when
-its database answers too, and `changelog` lists what each release of the API
-added.
+Send the key as a bearer token, on a line of its own. Never print it, and
+never put it in a URL. A key acts in its own workspace, so no request needs
+to name one; an OAuth token that may act in several names it in the
+`Peal-Workspace` header. Send `Idempotency-Key` with every request that
+changes something (SKILL.md, "Idempotency"):
 
 ```sh
-curl -sS -o /dev/null -w "%{http_code}\n" "$PEAL_API_URL/api/health"
-curl -sS -o /dev/null -w "%{http_code}\n" "$PEAL_API_URL/api/ready"
-curl -sS "$PEAL_API_URL/api/changelog"
+export IDEMPOTENCY="$(uuidgen)"
 ```
 
-## Find ids
+A list answers `{"items": [...], "nextCursor": ...}`: send `nextCursor`
+back as `cursor` until it is null, and `limit` for the page's size.
+
+## The workspace
 
 ```sh
-curl -sS \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/channels"
-curl -sS \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/media?limit=20"
-curl -sS \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/media/<media-id>"
+curl "$PEAL_URL/api/v1/workspace" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/members" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/usage?month=2026-11" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
 ```
 
-A list that pages answers `{"items": [...], "nextCursor": ...}`: pass
-`nextCursor` as `cursor` for the next page, until it is null.
+## Social accounts
 
-Import a media from a public https address. It answers the media, with its
-`id` and `status`:
+List them, read one, name one (`label`, null to take it back), turn one off
+and on, and disconnect one:
 
 ```sh
-curl -sS -X POST \
+curl "$PEAL_URL/api/v1/social-accounts" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/social-accounts/<social-account-id>" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl -X PATCH "$PEAL_URL/api/v1/social-accounts/<social-account-id>" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com/cover.png", "altText": "The spring catalogue cover"}' \
-  "$PEAL_API_URL/api/v1/media/import"
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"label":"Studio, main account"}'
+curl -X POST "$PEAL_URL/api/v1/social-accounts/<social-account-id>/disable" \
+  -H "Authorization: Bearer $PEAL_API_KEY" \
+  -H "Idempotency-Key: $IDEMPOTENCY"
+curl -X POST "$PEAL_URL/api/v1/social-accounts/<social-account-id>/enable" \
+  -H "Authorization: Bearer $PEAL_API_KEY" \
+  -H "Idempotency-Key: $IDEMPOTENCY"
 ```
 
-Uploading a file takes several requests (a signed upload, then
-`POST …/media/{mediaId}/complete`): use `peal media upload`, or import it
-from an address.
-
-## Draft
-
-Create a draft. It answers 201 with the post, and its `id`:
+Disconnecting deletes the account's token and takes it out of the plan:
+only when the user asks.
 
 ```sh
-curl -sS -X POST \
+curl -X DELETE "$PEAL_URL/api/v1/social-accounts/<social-account-id>" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"channelIds": ["<channel-id>"], "content": {"text": "Our spring catalogue is out.", "media": [], "overrides": []}}' \
-  "$PEAL_API_URL/api/v1/posts/drafts"
+  -H "Idempotency-Key: $IDEMPOTENCY"
 ```
 
-`content.media` is a list of `{"mediaId": "...", "altText": "..."}`.
-`content.overrides` is a list of `{"channelId": "...", "text": "..."}`: the
-text a channel gets instead of the post's own.
-
-Replace a draft. `PUT` takes the whole draft, and replaces its options too:
-read it, change it, send it all back.
+What a platform asks of a post (boards, playlists, categories, a LinkedIn
+page's organizations, a TikTok creator's settings):
 
 ```sh
-curl -sS \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/<post-id>"
-curl -sS -X PUT \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"channelIds": ["<channel-id>"], "content": {"text": "Our spring catalogue is out today.", "media": [], "overrides": []}}' \
-  "$PEAL_API_URL/api/v1/posts/<post-id>"
+curl "$PEAL_URL/api/v1/social-accounts/<social-account-id>/lookups" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/social-accounts/<social-account-id>/lookups/pinterestBoards" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/social-accounts/<social-account-id>/tiktok-creator" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
 ```
 
-List drafts, and delete one:
+## Connect links
+
+A connect link lets someone without a Peal account connect theirs to the
+workspace, for 1 to 720 hours (a week by default). Its answer holds the
+address, shown once: it works like a password, so give it only to the
+account's owner. Connecting one's own account happens in the web app.
 
 ```sh
-curl -sS \
+curl "$PEAL_URL/api/v1/connect-links" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl -X POST "$PEAL_URL/api/v1/connect-links" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/drafts?limit=20"
-curl -sS -X DELETE \
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"platforms":["mastodon"]}'
+curl "$PEAL_URL/api/v1/connect-links/<connect-link-id>" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl -X DELETE "$PEAL_URL/api/v1/connect-links/<connect-link-id>" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/drafts/<post-id>"
+  -H "Idempotency-Key: $IDEMPOTENCY"
 ```
 
-A draft is not checked against the platforms.
+## Media
 
-## Schedule or publish
-
-Public, and not taken back once out. Only when the user asked for these
-channels and this time.
-
-Create a post and send it in one request, under an `Idempotency-Key`. `when`
-is `{"_tag": "at", "at": "<instant>", "timeZone": "<IANA zone>"}` or
-`{"_tag": "now"}`.
+[media.md](media.md) has the whole upload. In short:
 
 ```sh
-curl -sS -X POST \
+curl "$PEAL_URL/api/v1/media?status=ready" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl -X POST "$PEAL_URL/api/v1/media/import" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: <key>" \
-  -d '{"channelIds": ["<channel-id>"], "content": {"text": "Our spring catalogue is out.", "media": [], "overrides": []}, "when": {"_tag": "at", "at": "2026-11-20T09:00:00Z", "timeZone": "Europe/Paris"}}' \
-  "$PEAL_API_URL/api/v1/posts"
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"url":"https://example.com/cover.png","altText":"The spring catalogue cover"}'
+curl "$PEAL_URL/api/v1/media/<media-id>" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
 ```
 
-Within 24 hours, the same key with the same body answers the first post, and
-makes no other. With another body it answers 409 `idempotency_key_reused`.
-After a timeout or a 5xx, send the same request with the same key.
+## Posts
 
-To check a post without making it, send the same body to
-`POST …/posts/validate`: it answers 200 with `valid` and every problem, and
-writes nothing. A post sent that breaks a platform's rule answers 422
-`post_content_invalid` with every problem in `violations`, and nothing is
-made.
-
-Schedule a draft, move it, take it back to draft, or cancel it:
+Create a draft, or a post with its time (`schedule`, SKILL.md):
 
 ```sh
-curl -sS -X POST \
+curl -X POST "$PEAL_URL/api/v1/posts" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"at": "2026-11-20T09:00:00Z", "timeZone": "Europe/Paris", "channelIds": ["<channel-id>"]}' \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/schedule"
-curl -sS -X POST \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"at": "2026-11-21T09:00:00Z", "timeZone": "Europe/Paris"}' \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/reschedule"
-curl -sS -X POST \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/unschedule"
-curl -sS -X POST \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/cancel"
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{
+    "content": {"parts": [{"text": "Our spring catalogue is out.", "media": ["<media-id>"]}]},
+    "targets": [{"socialAccountId": "<social-account-id>"}],
+    "schedule": {"type": "at", "at": "2026-11-20T09:00:00Z"}
+  }'
 ```
 
-## Read how it went
+Read, list, edit a draft, delete:
 
 ```sh
-curl -sS \
+curl "$PEAL_URL/api/v1/posts/<post-id>" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/posts?status=finished&limit=50" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl -X PUT "$PEAL_URL/api/v1/posts/<post-id>" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/<post-id>"
-curl -sS \
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"content":{"parts":[{"text":"Our spring catalogue is out today."}]},"targets":[{"socialAccountId":"<social-account-id>"}]}'
+curl -X DELETE "$PEAL_URL/api/v1/posts/<post-id>" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/attempts"
-curl -sS \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/calendar?from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"
+  -H "Idempotency-Key: $IDEMPOTENCY"
 ```
 
-Each entry of the post's `targets` has a `status`. For an `unconfirmed`
-target, have the platform checked, then say what was found. Never repost it
-blindly.
+Deleting removes the post from Peal only: what is live stays on the
+platforms.
+
+Give a time, send now, take back to draft, cancel:
 
 ```sh
-curl -sS -X POST \
+curl -X POST "$PEAL_URL/api/v1/posts/<post-id>/schedule" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"_tag": "published", "permalink": "https://social.example/@studio/1"}' \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/targets/<target-id>/confirm"
-curl -sS -X POST \
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"schedule":{"type":"nextSlot","queueId":"<queue-id>"}}'
+curl -X POST "$PEAL_URL/api/v1/posts/<post-id>/send" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"_tag": "notPublished"}' \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/targets/<target-id>/confirm"
+  -H "Idempotency-Key: $IDEMPOTENCY"
+curl -X POST "$PEAL_URL/api/v1/posts/<post-id>/unschedule" \
+  -H "Authorization: Bearer $PEAL_API_KEY" \
+  -H "Idempotency-Key: $IDEMPOTENCY"
+curl -X POST "$PEAL_URL/api/v1/posts/<post-id>/cancel" \
+  -H "Authorization: Bearer $PEAL_API_KEY" \
+  -H "Idempotency-Key: $IDEMPOTENCY"
 ```
 
-Repost a target that failed, only when the user wants it sent again. Each
-request sends the post again:
+A target: take one social account off a post that waits, retry a failed
+one, confirm an unconfirmed one:
 
 ```sh
-curl -sS -X POST \
+curl -X DELETE "$PEAL_URL/api/v1/posts/<post-id>/targets/<target-id>" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/posts/<post-id>/targets/<target-id>/repost"
+  -H "Idempotency-Key: $IDEMPOTENCY"
+curl -X POST "$PEAL_URL/api/v1/posts/<post-id>/targets/<target-id>/retry" \
+  -H "Authorization: Bearer $PEAL_API_KEY" \
+  -H "Idempotency-Key: $IDEMPOTENCY"
+curl -X POST "$PEAL_URL/api/v1/posts/<post-id>/targets/<target-id>/confirm" \
+  -H "Authorization: Bearer $PEAL_API_KEY" \
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"found":false}'
 ```
 
-Counts and the activity log:
+Live posts (editing, deleting from a platform): [live-posts.md](live-posts.md).
+
+Tags of a post, 10 at most (an empty list takes them all off):
 
 ```sh
-curl -sS \
+curl "$PEAL_URL/api/v1/posts/<post-id>/tags" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl -X PUT "$PEAL_URL/api/v1/posts/<post-id>/tags" \
   -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/analytics/posts/<post-id>"
-curl -sS \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/workspace/activity?limit=20"
+  -H "Idempotency-Key: $IDEMPOTENCY" \
+  --json '{"tagIds":["<tag-id>"]}'
 ```
 
-## Errors and rate limits
+## Approvals
 
-An error answers a 4xx or 5xx status with a JSON body:
-
-```json
-{
-  "_tag": "PostNotFound",
-  "code": "post_not_found",
-  "message": "The workspace has no post with this id.",
-  "requestId": "0190f3a0-0000-7000-8000-0000000c0001"
-}
-```
-
-Branch on `code`. Quote `requestId`, which the `X-Request-Id` header of
-every answer gives too, when reporting a problem.
-
-Every answer to a key carries `RateLimit-Policy` and `RateLimit`. A 429
-`too_many_requests` carries `Retry-After` and `retryAfterSeconds`: wait that
-long, then send the same request once. Print the headers with `-D -`:
+Which posts wait for an approval (`never`, `contributorsAndApplications`,
+`always`), and the posts waiting:
 
 ```sh
-curl -sS -D - -o /dev/null \
-  -H "Authorization: Bearer $PEAL_API_KEY" \
-  "$PEAL_API_URL/api/v1/channels"
+curl "$PEAL_URL/api/v1/approval-settings" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
+curl "$PEAL_URL/api/v1/approvals" \
+  -H "Authorization: Bearer $PEAL_API_KEY"
 ```
+
+Approving or rejecting (`POST /api/v1/posts/<post-id>/approve` and
+`/reject`, with the `requestId` and `subjectHash` of the post's `approval`)
+is a person's decision. An API key approves only what a member asked for in
+person: never approve on your own.
+
+## Queues, tags, signatures and social account sets
+
+[saved.md](saved.md).
+
+## Short links and audit logs
+
+[analytics.md](analytics.md).
+
+## Errors and limits
+
+Errors share one envelope, `_tag`, `code`, `message`, `requestId`, and
+their own fields: SKILL.md, "Errors". Past the rate limit the API answers
+429 `rate_limited` with `Retry-After`: wait, then send the same request
+once.

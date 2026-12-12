@@ -1,0 +1,4 @@
+interface:
+  display_name: "Colocation Audit"
+  short_description: "Audit JS/TS colocation boundaries"
+  default_prompt: "Use $colocation-audit to scan this project for colocation violations."

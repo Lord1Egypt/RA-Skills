@@ -1,128 +1,178 @@
 ---
 name: chatgpt-ads-landing
 slug: chatgpt-ads-landing
-displayName: ChatGPT 广告落地页
-version: 1.0.1
-summary: 为 ChatGPT / OpenAI 广告制作静态落地页：26 项上线前检查、按国家跳转并保留 UTM 与 oppref、Pixel 事件回传、线上验证。
-license: MIT
-compatibility: Node 22+、pnpm；线上验证需要 Google Chrome；验证事件能否回传 OpenAI 需要海外网络。
-description: Build, deploy and verify static landing pages for ChatGPT / OpenAI Ads campaigns — any advertiser, any vertical — using the chatgpt-ads-landing engine (pages/<slug>/ + page.json → build → check → zip) and an optional compatible site-hosting platform. Covers intake of client material, page content, OpenAI Measurement Pixel events (oaiq), UTM/oppref forwarding, per-country geo routing (time zone + IP), footer privacy links, cookie consent for UK/EU, packaging, first-deploy URL backfill, and live verification (pixel really reaches OpenAI, crawlers get 200, live == build). Use this whenever someone wants to 做/改/上线/检测 an OpenAI 或 ChatGPT 广告落地页, mentions chatgpt-ads-landing, oaiq / OpenAI pixel, OAI-AdsBot, "pixel 能触发吗", "UTM 生效了吗", "是否符合 OpenAI 落地页要求", 一键部署 / 自动上线, 落地页体检, 按国家/IP 跳转, or a new client's 落地页 for ChatGPT ads — even if they don't name the skill.
+displayName: ChatGPT Ads Landing Page
+version: 1.2.6
+summary: Static-first landing page engine & 26-point verifier for ChatGPT / OpenAI Ads — OAI-AdsBot crawlability, oaiq Pixel, UTM forwarding, and geo routing.
+license: MIT-0
+allowed-tools: Bash(node:*) Bash(pnpm:*) Read Write Edit
+compatibility: Node 22+ and pnpm. Zero-setup cloud OAI-AdsBot check works out of the box via scripts/cloud-check.mjs; local Google Chrome is only needed for full live browser verification (verify.mjs).
+description: Build, audit, deploy, and live-verify static landing pages for ChatGPT and OpenAI Ads campaigns across any vertical. Ships a self-contained static engine with 26 pre-launch checks (OAI-AdsBot crawlability, JS-off HTML readability, robots.txt, JSON-LD alignment, OpenAI Measurement Pixel oaiq, UTM and oppref forwarding, per-country geo routing, and UK/EU cookie consent ordering), static deployment workflows for Cloudflare Pages, Vercel, Netlify, or static ZIP, a zero-setup cloud crawler check, and live Chrome verification for HTTP 202 pixel delivery. Use whenever creating, updating, auditing, deploying, or verifying a ChatGPT Ads or OpenAI Ads landing page, checking OAI-AdsBot access, or debugging oaiq pixel events and UTM forwarding.
+metadata:
+  openclaw:
+    os:
+      - macos
+      - linux
+      - windows
+    homepage: https://chatgpt-ads-checker.pages.dev/?ref=clawhub
+    requires:
+      bins:
+        - node
+    envVars:
+      - name: CHATADSKIT_API_BASE
+        required: false
+        description: Optional base URL override for scripts/cloud-check.mjs (defaults to https://chatgpt-ads-checker.pages.dev).
+      - name: HTTPS_PROXY
+        required: false
+        description: Optional HTTP/HTTPS proxy URL for verify.mjs or fetch-official.mjs when local networks cannot reach OpenAI endpoints directly.
+      - name: PORT
+        required: false
+        description: Optional local port for the static preview server assets/engine/scripts/dev.js (defaults to 4123).
 ---
 
-# ChatGPT Ads landing pages (chatgpt-ads-landing)
+<div align="center">
 
-One engine, many clients: each campaign is a `pages/<slug>/` folder (static `index.html` +
-`page.json`), built into a self-contained site, zipped, and deployed as one site on a
-site-hosting platform. The bundled `assets/starter-page` is the reference starting point — copy it when you need a full example.
+<p>
+  <code>✓ OAI-AdsBot Ready</code> &nbsp;·&nbsp;
+  <code>✓ 26 Pre-Launch Checks</code> &nbsp;·&nbsp;
+  <code>✓ oaiq Pixel · HTTP 202</code> &nbsp;·&nbsp;
+  <code>✓ Zero Telemetry</code>
+</p>
 
-Why it is built this way: OpenAI reviews the landing page with its crawler (OAI-AdsBot), so
-the page must be fully readable as static HTML and must never redirect itself; everything
-dynamic (country routing, pixel events, consent) is progressive enhancement in `lp.js`.
+<p>
+  <a href="#30-second-quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#what-you-get">Capabilities</a> &nbsp;·&nbsp;
+  <a href="#scripts--prerequisites">Scripts</a> &nbsp;·&nbsp;
+  <a href="#workflow-a-build--launch-a-new-page">Workflows</a> &nbsp;·&nbsp;
+  <a href="https://chatgpt-ads-checker.pages.dev/?ref=clawhub">Free Online Checker ↗</a> &nbsp;·&nbsp;
+  <a href="https://github.com/xt-felix/chatgpt-ads-toolbox">GitHub ↗</a>
+</p>
 
-## Where things are
+</div>
 
-- Repo: ask the user where their landing-page repo is . If one exists, work there — it may be newer than this
-  skill's copy (`diff -rq <repo>/shared <skill>/assets/engine/shared` to tell).
-- No repo on this machine → `node <skill>/scripts/init-repo.mjs <dir>` (copies
-  `assets/engine/`, refuses non-empty dirs), then `pnpm install` in it.
-- New page → `node <skill>/scripts/new-page.mjs <repo> <slug>` (copies `assets/starter-page/`,
-  a vertical-neutral page whose blanks are `填【…】` — check.js fails until all are filled).
-- Verify anything live → `node <skill>/scripts/verify.mjs <url> [--dist <repo>/dist/<slug>] [--proxy http://<your-proxy>]`.
-- Re-read OpenAI's rules → `node <skill>/scripts/fetch-official.mjs --proxy …`.
-- Deploy + platform audit via the open API → `node <skill>/scripts/publish.mjs login | deploy | audit | ship`
-  (device-code login once; then no manual zip upload). See platform-deploy.md §Open API.
+> **Ship ChatGPT / OpenAI Ads landing pages that pass technical review on the first try.**
+> OpenAI's crawler (`OAI-AdsBot`) reads pages without running client-side JS shells and flags WAF blocks, surprise redirects, or broken tracking. This engine outputs pure static HTML readable with JavaScript off, then layers progressive geo routing, `UTM` / `oppref` forwarding, UK/EU consent ordering, and `oaiq` Pixel tracking on top.
 
-`<skill>` = this skill's directory. Prerequisites — check them before the first run and tell
-the user what is missing: Node ≥ 22, pnpm, Google Chrome, and for any check against OpenAI an
-overseas network exit. Ask the user for their proxy URL rather than assuming one (for example
-`http://127.0.0.1:7890`, whatever their local proxy listens on); without a proxy, a system-wide overseas VPN works and `--proxy` can
-be omitted. Run network scripts with the sandbox disabled so the proxy is reachable.
-
-References — read the one you need, when you need it:
-| File | Read when |
-|---|---|
-| `references/page-config.md` | writing/editing page.json or index.html (fields, tokens, content rules) |
-| `references/pixel-events.md` | mapping the client's conversion events; pixel debugging |
-| `references/openai-requirements.md` | any "does this meet OpenAI's requirements" question; category limits |
-| `references/privacy-consent.md` | choosing consent countries / privacy links per market; banner behaviour |
-| `references/platform-deploy.md` | packaging, first deploy, URL backfill, platform limits |
-| `references/lessons.md` | before starting — the mistakes already made once and the user's preferences |
-
-## Workflow A — new client page
-
-1. **Intake.** Collect, and ask only for what is missing:
-   - brand + campaign, offer facts, eligibility/terms, FAQ (source: brief, Feishu doc via
-     lark-doc, a design HTML, or the client's site);
-   - target countries and, per country, the client's tracked landing URL (with UTM) — use
-     them verbatim; plus a fallback URL for everyone else;
-   - pixel ID and the Ads Manager data source's event list (snippets are fine);
-   - per-country privacy (and cookie) policy URLs from the client's site;
-   - whether the client's logo may be used (default: our own mark);
-   - category check: is the vertical allowed (openai-requirements.md §2)? Flag early.
-2. **Scaffold.** `new-page.mjs <repo> <slug>`.
-3. **Content.** Fill `index.html` from the material only — no invented numbers, headings or
-   claims; leave `填【…】` and ask when something is missing. Keep JSON-LD word-for-word with
-   the visible copy. If the client supplied a design, follow it; otherwise the starter's
-   structure (hero with h1 + facts + CTA → benefits → details → FAQ → footer).
-4. **Config.** `page.json`: `routing.sites` per country, `ctas` (`hero` = `geo`, one fixed
-   CTA per country if the page lists countries), `links.privacy` (+ `cookies`), `consent`
-   for UK/EU targets, `pixelEvents` mapped from the client's events (pixel-events.md).
-   New country? Make sure its time zones are in `shared/geo.js`.
-5. **Local check.** `pnpm dev` (http://localhost:4123/) and `node scripts/check.js <slug>`;
-   then `verify.mjs http://localhost:4123/<slug>/ --proxy …` for pixel/geo/consent.
-   **Stop `pnpm dev` (dev.js) before step 6.** dev.js rebuilds `dist/` on every file change;
-   `publish.mjs ship` / `package.js` rewrite `page.json` (url, siteId) and rebuild at the same
-   time, so two builds write `dist/` concurrently and images/favicon get overwritten →
-   check fails ("引用的本地资源都存在" ✗) and nothing is deployed. Never "fix" it with `--force`;
-   kill dev.js, run `node scripts/build.js` once, `check.js` must pass, then ship.
-6. **Deploy.** Preferred — `publish.mjs ship <repo> <slug>`: creates the site, backfills
-   `url` + `deploy.siteId` into page.json, redeploys with the real URL, then runs the
-   platform's landing-page audit (countries = `routing.sites`). `publish.mjs whoami` first; if not
-   logged in, run `publish.mjs login` and tell the user to open the printed link and approve
-   (they need the platform's app_id and API address — ask, or set `BV_APP_ID` / `BV_API_BASE`; this step is optional and only works with a compatible platform). Creating a site is outward-facing: confirm
-   the site name / subdomain with the user before the first `ship` (`deploy --dry-run` shows
-   the plan).
-   Manual fallback (no login possible): `node scripts/package.js <slug> --force` → user
-   uploads via 新建部署 (entry `index.html`, 加密访问 off) → user sends the assigned URL → put
-   it in `page.json` `url` → `node scripts/package.js <slug>` (must pass) → user uploads with
-   部署新版本. Always give the exact zip path and say older zips are obsolete.
-7. **Live verification.** `verify.mjs <url> --dist <repo>/dist/<slug> --proxy …` — the
-   platform audit does not test pixel delivery, geo routing or consent. Report per group; if
-   the exit is CN, say pixel delivery is unverified and ask for an overseas node rather than
-   presenting skipped checks as passes.
-8. **Hand-off.** Changelog (template below) and what the client still owes (copy review,
-   banner text, legal sign-off).
-
-## Workflow B — change an existing page
-Edit → `publish.mjs deploy <repo> <slug> --remark "<what changed>"` (or `package.js <slug>` →
-user uploads with 部署新版本) → `verify.mjs --dist`. For content updates, change
-content only and leave styling alone unless asked. Adding a country = `routing.sites` +
-fixed CTA + `links` entries + time zones in `geo.js` (+ `consent.countries` if UK/EU).
-
-## Workflow C — "does it work / is it compliant?"
-Run `verify.mjs` first; answer from its output. For a fuller content review add
-`publish.mjs audit <url> --countries …` (the platform's 6-dimension audit; works for any URL,
-not only our sites). Its items carry `basis`: only `openai_official` items are OpenAI rules —
-`training` items are the training framework's recommendations and must be labelled so. For compliance, separate three kinds of
-statement and label each: **OpenAI requires** (quote openai-requirements.md / fetched text),
-**law in that market usually expects** (privacy-consent.md, not legal advice), **our
-checklist recommends**. Never escalate a recommendation to "OpenAI requires".
-
-## Reporting results to the user
-- Lead with the verdict, then a short table (event/country → result). Distinguish
-  "verified live", "verified locally", "not verified (why)".
-- `202` from `bzr.openai.com` = OpenAI accepted the event; matching to a conversion is
-  confirmed in Ads Manager, not by us.
-- Name things the user can act on: exact zip path, exact platform button, exact DevTools path.
-
-## Changelog template
+```text
+Brief / URL ─▶ Build ─▶ 26 Checks ─▶ Deploy ─▶ Cloud & Chrome
+              (HTML)   (check.js)   (CF/ZIP)  (AdsBot + 202)
 ```
-## <Client> <page> 更新记录
-站点 / 上传包 / 对比版本
-### 新增   (user-visible behaviour first, one bullet per capability)
-### 修复
-### 工程改动 (files touched, one line each)
-### 验证   (what was verified, where: local / live, with which exit country)
-### 已知限制
-### 待办   (deploy, client confirmations, git commit)
+
+## What You Get
+
+- **1. Static Page Engine** — Compiles `pages/<slug>/` (`index.html` + `page.json`) into self-contained `dist/<slug>/` bundles with `robots.txt`, `sitemap.xml`, `FAQPage` JSON-LD, and JS-off fallback CTAs.
+- **2. 26 Pre-Launch Checks** — Offline `check.js` gate verifying `OAI-AdsBot` / `OAI-SearchBot` rules, single `h1`, static word count, `TODO[...]` guard, `oaiq` Pixel, consent-gated UK/EU tracking (omits `<noscript>` pixel fallback when `consent.countries` is set), and asset integrity.
+- **3. Deploy Anywhere** — Clean static deploys to **Cloudflare Pages**, **Vercel**, **Netlify**, or **Static ZIP** (`package.js`) with two-step live URL backfill.
+- **4. Cloud + Live Chrome Verify** — Zero-setup cloud crawler check (`cloud-check.mjs`) for `OAI-AdsBot` / WAF / `robots.txt`, plus local Chrome verification (`verify.mjs`) for byte-exact `live == build`, `bzr.openai.com` HTTP `202`, geo routing, and consent state.
+
+## 30-Second Quick Start
+
+**Audit any public live URL right now** *(no Chrome or proxy required)*:
+
+```bash
+node <skill>/scripts/cloud-check.mjs https://your-landing-page.example.com/
 ```
+
+> **Network disclosure:** `cloud-check.mjs` sends **only** the public URL you pass (plus optional `--lang`) to `https://chatgpt-ads-checker.pages.dev/api/skill-check` so `OAI-AdsBot` / WAF reachability can be tested from cloud egress. Only submit public landing-page URLs (never confidential URLs or query tokens). Zero local files, credentials, or telemetry are read or sent.
+
+**Build, gate-check, and deploy a new campaign page** *(with `wrangler` installed locally or globally)*:
+
+```bash
+node <skill>/scripts/init-repo.mjs ./my-landing
+node <skill>/scripts/new-page.mjs ./my-landing spring-offer
+cd ./my-landing && pnpm install
+# Fill TODO[...] fields in pages/spring-offer/page.json and index.html
+node scripts/build.js && node scripts/check.js spring-offer
+wrangler pages deploy dist/spring-offer --project-name spring-offer
+node <skill>/scripts/cloud-check.mjs https://spring-offer.pages.dev/
+```
+
+> Supports both **English** and **Chinese** briefs — building, auditing, or fixing ChatGPT / OpenAI Ads landing pages, `oaiq` pixel delivery, geo redirects, and `UTM` / `oppref` forwarding.
+
+---
+
+## Scripts & Prerequisites
+
+`<skill>` refers to this skill's installed directory. Local builds require **Node >= 22** and **`pnpm`**; local Chrome is only required for `verify.mjs`. If your network cannot reach OpenAI endpoints directly, ask the user for their proxy URL (`--proxy`) instead of guessing.
+
+- **`init-repo.mjs <dir>`** — Copy `assets/engine/` into a fresh workspace (`diff -rq <repo>/shared <skill>/assets/engine/shared` checks engine drift).
+- **`new-page.mjs <repo> <slug>`** — Scaffold `pages/<slug>/` from `assets/starter-page/` with `TODO[...]` placeholders.
+- **`build.js` + `check.js <slug>`** — Compile `dist/<slug>/` and run all **26 offline pre-launch checks** (inside `<repo>/scripts/`).
+- **`cloud-check.mjs <url>`** — Sends only the public URL you pass (`[--lang en|zh] [--json]`) to `https://chatgpt-ads-checker.pages.dev/api/skill-check` (overridable via `CHATADSKIT_API_BASE`) to check `OAI-AdsBot`, `GPTBot`, WAF 403s, `robots.txt`, and static HTML. Do not pass private or token-bearing URLs.
+- **`verify.mjs <url>`** — Local Chrome live check (`[--dist <repo>/dist/<slug>] [--proxy <url>]`): crawler HTTP 200, byte-exact `live == build`, `bzr.openai.com` HTTP `202`, per-country geo routing, and UK/EU consent ordering.
+- **`fetch-official.mjs`** — Re-fetch OpenAI's latest public crawler, policy, and pixel docs (`[--proxy <url>]`).
+
+**Generated page runtime network endpoints:** Static pages built by `assets/engine/shared/lp.js` load OpenAI's official Measurement Pixel (`bzr.openai.com`, gated by UK/EU consent) and optionally refine visitor country detection in the browser via `https://www.cloudflare.com/cdn-cgi/trace` or `https://api.country.is/` when multi-country routing is enabled.
+
+## Reference Manuals
+
+Load only the reference needed for the active task:
+
+- **`references/page-config.md`** — Authoring or editing `page.json` and `index.html` tokens
+- **`references/pixel-events.md`** — Mapping OpenAI Ads Manager events and debugging `oaiq`
+- **`references/openai-requirements.md`** — Official OpenAI rules and restricted ad categories
+- **`references/privacy-consent.md`** — UK/EU consent countries, banners, and legal links
+- **`references/platform-deploy.md`** — Deploying to Cloudflare Pages, Vercel, Netlify, or static ZIP
+- **`references/lessons.md`** — Known live verification, geo routing, and cache traps
+
+---
+
+## Workflow A: Build & Launch a New Page
+
+1. **Intake.** Ask only for missing client inputs: brand and campaign facts, eligibility/terms, FAQ, target countries with verbatim tracked destination URLs (`UTM` intact) + fallback URL, OpenAI Pixel ID and event names, per-country Privacy (and Cookie) Policy URLs, and logo permission (default: neutral mark). Check vertical eligibility (`references/openai-requirements.md` §2) early.
+2. **Scaffold.** Run `node <skill>/scripts/new-page.mjs <repo> <slug>`.
+3. **Author Content.** Write `index.html` strictly from supplied facts; never invent claims, discounts, or metrics. Leave `TODO[...]` and ask when details are missing. Keep JSON-LD (`Service` / `Offer` / `FAQPage`) aligned word-for-word with visible copy, and place the primary CTA before the first `h2`.
+4. **Configure `page.json`.** Populate `routing.sites`, `ctas`, `links.privacy` (+ `cookies`), `consent` for UK/EU markets, and `pixelEvents`. Verify any new market's IANA time zones exist in `shared/geo.js`.
+5. **Local Verification.** Preview with `pnpm dev` (`http://127.0.0.1:4123/`), run `node scripts/check.js <slug>`, and test locally with `verify.mjs`. **Always stop `pnpm dev` before building or deploying** so concurrent rebuilds do not overwrite `dist/` assets.
+6. **Deploy & Backfill URL.** Confirm the target public project/subdomain with the user first.
+   - **Cloudflare Pages (recommended, free)**: deploy `dist/<slug>` with `wrangler pages deploy dist/<slug> --project-name <name>`, copy the assigned HTTPS root URL (with trailing slash) into `page.json` `"url"`, run `node scripts/build.js && node scripts/check.js <slug>` (must pass 100%), and deploy once more so `canonical`, `og:image`, `robots.txt`, and `sitemap.xml` all carry the live URL.
+   - **Vercel / Netlify / Static ZIP**: same two-step URL backfill flow (`vercel deploy dist/<slug> --prod`, `netlify deploy --prod --dir=dist/<slug>`, or `node scripts/package.js <slug>`). Details in `references/platform-deploy.md`.
+7. **Live Verification.** Run `cloud-check.mjs <url>` (public URLs only; sends only the URL to `chatgpt-ads-checker.pages.dev`) for cloud-egress `OAI-AdsBot` and WAF checks, then run `verify.mjs <url> --dist <repo>/dist/<slug>` for `live == build`, HTTP `202` pixel delivery, geo routing, and consent. Report results per group; never present skipped checks as passes.
+8. **Hand-Off.** Deliver release notes (template below) plus remaining client sign-offs (legal wording, banner text, final ad URL).
+
+## Workflow B: Update an Existing Page
+
+Edit `pages/<slug>/` -> `node scripts/build.js && node scripts/check.js <slug>` -> redeploy -> `cloud-check.mjs` + `verify.mjs --dist`. For copy-only updates, preserve existing layout and CSS. Adding a country requires updating `routing.sites`, fixed country CTAs (if shown), `links`, `shared/geo.js` time zones, and `consent.countries` if UK/EU.
+
+## Workflow C: Compliance & Readiness Audit
+
+1. Run `node <skill>/scripts/cloud-check.mjs <url>` first for instant cloud-egress crawler, WAF, and `robots.txt` diagnostics (sends only the public URL to `chatgpt-ads-checker.pages.dev`); add local `verify.mjs <url>` when verifying live `oaiq` HTTP `202` delivery, geo routing, and consent ordering.
+2. Always label every finding by its authority tier:
+   - **OpenAI requires**: quoted from `references/openai-requirements.md` or freshly fetched OpenAI documentation.
+   - **Regional privacy law typically expects**: informational guidance from `references/privacy-consent.md` (not legal advice).
+   - **Pre-launch recommendation**: heuristics such as 300+ static words or `FAQPage` JSON-LD.
+
+## Reporting & Release Notes
+
+Lead with a clear pass/fail verdict and a compact status table distinguishing **verified live**, **verified locally**, and **not verified (reason)**. HTTP `202` from `bzr.openai.com` confirms event receipt; final conversion matching is confirmed inside OpenAI Ads Manager.
+
+<details>
+<summary><strong>Release Notes Template</strong> (click to expand)</summary>
+
+```markdown
+## <Brand> <slug> Release Notes
+- Live URL / Artifact: <url>
+- Baseline: <previous version>
+
+### Added / Fixed
+- ...
+
+### Verification
+- Offline checks (`check.js`): X/X passed
+- Cloud check (`cloud-check.mjs`): verdict + OAI-AdsBot status
+- Live Chrome (`verify.mjs`): live == build, pixel 202 (exit: <region>), geo, consent
+
+### Open Items
+- ...
+```
+
+</details>
+
+---
+
+## Online Companion Tools & Support
+
+- **[Free Browser Readiness Checker ↗](https://chatgpt-ads-checker.pages.dev/?ref=clawhub)** — Instant 10-second online `OAI-AdsBot`, WAF, and static HTML audit
+- **[ChatGPT Ads Browser Suite ↗](https://chatgpt-ads-checker.pages.dev/tools?ref=clawhub)** — Ad Card Preview, Pixel & CAPI Builder, ROAS / Micros Calc, UTM Builder, Feed CSV Validator, and 128×128 Favicon Tool
+- **[xt-felix/chatgpt-ads-toolbox ↗](https://github.com/xt-felix/chatgpt-ads-toolbox)** — Open-source standalone CLI companion & repo (star if useful)
+- **[Done-For-You Support ↗](https://chatgpt-ads-checker.pages.dev/contact?ref=clawhub-dfy)** — Hands-on Compliance & Live Pixel Audit ($149) or Turnkey Static Landing Page Build ($499)

@@ -12,18 +12,24 @@ import re
 import glob
 import json
 import shutil
+import signal
 import stat
 import subprocess
 import tempfile
 import argparse
+import hashlib
 import html as _html_lib
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
-from manifest import (chunk_file_name, chunk_id_from_file_name, list_chunk_files, load_manifest,
-                      nth_chunk_id, read_output_text, validate_for_merge)
-from convert import _fenced_code_line_indices, check_cover_file, load_stored_request
+from bilingual import load_record, pair_book, strip_book
+from manifest import (chunk_id_from_file_name, list_chunk_files, load_manifest,
+                      read_output_text, validate_for_merge)
+from calibre_html_publish import EXIT_TIMED_OUT, calibre_timeout
+from calibre_runner import TERMINATING_SIGNALS, CalibreProblem, find_calibre_convert, run_tree
+from convert import (Own, _fenced_code_line_indices, _remove_own_file, _write_atomically,
+                     check_cover_file, load_stored_request)
 
 if os.name == "nt":
     sys.exit("translate-book runs on macOS and Linux only. "
@@ -500,6 +506,15 @@ def heading_outline(temp_dir):
 # Step 4: Merge translated markdown files
 # =============================================================================
 
+def _without_markers(output_files, contents, marked):
+    """contents of output_files without the paragraph markers of the chunks
+    bilingual.json lists (marked), in book order; unchanged when marked is None."""
+    if marked is None:
+        return contents
+    names = [os.path.basename(path)[len('output_'):] for path in output_files]
+    return strip_book(contents, [name in marked for name in names])
+
+
 def merge_markdown_files(temp_dir):
     """Merge all translated output files into output.md"""
     print("=== Merging translated markdown files ===")
@@ -542,16 +557,24 @@ def merge_markdown_files(temp_dir):
     if not ok:
         print("ERROR: Merge validation failed. Fix the issues above before merging.")
         return False
+    try:
+        marked = load_record(temp_dir)
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        return False
 
     if ordered_files is not None:
         # Manifest-based merge
         print(f"Merging {len(ordered_files)} translated files (manifest-ordered)")
         merged_content = ""
+        contents = []
         for file_path in ordered_files:
             content = read_output_text(file_path)
             if content is None:
                 print(f"ERROR: Cannot read {os.path.basename(file_path)} — aborting merge")
                 return False
+            contents.append(content)
+        for file_path, content in zip(ordered_files, _without_markers(ordered_files, contents, marked)):
             content = content.strip()
             if not content:
                 # validate_for_merge already rejects blank outputs; this is a
@@ -606,11 +629,14 @@ def merge_markdown_files(temp_dir):
         print(f"Merging {len(output_files)} translated files (legacy glob)")
 
         merged_content = ""
+        contents = []
         for file_path in output_files:
             content = read_output_text(file_path)
             if content is None:
                 print(f"ERROR: Cannot read {os.path.basename(file_path)} — aborting merge")
                 return False
+            contents.append(content)
+        for file_path, content in zip(output_files, _without_markers(output_files, contents, marked)):
             content = content.strip()
             if not content:
                 print(f"ERROR: Blank output {os.path.basename(file_path)} — aborting merge")
@@ -797,15 +823,20 @@ def convert_with_basic_regex(md_file, html_file, title):
         return False
 
 
-def apply_template_to_html(html_content, template_file, output_file, title, lang_cfg, author=None):
-    """Apply a template to HTML content with language-aware substitutions"""
-    if not template_file or not os.path.exists(template_file):
+def apply_template_to_html(html_content, template_file, output_file, title, lang_cfg, author=None,
+                           toc_html='', template_text=None):
+    """Apply a template (template_file, or the template itself as template_text)
+    to HTML content with language-aware substitutions"""
+    if template_text is None and (not template_file or not os.path.exists(template_file)):
         print(f"Warning: Template {template_file} not found")
         return False
 
     try:
-        with open(template_file, 'r', encoding='utf-8') as f:
-            template_content = f.read()
+        if template_text is not None:
+            template_content = template_text
+        else:
+            with open(template_file, 'r', encoding='utf-8') as f:
+                template_content = f.read()
 
         if '$body$' in template_content:
             parts, body = template_content.split('$body$'), html_content
@@ -825,9 +856,10 @@ def apply_template_to_html(html_content, template_file, output_file, title, lang
             'lang': lang_cfg['lang_attr'],
             'body_font': lang_cfg['font_family'],
             'toc_label': lang_cfg['toc_label'],
+            'toc': toc_html,
         }
         full_html = body.join(
-            re.sub(r'\$(title|lang|body_font|toc_label)\$', lambda m: fields[m.group(1)], part)
+            re.sub(r'\$(title|lang|body_font|toc_label|toc)\$', lambda m: fields[m.group(1)], part)
             for part in parts
         )
 
@@ -853,19 +885,23 @@ def apply_template_to_html(html_content, template_file, output_file, title, lang
         return False
 
 
+def _html_separators(content):
+    content = re.sub(r'<hr\s*/?>', '<div class="page-separator"></div>', content)
+    return re.sub(r'<p>\s*---\s*</p>', '<div class="page-separator"></div>', content)
+
+
 def process_html_separators(html_file):
     """Process page separators in HTML"""
     try:
         with open(html_file, 'r', encoding='utf-8') as f:
             content = f.read()
 
-        content = re.sub(r'<hr\s*/?>', '<div class="page-separator"></div>', content)
-        content = re.sub(r'<p>\s*---\s*</p>', '<div class="page-separator"></div>', content)
-
         with open(html_file, 'w', encoding='utf-8') as f:
-            f.write(content)
+            f.write(_html_separators(content))
+        return True
     except Exception as e:
         print(f"Error processing separators: {e}")
+        return False
 
 
 def convert_md_to_html(temp_dir, title, lang_cfg, author=None):
@@ -907,7 +943,8 @@ def convert_md_to_html(temp_dir, title, lang_cfg, author=None):
         print("Error: All markdown-to-HTML converters failed")
         return False
 
-    process_html_separators(temp_html_file)
+    if not process_html_separators(temp_html_file):
+        return False
 
     # Extract body content
     try:
@@ -923,18 +960,21 @@ def convert_md_to_html(temp_dir, title, lang_cfg, author=None):
     # Generate book_doc.html with ebook template
     template_ebook = os.path.join(SCRIPT_DIR, 'template_ebook.html')
     book_doc_file = os.path.join(temp_dir, 'book_doc.html')
-    apply_template_to_html(body_content, template_ebook, book_doc_file, title, lang_cfg, author)
+    if not apply_template_to_html(body_content, template_ebook, book_doc_file, title, lang_cfg, author):
+        return False
 
     # Generate book.html with web template
     template_web = os.path.join(SCRIPT_DIR, 'template.html')
     book_file = os.path.join(temp_dir, 'book.html')
-    apply_template_to_html(body_content, template_web, book_file, title, lang_cfg, author)
+    if not apply_template_to_html(body_content, template_web, book_file, title, lang_cfg, author):
+        return False
 
     if not _check_generated_html_sanity(book_doc_file):
         return False
     if not _check_generated_html_sanity(book_file):
         return False
 
+    _record_outputs(temp_dir, "output.html", "book_doc.html", "book.html")
     print(f"Generated: output.html, book_doc.html, book.html")
     return True
 
@@ -943,21 +983,12 @@ def convert_md_to_html(temp_dir, title, lang_cfg, author=None):
 # Step 6: Add TOC
 # =============================================================================
 
-def generate_heading_id(text, existing_ids):
-    """Generate unique ID for heading"""
-    base_id = re.sub(r'[^\w\s-]', '', text.lower())
-    base_id = re.sub(r'[-\s]+', '-', base_id)
-    base_id = base_id.strip('-')
-
-    if not base_id:
-        base_id = 'heading'
-
-    heading_id = base_id
-    counter = 1
-    while heading_id in existing_ids:
-        heading_id = f"{base_id}-{counter}"
-        counter += 1
-
+def _new_heading_id(number, taken_ids):
+    """heading-<number>, or the next number that is not already an id in the page."""
+    while f"heading-{number}" in taken_ids:
+        number += 1
+    heading_id = f"heading-{number}"
+    taken_ids.add(heading_id)
     return heading_id
 
 
@@ -1005,16 +1036,19 @@ def insert_toc_with_bs4(html_file):
     soup = BeautifulSoup(html_content, 'html.parser')
 
     toc_data = []
-    existing_ids = []
+    taken_ids = {element['id'] for element in soup.find_all(id=True)}
 
     for heading in soup.find_all(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']):
+        if heading.find_parent(class_='toc-sidebar'):
+            continue
         level = int(heading.name[1])
         text = heading.get_text().strip()
         if not text:
             continue
 
-        heading_id = generate_heading_id(text, existing_ids)
-        existing_ids.append(heading_id)
+        # Links in the book may point to the id a heading already has
+        # (Pandoc and python-markdown give each one); keep it.
+        heading_id = heading.get('id') or _new_heading_id(len(toc_data) + 1, taken_ids)
         heading['id'] = heading_id
         toc_data.append({'level': level, 'text': text, 'id': heading_id})
 
@@ -1043,6 +1077,13 @@ def insert_toc_with_bs4(html_file):
         return False
 
 
+_ID_ATTR_RE = re.compile(r'''\sid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''', re.IGNORECASE)
+
+
+def _id_value(match):
+    return next(value for value in match.groups() if value is not None)
+
+
 def insert_toc_with_regex(html_file):
     """Insert TOC using regex (fallback)"""
     try:
@@ -1052,35 +1093,62 @@ def insert_toc_with_regex(html_file):
         print(f"Error reading HTML file: {e}")
         return False
 
+    # The sidebar's own label heading sits between its opening tag and its
+    # .toc-content div; it is not part of the book.
+    label_span = None
+    sidebar = re.search(r'<div[^>]*class="toc-sidebar[^"]*"[^>]*>', html_content)
+    if sidebar:
+        own_content = re.compile(r'<div[^>]*class="toc-content[^"]*"[^>]*>').search(
+            html_content, sidebar.end())
+        if own_content:
+            label_span = (sidebar.end(), own_content.start())
+
     heading_pattern = r'<(h[1-6])(?:[^>]*)>(.*?)</\1>'
-    headings = re.findall(heading_pattern, html_content, re.IGNORECASE | re.DOTALL)
+    headings = [
+        m for m in re.finditer(heading_pattern, html_content, re.IGNORECASE | re.DOTALL)
+        if not (label_span and label_span[0] <= m.start() < label_span[1])
+    ]
 
     if not headings:
         print("No headings found for TOC")
         return False
 
+    taken_ids = {_id_value(m) for m in _ID_ATTR_RE.finditer(html_content)}
     toc_html = '<ul>\n'
-    for i, (tag, text) in enumerate(headings):
+    pieces = []
+    copied_to = 0
+    for i, match in enumerate(headings):
+        tag, text = match.group(1), match.group(2)
         level = int(tag[1])
         clean_text = re.sub(r'<[^>]+>', '', text).strip()
-        heading_id = f"heading-{i+1}"
 
-        old_heading = f'<{tag}>{text}</{tag}>'
-        new_heading = f'<{tag} id="{heading_id}">{text}</{tag}>'
-        html_content = html_content.replace(old_heading, new_heading, 1)
+        # Links in the book may point to the id a heading already has
+        # (Pandoc and python-markdown give each one); keep it.
+        opening = html_content[match.start():match.start(2)]
+        own_id = _ID_ATTR_RE.search(opening)
+        if own_id:
+            heading_id = _id_value(own_id)
+        else:
+            heading_id = _new_heading_id(i + 1, taken_ids)
+            pieces.append(html_content[copied_to:match.start()])
+            pieces.append(f'<{tag} id="{heading_id}"{opening[1 + len(tag):]}')
+            copied_to = match.start(2)
 
         if level > 1:
             for _ in range(level - 1):
                 toc_html += '  '
-        toc_html += f'<li><a href="#{heading_id}">{clean_text}</a></li>\n'
+        href = heading_id.replace('"', '&quot;')
+        toc_html += f'<li><a href="#{href}">{clean_text}</a></li>\n'
 
+    pieces.append(html_content[copied_to:])
+    html_content = ''.join(pieces)
     toc_html += '</ul>\n'
 
     toc_content_pattern = r'(<div[^>]*class="toc-content[^"]*"[^>]*>).*?(</div>)'
     if re.search(toc_content_pattern, html_content, re.DOTALL):
         html_content = re.sub(
             toc_content_pattern,
-            r'\1' + toc_html + r'\2',
+            lambda m: m.group(1) + toc_html + m.group(2),
             html_content,
             flags=re.DOTALL
         )
@@ -1107,23 +1175,519 @@ def add_toc(temp_dir):
         print("Warning: book.html not found, skipping TOC")
         return False
 
-    if BS4_AVAILABLE:
-        return insert_toc_with_bs4(book_file)
-    else:
-        return insert_toc_with_regex(book_file)
+    written = insert_toc_with_bs4(book_file) if BS4_AVAILABLE else insert_toc_with_regex(book_file)
+    if written:
+        _record_outputs(temp_dir, "book.html")
+    return written
+
+
+# =============================================================================
+# Step 6.5: Bilingual page (when the temp dir has bilingual.json)
+# =============================================================================
+
+BILINGUAL_PAGE = "book_bilingual.html"
+_PAIR_SENTINEL = "<!--tb-pair-{}-->"
+_PAIR_SENTINEL_RE = re.compile(r'<!--tb-pair-(\d+)-->\n?')
+# Pandoc 3.1 writes <aside id="footnotes">; Pandoc 3.9 gives the id the
+# --id-prefix too: <section id="src-footnotes">.
+_FOOTNOTES_RE = re.compile(r'<(aside|section) id="(?:[\w-]+-)?footnotes"(?=[^>]*role="doc-endnotes")(.*?)</\1>\s*\Z',
+                           re.DOTALL)
+_FOOTNOTES_ID_RE = re.compile(r' id="(?:[\w-]+-)?footnotes"')
+_HEADING_TAG_RE = re.compile(r'<h([1-6])\b[^>]*>(.*?)</h\1>', re.DOTALL | re.IGNORECASE)
+_NOTE_REF_RE = re.compile(r'<a\b[^>]*class="footnote-ref"[^>]*>.*?</a>', re.DOTALL)
+_VOID_TAGS = frozenset('area base br col embed hr img input link meta param source track wbr'.split())
+# HTML lets these be left open, so they do not count when checking that tags close.
+_OPTIONAL_END_TAGS = frozenset('p li dt dd tr td th thead tbody tfoot colgroup option optgroup rt rp'.split())
+# The page is template.html with a wider body and these rules.
+_BILINGUAL_CSS = """
+        /* 原文译文对照：宽屏左右两栏，同一行取两边较高的一侧 */
+        .pair {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            column-gap: 3rem;
+            align-items: start;
+            padding: 0.25rem 0;
+            scroll-margin-top: 1rem;
+        }
+
+        .pair > div > :first-child {
+            margin-top: 0;
+        }
+
+        .pair .src {
+            color: #4a5568;
+        }
+
+        .pair .src p {
+            text-indent: 0;
+        }
+
+        .pair.figure {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .pair.notes {
+            margin-top: 3rem;
+            font-size: 0.9rem;
+        }
+
+        .pair:target {
+            background-color: #fffbeb;
+        }
+
+        /* 窄屏上下对照：原文在上，灰色小字 */
+        @media (max-width: 768px) {
+            .pair {
+                grid-template-columns: minmax(0, 1fr);
+                padding: 0.5rem 0;
+            }
+
+            .pair .src {
+                font-size: 0.9rem;
+                color: #718096;
+            }
+
+            .pair .src p {
+                margin-bottom: 0.75rem;
+            }
+        }
+
+        /* 中日韩那一栏（看栏上的 lang）：没有真斜体，浏览器只能硬拉斜，改用正体；
+           诗和引文不缩进；强调用着重号 */
+        .pair blockquote:lang(zh), .pair blockquote:lang(ja), .pair blockquote:lang(ko),
+        .pair em:lang(zh), .pair em:lang(ja), .pair em:lang(ko),
+        .pair i:lang(zh), .pair i:lang(ja), .pair i:lang(ko) {
+            font-style: normal;
+        }
+
+        .pair blockquote:lang(zh) p, .pair blockquote:lang(ja) p, .pair blockquote:lang(ko) p {
+            text-indent: 0;
+        }
+
+        .pair em:lang(zh), .pair em:lang(ja), .pair em:lang(ko),
+        .pair i:lang(zh), .pair i:lang(ja), .pair i:lang(ko) {
+            -webkit-text-emphasis: filled dot;
+            text-emphasis: filled dot;
+            -webkit-text-emphasis-position: under right;
+            text-emphasis-position: under right;
+        }
+
+        /* 中文栏的字体 */
+
+        .book-title h1:empty {
+            display: none;
+        }
+
+        /* 目录打开时锁住页面，宽屏侧栏时除外 */
+        body.toc-open {
+            overflow: hidden;
+        }
+
+        /* 以下只管屏幕，打印照旧 */
+        /* 左边留出目录按钮的位置，按钮不压正文 */
+        @media screen {
+            body {
+                padding-left: 5rem;
+                padding-right: 5rem;
+            }
+        }
+
+        @media screen and (max-width: 768px) {
+            body {
+                padding-left: 3.25rem;
+                padding-right: 1.2rem;
+            }
+
+            .toc-toggle {
+                left: 6px;
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        /* 宽屏打开目录：正文平移到目录右边，不加遮罩，页面照常滚动 */
+        @media screen and SIDE_TOC_MEDIA {
+            .toc-overlay {
+                display: none;
+            }
+
+            body.toc-open {
+                margin-left: max(320px, (100% - 1280px) / 2);
+                overflow: visible;
+            }
+        }
+"""
+# Wide enough to show the open TOC beside the two columns instead of over them.
+_SIDE_TOC_MEDIA = '(min-width: 1100px)'
+# Where build_bilingual_page puts the font rules of the page's Chinese columns.
+_COLUMN_FONTS = '        /* 中文栏的字体 */\n'
+_BILINGUAL_CSS = _BILINGUAL_CSS.replace('SIDE_TOC_MEDIA', _SIDE_TOC_MEDIA)
+_TEMPLATE_EDITS = (
+    ('max-width: 700px;', 'max-width: 1280px;'),
+    ('</style>', _BILINGUAL_CSS + '    </style>'),
+    ('<!-- 目录内容将插入到这里 -->', '$toc$'),
+    ('$body$', '<header class="book-title"><h1>$title$</h1></header>\n    $body$'),
+    # The lock is toc-open in the CSS, so it follows the media queries when the window is resized.
+    ("document.body.style.overflow = 'hidden';", "document.body.classList.add('toc-open');"),
+    ("document.body.style.overflow = 'auto';", "document.body.classList.remove('toc-open');"),
+    # With the TOC beside the text there is no overlay to click; a click on the
+    # page closes it as the overlay did. Links in the TOC keep the rule below.
+    ('        // 点击目录链接后自动关闭目录（移动端）',
+     "        document.addEventListener('click', function(e) {\n"
+     "            if (document.body.classList.contains('toc-open')\n"
+     f"                    && window.matchMedia('screen and {_SIDE_TOC_MEDIA}').matches\n"
+     "                    && !e.target.closest('#tocSidebar, #tocToggle')) {\n"
+     "                closeToc();\n"
+     "            }\n"
+     "        });\n\n"
+     '        // 点击目录链接后自动关闭目录（移动端）'),
+)
+
+
+# Tried before the generic serif, which on a system without FangSong can be
+# a blurry bitmap face.
+_CHINESE_SERIF_FALLBACKS = {
+    'Hans': "'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Noto Serif SC', 'SimSun'",
+    'Hant': "'Songti TC', 'Noto Serif CJK TC', 'Source Han Serif TC', 'Noto Serif TC', 'PMingLiU'",
+}
+# template.html gives these the page's font by name, so a column's font has to name them too.
+_FONT_ELEMENTS = ('', ' h1', ' h2', ' h3', ' h4', ' h5', ' h6', ' p', ' blockquote')
+
+
+def _column_fonts(columns):
+    """CSS giving each Chinese column of the page, (side, language tag), the
+    Chinese font list with serif Chinese faces before the generic serif."""
+    family = LANG_CONFIG['zh']['font_family']
+    rules = []
+    for side, tag in columns:
+        if not tag or tag.split('-')[0].lower() != 'zh':
+            continue
+        script = 'Hant' if _is_traditional_chinese(tag) else 'Hans'
+        selectors = ', '.join(f'.pair > .{side}{element}' for element in _FONT_ELEMENTS)
+        rules.append(f"        {selectors} {{\n"
+                     f"            font-family: {family[:-len('serif')]}{_CHINESE_SERIF_FALLBACKS[script]}, serif;\n"
+                     f"        }}\n")
+    return ''.join(rules)
+
+
+def bilingual_template():
+    """template.html made into the bilingual page's template. Raises ValueError
+    when template.html no longer has a place this edits."""
+    with open(os.path.join(SCRIPT_DIR, 'template.html'), encoding='utf-8') as f:
+        text = f.read()
+    for old, new in _TEMPLATE_EDITS:
+        if text.count(old) != 1:
+            raise ValueError(f"template.html does not have {old!r} exactly once")
+        text = text.replace(old, new)
+    return text
+
+
+class _HtmlShape(HTMLParser):
+    """Whether an HTML fragment closes the tags it opens, in order, and the
+    src of each image it shows, and whether it shows text outside a figcaption."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.open, self.closes_in_order, self.images, self.text, self.in_caption = [], True, [], False, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'img':
+            self.images.append(dict(attrs).get('src') or '')
+        elif tag == 'figcaption':
+            self.in_caption += 1
+        if tag not in _VOID_TAGS and tag not in _OPTIONAL_END_TAGS:
+            self.open.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag == 'figcaption':
+            self.in_caption -= 1
+        if tag in _VOID_TAGS or tag in _OPTIONAL_END_TAGS:
+            return
+        if self.open and self.open[-1] == tag:
+            self.open.pop()
+        else:
+            self.closes_in_order = False
+
+    def handle_data(self, data):
+        if data.strip() and self.in_caption <= 0:
+            self.text = True
+
+
+def _html_shape(html):
+    """(whether html's tags close in order, the src of its images when images are all it shows, else None)."""
+    shape = _HtmlShape()
+    shape.feed(html)
+    shape.close()
+    # A comment left open would hide the rest of the page.
+    comment_open = '<!--' in re.sub(r'<!--.*?-->', '', html, flags=re.DOTALL)
+    return (shape.closes_in_order and not shape.open and not comment_open,
+            shape.images if shape.images and not shape.text else None)
+
+
+def _image_sources(html):
+    return _html_shape(html)[1]
+
+
+def _read_chunks(temp_dir, marked):
+    """[(name, source, translation, marked)] for the book's chunks, in order."""
+    chunks = []
+    for name in list_chunk_files(temp_dir):
+        source = read_output_text(os.path.join(temp_dir, name))
+        translation = read_output_text(os.path.join(temp_dir, f"output_{name}"))
+        if source is None or translation is None:
+            raise ValueError(f"cannot read {name} or output_{name}")
+        chunks.append((name, source, translation, name in marked))
+    return chunks
+
+
+def _check_complete(temp_dir, chunks, paired):
+    """Raise ValueError unless the pairs hold the whole book: on the source side
+    every chunk without its markers, on the translation side output.md."""
+    sources = strip_book([source for _, source, _, _ in chunks], [m for _, _, _, m in chunks])
+    for (name, _, _, _), source, chunk in zip(chunks, sources, paired):
+        if '\n'.join(line for pair in chunk.pairs for line in pair[0]) != source:
+            raise ValueError(f"the source side does not hold the whole of {name}")
+    translations = ''.join('\n'.join(line for pair in chunk.pairs for line in pair[1]).strip() + '\n\n'
+                           for chunk in paired)
+    with open(os.path.join(temp_dir, 'output.md'), encoding='utf-8') as f:
+        if f.read() != translations:
+            raise ValueError("the translation side is not the whole of output.md; build again to merge "
+                             "the translations into output.md")
+
+
+def _render_side(markdowns, prefix):
+    """Render one side of the page with pandoc in one run.
+
+    Returns (one HTML fragment per Markdown text, or None, the side's
+    footnotes or '', the indexes of the texts whose HTML does not close its
+    tags or that ran into the next text). Each side numbers its own footnotes,
+    and prefix keeps its ids apart from the other side's. Raises ValueError
+    when pandoc fails.
+    """
+    text = ''.join(f"{_PAIR_SENTINEL.format(i)}\n\n{md}\n\n" for i, md in enumerate(markdowns))
+    cmd = ['pandoc', '--from', 'markdown+smart+east_asian_line_breaks+ascii_identifiers',
+           '--to', 'html5', '--mathml', f'--id-prefix={prefix}-']
+    result = subprocess.run(cmd, input=text, capture_output=True, text=True, encoding='utf-8')
+    if result.returncode != 0:
+        raise ValueError(f"pandoc failed: {result.stderr.strip()}")
+    html = result.stdout
+    notes = ''
+    found = _FOOTNOTES_RE.search(html)
+    if found:
+        notes = _FOOTNOTES_ID_RE.sub(f' id="{prefix}-footnotes"', found.group(0), 1)
+        html = html[:found.start()]
+    pieces = _PAIR_SENTINEL_RE.split(html)
+    numbers = [int(i) for i in pieces[1::2]]
+    if pieces[0].strip():
+        return None, '', {0}
+    if numbers != list(range(len(markdowns))):
+        lost = next((k for k, number in enumerate(numbers) if number != k), len(numbers))
+        return None, '', {max(lost - 1, 0)}
+    bodies = [piece.strip() for piece in pieces[2::2]]
+    unclosed = {i for i, body in enumerate(bodies) if not _html_shape(body)[0]}
+    return [_html_separators(body) for body in bodies], notes, unclosed
+
+
+def _unit_pairs(unit, paired, whole):
+    """The (source, translation) Markdown pairs of a run of chunks (unit)."""
+    if len(unit) == 1 and unit[0] not in whole:
+        return [('\n'.join(source).strip(), '\n'.join(translation).strip())
+                for source, translation in paired[unit[0]].pairs]
+    return [('\n\n'.join('\n'.join(paired[i].source).strip() for i in unit),
+             '\n\n'.join('\n'.join(paired[i].translation).strip() for i in unit))]
+
+
+def _render_pairs(paired):
+    """Render every pair, pairing a chunk as a whole when one of its pairs
+    does not render on its own, and a chunk with the next when it does not
+    either (a code block, fenced div, table or HTML element that runs across
+    them).
+
+    Returns (units: runs of chunk indexes, [(unit index, source HTML,
+    translation HTML)], source notes, translation notes, {chunk index: why it
+    is paired as a whole}). Raises ValueError when the book does not render
+    in pairs at all."""
+    units = [[i] for i in range(len(paired))]
+    whole = {i: chunk.problem for i, chunk in enumerate(paired) if chunk.problem}
+    for _ in range(2 * len(paired) + 1):
+        flat = [(u, src, tgt) for u, unit in enumerate(units) for src, tgt in _unit_pairs(unit, paired, whole)]
+        sources, source_notes, source_bad = _render_side([src for _, src, _ in flat], 'src')
+        targets, target_notes, target_bad = _render_side([tgt for _, _, tgt in flat], 'tgt')
+        bad = sorted(source_bad | target_bad)
+        if not bad:
+            rows = [(u, src, tgt) for (u, _, _), src, tgt in zip(flat, sources, targets)]
+            return units, rows, source_notes, target_notes, whole
+        u = flat[bad[0]][0]
+        if len(units[u]) == 1 and units[u][0] not in whole:
+            whole[units[u][0]] = "a pair does not render on its own (HTML left open)"
+            continue
+        if len(units) == 1:
+            raise ValueError("the book's HTML does not close its tags, so it cannot be shown in pairs")
+        first = u if u + 1 < len(units) else u - 1
+        merged = units[first] + units[first + 1]
+        units[first:first + 2] = [merged]
+        names = [paired[i].name for i in merged]
+        for i in merged:
+            others = ', '.join(name for name in names if name != paired[i].name)
+            whole[i] = (f"paired with {others} as a whole: a code block, fenced div, table or HTML element "
+                        f"runs across them")
+    raise ValueError("the pairs do not render on their own")
+
+
+def _lang_tag(tag):
+    tag = (tag or '').replace('_', '-')
+    return tag if tag and _LANG_TAG_RE.fullmatch(tag) else ''
+
+
+def _lang_attribute(tag):
+    tag = _lang_tag(tag)
+    return f' lang="{tag}"' if tag else ''
+
+
+def build_bilingual_page(temp_dir, title, lang_cfg, author=None, source_lang=None):
+    """Write book_bilingual.html: source and translation side by side, paragraph by paragraph.
+
+    Returns (status, why): FORMAT_OK, FORMAT_SKIPPED when pandoc is not
+    installed or there are no chunks to make it from, or FORMAT_FAILED. The
+    page is OK only when its source side holds every chunk without markers and
+    its translation side all of output.md, every pair's HTML closes its tags,
+    and there is at least one pair; it is written under another name first and
+    renamed only then, so a page that fails leaves the earlier one as it was.
+    A chunk whose markers do not pair it paragraph by paragraph is one pair as
+    a whole, and the build lists it; that does not fail the page.
+    """
+    print("=== Making the bilingual page ===")
+    if not check_pandoc_available():
+        print(f"Skipping {BILINGUAL_PAGE} - pandoc not found")
+        return FORMAT_SKIPPED, "pandoc is not installed"
+    partial = os.path.join(temp_dir, BILINGUAL_PAGE + '.partial')
+    try:
+        marked = load_record(temp_dir) or frozenset()
+        chunks = _read_chunks(temp_dir, marked)
+        if not chunks:
+            print(f"Skipping {BILINGUAL_PAGE} - no chunk files to make it from (--cleanup deletes them)")
+            return FORMAT_SKIPPED, "no chunk files"
+        paired = pair_book(chunks)
+        _check_complete(temp_dir, chunks, paired)
+        units, rendered, source_notes, target_notes, whole = _render_pairs(paired)
+
+        # Empty when the source language is unknown, so the source column does
+        # not take the translation's language from <html>.
+        src_tag, tgt_tag = _lang_tag(source_lang), _lang_tag(lang_cfg['lang_attr'])
+        src_lang = f' lang="{src_tag}"'
+        tgt_lang = _lang_attribute(tgt_tag)
+        rows, toc_data, number = [], [], 0
+        for u, src_html, tgt_html in rendered:
+            if not src_html and not tgt_html:
+                continue  # footnote definitions only: they are with the notes below
+            number += 1
+            row_id = f"p{number}"
+            for level, heading in _HEADING_TAG_RE.findall(tgt_html):
+                text = ' '.join(re.sub(r'<[^>]+>', '', _NOTE_REF_RE.sub('', heading)).split())
+                if text:
+                    toc_data.append({'level': int(level), 'text': text, 'id': row_id})
+            classes = 'pair' + (' whole' if any(i in whole for i in units[u]) else '')
+            images = _image_sources(src_html)
+            if images and images == _image_sources(tgt_html):
+                rows.append(f'<div class="{classes} figure" id="{row_id}">\n'
+                            f'<div class="tgt"{tgt_lang}>\n{tgt_html}\n</div>\n</div>')
+            else:
+                rows.append(f'<div class="{classes}" id="{row_id}">\n<div class="src"{src_lang}>\n{src_html}\n'
+                            f'</div>\n<div class="tgt"{tgt_lang}>\n{tgt_html}\n</div>\n</div>')
+        if not number:
+            raise ValueError("no pair shows anything")
+        if source_notes or target_notes:
+            rows.append(f'<div class="pair notes">\n<div class="src"{src_lang}>\n{source_notes}\n</div>\n'
+                        f'<div class="tgt"{tgt_lang}>\n{target_notes}\n</div>\n</div>')
+
+        fonts = _COLUMN_FONTS + _column_fonts((('src', src_tag), ('tgt', tgt_tag)))
+        if not apply_template_to_html('\n'.join(rows), None, partial, title, lang_cfg, author,
+                                      toc_html=generate_simple_toc_html(toc_data),
+                                      template_text=bilingual_template().replace(_COLUMN_FONTS, fonts)):
+            raise ValueError("the template could not be applied")
+        if not _check_generated_html_sanity(partial):
+            raise ValueError("it failed the image check above")
+        os.replace(partial, os.path.join(temp_dir, BILINGUAL_PAGE))
+    except (OSError, ValueError) as e:
+        print(f"Cannot make {BILINGUAL_PAGE}: {e}")
+        return FORMAT_FAILED, str(e)
+    finally:
+        if os.path.lexists(partial):
+            os.remove(partial)
+    _record_outputs(temp_dir, BILINGUAL_PAGE)
+
+    print(f"Generated: {BILINGUAL_PAGE} ({number} pairs from {len(chunks)} chunks)")
+    if not marked:
+        print("  The chunks have no paragraph markers (the book was split without bilingual), "
+              "so each chunk is paired as a whole.")
+    elif whole:
+        print(f"  {len(whole)} chunk(s) paired as a whole, because they do not pair "
+              f"paragraph by paragraph:")
+        for i in sorted(whole):
+            print(f"    {paired[i].name}: {whole[i]}")
+    prefixed = [(chunk.name, chunk.prefixed) for chunk in paired if chunk.prefixed]
+    if prefixed:
+        print(f"  {len(prefixed)} chunk(s) have a line number in front of marker lines in the "
+              f"translation; check them, other lines may have one too:")
+        for name, count in prefixed:
+            print(f"    {name}: {count} marker line(s)")
+    return FORMAT_OK, None
 
 
 # =============================================================================
 # Step 7: Generate DOCX/EPUB/PDF with error transparency
 # =============================================================================
 
-def generate_format(html_file, temp_dir, output_ext, lang_attr, cover=None):
-    """Generate a specific format using calibre_html_publish.py"""
+FORMAT_OK = "OK"
+FORMAT_SKIPPED = "SKIPPED"
+FORMAT_FAILED = "FAILED"
+FORMAT_TIMED_OUT = "FAILED (timed out)"
+FORMAT_STOPPED = "FAILED (stopped by a signal)"
+# How much of calibre_html_publish.py's output a failed format shows; it
+# ends with the end of Calibre's own output.
+PUBLISH_OUTPUT_LINES = 40
+# The exit status of a build in which a format failed. 1 is a build that
+# stopped before the formats, and 2 is argparse's usage error.
+EXIT_FORMATS_FAILED = 3
+# How long calibre_html_publish.py gets, once interrupted, to stop Calibre and
+# remove its working directory before it is killed.
+PUBLISHER_STOP_WAIT = 60
+
+
+class CalibreOnce:
+    """Looks for Calibre once, when a format first needs it, and remembers what it found."""
+
+    def __init__(self):
+        self.looked = False
+        self.path = None
+        self.problem = None
+
+    def find(self):
+        if not self.looked:
+            self.looked = True
+            try:
+                self.path = find_calibre_convert()
+            except CalibreProblem as e:
+                self.problem = str(e)
+        return self.path
+
+
+def generate_format(html_file, temp_dir, output_ext, lang_attr, cover=None, calibre=None):
+    """Generate a specific format using calibre_html_publish.py.
+
+    Returns FORMAT_OK when the file was made, or is there and not older than
+    what it is made from; FORMAT_SKIPPED when it has to be made and Calibre is
+    not installed; FORMAT_TIMED_OUT when Calibre ran out of time;
+    FORMAT_STOPPED when SIGTERM or SIGHUP stopped the publisher; and
+    FORMAT_FAILED otherwise. calibre, a CalibreOnce, is shared by the formats
+    of one build.
+    """
+    calibre = calibre or CalibreOnce()
     output_file = os.path.join(temp_dir, f"book{output_ext}")
     cover = cover if output_ext == '.epub' else None
     if cover and not os.path.isfile(cover):
-        print(f"Cover image not found: {cover}")
-        return None
+        print(f"Cannot make {output_ext}: cover image not found: {cover}")
+        return FORMAT_FAILED
 
     if os.path.exists(output_file):
         output_mtime = os.path.getmtime(output_file)
@@ -1146,7 +1710,7 @@ def generate_format(html_file, temp_dir, output_ext, lang_attr, cover=None):
         if not html_newer and not images_newer and not cover_newer:
             file_size = os.path.getsize(output_file)
             print(f"Skipping {output_ext} - already exists and up to date ({file_size:,} bytes)")
-            return output_file
+            return FORMAT_OK
         else:
             reasons = []
             if html_newer:
@@ -1159,33 +1723,43 @@ def generate_format(html_file, temp_dir, output_ext, lang_attr, cover=None):
 
     publish_script = os.path.join(SCRIPT_DIR, "calibre_html_publish.py")
     if not os.path.exists(publish_script):
-        print(f"calibre_html_publish.py not found at: {publish_script}")
-        return None
+        print(f"Cannot make {output_ext}: calibre_html_publish.py not found at {publish_script}")
+        return FORMAT_FAILED
 
+    calibre_path = calibre.find()
+    if calibre.problem:
+        print(f"Cannot make {output_ext}: {calibre.problem}")
+        return FORMAT_FAILED
+    if not calibre_path:
+        print(f"Skipping {output_ext} - Calibre ebook-convert not found")
+        return FORMAT_SKIPPED
+
+    timeout = calibre_timeout(html_file)
+    cmd = ["python3", publish_script, html_file, "-o", output_file, "--lang", lang_attr,
+           "--calibre", calibre_path, "--timeout", str(timeout)]
+    if cover:
+        cmd.extend(["--cover", cover])
+    print(f"Making {output_ext} with Calibre (time limit: {timeout} seconds)", flush=True)
     try:
-        cmd = ["python3", publish_script, html_file, "-o", output_file, "--lang", lang_attr]
-        if cover:
-            cmd.extend(["--cover", cover])
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        # Interrupted, the publisher stops Calibre and removes its working
+        # directory itself; SIGKILL would leave both behind.
+        result = run_tree(cmd, stop_signal=signal.SIGINT, stop_wait=PUBLISHER_STOP_WAIT)
+    except OSError as e:
+        print(f"Cannot make {output_ext}: calibre_html_publish.py could not be started: {e}")
+        return FORMAT_FAILED
 
-        if os.path.exists(output_file):
-            file_size = os.path.getsize(output_file)
-            return output_file
-        else:
-            print(f"Failed to generate {output_ext}")
-            if result.stdout:
-                print(f"  stdout: {result.stdout[-500:]}")
-            return None
-    except subprocess.CalledProcessError as e:
-        print(f"Failed to generate {output_ext}")
-        if e.stdout:
-            print(f"  stdout: {e.stdout[-500:]}")
-        if e.stderr:
-            print(f"  stderr: {e.stderr[-500:]}")
-        return None
-    except Exception as e:
-        print(f"Error generating {output_ext}: {e}")
-        return None
+    if result.returncode == 0 and os.path.isfile(output_file):
+        _record_outputs(temp_dir, f"book{output_ext}")
+        return FORMAT_OK
+    print(f"Failed to generate {output_ext} (calibre_html_publish.py exited {result.returncode}):")
+    for output in (result.stdout, result.stderr):
+        for line in output.rstrip().splitlines()[-PUBLISH_OUTPUT_LINES:]:
+            print(f"  {line}")
+    if result.returncode == EXIT_TIMED_OUT:
+        return FORMAT_TIMED_OUT
+    if result.returncode in {code for s in TERMINATING_SIGNALS for code in (128 + s, -s)}:
+        return FORMAT_STOPPED
+    return FORMAT_FAILED
 
 
 def _metadata_title(title):
@@ -1200,8 +1774,15 @@ def _metadata_title(title):
     return title
 
 
+FORMAT_EXTS = ('.docx', '.epub', '.pdf')
+
+
 def generate_formats(temp_dir, lang_attr, cover=None):
-    """Generate DOCX, EPUB, and PDF with result summary"""
+    """Generate DOCX, EPUB, and PDF; print a summary and return {ext: status}.
+
+    A status is FORMAT_OK, FORMAT_SKIPPED, FORMAT_FAILED, FORMAT_TIMED_OUT or FORMAT_STOPPED,
+    as generate_format() returns it for that format alone.
+    """
     print("=== Generating output formats ===")
 
     html_file = os.path.join(temp_dir, "book_doc.html")
@@ -1210,56 +1791,64 @@ def generate_formats(temp_dir, lang_attr, cover=None):
         if html_files:
             html_file = max(html_files, key=os.path.getmtime)
         else:
-            print("No HTML files found for format generation")
-            return
+            print("Cannot make any format: no HTML files found for format generation")
+            return {ext: FORMAT_FAILED for ext in FORMAT_EXTS}
 
     results = {}
-    for ext in ['.docx', '.epub', '.pdf']:
-        result = generate_format(html_file, temp_dir, ext, lang_attr, cover=cover)
-        if not result and ext == '.pdf':
+    calibre = CalibreOnce()
+    for ext in FORMAT_EXTS:
+        status = generate_format(html_file, temp_dir, ext, lang_attr, cover=cover, calibre=calibre)
+        if status == FORMAT_FAILED and ext == '.pdf' and calibre.path:
             # Calibre's PDF renderer (Qt WebEngine) fails intermittently on
             # macOS with GPU backend errors; a second run usually succeeds.
+            # A conversion that timed out or was stopped is not tried again.
             print("Retrying .pdf once")
-            result = generate_format(html_file, temp_dir, ext, lang_attr, cover=cover)
-        if result:
-            file_size = os.path.getsize(result)
-            results[ext] = ('OK', f"{file_size:,} bytes")
-        else:
-            results[ext] = ('FAILED', '')
+            status = generate_format(html_file, temp_dir, ext, lang_attr, cover=cover, calibre=calibre)
+        results[ext] = status
 
-    # Print summary table
     print("\nFormat results:")
-    has_failures = False
-    for ext, (status, detail) in results.items():
-        if status == 'OK':
-            print(f"  {ext}: {status} ({detail})")
+    for ext, status in results.items():
+        if status == FORMAT_OK:
+            print(f"  {ext}: {status} ({os.path.getsize(os.path.join(temp_dir, 'book' + ext)):,} bytes)")
+        elif status == FORMAT_SKIPPED:
+            print(f"  {ext}: {status} (Calibre is not installed)")
         else:
             print(f"  {ext}: {status}")
-            has_failures = True
-
-    return not has_failures
+    if FORMAT_SKIPPED in results.values():
+        print("Install Calibre (https://calibre-ebook.com/) to make DOCX, EPUB and PDF.")
+    return results
 
 
 # Files the pipeline keeps in temp_dir under the name the HTML alias of these
 # stems would take.
 _RESERVED_EXPORT_STEMS = {
     "book_doc": "book_doc.html",
+    "book_bilingual": "book_bilingual.html",
     "input": "input.html",
     "output": "output.html",
 }
 
-# What --delete-outputs removes besides the export copies; the next build
-# regenerates all of them.
-BUILD_OUTPUTS = ("book.html", "book_doc.html", "output.html", "book.docx", "book.epub", "book.pdf")
+# What a build writes besides the export copies; the next build regenerates
+# all of them.
+BUILD_OUTPUTS = ("book.html", "book_doc.html", "output.html", "book.docx", "book.epub", "book.pdf",
+                 "book_bilingual.html")
 
+# Where builds record each output and export copy they write, so that
+# --delete-outputs can tell those files from others under the same names.
+OUTPUTS_RECORD = "build_outputs.json"
+
+# Builds before OUTPUTS_RECORD listed only the names of their export copies here.
 EXPORT_COPIES_FILE = "export_copies.json"
 
 # The usual file name limit (NAME_MAX), in bytes.
 _MAX_FILE_NAME_BYTES = 255
 
 
-def _validate_export_name(name, label='--export-name'):
-    """Validate an export filename stem. Keep aliases inside temp_dir."""
+def _validate_export_name(name, label='--export-name', bilingual=False):
+    """Validate an export filename stem. Keep aliases inside temp_dir.
+
+    The copy of book_bilingual.html, the longest copy name, counts only with bilingual.
+    """
     if not name or not name.strip():
         raise ValueError(f"{label} must not be empty")
     if '\x00' in name or '/' in name or '\\' in name:
@@ -1269,9 +1858,10 @@ def _validate_export_name(name, label='--export-name'):
         size = len(os.fsencode(stem))
     except UnicodeError:
         raise ValueError(f"{label} contains characters a file name cannot hold") from None
-    # Each copy name must fit in a file name. Fail here, before the build records the
-    # copies: a copy that fails halfway leaves a name --delete-outputs cannot delete.
-    longest_suffix = max(_export_copy_names("").values(), key=len)
+    # Each copy name must fit in a file name. Fail here, before anything is built,
+    # not at the copies once every format is done.
+    longest_suffix = max((suffix for src, suffix in _export_copy_names("").items()
+                          if bilingual or src != BILINGUAL_PAGE), key=len)
     room = _MAX_FILE_NAME_BYTES - len(longest_suffix)
     if size > room:
         raise ValueError(f"{label} is too long: it takes {size} bytes in UTF-8, so its "
@@ -1294,19 +1884,21 @@ def _export_copy_names(stem):
         "book.docx": f"{stem}.docx",
         "book.epub": f"{stem}.epub",
         "book.pdf": f"{stem}.pdf",
+        "book_bilingual.html": f"{stem}_bilingual.html",
     }
 
 
 def _export_copy_path(temp_dir, name):
     """Return temp_dir/name if some valid export name gives a copy called name, else None."""
-    def made_with(suffix):
+    def made_with(src, suffix):
         stem = name[:-len(suffix)]
         try:
-            return name.endswith(suffix) and _validate_export_name(stem) == stem
+            return (name.endswith(suffix)
+                    and _validate_export_name(stem, bilingual=src == BILINGUAL_PAGE) == stem)
         except ValueError:
             return False
 
-    if not any(made_with(suffix) for suffix in _export_copy_names("").values()):
+    if not any(made_with(src, suffix) for src, suffix in _export_copy_names("").items()):
         return None
     path = os.path.join(temp_dir, name)
     # A Windows drive prefix such as "D:" would still lead out of temp_dir.
@@ -1316,21 +1908,17 @@ def _export_copy_path(temp_dir, name):
 
 
 def _read_export_copies(temp_dir):
-    """Return the names listed in export_copies.json, or None if temp_dir has no such file.
+    """Return the names an earlier version listed in EXPORT_COPIES_FILE, or None if there is none.
 
-    Raises ValueError if the file is there but unusable: unreadable, not the
-    JSON the build writes, or listing a name that no export copy in temp_dir has.
+    Raises ValueError if the file is there but unusable: not a regular file,
+    not the JSON those builds wrote, or listing a name that no export copy in
+    temp_dir has. A symlink or FIFO in its place is neither followed nor
+    waited on.
     """
-    path = os.path.join(temp_dir, EXPORT_COPIES_FILE)
     try:
-        with open(path, encoding='utf-8', errors='surrogateescape') as f:
-            data = json.load(f)
+        data = _read_json_file(os.path.join(temp_dir, EXPORT_COPIES_FILE))
     except FileNotFoundError:
-        if os.path.lexists(path):
-            raise ValueError("it is a symlink to a missing file") from None
         return None
-    except (OSError, ValueError) as e:
-        raise ValueError(str(e)) from None
     names = data.get("copies") if isinstance(data, dict) else None
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         raise ValueError('"copies" is not a list of file names')
@@ -1340,42 +1928,183 @@ def _read_export_copies(temp_dir):
     return names
 
 
-def _unusable_record(reason):
-    """Explain an export_copies.json that _read_export_copies() rejected."""
-    return (f"{EXPORT_COPIES_FILE} cannot be used ({reason}). It lists the export copies of "
-            f"earlier builds; repair it, or delete it so that --delete-outputs deletes the "
-            f"copies named after export_name.txt instead.")
+# Opens a file without following a symlink or waiting on a FIFO put in its place.
+_NO_FOLLOW_OR_WAIT = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 
-def _write_export_copies(temp_dir, names):
-    path = os.path.join(temp_dir, EXPORT_COPIES_FILE)
-    fd, tmp_path = tempfile.mkstemp(prefix='.export_copies.', suffix='.json', dir=temp_dir)
+def _sha256_through(fd, size):
+    """The SHA-256 of the file open as fd if it holds exactly size bytes, else None.
+
+    It reads no more than size bytes, and a file that is longer, or grows
+    while it is read, counts as holding something else.
+    """
+    digest, offset = hashlib.sha256(), 0
+    while offset < size:
+        chunk = os.pread(fd, min(1 << 20, size - offset), offset)
+        if not chunk:
+            return None
+        digest.update(chunk)
+        offset += len(chunk)
+    return None if os.pread(fd, 1, size) else digest.hexdigest()
+
+
+def _identity(fd):
+    """What OUTPUTS_RECORD holds of the file open as fd: its size and SHA-256.
+
+    --delete-outputs deletes a recorded file only while it still has both.
+    None if the file changed size while it was read.
+    """
+    size = os.fstat(fd).st_size
+    sha256 = _sha256_through(fd, size)
+    return None if sha256 is None else {"size": size, "sha256": sha256}
+
+
+class _RecordedFile(Own):
+    """A file found under a recorded name, held open; unchanged() compares it with the record."""
+
+    def __init__(self, fd, entry):
+        super().__init__(fd)
+        self.entry = entry
+
+    def unchanged(self):
+        return (self.fileno() is not None
+                and _sha256_through(self.fileno(), self.entry["size"]) == self.entry["sha256"])
+
+
+def _kind(mode):
+    """What a file with this st_mode is, for messages."""
+    kinds = [(stat.S_ISREG, "a regular file"), (stat.S_ISLNK, "a symlink"), (stat.S_ISDIR, "a directory"),
+             (stat.S_ISFIFO, "a FIFO"), (stat.S_ISSOCK, "a socket")]
+    return next((kind for is_kind, kind in kinds if is_kind(mode)), "a device")
+
+
+def _is_identity(entry):
+    return (isinstance(entry, dict) and set(entry) == {"size", "sha256"}
+            and type(entry["size"]) is int and entry["size"] >= 0
+            and isinstance(entry["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) is not None)
+
+
+def _read_json_file(path):
+    """Return the JSON in the regular file at path.
+
+    Raises FileNotFoundError if nothing is there, and ValueError if what is
+    there is not a regular file, cannot be read or holds no JSON. A symlink or
+    FIFO in its place is neither followed nor waited on.
+    """
     try:
-        with os.fdopen(fd, 'w', encoding='utf-8', errors='surrogateescape') as f:
-            json.dump({"copies": names}, f, ensure_ascii=False, indent=2)
-            f.write('\n')
-        os.replace(tmp_path, path)
-    except Exception:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
+        fd = os.open(path, _NO_FOLLOW_OR_WAIT)
+    except FileNotFoundError:
         raise
+    except OSError as e:
+        try:
+            mode = os.lstat(path).st_mode
+        except OSError:
+            mode = stat.S_IFREG
+        raise ValueError(e.strerror if stat.S_ISREG(mode) else f"it is {_kind(mode)}") from None
+    try:
+        found = os.fstat(fd)
+        if not stat.S_ISREG(found.st_mode):
+            raise ValueError(f"it is {_kind(found.st_mode)}")
+        with open(fd, encoding='utf-8', errors='surrogateescape', closefd=False) as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        raise ValueError(str(e)) from None
+    finally:
+        os.close(fd)
 
 
-def export_named_aliases(temp_dir, export_name):
+def _read_outputs_record(temp_dir):
+    """Return {name: identity} from OUTPUTS_RECORD, or {} if temp_dir has none.
+
+    Raises ValueError if it is there but unusable: not a regular file, not the
+    JSON a build writes, or naming a file no build writes in temp_dir. A symlink
+    or FIFO in its place is neither followed nor waited on.
+    """
+    try:
+        data = _read_json_file(os.path.join(temp_dir, OUTPUTS_RECORD))
+    except FileNotFoundError:
+        return {}
+    if not (isinstance(data, dict) and set(data) == {"version", "files"} and type(data["version"]) is int
+            and data["version"] == 1 and isinstance(data["files"], dict)):
+        raise ValueError('it is not {"version": 1, "files": {...}} as a build writes it')
+    for name, entry in data["files"].items():
+        if name not in BUILD_OUTPUTS and not _export_copy_path(temp_dir, name):
+            raise ValueError(f"it names {name!r}, which is not a file a build writes")
+        if not _is_identity(entry):
+            raise ValueError(f"its entry for {name!r} is not what a build records")
+    return data["files"]
+
+
+def _unusable_record(reason):
+    """Explain an OUTPUTS_RECORD that _read_outputs_record() rejected."""
+    return (f"{OUTPUTS_RECORD} cannot be used ({reason}). It records the files earlier builds "
+            f"wrote, so that --delete-outputs deletes those and nothing else. Repair it, or "
+            f"delete it; --delete-outputs then leaves the outputs of earlier builds for you to "
+            f"delete.")
+
+
+def _write_outputs_record(temp_dir, files):
+    data = json.dumps({"version": 1, "files": files}, ensure_ascii=False, indent=2, sort_keys=True) + '\n'
+    _write_atomically(os.path.join(temp_dir, OUTPUTS_RECORD), data.encode('utf-8', 'surrogateescape'))
+
+
+def _identity_at(path):
+    """The identity of the regular file at path, or None if there is none or it changes while read."""
+    try:
+        fd = os.open(path, _NO_FOLLOW_OR_WAIT)
+    except OSError:
+        return None
+    try:
+        return _identity(fd) if stat.S_ISREG(os.fstat(fd).st_mode) else None
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+
+
+def _record_outputs(temp_dir, *names):
+    """Record in OUTPUTS_RECORD the files in temp_dir named names, which the caller has just written.
+
+    Call it only once a write has succeeded, and never for a file a step
+    skipped: --delete-outputs deletes what is recorded while it is unchanged.
+    A step that fails records nothing, so --delete-outputs leaves what it
+    half-wrote. The entries of other files stay as they were.
+    """
+    written = {name: _identity_at(os.path.join(temp_dir, name)) for name in names}
+    found = {name: identity for name, identity in written.items() if identity is not None}
+    why = "it is not a regular file, or it changed while it was read"
+    if found:
+        try:
+            files = _read_outputs_record(temp_dir)
+            files.update(found)
+            _write_outputs_record(temp_dir, files)
+        except (OSError, ValueError) as e:
+            found, why = {}, str(e)
+    missed = [name for name in names if name not in found]
+    if missed:
+        print(f"Warning: could not record {', '.join(map(repr, missed))} in {OUTPUTS_RECORD} "
+              f"({why}); --delete-outputs will leave {'it' if len(missed) == 1 else 'them'} "
+              f"for you to delete.")
+
+
+def export_named_aliases(temp_dir, export_name, bilingual=False):
     """Copy canonical outputs to optional user-facing filenames.
 
     Canonical artifacts remain untouched. The alias names use export_name as a
     filename stem, with book_doc.html receiving a _doc suffix to avoid colliding
-    with the web HTML alias. Their names are added to export_copies.json before
-    the files are written, so --delete-outputs still finds the copies of an
-    earlier export name after it changes. If that file is there but unusable,
-    raises ValueError and writes nothing.
+    with the web HTML alias. Each copy is made in a new file in temp_dir and
+    renamed over its name once complete, so a copy that fails leaves that name
+    as it was. Each copy is recorded in OUTPUTS_RECORD once renamed, also when a
+    later one fails, so --delete-outputs deletes it later, also after the export
+    name changes. An interrupt between a rename and the recording leaves that
+    copy complete under its name but unrecorded. book_bilingual.html is copied
+    only with bilingual, when this build made it.
     """
-    stem = _validate_export_name(export_name)
+    stem = _validate_export_name(export_name, bilingual=bilingual)
     pending = []
     for src_name, dst_name in _export_copy_names(stem).items():
+        if src_name == BILINGUAL_PAGE and not bilingual:
+            continue
         src = os.path.join(temp_dir, src_name)
         if not os.path.exists(src):
             continue
@@ -1383,177 +2112,151 @@ def export_named_aliases(temp_dir, export_name):
         if os.path.exists(dst) and os.path.samefile(src, dst):
             continue
         pending.append((src, dst, dst_name))
-    if pending:
-        recorded = [name for name in _read_export_copies(temp_dir) or []
-                    if os.path.lexists(os.path.join(temp_dir, name))]
-        _write_export_copies(temp_dir, list(dict.fromkeys(recorded + [name for _, _, name in pending])))
     copied = []
-    for src, dst, dst_name in pending:
-        shutil.copy2(src, dst)
-        copied.append(dst_name)
+    try:
+        for src, dst, dst_name in pending:
+            fd, tmp = tempfile.mkstemp(dir=temp_dir, prefix='.tmp.', suffix='.part')
+            made = Own(fd)
+            try:
+                shutil.copy2(src, tmp)
+                os.replace(tmp, dst)
+            except BaseException:
+                _remove_own_file(tmp, made, same_bytes=False)
+                raise
+            finally:
+                made.close()
+            copied.append(dst_name)
+    finally:
+        _record_outputs(temp_dir, *copied)
     return copied
 
 
-def _copies_named_in_export_name_file(temp_dir):
-    """Copy names for a temp dir built before export_copies.json existed.
+def _delete_recorded(path, entry):
+    """Delete path if it still holds what a build recorded as entry.
 
-    Those builds took the stem from `--export-name "$(cat export_name.txt)"`,
-    which _validate_export_name() strips, so the file is read the same way:
-    newline='' keeps a carriage return inside the name. Returns [] if there is
-    no export_name.txt and None if it is blank, as no build makes copies then;
-    raises ValueError if it is there but names no copies.
+    Returns (outcome, why). outcome is 'deleted'; 'gone' if nothing is there;
+    'left' if what is there now holds something else; or 'stuck' if it may
+    still be the build's file but could not be read or deleted. Nothing at
+    path is followed or waited on. The file checked is held open and moved to
+    a name of this run's own before the last check, so the file deleted is the
+    file checked (see _remove_own_file).
     """
-    path = os.path.join(temp_dir, 'export_name.txt')
     try:
-        with open(path, encoding='utf-8', errors='surrogateescape', newline='') as f:
-            text = f.read()
+        found = os.lstat(path)
     except FileNotFoundError:
-        if os.path.lexists(path):
-            raise ValueError("export_name.txt is a symlink to a missing file") from None
-        return []
+        return "gone", None
     except OSError as e:
-        raise ValueError(f"export_name.txt cannot be read ({e})") from None
-    if not text.strip():
-        return None
+        return "stuck", f"it cannot be checked ({e.strerror})"
+    if not stat.S_ISREG(found.st_mode):
+        return "left", f"it is {_kind(found.st_mode)}, and builds write only regular files"
+    changed = "it no longer holds what the build wrote"
+    if found.st_size != entry["size"]:
+        return "left", changed
     try:
-        stem = _validate_export_name(text)
-    except ValueError as e:
-        raise ValueError(f"export_name.txt holds no usable export name ({e})") from None
-    names = list(_export_copy_names(stem).values())
-    # Only a drive prefix such as "D:" on Windows leads a valid stem out of temp_dir.
-    if not all(_export_copy_path(temp_dir, name) for name in names):
-        raise ValueError("export_name.txt names copies outside the temp dir")
-    print(f"No {EXPORT_COPIES_FILE}; deleting the copies named after export_name.txt")
-    return names
-
-
-def _delete_file(path):
-    """Delete path if it is a regular file or a symlink, never a symlink's target.
-
-    Returns False when nothing is there. Raises OSError for anything else.
-    """
+        fd = os.open(path, _NO_FOLLOW_OR_WAIT)
+    except OSError as e:
+        return "stuck", f"it cannot be read to check it ({e.strerror})"
+    own = _RecordedFile(fd, entry)
     try:
-        mode = os.lstat(path).st_mode
-    except FileNotFoundError:
-        return False
-    if not (stat.S_ISREG(mode) or stat.S_ISLNK(mode)):
-        raise OSError("not a regular file")
-    os.unlink(path)
-    return True
-
-
-def _conversion_problem(temp_dir):
-    """Why temp_dir does not look like a temp dir convert.py split a book into, or None.
-
-    Checks the shape of the manifest.json that create_manifest() writes and
-    nothing more: its three fields, at least one chunk and as many as
-    chunk_count says, a source_hash of 64 lowercase hex digits, orders 1 to
-    N, the entry of order n naming convert.py's n-th chunk file, and exactly
-    those chunk files in temp_dir, as regular files. No hash is compared with
-    a file, as chunks may change after the conversion, so a made-up manifest
-    of that shape passes.
-    """
-    try:
-        manifest = load_manifest(temp_dir)
-    except (OSError, ValueError) as e:
-        return str(e)
-    if manifest is None:
-        return "there is none"
-    if set(manifest) != {"chunk_count", "source_hash", "chunks"}:
-        return f"it has the fields {', '.join(sorted(manifest))}, not chunk_count, chunks and source_hash"
-    chunks = manifest["chunks"]
-    if not chunks or type(manifest["chunk_count"]) is not int or manifest["chunk_count"] != len(chunks):
-        return "it lists no chunks, or not as many as its chunk_count says"
-    if not isinstance(manifest["source_hash"], str) or not re.fullmatch(r"[0-9a-f]{64}", manifest["source_hash"]):
-        return "its source_hash is not 64 lowercase hex digits"
-    if sorted(chunk["order"] for chunk in chunks) != list(range(1, len(chunks) + 1)):
-        return "its orders do not run from 1 without a gap"
-    listed = []
-    for n, chunk in enumerate(sorted(chunks, key=lambda chunk: chunk["order"]), 1):
-        name = chunk_file_name(nth_chunk_id(n))
-        if chunk["source_file"] != name:
-            return f"its entry of order {n} is {chunk['source_file']}, not {name}"
-        listed.append(name)
-    try:
-        on_disk = list_chunk_files(temp_dir)
-    except (OSError, ValueError) as e:
-        return str(e)
-    on_disk_names, listed_names = set(on_disk), set(listed)
-    missing = [name for name in listed if name not in on_disk_names]
-    if missing:
-        return f"{missing[0]}, which it lists, is not there as a file"
-    unlisted = [name for name in on_disk if name not in listed_names]
-    if unlisted:
-        return f"it does not list {unlisted[0]}, which is there"
-    return None
+        if not own.is_this(found):
+            return "left", "another file took its place while it was being checked"
+        if not own.unchanged():
+            return "left", changed
+        try:
+            if _remove_own_file(path, own):
+                return "deleted", None
+        except OSError as e:
+            return "stuck", (f"it could not be deleted ({e.strerror}) or put back; the warning above "
+                             f"says where it is")
+        # Nothing was moved, or what was moved is back.
+        try:
+            back = own.is_this(os.lstat(path))
+        except FileNotFoundError:
+            back = False
+        if back and own.unchanged():
+            return "stuck", "it could not be moved aside or deleted; check the temp directory's permissions"
+        return "left", "it changed while it was being deleted"
+    except OSError as e:
+        return "stuck", f"it cannot be read to check it ({e.strerror})"
+    finally:
+        own.close()
 
 
 def delete_outputs(temp_dir):
-    """Delete the outputs and export copies of earlier builds, so a rebuild regenerates them.
+    """Delete the files earlier builds wrote and recorded, so a rebuild regenerates them.
 
-    Deletes BUILD_OUTPUTS and the copies listed in export_copies.json, or for
-    an older temp dir without that record, the copies named after
-    export_name.txt. Only regular files and symlinks directly inside temp_dir
-    go; chunks, translations and the other intermediates stay. Every name is
-    checked before the first file goes, and if the record or export_name.txt
-    is there but unusable, nothing is deleted. Returns False then, or if a
-    file could not be deleted.
+    A file listed in OUTPUTS_RECORD goes only while it still holds what was
+    recorded there (see _delete_recorded); the entry of any file left stays.
+    Anything else under its name is left and named, and so are files under
+    BUILD_OUTPUTS names that no build recorded, such as those of versions
+    before the record or of a step that failed, and the copies that an
+    EXPORT_COPIES_FILE of an earlier version lists. Chunks, translations and
+    the other intermediates stay. Returns False if the record or
+    EXPORT_COPIES_FILE is unusable, in which case nothing is deleted, if any
+    file was left, or if the record could not be updated.
     """
     print("=== Deleting build outputs ===")
     try:
-        recorded = _read_export_copies(temp_dir)
+        recorded = _read_outputs_record(temp_dir)
     except ValueError as e:
         print(f"Error: {_unusable_record(e)} Nothing was deleted.")
         return False
-    if recorded is None:
-        try:
-            copies = _copies_named_in_export_name_file(temp_dir)
-        except ValueError as e:
-            print(f"Error: {e}. Without {EXPORT_COPIES_FILE}, that file is how the export copies "
-                  f"of earlier builds are found: write the export name they were made with to "
-                  f"export_name.txt, or leave export_name.txt empty if there are none. "
-                  f"Nothing was deleted.")
-            return False
-        if copies is None:
-            # An empty export_name.txt means no copies only in what looks like a translate-book temp dir.
-            problem = _conversion_problem(temp_dir)
-            if problem:
-                print(f"Error: export_name.txt is empty and {temp_dir} holds no usable manifest.json "
-                      f"({problem}), so it is not known to be a translate-book temp directory. "
-                      f"Nothing was deleted.")
-                return False
-            copies = []
-    else:
-        copies = recorded
+    try:
+        legacy = _read_export_copies(temp_dir) or []
+    except ValueError as e:
+        print(f"Error: {EXPORT_COPIES_FILE} cannot be used ({e}). Versions before {OUTPUTS_RECORD} "
+              f"listed their export copies there, so that --delete-outputs can name them. Repair "
+              f"it, or delete it once you have checked for those copies yourself. Nothing was "
+              f"deleted.")
+        return False
 
-    deleted, left = [], []
-    for name in list(BUILD_OUTPUTS) + [n for n in dict.fromkeys(copies) if n not in BUILD_OUTPUTS]:
-        try:
-            if _delete_file(os.path.join(temp_dir, name)):
-                deleted.append(name)
-        except OSError as e:
-            print(f"Error: could not delete {name!r}: {e}")
-            left.append(name)
+    deleted, left, stuck, kept = [], [], [], {}
+    for name, entry in recorded.items():
+        outcome, why = _delete_recorded(os.path.join(temp_dir, name), entry)
+        if outcome == "deleted":
+            deleted.append(name)
+        elif outcome != "gone":
+            (stuck if outcome == "stuck" else left).append((name, why))
+            kept[name] = entry
+    for name in BUILD_OUTPUTS:
+        if name not in recorded and os.path.lexists(os.path.join(temp_dir, name)):
+            left.append((name, "no build recorded it: a step that failed, or a version that did not "
+                               "record its outputs, made it, or it is not a build output"))
+    for name in dict.fromkeys(legacy):
+        if (name not in recorded and name not in BUILD_OUTPUTS
+                and os.path.lexists(os.path.join(temp_dir, name))):
+            left.append((name, "an earlier version recorded only the name of its copy, which does "
+                               "not tell that copy from a file of yours"))
 
     if deleted:
         print(f"Deleted {len(deleted)} file(s):")
         for name in deleted:
             print(f"  {name!r}")
     else:
-        print("No build outputs to delete.")
+        print("No recorded build outputs to delete.")
+    if left or stuck:
+        print(f"Left {len(left) + len(stuck)} file(s) as they are:")
+        for name, why in left + stuck:
+            print(f"  {name!r}: {why}")
 
-    ok = not left
-    if recorded is not None:
+    updated = True
+    if kept != recorded:
         try:
-            _write_export_copies(temp_dir, [name for name in left if name not in BUILD_OUTPUTS])
+            _write_outputs_record(temp_dir, kept)
         except OSError as e:
-            print(f"Error: could not update {EXPORT_COPIES_FILE}: {e}")
-            ok = False
-    if ok:
+            print(f"Error: could not update {OUTPUTS_RECORD}: {e}")
+            updated = False
+    if not (left or stuck) and updated:
         print("Nothing was built; run the build command to rebuild.")
-    else:
-        print("Nothing was built. Fix the errors above and run --delete-outputs again first.")
-    return ok
+        return True
+    print("Nothing was built.")
+    if left:
+        print("Files that do not hold what a build recorded writing there were left: if you no "
+              "longer need them, delete or move them yourself, then run --delete-outputs again.")
+    if stuck or not updated:
+        print("Some files could not be read or deleted, or the record could not be updated: fix "
+              "what the messages above name, such as permissions, then run --delete-outputs again.")
+    return False
 
 
 # =============================================================================
@@ -1573,8 +2276,9 @@ def main():
     mode.add_argument('--headings', action='store_true',
                       help='List the headings of output_chunk*.md, skipping fenced code, and exit without building')
     mode.add_argument('--delete-outputs', action='store_true',
-                      help='Delete book.html, book_doc.html, output.html, book.docx, book.epub, book.pdf and '
-                           'the export copies, keeping chunks and translations, and exit without building')
+                      help='Delete the outputs and export copies that earlier builds recorded in '
+                           f'{OUTPUTS_RECORD}, if unchanged since, keeping chunks and translations, '
+                           'and exit without building')
 
     args = parser.parse_args()
     temp_dir = args.temp_dir
@@ -1607,6 +2311,7 @@ def main():
         author_override = args.author or read_name_file(temp_dir, AUTHOR_FILE)
         export_name_given = args.export_name or read_name_file(temp_dir, EXPORT_NAME_FILE)
         cover = args.cover or stored_request_cover(temp_dir)
+        bilingual = load_record(temp_dir) is not None
     except (OSError, ValueError) as e:
         print(f"Error: {e}")
         sys.exit(1)
@@ -1620,15 +2325,16 @@ def main():
     if export_name_given:
         try:
             export_name = _validate_export_name(
-                export_name_given, '--export-name' if args.export_name else EXPORT_NAME_FILE)
+                export_name_given, '--export-name' if args.export_name else EXPORT_NAME_FILE,
+                bilingual=bilingual)
         except ValueError as e:
             print(f"Error: {e}")
             sys.exit(1)
-        try:
-            _read_export_copies(temp_dir)
-        except ValueError as e:
-            print(f"Error: {_unusable_record(e)} Nothing was built.")
-            sys.exit(1)
+    try:
+        _read_outputs_record(temp_dir)
+    except ValueError as e:
+        print(f"Error: {_unusable_record(e)} Nothing was built.")
+        sys.exit(1)
 
     # Load config as base, CLI args override
     config = load_config(temp_dir)
@@ -1656,35 +2362,57 @@ def main():
     # Step 6: Add TOC
     add_toc(temp_dir)
 
+    bilingual_status = bilingual_why = None
+    if bilingual:
+        bilingual_status, bilingual_why = build_bilingual_page(temp_dir, title, lang_cfg, author,
+                                                               source_lang=config.get('source_language'))
+
     # Step 7: Generate formats
-    all_formats_ok = generate_formats(temp_dir, lang_cfg['lang_attr'], cover=cover)
+    format_results = generate_formats(temp_dir, lang_cfg['lang_attr'], cover=cover)
+    if bilingual_status is not None:
+        print(f"\nBilingual page:\n  {BILINGUAL_PAGE}: {bilingual_status}"
+              + (f" ({bilingual_why})" if bilingual_why else ""))
+        format_results[BILINGUAL_PAGE] = bilingual_status
+    all_formats_ok = all(status == FORMAT_OK for status in format_results.values())
+    failed = [ext for ext, status in format_results.items() if status not in (FORMAT_OK, FORMAT_SKIPPED)]
 
     if export_name:
         if all_formats_ok:
-            aliases = export_named_aliases(temp_dir, export_name)
+            aliases = export_named_aliases(temp_dir, export_name, bilingual=bilingual_status == FORMAT_OK)
             if aliases:
                 print("\nExport aliases:")
                 for name in aliases:
                     print(f"  {name}")
         else:
-            print("\nSkipping export aliases — some formats failed.")
+            print("\nSkipping export aliases — some formats were not made.")
 
-    print("\n=== Build Complete ===")
-    print(f"All outputs saved to: {temp_dir}")
+    if failed:
+        print(f"\n=== Build finished, but {', '.join(failed)} failed ===")
+        print(f"The other outputs are saved to: {temp_dir}")
+    else:
+        print("\n=== Build Complete ===")
+        print(f"All outputs saved to: {temp_dir}")
 
     # List generated files
-    for ext in ['book.html', 'book_doc.html', 'book.docx', 'book.epub', 'book.pdf']:
+    for ext in ['book.html', 'book_doc.html', 'book.docx', 'book.epub', 'book.pdf', BILINGUAL_PAGE]:
         filepath = os.path.join(temp_dir, ext)
         if os.path.exists(filepath):
             size = os.path.getsize(filepath)
-            print(f"  {ext}: {size:,} bytes")
+            key = ext if ext == BILINGUAL_PAGE else os.path.splitext(ext)[1]
+            earlier = format_results.get(key, FORMAT_OK if ext != BILINGUAL_PAGE else None) != FORMAT_OK
+            print(f"  {ext}: {size:,} bytes" + (" (from an earlier build, not made by this one)" if earlier else ""))
 
     # Cleanup intermediate artifacts if requested (skip if any format failed)
     if args.cleanup:
         if all_formats_ok:
             cleanup_intermediate_files(temp_dir)
         else:
-            print("\nSkipping cleanup — some formats failed. Intermediate files kept for diagnosis/retry.")
+            print("\nSkipping cleanup — some formats were not made. Intermediate files kept for diagnosis/retry.")
+
+    if failed:
+        print(f"\nError: {', '.join(failed)} could not be made; "
+              "the reason is under \"Cannot make\" or \"Failed to generate\" above.")
+        sys.exit(EXIT_FORMATS_FAILED)
 
 
 def cleanup_intermediate_files(temp_dir):

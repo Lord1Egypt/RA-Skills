@@ -2,7 +2,7 @@
 name: procurement-admission-copilot
 slug: procurement-admission-copilot-skill
 displayName: Procurement Admission Copilot
-version: "1.0.10"
+version: "1.0.11"
 description: Shadow-mode copilot for B2B procurement admission. Given a
   supplier's raw qualification inputs, it checks material-package completeness
   and internal consistency; given a set of approval cases, it tracks status,
@@ -163,6 +163,7 @@ Pause. A human reviewer acts on the flagged cases. This skill never emits the ap
 | P0 found in an already-submitted package | Flag with extra severity; recommend resubmission |
 | Cases provided without due dates | Compute stall only where dates exist; note coverage gap |
 | Two source documents state different submission deadlines for the same case | Flag the conflict and request the controlling document; do not pick the later date to keep the case open |
+| A renewed certificate is supplied but the expired original remains in the package | Re-run expiry checks on the renewal and mark the original as superseded; do not report the old expiry as a current P0 |
 
 ## Output Format
 

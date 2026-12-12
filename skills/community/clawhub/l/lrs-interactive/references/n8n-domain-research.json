@@ -1,0 +1,49 @@
+{
+  "name": "Qualify company domains with public DNS, RDAP and website data",
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "nodes": [
+    {
+      "id": "1fcb559f-bf23-43f6-9dd0-d48c63ce3056",
+      "name": "Manual sample run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "7ae0a99f-a3cd-4f48-bd1f-be026444a39e",
+      "name": "Public domains and report limit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {
+        "jsCode": "const domains = ['example.com', 'iana.org'];\nconst maxReports = 1;\nif (!Number.isInteger(maxReports) || maxReports < 1 || maxReports > 10 || domains.length < 1 || domains.length > 10) {\n  throw new Error('Use 1–10 public domains and a report limit between 1 and 10.');\n}\nreturn [{ json: { domains, budget: (maxReports * 0.009).toFixed(3) } }];"
+      }
+    },
+    {
+      "id": "a15f0667-a92e-4411-b018-e925243976bd",
+      "name": "Get source-attributed domain reports",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 0],
+      "retryOnFail": false,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lrsinteractive~lrs-domain-research/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {"parameters": [{"name": "maxTotalChargeUsd", "value": "={{ $json.budget }}"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains }) }}",
+        "options": {"timeout": 90000}
+      }
+    }
+  ],
+  "connections": {
+    "Manual sample run": {"main": [[{"node": "Public domains and report limit", "type": "main", "index": 0}]]},
+    "Public domains and report limit": {"main": [[{"node": "Get source-attributed domain reports", "type": "main", "index": 0}]]}
+  }
+}

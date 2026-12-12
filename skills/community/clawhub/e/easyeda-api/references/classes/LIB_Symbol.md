@@ -58,6 +58,17 @@ Description
 </td></tr>
 <tr><td>
 
+[generateSymbolByWizard(params)](./LIB_Symbol.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 通过向导生成符号
+
+</td></tr>
+<tr><td>
+
 [get(symbolUuid, libraryUuid)](./LIB_Symbol.md)
 
 </td><td>
@@ -65,6 +76,30 @@ Description
 </td><td>
 
 **_(BETA)_** Get all properties of the symbol
+
+</td></tr>
+<tr><td>
+
+[getDocumentSource(symbolUuid, libraryUuid)](./LIB_Symbol.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 获取符号的文档源码
+
+</td></tr>
+<tr><td>
+
+[getGeometry(symbolUuid, libraryUuid, subPartName)](./LIB_Symbol.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 获取符号的几何信息
+
+ cli - 一次调用拿到符号的包围盒、引脚坐标与文本锚点，可在写入原理图前完成布局与压线校验
 
 </td></tr>
 <tr><td>
@@ -137,7 +172,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### copy
 
@@ -401,9 +436,9 @@ Symbol UUID
 // 1. 获取个人库 UUID
 const libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();
 
-// 2. 创建符号（分类传 [] = 不分类；符号类型 '1' = 原理图符号，见 ELIB_SymbolType）
+// 2. 创建符号（分类传 [] = 不分类；符号类型见 ELIB_SymbolType）
 const symbolName = `嘉立创示例_新符号_${Date.now()}`;
-const symbolUuid = await eda.lib_Symbol.create(libraryUuid, symbolName, [], '1', '示例符号描述');
+const symbolUuid = await eda.lib_Symbol.create(libraryUuid, symbolName, [], ELIB_SymbolType.COMPONENT, '示例符号描述');
 
 // 创建类保留现场（新符号留在个人库中供观察）
 
@@ -422,7 +457,7 @@ Delete Symbol
 ## Signature
 
 ```typescript
-function delete(symbolUuid: string, libraryUuid: string): Promise<boolean>;
+function delete(symbolUuid: string, libraryUuid: string): Promise<boolean | undefined>;
 ```
 
 ## Parameters
@@ -470,7 +505,7 @@ Library UUID, you can use [LIB\_LibrariesList](./LIB_LibrariesList.md) APIs in
 
 ## Returns
 
-Promise&lt;boolean&gt;
+Promise&lt;boolean \| undefined&gt;
 
 Whether the operation is successful
 
@@ -487,6 +522,64 @@ const deleted = await eda.lib_Symbol.delete(symbolUuid, libraryUuid);
 console.log('symbolUuid:', symbolUuid);
 console.log('deleted:', deleted);
 ```
+
+### generatesymbolbywizard
+
+# LIB\_Symbol.generateSymbolByWizard() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+通过向导生成符号
+
+## Signature
+
+```typescript
+function generateSymbolByWizard(params: TLIB_SymbolWizardParams): Promise<boolean>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+params
+
+</td><td>
+
+[TLIB\_SymbolWizardParams](../types/TLIB_SymbolWizardParams.md)
+
+</td><td>
+
+符号向导参数，按 `type` 传入对应符号向导类型的字段
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;boolean&gt;
+
+是否成功生成符号
+
+## Remarks
+
+需要当前激活的编辑页是符号编辑页，生成范围为当前子部件
+
+调用会先清空当前子部件画布上的图元，再按参数创建，存在数据丢失风险；清空与创建记为一次历史，可一次撤回
+
+不在符号编辑页或参数不合法时返回 `false` ADD since EDA v4.1.109
 
 ### get
 
@@ -551,6 +644,207 @@ Promise&lt;[ILIB\_SymbolItem](../interfaces/ILIB_SymbolItem.md) \| undefined&gt;
 
 Symbol property
 
+### getdocumentsource
+
+# LIB\_Symbol.getDocumentSource() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+获取符号的文档源码
+
+## Signature
+
+```typescript
+function getDocumentSource(symbolUuid: string, libraryUuid?: string): Promise<string | undefined>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+symbolUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+符号 UUID
+
+</td></tr>
+<tr><td>
+
+libraryUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 库 UUID，默认为系统库，可以使用 [LIB\_LibrariesList](./LIB_LibrariesList.md) 内的接口获取
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;string \| undefined&gt;
+
+符号的 3.0 文档源码（esym JSON 字符串），获取失败返回 `undefined`
+
+## Remarks
+
+与 [LIB\_Symbol.updateDocumentSource()](./LIB_Symbol.md) 对称的读取接口；返回 \*\*3.0 格式\*\*（esym）的符号源数据， 可直接用于组装原理图源数据（如 AI 生成 eprj3 工程）。
+
+支持工程库 / 非工程库（系统库 / 个人库 / 扩展库）： - 工程库：从当前打开的工程 worker 读取（含未保存内容）； - 非工程库：从 lib.worker 读取（含未保存内容），worker 无缓存时回退网络获取， 自动处理 `history_uuid`<!-- -->（历史版本）、`dataStrId`<!-- -->（远程存储）与 2.0 → 3.0 格式转换。
+
+获取失败（如库条目不存在）将返回 `undefined`
+
+## Example
+
+```javascript
+// 1. 获取个人库 UUID 并新建符号作为读取对象（第四参数为符号类型，见 ELIB_SymbolType）
+const libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();
+const symbolUuid = await eda.lib_Symbol.create(
+	libraryUuid,
+	`嘉立创示例_读取源码_${Date.now()}`,
+	[],
+	ELIB_SymbolType.COMPONENT
+);
+
+// 2. 读取该符号的文档源码（第二参数为符号所属库）
+const pending = eda.lib_Symbol.getDocumentSource(symbolUuid, libraryUuid);
+
+// 3. 等待 3 秒观察结果状态（当前版本 Promise 不 settle，用超时保护避免卡住）
+const settled = await Promise.race([
+	Promise.resolve(pending).then(
+		source => `fulfilled，源码长度 ${source ? source.length : '空'}`,
+		() => 'rejected'
+	),
+	new Promise(resolve => setTimeout(() => resolve('pending（3 秒内未返回）'), 3000)),
+]);
+
+// 4. 清理测试符号（查询类需要清理）
+await eda.lib_Symbol.delete(symbolUuid, libraryUuid);
+
+console.log('symbolUuid:', symbolUuid);
+console.log('returns:', typeof pending.then === 'function' ? 'Promise' : typeof pending);
+console.log('settled:', settled);
+```
+
+### getgeometry
+
+# LIB\_Symbol.getGeometry() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+获取符号的几何信息
+
+ cli - 一次调用拿到符号的包围盒、引脚坐标与文本锚点，可在写入原理图前完成布局与压线校验
+
+## Signature
+
+```typescript
+function getGeometry(
+	symbolUuid: string,
+	libraryUuid: string,
+	subPartName?: string,
+): Promise<ILIB_SymbolGeometry | undefined>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+symbolUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+符号 UUID
+
+</td></tr>
+<tr><td>
+
+libraryUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+库地址，必传；`'project'` 表示当前工程的工程库，可用 [LIB\_LibrariesList](./LIB_LibrariesList.md) 内的接口获取
+
+</td></tr>
+<tr><td>
+
+subPartName
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 子部件名称，省略时取第一个部件
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;[ILIB\_SymbolGeometry](../interfaces/ILIB_SymbolGeometry.md) \| undefined&gt;
+
+符号几何信息，获取失败返回 `undefined`
+
+## Exceptions
+
+UUID 缺失或不是非空字符串时抛出 `INVALID_PARAM`
+
+## Remarks
+
+返回符号的包围盒、全部引脚的连接点坐标与所在边，以及位号 / 值等文本的默认锚点， 供外部布局器在写入原理图前完成定位、避让与压线检查
+
+与 [LIB\_Symbol.getDocumentSource()](./LIB_Symbol.md) 的区别：本接口直接给出结构化几何，调用方无需解析符号源码
+
+`libraryUuid` 必传，传 `'project'` 表示当前打开工程的工程库
+
+多子部件符号需通过 `subPartName` 指定部件，省略时取第一个部件
+
+收藏库与扩展库暂不支持；获取失败（库条目不存在、工程未打开、库不可用）时返回 `undefined`<!-- -->，不抛异常 ADD since EDA v4.1.91
+
 ### getrenderimage
 
 # LIB\_Symbol.getRenderImage() method
@@ -562,11 +856,7 @@ Get the symbol render image
 ## Signature
 
 ```typescript
-function getRenderImage(source: {
-	symbolUuid: string;
-	libraryUuid: string;
-	subPartName?: string;
-}): Promise<Blob | undefined>;
+function getRenderImage(source: ILIB_SymbolRenderImageSource): Promise<Blob | undefined>;
 ```
 
 ## Parameters
@@ -590,7 +880,7 @@ source
 
 </td><td>
 
-\{ symbolUuid: string; libraryUuid: string; subPartName?: string \}
+[ILIB\_SymbolRenderImageSource](../interfaces/ILIB_SymbolRenderImageSource.md)
 
 </td><td>
 
@@ -603,16 +893,29 @@ Promise&lt;Blob \| undefined&gt;
 
 Symbol render image
 
+## Remarks
+
+返回 Blob：`imageType` 缺省（或传 `'png'`<!-- -->）时为 PNG 位图；传 `'svg'`<!-- -->（大小写不敏感）时为矢量 SVG， 内容与底部库符号预览同源（含 viewBox、宽高与画布底色）
+
+`imageType` 传其它取值时返回 `undefined`<!-- -->，不抛异常
+
 ## Example
 
 ```javascript
 // 1. 列出系统库符号，取一个作为渲染来源
 const [source] = await eda.lib_Symbol.search('', undefined, [], undefined, 1, 1);
 
-// 2. 获取渲染图（PNG Blob）
+// 2. 获取渲染图（缺省 PNG Blob）
 const blob = await eda.lib_Symbol.getRenderImage({
 	symbolUuid: source.uuid,
 	libraryUuid: source.libraryUuid,
+});
+
+// 2.1 需要矢量图时传 imageType: 'svg'，得到 image/svg+xml 的 Blob
+const svgBlob = await eda.lib_Symbol.getRenderImage({
+	symbolUuid: source.uuid,
+	libraryUuid: source.libraryUuid,
+	imageType: 'svg',
 });
 
 // 3. Blob 可转成 URL 直接展示：URL.createObjectURL(blob)
@@ -756,7 +1059,7 @@ const symbolUuid = await eda.lib_Symbol.create(
 	libraryUuid,
 	`嘉立创示例_符号修改前_${Date.now()}`,
 	[],
-	'1',
+	ELIB_SymbolType.COMPONENT,
 	'修改前的描述'
 );
 
@@ -997,6 +1300,10 @@ Promise&lt;Array&lt;[ILIB\_SymbolSearchItem](../interfaces/ILIB_SymbolSearchItem
 
 List of searched symbol properties
 
+## Remarks
+
+客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`<!-- -->；请稍后重试
+
 ## Example
 
 ```javascript
@@ -1085,6 +1392,10 @@ _(Optional)_ Library UUID, default is system library, you can use [LIB\_Librarie
 Promise&lt;Array&lt;[ILIB\_SymbolSearchItem](../interfaces/ILIB_SymbolSearchItem.md)<!-- -->&gt;&gt;
 
 List of searched symbol properties
+
+## Remarks
+
+该接口暂时不支持工程库的精确搜索
 
 ## Example
 

@@ -11,10 +11,11 @@ from urllib.parse import urlencode
 import unicodedata
 import zlib
 
-SCRIPT_VERSION = '0.5.2'
+SCRIPT_VERSION = '0.5.9'
 CONTRACT = json.loads((Path(__file__).resolve().parents[1] / 'references/contract-v2.json').read_text(encoding='utf-8'))
 
 ERROR_MESSAGES = {
+    'INVALID_RADICAL_GROUPS': '部首分组无效，请使用随包目录中的组号、部首编号或偏旁字符；左右耳旁用编号区分，每次最多 60 组。',
     'INVALID_INPUT': '输入必须是一个 JSON 对象。',
     'INVALID_JSON': '输入不是有效的 JSON。',
     'INPUT_READ_FAILED': '无法读取输入文件。',
@@ -30,6 +31,10 @@ ERROR_MESSAGES = {
     'INVALID_CLASS': 'student_class 必须是字符串。',
     'INVALID_STUDENT_ID': 'student_id 必须是字符串。',
     'INVALID_TITLE': 'title 必须是字符串。',
+    'INVALID_DIGITS': '数字练习只支持 0–9，可使用空格或换行分隔。',
+    'SINGLE_DIGIT_ONLY': '专项练习请输入一个数字。',
+    'INVALID_ENGLISH_LETTERS': '字母练习只支持英文字母 A–Z、a–z，可用空格或换行分隔。',
+    'INVALID_ENGLISH_TEXT': '英文练习只支持英文字母、数字和常见英文标点。',
     'INVALID_GRID': 'grid_type 仅支持 mi、tian 或 square。',
     'UNSUPPORTED_COLUMNS': '当前字帖方案不支持调整每行格数。',
     'INVALID_COLUMNS': 'columns 必须是 4 到 16 的整数。',
@@ -48,7 +53,8 @@ class SkillInputError(ValueError):
         self.code = code
         self.field = field or {
             'MISSING_NAME':'student_name', 'NAME_TOO_LONG':'student_name',
-            'MISSING_CONTENT':'text', 'NO_CJK_CONTENT':'text', 'INVALID_CLASS':'student_class',
+            'MISSING_CONTENT':'text', 'NO_CJK_CONTENT':'text', 'INVALID_DIGITS':'text', 'SINGLE_DIGIT_ONLY':'text',
+            'INVALID_ENGLISH_LETTERS':'text', 'INVALID_ENGLISH_TEXT':'text', 'INVALID_CLASS':'student_class',
             'INVALID_STUDENT_ID':'student_id', 'INVALID_TITLE':'title',
             'INVALID_SOURCE':'source',
         }.get(code)
@@ -131,9 +137,33 @@ def is_han(char):
     return (0x3400 <= code <= 0x4DBF or 0x4E00 <= code <= 0x9FFF or 0xF900 <= code <= 0xFAFF
             or 0x20000 <= code <= 0x323AF)
 
-def content_warnings(text, kind):
+def normalize_english_text(text):
+    out = []
+    for char in text:
+        code = ord(char)
+        if char == '\u3000': out.append(' ')
+        elif 0xff01 <= code <= 0xff5e: out.append(chr(code - 0xfee0))
+        elif char in ('‘', '’'): out.append("'")
+        elif char in ('“', '”'): out.append('"')
+        else: out.append(char)
+    return ''.join(out)
+
+def content_warnings(text, kind, preset=None):
     """The website turns every non-space character into practice cells, so flag what will not be Han."""
     chars = [char for char in text if not char.isspace()]
+    if kind == 'numbers':
+        if not all(char in '0123456789' for char in unicodedata.normalize('NFKC', ''.join(chars))): fail('INVALID_DIGITS')
+        return []
+    if kind == 'english':
+        normalized = normalize_english_text(text)
+        letter_flow = preset and preset['document']['layout']['flow'] == 'row-per-character'
+        if letter_flow:
+            if not re.fullmatch(r'[A-Za-z\s,，、;；]*', normalized): fail('INVALID_ENGLISH_LETTERS')
+            if not any('A' <= c <= 'Z' or 'a' <= c <= 'z' for c in normalized): fail('MISSING_CONTENT')
+        else:
+            if not re.fullmatch(r'[A-Za-z0-9.,!?\'"":;\-\s]*', normalized): fail('INVALID_ENGLISH_TEXT')
+            if not normalized.strip(): fail('MISSING_CONTENT')
+        return []
     if not any(is_han(char) for char in chars): fail('NO_CJK_CONTENT')
     others = [char for char in chars if not is_han(char)]
     punctuation = [char for char in others if unicodedata.category(char)[0] in 'PS']
@@ -144,6 +174,35 @@ def content_warnings(text, kind):
     if punctuation and kind != 'poetry':
         warnings.append(f'text 含有 {len(punctuation)} 个标点，逐字练习时每个标点会单独占一行；如非有意请删除。')
     return warnings
+
+def valid_radical_groups(text):
+    if not isinstance(text, str): return False
+    if not text.strip(): return True
+    catalog = CONTRACT['radicalCatalog']
+    entries = catalog['entries']; all_entries = entries + catalog['strokes']
+    by_code = {e['code']: e for e in all_entries}
+    groups = {g['code'] for g in catalog['groups']}
+    total = 0
+    for line in text.strip().splitlines():
+        custom = False
+        for token in re.findall(r'[GBP][0-9]+(?:-[0-9]+)?|[0-9]+(?:-[0-9]+)?|[^\s,，、;；]+', line.upper()):
+            if re.fullmatch(r'G[0-9]+', token):
+                if custom: total += 1; custom = False
+                if 'G'+token[1:].zfill(2) not in groups: return False
+                total += 1
+            elif re.fullmatch(r'(?:[BP])?[0-9]+(?:-[0-9]+)?', token):
+                match = re.fullmatch(r'([BP])?([0-9]+)(-[0-9]+)?', token)
+                code = (match[1] or 'B')+match[2].zfill(3)+(match[3] or '')
+                if code not in by_code: return False
+                custom = True
+            elif any(e['label'] == token for e in all_entries): custom = True
+            else:
+                for char in token:
+                    matches = [e for e in entries if e['char'] == char]
+                    if not matches or (len(matches)>1 and not any('parent' not in e for e in matches)): return False
+                custom = True
+        if custom: total += 1
+    return 0 < total <= 60
 
 def describe_template(template_id):
     preset = find_preset(template_id)
@@ -159,13 +218,20 @@ def describe_template(template_id):
         fields.update({name: {'type': 'string'} for name in ['student_name', 'student_class', 'student_id']})
         fields['student_name']['max_characters'] = CONTRACT['limits']['nameCharacters']
         example['student_name'] = '林小禾'
-    elif kind != 'foundations':
+    elif template_id == 'dot-components':
+        fields['text'] = {'type':'string', 'grouped':True, 'catalog':'references/contract-v2.json#radicalCatalog'}
+        example['text'] = 'G59\nG60'
+    elif kind != 'foundations' and preset['id'] not in ('numbers-copy', 'english-blank'):
         required.append('text')
-        fields['text'] = {'type': 'string', 'non_empty': True, 'requires_han': True}
-        example['text'] = '春夏秋冬'
+        fields['text'] = {'type': 'string', 'non_empty': True, 'requires_han': kind not in ('numbers', 'english')}
+        example['text'] = preset['document']['content']['text'] if kind in ('numbers', 'english') else '春夏秋冬'
     for field, (control, values, _) in TUNING.items():
         if control in preset['capabilities']['controls']:
-            fields[field] = {'allowed_values': ['portrait'] if field == 'orientation' and kind == 'name' else values}
+            allowed = (['portrait'] if field == 'orientation' and kind == 'name'
+                else ['four-line', 'three-line', 'two-line', 'single-line'] if field == 'grid_type' and kind == 'english'
+                else list(range(4, 8)) if field == 'columns' and template_id == 'english-strokes'
+                else values)
+            fields[field] = {'allowed_values': allowed}
     return {'id': template_id, 'name': preset['name'], 'required_fields': required,
             'fields': fields, 'defaults': effective_settings(preset['document']), 'example': example}
 
@@ -206,11 +272,15 @@ def validate(request):
         else: check(len(name.strip()) <= CONTRACT['limits']['nameCharacters'], 'NAME_TOO_LONG')
         check(isinstance(request.get('student_class', ''), str), 'INVALID_CLASS')
         check(isinstance(request.get('student_id', ''), str), 'INVALID_STUDENT_ID')
-    elif kind != 'foundations':
+    elif preset['id'] == 'dot-components':
+        check(valid_radical_groups(request.get('text', '')), 'INVALID_RADICAL_GROUPS', 'text')
+    elif kind != 'foundations' and preset['id'] not in ('numbers-copy', 'english-blank'):
         text = request.get('text')
         if not isinstance(text, str) or not text.strip(): errors.append(SkillInputError('MISSING_CONTENT'))
         else:
-            try: warnings = content_warnings(text, kind)
+            try:
+                warnings = content_warnings(text, kind, preset)
+                if kind == 'numbers' and preset['id'] == 'numbers-single' and len(''.join(text.split())) != 1: fail('SINGLE_DIGIT_ONLY')
             except SkillInputError as error: errors.append(error)
     check(isinstance(request.get('title', ''), str), 'INVALID_TITLE')
     check(request.get('source', 'skill') in CONTRACT['sources'], 'INVALID_SOURCE', 'source', CONTRACT['sources'])
@@ -228,11 +298,16 @@ def create_link(request):
         content['studentName'] = request['student_name'].strip()
         content['studentClass'] = request.get('student_class', '')
         content['studentId'] = request.get('student_id', '')
-    elif kind != 'foundations':
-        content['text'] = request['text']
+    elif preset['id'] == 'dot-components':
+        content['text'] = request.get('text', content['text'])
+    elif kind != 'foundations' and preset['id'] not in ('numbers-copy', 'english-blank'):
+        content['text'] = unicodedata.normalize('NFKC', request['text']) if kind == 'numbers' else normalize_english_text(request['text']) if kind == 'english' else request['text']
     if 'title' in request: content['title'] = request['title']
     if 'grid_type' in request: document['grid']['type'] = request['grid_type']
     if 'columns' in request: layout['columns'] = request['columns']
+    if kind == 'numbers' and preset['id'] != 'numbers-copy':
+        count = max(1, (layout['columns'] - 1) // 3)
+        exercise['stages'] = [{'role':'master','count':1},{'role':'trace','count':count},{'role':'dotted','count':count},{'role':'copy','count':'fill'}]
     if 'orientation' in request: layout['orientation'] = request['orientation']
     if 'pinyin' in request: document['annotations']['pinyin'] = 'tone' if request['pinyin'] else 'off'
     if 'trace_style' in request: exercise['traceStyle'] = request['trace_style']
@@ -248,6 +323,20 @@ def create_link(request):
         exercise['stages'] = [{'role':'master','count':1},{'role':'trace','count':max(1, layout['columns']//2-1)},{'role':'copy','count':'fill'}]
     elif gradient == 'all-trace':
         exercise['stages'] = [{'role':'master','count':1},{'role':'trace','count':'fill'}]
+    if exercise['kind'] == 'character-card':
+        width = layout['columns'] - 2
+        trace_count = 'fill' if gradient == 'all-trace' else width * 3 // 2 if gradient == 'half' else width * 2
+        exercise['stages'] = [{'role':'master','count':1},{'role':'trace','count':trace_count}]
+        if gradient != 'all-trace': exercise['stages'].append({'role':'copy','count':'fill'})
+    if kind == 'english' and preset['id'] != 'english-blank':
+        if exercise['kind'] == 'stroke-sequence':
+            p_cols = min(5, max(2, layout['columns'] - 2))
+            exercise['stages'] = ([{'role':'master','count':1},{'role':'trace','count':'fill'}] if gradient == 'all-trace'
+                else [{'role':'master','count':1},{'role':'trace','count':p_cols},{'role':'copy','count':'fill'}])
+        elif layout['flow'] == 'continuous' and gradient is not None:
+            exercise['stages'] = ([{'role':'master','count':1},{'role':'trace','count':'fill'}] if gradient == 'all-trace'
+                else [{'role':'master','count':1},{'role':'trace','count':1},{'role':'copy','count':'fill'}] if gradient == 'half'
+                else [{'role':'master','count':1},{'role':'trace','count':3},{'role':'copy','count':'fill'}])
     document['footer']['reprint'] = False
     # Attribution only: never put names or worksheet text in the query string.
     query = {'from': request.get('source', 'skill'), 'v': SCRIPT_VERSION}

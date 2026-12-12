@@ -183,7 +183,7 @@
 
   // ---- IP country (routing.ipLookup) ----
   // A static site cannot see the visitor IP, so ask public lookup endpoints,
-  // in order, each with a short timeout. Both allow any origin (CORS *).
+  // in order, each with a short timeout. Both expose public browser-readable CORS responses.
   var IP_SOURCES = [
     ['https://www.cloudflare.com/cdn-cgi/trace', function (t) { var m = /^loc=([A-Z]{2})$/m.exec(t); return m ? m[1] : ''; }],
     ['https://api.country.is/', function (t) { try { return JSON.parse(t).country || ''; } catch (e) { return ''; } }]

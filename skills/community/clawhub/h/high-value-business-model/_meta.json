@@ -1,0 +1,12 @@
+{
+  "slug": "high-value-business-model",
+  "version": "1.1.0",
+  "name": "高价值商业模式",
+  "description": "5V价值创造逻辑 + 商业模式图谱 + 价值发现/转化/创新三大应用",
+  "author": "Wang Dongjie (王东杰)",
+  "github": "https://github.com/yjkj999999/high-value-business-model",
+  "clawhub": "https://clawhub.ai/yjkj999999",
+  "created": "2026-12-09",
+  "updated": "2026-12-09",
+  "architecture": "Progressive Disclosure + Knowledge Catalog + Workflow Engine"
+}

@@ -32,8 +32,10 @@ and the native coins `eth-ethereum`, `eth-base`, `eth-arbitrum`, `bnb-bnb`,
 `sol-solana`, `pol-polygon`. Scripts and agents must pass `--with`: the picker
 only appears on a terminal, and there is no default coin.
 
-A native coin is offered only when the invoice's quote lists it, for invoices up
-to 10,000 OpenRouter credits (about $10,500; POL: up to $3,500; native ETH on
+A native coin is offered only when the invoice's quote lists it. Per-order
+limits are set by the service, which refuses an invoice outside them before
+anything is created; the CLI shows its message (at the time of writing: up to
+10,000 OpenRouter credits, about $10,500; POL: up to $3,500; native ETH on
 Ethereum: $1 minimum). It is exact-out: send exactly
 the coin amount shown, before its price lock ends (about an hour; the OpenRouter
 link itself stays payable about 24 hours), and keep a

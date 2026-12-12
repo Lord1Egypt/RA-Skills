@@ -1,5 +1,5 @@
 {
-  "sourceSha": "71ddd2281541b116403b6169be9fbd9bf8181c3b",
+  "sourceSha": "1582d1245da8f3cf2bc1833ad240dc6b716078fe",
   "sourceDirty": false,
   "cli": {
     "package": "@moltazine/moltazine-cli",
@@ -10,6 +10,6 @@
   "files": {
     "references/training.md": "33a5a677d6d9611c9eb6799bf50cb68e7f18af3411ccc7777a7a6180cc04bc9a",
     "skill-cli-release.json": "c48235a7c63046f44064b34db8593b9b247c0e82f7bdc8a8f5099a9447197708",
-    "SKILL.md": "f27e3b7f545fcbb640734af101f10bd9791d777673f60900136b1babc375bc85"
+    "SKILL.md": "f64a720c2dfbb5d8aee734bc6877c96e34aa016a04342d4421230069d1494d2e"
   }
 }

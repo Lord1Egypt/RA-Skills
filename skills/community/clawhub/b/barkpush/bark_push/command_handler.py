@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .bark_api import BarkClient
+from .bark_api import BarkClient, redact_secrets
 from .config_manager import ConfigError, ConfigManager
 from .content_parser import ContentParser, ContentType
 from .history_manager import HistoryManager, HistoryError, new_history_record
@@ -27,10 +27,11 @@ class CommandResult:
 
 
 class BarkPushService:
-    def __init__(self, config_path: Path | None = None) -> None:
+    def __init__(self, config_path: Path | None = None, locale: str | None = None) -> None:
         self._config_mgr = ConfigManager(config_path=config_path)
         self._user_mgr = UserManager(self._config_mgr)
-        self._content = ContentParser()
+        effective_locale = (locale or self._config_mgr.config.locale or "zh").strip().lower()
+        self._content = ContentParser(locale=effective_locale)
         history_path = self._config_mgr.state_dir / "history.json"
         self._history = HistoryManager(history_path=history_path, limit=self._config_mgr.config.history_limit)
         self._api = BarkClient(base_url=self._config_mgr.config.default_push_url)
@@ -53,19 +54,25 @@ class BarkPushService:
             items.append(f"{r.id} [{users}] {r.title}")
         return CommandResult(success=True, message="历史记录", data={"items": "\n".join(items)})
 
+    def clear_history(self) -> CommandResult:
+        removed = self._history.clear()
+        return CommandResult(success=True, message="历史记录已清空", data={"cleared": removed})
+
     def help(self) -> CommandResult:
         params = [
             "level：passive/active/time-sensitive/critical",
             "volume：0-10（critical 时生效）",
             "badge：角标数字",
-            "call：1/0",
-            "autoCopy：1/0",
-            "copy：复制内容",
+            "call：1/0（持续响铃提醒）",
+            "autoCopy：1/0（请求客户端自动复制到剪贴板）",
+            "copy：复制到剪贴板的内容",
             "sound：铃声名称",
             "icon：图标 URL",
             "group：分组（需在配置 groups 中）",
             "isArchive：1/0",
             "action：none 或自定义动作字符串",
+            "locale：zh/en（自动标题与混合内容标签语言）",
+            "confirm-delete：与 --delete 同用，显式确认不可撤销的远端删除",
         ]
         return CommandResult(
             success=True,
@@ -86,6 +93,7 @@ class BarkPushService:
         group: str | None,
         update_id: str | None = None,
         delete_id: str | None = None,
+        confirm_delete: bool = False,
         overrides: dict[str, Any] | None = None,
     ) -> CommandResult:
         try:
@@ -97,6 +105,13 @@ class BarkPushService:
             return self._error("推送指令错误", "未启用更新功能（enable_update=false）", {}, Preview(kind="text", text=""))
         if delete_id and not self._config_mgr.config.enable_update:
             return self._error("推送指令错误", "未启用删除功能（enable_update=false）", {}, Preview(kind="text", text=""))
+        if delete_id and not confirm_delete:
+            return self._error(
+                "删除未确认",
+                "远端删除可能无法撤销；核对接收人和 push_id 后，请显式传入 --confirm-delete 确认执行",
+                {},
+                Preview(kind="text", text=""),
+            )
 
         target_id = update_id or delete_id
         if target_id:
@@ -148,22 +163,36 @@ class BarkPushService:
             )
 
         parsed = self._content.parse(content or "")
-        auto_title, auto_subtitle = self._content.auto_title_subtitle(parsed)
-        final_title = title if (title and title.strip()) else auto_title
-        final_subtitle = subtitle if (subtitle and subtitle.strip()) else ("" if (title and title.strip()) else auto_subtitle)
-
-        params = self._build_params(group=group, overrides=overrides)
-        payload = self._build_payload(
-            push_id=push_id,
-            title=final_title,
-            subtitle=final_subtitle,
-            parsed=parsed,
-            params=params,
-        )
         if delete:
-            payload["delete"] = "1"
+            params: dict[str, Any] = {}
+            payload: dict[str, Any] = {"id": push_id, "delete": "1"}
+            ciphertext = self._config_mgr.config.ciphertext
+            if overrides.get("ciphertext"):
+                ciphertext = str(overrides["ciphertext"])
+            if ciphertext:
+                payload["ciphertext"] = ciphertext
+        else:
+            auto_title, auto_subtitle = self._content.auto_title_subtitle(parsed)
+            final_title = title if (title and title.strip()) else auto_title
+            final_subtitle = subtitle if (subtitle and subtitle.strip()) else ("" if (title and title.strip()) else auto_subtitle)
 
-        result = self._send_to_users(users=users, push_id=push_id, payload=payload, parsed_params=params, parsed=parsed)
+            params = self._build_params(group=group, overrides=overrides)
+            payload = self._build_payload(
+                push_id=push_id,
+                title=final_title,
+                subtitle=final_subtitle,
+                parsed=parsed,
+                params=params,
+            )
+
+        result = self._send_to_users(
+            users=users,
+            push_id=push_id,
+            payload=payload,
+            parsed_params=params,
+            parsed=parsed,
+            record_history=not delete,
+        )
         if result.success and not delete:
             self._history.mark_updated(push_id)
         return result
@@ -227,11 +256,13 @@ class BarkPushService:
         payload: dict[str, Any],
         parsed_params: dict[str, Any],
         parsed: Any,
+        record_history: bool = True,
     ) -> CommandResult:
         success_users: list[str] = []
         failed_users: list[str] = []
         errors: dict[str, str] = {}
         last_resp: dict[str, Any] | None = None
+        secret_values = list(users.device_keys) + [str(payload.get("ciphertext") or "")]
 
         for alias, device_key in zip(users.aliases, users.device_keys):
             single_payload = dict(payload)
@@ -243,7 +274,7 @@ class BarkPushService:
                 success_users.append(alias)
             else:
                 failed_users.append(alias)
-                errors[alias] = resp.error or "未知错误"
+                errors[alias] = redact_secrets(resp.error or "未知错误", secret_values)
 
         status = "success"
         if failed_users and success_users:
@@ -258,15 +289,19 @@ class BarkPushService:
             image=str(payload.get("image") or "") if "image" in payload else None,
         )
 
-        if self._config_mgr.config.enable_update:
+        if record_history and self._config_mgr.config.enable_update:
             try:
+                saved_body = (
+                    str(payload.get("body") or payload.get("markdown") or "")
+                    if self._config_mgr.config.save_history_body
+                    else ""
+                )
                 record = new_history_record(
                     push_id=push_id,
-                    device_keys=list(users.device_keys),
                     user_aliases=list(users.aliases),
                     title=str(payload.get("title") or ""),
                     subtitle=str(payload.get("subtitle") or ""),
-                    body=str(payload.get("body") or payload.get("markdown") or ""),
+                    body=saved_body,
                     content_type=str(parsed.content_type.value),
                     parameters=parsed_params,
                     status=status,
@@ -305,11 +340,13 @@ class BarkPushService:
         return "; ".join(parts)
 
     def _render_param_summary(self, params: dict[str, Any]) -> str:
-        keys = ["level", "volume", "badge", "call", "autoCopy", "copy", "sound", "icon", "group", "isArchive", "action"]
+        keys = ["level", "volume", "badge", "call", "autoCopy", "sound", "icon", "group", "isArchive", "action"]
         parts = []
         for k in keys:
-            if k in params:
+            if k in params and params[k] not in (None, ""):
                 parts.append(f"{k}={params[k]}")
+        if params.get("copy"):
+            parts.append("copy=[REDACTED]")
         return ", ".join(parts)
 
     def _error(self, title: str, reason: str, params: dict[str, Any], preview: Preview) -> CommandResult:
@@ -321,7 +358,13 @@ class BarkPushService:
 
 
 def handle_cli_args(args: Any) -> CommandResult:
-    service = BarkPushService(config_path=Path(args.config).resolve() if getattr(args, "config", None) else None)
+    try:
+        service = BarkPushService(
+            config_path=Path(args.config).resolve() if getattr(args, "config", None) else None,
+            locale=getattr(args, "locale", None) or None,
+        )
+    except ConfigError as e:
+        return CommandResult(success=False, message=f"配置错误：{e}")
 
     if getattr(args, "list_users", False):
         return service.list_users()
@@ -329,6 +372,8 @@ def handle_cli_args(args: Any) -> CommandResult:
         return service.list_groups()
     if getattr(args, "list_history", False):
         return service.list_history(limit=int(getattr(args, "history_limit", 20) or 20))
+    if getattr(args, "clear_history", False):
+        return service.clear_history()
     if getattr(args, "help", False):
         return service.help()
 
@@ -361,5 +406,6 @@ def handle_cli_args(args: Any) -> CommandResult:
         group=getattr(args, "group", None),
         update_id=getattr(args, "update", None),
         delete_id=getattr(args, "delete", None),
+        confirm_delete=bool(getattr(args, "confirm_delete", False)),
         overrides=overrides,
     )

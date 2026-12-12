@@ -1,6 +1,6 @@
 # IRawWire interface
 
-Raw data - wire
+原始数据 - wire
 
 ## Signature
 
@@ -96,7 +96,7 @@ string
 
 ---
 
-## 属性详情
+## Property Details
 
 ### net
 

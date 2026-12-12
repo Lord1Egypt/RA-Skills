@@ -100,7 +100,7 @@ PACKS = {
 }
 
 from cad_contract import contractize_payload
-from cad_common import compact, load_rules, match_rule
+from cad_common import common_pattern, compact, load_rules, match_rule
 
 
 def data_file_name(data, value):
@@ -190,7 +190,7 @@ def drawing_type_candidates(records, rules):
 
 
 def scale_unit_audit(records, rules):
-    scale_re = re.compile(rules.get("scale_pattern") or r"1\s*[:：]\s*\d{1,4}")
+    scale_re = re.compile(rules.get("scale_pattern") or common_pattern("scale_pattern"))
     unit_patterns = rules.get("unit_patterns") or {}
     grouped = {}
     for rec in records:

@@ -1,6 +1,6 @@
 # Build and release templates
 
-Install all rows together in the application repository. Review the resulting project diff. The installed skill remains read-only; all runtime writes belong to the application checkout, CI runner or GitHub draft release.
+The table is the complete bundle for the signed-updater tag workflow. Install these files together in the application repository when adopting that workflow. For an application without updates, adapt the jobs and asset checks using the [no-updater checklist](tauri-files.md#optional-updater-keep-the-layers-consistent). A local shell build only needs the application configuration and its build command.
 
 | Bundled source | Application destination |
 | --- | --- |
@@ -12,7 +12,7 @@ Install all rows together in the application repository. Review the resulting pr
 
 The entry script keeps the `.mjs` destination. The module directory includes its own `type: module` declaration, so both CommonJS and ESM application packages work. There are no npm dependencies for these helpers. Do not copy just the entry script: its imports require the complete module directory.
 
-Replace `<App Title>` and `<AppName>` in the build workflow and `ci/prepare-portable.sh`. Match the application's product title and `mainBinaryName`. Review action versions and the pinned Node major using the verification step in SKILL.md. The commands assume Yarn Classic; adapt installation and caching together for npm or pnpm.
+Replace `<App Title>` and `<AppName>` in the build workflow and `ci/prepare-portable.sh`. Match the application's product title and `mainBinaryName`. Follow the [migration guide](SKILL.md) for the package manager, cache settings and toolchain versions.
 
 ## Workflow responsibilities
 

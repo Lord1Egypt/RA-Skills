@@ -1,4 +1,5 @@
 {
+  "extends": "../packs/_common.json",
   "_comment": "高程通道体检规则：Z 定性阈值、单位声明、高斯投影带号范围。改这里不用改代码。",
   "z_epsilon": 0.001,
   "z_outlier_abs": 100000.0,
@@ -12,9 +13,6 @@
     "min_longest_line_ratio": 0.1
   },
   "units": {
-    "scale_patterns": [
-      "1\\s*[:：]\\s*(\\d{1,4})"
-    ],
     "unit_declarations": [
       {
         "unit": "m",

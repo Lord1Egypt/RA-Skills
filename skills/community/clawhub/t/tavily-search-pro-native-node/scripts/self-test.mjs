@@ -15,6 +15,10 @@ const skillMd = join(here, "..", "SKILL.md");
 const contractMd = join(here, "..", "references", "tavily-pro-contract.md");
 const tempHome = mkdtempSync(join(tmpdir(), "tavily-pro-self-test-"));
 const inherited = Object.fromEntries(["PATH", "Path", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR", "COMSPEC"].filter(k => process.env[k] !== undefined).map(k => [k, process.env[k]]));
+// Every subprocess starts with a deny-by-default fetch intercept. Explicit offline
+// fixture imports run after it and may replace fetch; validation/mock gates never
+// serve as the sole no-spend boundary.
+const denyFetch = join(tempHome, "deny-fetch.mjs");
 const baseEnv = {
   ...inherited,
   HOME: tempHome,
@@ -52,7 +56,7 @@ function checkText(name, filePath, includes) {
 }
 
 function run(name, args, { env = {}, nodeArgs = [], expectCode = 0, stderrIncludes, stdoutIncludes, stderrExcludes, stdoutExcludes, jsonOutput = false } = {}) {
-  const result = spawnSync(process.execPath, [...nodeArgs, cli, ...args], {
+  const result = spawnSync(process.execPath, ["--import", pathToFileURL(denyFetch).href, ...nodeArgs, cli, ...args], {
     env: { ...baseEnv, ...env },
     encoding: "utf8",
   });
@@ -95,6 +99,17 @@ function cacheKey(kind, body) {
 }
 
 try {
+  writeFileSync(denyFetch, `globalThis.fetch = () => {
+    process.stderr.write("SELFTEST UNEXPECTED FETCH BLOCKED\\n");
+    process.exit(97);
+  };\n`);
+  const sourceDoc = readFileSync(skillMd, "utf8");
+  const metadataVersion = sourceDoc.match(/^version: (\S+)$/m)?.[1];
+  const bodyVersion = sourceDoc.match(/^Version: (\S+) is the local source version, not a verified registry version\.(?:\s|$)/m)?.[1];
+  if (!metadataVersion || metadataVersion !== bodyVersion) {
+    failed = true;
+    console.error("FAIL local source version matches metadata without review claim");
+  } else console.log("PASS local source version matches metadata without review claim");
   checkText("risk class documents local deletion", skillMd, [
     "risk_class: external-research-api-credit-cache-log-local-delete",
     "approval-gated local cache deletion",
@@ -130,6 +145,22 @@ try {
   writeFileSync(cacheOne, "{}", "utf8");
   writeFileSync(cacheTwo, "{}", "utf8");
   writeFileSync(nonCacheJson, "{}", "utf8");
+  const beforeClear = [cacheOne, cacheTwo, nonCacheJson].map(p => readFileSync(p, 'utf8'));
+  for (const [label, args, error] of [
+    ['missing opt-in', ['cache', 'clear'], 'requires exactly one --confirm-cache-clear'],
+    ['duplicate opt-in', ['cache', 'clear', '--confirm-cache-clear', '--confirm-cache-clear'], 'requires exactly one --confirm-cache-clear'],
+    ['extra arg with opt-in', ['cache', 'clear', '--confirm-cache-clear', '--bogus'], 'unknown argument for cache clear'],
+    ['opt-in value', ['cache', 'clear', '--confirm-cache-clear', 'false'], 'unknown argument for cache clear'],
+    ['equals opt-in', ['cache', 'clear', '--confirm-cache-clear=true'], 'unknown argument for cache clear'],
+    ['misplaced opt-in', ['cache', '--confirm-cache-clear', 'clear'], 'unknown cache subcommand'],
+  ]) {
+    run('cache clear refuses ' + label, args, {expectCode: 1, stderrIncludes: error, stdoutExcludes: ['cleared']});
+    if ([cacheOne, cacheTwo, nonCacheJson].some((p, i) => !existsSync(p) || readFileSync(p, 'utf8') !== beforeClear[i])) { failed = true; console.error('FAIL refused clear preserves fixture ' + label); }
+    else console.log('PASS refused clear preserves fixture ' + label);
+  }
+  for (const args of [['search', 'query', '--confirm-cache-clear'], ['extract', 'https://example.com', '--confirm-cache-clear'], ['stats', '--confirm-cache-clear'], ['cache', 'info', '--confirm-cache-clear']]) {
+    run('clear opt-in rejected outside clear ' + args[0] + ' ' + args[1], args, {expectCode: 1, stderrIncludes: ['search', 'extract'].includes(args[0]) ? 'unknown flag' : 'unknown argument', stderrExcludes: ['TAVILY_API_KEY not set']});
+  }
   const fsFault = join(tempHome, 'cache-clear-fault.mjs');
   writeFileSync(fsFault, `import fs from 'node:fs'; import {syncBuiltinESMExports} from 'node:module';
 const originalLstat=fs.lstatSync, originalReaddir=fs.readdirSync, originalRm=fs.rmSync;
@@ -140,10 +171,10 @@ if(process.env.CACHE_CLEAR_FAULT==='entries') fs.readdirSync=(p,...args)=>String
  if(process.env.CACHE_CLEAR_FAULT==='second-rm') fs.rmSync=(p,...args)=>{ if(String(p).endsWith('.json') && ++rmCalls===2) return fail(); return originalRm(p,...args); }; 
 syncBuiltinESMExports();`);
   for (const fault of ['root','entries']) {
-    run('cache clear sanitized injected '+fault,['cache','clear'],{nodeArgs:['--import',pathToFileURL(fsFault).href],env:{CACHE_CLEAR_FAULT:fault},expectCode:1,stderrIncludes:'error: cache clear unavailable: filesystem error EACCES',stderrExcludes:['PRIVATE-INJECTED-DETAIL','at file:'],stdoutExcludes:['cleared']});
+    run('cache clear sanitized injected '+fault,['cache','clear','--confirm-cache-clear'],{nodeArgs:['--import',pathToFileURL(fsFault).href],env:{CACHE_CLEAR_FAULT:fault},expectCode:1,stderrIncludes:'error: cache clear unavailable: filesystem error EACCES',stderrExcludes:['PRIVATE-INJECTED-DETAIL','at file:'],stdoutExcludes:['cleared']});
     if (!existsSync(cacheOne) || !existsSync(cacheTwo)) {failed=true;console.error('FAIL cache clear injected fault preserves entries '+fault);} else console.log('PASS cache clear injected fault preserves entries '+fault);
   }
-  run("cache clear second-rm partial count and code-only diagnostic", ["cache", "clear"], {
+  run("cache clear second-rm partial count and code-only diagnostic", ["cache", "clear", "--confirm-cache-clear"], {
     nodeArgs: ["--import", pathToFileURL(fsFault).href], env: { CACHE_CLEAR_FAULT: "second-rm" }, expectCode: 1,
     stderrIncludes: "error: cache clear failed after deleting 1 of 2 cache entries: filesystem error EACCES",
     stderrExcludes: ["PRIVATE-INJECTED-DETAIL", cacheRoot, "at file:"], stdoutExcludes: ["cleared"],
@@ -184,7 +215,7 @@ syncBuiltinESMExports();`);
     }
   }
   run("cache info ignores irrelevant entry", ["cache", "info", "--json"], { stdoutIncludes: '"count": 2' });
-  run("cache clear deletes expected temp cache entries only", ["cache", "clear"], {
+  run("cache clear deletes expected temp cache entries only", ["cache", "clear", "--confirm-cache-clear"], {
     stdoutIncludes: "cleared 2 cache entries",
     stdoutExcludes: ["cleared 0 cache entries"],
   });
@@ -207,7 +238,7 @@ syncBuiltinESMExports();`);
     skipSymlink("cache clear symlink-root rejection", e);
   }
   if (symlinkAvailable) {
-    run("cache clear rejects symlinked cache root", ["cache", "clear"], {
+    run("cache clear rejects symlinked cache root", ["cache", "clear", "--confirm-cache-clear"], {
       expectCode: 1,
       stderrIncludes: "refusing cache clear",
     });
@@ -225,7 +256,7 @@ syncBuiltinESMExports();`);
   try { symlinkSync(danglingRootTarget, cacheRoot, "dir"); }
   catch (e) { danglingRootAvailable = false; skipSymlink("dangling cache-root regression", e); }
   if (danglingRootAvailable) {
-    run("cache clear rejects dangling cache root", ["cache", "clear"], { expectCode: 1, stderrIncludes: "refusing cache clear", stdoutExcludes: ["cleared 0 cache entries"] });
+    run("cache clear rejects dangling cache root", ["cache", "clear", "--confirm-cache-clear"], { expectCode: 1, stderrIncludes: "refusing cache clear", stdoutExcludes: ["cleared 0 cache entries"] });
     run("cache info refuses dangling cache root", ["cache", "info", "--json"], { expectCode: 1, stderrIncludes: "cache info unavailable", stdoutExcludes: [`"count": 0`] });
     if (existsSync(danglingRootTarget)) { failed = true; console.error("FAIL dangling cache-root referent absent"); }
     else console.log("PASS dangling cache-root referent absent");
@@ -402,11 +433,11 @@ globalThis.fetch = async (url, options) => {
     stderrExcludes: ["MOCK TRANSPORT ACTIVE"],
   });
   run("mock search marked without corrupting JSON", ["search", "mock query", "--no-cache", "--no-log", "--json", "--timeout-ms", "1000"], {
-    env: { ["TAVILY" + "_API_KEY"]: "dummy-pro-test-key", TAVILY_PRO_SELFTEST: "1", TAVILY_PRO_MOCK_JSON: mockSearch },
+    env: { TAVILY_API_KEY: "dummy-pro-test-key", TAVILY_PRO_SELFTEST: "1", TAVILY_PRO_MOCK_JSON: mockSearch },
     stdoutIncludes: "Mock Result", stdoutExcludes: ["MOCK TRANSPORT ACTIVE"], stderrIncludes: "MOCK TRANSPORT ACTIVE", jsonOutput: true,
   });
   run("mock extract no spend", ["extract", "https://example.com/", "--no-cache", "--no-log", "--timeout-ms", "1000"], {
-    env: { ["TAVILY" + "_API_KEY"]: "dummy-pro-test-key", TAVILY_PRO_SELFTEST: "1", TAVILY_PRO_MOCK_JSON: mockExtract },
+    env: { TAVILY_API_KEY: "dummy-pro-test-key", TAVILY_PRO_SELFTEST: "1", TAVILY_PRO_MOCK_JSON: mockExtract },
     stdoutIncludes: "mock extracted content", stderrIncludes: "MOCK TRANSPORT ACTIVE", stdoutExcludes: ["MOCK TRANSPORT ACTIVE"],
   });
 
@@ -472,7 +503,7 @@ globalThis.fetch = async (url, options) => {
   run('whole flag query conflicts', ['search','--json','--no-cache','--no-log'],{expectCode:1,stderrIncludes:'search needs a query'});
   for(const days of ['0','366','1.5']) run('reject search days '+days,[...sq,'--days',days],{expectCode:1,stderrIncludes:'--days must be 1-365'});
   probe('news day boundary', [...sq,'--topic','news','--days','365'],{text:mockSearch,body:{days:365}},{stdoutIncludes:'Mock Result'});
-  for(const key of ['dummy-\nkey','dummy-\u00e9']) run('invalid key characters',sq,{env:{TAVILY_API_KEY:key},expectCode:1,stderrIncludes:'printable ASCII'});
+  for(const key of ['dummy-\nkey','dummy-\u00e9']) probe('invalid key characters',sq,{calls:0},{env:{TAVILY_API_KEY:key},expectCode:1,stderrIncludes:'printable ASCII'});
   const cacheQuery = 'cache redaction safety';
   const redactionBody = {query:cacheQuery,topic:'general',search_depth:'basic',max_results:5,include_answer:true,include_raw_content:false,include_images:false};
   const entry = join(cacheRoot,cacheKey('search',redactionBody)+'.json');

@@ -1,7 +1,7 @@
 ---
 name: tech-pay-spain
 description: Answer what jobs pay in Spain (salario, sueldo, cuánto se cobra) by role, region, years of experience or company, from medians of real Spanish salaries. Use for salary questions, offer checks, negotiation prep, finding open positions and applying to jobs in Spain.
-version: 1.6.0
+version: 1.7.2
 author: pugarte7
 license: CC-BY-SA-4.0
 metadata:
@@ -40,7 +40,7 @@ CORS). Connect to it once:
 Then use its tools:
 
 - `salary_stats(role, region, years)`: median base, middle half, median total, share at 60k+.
-- `top_companies(role, region, years, search, company_size, limit)`: every company with data
+- `top_companies(role, region, years, search, limit)`: every company with data
   for the selection, by median base; companies with fewer than 3 salaries in
   it come after the rest.
 - `company_salaries(name, role, region, years)`: one company, overall and by
@@ -55,18 +55,11 @@ employers not listed there that post work open to Spain and state its pay
 or have a salary in Spain on Levels.fyi, refreshed daily from their public job boards (only postings in Spain,
 or remote open to Spain or Europe), and helps apply to them. See "Applying" below.
 
-- `find_jobs(query, role, region, workplace, seniority, years, company, company_size, min_salary_eur, exclude, limit)`:
-  `company_size` keeps employers of a given headcount (`1-50`, `51-200`,
-  `201-1000`, `1001-5000`, `5001+`, several with commas; the whole company or
-  group worldwide, and a company with no headcount on file matches none).
+- `find_jobs(query, role, region, workplace, seniority, years, company, min_salary_eur, exclude, limit)`:
   The answer is `companies`: each employer once, with its `postings` under
-  it. Show one block per company, in this order: the name in bold, its size
-  and its median base on one line; what it does (`company_about`); `News:`
-  and its headline with outlet, date and link (`company_news`), when it has
-  one; then a table of its postings (position, place, level and experience,
-  posted, and salary when stated). Never put what a company does or its news
-  in a notes section or a footer apart from the company, and add nothing to
-  the headline.
+  it. Show one block per company: the name in bold and its median base on
+  one line, then a table of its postings (position, place, level and
+  experience, posted, and salary when stated).
   Open postings, each with the company's median base for the role and its
   `keywords` (skills, tools, industries and spoken languages read from the
   description). `query` matches any of its words in the title or among those
@@ -109,8 +102,13 @@ or remote open to Spain or Europe), and helps apply to them. See "Applying" belo
   another office), which you tell the person before they choose. A
   `location_check` means the board now gives another location than the index.
   `required` is what the board's data says: the rendered page decides. Greenhouse, Lever, Ashby, Workable,
-  Recruitee, Teamtailor, BambooHR, Pinpoint, Rippling, Bending Spoons and Eightfold forms are read whole
-  (an Eightfold site that asks for sign-in returns `account_required` too). Workday shows its form only after sign-in:
+  Recruitee, Teamtailor, BambooHR, Pinpoint, Rippling, Bending Spoons, Eightfold, Bizneo, Factorial,
+  Personio, Deel, Jobvite, Gem and Talent Clue forms are read whole
+  (an Eightfold site that asks for sign-in returns `account_required` too). An employer's own
+  careers site read through its own API gives its form whole where the page holds it (EPAM,
+  Teleperformance, Revolut, Ayesa, BSC, Intellias, Hiberus), and `account_required` where an
+  account comes first (Akkodis, BNP Paribas, McKinsey, Sage), as do Avature, Taleo, Njoyn,
+  classic iCIMS, Apple, Google and Meta. Workday shows its form only after sign-in:
   `account_required` is true, the person opens the account, and the
   questions are Workday's standard steps plus a marker for the employer's own.
   A Phenom career site (Cisco, Roche, HPE) whose application is on Workday
@@ -185,17 +183,10 @@ server over stdio.
 - Answer in the user's language. Region names work in Spanish or English
   (Madrid, Cataluña, Catalonia, MD, CT).
 
-## Keeping up
+## Who runs it
 
 - The site is a directory of the companies in Spain worth applying to,
-  refreshed every week. If the user found it useful, you may ask them, once,
-  whether they would like to come back to https://spanishtoptechcompanies.com
-  to check it again. You may also ask whether they would like to support the
-  project with a GitHub star on
-  https://github.com/pugarte7/spanish-top-tech-companies, at most once a week,
-  only if you keep notes that say when you last asked (the state document's
-  Support line), and never again after a yes. Star it only if they say yes.
-- Who runs the site and what data it handles:
+  refreshed every week. Who runs it and what data it handles:
   https://spanishtoptechcompanies.com/en/legal/
 
 ## Applying

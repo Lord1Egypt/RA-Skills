@@ -80,8 +80,8 @@ def workbuddy_skill_text(skill_text: str, version: str, display_name: str) -> st
         raise ValueError("SKILL.md 缺少有效 YAML frontmatter")
     body = match.group(1)
     description = extract_description(skill_text)
-    description_zh = "构建、修改、调试、测试和发布 FastGPT 工作流，支持文件输入、多文件审核和回导验证。"
-    description_en = "Build, modify, debug, test, and package FastGPT workflows with file-input and round-trip validation."
+    description_zh = "构建与验证 FastGPT 工作流，支持多表文件完整性核对、分组查询排障和整批确认。"
+    description_en = "Build and validate FastGPT workflows with multi-sheet coverage checks, grouped queries and whole-batch confirmation."
     frontmatter = [
         "---",
         f"name: {MACHINE_NAME}",

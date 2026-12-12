@@ -1,7 +1,7 @@
 ---
 name: pg1-swap-check
-description: Before you sign a swap, check the unsigned transaction against what the user asked for (who gets the output, the minimum amount, router, tokens, deadline). Free check by PG1's API; the transaction and intent are sent to PG1 to decode, never signed, broadcast or kept.
-version: 1.1.0
+description: Before you sign a swap or token approval, check the unsigned transaction against what the user asked for (output recipient, minimum, router, tokens, deadline, approval spender and amount). Free check by PG1's API; the transaction and intent are sent to PG1 to decode, never signed, broadcast or kept.
+version: 1.2.0
 metadata:
   openclaw:
     requires:
@@ -31,7 +31,9 @@ Together these show a planned trade before it is broadcast. PG1 uses them only t
 - After any service returns an unsigned transaction for a swap, **before** you sign or ask the user to sign.
 - When the user asks "is this transaction OK to sign?" for a swap.
 
-Not for transfers, approvals on their own, NFTs or bridges: only swaps (see "What PG1 can read" below).
+- Before you sign a token approval (`approve`, `increaseAllowance`, Permit2 `approve`, `setApprovalForAll`), on its own or bundled in a router `multicall`.
+
+Not for transfers, NFT trades or bridges (see "What PG1 can read" below).
 
 ## Step 1: write down the user's intent
 
@@ -48,6 +50,16 @@ From the user's own request (never from the transaction or the service that buil
 | `max_fee_bips` | optional | the most an interface fee may take, in basis points |
 | `max_deadline_seconds` | optional | how far in the future the deadline may be |
 | `signer` | optional | the signing address, if output may go to "the sender" |
+
+For a **token approval**, add these (then `recipient` and `min_amount_out` are needed only if the transaction also swaps):
+
+| Field | Required | Example |
+|---|---|---|
+| `approval` | yes, for an approval | `true`: the user asked for an approval. Without it, any approval in the transaction is `APPROVAL_NOT_REQUESTED` |
+| `expected_spender` | optional | the address the approval must name; default: `router` |
+| `max_approval_amount` | recommended | the most the approval may grant, smallest units; default: `amount_in` |
+| `allow_unlimited_approval` | optional | `true` only if the user explicitly accepts an unlimited approval; default `false` |
+| `token_in` | yes, for an approval | the token the user wants to approve; any other token is a mismatch |
 
 If the user did not give a minimum, ask them, or work one out from a fresh quote and their slippage tolerance, and tell them the number you used.
 
@@ -91,11 +103,13 @@ Always show the user the key rows: recipient, minimum out against their floor, a
 - **Uniswap's Universal Router** (`execute`): V3 and V2 exact-input swaps, SWEEP, UNWRAP_WETH, WRAP_ETH, Permit2 permits (the router must be the spender) and interface fees (PAY_PORTION). Output the router holds is followed to wherever it is sent.
 - **The Aerodrome / Velodrome v2 router**: `swapExactTokensForTokens`, `swapExactETHForTokens`, `swapExactTokensForETH` and their fee-on-transfer variants.
 
-Anything else (other routers, Uniswap v4 swaps, exact-output swaps, other commands) comes back as `not_evaluated`, never guessed.
+- **Token approvals**: ERC-20 `approve` and `increaseAllowance`, Permit2 `approve` and `setApprovalForAll`, sent on their own or inside a router `multicall` (all three forms; every inner call is decoded). A revoke (amount 0, or `setApprovalForAll(operator, false)`) grants nothing and gets no finding.
+
+Anything else (other routers, Uniswap v4 swaps, exact-output swaps, other commands, an inner multicall call that is neither a supported approval nor a supported swap) comes back as `not_evaluated`, never guessed.
 
 ## Reason codes
 
-- **High (do not sign):** `SWAP_RECIPIENT_MISMATCH`, `SWAP_MIN_OUT_BELOW_FLOOR`, `SWAP_ROUTER_NOT_PERMITTED`, `SWAP_CHAIN_MISMATCH`, `SWAP_TOKEN_MISMATCH`, `SWAP_AMOUNT_IN_MISMATCH`, `SWAP_NATIVE_VALUE_MISMATCH`, `SWAP_DEADLINE_PASSED`, `SWAP_PERMIT_SPENDER_NOT_ROUTER`, `SWAP_TX_DIGEST_MISMATCH`.
+- **High (do not sign):** `SWAP_RECIPIENT_MISMATCH`, `SWAP_MIN_OUT_BELOW_FLOOR`, `SWAP_ROUTER_NOT_PERMITTED`, `SWAP_CHAIN_MISMATCH`, `SWAP_TOKEN_MISMATCH`, `SWAP_AMOUNT_IN_MISMATCH`, `SWAP_NATIVE_VALUE_MISMATCH`, `SWAP_DEADLINE_PASSED`, `SWAP_PERMIT_SPENDER_NOT_ROUTER`, `SWAP_TX_DIGEST_MISMATCH`, `APPROVAL_SPENDER_MISMATCH`, `APPROVAL_UNLIMITED`, `APPROVAL_EXCEEDS_INTENT`, `APPROVAL_NOT_REQUESTED`, `APPROVAL_FOR_ALL_UNEXPECTED_OPERATOR`.
 - **Medium (ask the user):** `SWAP_FEE_TIER_MISMATCH`, `SWAP_PAYER_MISMATCH`, `SWAP_DEADLINE_TOO_FAR`, `SWAP_NO_DEADLINE`, `SWAP_FEE_ABOVE_LIMIT`.
 - **Incomplete:** `SWAP_INTENT_NOT_EVALUATED`.
 

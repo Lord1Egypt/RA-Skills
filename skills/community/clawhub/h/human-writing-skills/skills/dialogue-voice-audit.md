@@ -126,6 +126,25 @@ Ordinary gestures qualify when completion or the next beat depends on reception.
 Use the smallest fitting continuation, without stock gestures, scenic filler, or
 emotional gloss. If the intended response is unknown, offer alternatives, not canon.
 
+## Spoken Cadence, Particles, And Anti-Stiff-Pivot
+
+AI dialogue often strips natural spoken cadence into sterile, symmetrical declarations:
+
+- **Stiff binary negation-affirmation cuts**: lines like `「我不是被拉过去的。我自己走的」`,
+  `“我没有生气。我只是累了。”`, or `"I wasn't dragged here. I walked here myself."` split
+  one natural turn into two cold, equal-weight sentences with no particle, bridge, or breath.
+- **Particle-starved declarative chains**: sustained exchanges where every speaker delivers
+  polished, particle-free periods with no hesitation, rebuttal, question, or cadence shift.
+- **Essay / customer-service register**: lines using balanced debate connectors or chatbot
+  empathy (`“我非常理解你的感受，但是我们必须……”`).
+
+Repair only where the speaker and pressure call for it:
+
+- Replace binary cuts with lived phrasing, a rebuttal, a motivated particle (`啊/呀/嘛/呗/呢/吧`),
+  a rhetorical question, or a pause (`「拉什么拉，我自己走过去的。」` / `「不是被拉过去的，我自己走的啊。」`).
+- Preserve intentionally clipped or guarded speech when the scene earns it; never inject
+  particles, fillers, or slang by quota across every line.
+
 ## Drafting Mode
 
 When this file is loaded as a `Technique Module`:
@@ -171,6 +190,9 @@ When this file is loaded as an `Audit Module`:
      verb, object, complement, name, or referent was accidentally omitted
    - speech incompatible with the current audience, power balance, or emotional load
    - personality reduced to one repeated verbal tic or occupational stereotype
+   - stiff binary negation-affirmation cuts (`「我不是 A。我自己/我只是 B。」`) or
+     particle-starved declarative chains that strip spoken cadence without a cold/clipped gate
+   - customer-service, debate-solver, or essay-prose register inside casual dialogue
 5. Test every deviation for a change gate: audience adaptation, deception,
    performance, quotation, sarcasm, rehearsal, stress, intoxication, panic, intimacy,
    status change, new evidence, or deliberate loss of control.

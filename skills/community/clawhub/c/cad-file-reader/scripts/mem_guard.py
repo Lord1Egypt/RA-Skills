@@ -26,6 +26,13 @@ import threading
 import time
 from typing import Optional
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
 GB_SAFE_NOTE = "改走 cad_scan.sh 低内存路径（只解文字/图层/块名）"
 DEGRADE_NOTE = ("无法测量当前进程内存（resource 与 psutil 均不可用）"
                 "→ 本闸降级为协作式超时，交由 safe_timeout 兜底")
@@ -75,8 +82,8 @@ def _terminate_current() -> None:
         # Windows：SIGTERM 也会走 TerminateProcess；万一失效，_exit 兜底。
         try:
             os.kill(os.getpid(), signal.SIGTERM)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+            swallow("_terminate_current", exc)
         os._exit(137)
     os.kill(os.getpid(), signal.SIGKILL)
 

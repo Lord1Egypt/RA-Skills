@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -88,8 +89,9 @@ def collect_files(paths: list[str], glob_pat: str, recursive: bool) -> list[Path
 
 def run_cad_scan(path: Path, detail_path: Path, json_path: Path, budget: float, cache_dir: str | None) -> tuple[int, str]:
     cmd: list[str] = []
-    if RUN_CAD_SH.exists():
-        # 走 bash 启动：SkillHub/ClawHub 打包会丢失 .sh 执行位
+    # POSIX 才走 bash 启动器；Windows 即使因完整仓库而存在 .sh，也不能调用 bash。
+    # 直接走 Python 入口，pyboot/vendor 与 site-packages 两种安装形态都兼容。
+    if os.name == "posix" and RUN_CAD_SH.exists() and shutil.which("bash"):
         cmd = ["bash", str(RUN_CAD_SH), "cad_scan"]
     else:
         # 退化：直接调 python（依赖 PYTHONPATH 已含 scripts 同级路径）

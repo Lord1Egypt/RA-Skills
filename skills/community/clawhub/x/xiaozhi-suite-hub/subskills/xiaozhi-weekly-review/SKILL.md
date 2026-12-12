@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 📊 每周学习复盘
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 通用核心
   grade_bands:
@@ -18,7 +18,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["profile_writeback", "reminder_enqueue"], "receive": [], "activeTypes": ["profile_writeback", "reminder_enqueue"], "sender": ["xiaozhi-weekly-review"], "recipient": ["xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["growth_milestones"], "reminderType": ["scheduled_task", "spaced_review", "weekly_review"], "consent": ["crossSkillSharing", "emotionSharingWithParent", "parentSharingConsent", "reminderConsent", "verifiedAt"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "handover-protocol.schema.json"]}
 ---
 
 # 📊 每周学习复盘 SKILL
@@ -54,6 +53,25 @@ metadata:
 ⚠️ **【架构定位声明】：本SKILL专职负责“每周（Weekly）”维度的报告生成与自我复盘。**
 - 本SKILL不触发、不调度其他 SKILL（由学习系统协调器负责）；自己发出的只有写回、提醒入队两条交接，见 §十四；月报所需的周报摘要就是写回学习DNA 的成长轨迹摘要，由协调器在用户同意后读取。
 - 本SKILL不生成月报（月度报告统一由“联动协调器”生成全景月报）。
+
+---
+
+## 二、三维度复盘框架
+
+复盘围绕三个核心维度展开：
+
+```text
+维度一：学了什么
+  看知识点覆盖、理解深度、练习类型
+
+维度二：哪里变强了
+  看攻克、改善、连续性、稳定性
+
+维度三：下一步该干什么
+  看优先级，而不是堆建议
+```
+
+这三个维度最终展开成六模块周报。
 
 ---
 
@@ -206,7 +224,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、三维度复盘框架 · 四、数据来源 · 五、六模块周报结构 · 六、学习存折量化体系 · 七、苏格拉底自我复盘七问 · 八、成长曲线可视化 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、数据来源 · 五、六模块周报结构 · 六、学习存折量化体系 · 七、苏格拉底自我复盘七问 · 八、成长曲线可视化 · 十、数据不足时的处理 等），命中具体分支时按需读取。
 
 ## 十五、参考资源
 

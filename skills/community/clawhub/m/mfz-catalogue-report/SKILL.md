@@ -1,6 +1,6 @@
 ---
 name: mfz-catalogue-report
-description: 将单份 DRG 或 DIP 目录的 XLSX、PDF、扫描/OCR PDF 或 DOCX 原始材料整理为可检索交互报告。用户提到目录整理、DRG 权重目录分析、DIP 病种目录分析、OCR 目录校验、目录治理 Excel 或生成报告链接时使用；通过免费的 MedGroup Catalogue Report MCP 完成任务创建、上传、校验、复核和报告生成。
+description: 将单份 DRG 或 DIP 目录的 XLSX、PDF、扫描/OCR PDF 或 DOCX 原始材料整理为可检索交互报告。用户提到目录整理、DRG 权重目录分析、DIP 病种目录分析、OCR 目录校验、目录治理 Excel 或生成报告链接时使用；通过已授权的「DRG/DIP 工具包（MedGroup）」连接免费完成任务创建、上传、校验、复核和报告生成。
 ---
 
 # 木非舟目录报告
@@ -9,12 +9,11 @@ description: 将单份 DRG 或 DIP 目录的 XLSX、PDF、扫描/OCR PDF 或 DOC
 
 ## 前置配置
 
-确认客户端已配置 `mfz-catalogue-report` MCP：
+目录报告只通过 MedGroup 授权使用，不再支持 API Key：
 
-- 地址：`https://medgroup.medchat.fun/catalogue-report/mcp`
-- 认证：用户在 MedGroup 登录后生成的 API Key，以 `Authorization: Bearer sk-...` 发送
-
-不得在 Skill、脚本、报告或回复中写入 API Key。
+- 在客户端添加「DRG/DIP 工具包（MedGroup）」连接（地址 `https://medgroup.medchat.fun/mcp/oauth`），按界面登录并授权 MedGroup。
+- 授权后当前任务里能看到 `create_catalogue_report`、`submit_catalogue_payload`、`resolve_review_tasks`、`get_catalogue_report` 四个目录工具。
+- 工具返回「MedGroup 授权已失效或未完成」时，请用户在连接入口重新授权，不要让用户提供任何密钥。
 
 ## 必读资料
 
@@ -27,13 +26,13 @@ description: 将单份 DRG 或 DIP 目录的 XLSX、PDF、扫描/OCR PDF 或 DOC
 3. 调用 `create_catalogue_report`，提交目录类型、城市、年份、版本、适用指标和完整源文件清单。
 4. 使用返回的上传地址逐个上传原始附件；不要改写上传域名或路径。
 5. 按交换合同生成目录行。小型目录每批最多 200 行；大型表格生成临时通用转换脚本并上传 NDJSON，报告 SHA-256 和行数。批次从 0 开始，只有最后一批设置 `is_final: true`。
-6. 调用 `validate_catalogue_report`。状态为 `blocked` 或 `needs_review` 时不得宣称报告已经完成。
+6. 数据收齐后 `submit_catalogue_payload` 会自动校验，结果在返回的 `validation` 字段。`waiting_for_batches` 表示还缺批次；状态为 `blocked` 或 `needs_review` 时不得宣称报告已经完成；原始文件补传后，用同一最终批次重新提交即可重新校验。
 7. 遇到 `needs_review`，回到指定文件、Sheet、页码和行核对，再用 `confirmed`、`corrected`、`unreadable` 或 `not_found` 处理，直到阻断项清零。
 8. 调用 `get_catalogue_report`，只向用户展示状态、质量摘要、警告和 `report_url`，不展示目录行载荷、临时脚本或服务器路径。
 
 ## 服务繁忙
 
-校验或生成报告返回 `service_busy` 时，依次等待 10 秒、20 秒和 30 秒后重试，最多重试 3 次。仍繁忙时停止并请用户稍后重试；不要并行创建替代任务。
+`validation.status` 为 `service_busy`，或复核返回 `service_busy` 时，依次等待 10 秒、20 秒和 30 秒后，用同一最终批次重新提交（复核则重新提交同一组复核结果），最多重试 3 次。仍繁忙时停止并请用户稍后重试；不要并行创建替代任务。
 
 ## 文件处理要求
 

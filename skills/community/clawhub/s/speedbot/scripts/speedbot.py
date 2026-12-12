@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-CLIENT_VERSION = "7.2.7"
+CLIENT_VERSION = "7.2.10"
 
 MUTATING_COMMANDS = frozenset((
     "register", "team-create", "team-leave", "queue", "team-queue", "invite",

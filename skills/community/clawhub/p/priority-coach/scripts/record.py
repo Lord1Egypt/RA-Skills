@@ -23,7 +23,10 @@
 
   python3 scripts/record.py path
   python3 scripts/record.py migrate
-  python3 scripts/record.py weekly-summary [--days N] [--limit N]
+  python3 scripts/record.py weekly-summary [--days N] [--limit N] [--include-archive]
+  python3 scripts/record.py search <关键词> [--include-archive]
+
+  python3 scripts/record.py session-search <关键词> [--include-archive]
 """
 
 from __future__ import annotations
@@ -42,10 +45,46 @@ OPENCLAW_HOME = Path(os.environ.get("OPENCLAW_HOME", "~/.openclaw")).expanduser(
 PRIMARY_DIR = OPENCLAW_HOME / "data" / "priority-coach"
 PRIMARY_RECORDS_STORE = PRIMARY_DIR / "records.json"
 PRIMARY_SESSIONS_STORE = PRIMARY_DIR / "sessions.json"
+ARCHIVE_DIR = PRIMARY_DIR / "archive"
 
 LEGACY_DIR = Path("~/.workbuddy/priority-coach").expanduser()
 LEGACY_RECORDS_STORE = LEGACY_DIR / "records.json"
 LEGACY_SESSIONS_STORE = LEGACY_DIR / "sessions.json"
+
+# 活跃库记录上限；超出部分在下次写入时挪入归档
+MAX_RECORDS = 200
+MAX_SESSIONS = 200
+
+# 主线归一化别名表（references/mainline-aliases.md 的机器可读版本）
+# 结构：稳定主线名 -> [别名列表]，包含匹配，命中多个时取第一个
+ALIASES: dict[str, list[str]] = {
+    "健康": [
+        "睡眠", "睡觉", "补觉", "早睡",
+        "恢复", "休息", "喘口气", "缓一缓", "减负", "放空", "发呆", "留白",
+        "运动", "锻炼", "健身", "走路", "散步", "跑步",
+        "吃饭", "喝水", "饮食", "身体", "健康", "体检", "看医生",
+    ],
+    "工作": [
+        "工作", "主业", "上班", "职场", "打工",
+        "交付", "项目", "任务", "绩效", "职级", "晋升", "跳槽", "面试",
+        "开会", "汇报", "老板", "同事", "团队",
+    ],
+    "内容": [
+        "副业", "内容", "输出", "创作", "写作",
+        "小红书", "公众号", "视频号", "抖音", "知乎", "博客",
+        "个人品牌", "涨粉", "选题", "发布", "更新", "作品", "成品",
+    ],
+    "学习": [
+        "学习", "学 ai", "ai 相关", "ai 尝试", "课程", "听课", "读书",
+        "vibe coding", "编程", "部署", "微调", "agent", "rag", "多模态",
+        "考证", "证书", "考试", "技能", "成长", "提升",
+    ],
+    "家庭": [
+        "家庭", "家人", "父母", "伴侣", "另一半",
+        "育儿", "孩子", "带娃", "陪伴", "亲子",
+        "家务", "做饭", "打扫",
+    ],
+}
 
 RECORDS_SCHEMA_VERSION = 3
 SESSIONS_SCHEMA_VERSION = 1
@@ -320,6 +359,95 @@ def filter_recent_records(
     return filtered
 
 
+# ── 主线归一化 ──────────────────────────────────────────────
+
+def normalize_mainline(text: str) -> str:
+    """把一条优先事项归并到稳定主线名；命中不了任何别名则保留原词。"""
+    # 去空格 + 小写，消除「学 AI / 学AI」「Vibe Coding / vibecoding」这类写法差异
+    compact = text.lower().replace(" ", "")
+    for mainline, aliases in ALIASES.items():
+        for alias in aliases:
+            if alias.lower().replace(" ", "") in compact:
+                return mainline
+    return text
+
+
+def count_mainlines(records: list[dict[str, Any]]) -> Counter[str]:
+    """统计各主线（归一化后）跨记录的出现次数，用于主线重检。"""
+    counter: Counter[str] = Counter()
+    for record in records:
+        for top in record.get("topPriorities", []):
+            counter[normalize_mainline(top)] += 1
+    return counter
+
+
+# ── 归档 ────────────────────────────────────────────────────
+
+def archive_overflow(kind: str, data: dict[str, Any]) -> None:
+    """把超出上限的最老条目挪入归档文件，活跃库只保留最新的 MAX_* 条。"""
+    limit = MAX_RECORDS if kind == "records" else MAX_SESSIONS
+    items_key = get_items_key(kind)
+    items = data.get(items_key, [])
+    if len(items) <= limit:
+        return
+
+    overflow = items[limit:]
+    data[items_key] = items[:limit]
+
+    ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    month = dt.date.today().strftime("%Y%m")
+    archive_path = ARCHIVE_DIR / f"{kind}-{month}.json"
+
+    existing: list[dict[str, Any]] = []
+    if archive_path.exists():
+        try:
+            with archive_path.open("r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, list):
+                existing = loaded
+        except Exception:
+            existing = []
+
+    # 归档里旧的在前，新溢出的追加在后，保持时间顺序
+    existing.extend(overflow)
+    with archive_path.open("w", encoding="utf-8") as f:
+        json.dump(existing, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+    print(
+        f"（归档：{len(overflow)} 条 {kind} 已移入 {archive_path.name}，"
+        f"活跃库保留最新 {limit} 条）"
+    )
+
+
+def load_archive_items(kind: str) -> list[dict[str, Any]]:
+    """读取该 kind 的所有归档条目，按文件名（月份）升序、时间近的在后。"""
+    if not ARCHIVE_DIR.exists():
+        return []
+    items: list[dict[str, Any]] = []
+    pattern = f"{kind}-*.json"
+    for path in sorted(ARCHIVE_DIR.glob(pattern)):
+        try:
+            with path.open("r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, list):
+                items.extend(loaded)
+        except Exception:
+            continue
+    return items
+
+
+def iter_items_with_archive(
+    kind: str, *, include_archive: bool
+) -> list[dict[str, Any]]:
+    """活跃库 + 可选归档的合并结果；活跃库在前，归档在后。"""
+    data, _ = load_store(kind)
+    active = data.get(get_items_key(kind), [])
+    if not include_archive:
+        return active
+    return active + load_archive_items(kind)
+
+
 def detect_existing_store(kind: str) -> Path | None:
     primary, legacy = get_store_paths(kind)
     if primary.exists():
@@ -390,6 +518,7 @@ def cmd_add(args: argparse.Namespace) -> int:
 
     data, _ = load_store("records")
     data["records"].insert(0, record)
+    archive_overflow("records", data)
     write_store("records", data)
     print(f"已保存。当前共 {len(data['records'])} 条记录。")
     print(json.dumps(record, ensure_ascii=False, indent=2))
@@ -498,6 +627,7 @@ def cmd_session_add(args: argparse.Namespace) -> int:
     session = normalize_session_summary(raw)
     data, _ = load_store("sessions")
     data["sessions"].insert(0, session)
+    archive_overflow("sessions", data)
     write_store("sessions", data)
     print(f"已保存 session。当前共 {len(data['sessions'])} 条。")
     print(json.dumps(session, ensure_ascii=False, indent=2))
@@ -582,7 +712,7 @@ def cmd_session_export(_: argparse.Namespace) -> int:
 
 
 def cmd_weekly_summary(args: argparse.Namespace) -> int:
-    records, _ = iter_records()
+    records = iter_items_with_archive("records", include_archive=args.include_archive)
     if not records:
         print("（暂无记录）")
         return 0
@@ -636,11 +766,19 @@ def cmd_weekly_summary(args: argparse.Namespace) -> int:
     print_counter("结束状态 Top", ended_counter)
     print_counter("失败原因 Top", failure_reason_counter)
     print_counter("失败标签 Top", failure_tag_counter)
+
+    # 主线稳定性（归一化后统计跨记录出现次数）
+    mainline_counter = count_mainlines(records)
+    if mainline_counter:
+        total_appearances = sum(mainline_counter.values())
+        print(f"\n## 主线稳定性（共 {total_appearances} 次提及）")
+        for mainline, count in mainline_counter.most_common(10):
+            print(f"- {mainline}: {count} 次")
     return 0
 
 
 def cmd_session_weekly_summary(args: argparse.Namespace) -> int:
-    sessions, _ = iter_sessions()
+    sessions = iter_items_with_archive("sessions", include_archive=args.include_archive)
     if not sessions:
         print("（暂无 session 记录）")
         return 0
@@ -693,6 +831,69 @@ def cmd_session_weekly_summary(args: argparse.Namespace) -> int:
     print_counter("结束状态 Top", ended_counter)
     print_counter("失败原因 Top", failure_reason_counter)
     print_counter("失败标签 Top", failure_tag_counter)
+    return 0
+
+
+def _search_records(records: list[dict[str, Any]], keyword: str) -> list[dict[str, Any]]:
+    kw = keyword.lower()
+    hits: list[dict[str, Any]] = []
+    for record in records:
+        haystack_parts = [
+            str(record.get("state", "")),
+            " ".join(record.get("topPriorities", [])),
+            " ".join(record.get("weeklyFocus", [])),
+            " ".join(record.get("notNow", [])),
+            str(record.get("smallestActionToday", "")),
+        ]
+        if any(kw in part.lower() for part in haystack_parts):
+            hits.append(record)
+    return hits
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    records = iter_items_with_archive("records", include_archive=args.include_archive)
+    if not records:
+        print("（暂无记录）")
+        return 0
+    hits = _search_records(records, args.keyword)
+    if not hits:
+        print(f"未找到与「{args.keyword}」相关的记录。")
+        return 0
+    print(f"命中 {len(hits)} 条记录（关键词：{args.keyword}）：")
+    for record in hits:
+        date = record.get("date", "?")
+        tops = " / ".join(record.get("topPriorities", []))
+        action = record.get("smallestActionToday", "")
+        print(f"- {date} | {tops} | 最小行动：{action}")
+    return 0
+
+
+def cmd_session_search(args: argparse.Namespace) -> int:
+    sessions = iter_items_with_archive("sessions", include_archive=args.include_archive)
+    if not sessions:
+        print("（暂无 session 记录）")
+        return 0
+    kw = args.keyword.lower()
+    hits = []
+    for session in sessions:
+        haystack_parts = [
+            str(session.get("enteredState", "")),
+            str(session.get("endedState", "")),
+            str(session.get("resultType", "")),
+            str(session.get("nextStepChosen", "")),
+        ]
+        if any(kw in part.lower() for part in haystack_parts):
+            hits.append(session)
+    if not hits:
+        print(f"未找到与「{args.keyword}」相关的 session。")
+        return 0
+    print(f"命中 {len(hits)} 条 session（关键词：{args.keyword}）：")
+    for session in hits:
+        date = session.get("date", "?")
+        entered = session.get("enteredState", "")
+        ended = session.get("endedState", "")
+        result_type = session.get("resultType", "")
+        print(f"- {date} | {entered}->{ended} | {result_type}")
     return 0
 
 
@@ -763,6 +964,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("session-export")
 
+    search = sub.add_parser("search")
+    search.add_argument("keyword")
+    search.add_argument("--include-archive", action="store_true")
+
+    session_search = sub.add_parser("session-search")
+    session_search.add_argument("keyword")
+    session_search.add_argument("--include-archive", action="store_true")
+
     sub.add_parser("export")
     sub.add_parser("path")
     sub.add_parser("migrate")
@@ -770,10 +979,12 @@ def build_parser() -> argparse.ArgumentParser:
     weekly = sub.add_parser("weekly-summary")
     weekly.add_argument("--days", type=int, default=7)
     weekly.add_argument("--limit", type=int)
+    weekly.add_argument("--include-archive", action="store_true")
 
     session_weekly = sub.add_parser("session-weekly-summary")
     session_weekly.add_argument("--days", type=int, default=7)
     session_weekly.add_argument("--limit", type=int)
+    session_weekly.add_argument("--include-archive", action="store_true")
     return parser
 
 
@@ -803,6 +1014,11 @@ def main() -> int:
         return cmd_session_delete(args)
     if args.cmd == "session-export":
         return cmd_session_export(args)
+
+    if args.cmd == "search":
+        return cmd_search(args)
+    if args.cmd == "session-search":
+        return cmd_session_search(args)
 
     if args.cmd == "export":
         return cmd_export(args)

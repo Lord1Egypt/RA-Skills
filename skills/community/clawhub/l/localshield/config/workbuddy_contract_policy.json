@@ -1,0 +1,65 @@
+{
+  "name": "workbuddy_contract_policy",
+  "version": "1.0",
+  "description": "WorkBuddy 合同和客户文档出站策略：外部合作方、公开发布和云端上传采用严格阈值。",
+  "require_local_model": true,
+  "semantic_min_probability": 0.85,
+  "semantic_auto_redact": false,
+  "block_score": 3.8,
+  "warn_score": 1.4,
+  "severity_weights": {
+    "critical": 6.0,
+    "high": 4.2,
+    "medium": 2.2,
+    "low": 1.0
+  },
+  "action_factors": {
+    "audit": 0.75,
+    "summarize": 0.8,
+    "upload": 1.3,
+    "publish": 1.35,
+    "share": 1.3,
+    "send": 1.35,
+    "commit": 1.1
+  },
+  "destination_factors": {
+    "local": 0.5,
+    "internal": 0.6,
+    "unknown": 1.05,
+    "external_cloud": 1.45,
+    "external_partner": 1.5,
+    "public_web": 1.6,
+    "public_repo": 1.5
+  },
+  "confidential_keywords": [
+    "内部资料",
+    "内部项目",
+    "内部系统",
+    "机密",
+    "保密",
+    "客户名称",
+    "客户编号",
+    "客户名单",
+    "供应商",
+    "项目代号",
+    "合同编号",
+    "签署人",
+    "银行账户",
+    "收款账户",
+    "报价有效期",
+    "回款计划",
+    "未公开"
+  ],
+  "allowlist": [
+    "example.com",
+    "example_api_key",
+    "test@example.com",
+    "测试号码"
+  ],
+  "redaction_tokens": {
+    "credential": "*",
+    "personal": "*",
+    "financial": "*",
+    "confidential": "*"
+  }
+}

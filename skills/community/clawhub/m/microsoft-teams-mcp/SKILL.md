@@ -30,22 +30,21 @@ The **Activity feed** (the bell icon) is a chat-service conversation too —
 
 ## One-time setup
 
+Install `fpx`, the ContextMint Bridge extension, and pair, as
+`references/fpx-setup.md` describes (the shared fpx setup reference, copied
+verbatim from `@fetchproxy/cli` 3.9.0 — refresh it from the CLI rather than
+editing it). The Teams-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli   # provides `fpx`
 fpx profile add teams --domain teams.cloud.microsoft
 fpx profile declare teams \
   --capture-header 'authorization@teams.cloud.microsoft/api/chatsvc/*'
+fpx pair -p teams                       # approve the 8-digit pair code in ContextMint Bridge
 ```
 
 That header capture is the only scope needed — widening it later forces the
-user to re-approve. Requirements: the **ContextMint Bridge** browser
-extension (from https://github.com/nullnet-app/contextmint-bridge/releases —
-load the chrome zip unpacked in Chrome, Edge or another Chromium browser;
-Safari isn't available yet — it's the fetchproxy extension renamed, source at
-https://github.com/nullnet-app/contextmint-bridge; verify a zip with its
-`.sha256`), with an open `teams.cloud.microsoft` tab you're signed into. The
-first `fpx` call prints a pair code — approve it in the ContextMint Bridge
-popup; the grant persists until the declared scope changes.
+user to re-approve. Keep an open `teams.cloud.microsoft` tab you're signed
+into; the grant persists until the declared scope changes.
 
 ## Use
 

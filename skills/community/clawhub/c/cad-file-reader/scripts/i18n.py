@@ -18,13 +18,20 @@
     print(g.json(status="ok", message=g.msg("ok")))
 """
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
 try:
     import os as _boot_os, sys as _boot_sys
     _boot_here = _boot_os.path.dirname(_boot_os.path.abspath(__file__))
     if _boot_here not in _boot_sys.path:
         _boot_sys.path.insert(0, _boot_here)
-except Exception:
-    pass
+except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+    swallow("module", exc)
 
 
 def argv_lang(argv):
@@ -41,8 +48,8 @@ def argv_lang(argv):
                 if val in ("en", "zh"):
                     lang = val
                 break
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("argv_lang", exc)
     return lang
 
 

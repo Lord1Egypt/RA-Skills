@@ -13,6 +13,17 @@
    "host": "ably"
   },
   {
+   "id": "agentmail",
+   "name": "AgentMail",
+   "packages": [
+    "agentmail"
+   ],
+   "env": [
+    "AGENTMAIL_"
+   ],
+   "host": "agentmail"
+  },
+  {
    "id": "airtable",
    "name": "Airtable",
    "packages": [
@@ -36,6 +47,27 @@
    "host": "algolia"
   },
   {
+   "id": "amazon-s3",
+   "packages": [
+    "@aws-sdk/client-s3"
+   ],
+   "env": [],
+   "host": "amazon-web-services"
+  },
+  {
+   "id": "amplitude",
+   "name": "Amplitude",
+   "packages": [
+    "@amplitude/analytics-browser",
+    "@amplitude/analytics-node",
+    "amplitude-analytics"
+   ],
+   "env": [
+    "AMPLITUDE_"
+   ],
+   "host": "amplitude-inc"
+  },
+  {
    "id": "anthropic",
    "name": "Anthropic",
    "packages": [
@@ -46,6 +78,18 @@
     "ANTHROPIC_"
    ],
    "host": "anthropic"
+  },
+  {
+   "id": "apify",
+   "name": "Apify",
+   "packages": [
+    "apify",
+    "apify-client"
+   ],
+   "env": [
+    "APIFY_"
+   ],
+   "host": "apify-technologies-s-r-o"
   },
   {
    "id": "arcjet",
@@ -101,6 +145,27 @@
    "env": []
   },
   {
+   "id": "bigquery",
+   "name": "BigQuery",
+   "packages": [
+    "@google-cloud/bigquery",
+    "google-cloud-bigquery"
+   ],
+   "env": [],
+   "host": "google"
+  },
+  {
+   "id": "braintrust",
+   "name": "Braintrust",
+   "packages": [
+    "braintrust"
+   ],
+   "env": [
+    "BRAINTRUST_"
+   ],
+   "host": "braintrust"
+  },
+  {
    "id": "brevo",
    "name": "Brevo",
    "packages": [
@@ -124,12 +189,42 @@
    "host": "browserbase"
   },
   {
+   "id": "builder-io",
+   "name": "Builder.io",
+   "packages": [
+    "@builder.io/react",
+    "@builder.io/sdk-react"
+   ],
+   "env": [],
+   "host": "builder-io-inc"
+  },
+  {
    "id": "bullmq",
    "name": "BullMQ",
    "packages": [
     "bullmq"
    ],
    "env": []
+  },
+  {
+   "id": "cal-com",
+   "name": "Cal.com",
+   "packages": [
+    "@calcom/embed-react"
+   ],
+   "env": [],
+   "host": "cal-com"
+  },
+  {
+   "id": "chroma",
+   "name": "Chroma",
+   "packages": [
+    "chromadb"
+   ],
+   "env": [
+    "CHROMA_"
+   ],
+   "host": "chroma"
   },
   {
    "id": "clerk",
@@ -146,6 +241,18 @@
    "host": "clerk"
   },
   {
+   "id": "clickhouse",
+   "name": "ClickHouse",
+   "packages": [
+    "@clickhouse/client",
+    "clickhouse-connect"
+   ],
+   "env": [
+    "CLICKHOUSE_"
+   ],
+   "host": "clickhouse"
+  },
+  {
    "id": "cloudinary",
    "name": "Cloudinary",
    "packages": [
@@ -155,6 +262,30 @@
     "CLOUDINARY_"
    ],
    "host": "cloudinary"
+  },
+  {
+   "id": "cohere",
+   "name": "Cohere",
+   "packages": [
+    "cohere",
+    "cohere-ai"
+   ],
+   "env": [
+    "COHERE_"
+   ],
+   "host": "cohere"
+  },
+  {
+   "id": "composio",
+   "name": "Composio",
+   "packages": [
+    "@composio/core",
+    "composio"
+   ],
+   "env": [
+    "COMPOSIO_"
+   ],
+   "host": "composio"
   },
   {
    "id": "contentful",
@@ -168,6 +299,18 @@
    "host": "contentful"
   },
   {
+   "id": "contentstack",
+   "name": "Contentstack",
+   "packages": [
+    "@contentstack/delivery-sdk",
+    "contentstack"
+   ],
+   "env": [
+    "CONTENTSTACK_"
+   ],
+   "host": "contentstack"
+  },
+  {
    "id": "convex",
    "packages": [
     "convex"
@@ -175,6 +318,17 @@
    "env": [
     "CONVEX_"
    ]
+  },
+  {
+   "id": "couchbase",
+   "name": "Couchbase",
+   "packages": [
+    "couchbase"
+   ],
+   "env": [
+    "COUCHBASE_"
+   ],
+   "host": "couchbase"
   },
   {
    "id": "courier",
@@ -200,6 +354,18 @@
    ]
   },
   {
+   "id": "databricks",
+   "name": "Databricks",
+   "packages": [
+    "@databricks/sql",
+    "databricks-sql-connector"
+   ],
+   "env": [
+    "DATABRICKS_"
+   ],
+   "host": "databricks-inc"
+  },
+  {
    "id": "datadog",
    "name": "Datadog",
    "packages": [
@@ -207,6 +373,37 @@
    ],
    "env": [],
    "host": "datadog"
+  },
+  {
+   "id": "datastax",
+   "packages": [
+    "@datastax/astra-db-ts",
+    "astrapy"
+   ],
+   "env": []
+  },
+  {
+   "id": "datocms",
+   "name": "DatoCMS",
+   "packages": [
+    "@datocms/cma-client-node",
+    "react-datocms"
+   ],
+   "env": [
+    "DATOCMS_"
+   ],
+   "host": "datocms"
+  },
+  {
+   "id": "daytona",
+   "name": "Daytona",
+   "packages": [
+    "@daytonaio/sdk"
+   ],
+   "env": [
+    "DAYTONA_"
+   ],
+   "host": "daytona"
   },
   {
    "id": "descope",
@@ -223,11 +420,69 @@
    "host": "descope"
   },
   {
+   "id": "directus",
+   "name": "Directus",
+   "packages": [
+    "@directus/sdk"
+   ],
+   "env": [
+    "DIRECTUS_"
+   ],
+   "host": "directus-2"
+  },
+  {
+   "id": "doppler",
+   "name": "Doppler",
+   "packages": [
+    "doppler-sdk"
+   ],
+   "env": [
+    "DOPPLER_"
+   ],
+   "host": "doppler"
+  },
+  {
    "id": "drizzle",
    "packages": [
     "drizzle-orm"
    ],
    "env": []
+  },
+  {
+   "id": "e2b",
+   "packages": [
+    "@e2b/code-interpreter",
+    "e2b",
+    "e2b-code-interpreter"
+   ],
+   "env": [
+    "E2B_"
+   ],
+   "host": "foundrylabs-inc"
+  },
+  {
+   "id": "elastic",
+   "name": "Elasticsearch",
+   "packages": [
+    "@elastic/elasticsearch",
+    "elasticsearch"
+   ],
+   "env": [
+    "ELASTIC_"
+   ],
+   "host": "elastic"
+  },
+  {
+   "id": "elevenlabs",
+   "name": "ElevenLabs",
+   "packages": [
+    "@elevenlabs/elevenlabs-js",
+    "elevenlabs"
+   ],
+   "env": [
+    "ELEVENLABS_"
+   ],
+   "host": "elevenlabs"
   },
   {
    "id": "exa",
@@ -273,6 +528,25 @@
    "host": "firecrawl"
   },
   {
+   "id": "grafana-faro",
+   "packages": [
+    "@grafana/faro-web-sdk"
+   ],
+   "env": [],
+   "host": "grafana-labs"
+  },
+  {
+   "id": "groq",
+   "packages": [
+    "groq",
+    "groq-sdk"
+   ],
+   "env": [
+    "GROQ_"
+   ],
+   "host": "groq"
+  },
+  {
    "id": "growthbook",
    "name": "GrowthBook",
    "packages": [
@@ -294,6 +568,15 @@
    ]
   },
   {
+   "id": "hugging-face",
+   "packages": [
+    "@huggingface/inference",
+    "huggingface_hub"
+   ],
+   "env": [],
+   "host": "hugging-face-inc"
+  },
+  {
    "id": "inngest",
    "name": "Inngest",
    "packages": [
@@ -303,6 +586,27 @@
     "INNGEST_"
    ],
    "host": "inngest"
+  },
+  {
+   "id": "intercom",
+   "name": "Intercom",
+   "packages": [
+    "intercom-client"
+   ],
+   "env": [
+    "INTERCOM_"
+   ],
+   "host": "intercom-inc"
+  },
+  {
+   "id": "kernel",
+   "name": "Kernel",
+   "packages": [
+    "@onkernel/sdk",
+    "kernel"
+   ],
+   "env": [],
+   "host": "kernel"
   },
   {
    "id": "kinde",
@@ -338,6 +642,18 @@
    "host": "knock-labs-inc"
   },
   {
+   "id": "langfuse",
+   "name": "Langfuse",
+   "packages": [
+    "@langfuse/tracing",
+    "langfuse"
+   ],
+   "env": [
+    "LANGFUSE_"
+   ],
+   "host": "langfuse-gmbh"
+  },
+  {
    "id": "launchdarkly",
    "name": "LaunchDarkly",
    "packages": [
@@ -357,6 +673,14 @@
    "env": [
     "LEMONSQUEEZY_"
    ]
+  },
+  {
+   "id": "linear-sdk",
+   "packages": [
+    "@linear/sdk"
+   ],
+   "env": [],
+   "host": "linear-orbit-inc"
   },
   {
    "id": "logto",
@@ -425,6 +749,51 @@
    "host": "mailjet-sas"
   },
   {
+   "id": "mem0",
+   "packages": [
+    "mem0ai"
+   ],
+   "env": [
+    "MEM0_"
+   ],
+   "host": "mem0"
+  },
+  {
+   "id": "mistral-ai",
+   "packages": [
+    "@mistralai/mistralai",
+    "mistralai"
+   ],
+   "env": [
+    "MISTRAL_"
+   ],
+   "host": "mistral-ai"
+  },
+  {
+   "id": "mixedbread",
+   "name": "Mixedbread",
+   "packages": [
+    "@mixedbread/sdk",
+    "mixedbread"
+   ],
+   "env": [
+    "MXBAI_"
+   ],
+   "host": "mixedbread"
+  },
+  {
+   "id": "mixpanel",
+   "name": "Mixpanel",
+   "packages": [
+    "mixpanel",
+    "mixpanel-browser"
+   ],
+   "env": [
+    "MIXPANEL_"
+   ],
+   "host": "mixpanel"
+  },
+  {
    "id": "mongodb",
    "name": "MongoDB",
    "packages": [
@@ -463,6 +832,16 @@
    ],
    "env": [],
    "host": "new-relic"
+  },
+  {
+   "id": "nile",
+   "packages": [
+    "@niledatabase/server"
+   ],
+   "env": [
+    "NILEDB_"
+   ],
+   "host": "nile"
   },
   {
    "id": "notion",
@@ -507,6 +886,18 @@
    ]
   },
   {
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "packages": [
+    "@openrouter/ai-sdk-provider",
+    "@openrouter/sdk"
+   ],
+   "env": [
+    "OPENROUTER_"
+   ],
+   "host": "openrouter-inc"
+  },
+  {
    "id": "paddle",
    "name": "Paddle",
    "packages": [
@@ -519,6 +910,15 @@
    "host": "paddle"
   },
   {
+   "id": "parallel",
+   "name": "Parallel",
+   "packages": [
+    "parallel-web"
+   ],
+   "env": [],
+   "host": "parallel"
+  },
+  {
    "id": "paypal",
    "name": "PayPal",
    "packages": [
@@ -528,6 +928,30 @@
     "PAYPAL_"
    ],
    "host": "paypal"
+  },
+  {
+   "id": "perplexity",
+   "name": "Perplexity",
+   "packages": [
+    "@perplexity-ai/perplexity_ai",
+    "perplexityai"
+   ],
+   "env": [
+    "PERPLEXITY_"
+   ],
+   "host": "perplexity-ai"
+  },
+  {
+   "id": "pinecone",
+   "name": "Pinecone",
+   "packages": [
+    "@pinecone-database/pinecone",
+    "pinecone"
+   ],
+   "env": [
+    "PINECONE_"
+   ],
+   "host": "pinecone-systems-inc"
   },
   {
    "id": "planetscale",
@@ -597,6 +1021,40 @@
    ]
   },
   {
+   "id": "qdrant",
+   "name": "Qdrant",
+   "packages": [
+    "@qdrant/js-client-rest",
+    "qdrant-client"
+   ],
+   "env": [
+    "QDRANT_"
+   ],
+   "host": "qdrant"
+  },
+  {
+   "id": "razorpay",
+   "name": "Razorpay",
+   "packages": [
+    "razorpay"
+   ],
+   "env": [
+    "RAZORPAY_"
+   ],
+   "host": "razorpay"
+  },
+  {
+   "id": "redis",
+   "name": "Redis",
+   "packages": [
+    "redis"
+   ],
+   "env": [
+    "REDIS_"
+   ],
+   "host": "redis"
+  },
+  {
    "id": "replicate",
    "name": "Replicate",
    "packages": [
@@ -617,6 +1075,18 @@
     "RESEND_"
    ],
    "host": "resend"
+  },
+  {
+   "id": "revenuecat",
+   "name": "RevenueCat",
+   "packages": [
+    "@revenuecat/purchases-js",
+    "react-native-purchases"
+   ],
+   "env": [
+    "REVENUECAT_"
+   ],
+   "host": "revenuecat-inc"
   },
   {
    "id": "rollbar",
@@ -672,6 +1142,28 @@
    "env": [
     "SLACK_"
    ]
+  },
+  {
+   "id": "snowflake",
+   "name": "Snowflake",
+   "packages": [
+    "snowflake-connector-python",
+    "snowflake-sdk"
+   ],
+   "env": [
+    "SNOWFLAKE_"
+   ],
+   "host": "snowflake"
+  },
+  {
+   "id": "snyk",
+   "packages": [
+    "snyk"
+   ],
+   "env": [
+    "SNYK_"
+   ],
+   "host": "snyk"
   },
   {
    "id": "sparkpost",
@@ -748,6 +1240,18 @@
    "host": "svix"
   },
   {
+   "id": "tavily",
+   "name": "Tavily",
+   "packages": [
+    "@tavily/core",
+    "tavily-python"
+   ],
+   "env": [
+    "TAVILY_"
+   ],
+   "host": "tavily"
+  },
+  {
    "id": "temporal",
    "packages": [
     "@temporalio/client",
@@ -758,6 +1262,15 @@
    "env": [
     "TEMPORAL_"
    ]
+  },
+  {
+   "id": "together-ai",
+   "packages": [
+    "together",
+    "together-ai"
+   ],
+   "env": [],
+   "host": "together-ai"
   },
   {
    "id": "trigger-dev",
@@ -852,6 +1365,17 @@
    ],
    "env": [],
    "host": "vercel"
+  },
+  {
+   "id": "weaviate",
+   "name": "Weaviate",
+   "packages": [
+    "weaviate-client"
+   ],
+   "env": [
+    "WEAVIATE_"
+   ],
+   "host": "weaviate"
   },
   {
    "id": "workos",

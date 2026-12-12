@@ -5,6 +5,8 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .linter import _mask_ignored_regions
+
 
 @dataclass(frozen=True)
 class SafeEdit:
@@ -86,10 +88,11 @@ SAFE_REPLACEMENTS = (
 
 
 def build_fix_report(text: str, source: str = "<memory>") -> FixReport:
+    masked = _mask_ignored_regions(text)
     edits: list[SafeEdit] = []
     occupied: list[tuple[int, int]] = []
     for rule_id, pattern, replacement, reason in SAFE_REPLACEMENTS:
-        for match in pattern.finditer(text):
+        for match in pattern.finditer(masked):
             if any(match.start() < end and match.end() > start for start, end in occupied):
                 continue
             edits.append(
@@ -97,7 +100,7 @@ def build_fix_report(text: str, source: str = "<memory>") -> FixReport:
                     rule_id=rule_id,
                     start=match.start(),
                     end=match.end(),
-                    before=match.group(0),
+                    before=text[match.start() : match.end()],
                     after=replacement,
                     reason=reason,
                 )

@@ -36,23 +36,23 @@
 
 ```bash
 # Run R script
-Rscript --vanilla "script.R"
+Rscript --vanilla "<R_SCRIPT_PATH>"
 
 # Use R CMD BATCH (generates .Rout file)
-R CMD BATCH "script.R" "output.Rout"
+R CMD BATCH "<R_SCRIPT_PATH>" "output.Rout"
 ```
 
 ### Package installation (requires explicit user confirmation before network download/install)
 
 ```bash
 # Downloads from CRAN and modifies the local R environment; requires explicit user confirmation before running — do not install without it
-Rscript -e "install.packages('pkg', repos='https://cran.r-project.org')"
+Rscript -e "install.packages('pkg', repos='<CRAN_MIRROR_URL>')"
 ```
 
 ### Batch script template
 
 ```r
-# script.R
+# <R_SCRIPT_PATH>
 options(warn=-1)
 library(dplyr)
 
@@ -292,6 +292,10 @@ log close
 ---
 
 ## SAS
+
+Paths below are illustrative. The skill auto-discovers any SAS version/install
+layout via `scripts/_sas_discover.py` (config → env → registry → drive scan → PATH);
+`statsoft-sas.ps1 run` reuses that discovery when the configured path is stale.
 
 ### Basic batch
 

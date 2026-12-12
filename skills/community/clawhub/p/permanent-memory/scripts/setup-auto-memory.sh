@@ -2,8 +2,9 @@
 # Setup Autonomys Auto-Memory — interactive API key configuration
 # Usage: bash scripts/setup-auto-memory.sh
 # Opens explorer.ai3.storage in your browser, prompts for the API key,
-# writes it to ~/.openclaw/openclaw.json (skills.entries.auto-memory.env)
-# and ~/.openclaw/.env, then verifies the connection.
+# writes it to OpenClaw's openclaw.json (skills.entries.auto-memory.apiKey)
+# and .env, found where OpenClaw looks for them (see _lib.sh), then verifies
+# the connection.
 
 set -euo pipefail
 
@@ -58,9 +59,9 @@ echo "║  Setup complete!                         ║"
 echo "╚══════════════════════════════════════════╝"
 echo ""
 echo "Next steps:"
-echo "  1. Restart OpenClaw gateway to pick up the new config"
-echo "  2. Try: bash scripts/automemory-upload.sh /path/to/any/file"
-echo "  3. Or run: bash scripts/verify-setup.sh"
+echo "  1. Check it: bash scripts/verify-setup.sh (the scripts read the key from $AM_ENV_FILE)"
+echo "  2. Restart the OpenClaw gateway so it also injects the key into agent runs"
+echo "  3. Try: bash scripts/automemory-upload.sh /path/to/any/file"
 echo ""
 echo "Or ask your agent: 'Save a memory that Auto-Memory is now configured'"
 echo ""

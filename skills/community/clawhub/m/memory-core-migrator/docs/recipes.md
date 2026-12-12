@@ -56,9 +56,26 @@ See `SKILL.md` and `references/operations.md`.
 2. Confirm old and new dreaming writers cannot run together.
 3. Outside this CLI, enable memory-core, disable the old writer, change the
    single memory slot, and restart through the verified service owner.
-4. Confirm Gateway health, slot ownership, channels, and index builds.
-5. Run the baseline. If it fails, follow the rollback checklist. Do not ask
-   this CLI to roll back, promote, or retire plugins.
+4. Confirm Gateway health, slot ownership, channels, and per-agent index builds.
+5. Compare the before/after automatic-context exclusion findings for required
+   curated files. Separately search for preselected facts and match the
+   returned paths to the expected daily and imported files. A clean doctor
+   exit, a completed index build, and a search hit are different signals.
+6. Run the baseline. If a required check fails or remains unverified, record
+   the blocker and do not mark the cutover successful. Follow the rollback
+   checklist on a health or recall failure. Do not ask this CLI to roll back,
+   promote, or retire plugins.
+
+See [memory provenance checks](../references/operations.md#memory-provenance-checks).
+Leave known quarantined source material out of staging pending owner review,
+and record that exclusion in the reconciliation. Never use a Markdown edit or
+a database change as a trust repair in this workflow.
+
+On versions that report `stale: true` in search JSON, empty results from a
+stale index are unverified, not evidence that the file is absent. Record the
+warning and recheck after indexing settles. An index can be complete before
+embedding readiness is checked. Keep `memory status --index` out of read-only
+preflight: it can trigger reindexing. See the [OpenClaw CLI reference](https://docs.openclaw.ai/cli/memory).
 
 ## Consume machine-readable output safely
 
@@ -76,7 +93,7 @@ Never merge streams before parsing JSON.
 
 ## Page a capped source export
 
-Source pagination is an operator responsibility in v0.1. Read the installed
+Source pagination is an operator responsibility. Read the installed
 plugin's `list --help`, use stable scope/limit/offset values, retain every page,
 and verify no IDs are missing or duplicated after merging. The migrator does
 not claim that page capture is an official plugin export.

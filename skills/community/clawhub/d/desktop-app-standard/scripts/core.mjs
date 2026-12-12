@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Keep in sync with SKILL.md metadata.version. The repository tests check both.
-export const TOOL_VERSION = '0.9.39';
+export const TOOL_VERSION = '0.9.69';
 export const exact = v => typeof v === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v) && v.split('.').every(n => Number.isSafeInteger(Number(n))) ? v : null;
 export function compare(a, b) {
   if (!exact(a) || !exact(b)) return null;
@@ -419,7 +419,7 @@ export function changelogSections(md = '') {
 
 /** Extract the numeric version that a ref/tag names: v4, v4.2, action-v1.0.0, electron-builder@26.0.0. */
 export function refVersion(ref = '') {
-  const m = /(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(ref));
+  const m = /^(?:[\w.-]+@v?|[\w.-]+-v|v)?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(ref));
   return m ? { major: Number(m[1]), minor: m[2] === undefined ? null : Number(m[2]), patch: m[3] === undefined ? null : Number(m[3]) } : null;
 }
 

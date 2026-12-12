@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "contract_version": "1.0",
-  "generated_at": "2026-11-21",
+  "generated_at": "2026-12-06",
   "sources": [
     {
       "source_id": "nist-nice-2-2-0",
@@ -106,14 +106,14 @@
       "publisher": "CISA",
       "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
       "published_at": null,
-      "retrieved_at": "2026-11-21",
-      "last_verified_at": "2026-11-21",
+      "retrieved_at": "2026-12-06",
+      "last_verified_at": "2026-12-06",
       "refresh_interval_days": 7,
       "stale_after_days": 14,
       "usage_policy": "facts_only",
       "license_review_status": "review_required",
       "status": "active",
-      "notes": "高风险漏洞题按短周期复核；不得把历史条目冒充最新。"
+      "notes": "高风险漏洞题按短周期复核；不得把历史条目冒充最新。2026-12-06 浏览器复核：目录页可访问且标题匹配。"
     },
     {
       "source_id": "cnvd",
@@ -123,13 +123,13 @@
       "url": "https://www.cnvd.org.cn/",
       "published_at": null,
       "retrieved_at": "2026-11-21",
-      "last_verified_at": "2026-11-21",
+      "last_verified_at": "2026-12-06",
       "refresh_interval_days": 7,
       "stale_after_days": 14,
       "usage_policy": "link_only",
       "license_review_status": "review_required",
       "status": "active",
-      "notes": "站点存在验证码保护；只做人工可访问来源登记，不绕过。"
+      "notes": "站点存在验证码保护；只做人工可访问来源登记，不绕过。2026-12-06 复核：返回验证码保护页，站点可访问，未做自动抓取。"
     },
     {
       "source_id": "yotta-evidence-interview-v1",

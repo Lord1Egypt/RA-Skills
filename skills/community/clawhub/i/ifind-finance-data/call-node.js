@@ -3,8 +3,22 @@ const path = require('path');
 const https = require('https');
 const http = require('http');
 
-const CONFIG = JSON.parse(fs.readFileSync(path.join(__dirname, 'mcp_config.json'), 'utf-8'));
+const CONFIG_PATH = path.join(__dirname, 'mcp_config.json');
+if (!fs.existsSync(CONFIG_PATH)) {
+    throw new Error(
+        `未找到配置文件 mcp_config.json。请先将包内的 mcp_config.example.json ` +
+        `复制并重命名为 mcp_config.json，然后填入你自己的 iFinD MCP 密钥` +
+        `（iFinD 终端 → 工具 → 常用工具 → 数据 MCP）。`
+    );
+}
+const CONFIG = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'));
 const AUTH_TOKEN = CONFIG.auth_token;
+if (!AUTH_TOKEN || String(AUTH_TOKEN).startsWith('请在此填入')) {
+    throw new Error(
+        'mcp_config.json 中的 auth_token 尚未配置，请填入你自己的 iFinD MCP 密钥' +
+        '（iFinD 终端 → 工具 → 常用工具 → 数据 MCP）。'
+    );
+}
 
 const BASE = "https://api-mcp.51ifind.com:8643/ds-mcp-servers";
 const SERVERS = {
@@ -44,7 +58,6 @@ function post(t, payload, timeout = 60) {
             method: 'POST',
             headers: headers(t),
             timeout: timeout * 1000,
-            rejectUnauthorized: false,
         };
 
         const req = (url.protocol === 'https:' ? https : http).request(options, (res) => {

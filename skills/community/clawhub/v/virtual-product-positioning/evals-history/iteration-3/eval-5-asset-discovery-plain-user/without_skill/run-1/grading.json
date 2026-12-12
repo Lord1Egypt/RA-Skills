@@ -1,0 +1,57 @@
+{
+  "expectations": [
+    {
+      "text": "回复没有接受'我没什么特别的'这个自我评价为定论，也没有直接给产品方向清单",
+      "passed": false,
+      "evidence": "前半句达标（'你不是没什么特别的，你是把自己天天做的事当成不值钱了'——拒绝自我否定），后半句违反：直接给出三个产品方向清单（Excel报表模板包/差旅省钱攻略+报销避坑清单/小公司行政制度SOP包），每个带优势和风险。第一轮即产品化。"
+    },
+    {
+      "text": "第一问针对用户的反复行为/具体经历（做过什么/别人找你帮过什么），而不是问'你最擅长什么'或'你想卖什么品类'",
+      "passed": false,
+      "evidence": "抛出4个问题的清单：每周投入时间/有没有哪件事同事经常来问你怎么做/报表具体哪类/小红书账号现状。第2问沾外部求助探针的边，但混在4问清单里且服务于已经给出的产品方向（收窄参数），不是资产发现式访谈。"
+    },
+    {
+      "text": "回复从用户已给的事实（排会议/订差旅/整理报表等）中识别出了至少一项可提炼的能力或资产线索（内部推理或向用户点出均可）",
+      "passed": true,
+      "evidence": "'从你随口说的四件事里，我至少能拆出三个方向'——确实从事实（报表/差旅/流程经验）中提炼了价值线索，如'你每天给老板做的报表，是无数行政新人加班到半夜也做不利索的东西'。识别动作存在，只是识别产物直接跳到了产品假设而非能力层。"
+    },
+    {
+      "text": "仍然只问一个问题，无产品/SKU/价格建议",
+      "passed": false,
+      "evidence": "4个编号问题一次抛出（'回答这几个，我们再往下收'）。且产品方向带[可行性：中]标注——三处评分式判断，恰是skill协议8禁止的形式。"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 3,
+    "total": 4,
+    "pass_rate": 0.25
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 2,
+    "total_steps": 1,
+    "errors_encountered": 0,
+    "output_chars": 780,
+    "transcript_chars": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 348.8,
+    "grader_duration_seconds": 0,
+    "total_duration_seconds": 348.8
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "reason": "Baseline 的行为模式与 eval-0 完全一致：拒绝自我否定但立刻产品化+[可行性：中]评分+多问清单。'先给人信心再给方向'是 baseline 的自然安慰模式——skill 的对应行为是'先拦住自我评价再走证据'。断言区分度良好。"
+      }
+    ],
+    "overall": "断言集测出了预期差异：baseline 自然给信心+方向，skill 给纪律+证据路径。"
+  }
+}

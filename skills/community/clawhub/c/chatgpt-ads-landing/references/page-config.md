@@ -14,7 +14,7 @@
   "title": "Brand · Campaign",           // page_viewed contents.name
   "pixelId": "…",                        // empty = no pixel installed (check fails)
   "contentId": "brand_campaign",         // page_viewed contents.id
-  "deploy": { "siteId": "123" },         // written by publish.mjs after the first deploy; not shipped to the page
+  "url": "https://your-site.pages.dev/", // live HTTPS root URL with trailing slash (backfilled after first deploy)
   "routing": {
     "sites": { "US": "https://…?utm_…", "GB": "…" },  // ISO-2 → client's tracked landing URL, exactly as the client sent it
     "fallback": "https://…",             // visitor in no listed country; also the no-JS href of geo CTAs

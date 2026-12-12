@@ -24,7 +24,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "coverTimestamp": "3000"
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440001"
       }
     ],
@@ -59,7 +59,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 1
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "660f9500-f3ac-42e5-b827-556766550002"
       }
     ],
@@ -88,7 +88,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "660f9500-f3ac-42e5-b827-556766550002"
       }
     ],
@@ -117,7 +117,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "660f9500-f3ac-42e5-b827-556766550002"
       }
     ],
@@ -146,7 +146,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "770fa600-04bd-43f6-c938-667877660003"
       }
     ],
@@ -177,7 +177,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "coverTimestamp": "1000"
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "770fa600-04bd-43f6-c938-667877660003"
       }
     ],
@@ -208,7 +208,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "coverTimestamp": "2000"
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "770fa600-04bd-43f6-c938-667877660003"
       }
     ],
@@ -247,7 +247,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 2
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440001"
       }
     ],
@@ -280,7 +280,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "coverTimestamp": "4000"
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440001"
       }
     ],
@@ -309,7 +309,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440001"
       }
     ],
@@ -338,13 +338,43 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "770fa600-04bd-43f6-c938-667877660003"
       }
     ],
     "controls": {
       "instagramPublishType": "TIMELINE",
       "instagramIsAiGenerated": true
+    }
+  }'
+```
+
+## Facebook AI-Labeled Reel
+
+**cURL:**
+
+```bash
+curl -X POST "https://api.postfa.st/social-posts" \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "posts": [
+      {
+        "content": "A first look at the spring collection, made with AI video tools 🎬 #aivideo #springcollection",
+        "mediaItems": [
+          {
+            "key": "video/c4d5e6f7-a8b9-0123-4567-890abcdef123.mp4",
+            "type": "VIDEO",
+            "sortOrder": 0
+          }
+        ],
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
+        "socialMediaId": "660f9500-f3ac-42e5-b827-556766550002"
+      }
+    ],
+    "controls": {
+      "facebookContentType": "REEL",
+      "facebookIsAiGenerated": true
     }
   }'
 ```
@@ -368,7 +398,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440002"
       }
     ],
@@ -399,7 +429,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "880fb700-15ce-44f7-d049-778988770004"
       }
     ],
@@ -422,7 +452,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
     "posts": [
       {
         "content": "",
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "440d7300-d18a-31c3-9605-335544330005"
       }
     ],
@@ -451,7 +481,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "ee4m6277-o1ik-20m3-j605-334544338010"
       }
     ],
@@ -501,7 +531,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 4
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "990i2833-j6df-75h8-e150-889099883005"
       }
     ],
@@ -550,7 +580,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 4
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "770fa600-04bd-43f6-c938-667877660003"
       }
     ],
@@ -572,9 +602,9 @@ curl -X POST "https://api.postfa.st/social-posts" \
   -d '{
     "posts": [
       {
-        "content": "We just shipped automatic first comments via the API. Schedule a post, and your first comment drops ~10 seconds after it goes live.",
+        "content": "We just shipped automatic first comments via the API. Schedule a post, and your first comment drops shortly after it goes live.",
         "firstComment": "Try it free for 7 days. Works with X, Instagram, Facebook, YouTube, and Threads.",
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "440d7300-d18a-31c3-9605-335544330005"
       }
     ]
@@ -593,7 +623,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
     "posts": [
       {
         "content": "I analyzed 500+ successful LinkedIn posts.\n\nHere are the 7 patterns that get the most engagement (PDF guide attached):\n\n1. Hook in first 2 lines\n2. Use white space\n3. End with a question\n4. Post Tuesday-Thursday 8-10am\n5. 3-5 hashtags max\n6. Native content > links\n7. Engage in first hour\n\nWhat'\''s your #1 LinkedIn tip?\n\n#linkedin #contentmarketing #b2b",
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "bb1j3944-l8fh-97j0-g372-001211005007"
       }
     ],
@@ -616,7 +646,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
     "posts": [
       {
         "content": "We'\''ve just expanded our opening hours! Now open until 9 PM on weekdays. Come visit us for all your needs.",
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440011"
       }
     ],
@@ -648,7 +678,7 @@ curl -X POST "https://api.postfa.st/social-posts" \
             "sortOrder": 0
           }
         ],
-        "scheduledAt": "2027-02-01T10:00:00.000Z",
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
         "socialMediaId": "550e8400-e29b-41d4-a716-446655440011"
       }
     ],
@@ -656,8 +686,8 @@ curl -X POST "https://api.postfa.st/social-posts" \
       "gbpLocationId": "accounts/109049740544589765860/locations/4875357571247123933",
       "gbpTopicType": "OFFER",
       "gbpEventTitle": "Summer Sale",
-      "gbpEventStartDate": "2027-02-01T00:00:00Z",
-      "gbpEventEndDate": "2027-02-28T23:59:00Z",
+      "gbpEventStartDate": "2027-03-01T00:00:00Z",
+      "gbpEventEndDate": "2027-03-31T23:59:00Z",
       "gbpOfferCouponCode": "SUMMER25",
       "gbpOfferRedeemUrl": "https://example.com/redeem",
       "gbpOfferTerms": "25% off all items. Online and in-store.",

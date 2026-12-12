@@ -2,7 +2,7 @@
 
 OpenClaw 本地安全管家：审计配置、扫描暴露密钥、检查访问权限、管理令牌、生成报告。
 
-- 版本：**v1.2.1**
+- 版本：**v1.2.2**
 - 依赖：Python 3.6+，仅标准库，无需联网
 - 许可：MIT（原始项目作者 hkall，ClawHub）
 
@@ -40,8 +40,8 @@ python3 "$SKILL_DIR/scripts/main.py" audit --deep
 # 扫描项目目录里的密钥（可指定任意路径，不必先装 OpenClaw）
 python3 "$SKILL_DIR/scripts/main.py" scan --path ./config --format md -o scan.md
 
-# 查看内置规则
-python3 "$SKILL_DIR/scripts/main.py" --list-rules
+# 查看当前生效规则（含 ID / 名称 / 级别 / 来源）
+python3 "$SKILL_DIR/scripts/main.py" scan --list-rules
 ```
 
 ### 管理员：加固与令牌管理
@@ -70,10 +70,10 @@ openclaw gateway restart
 python3 "$SKILL_DIR/scripts/main.py" audit --format json > security.json
 case $? in
   0) echo "安全" ;;
-  1) echo "发现风险" ;;
-  2) echo "检查不完整，需人工确认" ;;
+  1) echo "发现风险（含高分+高危项）" ;;
+  2) echo "用法/输入错误" ;;
   3) echo "配置错误" ;;
-  4) echo "用法错误" ;;
+  4) echo "检查不完整，需人工确认" ;;
 esac
 ```
 
@@ -84,24 +84,40 @@ esac
 | 命令 | 作用 | 常用参数 |
 |---|---|---|
 | `status` | 快速分数概览 | `--format json` |
-| `audit` | 配置与访问检查 | `--deep`、`--fix` |
-| `scan` | 密钥扫描（17 条规则） | `--deep`、`--pattern`、`--path`、`--list-rules` |
-| `access` | 设备/频道权限 | `list`、`devices`、`users` |
-| `token` | 令牌状态/轮换 | `status`、`rotate --yes`、`--length` |
-| `report` | 汇总报告 | `--format`、`-o` |
-| `harden` | 加固 | `--fix`、`--dry-run` |
+| `audit` | 配置/访问/生命周期检查 | `--deep`、`--fix` |
+| `scan` | 密钥扫描（17 条规则，规则文件已接通） | `--deep`、`--pattern`、`--path`、`--list-rules` |
+| `access` | 设备/用户/频道权限清单 | `list`、`devices`、`users` |
+| `token` | 令牌状态、轮换与回滚 | `status`、`rotate --yes`、`--length`（≥8）、`restore --latest`、`restore --from <名>`、`list-backups` |
+| `report` | 汇总审计 + 扫描报告 | `--format json\|md\|table`、`-o` |
+| `harden` | 加固检查与修复 | `--fix`、`--dry-run` |
+| `doctor` | 环境与配置自检（写操作前建议先跑） | `--format json` |
 
-公共参数 `--format / --lang / --quiet / --verbose / --output` 在子命令前后都可用。
+公共参数 `--format / --lang / --quiet / --verbose / --output` 在子命令前后都可用。与 SKILL.md 的命令表保持一致。
+
+### 逐命令输入 / 输出参数表
+
+| 命令 | 位置参数 | 主要选项 | 输入来源 | 输出（JSON 关键字段） | 成功退出码 |
+|---|---|---|---|---|---|
+| `status` | 无 | `--format` | `~/.openclaw/openclaw.json` | `score/status/critical/high/medium/low/incomplete` | 0/1/4 |
+| `audit` | 无 | `--deep`、`--fix`、`--format` | 配置、devices/、credentials/ | `score/findings[]/summary/incomplete` | 0/1/3/4 |
+| `scan` | 无 | `--deep`、`--pattern`、`--path`、`--list-rules`、`--format` | 指定路径或 `~/.openclaw/` | `findings[]/scanned_files/skipped[]/summary` | 0/1/4 |
+| `access` | `list`/`devices`/`users` | `--format`、`--verbose` | devices/、credentials/ | `devices`/`channels`、`errors[]`、`incomplete` | 0/4 |
+| `token` | `status`/`rotate`/`restore`/`list-backups` | `--yes`、`--length`（≥8）、`--latest`、`--from`、`--format` | 配置 + 备份 | `exists/length/strength` 或 `new_token_masked/backup_path/rollback` | 0/1/2/3 |
+| `report` | 无 | `--deep`、`--format`、`-o` | 审计 + 扫描 | `score/summary/audit_findings[]/secrets_findings[]/secrets_skipped[]` | 0/1/4 |
+| `harden` | 无 | `--fix`、`--dry-run`、`--format` | `run_audit()` | `fixes_applied[]/fixes_skipped[]/manual_actions[]/errors[]` | 0/3 |
+| `doctor` | 无 | `--format` | 运行环境与技能配置 | `ok/checks[]/failed[]/summary` | 0/4 |
+
+`--lang en|zh` 影响 audit/scan/report/status/access 的标题与结论性文案（table/md）；JSON 结构键名固定为英文。扫描规则以内置 17 条为底，合并 `config/rules.json` 的 `rules.secrets`（同 ID 覆盖、缺键补齐、新 ID 追加），可用 `scan --list-rules` 查看来源。
 
 ## 输出与退出码
 
-| 退出码 | 含义 |
-|---:|---|
-| 0 | 检查完成，未发现风险 |
-| 1 | 检查完成，发现风险 |
-| 2 | 检查不完整，结果不可判定为安全 |
-| 3 | 配置错误，无法继续 |
-| 4 | 参数用法错误 |
+| 退出码 | 含义 | CI 处置 |
+|---:|---|---|
+| 0 | 检查完成，未发现风险（无 critical/high） | 通过 |
+| 1 | 检查完成但发现风险；按最高风险级别判定，高分 + 高危项也为 1 | 告警 / 失败 |
+| 2 | 用法或输入错误（argparse、`--length` 非法等） | 修正调用 |
+| 3 | 配置缺失或损坏，无法继续 | 修复配置 |
+| 4 | 检查不完整（含扫描触及上限、读取失败），结果不可判定为安全 | 人工确认，不得放行 |
 
 报告中的密钥只以掩码 + SHA-256 前 12 位指纹呈现，不输出完整值。
 
@@ -113,7 +129,7 @@ esac
 ## 开发与测试
 
 ```bash
-cd scripts && python3 -m unittest test_toolkit -v   # 18 个隔离测试，不碰真实 ~/.openclaw
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts.test_toolkit   # 32 个隔离测试，不碰真实 ~/.openclaw
 ```
 - 工具无任何网络请求；报告与日志请按敏感材料保管。
 
@@ -130,7 +146,7 @@ skill-card.md   发布卡片与风险声明
 
 ## 文档索引
 
-- `references/faq.md` — 12 条常见问题与反模式
+- `references/faq.md` — 14 条常见问题与反模式
 - `references/error-handling.md` — 异常分类表、降级策略、未完成项模板
 - `references/security-best-practices.md` — 配置加固建议
 - `examples/sample-report.md` — 输出示例

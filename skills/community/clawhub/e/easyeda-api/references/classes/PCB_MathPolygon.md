@@ -102,6 +102,17 @@ Create Single polygon
 </td></tr>
 <tr><td>
 
+[disposeTrace()](./PCB_MathPolygon.md)
+
+</td><td>
+
+</td><td>
+
+释放描摹会话资源（worker + 像素缓存）
+
+</td></tr>
+<tr><td>
+
 [splitPolygon(complexPolygons)](./PCB_MathPolygon.md)
 
 </td><td>
@@ -126,7 +137,7 @@ Split single polygon
 
 ---
 
-## 方法详情
+## Method Details
 
 ### calculatebboxheight
 
@@ -672,7 +683,7 @@ Discretize a single polygon into point data
 function discretize(
 	polygon: IPCB_Polygon | TPCB_PolygonSourceArray,
 	options?: IPCB_DiscretizeOptions,
-): Promise<Array<IPCB_DiscretizedPoint>>;
+): Promise<Array<IPCB_DiscretizedPoint> | null>;
 ```
 
 ## Parameters
@@ -720,13 +731,40 @@ _(Optional)_ Discretization options
 
 ## Returns
 
-Promise&lt;Array&lt;[IPCB\_DiscretizedPoint](../interfaces/IPCB_DiscretizedPoint.md)<!-- -->&gt;&gt;
+Promise&lt;Array&lt;[IPCB\_DiscretizedPoint](../interfaces/IPCB_DiscretizedPoint.md)<!-- -->&gt; \| null&gt;
 
 Discretized point data
 
 ## Remarks
 
 Discretize the boundary of a single polygon into a series of points
+
+### disposetrace
+
+# PCB\_MathPolygon.disposeTrace() method
+
+释放描摹会话资源（worker + 像素缓存）
+
+## Signature
+
+```typescript
+function disposeTrace(): Promise<void>;
+```
+
+## Returns
+
+Promise&lt;void&gt;
+
+## Remarks
+
+描摹会话结束（如扩展弹窗关闭）时调用，释放 `traceImage` 服务端持有的 PotraceWorkerAPI 单例 worker 与 low/high 两档像素缓存（约 176MB）。幂等，可多次调用； 下次 `traceImage` 首次传 `imageBlob` 时自动重建。纯清理接口，无返回语义。
+
+## Example
+
+```javascript
+// 弹窗关闭时释放描摹资源
+await eda.pcb_MathPolygon.disposeTrace();
+```
 
 ### splitpolygon
 
@@ -804,21 +842,9 @@ console.log('count:', polygons.length);
 ## Signature
 
 ```typescript
-function traceImage(options: {
-	imageBlob?: Blob;
-	imageWidth?: number;
-	imageHeight?: number;
-	quality?: 'low' | 'high';
-	tolerance?: number;
-	simplify?: number;
-	smoothness?: number;
-	despeckle?: number;
-	whiteAsTransparent?: boolean;
-	antiphase?: boolean;
-}): Promise<
-	| { path: string; sourcePreviewUrl: string; previewUrl: string; width: number; height: number }
-	| undefined
->;
+function traceImage(
+	options: IPCB_MathPolygonTraceImageOptions,
+): Promise<IPCB_MathPolygonTraceImageResult | undefined>;
 ```
 
 ## Parameters
@@ -842,20 +868,20 @@ options
 
 </td><td>
 
-{ imageBlob?: Blob; imageWidth?: number; imageHeight?: number; quality?: 'low' \| 'high'; tolerance?: number; simplify?: number; smoothness?: number; despeckle?: number; whiteAsTransparent?: boolean; antiphase?: boolean }
+[IPCB\_MathPolygonTraceImageOptions](../interfaces/IPCB_MathPolygonTraceImageOptions.md)
 
 </td><td>
 
-.antiphase - 反相，默认 `false`
+描摹参数（[IPCB\_MathPolygonTraceImageOptions](../interfaces/IPCB_MathPolygonTraceImageOptions.md)<!-- -->）：图片、预览精度与描摹阈值，均可选
 
 </td></tr>
 </tbody></table>
 
 ## Returns
 
-Promise&lt;{ path: string; sourcePreviewUrl: string; previewUrl: string; width: number; height: number } \| undefined&gt;
+Promise&lt;[IPCB\_MathPolygonTraceImageResult](../interfaces/IPCB_MathPolygonTraceImageResult.md) \| undefined&gt;
 
-描摹结果：`path` = SVG D 字符串（放置时回传给临时接口）；`sourcePreviewUrl` = 原图预览 dataURL（缩放居中 300×300，对应旧世界 SourceCanvasPreview）；`previewUrl` = 描摹结果预览图 dataURL（尺寸 ≤300×300）；`width`<!-- -->/`height` = 描摹 bbox 归一最长边 300 基准的尺寸（pixel 语义，与原图分辨率/缩放无关，作为放置尺寸默认值的换算基准）；空描摹（没有可描摹的轮廓）返回 `undefined`
+描摹结果（[IPCB\_MathPolygonTraceImageResult](../interfaces/IPCB_MathPolygonTraceImageResult.md)<!-- -->）：SVG D 字符串、原图与结果预览 dataURL、描摹 bbox 尺寸；空描摹（没有可描摹的轮廓）返回 `undefined`
 
 ## Remarks
 

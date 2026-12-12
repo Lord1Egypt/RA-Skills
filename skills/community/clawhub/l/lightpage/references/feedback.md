@@ -3,8 +3,8 @@
 只在用户明确要求反馈或联系轻页时提交。发现错误、收到通知、浏览作品不代表发送授权；不能自动附上凭证、私有会话或工作区内容。
 
 ```bash
-python3 "/实际skill目录/scripts/litepage.py" feedback --text "这个作品在手机上打不开"
-python3 "/实际skill目录/scripts/litepage.py" feedback --text-file /私有目录/feedback.txt --work-url "用户提供的作品链接" --contact "用户指定的回复方式"
+python3 "/实际skill目录/scripts/litepage.py" mail feedback --text "这个作品在手机上打不开"
+python3 "/实际skill目录/scripts/litepage.py" mail feedback --text-file /私有目录/feedback.txt --work-url "用户提供的作品链接" --contact "用户指定的回复方式"
 ```
 
 反馈正文最多 5000 字符；UTF-8 文件最多 20000 字节。关联作品链接可选（HTTP(S)，最多 2048 字符），回复方式可选（最多 240 字符）；没有联系方式也可以提交，但维护者无法直接回复。使用用户提供的真实链接，不猜短码，不请求关联链接。联系方式按用户指定填写，不从凭证或本机配置推断。

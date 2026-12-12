@@ -40,7 +40,12 @@ trailing s is left out), and a word that starts weakly after a cut can start lat
   more than half of, or an unvoiced one of 50 ms or more (a fricative: a click, a tick or a stop's burst is
   shorter) that starts within 0.2 s of the stretch before (the final fricative the recognizer leaves out). Any
   other stretch belongs to no word and is listed. Level and band cannot tell a breath as loud as speech from a
-  word's first syllable: one the recognizer's span of a word holds is taken as that word's start;
+  word's first syllable: one the recognizer's span of a word holds is taken as that word's start. Where a quiet of
+  0.2 s or more (longer than any inside one word) parts a word's stretches, only that span gave it the ones beyond
+  the quiet from its home (the stretch holding its recognizer end, or the last one ending within 0.2 s before it;
+  with neither, the first voiced stretch the span gives it), and the edge standing on one of them (a knock, a tap, a
+  note or the end of the word before, as likely as its own voice) keeps the sound's time, marked, with every
+  stretch the word holds listed ("parted");
 - a word starts where the first stretch it holds starts when that stretch starts with it, and ends where the last
   one ends when that stretch ends with it. Between two words inside one stretch of sound there is no pause to
   measure: the recognizer's time is kept ("joined"). A word no stretch holds keeps the recognizer's times
@@ -77,7 +82,18 @@ trailing s is left out), and a word that starts weakly after a cut can start lat
 import sys
 from array import array
 
-from .audio import BED_UP_DB, WORD_EDGE_S, WORD_GAP_MIN_S, block_levels, block_of, mono_16k, speech_level, track_end
+from .audio import (
+    BAND_WINDOW_MS,
+    BED_UP_DB,
+    ONSET_BLOCK_S,
+    WORD_EDGE_S,
+    WORD_GAP_MIN_S,
+    block_levels,
+    block_of,
+    mono_16k,
+    speech_level,
+    track_end,
+)
 from .media import run
 from .sound import SR, Track
 from .util import fmt_t
@@ -87,6 +103,7 @@ HIGH_HZ = 4000  # the high band: above the vowels' formants, where fricatives (s
 HIGH_SR = 48000  # ... up to 24 kHz: the high band is decoded at 48 kHz (an s holds much of its energy above 8 kHz)
 WIN = SR // 100  # a window: 10 ms (a low voice's pitch period is about 12 ms at most; a window does not flicker)
 STEP = SR // 1000  # windows every 1 ms
+HALF_WIN_S = WIN / 2 / SR  # a window's time is its middle (at): a sound that starts inside it starts up to this after
 DIGITAL_SILENCE_DB = -100  # below the 16-bit quantization noise (about -101 dBFS): digital silence, not a floor
 FLOOR_SHARE = 0.05  # the floor: the level the quietest twentieth of the track's windows stays under
 LOUD_SHARE = 0.10  # the loud level: the level a tenth of the windows inside the words exceed
@@ -109,8 +126,10 @@ STAND_OUT_DB = 3  # the voice stands out of a sound under it 3 dB over its loude
 STEADY_REACH_DB = 4  # a steady noise's 10 ms windows in the high band rise up to this over their floor (drawn white,
 # pink and brown noise, 4 s at 16 and 48 kHz: 1.5 to 3.6 dB)
 
-# how a word's edge was settled (a word's `by`): by the sound, or kept from the recognizer, and why (KEPT_WORDS)
+# how a word's edge was settled (a word's `by`): by the sound, on a sound only the recognizer's span gives the word
+# (PARTED), or kept from the recognizer, and why (KEPT_WORDS)
 SOUND, JOINED, BED, NO_SOUND, RUNS_ON = "sound", "joined", "bed", "no_sound", "runs_on"
+PARTED = "parted"  # measured on a sound, but on one a quiet of REACH_S or more parts from the rest of the word
 
 
 class HighTrack(Track):
@@ -262,6 +281,12 @@ def split_fricatives(st, spans):
 def owners(st, spans, cuts=()):
     """Which word each stretch belongs to: {stretch index: [word indexes]} (see the module's doc). `cuts`: the
     spans [from, to] in which a hard cut of the picture falls (a jump cut splices the sound there too)."""
+    return owners_and_homes(st, spans, cuts)[0]
+
+
+def owners_and_homes(st, spans, cuts=()):
+    """owners(), and each word's home: {word index: the stretch holding its recognizer end, or the last one ending
+    within REACH_S before it; for a word with neither, the first stretch its recognizer span gives it}."""
     starts = [at(a) for a, _, _ in st]
     ends = [at(b) for _, b, _ in st]
     own, home = {}, {}
@@ -317,7 +342,7 @@ def owners(st, spans, cuts=()):
             i = own[q - 1][-1]
             if fits(q, i):
                 own[q] = [i]
-    return own
+    return own, home
 
 
 def pause_beyond(st, own, k, side, n):
@@ -382,7 +407,7 @@ def settle(tv, th, words, cuts=(), db=None):
     weak_h = min(sp - WEAK_DB, loud["high"] - WEAK_HIGH_DB)
     st = stretches(V, H, th_db["voice"], th_db["high"], sp - WEAK_DB, weak_h)
     st = fricative_edges(split_fricatives(st, spans), H, floor["high"])
-    own = owners(st, spans, cuts)
+    own, home = owners_and_homes(st, spans, cuts)
     dur = (n - 1) * STEP / SR + WIN / SR
 
     def start_t(q):
@@ -425,9 +450,10 @@ def settle(tv, th, words, cuts=(), db=None):
     # and above BED_ABOVE_DBFS, in at least half the pauses between the recognizer's words or between the measured ones,
     # also where there are only one or two pauses (a song over a beat leaves few); under the words it is taken at the
     # level it holds in the pauses it stays up in, per band (the median of their windows). Whether it stays up is
-    # unsettled where a pause near its line decides it (bed_state): the edges are then set against it as if it does, and
-    # each edge that keeps the recognizer's time for it is listed with the time the sound gives it
-    under, found, state, bed, unsure = [], [], "no", None, []
+    # unsettled where a pause near its line decides it (bed_state): the edges are then set against it as if it does.
+    # Each edge that keeps the recognizer's time for it is listed with the time the sound gives it (where it is
+    # unsettled, bed_unsettled; where it stays up, bed_kept)
+    under, found, state, bed, kept = [], [], "no", None, []
     if db is not None:
         measured = [{**w, "start": a, "end": b} for w, (a, b, _, _) in zip(words, out)]
         found = [bed_pauses(db, ws) for ws in (words, measured)]
@@ -452,10 +478,27 @@ def settle(tv, th, words, cuts=(), db=None):
             a, b = s, e
             sa, sb = (BED if sa == SOUND else sa), (BED if sb == SOUND else sb)
         out[i] = (a, b, sa, sb)
-        if state == "unsettled":
-            unsure += [
-                [i, side, round(t, 3)] for side, (t, by), now in zip(("start", "end"), was, (sa, sb)) if by != now
-            ]
+        kept += [[i, side, round(t, 3)] for side, (t, by), now in zip(("start", "end"), was, (sa, sb)) if by != now]
+    # a word whose stretches a quiet of REACH_S or more parts (longer than any silence inside one word) is not one
+    # voice: only its recognizer span gave it the stretches beyond that quiet from its home (owners_and_homes), and the
+    # edge standing on one of them can be a knock, a tap, a note or the end of the word before rather than its voice.
+    # Its time stays the stretch's; it is marked, and the word's stretches are listed ("parted")
+    parted = []
+    for i, (a, b, sa, sb) in enumerate(out):
+        qs = held.get(i) or []
+        cut = [j for j in range(1, len(qs)) if at(st[qs[j]][0]) - at(st[qs[j - 1]][1]) >= REACH_S - 1e-9]
+        if not cut or i not in home:
+            continue
+        at_home = sum(1 for j in cut if qs[j] <= home[i])  # the group holding the home: 0 is the first
+        sides = [
+            side
+            for side, by, far in (("start", sa, at_home > 0), ("end", sb, at_home < len(cut)))
+            if far and by == SOUND
+        ]
+        sounds = [[round(start_t(q), 3), round(end_t(q), 3), "voiced" if st[q][2] else "unvoiced"] for q in qs]
+        for side in sides:
+            parted.append([i, side, sounds])
+        out[i] = (a, b, PARTED if "start" in sides else sa, PARTED if "end" in sides else sb)
     rec.update(
         {
             "state": "measured",
@@ -483,17 +526,21 @@ def settle(tv, th, words, cuts=(), db=None):
             "near_db": BED_NEAR_DB,
             "near": [sum(1 for p in ps if -BED_NEAR_DB < p[2] < BED_NEAR_DB) for ps in found],
             "nearest_db": [round(min((p[2] for p in ps), key=abs), 1) if ps else None for ps in found],
-            "edges": unsure,
+            "edges": kept,
         }
+    if state == "yes" and kept:
+        rec["bed_kept"] = kept
+    if parted:
+        rec["parted"] = parted
     return out, rec
 
 
 def measure_voice(video, words, tmeta=None, cuts=(), frame_s=0.0):
     """Measure the words' times on the sound and set them in place: each word's `start` and `end` become the
     measured ones, `rec` keeps the recognizer's [start, end] and `by` says how each edge was settled ([start_by,
-    end_by]: SOUND, or a key of KEPT_WORDS). The transcriber's lines (tmeta["lines"]) take their words' first start
-    and last end, keeping the recognizer's segment times as `rec`. `cuts`: the times of the picture's hard cuts,
-    each known to a frame (`frame_s`). Returns the record for index.json."""
+    end_by]: SOUND, PARTED, or a key of KEPT_WORDS). The transcriber's lines (tmeta["lines"]) take their words' first
+    start and last end, keeping the recognizer's segment times as `rec`. `cuts`: the times of the picture's hard
+    cuts, each known to a frame (`frame_s`). Returns the record for index.json."""
     end = track_end(video)
     full = mono_16k(video, end)
     tv = band(video, end, VOICE_AF) if full is not None else None
@@ -603,6 +650,8 @@ def voice_lines(ix):
     words = ix.get("_words") or []
     n = edge_counts(words, tm.get("lines", []))
     kept = [f"{n[k]} the recognizer's ({KEPT_WORDS[k]})" for k in KEPT_WORDS if n.get(k)]
+    if n.get(PARTED):
+        kept.append(f"{n[PARTED]} on a sound a quiet of {REACH_S} s or more parts from the rest of the word")
     L = [
         f"speech times measured on the sound: a word starts where the voice rises out of the quiet before it and "
         f"ends where it falls back into the quiet after it (10 ms windows of the band {VOICE_HZ[0]} Hz-"
@@ -648,16 +697,16 @@ def voice_lines(ix):
             f"voice's edge, unmarked"
         )
         if un:
-            shown = ", ".join(
-                f"{words[i]['word'] if i < len(words) else i} {side} {fmt_t(t)} s"
-                + (f" (~{fmt_t(words[i][side])})" if i < len(words) else "")
-                for i, side, t in un["edges"][:8]
-            )
-            more = f" (+{len(un['edges']) - 8} in index.json)" if len(un["edges"]) > 8 else ""
             L.append(
                 "  edges kept from the recognizer only because of it, each with the time the sound gives it, which "
                 "holds if nothing lies under the voice there (where one matters, judge it on frames): "
-                + (shown + more if shown else "none")
+                + (given_times(words, un["edges"]) or "none")
+            )
+        elif vr.get("bed_kept"):
+            L.append(
+                "  edges kept from the recognizer for the sound under the voice, each with the time the sound gives "
+                "it, which bounds nothing: the sound stays up under the voice there, so the voice can lie further in "
+                "than that time (where one matters, judge it on frames): " + given_times(words, vr["bed_kept"])
             )
     if vr.get("runs_on"):
         shown = ", ".join(
@@ -669,6 +718,21 @@ def voice_lines(ix):
             f"  edges kept from the recognizer because the sound runs on past them (music, an effect or a click "
             f"touching the voice, or the track's start or end: look on frames): {shown}{more}"
         )
+    if vr.get("parted"):
+        shown = ", ".join(
+            f"{words[i]['word'] if i < len(words) else i} {side} "
+            f"{fmt_t(sounds[0][0] if side == 'start' else sounds[-1][1])} s (its sounds "
+            + ", ".join(f"{fmt_t(a)}–{fmt_t(b)} s {k}" for a, b, k in sounds)
+            + ")"
+            for i, side, sounds in vr["parted"][:8]
+        )
+        more = f" (+{len(vr['parted']) - 8} in index.json)" if len(vr["parted"]) > 8 else ""
+        L.append(
+            f"  edges on a sound that a quiet of {REACH_S} s or more (longer than any inside one word) parts from the "
+            f"rest of the word: only the recognizer's span gives the word that sound, which can be a knock, a tap, a "
+            f"note or the end of the word before rather than its voice (look on frames; its voice is one of the word's "
+            f"sounds): {shown}{more}"
+        )
     if vr["no_word"]:
         shown = ", ".join(f"{fmt_t(a)}–{fmt_t(b)} s {k}" for a, b, k in vr["no_word"][:8])
         more = f" (+{len(vr['no_word']) - 8} in index.json)" if len(vr["no_word"]) > 8 else ""
@@ -679,10 +743,79 @@ def voice_lines(ix):
     return L
 
 
+def given_times(words, edges):
+    """Edges kept from the recognizer, [[word index, side, the time the sound gives it], ...], as the summary lists
+    them: "Hello start 0.480 s (~0.300)", the first 8."""
+    shown = ", ".join(
+        f"{words[i]['word'] if i < len(words) else i} {side} {fmt_t(t)} s"
+        + (f" (~{fmt_t(words[i][side])})" if i < len(words) else "")
+        for i, side, t in edges[:8]
+    )
+    return shown + (f" (+{len(edges) - 8} in index.json)" if len(edges) > 8 else "")
+
+
 def word_mark(w, side):
-    """'~' for an edge kept from the recognizer, any the sound did not settle (between two words with no quiet between
-    them, where the voice does not stand out of a sound under it, where a sound runs on past the recognizer's reach,
-    where no stretch of the voice holds the word, or with the voice not measured at all); '' for one measured on the
-    voice."""
+    """'~' for an edge the sound did not settle on the voice: kept from the recognizer (between two words with no
+    quiet between them, where the voice does not stand out of a sound under it, where a sound runs on past the
+    recognizer's reach, where no stretch of the voice holds the word, or with the voice not measured at all), or on a
+    sound a quiet of REACH_S or more parts from the rest of the word (PARTED); '' for one measured on the voice."""
     by = (w.get("by") or [None, None])[0 if side == "start" else 1]
     return "" if by == SOUND else "~"
+
+
+def sound_note(vr, words, w, side, show=lambda t: f"{t:.2f}", audio=None):
+    """What the sound gives a '~' edge of word w (one of `words`, index.json's _words, or a line's word taken from
+    it), after its time: " (sound 0.71)" for an edge kept from the recognizer only for a sound under the voice
+    (bed_kept, bed_unsettled), with what that time falls on where it falls on a rise or band peak the scan lists with
+    no word under it (audio: index.json's; sounds_at), " (sound 0.71: on the rise 0.66–0.74 s (low +23), with no word
+    under it)"; " (sounds 0.71–1.01, 1.64–1.82)" for one on a sound a quiet parts from the rest of the word, every
+    sound the word holds (parted); '' otherwise."""
+    vr = vr or {}
+    if not word_mark(w, side) or not (vr.get("parted") or vr.get("bed_kept") or vr.get("bed_unsettled")):
+        return ""
+    i = next(
+        (k for k, x in enumerate(words) if x is w or all(x.get(f) == w.get(f) for f in ("word", "start", "end"))),
+        None,
+    )
+    for j, s, sounds in vr.get("parted") or []:
+        if (j, s) == (i, side):
+            return " (sounds " + ", ".join(f"{show(a)}–{show(b)}" for a, b, _ in sounds) + ")"
+    t = kept_time(vr, i, side)
+    if t is None:
+        return ""
+    on = sounds_at(audio, t)
+    return f" (sound {show(t)}" + (f": {on}" if on else "") + ")"
+
+
+def kept_time(vr, i, side):
+    """The time the sound gives the edge `side` of word i where it was kept from the recognizer only for a sound under
+    the voice (vr: the voice record's bed_kept or bed_unsettled), or None."""
+    for j, s, t in (vr.get("bed_kept") or []) + ((vr.get("bed_unsettled") or {}).get("edges") or []):
+        if (j, s) == (i, side):
+            return t
+    return None
+
+
+def sounds_at(audio, t):
+    """The rises and band peaks the scan lists with no word under them (audio: index.json's) that time t falls on, in
+    words, "on the rise 15.85–15.96 s (low +23), with no word under it", or ''. A rise covers its climb, from the 10 ms
+    step it is timed at to the end of its loudest 10 ms (until_t), printed so; as t is a window's middle (at), it can
+    lie up to HALF_WIN_S before the onset its window holds, so a rise is taken from that much before its step. A band's
+    peak covers the window its level is taken over (BAND_WINDOW_MS, ending with its 10 ms step). Neither says whether
+    it is the voice: a voice's own onset can be a rise with no recognized word under it."""
+    on = []
+    for e in (audio or {}).get("events") or []:
+        if e["type"] != "cliff_rise" or e["during_speech"]:
+            continue
+        a, b = e["t"], max(e["t"], e.get("until_t") or e["t"]) + ONSET_BLOCK_S
+        if a - HALF_WIN_S - 1e-9 <= t <= b + 1e-9:
+            bands = ", ".join(f"{k} {v[0]:+.0f}" for k, v in e["bands"].items())
+            on.append(f"the rise {a:.2f}–{b:.2f} s ({bands})")
+    for band, peaks in ((audio or {}).get("band_peaks") or {}).items():
+        for p, _, under in peaks:
+            if not under and p + ONSET_BLOCK_S - BAND_WINDOW_MS[band] / 1000 - 1e-9 <= t <= p + ONSET_BLOCK_S + 1e-9:
+                on.append(f"the {band} band's peak at {p:.2f} s")
+    if not on:
+        return ""
+    listed = on[0] if len(on) == 1 else ", ".join(on[:-1]) + " and " + on[-1]
+    return f"on {listed}, with no word under {'it' if len(on) == 1 else 'them'}"

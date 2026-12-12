@@ -202,7 +202,7 @@ def main():
     print("  2. direction.yaml         写作指针对照 snapshot 开场态重设·escalation_flags 清空/重估")
     print("  3. CHAR_*_state.yaml      核心状态/情绪/位置恢复开场形态；记忆锚点/连续行动轨迹/信念演化/偏离登记按开场轮次裁剪")
     print("                            （外部者如 Guest 必须裁剪未来记忆·Host 可保留作既视感/碎片素材）")
-    print("  4. world_state.yaml       前情描述/外部倒计时/全局标记（脚本只回退了时间/轮次·其余仍可能是回退前状态）")
+    print("  4. world_state.yaml       前情描述/世界进程/全局标记（脚本只回退了时间/轮次·其余仍可能是回退前状态）")
     print("  5. scene_state.yaml       核心状态/出场角色摘要恢复开场形态（脚本只清了时间线·静态基线保留）")
     print("  6. scenes/{当前焦点场景}/pending_actions.yaml     焦外条目回退（最易漏）")
     print("  7. world_map.yaml         回退期间新登记的区域（如有）")

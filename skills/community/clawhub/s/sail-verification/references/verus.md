@@ -21,7 +21,7 @@ sail watch proof.rs
 
 Run watch from a directory containing the source and its modules/includes.
 The full standalone workflow and its release status are maintained at:
-https://github.com/Chelis-Lang/sail/blob/main/docs/standalone-verification.md
+https://github.com/jeffreykentjr/sail/blob/main/docs/standalone-verification.md
 
 ## Preparation after return
 
@@ -35,7 +35,7 @@ verdict and currentness. This behavior is not in published 0.1.0.
 
 This automatic preparation differs from `sail verify --background`: the latter
 submits the requested verification as a job whose completed result must be read.
-See the [preparation guide](https://github.com/Chelis-Lang/sail/blob/main/docs/background-preparation.md).
+See the [preparation guide](https://github.com/jeffreykentjr/sail/blob/main/docs/background-preparation.md).
 
 ## MCP
 
@@ -66,7 +66,7 @@ The CLI equivalent is `sail verify --background --output json`, followed by
 `sail jobs status JOB_ID` and `sail jobs result JOB_ID`.
 
 MCP schemas and result details:
-https://github.com/Chelis-Lang/sail/blob/main/docs/mcp.md
+https://github.com/jeffreykentjr/sail/blob/main/docs/mcp.md
 
 ## Check a proof repair
 
@@ -99,15 +99,15 @@ result. Read the completed result and accept a repair only when the whole
 target verifies.
 
 Repair walkthrough:
-https://github.com/Chelis-Lang/sail/blob/main/docs/proof-repair-walkthrough.md
+https://github.com/jeffreykentjr/sail/blob/main/docs/proof-repair-walkthrough.md
 
 Currentness and partial verification:
-https://github.com/Chelis-Lang/sail/blob/main/docs/freshness.md
+https://github.com/jeffreykentjr/sail/blob/main/docs/freshness.md
 
 ## Keep reusable work and manage disk use
 
 For CI, persist solver replies and, in managed mode, project targets and receipts
-from trusted workflows. Read the [CI cache guide](https://github.com/Chelis-Lang/sail/blob/main/docs/ci-cache.md)
+from trusted workflows. Read the [CI cache guide](https://github.com/jeffreykentjr/sail/blob/main/docs/ci-cache.md)
 for paths, tool/path requirements and the limits of restored caches.
 
 On Sail 0.3.0 and newer (check `sail report --help`), render
@@ -130,7 +130,7 @@ read the document; the step then fails with that code.
 
 `--format sarif` writes SARIF 2.1.0 and `--baseline FILE` compares with an
 earlier document. `--repo-root "$GITHUB_WORKSPACE"` makes paths relative to
-the checkout when the Cargo workspace is a subdirectory. Read the [CI reports guide](https://github.com/Chelis-Lang/sail/blob/main/docs/ci-reports.md)
+the checkout when the Cargo workspace is a subdirectory. Read the [CI reports guide](https://github.com/jeffreykentjr/sail/blob/main/docs/ci-reports.md)
 for the truncation rules and when two results are comparable.
 
 On builds with `sail cache projects budget`, an optional soft byte cap can prune
@@ -142,7 +142,7 @@ sail cache projects prune --to-bytes 21474836480 --dry-run --json
 
 The newest and active workspaces are protected, so a configured cap can remain
 exceeded. Defaults do not evict automatically. Pruning removes targets and
-receipts together; later calls verify again. The [disk-use guide](https://github.com/Chelis-Lang/sail/blob/main/docs/workspace-hygiene.md)
+receipts together; later calls verify again. The [disk-use guide](https://github.com/jeffreykentjr/sail/blob/main/docs/workspace-hygiene.md)
 describes configuration and reporting. These budget commands are available in
 published `0.2.0` and registry prerelease `0.2.0-rc.1`, absent from 0.1.0.
 

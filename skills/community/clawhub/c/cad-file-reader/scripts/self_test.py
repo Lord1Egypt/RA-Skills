@@ -31,6 +31,13 @@ import tempfile
 import time
 from pathlib import Path
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 TESTS_DIR = SCRIPTS_DIR / "tests"
@@ -462,8 +469,8 @@ def run_sample_regression(python: Path) -> tuple[dict, int]:
             try:
                 subprocess.run([str(python), str(gen)], cwd=str(SKILL_DIR),
                                capture_output=True, text=True, timeout=180)
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("run_sample_regression", exc)
         if not SAMPLE_DXF.is_file():
             step["ok"] = True
             step["skipped"] = True
@@ -603,12 +610,21 @@ def run_doctor(python: Path) -> tuple[dict, int]:
 # --------------------------------------------------------------------------- #
 def _md_report(report: dict) -> str:
     summary = report.get("summary") or {}
+    skipped = summary.get("steps_skipped_list") or []
+    # 有跳过项时不能显示成 PASS：跳过的步骤是「未验证」，不是「通过」。
+    # 状态由 summary.verified_state 给出；旧报告没有该字段时按计数推算，保证向后可读。
+    state = summary.get("verified_state") or (
+        "FAIL" if summary.get("steps_fail")
+        else ("PARTIAL" if skipped else "PASS"))
     L = ["# cad-file-reader 自测/回归三合一报告", "",
          f"- 生成时间：`{report.get('generated_at')}`",
          f"- 技能根目录：`{report.get('skill_root')}`",
-         f"- 总体状态：**{('PASS' if summary.get('ok') else 'FAIL')}**"
+         f"- 总体状态：**{state}**"
          f"（通过 {summary.get('steps_pass')} / {summary.get('steps_total')}"
-         f"，跳过 {summary.get('steps_skip')}，失败 {summary.get('steps_fail')}）", ""]
+         f"，跳过 {summary.get('steps_skip')}，失败 {summary.get('steps_fail')}）"]
+    if skipped:
+        L.append(f"- 未验证项（不计入通过）：{'、'.join(str(s) for s in skipped)}")
+    L.append("")
     doctor = report.get("doctor") or {}
     L += ["## 1) doctor 环境体检", ""]
     if doctor.get("ok"):
@@ -839,6 +855,8 @@ def main() -> int:
     ap.add_argument("--report-json", default=None, help="自定义报告 JSON 路径")
     ap.add_argument("--report-md", default=None, help="自定义报告 Markdown 路径")
     ap.add_argument("--json-only", action="store_true", help="只输出 JSON 到 stdout，不写文件")
+    ap.add_argument("--strict", action="store_true",
+                    help="退出码要求全部步骤已验证（无跳过）；默认只要求无失败，便于无 --manifest 的常规环境")
     ap.add_argument("--skip-doctor", action="store_true", help="跳过 doctor")
     ap.add_argument("--skip-unit", action="store_true", help="跳过全量 unittest")
     ap.add_argument("--skip-schema", action="store_true", help="跳过 schema/cad_validate 校验")
@@ -907,25 +925,44 @@ def main() -> int:
 
     failed = 0
     fail_steps = []
+    skipped_steps = []
     for name, step, rc in steps:
         if step.get("status") == STATUS_SKIP:
+            skipped_steps.append(name)
             continue
         if step.get("ok") is not True and rc != 0:
             failed += 1
             fail_steps.append(name)
     report["summary"] = {
-        "ok": failed == 0,
+        # ok = 全部步骤都真正跑过且无失败。有跳过项就不是 ok——跳过的步骤是「未验证」，
+        # 原来写 ok=true 等于「没测却显示全绿」，正是 A-4 要挡的。状态见 verified_state。
+        "ok": failed == 0 and not skipped_steps,
+        # 退出码与 ok 解绑：只看失败。否则没传 --manifest 的环境 real_dwg_regression 恒 skip，
+        # 自检永远返回 1，工具直接不可用。要严格退出码请加 --strict。
+        "exit_code": 0 if failed == 0 else 1,
+        "verified_state": ("PASS" if failed == 0 and not skipped_steps
+                           else ("PARTIAL" if failed == 0 else "FAIL")),
+        # 兼容旧字段：历史消费方读 verified，含义与 ok 现在一致。
+        "verified": failed == 0 and not skipped_steps,
         "steps_total": len(steps),
         "steps_pass": sum(1 for _, s, rc in steps
                           if s.get("status") != STATUS_SKIP and (s.get("ok") is True or rc == 0)),
-        "steps_skip": sum(1 for _, s, _ in steps if s.get("status") == STATUS_SKIP),
+        "steps_skip": len(skipped_steps),
+        "steps_skipped_list": skipped_steps,
         "steps_fail": failed,
         "failed_steps": fail_steps,
     }
     text = json.dumps(report, ensure_ascii=False, indent=2)
+
+    def _exit_code() -> int:
+        """默认只看失败；--strict 时要求全部验证过（无跳过），与 summary.ok 同义。"""
+        if args.strict:
+            return 0 if report["summary"]["ok"] else 1
+        return int(report["summary"]["exit_code"])
+
     if args.json_only:
         print(text)
-        return 0 if report["summary"]["ok"] else 1
+        return _exit_code()
 
     report_json = Path(args.report_json) if args.report_json else out_dir / "cad-self-test-report.json"
     report_md = Path(args.report_md) if args.report_md else report_json.with_suffix(".md")
@@ -934,7 +971,7 @@ def main() -> int:
     print(f"✅ 三合一报告已写出：{report_json}")
     print(f"✅ Markdown 摘要已写出：{report_md}")
     print(text)
-    return 0 if report["summary"]["ok"] else 1
+    return _exit_code()
 
 
 if __name__ == "__main__":

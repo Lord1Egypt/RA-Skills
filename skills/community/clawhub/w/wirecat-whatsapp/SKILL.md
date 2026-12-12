@@ -25,7 +25,7 @@ and WhatsApp bans accounts that act like bots or send in bulk.
 > sync`, `serve`), to read around a message and to act (send, edit, delete, react). `wa`'s own search is the
 > fallback when `wcat` is not installed (`command -v wcat` prints nothing).
 
-**The first word is the profile when it is not a command:** `wa work chats list` is profile `work`; `WA_PROFILE`
+**The first word is the profile when it is not a command:** `wa work chats list` is profile `work`; `WCWA_PROFILE`
 does the same, and there is no `--profile`. Without one an account command exits `2` and lists the profiles. **Never
 pick one for the owner**; ask which. `personal` below stands for the profile the owner chose.
 

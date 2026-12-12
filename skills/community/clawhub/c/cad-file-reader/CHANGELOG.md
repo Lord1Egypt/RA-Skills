@@ -1,5 +1,81 @@
 # Changelog
 
+## 0.62.2 · 2026-12-11 · Windows CI 与脱敏路径修复
+
+- `cad_batch.py` 仅在 POSIX 且存在 bash 时走 `run_cad.sh`；Windows 直接走 Python 入口，修复批量识图在 Windows 上调用 bash 导致契约文件缺失。
+- `cad_release_scrub.py` 的绝对路径扫描与打码扩展到 `/media/`、`/mnt/`，测试改用平台中性合成路径，保留正例、反例与幂等校验。
+- Windows 安装脚本的 `ezdwg` 版本与 `requirements.txt` 对齐到 0.17.3，避免安装旧版 0.12.6 后出现图层表解析差异。
+- GitHub Actions `windows-latest` 配置真实 Windows VM 回归；只有 Actions 实际 PASS 才算验证通过。
+
+## 0.62.1 · 2026-12-10 · 发布包起动器与 Python 3.9 兼容修补
+
+- `scripts/cad_coords.py` 修复 Python 3.9 不支持的 PEP 701 f-string 嵌套，`/usr/bin/python3 -m py_compile` 不再语法失败。
+- SkillHub 轻量包保留 13 个下游实际调用的 shell 环境入口：`install_vendor`、`ensure_runtime`、`setup_linux`、`run_preflight`、`run_cad`、`cad_scan`、`cad_statesync`、`cad_validate`、`cad_measure`、`cad_compare`、`cad_normative`、`cad_landscape_geometry`、`convert_dwg`。
+- `tools/build_skillhub_pack.py` 新增 `--zip-out`；manifest `scripts` 改为按包内实物递归收集并逐个核验；zip 打包已改写后的 `out/`，不再打包原始源目录。
+- `SKILL.md` 压到 8 KB 目标内，核心入口与硬规则保留，长篇细节路由到 `references/on-demand.md` 与 `docs/`。
+- 当前回归：`pytest scripts/tests` 为 364 passed / 2 skipped / 1 xfailed；统一自检为 7 pass / 1 skip / 0 fail（`verified_state=PARTIAL`，缺真实图纸 manifest）。
+
+
+## 0.62.0 · 2026-12-04 · 自检不再「没测算过」、规则真继承、面积与坐标越界落地
+
+三项收尾，都是 0.61.0 里留了口子没闭合的地方。
+
+### 1. `self_test` 的 `ok` 不再吞掉跳过项
+
+之前 `ok` 只表示「没有失败」，`real_dwg_regression` 没给 `--manifest` 时恒 SKIP，报告照样写
+`ok: true`——等于「没测却显示全绿」。
+
+- `summary.ok` 改为「无失败 **且** 无跳过」，并新增 `verified_state`（`PASS`/`PARTIAL`/`FAIL`）。
+- 退出码与 `ok` 解绑：默认只看失败（`summary.exit_code`），避免无 manifest 的环境里自检恒返回 1、
+  整个工具不可用；要严格退出码加 `--strict`，此时未验证即非 0。
+- Markdown 报告的总体状态改用 `verified_state`，旧报告缺该字段时按计数推算，仍可读。
+
+### 2. 规则继承从「代码里取值」变成「数据里声明」
+
+0.61.0 把 `scale_pattern` 收进 `packs/_common.json`，但 pack 与公共文件之间没有正式关系，
+只靠消费方调 `common_pattern()`。现在：
+
+- `load_rules()` 支持顶层 `extends`（字符串或列表，可多级），先合并公共规则、再合并本文件、
+  最后合并同目录 `rules/*.json`；`_` 开头的顶层键当注释，不参与合并。
+- 19 个 pack 与 `rules/{elevation,hygiene}.json` 均声明 `"extends"`，`grep -rn '_common' packs/` 有实据。
+- 继承链出现循环、或 `extends` 指向不存在的文件，直接抛错——静默跳过等于把「继承」变回「各写一份」。
+- `common_pattern()` 保留为兜底，pack 内显式同名键仍优先（单专业特例可在 pack 内注明原因覆盖）。
+
+### 3. 补上 A-2 两条要求在代码里原本不存在的能力
+
+原任务要求「闭合多段线面积断言（含 bulge）」与「越界坐标提示」，但全库既无 `seg_area`、
+也无相对/越界坐标判定——没有实现就没有契约可断言，0.61.0 没有编假测试。本版补实现：
+
+- `cad_common.polyline_area()`：支持 LWPOLYLINE 的 bulge 圆弧，外凸加弓形、内凹减弓形。
+  纯鞋带公式会把圆角、圆形构件算成内接多边形，面积系统性偏小且看不出偏了多少。
+- `cad_scan --with-area`：输出 `closed_areas`（图层、顶点数、是否含圆弧、面积，图纸单位²）。
+  仅 DXF；DWG 在 `notes` 里明说要先转 DXF，不静默给空表。
+- `cad_coords` 新增 `warnings`：全部坐标绝对值 < 1000 提示「疑似图纸局部坐标，不能直接放样」；
+  出现 > 1e7 的坐标提示「超出常用高斯投影带范围，核对是否误读」。JSON 与 Markdown 同步出现。
+
+测试从 338 增至 361（新增 23 条，0 回归），`1:20000` 不再被截成 `1:2000` 的回归仍在守。
+
+## 0.61.0 · 2026-12-04 · 端到端断言、比例尺正则收敛、静默吞异常清零
+
+本版未单独发布，内容已全部含于 0.62.0，保留记录以便对照补丁。
+
+- **A 端到端测试**：为 `cad_scan` / `read_cad` / `cad_earthwork` / `cad_coords` / `cad_elevation` /
+  `cad_survey` / `cad_floor_table` / `cad_construction_joint` 补断言型测试；新增 `cad_tch --gate`
+  与完整模式一致性断言（含反向验证：故意改错 gate 结论必须 FAIL）。
+- **B 规则抽取**：`scale_pattern` 18 处定义收敛到 `packs/_common.json` 的 2 个定义；
+  `structural-geometry` 的 399 字符 `rebar_pattern` 拆为 4 条具名子模式，20 条样例新旧等价。
+- **C 静默吞异常**：36 处 `except Exception: pass` 改为 `swallow()` 记账，被跳过位置与次数进
+  `detail.swallowed` 与输出 warnings。
+
+## 0.60.6 · 2026-12-04 · 补 5 个启动器、修正看图工具表述
+
+- 补 `cad_tch` / `cad_triage` / `cad_oda_install` / `cad_preflight` / `cad_contract` 的 `.sh` 与 `.cmd`。这 5 个此前只有 `.py`，SKILL.md 承诺的「三平台三入口」缺两个，Windows 用户敲 `scripts\cad_tch.cmd` 会失败；`run_cad.py` 兜底一直可用，故属入口层不一致，非功能缺失。
+- 修正「任何非天正软件（含各类看图工具）都画不出这些对象」：本机 Mac 版 CAD 快速看图 4.2.4 可正常显示（二进制含 `TCH_ChangedEPK12OdDbData`），原句会导致「这张截图不可能来自这份图」的误判。
+- 修正错别字「身高主力标注」→「标高与中文标注主力」。
+- 拆分 SKILL.md 第 72 行千字红线为「判定 / 引擎顺序 / 禁止 / 转换纪律」四段，内容未删。
+- 去掉正文里过期的「文字 3212 / 图层 107」具体数字。
+- 打包排除 `work/`（6 个本地备份目录，508 KB），新增 `.gitignore`。
+
 ## 0.60.5 · 2026-12-04 · 简介回到 0.54.7 口径，只加一句天正
 
 上一版把简介重写成了大段功能清单，偏离了用户熟悉的样子。按「参考 0.54.7、只很少增加天正」的要求改回：

@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { accountParam, runOrDiagnose, pageTokenParam, pageAliasParam, resolvePageToken, pos, confinePath, confirmTokenParam, requireDispatchConfirmation } from '../../../gogcli-mcp/src/lib.js';
+import { accountParam, runOrDiagnose, pageTokenParam, pageAliasParam, resolvePageToken, paginationParams, pushPaginationFlags, pos, confinePath, confirmTokenParam, requireDispatchConfirmation } from '../../../gogcli-mcp/src/lib.js';
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
 // People is the richer API behind Google Contacts: Workspace directory
@@ -221,6 +221,21 @@ export function registerExtraContactsTools(server: McpServer): void {
     return runOrDiagnose(args, { account });
   });
 
+  server.registerTool('gog_contacts_directory_search', {
+    description: 'Search people in the Google Workspace directory (domain profiles) by name, email or other text.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      query: z.string().describe('Search query (name, email, etc.)'),
+      ...paginationParams,
+      max: paginationParams.max.describe('Max results (default: 50)'),
+      account: accountParam,
+    }),
+  }, async ({ query, max, pageToken, page, all, account }) => {
+    const args: GogArg[] = ['contacts', 'directory', 'search', pos(query)];
+    pushPaginationFlags(args, { max, pageToken, page, all });
+    return runOrDiagnose(args, { account });
+  });
+
   server.registerTool('gog_contacts_other_list', {
     description: 'List "other contacts" — auto-collected addresses (e.g. people you have emailed) that are not in your saved contacts.',
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -245,7 +260,7 @@ export function registerExtraContactsTools(server: McpServer): void {
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       query: z.string().describe('Search query'),
-      max: z.number().optional().describe('Max results (default: 50)'),
+      max: z.number().optional().describe('Max results (default 30; Google returns at most 30, so a larger value is capped)'),
       account: accountParam,
     }),
   }, async ({ query, max, account }) => {
@@ -267,6 +282,21 @@ export function registerExtraContactsTools(server: McpServer): void {
     const args: GogArg[] = ['people', 'raw', pos(userId)];
     if (personFields) args.push(`--person-fields=${personFields}`);
     if (pretty) args.push('--pretty');
+    // Verbatim by contract: see the `lossless` note on runOrDiagnose.
+    return runOrDiagnose(args, { account, lossless: true });
+  });
+
+  server.registerTool('gog_contacts_raw', {
+    description: 'Dump the raw People API response (People.Get) for one of your contacts as JSON (lossless; for scripting and LLM consumption). Takes a contact resource name or an email address.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      identifier: z.string().describe('Contact resource name (people/...) or email'),
+      personFields: z.string().optional().describe('People API personFields mask (default: broad set)'),
+      account: accountParam,
+    }),
+  }, async ({ identifier, personFields, account }) => {
+    const args: GogArg[] = ['contacts', 'raw', pos(identifier)];
+    if (personFields) args.push(`--person-fields=${personFields}`);
     // Verbatim by contract: see the `lossless` note on runOrDiagnose.
     return runOrDiagnose(args, { account, lossless: true });
   });

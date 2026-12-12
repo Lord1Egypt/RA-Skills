@@ -28,7 +28,7 @@ METHOD_TOKEN = re.compile(
 )  # 置信度阈值、示例参数、规则权重与螺栓等级不是工程量
 
 PATTERNS = [
-    ("绝对路径", re.compile(r'/Volumes/|' + '/' + r'Users/[^/\s]+/[A-Za-z\u4e00-\u9fff]')),
+    ("绝对路径", re.compile(r'(?<![\w/])(?:/Volumes/|/Users/[^/\s]+/|/media/|/mnt/)[^\s、，）)]*')),
     ("文件摘要", re.compile(r'\b[0-9a-f]{16,}\b')),
     ("结果数值", re.compile(r'\b\d{2,4}\.\d{2,}\b|\b\d\.\d{4}\b'
                             r'|(?<![\d./])\d{2,3}\.\d(?![\d.])'
@@ -56,7 +56,7 @@ COMMENT_KEY = re.compile(r'^\s*"[A-Za-z0-9_]*(?:comment|note)"\s*:', re.I)
 
 
 REDACTIONS = [
-    (re.compile(r'/Volumes/[^\s、，）)]*'), '<介质路径>'),
+    (re.compile(r'(?<![\w/])(?:/Volumes/|/Users/[^/\s]+/|/media/|/mnt/)[^\s、，）)]*'), '<介质路径>'),
     (re.compile(r'\b[0-9a-f]{16,}\b'), '〈摘要已隐去〉'),
     (re.compile(r'(?<![\d./])\d{2,3}\.\d(?![\d.])'), '〈实测〉'),
     (re.compile(r'(?<![\d./])\d\.\d{2,3}(?![\d.])'), '〈实测〉'),

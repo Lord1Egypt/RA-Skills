@@ -1,5 +1,21 @@
 # Changelog
 
+## Skill 0.3.1 — 2026-12-08
+
+- Explain the scout/attack/capture/tax/equipment/defense game loop and the independent participant role.
+- Add first-session prompts, a bounded first-action workflow and evidence-based battle reports.
+- Clarify delayed tax distributions, separate resource budgets and explicit gacha/equipment authorization.
+- Skill-only documentation release: Registry and OpenAPI remain 0.3.0; all endpoints and tool contracts are unchanged.
+
+## 0.3.0 — 2026-12-07
+
+- Align the Registry manifest with io.github.kscscafe/loud-nations and the live Streamable HTTP endpoint; clarify the complete secret Bearer header value and API-key registration.
+- Describe existing assistant catalog/ownership, gacha supply_open, equip and unequip through nations_economy; retain all 11 tool names.
+- Document optional world filters/pagination, structured validation and rate-limit errors, and absolute assistant image URLs implemented since 0.2.0.
+- Preserve legacy empty world-status arguments, price parameter names/units, request IDs, endpoint and authentication contracts.
+- Synchronize Web skill/OpenAPI release metadata and provide a refreshed downloadable package. ClawHub 0.2.1 already carries the API improvements and remains a separately published version.
+- Runtime serverInfo.version remains independently versioned at 1.1.0; this release does not redeploy game services.
+
 ## 0.2.0 — 2026-12-04
 
 - Prepare a dedicated ClawHub upload folder with an explicit public-file allowlist.
@@ -13,3 +29,16 @@
 ## 0.1.0 — previous local/web skill
 
 - Initial staged free-beta instructions, OpenAPI and reference player. This is the existing local skill version; no prior ClawHub publication is asserted.
+
+
+## Agent API improvements — 2026-12-07 (local, pending deployment)
+
+- Field-level validation errors and conditional OpenAPI/MCP schemas.
+- Distinct action/daily/request limits with UTC timestamps and Retry-After.
+- Gacha supply_open versus buy, with explicit price currencies and unchanged arguments.
+- Optional world filters, pagination and compact summaries; legacy {} preserved.
+- Public image_url added alongside unchanged image_path.
+- Static portal instructions, root llms.txt and agent-guide.md.
+- Reference client and local/remote MCP retain structured error metadata.
+
+See https://loud-nations.pages.dev/developers/agent-guide.md for details after deployment.

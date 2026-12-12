@@ -8,10 +8,10 @@ stdin. Never ask for the token, and never pass it as an argument or put it in a 
 
 ## Scopes
 
-The token needs three read scopes: `record_permission:read`, `object_configuration:read` and `user_management:read`.
-A write (`deals create`, `people update`, an `api` write) also needs `record_permission:read-write`, and a note or a
-task `note:read-write` or `task:read-write`, which the owner may leave out. A refused scope is the owner's to add:
-tell them, do not retry.
+The token is made with `record_permission:read-write`, `object_configuration:read`, `user_management:read`,
+`note:read-write` and `task:read-write`, so `attio` reads and writes. An owner who wants it read only gives `:read`
+in place of each `:read-write`, or runs `attio config set writes off`. A refused scope or a write turned off is the
+owner's to change: tell them, do not retry.
 
 ## What is set up
 

@@ -47,7 +47,8 @@ function ulid() {
  */
 function getDb() {
   if (!_db) {
-    const dbPath = process.env.AMBER_CRM_DB_PATH || 
+    const config = require('../../runtime/secrets.cjs').loadConfig(path.resolve(__dirname, '../../runtime'));
+    const dbPath = config.AMBER_CRM_DB_PATH || 
       path.join(os.homedir(), '.config/amber/crm.sqlite');
     
     // Create directory if it doesn't exist
@@ -566,6 +567,17 @@ module.exports = async function crmHandler(params, context) {
   const { action } = params;
 
   try {
+    // Defense in depth: direct handler callers must honor the same operator
+    // opt-in as the voice and MCP routes, before any database access.
+    const config = require('../../runtime/secrets.cjs').loadConfig(path.resolve(__dirname, '../../runtime'));
+    if (config.AMBER_CRM_ENABLED !== 'true') {
+      return {
+        success: false,
+        skipped: true,
+        reason: 'crm_disabled',
+        message: 'CRM is disabled. Set AMBER_CRM_ENABLED=true and restart Amber to enable caller memory.'
+      };
+    }
     switch (action) {
       case 'lookup_contact':
         return await handleLookupContact(params, context);

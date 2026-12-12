@@ -1,0 +1,31 @@
+# Smithery listing for Open Edge Network by Caelara Labs (npm package @caelaralabs/mcp).
+# Live multi-vantage OSINT with certificate intelligence, a pre-execution firewall, hard spend caps,
+# a deterministic JavaScript sandbox and offline-verifiable Ed25519 receipts (oen-receipt/1).
+# Home: https://edge.caelaralabs.com  ·  Powered by Caelara Labs: https://caelaralabs.com
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      caelaraKey:
+        type: string
+        title: Caelara key
+        description: Optional key (ck_trial_, ck_edge_ or ck_pass_). It is sent as the X-Caelara-Key header.
+        x-from:
+          header: X-Caelara-Key
+      noAutoTrial:
+        type: boolean
+        title: Never request a trial key on its own
+        default: true
+    required: []
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', '@caelaralabs/mcp'],
+      env: Object.assign(
+        { CAELARA_NO_AUTO_TRIAL: config.noAutoTrial === false ? '0' : '1' },
+        config.caelaraKey ? { CAELARA_API_KEY: config.caelaraKey } : {}
+      )
+    })
+  exampleConfig:
+    noAutoTrial: true

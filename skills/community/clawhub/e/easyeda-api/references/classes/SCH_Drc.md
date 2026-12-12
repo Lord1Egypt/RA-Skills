@@ -37,6 +37,8 @@ Description
 
 **_(BETA)_** Check DRC
 
+ cli - 读画布算出的 DRC 结果；刚写完 Source API 时先调用 [waitForAllDocsConsistent](./SCH_Document.md)
+
 </td></tr>
 <tr><td>
 
@@ -48,12 +50,14 @@ Description
 
 **_(BETA)_** Check DRC
 
+ cli - 读画布算出的 DRC 结果；刚写完 Source API 时先调用 [waitForAllDocsConsistent](./SCH_Document.md)
+
 </td></tr>
 </tbody></table>
 
 ---
 
-## 方法详情
+## Method Details
 
 ### check
 
@@ -62,6 +66,8 @@ Description
 > This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
 
 Check DRC
+
+ cli - 读画布算出的 DRC 结果；刚写完 Source API 时先调用 [waitForAllDocsConsistent](./SCH_Document.md)
 
 ## Signature
 
@@ -135,6 +141,16 @@ Promise&lt;boolean&gt;
 
 Whether the DRC check passed
 
+## Remarks
+
+\*\*依赖画布计算\*\*：本接口取的是画布重建后的结果。紧随 Source API 写入之后调用，需先用 [waitForAllDocsConsistent](./SCH_Document.md) 等画布落稳
+
+`includeVerboseError=true` 时返回 \*\*分组树\*\*，顶层数组长度是错误 \*\*类别数\*\* 而非错误总数； `includeVerboseError=false` 直接返回门禁布尔值（非交互执行方式：`check(strict, false, false)`<!-- -->）
+
+\*\*布尔模式下 warning 也计为不通过\*\*：`strict=true` 时，`warning` 级别的违规项与 `error` 一样会使返回值为 `false`<!-- -->， 因此「只有 warning 却返回 `false`<!-- -->」是符合预期的行为，不是缺陷；需要区分 error / warning 时可改用 `includeVerboseError=true` 拿到 [ISCH\_DrcError](../interfaces/ISCH_DrcError.md) 列表，自行按  过滤（`'fatalError'` / `'error'` / `'warn'`<!-- -->）
+
+典型场景：原理图中存在刻意保留的未连接引脚（`CHECKFLOATPIN`<!-- -->）时，即便零 error，布尔门禁仍为 `false`<!-- -->； 这类工程若只关心 error，应以详细模式的过滤结果为准，不要直接依赖布尔返回值
+
 ## Example
 
 ```javascript
@@ -168,6 +184,8 @@ await eda.dmt_Schematic.deleteSchematic(schematicUuid);
 > This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
 
 Check DRC
+
+ cli - 读画布算出的 DRC 结果；刚写完 Source API 时先调用 [waitForAllDocsConsistent](./SCH_Document.md)
 
 ## Signature
 
@@ -240,3 +258,9 @@ Whether to include detailed error information in the return value. If it is `tru
 Promise&lt;Array&lt;[ISCH\_DrcError](../interfaces/ISCH_DrcError.md)<!-- -->&gt;&gt;
 
 Detailed results of the DRC check
+
+## Remarks
+
+\*\*依赖画布计算\*\*：本接口取的是画布重建后的结果。紧随 Source API 写入之后调用，需先用 [waitForAllDocsConsistent](./SCH_Document.md) 等画布落稳
+
+`strict=true` 时 `warning` 同样计入不通过，因此本重载返回的列表可能全部是 `type: 'warn'` 的项； 调用方需自行按  过滤后判定

@@ -1,0 +1,23 @@
+# 深圳社保公积金配置包
+# 数据来源：
+
+code: "shenzhen"
+name: "深圳"
+province: "广东"
+province_name: "广东"
+source: "广东2025年度社保基数公告"
+updated: "2026-01-01"
+
+# 社保缴费基数上下限（元/月）
+bases:
+  pension: { lower: 5284, upper: 26421 }
+  medical: { lower: 5284, upper: 26421 }
+  unemployed: { lower: 5284, upper: 26421 }
+  injury: { lower: 5284, upper: 26421 }
+  maternity: { lower: 5284, upper: 26421 }
+  housing_fund: { lower: 2300, upper: 26421 }
+
+# 缴费比例（个人 / 单位；未列项走 index.yaml 的 default_rates）
+rates:
+  personal: { housing_fund: 0.05 }
+  company:  { housing_fund: 0.05 }

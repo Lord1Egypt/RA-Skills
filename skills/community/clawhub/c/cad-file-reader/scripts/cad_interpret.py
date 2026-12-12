@@ -35,6 +35,14 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import cad_scan  # noqa: E402
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 DEFAULT_RULES = SKILL_DIR / "rules"
 
 
@@ -867,8 +875,8 @@ def main() -> int:
             try:
                 detail = json.loads(sidecar.read_text(encoding="utf-8"))
                 data.update(detail)
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("main", exc)
     overrides = {
         "net_spans_mm": args.net_spans_mm,
         "seismic_level": args.seismic,

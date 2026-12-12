@@ -9,7 +9,7 @@
   沉淀反应）不误报。朴素词表会把它们当机器腔特征，这是本引擎的核心差异化。
 """
 
-__version__ = "5.22.0"
+__version__ = "5.30.0"
 
 import json
 import os
@@ -402,7 +402,7 @@ def scan_chunked(text, lang=None, profile="academic", source_ext="",
                  max_chars=800_000, overlap=2000, time_budget=None, degrade=False):
     """分块扫描（v2.2.0 重叠缝合口径）：各块独立 scan 后合并。
 
-    degrade（v3.9.0 降级机制，评测 stability 点名「单块超时导致整体失败」）：
+    degrade（v3.9.0 降级机制，stability 反馈「单块超时导致整体失败」）：
     True 时单块超时先以 2× 预算重试一次，仍超时则把该块标记为降级（跳过其
     命中、继续其余块），结果带 degraded_chunks=[{start,end,chars,retried}]，
     不再抛异常中止整体。False 保持 v2.2-3.8 行为（单块超时=整体 ValueError）。
@@ -1041,96 +1041,24 @@ def build_suggestions(orig, r, guide):
     return "\n".join(lines)
 
 
-_PATTERN_CACHE = {}
+# v5.30.0 模块化一期：词表加载层拆至 patterns_loader（行为等价；api 契约不变）
+import patterns_loader as _patterns_loader
+
+_PATTERN_CACHE = _patterns_loader._PATTERN_CACHE  # 同一缓存对象（共享视图）
 
 
 def _load_user_guards():
-    """用户自定义术语守卫（v2.2.0，learn_guards.py 生成，scripts/user_guards.json）。
-
-    文件不存在 → 空列表；文件损坏 → stderr 提示后忽略（扫描永不因守卫文件失败
-    而中断）。每项 {"term", "allow_before", "allow_after", "lang"}，lang 为
-    zh/en；缺省 = 两种词库都生效。"""
-    path = os.path.join(HERE, "user_guards.json")
-    if not os.path.exists(path):
-        return []
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        gs = data.get("term_guards", [])
-        return gs if isinstance(gs, list) else []
-    except (OSError, ValueError) as e:
-        sys.stderr.write("警告: user_guards.json 无法解析（%s），已忽略——"
-                         "可用 learn_guards.py list 检查或直接删除该文件\n" % e)
-        return []
+    return _patterns_loader.load_user_guards()
 
 
 def clear_pattern_cache():
-    """清空模式缓存（learn_guards.py 同进程测试新守卫时用）。"""
-    _PATTERN_CACHE.clear()
+    """清空模式缓存（learn_guards.py 同进程测试新守卫时用）。委托 loader 单例。"""
+    _patterns_loader.clear_pattern_cache()
 
 
 def load_patterns(lang, extra=None):
-    """lang: 'en' | 'zh' -> dict。带缓存，并合并用户自定义守卫（v2.2.0）。
-
-    用户守卫追加在内置 term_guards 之后（guard_hit 任一命中即豁免，顺序无关）；
-    内置同名词守卫优先，用户同名条目不重复并入。learn_guards.py 修改文件后
-    同进程内需调 clear_pattern_cache() 使缓存失效。
-
-    extra（v5.11.0 HR3）：外挂词表 JSON 路径——多 skill 共享同一外部词表文件
-    （单一来源，包内不嵌副本）。schema 与内置词表同名键：vocabulary /
-    ai_freq_vocab / term_guards / auto_fixes / aggressive_fixes，逐项追加；
-    文件不可读时响亮报错（ValueError），不静默降级。缓存键含 extra 路径。"""
-    ck = (lang, os.path.abspath(extra)) if extra else lang
-    if ck in _PATTERN_CACHE:
-        return _PATTERN_CACHE[ck]
-    path = os.path.join(HERE, "patterns_%s.json" % lang)
-    with open(path, encoding="utf-8") as f:
-        data = json.load(f)
-    # 预编译
-    for key in ("model_artifacts", "chatbot_artifacts", "knowledge_cutoff"):
-        for item in data.get(key, []):
-            item["_re"] = re.compile(item["pattern"], re.IGNORECASE if lang == "en" else 0)
-    for item in data.get("regex_signals", []):
-        item["_re"] = re.compile(item["pattern"], re.IGNORECASE if lang == "en" else 0)
-    user_gs = [g for g in _load_user_guards() if g.get("lang") in (None, "", lang)]
-    if user_gs:
-        # 同名词守卫：用户上下文并入内置（非静默丢弃）——生态学用户为内置
-        # 已有守卫的 ecosystem 补 forest 前文时，合并后才真正生效。
-        merged = {g.get("term", "").lower(): g for g in data.get("term_guards", [])}
-        for g in user_gs:
-            t = g.get("term", "").lower()
-            if t in merged:
-                for k in ("allow_before", "allow_after"):
-                    merged[t][k] = list(dict.fromkeys(
-                        list(merged[t].get(k, []))
-                        + [w.lower() for w in g.get(k, [])]))
-            else:
-                data["term_guards"].append(g)
-    if extra:
-        try:
-            with open(extra, encoding="utf-8") as f:
-                ext = json.load(f)
-        except Exception as e:
-            raise ValueError("外挂词表不可读 %s：%s" % (extra, e))
-        if not isinstance(ext, dict):
-            raise ValueError("外挂词表须为 JSON 对象：%s" % extra)
-        for key in ("vocabulary", "ai_freq_vocab", "term_guards",
-                    "auto_fixes", "aggressive_fixes"):
-            items = ext.get(key) or []
-            if not isinstance(items, list):
-                raise ValueError("外挂词表 %s 须为数组：%s" % (key, extra))
-            for it in items:
-                if key == "term_guards":
-                    it = {"term": it.get("term", it.get("when", "")),
-                          "allow_before": list(it.get("allow_before", [])),
-                          "allow_after": list(it.get("allow_after", []))}
-                elif key in ("vocabulary", "ai_freq_vocab"):
-                    it = dict(it)
-                    it.setdefault("weight", 1.0)
-                    it.setdefault("fam", "custom")
-                data.setdefault(key, []).append(it)
-    _PATTERN_CACHE[ck] = data
-    return data
+    """见 patterns_loader.load_patterns（行为等价薄包装——api.md 契约保持）。"""
+    return _patterns_loader.load_patterns(lang, extra=extra)
 
 
 # ---------------------------------------------------------------------------
@@ -1711,7 +1639,7 @@ def fail(msg, hint=""):
 
 
 # ---------------------------------------------------------------------------
-# 批量断点续传（v3.7.0，stability 处方——评测指名缺口「缺少断点续传」）：
+# 批量断点续传（v3.7.0，stability 处方——反馈缺口「缺少断点续传」）：
 # --batch 每处理完一个文件就把该文件的结果原子落进 <目录>/.pr_batch_state.json，
 # 中断（Ctrl+C/断电/超时）后用 --resume 重跑：已完成且文件未变的直接复用，
 # 失败与变更过的自动重跑。detect/pipeline 两个 CLI 共用本节实现；

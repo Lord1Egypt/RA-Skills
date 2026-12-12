@@ -4,7 +4,7 @@ description: '化学用语与方程式八级过关教练（初中至高三）。
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🔤 化学用语与方程式教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 化学专项
 grade_bands:

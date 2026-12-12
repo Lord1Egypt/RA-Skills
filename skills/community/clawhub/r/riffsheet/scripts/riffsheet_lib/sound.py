@@ -613,7 +613,9 @@ def quiet_lines(au, heard):
     return L
 
 
-def under_voice_line(au, wins=None):
+def under_voice_line(au, wins=None, words=()):
+    """The summary's UNDER THE VOICE line (au: index.json's `audio`; wins: the SOUND WINDOWS; words: index.json's
+    `_words`, with their own times and how each edge was settled)."""
     uv = au.get("under_voice") or {}
     if uv.get("pauses") is None or "speech_db" not in uv:
         return []
@@ -623,13 +625,17 @@ def under_voice_line(au, wins=None):
     gaps = {(x["from"], x["to"]) for x in q.get("gaps") or []}
     stretches = [x for x in used if not x.get("gap")]
     between = all(not x.get("in_word") for x in used)
+    span = q.get("speech_span")
+    inside = span and all(x["from"] >= span[0] - 1e-9 and x["to"] <= span[1] + 1e-9 for x in used)
     which = (
         f"measured where the voice is absent: the {n} quiet stretches, and gaps between the transcriber's words "
         "that hold none, marked (gap)"
         + (", between the transcriber's words" if between else " (fewer than 3 lie between words: each one)")
         + (
             ", from the first word's start to the last word's end, not a lead-in or a tail"
-            if q.get("speech_span")
+            if inside
+            else " (fewer than 3 lie from the first word's start to the last word's end: the lead-in and tail too)"
+            if span
             else ""
         )
     )
@@ -641,7 +647,7 @@ def under_voice_line(au, wins=None):
         f"ratio and PULSE are the evidence): in {uv['continues']} of {n} the level stays up",
         "unclear": f"UNCLEAR: {uv['continues']} of {n} stay up, {uv['silent']} fall to near silence",
         "too_few_pauses": f"NOT MEASURABLE: only {n} quiet stretch(es) or gaps while the voice speaks",
-    }[uv["verdict"]]
+    }[uv["verdict"]] + apart_text(uv["pauses"])
     bq = au.get("bands_in_quiet")
     together = ""
     if bq:
@@ -662,7 +668,112 @@ def under_voice_line(au, wins=None):
         + "."
         + together
         + held_text(wins, stretches)
+        + reach_text(uv, q, wins, words)
+        + gaps_up_text(uv, q, wins)
     ]
+
+
+APART_MIN = 2  # pauses of each kind: with 1, the s of a last word staying up after pauses that fall reads as a change
+APART_WORDS = {"silent": "fall", "continues": "stay up"}
+
+
+def pauses_apart(pauses):
+    """[(kind, n, first start, last end), (kind, n, first start, last end)] in time order when every pause of one kind
+    ("silent": it falls to near silence; "continues": it stays up) lies before every pause of the other and each kind
+    has APART_MIN or more; else None. Pauses that lie in between are left out. pauses: UNDER THE VOICE's
+    [(from, to, quietest 20 ms, kind)]."""
+    runs = []
+    for a, b, _, kind in sorted(p for p in pauses if p[3] in APART_WORDS):
+        if runs and runs[-1][0] == kind:
+            runs[-1][1] += 1
+            runs[-1][3] = b
+        else:
+            runs.append([kind, 1, a, b])
+    if len(runs) != 2 or min(r[1] for r in runs) < APART_MIN:
+        return None
+    return [tuple(r) for r in runs]
+
+
+def apart_text(pauses):
+    """The clause that says where the two kinds of pause lie when they lie apart in time (pauses_apart), in the order
+    they lie: "; apart in time: the 5 that fall lie from 3.64 to 11.02 s, the 2 that stay up from 13.62 to 18.95 s";
+    else ""."""
+    runs = pauses_apart(pauses)
+    if not runs:
+        return ""
+    (k1, n1, a1, b1), (k2, n2, a2, b2) = runs
+    return (
+        f"; apart in time: the {n1} that {APART_WORDS[k1]} lie from {a1:.2f} to {b1:.2f} s, the {n2} that "
+        f"{APART_WORDS[k2]} from {a2:.2f} to {b2:.2f} s"
+    )
+
+
+def reach_text(uv, q, wins, words=()):
+    """What time the verdict covers: from its first pause to its last, against where the speech runs, and the SOUND
+    WINDOWS `words` window (no pause or gap lies in it) whose words run longest, from the first one's start to the last
+    one's end inside it (the longer window on a tie), with where they lie, an edge the sound did not settle on the voice
+    marked '~' as the summary marks it (voice.word_mark), and its own bed in dB (no new measurement: the verdict says
+    nothing of the time between its pauses; inside connected speech a window's quietest 20 ms is often the voice
+    itself, so whether it stays up is not said). A window runs from one pause or gap to the next, so it can hold time
+    with no word: the time from a quiet stretch to the next word, where that holds no gap of its own (audio.open_gaps
+    keeps no gap that overlaps a quiet stretch). words: index.json's `_words`, with their own times and `by`."""
+    from .voice import word_mark  # voice imports this module
+
+    out = []
+    if uv["pauses"]:
+        a, b = min(p[0] for p in uv["pauses"]), max(p[1] for p in uv["pauses"])
+        out.append(f"its pauses lie from {a:.2f} to {b:.2f} s")
+    if q.get("speech_span"):
+        out.append(f"the speech runs from {q['speech_span'][0]:.2f} to {q['speech_span'][1]:.2f} s")
+
+    def run(w):
+        """Where the window's words lie in it: (start, end, start text, end text), from the first word's start to the
+        last one's end, or the window's edge where a word runs past it, each marked as that word's edge is; None where
+        no word lies in it."""
+        held = [x for x in words if x["start"] < w["to"] and x["end"] > w["from"]]
+        if not held:
+            return None
+        x0, x1 = min(held, key=lambda x: x["start"]), max(held, key=lambda x: x["end"])
+        a, b = max(w["from"], x0["start"]), min(w["to"], x1["end"])
+        return a, b, f"{word_mark(x0, 'start')}{a:.2f}", f"{word_mark(x1, 'end')}{b:.2f}"
+
+    said = [(w, run(w)) for w in wins or [] if w["kind"] == "words"]
+    if said:
+        w, r = max(said, key=lambda x: ((x[1][1] - x[1][0]) if x[1] else 0.0, x[0]["to"] - x[0]["from"]))
+        bed = "bed –" if w["bed_db"] is None else f"bed {w['bed_db']:.0f} dB"
+        span = f"{w['from']:.2f}-{w['to']:.2f} s" + (f", its words from {r[2]} to {r[3]} s" if r else "")
+        out.append(f"the words window whose words run longest (no pause or gap in it): {w['id']} {span}, {bed}")
+    if not out:
+        return ""
+    text = "; ".join(out)
+    return " " + text[0].upper() + text[1:] + "."
+
+
+def gaps_up_text(uv, q, wins):
+    """The gaps between the transcriber's words that the verdict counts among the pauses that stay up, each with its
+    own window's pitch stability, harmonic ratio and period range, apart from the quiet stretches' (a breath or words
+    the recognizer missed can hold a gap up, so their numbers are not pooled with the stretches')."""
+    gaps = {x["from"] for x in q.get("gaps") or []}
+    up = [(a, b) for a, b, _, k in uv["pauses"] if k == "continues" and a in gaps]
+    if not up:
+        return ""
+    by_from = {w["from"]: w for w in wins or [] if w["kind"] == "sound"}
+    parts = []
+    for a, b in up:
+        w = by_from.get(a)
+        if w is None:
+            parts.append(f"{a:.2f}-{b:.2f} s (no window: the track did not decode as SOUND WINDOWS measures it)")
+            continue
+        ps = "–" if w["pitch_stability"] is None else f"{w['pitch_stability']:.2f}"
+        hr = "–" if w["harmonic_ratio"] is None else f"{w['harmonic_ratio']:.2f}"
+        p = w.get("pitch_hz")
+        per = f"period {p[2]}-{p[3]} Hz (middle half)" if p and len(p) > 3 else "no period"
+        parts.append(f"{w['id']} {w['from']:.2f}-{w['to']:.2f} s pitch stability {ps}, harmonic ratio {hr}, {per}")
+    return (
+        " Gaps among the pauses that stay up, apart (a breath or words the recognizer missed can hold a gap up): "
+        + "; ".join(parts)
+        + "."
+    )
 
 
 def held_text(wins, used):
@@ -755,9 +866,9 @@ def channels_line(au):
     )
 
 
-def sound_block(au, heard, wins):
-    """The scan summary's SOUND block (au: index.json's `audio`; heard: whether the words are known) and its SOUND
-    WINDOWS block."""
+def sound_block(au, heard, wins, words=()):
+    """The scan summary's SOUND block (au: index.json's `audio`; heard: whether the words are known; words: index.json's
+    `_words`) and its SOUND WINDOWS block."""
     L = [
         "SOUND (the mixed track, measured: numbers, not what a sound is; what you infer from them about a voice, a "
         "bed, music, room sound or an effect, say is inferred, with the numbers it rests on)",
@@ -824,7 +935,7 @@ def sound_block(au, heard, wins):
         )
     L += band_peak_line(au, heard)
     L += quiet_lines(au, heard)
-    L += under_voice_line(au, wins)
+    L += under_voice_line(au, wins, words)
     L += pulse_line(au)
     L += end_line(au)
     L.append("  RMS dB per 0.5 s from 0.0: " + " ".join(str(x) for x in au["rms_db_per_0_5s"]))

@@ -1,0 +1,61 @@
+# Reused from apply-workflow/config/matching_rules.yaml. See docs/REUSE_ANALYSIS.md.
+directions:
+  - id: ai_application
+    label: AI应用
+    resume_version: A
+    strong: [AI应用工程师, AI应用, 智能体应用, Agent应用, 大模型应用, LLM应用, AIGC应用, AI Workflow, Prompt工程, AI Coding, 应用层, 应用研发, 应用工程师]
+    medium: [大模型, LLM, 生成式AI, 多模态, RAG, 提示词, Prompt, 工作流, Workflow, 自动化, 内容生产, 应用开发, Agent, 智能体]
+  - id: agent
+    label: Agent应用
+    resume_version: A
+    strong: [AI Agent, Agent开发, Agent平台, Agent架构, 多智能体, Agent应用, 智能体开发, 智能体应用, Harness]
+    medium: [工具调用, Function Call, 记忆系统, Memory, 编排, 任务规划, 自动化, Agent, 智能体, Workflow]
+  - id: llm_application
+    label: 大模型应用
+    resume_version: A
+    strong: [大模型应用, LLM应用, 大模型工程, 模型应用, 大模型开发, 大模型工程师]
+    medium: [大模型, LLM, 微调, 提示词, Prompt, RAG, 上下文, 推理, 评测, 应用]
+  - id: ai_solution
+    label: AI解决方案
+    resume_version: B
+    strong: [AI解决方案, 解决方案工程师, 行业AI, 行业解决方案, 售前, 交付, 方案设计, 解决方案专家]
+    medium: [解决方案, 需求洞察, 场景落地, 业务赋能, 客户, 落地, 场景, 行业]
+  - id: ai_product_tech
+    label: AI产品技术
+    resume_version: dynamic
+    strong: [AI产品经理, Agent产品, 大模型产品, AIGC产品, 产品经理, 产品运营, AI产品]
+    medium: [产品方案, 用户需求, PRD, 竞品分析, 数据分析, 增长, 产品设计]
+  - id: ai_test_eval
+    label: AI测试/评测
+    resume_version: dynamic
+    strong: [AI评测, 大模型评测, 算法评测, 测试开发, 质量保障, 评测工程师, AI测试]
+    medium: [测试, 评测, 数据标注, 质量, 回归, 指标, 验收, 评估]
+  - id: fde
+    label: FDE相邻
+    resume_version: B
+    strong: [Forward Deployed, FDE, 客户落地工程师, 部署工程师]
+    medium: [落地, 集成, 交付, 客户现场, 实施, 技术顾问, 解决方案]
+dynamic_ab:
+  a_keywords: [Agent, 智能体, Harness, Agent开发, 应用开发, 开发工程师, 全栈, 后端, 前端, 工程, Workflow, Tool Use, Function Calling, Prompt, AI Coding, 代码, 框架, LangChain, 训练, 推理, 算法工程师, 测试开发]
+  b_keywords: [解决方案, 方案, 交付, 客户, 行业, 场景, 业务, 售前, 服务, 需求调研, 需求分析, 落地, 实施, 顾问, 运营, 产品方案, 技术支持]
+priority:
+  P1: [ai_application, agent, llm_application]
+  P2: [ai_solution, fde]
+  P3: [ai_test_eval]
+  P4: [ai_product_tech]
+  D: []
+priority_factor:
+  P1: 1.0
+  P2: 0.85
+  P3: 0.65
+  P4: 0.40
+  D: 0.20
+negative_directions:
+  pretrain_rl: [预训练, 基模型, 基座模型, 基础模型, 强化学习, PPO, RLHF, 对齐, 后训练, 思维链, 推理能力, 训练策略]
+  cv_research: [计算机视觉, 目标检测, 图像分类, 实例分割, 关键点检测, 视频理解, 多目标跟踪, 人脸识别, 图像视频生成, 视频生成, 图像生成, 数字人, 语音算法]
+  infra: [分布式训练, 训练框架, 集群, 云原生, 容器, 存储系统, 存储管理, 网络开发, 云服务器, 运维, 算力平台, 集群运维]
+  non_ai: [采购, 财务, 人力, 行政, 法务, 政府事务, 雇主品牌, 公关]
+city: {北京: 15, 远程: 10, 全国: 10, 上海: 6, 深圳: 6, 杭州: 6, 其他: 2}
+degree: {本科及以上: 15, 本科: 15, 不限: 12, 硕士及以上: 5, 硕士: 5, 仅博士: 0}
+cycle: {2027届正式校招: 20, 2027届秋招: 20, 2027届提前批: 16, 2027届实习转正: 12, 实习: 8, 社招: 0, 不限: 8}
+thresholds: {高优先: 70, 可投: 50, 低匹配: 30}

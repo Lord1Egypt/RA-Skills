@@ -5,7 +5,7 @@ allowed-tools: [Bash(oo *)]
 metadata:
   title: "LinkedIn"
   author: "OOMOL"
-  version: "1.0.6"
+  version: "1.0.7"
   services: ["linkedin"]
   icon: "https://static.oomol.com/logo/third-party/linkedin.svg"
 ---
@@ -38,10 +38,12 @@ Each action is listed below with a one-line description; actions that change sta
 ## Available actions
 
 - `create_article_post` — Create a LinkedIn article or link post with explicit source URL metadata using the Posts API. [write]
+- `create_image_post` — Publish a single-image LinkedIn post for the authenticated member using an uploaded image URN. The image must have finished processing. This action does not upload or poll image status. [write]
 - `create_reshare` — Create a LinkedIn reshare of an existing post using the Posts API. [write]
 - `create_text_post` — Create a text-only organic LinkedIn post for a member author. [write]
 - `delete_post` — Delete a LinkedIn post by raw post URN using the Posts API. [destructive]
 - `get_current_member` — Retrieve the authenticated LinkedIn member's OpenID Connect profile.
+- `upload_image` — Upload a JPG, PNG, or GIF from a public URL for the authenticated member (20 MiB connector limit). Returns an image URN without publishing. Upload completion does not confirm processing readiness; w_member_social cannot read image status. [write]
 
 ## Safety
 

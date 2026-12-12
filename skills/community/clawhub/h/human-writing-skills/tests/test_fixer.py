@@ -28,6 +28,20 @@ class FixerTests(unittest.TestCase):
         self.assertEqual(report.edits, ())
         self.assertEqual(report.candidate, text)
 
+    def test_preview_ignores_code_blocks_inline_code_blockquotes_and_urls(self):
+        text = (
+            "```text\n值得注意的是，希望这对你有所帮助。\n```\n"
+            "`it is important to note that`\n"
+            "> 不可否认的是，原话如此。\n"
+            "https://example.com/in-order-to\n"
+            "正文：值得注意的是，结论仍需复核。"
+        )
+        report = build_fix_report(text)
+        self.assertEqual(len(report.edits), 1)
+        self.assertIn("正文：结论仍需复核。", report.candidate)
+        self.assertIn("值得注意的是，希望这对你有所帮助。", report.candidate)
+        self.assertIn("不可否认的是，原话如此。", report.candidate)
+
     def test_json_output_contains_candidate_and_spans(self):
         payload = json.loads(format_fix_report(build_fix_report("In order to test, wait."), "json"))
         self.assertEqual(payload["candidate"], "to test, wait.")

@@ -57,11 +57,15 @@ ensure_fresh_token
 
 collect_pages() {
   local path="$1"
-  local tmp resp_file page=0 next="$path" resp next_link
+  local tmp resp_file page=0 next="$path" resp next_link _prev_exit_trap
   tmp=$(mktemp)
   resp_file=$(mktemp)
   printf '[]\n' > "$tmp"
-  trap 'rm -f "$tmp" "$resp_file"' RETURN
+  # RETURN does not fire when the caller uses $(collect_pages ...) (subshell
+  # fork, no explicit return) — that leaked two temp files per call.
+  # EXIT fires in the subshell; restore the caller's trap before returning.
+  _prev_exit_trap=$(trap -p EXIT)
+  trap 'rm -f "$tmp" "$resp_file"' EXIT
   while :; do
     page=$((page + 1))
     (( page <= 20 )) || { log_warn "stopped after 20 pages"; break; }
@@ -85,6 +89,9 @@ PY
     next="$next_link"
   done
   cat "$tmp"
+  # Explicit cleanup for the normal path; the EXIT trap covers die/set -e.
+  rm -f "$tmp" "$resp_file"
+  if [[ -n "$_prev_exit_trap" ]]; then eval "$_prev_exit_trap"; else trap - EXIT; fi
 }
 
 print_lists() {

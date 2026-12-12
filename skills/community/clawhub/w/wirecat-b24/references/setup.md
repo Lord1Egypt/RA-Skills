@@ -31,11 +31,11 @@ Gemini CLI and OpenClaw look; `--for hermes` adds Hermes Agent too.
 
 ## Traps
 
-- **`B24_CONFIG_DIR` and `B24_STATE_DIR` move the folders**, and a sign-in made with them goes to a temporary keyring
+- **`WCB24_CONFIG_DIR` and `WCB24_STATE_DIR` move the folders**, and a sign-in made with them goes to a temporary keyring
   entry that `session end` removes. With them, a profile may answer "not signed in" although the owner is, and an
   expired local-application sign-in is not renewed: renew it in a run without moved folders. `b24 work config show`
   and `b24 doctor` say whether they are set.
-- **`B24_READ_ONLY=1` refuses every write**, whatever the permissions say. An agent `schedule agent` starts runs
+- **`WCB24_READ_ONLY=1` refuses every write**, whatever the permissions say. An agent `schedule agent` starts runs
   with it.
 - **Before you report a bug**, compare `b24 -V` with `npm view @wirecat/bitrix24-cli version`; an older install may
   lack the fix. `b24 upgrade --check` says the same.

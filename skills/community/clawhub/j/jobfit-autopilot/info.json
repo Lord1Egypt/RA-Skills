@@ -1,0 +1,14 @@
+{
+  "venv_name": "jobfit-autopilot",
+  "python_version": "3.11",
+  "mem_need_gb": 4.0,
+  "server_alive_timeout": 300,
+  "localhost_port": 17864,
+  "models": [
+    {
+      "model_id": "OpenVINO/Qwen2.5-1.5B-Instruct-int4-ov",
+      "dir_name": "qwen2.5-1.5b-instruct-int4-ov",
+      "required_files": ["config.json", "openvino_model.xml", "openvino_model.bin", "openvino_tokenizer.xml", "openvino_tokenizer.bin"]
+    }
+  ]
+}

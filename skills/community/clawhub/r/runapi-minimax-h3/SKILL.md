@@ -1,6 +1,6 @@
 ---
 name: minimax-h3
-description: "Generate video from text, reference media, or first and last frames with MiniMax H3 through RunAPI. Use the RunAPI CLI for one-off generation and an SDK for application integration."
+description: "Generate and edit images or generate video from text, reference media, or first and last frames with MiniMax H3 through RunAPI. Use the RunAPI CLI for one-off generation and an SDK for application integration."
 documentation: https://runapi.ai/models/minimax-h3.md
 provider_page: https://runapi.ai/providers/minimax.md
 catalog: https://runapi.ai/models.md

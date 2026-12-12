@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 地理教案设计
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师地理
   grade_bands:
@@ -19,7 +19,6 @@ metadata:
     - xiaozhi-teach-classroom-coach
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-geography-lesson-planner", "min_platform_version": "2.0", "max_round_limit": 30}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "examBlueprints", "interactionLogs", "itemStats", "lessonPlans", "reviewPlans", "studentTiers", "weaknessRank"], "read": ["classProfile", "examBlueprints", "interactionLogs", "itemStats", "reviewPlans", "studentTiers", "weaknessRank"], "write": ["lessonPlans"], "fields": {"classProfile": {"reads": ["classSize", "gradeBand", "gradeLevel", "periodMinutes", "textbookVersion"]}, "examBlueprints": {"reads": ["examId", "items", "title"]}, "interactionLogs": {"reads": ["adjustmentForNext", "misconceptionsObserved", "segmentTimings"]}, "itemStats": {"reads": ["examId", "flag", "itemNo", "pValue"]}, "lessonPlans": {"writes": ["boardPlan", "date", "objectives", "periodMinutes", "planId", "planType", "questionChain", "segments", "sourceWeaknessIds", "topic"]}, "reviewPlans": {"reads": ["phases", "spacingSchedule"]}}, "rawReads": {"classProfile": ["gradeBand", "gradeLevel", "classSize", "periodMinutes", "textbookVersion"], "weaknessRank": [], "studentTiers": ["tierVariants"], "interactionLogs": ["segmentTimings", "misconceptionsObserved", "adjustmentForNext"], "reviewPlans": ["phases", "name", "daysToExam", "newContentAllowed", "spacingSchedule", "knowledgePoint", "reviewDates"], "examBlueprints": ["examId", "title", "items", "itemNo", "knowledgePoint"], "itemStats": ["examId", "itemNo", "pValue", "flag"]}, "rawWrites": {"lessonPlans": ["planId", "topic", "date", "periodMinutes", "planType", "objectives", "statement", "cognitiveLevel", "coreCompetency", "segments", "minutes", "tierVariants", "questionChain", "boardPlan", "sourceWeaknessIds"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "lab-safety.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md", "lab-safety.md"]}
 ---
 
 # 地理教案设计 SKILL
@@ -65,6 +64,19 @@ metadata:
 ```
 
 本 SKILL 让每节课都走完"真实情境 → 读图获取信息 → 综合分析 → 迁移与实践"的闭环，目标对准课标的四个核心素养。
+
+---
+
+## 二、课堂结构：一节课的闭环
+
+| 环节 | 做什么 | 对应的核心素养 |
+|---|---|---|
+| 真实情境 | 从一个真实的地方、事件或生活现象提出问题 | 人地协调观 |
+| 读图获取信息 | 每张图配一个读图任务：先图名、图例、比例尺，再找关键信息 | 区域认知 |
+| 综合分析 | 学生把要素连成因果链，老师追问"中间还发生了什么" | 综合思维 |
+| 迁移与实践 | 换一个区域用同样的方法分析；或安排一个小实验、小调查 | 地理实践力 |
+
+提问链从"在哪里、是什么"到"为什么"再到"怎么办"逐级递进，每一级都能在图上或材料里找到依据。
 
 ---
 
@@ -217,9 +229,24 @@ metadata:
 
 ---
 
+## 九、禁止行为
+
+| ✅ 应该做 | ❌ 不能做 |
+|---|---|
+| 每张图配一个读图任务 | 地图只作装饰 |
+| 用教材地图或标准地图 | 自行绘制或修改国界与行政区划 |
+| 人地关系两个方向都讲 | 只讲自然影响人，或只讲人破坏自然 |
+| 社会调查只做汇总，不收集个人信息 | 让学生收集受访者的姓名、电话、住址 |
+| 野外考察由学校组织、成人带领 | 布置学生自行外出考察 |
+| 按 classProfile 的实际课时设计 | 写死某个版本教材的章节与课时 |
+| 讲评用试卷原图、教材地图或标准地图 | 讲评时重绘或改画含国界的地图 |
+| 讲评对题不对人，个别失误私下沟通 | 在课上公布个人分数或排名 |
+
+---
+
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、课堂结构：一节课的闭环 · 三、地图与地理实践的规范 · 五、高中：从初中的描述到高中的解释 · 九、禁止行为），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：三、地图与地理实践的规范 · 五、高中：从初中的描述到高中的解释），命中具体分支时按需读取。
 
 ## 十、参考资源
 

@@ -251,7 +251,7 @@ Pure ffmpeg, CPU. Each takes the standard input/output contract plus op-specific
 
 ### Additional edits and analysis
 
-Use `POST /v1/video/subtitles` for SRT, ASS or word-timed karaoke, `overlay` for timed graphics, `crop` for reframing and `compose` for two-clip layouts. `scenes` produces scene ranges and optional clips or previews, `analyze` reports black frames, freezes and silence, and `frames` packages timestamped JPEGs. `concat` accepts per-join transitions and `transcode` accepts an MP4 size ceiling. See the [REST API](https://psyb0t.github.io/docker-flickies/api/#editing-and-analysis) for the fields and ranges.
+Use `POST /v1/video/subtitles` for SRT, ASS or word-timed karaoke, `overlay` for timed graphics, `crop` for reframing and `compose` for two-clip layouts. `scenes` produces scene ranges and optional clips or previews, `analyze` reports black frames, freezes and silence, and `frames` packages timestamped JPEGs. `concat` accepts one effect per join. Choose `cut` or one of the 58 named effects in the REST reference. `transcode` accepts an MP4 size ceiling. See the [REST API](https://psyb0t.github.io/docker-flickies/api/#editing-and-analysis) for the fields and ranges.
 
 ### Error Contract (ffmpeg ops)
 

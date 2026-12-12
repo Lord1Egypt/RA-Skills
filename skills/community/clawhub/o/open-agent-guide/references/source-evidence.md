@@ -250,18 +250,21 @@ portability point for either flag only when it is `true` (see
 while blocking the merge. The attestation path is the way to turn a genuinely
 checked absence into score-bearing, citable coverage instead of a blank.
 
-`account_required` concerns the customer or developer using the cataloged
+`account_requirement` concerns the customer or developer using the cataloged
 product. For an identity API such as Stytch, assess the developer's provider
 account needed to configure or call the API separately from the end users that
 API authenticates. Preserve product scope: a hosted dashboard account does not
 establish an account requirement for a separately usable SDK or self-hosted
 product.
 
-For `true`, cite a signup/login wall or a product-use signup call-to-action such
-as "Sign up to get started" or "Create an account", including on a pricing/plans
-page. That CTA can establish the requirement without the literal words "account
-required". A generic navigation "Sign in" link, newsletter signup, pricing
-tiers, or identity-service end-user features alone do not support it. Feedback
-names the account holder, product scope, field path, and supporting passage or
-missing evidence. Unsupported claims still fail. `false` needs explicit
-no-account evidence; otherwise leave the field unset.
+For `required`, cite a signup/login wall or a product-use signup call-to-action
+such as "Sign up to get started" or "Create an account", including on a
+pricing/plans page. That CTA can establish the requirement without the literal
+words "account required". A generic navigation "Sign in" link, newsletter
+signup, pricing tiers, or identity-service end-user features alone do not
+support it. Feedback names the account holder, product scope, field path, and
+supporting passage or missing evidence. Unsupported claims still fail.
+`optional` needs evidence that accounts exist and a usable anonymous route
+exists. `unavailable` needs evidence that the product offers no
+customer/developer accounts. Anonymous use alone establishes neither state;
+leave insufficient evidence unknown.

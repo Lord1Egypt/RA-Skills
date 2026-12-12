@@ -22,7 +22,7 @@
 | 2 | `validation_error` | Bad input: fix it. Also "name a profile", with `details.profiles`. |
 | 3 | `configuration_error` | The settings are wrong: `amo doctor` says how to fix them. |
 | 4 | `authentication_error` | Not signed in, or the token expired (`session.expired`). Only the owner signs in, in their own terminal; never ask for the token. |
-| 5 | `permission_error` | Permissions, `AMO_READ_ONLY` or the user's amoCRM rights refuse it. Tell the owner. |
+| 5 | `permission_error` | Permissions, `WCAMO_READ_ONLY` or the user's amoCRM rights refuse it. Tell the owner. |
 | 6 | `not_found` | No such record, stage, pipeline or operation. |
 | 7 | `confirmation_required` | The write asks first and nobody answered. Stop and ask the owner. |
 | 8 | `rate_limited` | amoCRM's limit: wait as the error says, then run it once more. |

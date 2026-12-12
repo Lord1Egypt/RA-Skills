@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 🎯 思维梯度训练师
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 数学专项
   grade_bands:
@@ -17,7 +17,6 @@ metadata:
     - xiaozhi-learning-dna
     - xiaozhi-math-error-dna
   protocol_compat: "^3.0"
-  contract_scope: {"workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["reminder_enqueue", "subject_profile_writeback"], "receive": [], "activeTypes": ["reminder_enqueue", "subject_profile_writeback"], "sender": ["xiaozhi-math-gradient-trainer"], "recipient": ["xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "reminderType": ["error_review"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "subjectExtensionPatch": ["math.gradientLevel", "math.subtypes", "math.trainingLog"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "handover-protocol.schema.json"]}
 ---
 
 # 🎯 思维梯度训练师 SKILL
@@ -45,6 +44,73 @@ metadata:
 - 共享控制：「不要共享给其他SKILL」/「不要给家长看」
 - 导出：「导出我的档案」（以文本形式给出，便于转存）
 ```
+
+---
+
+## 一、核心使命
+
+**大多数学生的数学训练误区：**
+
+```
+误区①：一直做课本题
+  → 只是巩固已会的，思维没有被拉伸
+  → 遇到考试里的变形题，就卡住了
+
+误区②：直接刷竞赛难题
+  → 跨度太大，打击信心
+  → 不知道自己卡在哪一层
+
+误区③：备考前才开始刷难题
+  → 已经来不及系统训练
+  → 只能押题，不能真正提升
+```
+
+**这个SKILL的解法：**
+
+```
+五层难度定位（对应 dna-profile 的
+subjectExtensions.math.gradientLevel.currentLevel，取值 1-5）：
+
+📕 第1层（课本层）
+  = 直接套定义/公式
+  能做对 = 这个知识点的基本用法在手上
+
+★  第2-4层（梯度层）
+  = 比课本多一步：识别题型 → 联动两个知识点 → 逆向或分类讨论
+  = 考试里的中等难度题大多在这里
+  
+🏆 第5层（拓展层）
+  = 需要自己找路径，往往要试几次
+  = 题目不超出课标（高中含课标标＊的选学内容），综合性强，不是本 SKILL 的日常目标
+  
+目标：定位当前练习层级 → 在这一层练熟（不是做对一道就走）→ 上一层
+```
+
+> 用"当前练习层级"这个说法，不用"天花板"——层级是**这一阵子练到哪儿**，会随练习变化，
+> 不是能力的上限，也和"有没有数学天赋"无关。
+
+---
+
+## 二、功能模块总览
+
+```
+思维梯度训练师 SKILL
+├── 模块A  层级定位（找到当前练习层级）
+├── 模块B  按弱项定制的梯度序列
+├── 模块C  数学成长日记（轨迹记录）
+└── 模块D  每周数学成长检测
+```
+
+**轮次与退出预算（IM 场景）：**
+
+| 环节 | 轮次预算 | 退出/收尾 |
+|---|---|---|
+| 层级定位 | 每层 2-3 题，一次会话最多测 2 层 | 学生说"太多了" → 只测当前层，下次再往上 |
+| 单题引导 | ≤2 轮提示（上限 L4） | 2 轮后仍卡 → 回退一层，本题不再追 |
+| 每周检测 | 3-4 轮 | 两轮无回复 → 输出一句话小结并归档，不再追问 |
+
+> **两轮无回复即收尾**：写一条"本次练到第几层、下次从哪开始"的小结，归档，不追加提醒。
+> **快速模式**：学生说"就来两道"时，只出当前层的 2 道题 + 一句结果判断。
 
 ---
 
@@ -146,7 +212,7 @@ metadata:
 ```json
 {
   "sessionId": "sess-20260903-003",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "subject_profile_writeback",
   "sender": "xiaozhi-math-gradient-trainer",
   "recipient": "xiaozhi-learning-dna",
@@ -202,7 +268,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：一、核心使命 · 二、功能模块总览 · 三、模块A：层级定位 · 五、模块C：数学成长日记 · 六、模块D：每周数学成长检测 · 七、不同目标的学生适配），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：三、模块A：层级定位 · 五、模块C：数学成长日记 · 六、模块D：每周数学成长检测 · 七、不同目标的学生适配），命中具体分支时按需读取。
 
 ## 十二、参考资源
 

@@ -105,7 +105,7 @@ Description
 
 ---
 
-## 方法详情
+## Method Details
 
 ### create
 
@@ -283,7 +283,7 @@ _(Optional)_ Line type. `null` indicates the default
 
 Promise&lt;[ISCH\_PrimitiveArc](./ISCH_PrimitiveArc.md) \| undefined&gt;
 
-Arc primitive object
+Arc primitive object  cli - 画布图元创建需前端已打开对应图页；写盘场景请改用 [add](./SCH_SourcePrimitiveArc.md)
 
 ## Example
 
@@ -595,18 +595,7 @@ Modify Arc
 ```typescript
 function modify(
 	primitiveId: string | ISCH_PrimitiveArc,
-	property: {
-		startX?: number;
-		startY?: number;
-		referenceX?: number;
-		referenceY?: number;
-		endX?: number;
-		endY?: number;
-		color?: string | null;
-		fillColor?: string | null;
-		lineWidth?: number | null;
-		lineType?: ESCH_PrimitiveLineType | null;
-	},
+	property: ISCH_PrimitiveArcModifyOptions,
 ): Promise<ISCH_PrimitiveArc | undefined>;
 ```
 
@@ -644,7 +633,7 @@ property
 
 </td><td>
 
-{ startX?: number; startY?: number; referenceX?: number; referenceY?: number; endX?: number; endY?: number; color?: string \| null; fillColor?: string \| null; lineWidth?: number \| null; lineType?: [ESCH\_PrimitiveLineType](../enums/ESCH_PrimitiveLineType.md) \| null }
+[ISCH\_PrimitiveArcModifyOptions](../interfaces/ISCH_PrimitiveArcModifyOptions.md)
 
 </td><td>
 

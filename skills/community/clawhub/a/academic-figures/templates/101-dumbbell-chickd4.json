@@ -1,0 +1,42 @@
+{
+ "_chart_type": "dumbbell",
+ "_command": "python3 scripts/gen_figure.py -t dumbbell -d templates/101-dumbbell-chickd4.json -o dumb_chickd4.pdf --journal nejm --verify",
+ "_note": "数据：R datasets::ChickWeight（Diet 4 组幼鸡 0→21 日，n=9 只两时点齐全）。与 68/69 号同源第三饲粮组，供三饲粮横读。",
+ "_insight": "同源第三组哑铃范式：与 68（Diet1）/69（Diet2）并读——Diet4 个体差异是否比 Diet2 更收敛。误用警示：跨组比较仍需检验；哑铃只读两点变化。要点：show_gap 增量直标；nejm 预设。",
+ "labels": [
+  "Chick 41",
+  "Chick 42",
+  "Chick 43",
+  "Chick 45",
+  "Chick 46",
+  "Chick 47",
+  "Chick 48",
+  "Chick 49",
+  "Chick 50"
+ ],
+ "from": [
+  42.0,
+  42.0,
+  42.0,
+  41.0,
+  40.0,
+  41.0,
+  39.0,
+  40.0,
+  41.0
+ ],
+ "to": [
+  204.0,
+  281.0,
+  200.0,
+  196.0,
+  238.0,
+  205.0,
+  322.0,
+  237.0,
+  264.0
+ ],
+ "from_label": "出生日体重 (g)",
+ "to_label": "21 日龄体重 (g)",
+ "show_gap": true
+}

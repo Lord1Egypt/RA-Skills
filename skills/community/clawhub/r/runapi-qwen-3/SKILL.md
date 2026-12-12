@@ -1,6 +1,6 @@
 ---
 name: qwen-3
-description: "Generate and image to images with Qwen 3 through RunAPI. Use when the user asks an agent to create, edit, or transform images with Qwen 3. Default to the RunAPI CLI for one-off generation; use SDKs only when the user is integrating RunAPI into an app or backend."
+description: "Generate and edit images with Qwen 3 through RunAPI. Use when the user asks an agent to create, edit, or transform images with Qwen 3. Default to the RunAPI CLI for one-off generation; use SDKs only when the user is integrating RunAPI into an app or backend."
 documentation: https://runapi.ai/models/qwen-3.md
 provider_page: https://runapi.ai/providers/alibaba.md
 catalog: https://runapi.ai/models.md

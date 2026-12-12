@@ -18,7 +18,7 @@ from typing import Any, Optional
 DEFAULT_CAP_MB = 4096       # 单进程硬上限（RLIMIT_AS）：超了就 MemoryError，不拖垮整机
 DEFAULT_MAX_FILE_MB = 20    # 入口大小闸：超过即拒绝整档解析，改走 scripts/cad_scan.sh 低内存路径（本机图纸 20~75MB 常见）
 
-from cad_common import peak_rss_mb
+from cad_common import peak_rss_mb, swallow
 from cad_preflight import preflight_file
 from platform_paths import find_tool
 def apply_mem_cap(cap_mb: int) -> str:
@@ -69,16 +69,16 @@ def _layer_flags(layer: Any) -> dict[str, Any]:
         if callable(fn):
             try:
                 flags[output_name] = bool(fn())
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("_layer_flags", exc)
     return flags
 
 def _header_value(doc: Any, key: str) -> Any:
     try:
         if key in doc.header:
             return _jsonable(doc.header.get(key))
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("_header_value", exc)
     return None
 
 def _raw_dwg_layers(path: Path) -> tuple[list[dict[str, Any]], dict[int, str]]:
@@ -113,8 +113,8 @@ def _raw_dwg_layers(path: Path) -> tuple[list[dict[str, Any]], dict[int, str]]:
                 if layer["handle"] == handle:
                     layer["color"] = _jsonable(color)
                     layer["true_color"] = _jsonable(true_color)
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("_raw_dwg_layers", exc)
     return layers, name_by_handle
 
 def _raw_dwg_blocks(path: Path) -> list[dict[str, Any]]:
@@ -229,8 +229,8 @@ def _entity_text(entity: Any) -> str:
         if callable(plain):
             try:
                 return plain()
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("_entity_text", exc)
     return str(getattr(entity.dxf, "text", "") or "")
 
 def _dxf_rotation(dxf: Any) -> float | None:
@@ -286,8 +286,8 @@ def read_dxf(path: Path, max_text: int) -> dict[str, Any]:
         if layout_name.lower() != "model":
             try:
                 scan_space(doc.layout(layout_name), layout_name)
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("scan_space", exc)
 
     layers = []
     for layer in doc.layers:
@@ -661,8 +661,8 @@ def render_svg(src: Path, out_dir: Path, stem: Optional[str] = None) -> tuple[Op
                     if name.lower() != "model":
                         space = doc.layout(name)
                         break
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+            swallow("render_svg", exc)
 
         backend = SVGBackend()
         frontend = Frontend(RenderContext(doc), backend)

@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -193,7 +194,7 @@
     "truss_bar": "(?<![0-9A-Z])((?:桁架筋|钢筋|钢筋桁架|A8|A10|C8|C10|B8|B10)[^0-9A-Z]{0,4}\\d{1,3}(?:@\\d{1,4})?)",
     "embed_code": "(?<![0-9A-Z])((?:MJ|MB|光圆|预埋)[\\s_-]*\\d{1,3}[A-Za-z]?)"
   },
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,5}",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*[:：]?\\s*mm",

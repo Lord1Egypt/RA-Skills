@@ -1,0 +1,16 @@
+{
+  "host": "WorkBuddy",
+  "profile": "workbuddy",
+  "entry_point": "scripts/run.ps1",
+  "default_policy": "workbuddy_contract_policy",
+  "default_mode": "gate",
+  "default_device": "AUTO",
+  "primary_scenario": "合同和客户文档发送给外部合作方前的本地预检",
+  "required_arguments": ["InputPath 或 Text", "Action", "Destination"],
+  "decision_handling": {
+    "PASS": "继续使用原文件",
+    "WARN": "向用户说明风险并请求确认",
+    "BLOCK": "停止原文件出站；优先使用复检通过的脱敏副本",
+    "REVIEW_REQUIRED": "停止自动出站并转人工复核"
+  }
+}

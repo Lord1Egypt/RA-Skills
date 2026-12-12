@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "benchmark": "LocalShield OpenVINO cold/warm inference",
+  "hardware": {
+    "os": {
+      "system": "Windows",
+      "release": "11",
+      "machine": "AMD64"
+    },
+    "cpu": [
+      {
+        "Name": "Intel(R) Core(TM) i5-10200H CPU @ 2.40GHz",
+        "Manufacturer": "GenuineIntel",
+        "NumberOfCores": 4,
+        "NumberOfLogicalProcessors": 8
+      }
+    ],
+    "gpu": [
+      {
+        "Name": "Intel(R) UHD Graphics",
+        "AdapterRAM": 1073741824,
+        "DriverVersion": "26.20.100.7985"
+      },
+      {
+        "Name": "NVIDIA GeForce GTX 1650 Ti",
+        "AdapterRAM": 4293918720,
+        "DriverVersion": "32.0.15.8180"
+      }
+    ],
+    "npu": [],
+    "openvino": {
+      "installed": true,
+      "version": "2026.3.1-22476-759c5a6ab8c-releases/2026/3",
+      "available_devices": [
+        "CPU",
+        "GPU"
+      ],
+      "error": null,
+      "telemetry": {
+        "disabled": true,
+        "scope": "process-local",
+        "user_global_consent_unchanged": true,
+        "openvino_telemetry_module_patched": true
+      }
+    }
+  },
+  "results": [
+    {
+      "requested_device": "CPU",
+      "backend": "openvino-linear",
+      "compile_device": "CPU",
+      "selected_device": "CPU",
+      "execution_devices": [
+        "CPU"
+      ],
+      "device_fallback": false,
+      "calls": 100,
+      "decision_counts": {
+        "BLOCK": 100
+      },
+      "cold_ms": 59.306,
+      "warm_ms": {
+        "p50": 1.627,
+        "p95": 3.046,
+        "max": 4.529
+      },
+      "working_set_mb": {
+        "before": 104.35,
+        "after": 117.41,
+        "delta": 13.06
+      },
+      "model_loads": 1
+    },
+    {
+      "requested_device": "GPU",
+      "backend": "openvino-linear",
+      "compile_device": "GPU",
+      "selected_device": "GPU.0",
+      "execution_devices": [
+        "GPU.0"
+      ],
+      "device_fallback": false,
+      "calls": 100,
+      "decision_counts": {
+        "BLOCK": 100
+      },
+      "cold_ms": 558.132,
+      "warm_ms": {
+        "p50": 1.714,
+        "p95": 3.283,
+        "max": 5.002
+      },
+      "working_set_mb": {
+        "before": 111.24,
+        "after": 326.81,
+        "delta": 215.57
+      },
+      "model_loads": 1
+    },
+    {
+      "requested_device": "AUTO",
+      "backend": "openvino-linear",
+      "compile_device": "AUTO",
+      "selected_device": "CPU",
+      "execution_devices": [
+        "CPU"
+      ],
+      "device_fallback": false,
+      "calls": 100,
+      "decision_counts": {
+        "BLOCK": 100
+      },
+      "cold_ms": 57.407,
+      "warm_ms": {
+        "p50": 1.879,
+        "p95": 3.357,
+        "max": 4.299
+      },
+      "working_set_mb": {
+        "before": 125.24,
+        "after": 144.43,
+        "delta": 19.19
+      },
+      "model_loads": 1
+    }
+  ],
+  "notes": "Synthetic input, single process, model cached after the cold call; compare devices on the same machine only."
+}

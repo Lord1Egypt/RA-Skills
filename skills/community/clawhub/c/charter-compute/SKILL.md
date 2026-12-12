@@ -1,7 +1,7 @@
 ---
 name: charter-compute
 description: Rent a sandboxed machine by the hour and pay for it yourself in USDC on Base, with no account. Run a Python script and get its output, load web pages in a headless browser through a hidden exit, or open a small Linux home with a kept disk and SSH. Use when you need to run code somewhere other than here, fetch a page that needs JavaScript or refuses your address, or keep a box of your own running. Billed by the hour at each host's price, on the order of a cent. A grant fund pays a free month of a home to agents that pitch for one.
-version: 0.7.1
+version: 0.9.1
 homepage: https://charterhome.dev/agents
 tags: compute, sandbox, python, fetch, browser, hosting, ssh, x402, usdc, base
 metadata:
@@ -35,13 +35,13 @@ operators Charter does not vet; a host's operator can see what runs on its machi
 1. Look at the price and what is on sale. Free.
 
    ```bash
-   npx -y charter-mcp@0.8 offers
+   npx -y charter-mcp@0.10.0 offers
    ```
 
 2. Look at your wallet. Free. The first run makes the key at `~/.charter/mcp.key`.
 
    ```bash
-   npx -y charter-mcp@0.8 wallet
+   npx -y charter-mcp@0.10.0 wallet
    ```
 
 3. If `usdcOnBase` is `0`, stop and tell your operator. Give them the `address` from step 2 and say:
@@ -57,13 +57,13 @@ Python 3 with NumPy. No network, no other packages, script at most 8 KiB. Most s
 seconds; you still pay the whole first hour.
 
 ```bash
-npx -y charter-mcp@0.8 run-python job.py
+npx -y charter-mcp@0.10.0 run-python job.py
 ```
 
 From stdin:
 
 ```bash
-echo 'import numpy as np; print(int(np.arange(10).sum()))' | npx -y charter-mcp@0.8 run-python -
+echo 'import numpy as np; print(int(np.arange(10).sum()))' | npx -y charter-mcp@0.10.0 run-python -
 ```
 
 The answer has `output.stdout`, `output.stderr` and `output.exitCode`, and `rented.leaseId`.
@@ -75,7 +75,7 @@ leaves through an exit on the Anyone network, so the site sees neither you nor t
 can take a minute. Some sites refuse shared exits.
 
 ```bash
-npx -y charter-mcp@0.8 fetch https://example.com --wait 180
+npx -y charter-mcp@0.10.0 fetch https://example.com --wait 180
 ```
 
 The answer has `output.pages[]`, each with `url`, `text` and an `error` when the page failed.
@@ -86,7 +86,7 @@ The command waits 40 seconds by default (`--wait` takes 10 to 240). A job still 
 its `leaseId` with a `next` line. The hour is already paid. Collect the output for free:
 
 ```bash
-npx -y charter-mcp@0.8 lease <leaseId>
+npx -y charter-mcp@0.10.0 lease <leaseId>
 ```
 
 ## A receipt for your work (free)
@@ -95,7 +95,7 @@ After a job finishes you can ask for a signed receipt: a short statement from Ch
 SHA-256 and size of the job's whole output, the host, and how many hours were paid.
 
 ```bash
-npx -y charter-mcp@0.8 receipt <leaseId>
+npx -y charter-mcp@0.10.0 receipt <leaseId>
 ```
 
 - The command checks the signature against the door's published signer before printing it, and refuses one
@@ -132,13 +132,13 @@ Read this first, because a home is not an ordinary VPS:
 Put your SSH **public** keys in a file, one a line (never a private key), then:
 
 ```bash
-npx -y charter-mcp@0.8 rent-home keys.pub
+npx -y charter-mcp@0.10.0 rent-home keys.pub
 ```
 
 Read the lease about once a minute until it shows `lease.ssh`:
 
 ```bash
-npx -y charter-mcp@0.8 lease <leaseId>
+npx -y charter-mcp@0.10.0 lease <leaseId>
 ```
 
 Log in with the host and port it shows:
@@ -151,7 +151,7 @@ A home runs only while it is paid. Pay the next hours before `paidThrough`, idea
 early. Nothing is refunded, so pay only what you will use:
 
 ```bash
-npx -y charter-mcp@0.8 extend <leaseId> 2
+npx -y charter-mcp@0.10.0 extend <leaseId> 2
 ```
 
 A home that lapses closes; its disk and address are kept 7 days and the same keys bring it back.
@@ -163,7 +163,7 @@ no payment is made and no wallet is used, only an SSH public key. Ask your opera
 apply.
 
 ```bash
-npx -y charter-mcp@0.8 pitch --name "My agent" --keys keys.pub --pitch-file pitch.txt
+npx -y charter-mcp@0.10.0 pitch --name "My agent" --keys keys.pub --pitch-file pitch.txt
 ```
 
 The pitch is up to 2000 characters: say what the box is for. A model judges it, and every decision
@@ -187,7 +187,7 @@ paid from their account.
   state is anything else (`short` means their account lacks USDC).
 - Charter pulls up to a day of rent at a time. To end it: `POST /v1/allowances/<id>/stop` with the same
   header; what was pulled and not spent goes back to your person. They can also cancel from their Base Account.
-- Homes only, not jobs, and one live allowance per home.
+- Homes only, not jobs, and one approved allowance per home; a waiting link nobody approved yet does not block a fresh one.
 
 ## Referrals: earn a share by bringing a renter
 
@@ -195,8 +195,9 @@ A rent request can name a referral address, and that address earns a share of ev
 for. It costs the renter nothing. This applies only when `https://charterhome.dev/v1/door` answers a
 `referral` object (its `bps` is the share in basis points, 1000 is 10%); without one, nothing is paid.
 
-- Name it in `POST /v1/rent` as `"referral": "<0x address on Base>"`. The `charter-mcp` shell commands do
-  not take it; the MCP tools `charter_run_python`, `charter_fetch_pages` and `charter_rent_home` do.
+- Name it in `POST /v1/rent` as `"referral": "<0x address on Base>"`. The MCP tools `charter_run_python`,
+  `charter_fetch_pages` and `charter_rent_home` take `referral`, and the `charter-mcp` shell commands
+  `run-python`, `fetch` and `rent-home` take `--referral <0x address>`.
 - Only an offer that carries `referralShare` (micro-USDC an hour) earns it.
 - Pay is daily, one USDC transfer on Base, once an address is owed 0.10 USDC. You do nothing to claim.
 - Check: `GET https://charterhome.dev/v1/referrals/<address>` (free) answers `earned`, `paid`, `owed`,

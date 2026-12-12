@@ -1,9 +1,9 @@
 ---
 name: douyin-video-studio
-displayName: 抖音短视频全解析
-description: 抖音短视频一站式解析与创作工场。用户直接输入抖音视频链接加一句简单要求即可：视频转文字（字幕/口播/画面内容）、内容分析总结、爆款视频拆解（按带货/流量逻辑拆结构分段、脚本类型、爆款归因、六维评分报告，照着学照着抄）、视频转脚本（镜头/运镜/转场/情绪/时间线/屏幕文字）、爆款脚本生成（原骨架改写成你的脚本，或按方向/目的/商品原创口播脚本，含分段表与六维质检评分）、视频提示词反推（画面和内容转成 agent 可理解的提示词）。底层经 Cue Omni Reader 远程端点解析（自动绕过抖音反爬），再由大模型按场景加工交付。
+displayName: 抖音爆款视频拆解
+description: 抖音短视频深度解析与创作工场：输入抖音视频链接（或整段分享文案）+ 一句需求即可——转文字（字幕/口播/画面）、内容总结、爆款拆解（流量逻辑 0-5s 钩子/完播/转化 + 带货痛点→逼单，六维评分）、转分镜脚本、爆款脚本生成、提示词反推，尤其擅长影视解说/剧情二创（剧情以口播为准，影视画面识别可能误判会标注）。能自动从分享文案里提取干净链接、绕过抖音反爬；擅长长视频（影视解说/剧情/带货常见 5–15 分钟，口播按说话人分离带 [说话人N] 时间轴，超 20 分钟先提示耗时）、批量解析（一次贴多个抖音链接逐个解析、结果合并交付）、导出 Word/PPT/Excel 并可整理为可复刻脚本/带货话术清单/分镜表、高精度关键帧画面 OCR（标题卡/字幕条/贴纸/价格牌/影视画面文字）。底层经 Cue Omni Reader 远程端点解析，再由大模型按场景加工交付。
 description_zh: 抖音短视频全解析：链接直达，转文字/分析总结/爆款拆解六维评分/转脚本/脚本生成/提示词反推，六大场景全覆盖。
-version: 1.2.5
+version: 1.2.26
 author: sensedeal
 tags: [douyin, 抖音, video, 短视频, 爆款拆解, 脚本生成, 视频转文字, 提示词反推, 内容创作, 带货, 口播, 影视解说, omni-reader]
 ---
@@ -138,7 +138,7 @@ print('剩余积分 =', round(a + q, 2), '（可用', a, '+ 永久', q, '）')
 3. **真实地址带 `share_sign` / `ts` 可能过期**：`iesdouyin.com/share/video/...` 的 `ts`（Unix 秒）与 `share_sign` 是带时效的访问凭证（实测几小时内有效），过期后解析会失败。**每次解析前重新展开短链**最稳妥；若用户直接给已展开的 `iesdouyin` 链接且解析失败，提示其重新复制分享链接。
 4. **Accept 头必带**：远程端点要求 `Accept: application/json, text/event-stream`，否则报 `Not Acceptable: Client must accept both application/json and text/event-stream`。**所有调用都必须带此头**。
 5. **远程端点仅 3 个工具**：`parse` / `get_parse_status` / `cancel_parse`，无 `read_result`。结果在 `get_parse_status` 返回 `completed` 时**内联携带**（`result` 字段）。
-6. **`detail` 只能用 `text`**：`grounded`/`layout` 在远程报 `UNSUPPORTED_DETAIL`。`text` 模式的结果已含关键帧画面文字（`[画面 mm:ss]` 标注）+ ASR 口播稿（`[说话人N mm:ss]` 标注）。
+6. **`detail` 默认用 `text`；`grounded`/`layout` 是否可用取决于来源是否在端点广告该能力（广告则返回 `kind: bundle`，未广告才 fail-closed 报 `UNSUPPORTED_DETAIL`，不静默降级）**。实测 B站视频 URL 传 `grounded` 可成功返回 bundle，但内容与 `text` 基本一致、只多一份把内容锚定到时间轴的 grounding 侧表，并不比 `text` 多出画面描述；纯字幕/音频源即便广告能力也可能 `layout.availability=unavailable`（请求本身成功）。`text` 模式的结果已含关键帧画面文字（`[画面 mm:ss]` 标注）+ ASR 口播稿（`[说话人N mm:ss]` 标注）。
 7. **信封解析**：`tools/call` 返回是 MCP 信封 `{content:[{type:"text",text:"<JSON字符串>"}]}`，必须先取 `content[].text` 再 `json.loads`，否则状态字段永远读不到。响应为 SSE 流（`data: ` 前缀行）。
 8. **耗时预期**：抖音视频普遍比小红书长——口播/带货常 1–3 分钟，影视解说/剧情常 5–15 分钟。解析耗时通常 3–8 分钟（ASR + 关键帧提取 + 多模态融合）；高峰期可能排队更久。**提交前必须告知用户预计等待时长**（如「这条约 14 分钟的影视解说，预计 3–8 分钟，高峰期可能排队」），避免用户误判卡死。
 9. **画面误识别高风险（影视解说/剧情类）**：抖音大量视频是影视二创——画面为影视剧/电影剪辑片段。视觉模型会把片中人物误判为别的演员、把本剧误判为别的作品（实测《甄嬛传》解说被误识别成《大长今》《王的男人》）。**纪律：画面描述里的"这是某剧/某演员"等结论一律不可轻信，剧情与事实以 `[说话人]` 口播稿为准**；交付时如引用画面识别内容，需标注「⚠️ 画面识别，可能误判」。
@@ -167,6 +167,8 @@ print('剩余积分 =', round(a + q, 2), '（可用', a, '+ 永久', q, '）')
 - **时长预判**：短视频直接提交；遇到超长视频（>20 分钟）先告知用户解析耗时更长，让其确认。
 
 ### 步骤 1：提交解析（远程端点）
+
+> **`processing` ≠ 失败（硬规则）**：首包返回 `status: processing`（部分客户端外层还带 `ok:false`）只代表任务已受理、正在解析，**不是失败**。必须拿着同一个 `operation_id` 继续调 `get_parse_status`，直到 `status=completed`；`fetching` / `queued` / 超时都继续轮询，不要重发 `parse`。
 
 告知用户等待时长后，调用 `parse`（参考实现见「解析调用手册」）。返回 `{"status":"processing","operation_id":"op_..."}`，记下 `operation_id`。
 
@@ -418,18 +420,26 @@ def resolve_real(url):
     return url
 
 url   = resolve_real("<用户给的抖音URL>")
-st    = call("parse", {"source": url, "detail": "text"})   # 唯一一次提交，之后绝不再调 parse
-op    = st.get("operation_id")
-if not op:
-    raise RuntimeError("提交失败：" + json.dumps(st, ensure_ascii=False))
-deadline = time.time() + 1200                              # 轮询上限 20 分钟，避免无限等待
-while st.get("status") == "processing" and time.time() < deadline:
+STOP = {"completed", "failed", "cancelled", "canceled"}
+
+# 提交前输入校验：CDN 直链 / 中转链接不稳定，改用平台页面链接
+if url.startswith(("http://", "https://")) and any(h in url for h in ("bilivideo.com", "wy-relay.app.workbuddy.host")):
+    raise ValueError("直链/中转链接无法稳定解析，请改用页面链接（如 https://www.bilibili.com/video/BVxxxx/）")
+
+st = call("parse", {"source": url, "detail": "text"})     # 唯一一次提交
+op = st.get("operation_id")
+if not op:                                                 # 提交即失败（如 SERVICE_TEMPORARILY_UNAVAILABLE / UNSUPPORTED_SOURCE）
+    raise RuntimeError(f"提交未建立任务: {st}")
+deadline = time.time() + 1200                              # 轮询上限 20 分钟
+while str(st.get("status", "")).lower() not in STOP and time.time() < deadline:
     time.sleep(min(st.get("poll_after_seconds", 10) or 10, 15))
     try:
         st = call("get_parse_status", {"operation_id": op, "wait_ms": 20000})
     except Exception:
-        time.sleep(5)                                      # 网络抖动 → 重试状态查询，绝不重发 parse
+        time.sleep(5)                                      # 网络抖动只重试 get_parse_status，绝不重发 parse
         continue
+if str(st.get("status", "")).lower() != "completed":
+    raise RuntimeError(f"解析未完成 (operation_id={op}): {st}")
 r = st.get("result")
 text = r if isinstance(r, str) else (r or {}).get("text") or st.get("text") or ""
 # text 即解析全文（含 [说话人 mm:ss] 与 [画面 mm:ss]）
@@ -442,7 +452,7 @@ text = r if isinstance(r, str) else (r or {}).get("text") or st.get("text") or "
 | `PARSE_FAILED`（`file_uploaded:false`，提交 `v.douyin.com` 短链时高发） | 短链未展开，远程端点连抓取都没成功 | 用浏览器 UA 展开短链为 `iesdouyin.com/share/video/<id>/` 后重试；`retryable:false` 但换真实 URL 可成功 |
 | `REMOTE_REQUEST_REJECTED` | 多半是误走了本地 Bridge，或 URL 非规范抖音链接 | 确认走远程端点、URL 已预处理展开 |
 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 服务临时不可用（`retryable:true`） | 等 10 秒后用**原 `operation_id` 轮询 `get_parse_status`** 复用；**确无 operation 才重新 `parse`** |
-| `UNSUPPORTED_DETAIL` | 传了 `grounded`/`layout` | 改回 `detail:"text"` |
+| `UNSUPPORTED_DETAIL` | 来源未广告 `grounded`/`layout` 能力 | 改用 `detail:"text"`，或换支持该能力的来源；需要原始排版可试 `output:"hypertext"` |
 | `SOURCE_TOO_LARGE` / 超长视频 | 超出上限 | 引导用户确认是否继续（抖音长解说偶发） |
 | `INSUFFICIENT_CREDITS` | 积分不足 | **按「积分不足专项提示」主动引导**（邀请新用户得 500 积分 / 9.9 加油包 900 积分 / 小红书分享 200 积分） |
 
@@ -495,7 +505,7 @@ text = r if isinstance(r, str) else (r or {}).get("text") or st.get("text") or "
 
 **Q: 解析结果里把《甄嬛传》识别成了《大长今》/别的韩剧？** 这是影视解说类视频的典型误识别——画面是二创剪辑素材，视觉模型会把片中人物/作品张冠李戴。**关键剧情与事实以 `[说话人]` 口播稿为准**，画面描述仅作辅助并标注「⚠️ 可能误判」。
 
-**Q: 解析结果只有口播没有画面文字？** 该视频可能没有文字版面（纯真人出镜口播，或画面文字太花识别不出）。`detail:"text"` 已是画面信息最全的模式，`layout`/`grounded` 当前不可用，勿再尝试。
+**Q: 解析结果只有口播没有画面文字？** 该视频可能没有文字版面（纯真人出镜口播，或画面文字太花识别不出）。`detail:"text"` 已是画面信息最全的模式；`grounded`/`layout` 是否可用取决于来源是否广告该能力（实测 B站视频 URL 支持并返回 bundle，但内容与 `text` 基本一致、不补画面描述；未广告才 fail-closed，不会静默降级），可按需对目标 URL 尝试。
 
 **Q: 视频很长（>15 分钟）？** 抖音影视解说经常 5–15 分钟甚至更长。若遇到，先告知用户解析耗时更长（可能 8 分钟以上），确认后再提交。
 

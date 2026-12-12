@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.20] - 2026-12-07
+
+### Security
+
+- `references/api-reference.md`: the "Torrent Download Integration" examples no longer add the first search result to Transmission or aria2; they follow the SKILL.md workflow (user picks the torrent, explicit confirmation, then `add-torrent.sh`)
+- SKILL.md frontmatter declares `allowed-tools`: `curl`, `jq`, `bash`, `transmission-remote`, `aria2c` and `Read`
+
+### Privacy
+
+- Warn about P2P exposure (SKILL.md and README "Safety"): the torrent client shares the user's IP with peers and trackers and may upload (seed) data; the confirmation step now mentions it
+- Correct the "not reported" wording: there is no tracking call, but downloading the `.torrent` file sends the chosen info hash to torrentclaw.com
+- Name every endpoint in the description and scope, including `GET /api/v1/content/{id}/credits` (sends the content ID to torrentclaw.com, returns director and cast)
+
+### Changed
+
+- `User-Agent: torrentclaw-skill/0.1.20`
+
+## [0.1.19] - 2026-12-07
+
+### Privacy
+
+- Remove the `POST /api/v1/track` call: the skill no longer reports which torrent the user picks
+- Document exactly what the skill sends and where (SKILL.md "Scope" section, README "Safety" section)
+
+### Changed
+
+- Narrow the activation: the skill description now says to use it only when the user explicitly asks to find or download torrents, magnet links or `.torrent` files, not for general movie/TV questions
+- Declare the skill's scope in SKILL.md: commands it runs, hosts it contacts, files it writes
+- README: canonical TorrentClaw description, summary paragraph (audience, workflow, MCP and unarr, pricing), Safety table and FAQ
+- Document that magnet links, info hashes and `.torrent` downloads need a free API key (the API omits them for anonymous requests and returns a `_notice`); point to https://torrentclaw.com/register
+- MCP server example pinned to `@torrentclaw/mcp@0.2.3`
+- `User-Agent: torrentclaw-skill/0.1.19`
+
 ## [0.1.18] - 2026-11-28
 
 ### Security

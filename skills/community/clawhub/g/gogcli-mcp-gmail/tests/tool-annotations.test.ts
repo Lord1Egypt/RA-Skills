@@ -4,7 +4,7 @@ import { describeToolAnnotations, LOCAL_AUTH_TOOLS } from '../../gogcli-mcp/test
 
 // The same registrar list src/index.ts hands to runMcp.
 describeToolAnnotations([authToolsFor('gmail'), registerGmailTools, registerExtraGmailTools, registerUploadTools] as never, {
-  tools: 63,
-  destructive: 28, // + gog_gmail_drafts_copy_to, which sends mail
-  local: [...LOCAL_AUTH_TOOLS, 'gog_upload_slots', 'gog_gmail_url'],
+  tools: 81,
+  destructive: 37, // + gog_gmail_drafts_copy_to, which sends mail; + 9 settings writes (forwarding/autoforward/delegates/filters export/watch/track setup)
+  local: [...LOCAL_AUTH_TOOLS, 'gog_upload_slots', 'gog_gmail_url', 'gog_gmail_watch_status', 'gog_gmail_track_status', 'gog_gmail_track_setup'],
 });

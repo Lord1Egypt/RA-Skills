@@ -37017,6 +37017,7 @@ var POSITIONAL_PATH_SUBCOMMANDS = {
   appscript: { pull: "gog_appscript_pull" },
   drive: { upload: "gog_drive_upload", sync: "gog_drive_sync_push" },
   gmail: { import: "gog_gmail_import" },
+  photos: { upload: "gog_photos_upload", up: "gog_photos_upload" },
   slides: {
     "add-slide": "gog_slides_add_slide",
     "insert-image": "gog_slides_insert_image",
@@ -37027,12 +37028,26 @@ var PATH_FLAGS = /* @__PURE__ */ new Set(["out", "output", "out-dir", "output-di
 var ID_FLAGS = {
   drive: /* @__PURE__ */ new Set(["file", "filter-file"])
 };
+var SERVICE_PATH_FLAGS = {
+  keep: /* @__PURE__ */ new Set(["service-account"])
+};
+var JSON_OR_PATH_FLAGS = {
+  searchconsole: /* @__PURE__ */ new Set(["request"])
+};
 var EXEC_FLAGS = /* @__PURE__ */ new Set(["on-change", "on-new", "mmdc", "deploy"]);
 var SHORT_PATH_CLUSTER = /^-(?!-)[A-Za-z]*[of]/;
 var LONG_FLAG = /^--([A-Za-z0-9][A-Za-z0-9-]*)(?:=([\s\S]*))?$/;
 function isPathFlag(service, name) {
   if (ID_FLAGS[service]?.has(name)) return false;
-  return PATH_FLAGS.has(name) || name.endsWith("-file");
+  return PATH_FLAGS.has(name) || name.endsWith("-file") || SERVICE_PATH_FLAGS[service]?.has(name) === true;
+}
+function confineJsonOrPath(flag, value) {
+  if (value.startsWith("{") || value.startsWith("[")) return;
+  const path = value.startsWith("@") ? value.slice(1) : value;
+  if (path === "-") {
+    throw new Error(`${flag}=${value} reads the request from stdin, which this server never provides. Pass the JSON inline or as a file inside GOG_FILE_ROOTS.`);
+  }
+  confinePath(path, flag);
 }
 function confineFlagValue(flag, value) {
   if (value === "-") return;
@@ -37065,12 +37080,17 @@ function assertRunPathsConfined(service, subcommand, args) {
       throw new Error(`The flag --${name} is not allowed here: it runs a local program chosen by the caller.`);
     }
     const isJson = name.endsWith("-json");
-    if (!isJson && !isPathFlag(service, name)) continue;
+    const isJsonOrPath = JSON_OR_PATH_FLAGS[service]?.has(name) === true;
+    if (!isJson && !isJsonOrPath && !isPathFlag(service, name)) continue;
     let value = match[2];
     if (value === void 0) {
       value = args[i + 1];
       if (value === void 0) continue;
       i++;
+    }
+    if (isJsonOrPath) {
+      confineJsonOrPath(`--${name}`, value);
+      continue;
     }
     if (isJson) {
       if (value.startsWith("@")) confineFlagValue(`--${name}`, value.slice(1));
@@ -37123,6 +37143,12 @@ var paginationParams = {
   page: pageAliasParam,
   all: external_exports.boolean().optional().describe("Fetch all pages")
 };
+function pushPaginationFlags(args, p) {
+  if (p.max !== void 0) args.push(`--max=${p.max}`);
+  const token = resolvePageToken(p);
+  if (token) args.push(`--page=${token}`);
+  if (p.all) args.push("--all");
+}
 function registerRunTool(server, options) {
   const { service, examples, omitAccount = false, note, allowedSubcommands, vet, gmailNoSend = false } = options;
   for (const [, example] of examples.matchAll(/"([^"]+)"/g)) {
@@ -37309,6 +37335,19 @@ function flagValue(args, name) {
     if (a.startsWith(`${flag}=`)) return a.slice(flag.length + 1);
   }
   return void 0;
+}
+function flagValues(args, name) {
+  const flag = `--${name}`;
+  const values = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === flag) values.push(args[i + 1] ?? "");
+    else if (a.startsWith(`${flag}=`)) values.push(a.slice(flag.length + 1));
+  }
+  return values;
+}
+function lastFlagValue(args, name) {
+  return flagValues(args, name).at(-1);
 }
 async function requireDispatchConfirmation(ctx, options) {
   const { action, fallback } = options;
@@ -37511,12 +37550,12 @@ function vetCalendarRun(subcommand, args) {
   if (sub === "propose-time" && (flagValue(args, "decline") !== void 0 || flagValue(args, "comment") !== void 0)) {
     return gatedElsewhere(`${what} --decline`, via, "declines the event and notifies the organizer", "gog_calendar_respond");
   }
-  if ((sub === "focus-time" || sub === "focus") && flagValue(args, "auto-decline")?.toLowerCase() !== "none") {
-    return refusedInRun(
+  if ((sub === "focus-time" || sub === "focus") && lastFlagValue(args, "auto-decline")?.toLowerCase() !== "none") {
+    return gatedElsewhere(
       what,
       via,
       "auto-declines invitations and notifies their organizers (gog defaults --auto-decline to all)",
-      "Pass --auto-decline=none, or ask the user to create it from Google Calendar."
+      "gog_calendar_focus_time"
     );
   }
   return void 0;
@@ -37893,6 +37932,10 @@ var uploadSlotRequestSchema = external_exports.object({
   mimeType: external_exports.string().describe("MIME type. Default: inferred from the filename extension. The PUT must send exactly this Content-Type.").optional()
 });
 
+// ../../node_modules/@chrischall/mcp-utils/dist/export/deliver.js
+var INLINE_DELIVERY_MAX_BYTES = 10 * 1024 * 1024;
+var DELIVERY_LINK_DEFAULT_TTL_MS = 60 * 60 * 1e3;
+
 // ../gogcli-mcp/src/blob-urls.ts
 var BLOB_URL_MAX_TTL_MS = 24 * 60 * 60 * 1e3;
 var BLOB_URL_CEILING_MARGIN_MS = 60 * 1e3;
@@ -37909,6 +37952,13 @@ var blobKeysParam = external_exports.array(external_exports.string()).max(MAX_UP
 var singleBlobKeyParam = external_exports.array(external_exports.string()).max(1).optional().describe(
   `${blobKeysText} Exactly one key; use it INSTEAD of the path parameter.`
 );
+
+// ../gogcli-mcp/src/tools/drive.ts
+var DRIVE_BULK_OPS_TOOL = {
+  "update-role": "gog_drive_bulk_update_role",
+  "remove-public": "gog_drive_bulk_remove_public"
+};
+var DRIVE_BULK_OPS = new Set(Object.keys(DRIVE_BULK_OPS_TOOL));
 
 // ../gogcli-mcp/src/gmail-dispatch-guard.ts
 var CONFIRM_SKIP_TO_ENV = "MCP_CONFIRM_SKIP_TO";
@@ -37940,6 +37990,24 @@ var replySchema = {
   account: accountParam
 };
 var sendReplySchema = external_exports.object({ ...replySchema, confirmToken: confirmTokenParam });
+var WATCH_TOOLS = {
+  start: "gog_gmail_watch_start",
+  begin: "gog_gmail_watch_start",
+  renew: "gog_gmail_watch_renew",
+  update: "gog_gmail_watch_renew",
+  stop: "gog_gmail_watch_stop",
+  delete: "gog_gmail_watch_stop",
+  rm: "gog_gmail_watch_stop",
+  status: "gog_gmail_watch_status",
+  ls: "gog_gmail_watch_status"
+};
+var WATCH_WORDS = new Set(Object.keys(WATCH_TOOLS));
+var TRACK_TOOLS = {
+  setup: "gog_gmail_track_setup",
+  status: "gog_gmail_track_status",
+  opens: "gog_gmail_track_opens"
+};
+var TRACK_WORDS = new Set(Object.keys(TRACK_TOOLS));
 
 // ../gogcli-mcp/src/tools/sheets.ts
 var cellValueParam = external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean(), external_exports.null()]);
@@ -37954,7 +38022,7 @@ var failIfNotEmptyParam = external_exports.boolean().optional().describe(
 var MIB2 = MAX_BLOB_FILE_BYTES / (1024 * 1024);
 
 // ../gogcli-mcp/src/server.ts
-var VERSION = true ? "4.12.0" : "0.0.0";
+var VERSION = true ? "4.13.0" : "0.0.0";
 
 // ../gogcli-mcp/src/bootstrap-auth.ts
 import { join as join7 } from "node:path";
@@ -38431,6 +38499,282 @@ function registerExtraCalendarTools(server) {
     if (token) args.push(`--page=${token}`);
     if (all) args.push("--all");
     return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_create_calendar", {
+    description: "Create a new secondary calendar that you own.",
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: external_exports.object({
+      summary: external_exports.string().describe("Calendar name"),
+      description: external_exports.string().optional().describe("Calendar description"),
+      location: external_exports.string().optional().describe("Calendar location"),
+      timezone: external_exports.string().optional().describe("IANA timezone (e.g. America/New_York)"),
+      account: accountParam
+    })
+  }, async ({ summary, description, location, timezone, account }) => {
+    const args = ["calendar", "create-calendar", pos(summary)];
+    if (description) args.push(`--description=${description}`);
+    if (location) args.push(`--location=${location}`);
+    if (timezone) args.push(`--timezone=${timezone}`);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_update_calendar", {
+    description: "Update a calendar's name, description, location or timezone; only the fields you pass change. Changing the timezone retroactively shifts the UTC offset the Calendar API reports for every existing event on the calendar, so inspect it with `check: true` first. With check, nothing is changed: gog reports the calendar and calendar-list timezones and whether they diverge (check cannot be combined with the other fields).",
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: external_exports.object({
+      calendarId: external_exports.string().describe("Calendar ID or alias"),
+      summary: external_exports.string().optional().describe("New display name (non-empty)"),
+      description: external_exports.string().optional().describe('New description; pass "" to clear it'),
+      location: external_exports.string().optional().describe('New location; pass "" to clear it'),
+      timezone: external_exports.string().optional().describe("IANA timezone (e.g. America/Los_Angeles). Shifts how existing events report their offsets."),
+      check: external_exports.boolean().optional().describe("Read-only: report the calendar and calendar-list timezones and whether they diverge; changes nothing"),
+      account: accountParam
+    })
+  }, async ({ calendarId, summary, description, location, timezone, check: check2, account }) => {
+    const args = ["calendar", "update-calendar", pos(calendarId)];
+    if (summary) args.push(`--summary=${summary}`);
+    if (description !== void 0) args.push(`--description=${description}`);
+    if (location !== void 0) args.push(`--location=${location}`);
+    if (timezone) args.push(`--timezone=${timezone}`);
+    if (check2) args.push("--check");
+    else args.push("--force");
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_subscribe", {
+    description: "Add an existing calendar (shared with you, or public) to your calendar list. The inverse of gog_calendar_unsubscribe.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      calendarId: external_exports.string().describe("Calendar ID to add (e.g. xyz@group.calendar.google.com)"),
+      colorId: external_exports.string().optional().describe("Color ID (1-24, see gog_calendar_colors)"),
+      hidden: external_exports.boolean().optional().describe("Hide it from the calendar list UI"),
+      selected: external_exports.boolean().optional().describe("Show its events in the calendar UI (default: true)"),
+      account: accountParam
+    })
+  }, async ({ calendarId, colorId, hidden, selected, account }) => {
+    const args = ["calendar", "subscribe", pos(calendarId)];
+    if (colorId) args.push(`--color-id=${colorId}`);
+    if (hidden) args.push("--hidden");
+    if (selected === false) args.push("--selected=false");
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_conflicts", {
+    description: "Find overlapping (conflicting) events across one or more calendars in a time window. Describe the window ONE way only: today or week on its own, or from + to, or from + days, or days on its own.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      from: external_exports.string().optional().describe("Start time (RFC3339, date, or relative: today, tomorrow, monday)"),
+      to: external_exports.string().optional().describe("End time (RFC3339, date, or relative). Mutually exclusive with days."),
+      today: external_exports.boolean().optional().describe("Today only. A complete window on its own."),
+      week: external_exports.boolean().optional().describe("This week (uses weekStart, default Mon). A complete window on its own."),
+      days: external_exports.number().int().optional().describe("Window LENGTH in days, measured from `from` when given, otherwise from today"),
+      weekStart: external_exports.string().optional().describe("Week start day for week (sun, mon, ...)"),
+      cal: external_exports.array(external_exports.string()).optional().describe("Calendar IDs, names, or indices (each sent as its own --cal)"),
+      calendars: external_exports.string().optional().describe("Comma-separated calendar IDs, names, or indices from gog_calendar_calendars"),
+      all: external_exports.boolean().optional().describe("Check all calendars"),
+      account: accountParam
+    })
+  }, async ({ from, to, today, week, days, weekStart, cal, calendars, all, account }) => {
+    const args = ["calendar", "conflicts"];
+    if (from) args.push(`--from=${from}`);
+    if (to) args.push(`--to=${to}`);
+    if (today) args.push("--today");
+    if (week) args.push("--week");
+    if (days !== void 0) args.push(`--days=${days}`);
+    if (weekStart) args.push(`--week-start=${weekStart}`);
+    for (const c of cal ?? []) args.push(`--cal=${c}`);
+    if (calendars) args.push(`--calendars=${calendars}`);
+    if (all) args.push("--all");
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_team", {
+    description: "Show the events (or busy/free blocks) of every member of a Google Group, side by side. Google Workspace only, and it needs the groups scope as well as calendar (re-auth with services calendar,groups) to expand the group.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      groupEmail: external_exports.string().describe("Google Group email (e.g. eng@example.com)"),
+      from: external_exports.string().optional().describe("Start time (RFC3339, date, or relative: now, today, tomorrow, monday)"),
+      to: external_exports.string().optional().describe("End time (RFC3339, date, or relative). Mutually exclusive with days."),
+      today: external_exports.boolean().optional().describe("Today only"),
+      tomorrow: external_exports.boolean().optional().describe("Tomorrow only"),
+      week: external_exports.boolean().optional().describe("This week (uses weekStart, default Mon)"),
+      days: external_exports.number().int().optional().describe("Window LENGTH in days, measured from `from` when given, otherwise from today"),
+      weekStart: external_exports.string().optional().describe("Week start day for week (sun, mon, ...)"),
+      query: external_exports.string().optional().describe("Filter events by title (case-insensitive)"),
+      max: external_exports.number().int().optional().describe("Max events per calendar (default: 100)"),
+      freebusy: external_exports.boolean().optional().describe("Show only busy/free blocks (faster, single API call)"),
+      noDedup: external_exports.boolean().optional().describe("Show each person's view without de-duplicating shared events"),
+      account: accountParam
+    })
+  }, async ({ groupEmail, from, to, today, tomorrow, week, days, weekStart, query, max, freebusy, noDedup, account }) => {
+    const args = ["calendar", "team", pos(groupEmail)];
+    if (from) args.push(`--from=${from}`);
+    if (to) args.push(`--to=${to}`);
+    if (today) args.push("--today");
+    if (tomorrow) args.push("--tomorrow");
+    if (week) args.push("--week");
+    if (days !== void 0) args.push(`--days=${days}`);
+    if (weekStart) args.push(`--week-start=${weekStart}`);
+    if (query) args.push(`--query=${query}`);
+    if (max !== void 0) args.push(`--max=${max}`);
+    if (freebusy) args.push("--freebusy");
+    if (noDedup) args.push("--no-dedup");
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_users", {
+    description: "List the people in your Workspace directory whose calendars you can query. Needs the directory scope, which gog requests with --services contacts (re-auth with services calendar,contacts).",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      ...paginationParams,
+      account: accountParam
+    })
+  }, async ({ account, ...page }) => {
+    const args = ["calendar", "users"];
+    pushPaginationFlags(args, page);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_time", {
+    description: "Show the current time in a calendar's timezone (or an explicit one).",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      calendar: external_exports.string().optional().describe("Calendar ID to take the timezone from (default: primary)"),
+      timezone: external_exports.string().optional().describe("Override timezone (e.g. America/New_York, UTC)"),
+      account: accountParam
+    })
+  }, async ({ calendar, timezone, account }) => {
+    const args = ["calendar", "time"];
+    if (calendar) args.push(`--calendar=${calendar}`);
+    if (timezone) args.push(`--timezone=${timezone}`);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_alias_list", {
+    description: "List the local calendar aliases (short names gog resolves to calendar IDs). Reads gog's local config only.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: external_exports.object({})
+  }, async () => {
+    return runOrDiagnose(["calendar", "alias", "list"], {});
+  });
+  server.registerTool("gog_calendar_alias_set", {
+    description: "Set a local calendar alias, so the alias can stand in for the calendar ID in other calendar tools. Writes gog's local config only.",
+    annotations: { destructiveHint: false, openWorldHint: false },
+    inputSchema: external_exports.object({
+      alias: external_exports.string().describe("Alias name (e.g. work)"),
+      calendarId: external_exports.string().describe("Calendar ID the alias resolves to")
+    })
+  }, async ({ alias, calendarId }) => {
+    return runOrDiagnose(["calendar", "alias", "set", pos(alias), pos(calendarId)], {});
+  });
+  server.registerTool("gog_calendar_alias_unset", {
+    description: "Remove a local calendar alias. Writes gog's local config only; the calendar itself is untouched.",
+    annotations: { destructiveHint: false, openWorldHint: false },
+    inputSchema: external_exports.object({
+      alias: external_exports.string().describe("Alias name to remove")
+    })
+  }, async ({ alias }) => {
+    return runOrDiagnose(["calendar", "alias", "unset", pos(alias)], {});
+  });
+  server.registerTool("gog_calendar_focus_time", {
+    description: "Create a Focus Time block that auto-declines meetings during it. gog auto-declines EVERY conflicting meeting by default (autoDecline all), and each organizer is notified, so unless autoDecline is none this asks the MCP host to show the user a confirmation prompt with the window, the decline mode and the message first; nothing is created unless they accept." + CONFIRM_FALLBACK_DESCRIPTION,
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: external_exports.object({
+      from: external_exports.string().describe("Start time (RFC3339)"),
+      to: external_exports.string().describe("End time (RFC3339)"),
+      calendarId: external_exports.string().optional().describe("Calendar ID (default: primary)"),
+      summary: external_exports.string().optional().describe('Title (default: "Focus Time")'),
+      autoDecline: external_exports.enum(["none", "all", "new"]).optional().describe("Auto-decline mode (default: all \u2014 declines existing AND new conflicting meetings; none notifies nobody and does not ask)"),
+      declineMessage: external_exports.string().optional().describe("Message for declined invitations"),
+      chatStatus: external_exports.enum(["available", "doNotDisturb"]).optional().describe("Google Chat status during the block (default: doNotDisturb)"),
+      rrule: external_exports.array(external_exports.string()).optional().describe("Recurrence rules (e.g. RRULE:FREQ=WEEKLY;BYDAY=MO), each sent as its own --rrule"),
+      account: accountParam,
+      confirmToken: confirmTokenParam
+    })
+  }, async ({ from, to, calendarId, summary, autoDecline, declineMessage, chatStatus, rrule, account, confirmToken }, ctx) => {
+    const args = ["calendar", "focus-time"];
+    if (calendarId) args.push(pos(calendarId));
+    args.push(`--from=${from}`);
+    args.push(`--to=${to}`);
+    if (summary) args.push(`--summary=${summary}`);
+    if (autoDecline) args.push(`--auto-decline=${autoDecline}`);
+    if (declineMessage) args.push(`--decline-message=${declineMessage}`);
+    if (chatStatus) args.push(`--chat-status=${chatStatus}`);
+    for (const rule of rrule ?? []) args.push(`--rrule=${rule}`);
+    if (autoDecline !== "none") {
+      const mode = autoDecline ?? "all";
+      const view = {
+        calendarId: calendarId ?? "primary",
+        from,
+        to,
+        summary: summary ?? "Focus Time",
+        declines: mode === "all" ? "every existing and new conflicting meeting" : "new conflicting invitations",
+        declineMessage,
+        recurrence: rrule
+      };
+      const confirmation = await requireDispatchConfirmation(ctx, {
+        action: "calendar.focus-time",
+        message: "Review and confirm this Focus Time block \u2014 conflicting meetings are declined and their organizers notified:",
+        confirmationLabel: "Confirm that meetings in this window should be auto-declined.",
+        details: view,
+        unsupportedNote: "Create it with autoDecline none instead; the user can turn on auto-decline in Google Calendar.",
+        fallback: {
+          args: { from, to, calendarId, summary, autoDecline, declineMessage, chatStatus, rrule, account },
+          tool: "gog_calendar_focus_time",
+          account,
+          confirmToken,
+          subject: () => ({ target: view.calendarId, payload: view, preview: view })
+        }
+      });
+      if (confirmation) return confirmation;
+    }
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_working_location", {
+    description: "Set your working location (home, an office, or a custom place) for a date range. Creates a working-location event per day.",
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      from: external_exports.string().describe("Start date (YYYY-MM-DD)"),
+      to: external_exports.string().describe("End date (YYYY-MM-DD)"),
+      type: external_exports.enum(["home", "office", "custom"]).describe("Location type"),
+      calendarId: external_exports.string().optional().describe("Calendar ID (default: primary)"),
+      officeLabel: external_exports.string().optional().describe("Office name/label (type office)"),
+      buildingId: external_exports.string().optional().describe("Building ID (type office)"),
+      floorId: external_exports.string().optional().describe("Floor ID (type office)"),
+      deskId: external_exports.string().optional().describe("Desk ID (type office)"),
+      customLabel: external_exports.string().optional().describe("Custom location label (type custom)"),
+      account: accountParam
+    })
+  }, async ({ from, to, type, calendarId, officeLabel, buildingId, floorId, deskId, customLabel, account }) => {
+    const args = ["calendar", "working-location"];
+    if (calendarId) args.push(pos(calendarId));
+    args.push(`--from=${from}`);
+    args.push(`--to=${to}`);
+    args.push(`--type=${type}`);
+    if (officeLabel) args.push(`--office-label=${officeLabel}`);
+    if (buildingId) args.push(`--building-id=${buildingId}`);
+    if (floorId) args.push(`--floor-id=${floorId}`);
+    if (deskId) args.push(`--desk-id=${deskId}`);
+    if (customLabel) args.push(`--custom-label=${customLabel}`);
+    return runOrDiagnose(args, { account });
+  });
+  server.registerTool("gog_calendar_propose_time", {
+    description: "Build the Google Calendar URL where you propose a new time for an event you were invited to. It only generates the URL (open it to pick the time); nothing is sent. To decline the event, use gog_calendar_respond.",
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: external_exports.object({
+      calendarId: external_exports.string().describe("Calendar ID"),
+      eventId: external_exports.string().describe("Event ID"),
+      account: accountParam
+    })
+  }, async ({ calendarId, eventId, account }) => {
+    return runOrDiagnose(["calendar", "propose-time", pos(calendarId), pos(eventId)], { account });
+  });
+  server.registerTool("gog_calendar_raw", {
+    description: "Dump the raw Google Calendar API event (Events.Get) as JSON, verbatim \u2014 every field, unnormalized. Use gog_calendar_get for a friendlier view.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      calendarId: external_exports.string().describe("Calendar ID"),
+      eventId: external_exports.string().describe("Event ID"),
+      pretty: external_exports.boolean().optional().describe("Pretty-print the JSON (default: compact single line)"),
+      account: accountParam
+    })
+  }, async ({ calendarId, eventId, pretty, account }) => {
+    const args = ["calendar", "raw", pos(calendarId), pos(eventId)];
+    if (pretty) args.push("--pretty");
+    return runOrDiagnose(args, { account, lossless: true });
   });
 }
 

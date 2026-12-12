@@ -1,0 +1,20 @@
+{
+  "case": "sensetime_atsx_parser_misclassified_content_as_internship",
+  "source": "anonymized regression fixture",
+  "canonical": {
+    "internship_expected_count": 0,
+    "work_expected_count": 0,
+    "awards_expected_count": 0,
+    "python_level": "基础",
+    "language_certificate": "CET-4 passed"
+  },
+  "ats_untrusted_prefill": {
+    "internship_entries": [
+      {
+        "company": "知乎内容"
+      }
+    ],
+    "python_level": "熟练"
+  },
+  "expected_gate_status": "BLOCKED_UNEXPECTED_CONTENT"
+}

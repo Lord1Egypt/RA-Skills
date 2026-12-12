@@ -15,6 +15,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SETUP_PY = SKILL_DIR / "scripts" / "setup.py"
 
@@ -23,8 +30,8 @@ def ensure_utf8():
     try:
         import pyboot
         pyboot.ensure_utf8_io()
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("ensure_utf8", exc)
 
 def find_python() -> str:
     pf = os.environ.get("ProgramFiles", r"C:\Program Files")

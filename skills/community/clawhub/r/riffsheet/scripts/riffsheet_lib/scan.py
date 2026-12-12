@@ -17,7 +17,7 @@ from .audio import (
     sound_at_summary,
 )
 from .camera import HOLD_S, MOVE_MIN, SHAKE, TURN, camera_words, measure_camera
-from .capabilities import STAGE_RECORDS, stage_lines, stages_of, untested_lines
+from .capabilities import STAGE_RECORDS, model_option, stage_lines, stages_of, untested_lines
 from .constants import LONG_VIDEO_S, REGION_SETTLE_MIN, STEP_X, STILL_LOCKED
 from .elements import element_candidates, element_line, element_record, find_panes
 from .framing import LINE_MARGIN, LINE_MIN, PLACE_ROWS, framing_words
@@ -584,7 +584,10 @@ def summary_text(ix, out):
                     f"POSSIBLY NOT SPEECH: words {ii[0]}-{ii[-1]} (L{ln['i']}, {fmt_t(ln['start'])}–"
                     f"{fmt_t(ln['end'])} s), by the recognizer's own estimates (not measurements of the sound): "
                     f"{doubt}. Check the mouth before taking them as speech: {CMD} mouth {shlex.quote(out)} "
-                    f"--box x0,y0,x1,y1 --words {ii[0]}-{ii[-1]}"
+                    f"--box x0,y0,x1,y1 --words {ii[0]}-{ii[-1]}; if their language is not the on-screen text's, "
+                    f"also run {CMD} transcribe {shlex.quote(ix['video'])} --out T_xx.json --language xx"
+                    f"{model_option(ix)} --compare {shlex.quote(ix['transcript'] or 'T.json')} (xx: the on-screen "
+                    "text's language code)"
                 )
     for line in untested_lines(stages_of(ix)):
         L.append("TRANSCRIPT: " + line)
@@ -739,7 +742,10 @@ def summary_text(ix, out):
                 else ""
             )
         )
-    L.append("Not found = not proven absent: same-background outfit swaps, composites and slow dissolves can slip.")
+    L.append(
+        "Not found = not proven absent: same-background outfit swaps, composites, slow dissolves and a hard cut inside "
+        "fast handheld motion can slip."
+    )
     L.append("")
     L.append("TEXT-LIKE REGIONS (areas that keep changing on their own; read them with `text`)")
     if not ix["text_regions"]:
@@ -824,7 +830,7 @@ def summary_text(ix, out):
     L.append("")
     au = ix.get("audio")
     if au:
-        L += sound_block(au, heard, load_sound(out))
+        L += sound_block(au, heard, load_sound(out), ix.get("_words") or [])
         L.append("")
     if ix.get("sound_at_cuts"):
         L += sound_at_lines(ix["sound_at_cuts"])

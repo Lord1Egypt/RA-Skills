@@ -1,0 +1,486 @@
+{
+  "schema_version": "1.0.0",
+  "tutorial_id": "heart-scissors-svg",
+  "status": "ready",
+  "request": {
+    "text": "我想剪一个爱心，普通剪刀，只要SVG，不需要AI图。请输出标准教程数据和每步图。",
+    "locale": "zh-CN",
+    "image_mode": "svg_only",
+    "assumptions": [
+      "初学者，一次竖直对折，剪无内部镂空的爱心轮廓。",
+      "使用160毫米方纸，90 gsm；提供1:1打印模板；不需要AI封面。"
+    ]
+  },
+  "project": {
+    "title": "普通剪刀对折剪爱心",
+    "subject": "爱心",
+    "difficulty": "beginner",
+    "estimated_minutes": 8,
+    "technique": "fold_cut",
+    "paper": {
+      "width_mm": 160,
+      "height_mm": 160,
+      "gsm": 90,
+      "color": "#ba3038"
+    }
+  },
+  "materials": [
+    {
+      "id": "paper",
+      "name": "方形纸",
+      "quantity": 1,
+      "unit": "张",
+      "notes": "160×160毫米，80–100 gsm，建议90 gsm；可把模板印在纸上后预裁方框。"
+    },
+    {
+      "id": "scissors",
+      "name": "普通剪刀",
+      "quantity": 1,
+      "unit": "把",
+      "notes": "能顺利剪穿两层薄纸即可。"
+    },
+    {
+      "id": "ruler",
+      "name": "直尺",
+      "quantity": 1,
+      "unit": "把",
+      "notes": "用于校准50毫米打印标尺及折线位置。"
+    },
+    {
+      "id": "pencil",
+      "name": "铅笔",
+      "quantity": 1,
+      "unit": "支",
+      "notes": "若直接剪打印线则无需描线。"
+    }
+  ],
+  "design": {
+    "id": "heart-fold-v1",
+    "unit": "mm",
+    "origin": "top_left",
+    "geometry_type": "svg",
+    "outline": [
+      [
+        20,
+        10
+      ],
+      [
+        140,
+        10
+      ],
+      [
+        140,
+        140
+      ],
+      [
+        20,
+        140
+      ]
+    ],
+    "regions": [
+      {
+        "id": "heart-keep",
+        "kind": "keep",
+        "geometry": {
+          "points": [],
+          "svg_path": "M80 45 C61 10 20 28 20 58 C20 91 61 121 80 140 C99 121 140 91 140 58 C140 28 99 10 80 45 Z"
+        }
+      }
+    ],
+    "cut_paths": [
+      {
+        "id": "heart-contour",
+        "points": [],
+        "svg_path": "M80 45 C99 10 140 28 140 58 C140 91 99 121 80 140",
+        "description": "折后同时剪穿两层，A(80,45)沿右半轮廓到B(80,140)；左层以x→160-x映射，保留A—B折边。"
+      }
+    ],
+    "folds": [
+      {
+        "id": "center-fold",
+        "line": [
+          [
+            80,
+            0
+          ],
+          [
+            80,
+            160
+          ]
+        ],
+        "direction": "左半纸向右翻，x=0边与x=160边重合；剪后反向展开。",
+        "layers_after": 2,
+        "transform": [
+          -1,
+          0,
+          0,
+          1,
+          160,
+          0
+        ]
+      }
+    ],
+    "minimum_bridge_mm": null
+  },
+  "states": [
+    {
+      "id": "s0",
+      "design_id": "heart-fold-v1",
+      "label": "方纸准备前",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": false,
+      "completed_cut_ids": [],
+      "detached": false,
+      "orientation": "原纸左上为(0,0)，上边朝上，中心轴x=80。"
+    },
+    {
+      "id": "s1",
+      "design_id": "heart-fold-v1",
+      "label": "方纸平放",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": false,
+      "completed_cut_ids": [],
+      "detached": false,
+      "orientation": "原纸左上为(0,0)，上边朝上，中心轴x=80。"
+    },
+    {
+      "id": "s2",
+      "design_id": "heart-fold-v1",
+      "label": "左半折到右半",
+      "layers": 2,
+      "fold_ids": [
+        "center-fold"
+      ],
+      "traced": false,
+      "completed_cut_ids": [],
+      "detached": false,
+      "orientation": "原纸左上为(0,0)，上边朝上；折后纸占x=80..160，折边在左侧x=80。"
+    },
+    {
+      "id": "s3",
+      "design_id": "heart-fold-v1",
+      "label": "描好半心",
+      "layers": 2,
+      "fold_ids": [
+        "center-fold"
+      ],
+      "traced": true,
+      "completed_cut_ids": [],
+      "detached": false,
+      "orientation": "原纸左上为(0,0)，上边朝上；折后纸占x=80..160，折边在左侧x=80。"
+    },
+    {
+      "id": "s4",
+      "design_id": "heart-fold-v1",
+      "label": "剪下两层半心",
+      "layers": 2,
+      "fold_ids": [
+        "center-fold"
+      ],
+      "traced": true,
+      "completed_cut_ids": [
+        "heart-contour"
+      ],
+      "detached": true,
+      "orientation": "原纸左上为(0,0)，上边朝上；折后纸占x=80..160，折边在左侧x=80。"
+    },
+    {
+      "id": "s5",
+      "design_id": "heart-fold-v1",
+      "label": "展开成完整爱心",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": true,
+      "completed_cut_ids": [
+        "heart-contour"
+      ],
+      "detached": true,
+      "orientation": "原纸左上为(0,0)，上边朝上，中心轴x=80。"
+    },
+    {
+      "id": "s6",
+      "design_id": "heart-fold-v1",
+      "label": "成品平整",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": true,
+      "completed_cut_ids": [
+        "heart-contour"
+      ],
+      "detached": true,
+      "orientation": "原纸左上为(0,0)，上边朝上，中心轴x=80。"
+    }
+  ],
+  "steps": [
+    {
+      "id": "step-01",
+      "order": 1,
+      "action": "prepare",
+      "title": "准备方纸",
+      "instruction": "准备160×160毫米、80–100克纸一张及普通剪刀。纸左上角记作(0,0)，上边朝上。若使用模板，以100%实际大小打印，先核对50毫米标尺，并沿方框预裁成方纸。",
+      "before_state_id": "s0",
+      "after_state_id": "s1",
+      "cut_ids": [],
+      "material_ids": [
+        "paper",
+        "scissors",
+        "ruler",
+        "pencil"
+      ],
+      "asset_ids": [
+        "diagram-01"
+      ],
+      "checkpoint": "方纸边长160毫米，工具备齐；模板标尺实测50毫米。",
+      "caution": "剪刀闭合放好；预裁纸张时手指避开剪刃。"
+    },
+    {
+      "id": "step-02",
+      "order": 2,
+      "action": "fold",
+      "title": "左半向右对折",
+      "instruction": "沿x=80的竖直中线，把左边缘贴齐右边缘压出折痕。折好后折边在左、两条自由边在右，纸幅宽80毫米、高160毫米，两层。",
+      "before_state_id": "s1",
+      "after_state_id": "s2",
+      "cut_ids": [],
+      "material_ids": [
+        "paper",
+        "ruler"
+      ],
+      "asset_ids": [
+        "diagram-02"
+      ],
+      "checkpoint": "左侧是一条连续折边，右侧两层纸边齐平。",
+      "caution": "压平纸层，避免剪切时滑动。"
+    },
+    {
+      "id": "step-03",
+      "order": 3,
+      "action": "trace",
+      "title": "描半个爱心",
+      "instruction": "保持折边在左。在折边距原纸顶部45毫米标起点A、140毫米标终点B。按1:1模板描右半爱心：从A向右上鼓起，绕到最右x=140，再向左下收至B。只描实线弧，不把A与B之间的折边画成剪线。可将印好的方纸直接折叠；右半图案朝外。",
+      "before_state_id": "s2",
+      "after_state_id": "s3",
+      "cut_ids": [],
+      "material_ids": [
+        "paper",
+        "pencil",
+        "ruler"
+      ],
+      "asset_ids": [
+        "diagram-03"
+      ],
+      "checkpoint": "一条连续弧线连接A与B；最大宽度约60毫米，折边A—B不剪。",
+      "caution": "铅笔线轻描；不要将折痕误作剪线。"
+    },
+    {
+      "id": "step-04",
+      "order": 4,
+      "action": "cut",
+      "title": "沿弧剪下两层半心",
+      "instruction": "从折边上的A(80,45)开剪，同时剪穿两层。沿编号1虚线先向右上绕过圆弧，再沿外缘向下、向左收尖，到折边B(80,140)准确停剪。慢慢转纸，保留弧线与折边A—B围成的内侧半心；斜线阴影的外侧整块丢弃。A—B折边始终保留。",
+      "before_state_id": "s3",
+      "after_state_id": "s4",
+      "cut_ids": [
+        "heart-contour"
+      ],
+      "material_ids": [
+        "paper",
+        "scissors"
+      ],
+      "asset_ids": [
+        "diagram-04"
+      ],
+      "checkpoint": "两层半心已与外围废纸分离，A—B折边完整，弧线无未剪开的连点。",
+      "caution": "扶纸手放在保留区域内部且远离剪刃；圆弧用短剪口前进。"
+    },
+    {
+      "id": "step-05",
+      "order": 5,
+      "action": "unfold",
+      "title": "沿折边展开",
+      "instruction": "放下剪刀，捏住两层半心的外缘，沿A—B折边把上层向左展开。原右半轮廓关于x=80反射到左侧，形成一个完整、无镂空的爱心。",
+      "before_state_id": "s4",
+      "after_state_id": "s5",
+      "cut_ids": [],
+      "material_ids": [
+        "paper"
+      ],
+      "asset_ids": [
+        "diagram-05"
+      ],
+      "checkpoint": "单层爱心左右对称，上方有凹口，下方尖点相接，无分离零件。",
+      "caution": "轻拉展开，避免撕裂心尖。"
+    },
+    {
+      "id": "step-06",
+      "order": 6,
+      "action": "finish",
+      "title": "压平完成",
+      "instruction": "把爱心放平，用手掌轻压折痕即可；不再补剪。成品外接尺寸约120×114毫米（曲线实际极值），用于卡片装饰。",
+      "before_state_id": "s5",
+      "after_state_id": "s6",
+      "cut_ids": [],
+      "material_ids": [
+        "paper"
+      ],
+      "asset_ids": [
+        "diagram-06"
+      ],
+      "checkpoint": "完整爱心为单片纸，外轮廓与成品图一致。",
+      "caution": "心尖较细，拿取时托住宽的上半部。"
+    }
+  ],
+  "assets": [
+    {
+      "id": "diagram-01",
+      "design_id": "heart-fold-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/heart-step-01.svg",
+      "media_type": "image/svg+xml",
+      "alt": "准备方纸的前后状态图",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s0",
+        "s1"
+      ]
+    },
+    {
+      "id": "diagram-02",
+      "design_id": "heart-fold-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/heart-step-02.svg",
+      "media_type": "image/svg+xml",
+      "alt": "左半向右对折的前后状态图",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "diagram-03",
+      "design_id": "heart-fold-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/heart-step-03.svg",
+      "media_type": "image/svg+xml",
+      "alt": "描半个爱心的前后状态图",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "id": "diagram-04",
+      "design_id": "heart-fold-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/heart-step-04.svg",
+      "media_type": "image/svg+xml",
+      "alt": "沿弧剪下两层半心的前后状态图",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s3",
+        "s4"
+      ]
+    },
+    {
+      "id": "diagram-05",
+      "design_id": "heart-fold-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/heart-step-05.svg",
+      "media_type": "image/svg+xml",
+      "alt": "沿折边展开的前后状态图",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s4",
+        "s5"
+      ]
+    },
+    {
+      "id": "diagram-06",
+      "design_id": "heart-fold-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/heart-step-06.svg",
+      "media_type": "image/svg+xml",
+      "alt": "压平完成的前后状态图",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s5",
+        "s6"
+      ]
+    },
+    {
+      "id": "template",
+      "design_id": "heart-fold-v1",
+      "role": "template",
+      "status": "generated",
+      "path": "assets/heart-template.svg",
+      "media_type": "image/svg+xml",
+      "alt": "160毫米方纸与1:1完整爱心参考模板",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "id": "final-preview",
+      "design_id": "heart-fold-v1",
+      "role": "final_preview",
+      "status": "generated",
+      "path": "assets/heart-final-preview.svg",
+      "media_type": "image/svg+xml",
+      "alt": "展开后与毫米几何一致的完整爱心",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "s6"
+      ]
+    }
+  ],
+  "validation": {
+    "geometry_review": {
+      "result": "passed",
+      "method": "核对三次贝塞尔控制点及关于x=80的反射；按两层追踪剪线。",
+      "evidence": "右半曲线控制点均在x>=80，每段内部不碰折边；反射得到左半轮廓。剪线从可接近的折边A到折边B，双层同时断开外围；保留A—B区间连接左右半心，无内部孔、无孤立块。此轮廓不含桥状连接，minimum_bridge_mm不适用。"
+    },
+    "visual_review": {
+      "result": "passed",
+      "method": "使用本地Chromium将8个SVG渲染为PNG；实际查看qa/contact-sheet.png总览，并放大查看qa/step-04.png和qa/template.png。",
+      "evidence": "逐图核对前后状态与层数，折叠方向、折边、废纸阴影、A起B停与编号剪线均可辨认；半心展开与最终完整心形一致；模板边框和50毫米校准尺完整可见，无文字遮挡或裁切。屏幕检查不证明打印比例。"
+    },
+    "physical_trial": {
+      "result": "not_tested",
+      "method": "未实际剪纸",
+      "evidence": "未进行本设计的真实纸张试剪。"
+    },
+    "limitations": [
+      "自动校验器不检查SVG曲线几何或折纸物理；折层对应由人工按坐标复核。",
+      "未实际试剪；心尖为轮廓收尖，应托住宽处拿取；纸张强度未实测。",
+      "打印应禁用适合页面，并用50毫米标尺实测；屏幕显示不能证明打印比例。"
+    ]
+  }
+}

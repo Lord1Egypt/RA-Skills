@@ -1,7 +1,7 @@
 {
   "source_repository": "https://github.com/zzxCoding/Flydb",
-  "source_commit": "612dea8d9d9aacd2134466fcecd75c2ac14a78d8",
-  "source_version": "0.3.10",
+  "source_commit": "8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9",
+  "source_version": "0.3.11",
   "source_inputs_dirty": false,
   "source_input_status": [],
   "release_status": "not_verified",
@@ -9,13 +9,13 @@
     {
       "source": "docs/reference/commands.md",
       "destination": "skills/flydb-cli-release/references/commands.md",
-      "sha256": "efe7bd7bc0f35ea9b4c619fd5976bd60d9dae5a185e39ddff9c14103b1f8cc4b",
+      "sha256": "583cf8735a88df193fe479c287e5adda98cea147e5ffa7049edfb83a4f3dcd49",
       "adaptations": []
     },
     {
       "source": "docs/reference/configuration.md",
       "destination": "skills/flydb-cli-release/references/configuration.md",
-      "sha256": "5acd16cbe9b33e1818545f8f3142105d5ad1392083cd22380386202233187571",
+      "sha256": "2b72825a2dcadd956fda4ec2514f3432df70d3733d06de57e461f8922838b518",
       "adaptations": []
     },
     {
@@ -51,7 +51,7 @@
     {
       "source": "docs/getting-started/team-service.md",
       "destination": "skills/flydb-cli-release/references/team-service.md",
-      "sha256": "f69bd3e7beb2b2a83abd4da83f66e3aa3ff5377cb9a4a67e7451ff41935651ec",
+      "sha256": "19edc8b463a7e84ea0ba671388a1110d2ef2175bf35fd75db7c2e57f4935e86f",
       "adaptations": []
     },
     {
@@ -72,7 +72,7 @@
   "manual_review_sources": [
     {
       "source": "pom.xml",
-      "sha256": "19ed1f7aa82cafed67310c3d3bd0949a1e9eb8e84f93da6e0b1d29b4f3c0c89c"
+      "sha256": "dbd246a1341ad9b57c67ea958838008257ba7733f17c9d0f62e0d6e846a3f730"
     },
     {
       "source": "flydb-skills/skills/flydb-cli/SKILL.md",

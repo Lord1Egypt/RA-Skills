@@ -22,7 +22,7 @@ Look for:
 
 ```bash
 # Which app is affected?
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration) AS 'Avg (s)', percentage(count(*), WHERE error IS true) AS 'Error %'
   FROM Transaction
   FACET appName
@@ -46,7 +46,7 @@ Identify the top offender by avg duration.
 ## Step 4: Is It the Database?
 
 ```bash
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration) AS 'Total', average(databaseDuration) AS 'DB',
          percentage(average(databaseDuration), average(duration)) AS 'DB %'
   FROM Transaction
@@ -67,7 +67,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 
 ```bash
 # Check if host is under pressure
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(cpuPercent), average(memoryUsedPercent)
   FROM SystemSample
   FACET hostname
@@ -89,7 +89,7 @@ newrelic apm deployment list --applicationId <APP_ID>
 If a deploy happened in the last few hours, compare performance before/after:
 
 ```bash
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration)
   FROM Transaction
   WHERE appName = 'my-app'
@@ -115,7 +115,7 @@ A spike in errors often precedes or accompanies a performance degradation.
 ## Step 8: External Dependencies
 
 ```bash
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration), count(*)
   FROM ExternalTrace
   WHERE appName = 'my-app'

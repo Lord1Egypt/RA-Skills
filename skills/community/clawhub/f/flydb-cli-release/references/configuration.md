@@ -1,6 +1,6 @@
 # 配置项参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/configuration.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/configuration.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 本文面向已经决定接入 Flydb 的应用开发者和运维人员。CLI 使用 `flydb.conf`，Java API 使用 `FlydbConfiguration.Builder`，Spring Boot 使用 `flydb.*` 属性。三种入口最终汇入同一个 `flydb-core` 配置模型。
 
@@ -11,6 +11,8 @@ CLI 参数 > FLYDB_* 环境变量 > 当前配置文件 > 导入的共享配置 >
 ```
 
 配置文件按以下顺序查找：`--config` 指定文件、当前目录 `flydb.conf`、CLI 安装目录 `conf/flydb.conf`。未知键会报 `FLYDB-4001`，不会静默忽略。
+
+自 0.3.11 起，在线版的 `flydb.driver-download` 与 `flydb.offline` 优先使用当前连接文件中的声明。文件未声明时读取环境变量，在线下载策略默认 `never`。联网补齐缺失驱动需同时满足 `flydb.driver-download=auto` 和 `flydb.offline=false`。[在线服务说明](team-service.md#常见问题)
 
 内置方言标识包括 `mysql`、`postgresql`、`oracle`、`dm`、`kingbasees`、`opengauss`、`oceanbase` 和 `tidb`；小众 JDBC 数据库通过 `DatabaseType` SPI 扩展。
 

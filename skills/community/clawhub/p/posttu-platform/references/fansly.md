@@ -8,7 +8,7 @@ These tools act on a **connected Fansly channel** in your Posttu workspace — u
 - An API key or OAuth token granted the listed scopes (`fansly:read` for reads, `fansly:write` for mutations).
 
 **Dual execution:** every MCP tool maps 1:1 to the public REST API — call `POST https://posttu.com/api/v1/<endpoint-path>` with the same JSON body and `Authorization: Bearer <token>`.
-## Tools (81)
+## Tools (75)
 
 ## Account
 
@@ -318,13 +318,6 @@ Delete a Fansly message. Deletes a sent message by ID.
 - Scope: `fansly:write`
 - REST: `POST /api/v1/fansly/conversations/message/delete`
 - Params: `channelId` (Required), `messageId` (Required)
-### `fansly_conversations_message_get`
-
-Get a Fansly message. Fetches a single message by ID.
-
-- Scope: `fansly:read`
-- REST: `POST /api/v1/fansly/conversations/message/get`
-- Params: `channelId` (Required), `messageId` (Required)
 ### `fansly_conversations_messages_batch`
 
 Get Fansly messages in batch. Fetches multiple messages by IDs.
@@ -332,13 +325,6 @@ Get Fansly messages in batch. Fetches multiple messages by IDs.
 - Scope: `fansly:read`
 - REST: `POST /api/v1/fansly/conversations/messages/batch`
 - Params: `channelId` (Required), `messageIds` (Required)
-### `fansly_conversations_message_unlock`
-
-Unlock a Fansly message. Unlocks a locked (paywalled) message using wallet funds.
-
-- Scope: `fansly:write`
-- REST: `POST /api/v1/fansly/conversations/message/unlock`
-- Params: `channelId` (Required), `messageId` (Required)
 ### `fansly_conversations_message_like`
 
 Like a Fansly message. Creates a reaction on a message.
@@ -419,20 +405,6 @@ Delete a Fansly subscriber note. Deletes a private note from a subscriber.
 - Scope: `fansly:write`
 - REST: `POST /api/v1/fansly/fans/notes/delete`
 - Params: `channelId` (Required), `accountId` (Required), `contentId` (Required), `contentType` (Required), `title` (Required), `note` (Required), `id` (Required)
-### `fansly_lists_members_add`
-
-Add a subscriber to a Fansly list. Adds a subscriber to one of the creator's lists.
-
-- Scope: `fansly:write`
-- REST: `POST /api/v1/fansly/lists/members/add`
-- Params: `channelId` (Required), `listId` (Required), `subscriberId` (Required)
-### `fansly_lists_members_remove`
-
-Remove a subscriber from a Fansly list. Removes a subscriber from one of the creator's lists.
-
-- Scope: `fansly:write`
-- REST: `POST /api/v1/fansly/lists/members/remove`
-- Params: `channelId` (Required), `listId` (Required), `subscriberId` (Required)
 
 ## Subscriptions
 
@@ -443,13 +415,6 @@ List Fansly subscriptions. Lists subscriptions owned by the creator, paginated.
 - Scope: `fansly:read`
 - REST: `POST /api/v1/fansly/subscriptions/active`
 - Params: `channelId` (Required), `limit` (Optional), `offset` (Optional)
-### `fansly_subscribers_lists`
-
-List Fansly subscriber lists. Lists the creator's subscriber lists.
-
-- Scope: `fansly:read`
-- REST: `POST /api/v1/fansly/subscribers/lists`
-- Params: `channelId` (Required)
 ### `fansly_subscriptions_tiers`
 
 List Fansly subscription tiers. Fetches the channel's subscription tiers.
@@ -566,18 +531,11 @@ Get Fansly media offer stats (new). Fetches media offer interaction stats from t
 - Params: `channelId` (Required), `mediaOfferId` (Required), `afterDate` (Required), `beforeDate` (Required), `period` (Optional)
 ### `fansly_analytics_broadcast`
 
-Get Fansly broadcast stats. Fetches statistics for a broadcast message.
+Get Fansly broadcast stats. Fetches paginated broadcast message statistics, optionally filtered to a single broadcast ID.
 
 - Scope: `fansly:read`
 - REST: `POST /api/v1/fansly/analytics/broadcast`
-- Params: `channelId` (Required), `broadcastId` (Required)
-### `fansly_analytics_media`
-
-Get Fansly media stats. Fetches statistics for a media item.
-
-- Scope: `fansly:read`
-- REST: `POST /api/v1/fansly/analytics/media`
-- Params: `channelId` (Required), `mediaId` (Required)
+- Params: `channelId` (Required), `before` (Optional), `limit` (Optional), `broadcastId` (Optional)
 
 ## Lists
 

@@ -1,6 +1,6 @@
 {
   "name": "openclaw-security-toolkit",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "settings": {
     "audit_level": "standard",
     "auto_fix": false,
@@ -16,6 +16,8 @@
       "*.log",
       "*.bak"
     ],
+    "max_files": 10000,
+    "max_file_size_mb": 20,
     "custom_patterns": []
   },
   "notifications": {

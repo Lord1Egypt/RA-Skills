@@ -1,7 +1,7 @@
 ---
 name: skill-import-harvest
 description: "Use when needed functionality may already exist online: search, quality-check, harvest data."
-version: 1.3.0
+version: 1.4.0
 author: Maxwell McClure
 license: MIT-0
 metadata:
@@ -25,8 +25,12 @@ Search **every** registry, not just ClawHub — an official-tier candidate (some
 
 `clawhub search <query>` — run 8–12 varied query terms: synonyms + dimension words ("skill audit", "security audit", "skill vet", "malware scan", "supply chain", "trust skill" …). One query misses whole families. Result rows are `slug  @owner  displayName  installs/60d`; **slugs can be duplicated across owners** — duplicates appear as separate rows, and `clawhub inspect` has no `--owner` flag: use the `@owner/slug` form for ambiguous slugs. Install counts signal community trust, not correctness. When the clawhub CLI is not on PATH, DEFAULT to the web path — `clawhub.ai/<owner>/skills/<slug>` renders the full SKILL.md, and a `web_search` with `site:clawhub.ai` is a workable breadth path — do NOT install the CLI as a reflex: registry search works without it. Installing any prerequisite tool (a pinned version, user-scoped scope, never a blind global install) is a system change in its own right and requires the same fresh explicit approval as the install gate: name the package, pinned version, scope, and that package installs can run lifecycle scripts. Permission to search registries is not permission to install tooling.
 
+Batching: the 8–12 breadth queries are independent — one same-turn parallel batch (`clawhub search`, `manage_catalog`, `hermes skills search`), not sequential calls.
+
 ## Step 3 — Triage (depth without context bloat)
 Per shortlisted candidate: `clawhub inspect <@owner/slug> --json` (the structured `moderation` object — TOP-LEVEL, not under `skill` — plus owner, `latestVersion`, and the full stored SKILL.md in `skill.description`; `moderation` can be entirely absent with every verdict field null — that means UNSCANNED/unknown, never read it as clean) and `--files` (file listing with hashes → prompt-only vs script-driven; note the text "Security" line can DISAGREE with the JSON `moderation.verdict` for the same check — the JSON is the structured record). **Do not read all candidate descriptions into context**: dump each normalized `skill.description` to a scratch file (one `=== name ===` section per skill), then grep the dimension keywords per section and emit a Y/– capability matrix. The empty columns of the matrix are the argument for building.
+
+Batching: per-candidate `inspect`/`--files` calls are independent — batch them in one turn, then one scratch-dump + grep-matrix pass.
 
 ## Step 4 — Quality check (the import-audit passes, data not code)
 For every claim you intend to keep, run the import-audit discipline — but you are **harvesting data, not installing a skill**:

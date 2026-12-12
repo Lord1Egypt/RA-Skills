@@ -1,11 +1,11 @@
 ---
 name: oo-tiktok-shop
-description: "TikTok Shop (shop.tiktok.com). Use this skill for ANY TikTok Shop request — searching and reading data. Whenever a task involves TikTok Shop, use this skill instead of calling the API directly."
+description: "TikTok Shop (shop.tiktok.com). Use this skill for ANY TikTok Shop request — reading, creating, updating, and deleting data. Whenever a task involves TikTok Shop, use this skill instead of calling the API directly."
 allowed-tools: [Bash(oo *)]
 metadata:
   title: "TikTok Shop"
   author: "OOMOL"
-  version: "1.0.0"
+  version: "1.0.1"
   services: ["tiktok_shop"]
   icon: "https://static.oomol.com/logo/third-party/tiktok_shop.svg"
 ---
@@ -37,11 +37,41 @@ Each action is listed below with a one-line description; actions that change sta
 
 ## Available actions
 
+- `activate_products` — Activate up to 20 deactivated TikTok Shop products to submit them for listing review. [write]
+- `approve_cancellation` — Approve a pending buyer-initiated order cancellation request in TikTok Shop. [destructive]
+- `approve_return` — Approve a buyer return, refund or replacement request, or offer a partial or returnless refund. [destructive]
+- `deactivate_products` — Deactivate up to 20 active TikTok Shop products and hide them from buyers. [destructive]
+- `deactivate_promotion_activity` — Deactivate an ongoing or upcoming TikTok Shop promotion activity. [destructive]
+- `get_order_price_detail` — Get detailed price, voucher, shipping fee and tax breakdowns for a TikTok Shop order and its line items.
+- `get_order_tracking` — Get logistics tracking milestones for a TikTok Shop order.
 - `get_orders` — Get details of up to 50 TikTok Shop orders using API 202507, including payment, items and fulfillment information.
+- `get_package` — Get details for a TikTok Shop package, including orders, delivery option, handover method and tracking number.
+- `get_package_handover_time_slots` — Get pickup and drop-off availability and selectable pickup time slots for a TikTok Shop package.
+- `get_package_shipping_document` — Get the downloadable shipping label or packing slip URL for a shipped TikTok Shop package.
 - `get_product` — Get a TikTok Shop product, including SKU inventory, prices and audit details. Select either the draft or under-review version when needed.
+- `get_promotion_activity` — Get full details and included products for a TikTok Shop promotion activity.
+- `get_reject_reasons` — Get the applicable reject reason keys and localized labels for a TikTok Shop return or cancellation request.
 - `list_authorized_shops` — List the seller's authorized TikTok Shop stores and their shop ciphers for subsequent product and order calls.
+- `list_financial_withdrawals` — List seller financial withdrawal, settlement and payout transactions by type and creation time.
+- `list_order_transactions` — Get SKU-level revenue, fee, shipping, tax and settlement transactions for a TikTok Shop order using API 202501.
+- `list_shipping_providers` — List supported shipping providers and provider IDs for a warehouse delivery option.
+- `list_statement_transactions` — List order, adjustment and reserve transactions inside a TikTok Shop settlement statement using API 202501.
+- `list_statements` — List daily settlement statements generated for a TikTok Shop store by time range and payment status.
+- `list_unsettled_transactions` — List unsettled order and adjustment transactions with estimated settlement amounts using API 202507.
+- `list_warehouse_delivery_options` — List delivery options available for a seller warehouse or assignable directly to a product.
+- `list_warehouses` — List seller warehouses for an authorized shop, including warehouse IDs, types and status.
+- `partial_edit_product` — Partially edit a TikTok Shop product using API 202509, updating only provided top-level fields such as title, description, images, attributes, package details or SKUs. [write]
+- `reject_cancellation` — Reject a pending buyer-initiated order cancellation request using a valid reject reason key. [write]
+- `reject_return` — Reject a buyer return, refund or replacement request using API 202606, or offer a partial refund after receiving the package. [write]
+- `search_cancellations` — Search TikTok Shop order cancellations using API 202602 by status, order, buyer or time window.
 - `search_orders` — Search TikTok Shop orders by creation or update time, status, buyer and warehouse, with cursor pagination.
+- `search_packages` — Search TikTok Shop fulfillment packages by status and creation or update time, with cursor pagination.
 - `search_products` — Search TikTok Shop products using API 202502, with status, SKU, time, audit and listing filters. Use get_product for complete details.
+- `search_promotion_activities` — Search TikTok Shop promotion activities such as discounts, flash sales, shipping discounts and bundle deals.
+- `search_returns` — Search TikTok Shop return, refund and replacement requests using API 202602.
+- `ship_package` — Arrange shipment for a TikTok Shop package using TikTok Shipping, Seller Shipping or In-store Pickup. [write]
+- `update_product_inventory` — Update SKU warehouse inventory quantities for a TikTok Shop product, supporting INCREMENTAL and FULL warehouse modes. [write]
+- `update_product_price` — Update SKU prices for an active TikTok Shop product that is not locked in ongoing promotions. [write]
 
 ## Safety
 

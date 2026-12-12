@@ -11,8 +11,9 @@ state. Never pick an engine from memory — read the `challenge` field after eve
 | STATIC + PUBLIC | `webrain_scrape` / `fetch_http` (no browser) | No render, no browser process, zero memory. |
 | JAVASCRIPT + PUBLIC | obscura (or lightpanda) | Fast, parallel tabs. v0.2.0+ render builds screenshot + PDF; no interactive Material. |
 | COMPLEX SPA (Material, dropdowns, calendars, segmented controls) | real Chrome (`cdp_urls:["http://127.0.0.1:9222"]`) | Needs a real layout+paint engine. Never obscura/lightpanda. |
+| JAVASCRIPT + PUBLIC, engine already running | Moli (external CDP: `moli serve -p <port> [--lazy] [--resource]`) | DOM/text/a11y/file inputs on the default mock layout; `--lazy` for pixels + coordinates, `--resource` for images. External endpoint only; no challenge handling. |
 | AUTHENTICATED (login required) | persistent profile + real Chrome + session | `webrain_session(op=login, ...)` / `webrain launch` + `webrain login`. |
-| PROTECTED (Cloudflare / Turnstile / CAPTCHA / blocked) | persistent profile + real Chrome + session | Native login first; sidecar only as last resort. |
+| PROTECTED (Cloudflare / Turnstile / CAPTCHA / blocked) | persistent profile + real Chrome + session | Native login (`webrain_session(op=login)`); an interactive challenge the native path can't claim → a human in the headed browser. No sidecar. |
 | PROTECTED + CHALLENGE (interactive Turnstile / hCaptcha) | real Chrome + human-in-the-loop | Native login auto-waits; interactive challenges need the human in the headed browser. |
 
 ## Engine matrix
@@ -22,7 +23,8 @@ state. Never pick an engine from memory — read the `challenge` field after eve
 | real Chrome | ✅ | ✅ | ✅ | ✅ | ✅ (native login) | ✅ parallel tabs |
 | obscura v0.2.7+ | ✅ | ✅ apps mount (interface prototypes fixed in v0.2.6/0.2.7); no interactive Material | ✅ v0.2.0+ render builds (+ PDF) | partial | ❌ | ✅ tabs run concurrently on one process — K≈6 light pages on one connection; heavy pages = one connection per page, K≈4 (`obscura-batch.md`) |
 | obscura ≤ v0.2.5 | ✅ | ❌ (hydration crash: `HTMLTemplateElement.prototype === Element.prototype`) | ✅ render builds | partial | ❌ | ✅ parallel connections, but SPA data unavailable |
-| lightpanda | ✅ | ❌ | ❌ (fake placeholder PNG) | ✅ real AX tree | ❌ | sequential (single target) |
+| lightpanda | ✅ | ❌ | ✅ v1.0.6+ from its layout engine (text-only placeholder before) | ✅ real AX tree | ❌ | 1.0.7+ parallel tabs; older builds sequential (single target) |
+| Moli 1.1.29+ (external) | ✅ | ✅ data + bundle mounting; interactive Material not validated | ✅ in `--lazy` **and** experimental `--realtime` (`renderer layout is disabled` is the default `--mock` mode) | ✅ | ❌ | ✅ parallel tabs; `--lazy`/`--realtime` for coordinates, `--resource` for optional resources |
 | ephemeral ("guest") Chrome | ✅ | ✅ | ✅ | ✅ | ✅ — that is its job | tabs work (`--incognito`), but serp/CAPTCHA only |
 | `fetch_http` | ❌ | ❌ | ❌ | ❌ | ❌ | N/A |
 
@@ -47,7 +49,7 @@ browser, so mixing a 200-URL queue into the profile that is supposed to look hum
 is how the clearance gets burned.
 
 
-So: guest Chrome for SERP + challenges, **real Chrome / obscura / lightpanda for
+So: guest Chrome for SERP + challenges, **real Chrome / obscura / lightpanda / an external Moli endpoint for
 `webrain_batch`, `webrain_crawl` and general navigation**. "It completes" on guest
 Chrome is not a reason to route work there.
 

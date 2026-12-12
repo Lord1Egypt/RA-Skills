@@ -2,7 +2,7 @@
 name: skill-usefulness-audit
 slug: skill-usefulness-audit
 description: Audit installed skills for real usage, entry token cost, overlap, and hygiene. Use only when asked.
-version: 2.0.0
+version: 2.0.1
 tags: ["audit","skills","openclaw"]
 user-invocable: true
 disable-model-invocation: true
@@ -35,7 +35,7 @@ Pass `--skills-root PATH` if the user specifies custom directories, `--include-b
 
 Read the JSON output (`summary` and `skills`) and evaluate:
 - **Entry token cost**: Total always-on `description_tokens` loaded every turn, especially high-token skills with `0` recent sessions.
-- **Real usage**: Lead with `sessions_30d`, `sessions_window`, and `last_used`. If `log_files_scanned == 0` and no manual usage file was given, say usage is unknown and avoid recommending deletion on static metrics alone.
+- **Real usage**: Lead with `sessions_30d`, `sessions_window`, and `last_used`. Check `last_modified` too—don't treat newly installed skills (< 14 days old) as stale just because they have `0` sessions yet. If `log_files_scanned == 0` and no manual usage file was given, say usage is unknown and avoid recommending deletion on static metrics alone.
 - **Semantic overlap**: Group overlapping skills across languages by comparing descriptions; read full `SKILL.md` files only for overlapping or suspect candidates to verify.
 - **Hygiene**: Note real problems from `hygiene_flags` (broken reference links, unlinked references, Python syntax errors, leaked secrets, empty descriptions).
 

@@ -35,197 +35,115 @@ except ValueError:
 
 ---
 
-#### 1.2 五险一金计算器 ⭐ v4.0.0 查表累进引擎
-
-**✅ 开箱即用** ｜ 🌐 [个税计算器](https://www.taxcalculator.com)
-
-> v4.0 重写计算引擎：数据与引擎分离，读取 `references/tax_2026.yaml` 数据驱动计算。支持 13 个城市，查表确定基数上下限，7 级超额累进个税。
-
-<details>
-<summary>📋 五险一金 + 个税计算器（查表 + 分段累进）</summary>
-
-```python
-import os, yaml, math
-
-def calc_insurance_tax(salary, city_code="beijing"):
-    """读取 tax_2026.yaml，查表+分段累进计算五险一金和个税"""
-    yaml_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "references", "tax_2026.yaml")
-    with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    
-    meta = data.get("meta", {})
-    bases = data.get("social_insurance_bases", {})
-    rates = data.get("insurance_rates", {})
-    overrides = rates.get("overrides", {})
-    tax_brackets = data.get("individual_income_tax", {}).get("brackets", [])
-    monthly_threshold = data.get("individual_income_tax", {}).get("monthly_threshold", 5000)
-    
-    if city_code not in bases:
-        city_name = city_code
-        supported = [f"{v.get('name', k)} ({k})" for k, v in bases.items()]
-        return None, f"❌ 不支持的城市: {city_name}。支持: {', '.join(supported)}"
-    
-    city_data = bases[city_code]
-    city_name = city_data.get("name", city_code)
-    
-    city_overrides = overrides.get(city_code, {})
-    personal_rates = {**rates.get("default", {}).get("personal", {}), **city_overrides.get("personal", {})}
-    company_rates = {**rates.get("default", {}).get("company", {}), **city_overrides.get("company", {})}
-    
-    def get_base(insurance_type):
-        base_info = city_data.get(insurance_type, {})
-        lower = base_info.get("lower", 0)
-        upper = base_info.get("upper", float("inf"))
-        return max(lower, min(salary, upper))
-    
-    personal_items = {}
-    personal_total = 0
-    for insurance_type in ["pension", "medical", "unemployed", "injury", "maternity"]:
-        base = get_base(insurance_type)
-        rate = personal_rates.get(insurance_type, 0)
-        amount = base * rate
-        if amount > 0:
-            names = {"pension": "养老", "medical": "医疗", "unemployed": "失业", "injury": "工伤", "maternity": "生育"}
-            personal_items[names.get(insurance_type, insurance_type)] = round(amount, 2)
-        personal_total += amount
-    
-    hf_base = get_base("housing_fund")
-    hf_rate = personal_rates.get("housing_fund", 0.12)
-    hf_amount = hf_base * hf_rate
-    personal_items["公积金"] = round(hf_amount, 2)
-    personal_total += hf_amount
-    
-    taxable_income = max(0, salary - personal_total - monthly_threshold)
-    
-    tax = 0
-    tax_detail = None
-    for bracket in tax_brackets:
-        if taxable_income <= 0:
-            break
-        taxable_at_bracket = min(taxable_income, bracket["limit"])
-        tax += taxable_at_bracket * bracket["rate"]
-        taxable_income -= taxable_at_bracket
-        if taxable_at_bracket > 0:
-            tax_detail = f"{bracket['rate']*100:.0f}%"
-    
-    net_salary = salary - personal_total - tax
-    
-    company_total = 0
-    for insurance_type in ["pension", "medical", "unemployed", "injury", "maternity"]:
-        base = get_base(insurance_type)
-        rate = company_rates.get(insurance_type, 0)
-        company_total += base * rate
-    company_total += hf_base * company_rates.get("housing_fund", 0.12)
-    
-    return {
-        "city": city_name,
-        "data_version": meta.get("version", "unknown"),
-        "data_effective": meta.get("effective_date", "unknown"),
-        "salary": salary,
-        "personal_insurance": personal_items,
-        "personal_total": round(personal_total, 2),
-        "housing_fund_employee": round(hf_amount, 2),
-        "housing_fund_employer": round(hf_base * company_rates.get("housing_fund", 0.12), 2),
-        "tax": round(tax, 2),
-        "tax_rate_used": tax_detail,
-        "net_salary": round(net_salary, 2),
-        "company_total": round(company_total, 2),
-    }, None
-
-CITY_MAP = {
-    "北京": "beijing", "上海": "shanghai", "广州": "guangzhou", "深圳": "shenzhen",
-    "杭州": "hangzhou", "成都": "chengdu", "南京": "nanjing", "武汉": "wuhan",
-    "西安": "xian", "重庆": "chongqing", "天津": "tianjin", "苏州": "suzhou",
-    "郑州": "zhengzhou", "长沙": "changsha"
-}
-
-try:
-    s = float(input("税前月薪: ") or 15000)
-    city_input = input("城市(北京/上海/广州/深圳/杭州/成都/南京/武汉/西安/重庆/天津/苏州/郑州/长沙): ").strip() or "北京"
-    
-    if s <= 0:
-        print("❌ 月薪必须大于0")
-    else:
-        city_code = CITY_MAP.get(city_input, city_input.lower())
-        result, err = calc_insurance_tax(s, city_code)
-        if err:
-            print(err)
-        else:
-            print(f"=== {result['city']} 五险一金计算明细 (数据版本: {result['data_version']}, 生效: {result['data_effective']}) ===")
-            print(f"税前月薪: ¥{result['salary']:,.2f}")
-            print(f"\n--- 个人缴纳 ---")
-            for name, amount in result["personal_insurance"].items():
-                if name == "公积金":
-                    print(f"  {name}: ¥{amount:,.2f} (单位另缴 ¥{result['housing_fund_employer']:,.2f})")
-                else:
-                    print(f"  {name}: ¥{amount:,.2f}")
-            print(f"  个人社保合计: ¥{result['personal_total']:,.2f}")
-            print(f"\n--- 个税 ---")
-            print(f"  应缴个税: ¥{result['tax']:,.2f}")
-            print(f"\n实发工资: ¥{result['net_salary']:,.2f}")
-            print(f"  (相当于税前 {result['net_salary']/result['salary']*100:.1f}%)")
-            print(f"\n--- 单位缴纳（供参考）---")
-            print(f"  单位社保公积金合计: ¥{result['company_total']:,.2f}")
-except ValueError:
-    print("❌ 输入错误：月薪请输入纯数字。例如：15000")
-except Exception as e:
-    print(f"❌ 计算失败: {e}")
-```
-
-</details>
-
----
-
-#### 1.2.1 个税计算器（单独查询）
+#### 1.2 五险一金 + 个税计算器 ⭐ v4.2.0 引擎 v2
 
 **✅ 开箱即用**
 
-<details>
-<summary>📋 个税计算器</summary>
+> v4.2.0 数据与引擎分离：`tax_policy.py`（政策常量）+ `tax_loader.py`（全国城市包加载/校验，零第三方依赖）+ `tax_engine_v2.py`（计算引擎）。覆盖 19 个城市，未收录城市按同省参考并明确标注。
+
+**引擎加载（下方每个代码块开头必须先执行本段）**
 
 ```python
-import os, yaml
-
-def calc_personal_tax_only(salary, social_insurance_deduction=0, special_deduction=0):
-    """单独计算个税（7级超额累进）"""
-    yaml_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "references", "tax_2026.yaml")
-    with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    
-    monthly_threshold = data.get("individual_income_tax", {}).get("monthly_threshold", 5000)
-    tax_brackets = data.get("individual_income_tax", {}).get("brackets", [])
-    
-    taxable_income = max(0, salary - social_insurance_deduction - special_deduction - monthly_threshold)
-    tax = 0
-    bracket_used = "0%"
-    for bracket in tax_brackets:
-        if taxable_income <= 0:
-            break
-        taxable_at_bracket = min(taxable_income, bracket["limit"])
-        tax += taxable_at_bracket * bracket["rate"]
-        taxable_income -= taxable_at_bracket
-        if taxable_at_bracket > 0:
-            bracket_used = f"{bracket['rate']*100:.0f}%"
-    
-    return round(tax, 2), bracket_used
-
-try:
-    s = float(input("税前月薪: ") or 20000)
-    ins = float(input("社保公积金扣除(默认0): ") or 0)
-    special = float(input("专项附加扣除(默认0): ") or 0)
-    
-    if s <= 0:
-        print("❌ 月薪必须大于0")
-    else:
-        tax, bracket = calc_personal_tax_only(s, ins, special)
-        net = s - ins - tax
-        print(f"应纳税: ¥{tax:,.2f} (适用 {bracket} 税率)")
-        print(f"税后工资: ¥{net:,.2f}")
-except ValueError:
-    print("❌ 请输入数字")
+import os, sys
+ROOT = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+if not os.path.exists(os.path.join(ROOT, "tax_engine_v2.py")):
+    ROOT = next((c for c in [os.environ.get("WB_SKILL_DIR", ""), os.getcwd()]
+                 if c and os.path.exists(os.path.join(c, "tax_engine_v2.py"))), ROOT)
+sys.path.insert(0, ROOT)
+from tax_engine_v2 import (calc_social_insurance, calc_salary_tax, calc_bonus_separate,
+                           compare_bonus, calc_other_income, annual_reconciliation,
+                           resolve_city, list_supported_cities)
 ```
 
-</details>
+**支持城市**：`list_supported_cities()` 返回 19 城清单；输入支持中文名/拼音 code/模糊匹配（`resolve_city("阜阳")` → `fuyang`）。
+
+---
+
+##### 1.2.1 五险一金 + 工资个税
+
+```python
+city = input("城市(如 北京/阜阳，默认北京): ").strip() or "beijing"
+code, w = resolve_city(city)
+if w:
+    print(w[0])
+salary = float(input("税前月薪: ") or 15000)
+si, err = calc_social_insurance(salary, code)
+if err:
+    print(err[0])
+else:
+    print(f"个人五险一金: {si['personal_total']:.2f} | 单位合计: {si['company_total']:.2f}")
+    r, err = calc_salary_tax(salary, city_code=code)
+    if err:
+        print(err[0])
+    else:
+        print(f"年应纳税所得: {r['taxable_income']:.2f} | 个税: {r['tax']:.2f} ({r['tax_rate_used']})")
+        print(f"税后年收入: {r['net_annual']:.2f} | 月均: {r['monthly_net_avg']:.2f}")
+    for x in si["warnings"]:
+        print(x)
+```
+
+---
+
+##### 1.2.2 年终奖双模式对比 ⭐ v4.2.0 新增
+
+> 单独计税：奖金 ÷12 定档；并入综合：全额计入年度综合所得。输出更优方案与节税金额，接近临界点时提示「多发反而少拿」。
+
+```python
+salary = float(input("税前月薪: ") or 15000)
+bonus = float(input("年终奖金额: ") or 36000)
+code, _ = resolve_city(input("城市(默认北京): ").strip() or "beijing")
+r, err = calc_salary_tax(salary, city_code=code, bonus_amount=bonus)
+if err:
+    print(err[0])
+else:
+    c = r["bonus_compare"]
+    print(f"单独计税: 税 {c['separate']['tax']:.2f} | 净到手 {c['separate']['net']:.2f}")
+    print(f"并入综合: 奖金税 {c['merged']['bonus_tax']:.2f} | 净到手 {c['merged']['net_bonus']:.2f}")
+    print(f"更优方案: {c['better_plan']} | 节税 {c['save_amount']:.2f}")
+    if c["critical_points_nearby"]:
+        print(f"⚠️ 接近临界点 {c['critical_points_nearby']}，跨档后可能多发反而少拿")
+    print("政策依据:", c["policy_ref"])
+```
+
+---
+
+##### 1.2.3 三类所得（劳务报酬 / 稿酬 / 特许权使用费）⭐ v4.2.0 新增
+
+> 劳务/特许权：收入 ≤4000 减 800，>4000 按 80%；稿酬：80% × 70%（即 56%）。
+
+```python
+t = input("类型(劳务/稿酬/特许权): ").strip()
+amt = float(input("收入金额: ") or 5000)
+wd = float(input("已预扣税额(默认0): ") or 0)
+r, err = calc_other_income({"劳务": "labor", "稿酬": "author", "特许权": "royalty"}.get(t, "labor"), amt, wd)
+if err:
+    print(err[0])
+else:
+    print(f"{r['type_name']} 收入 {r['gross']:.2f} → 收入额 {r['income_amount']:.2f} ({r['rule_note']})")
+    print(f"应纳税: {r['annual_tax_on_this']:.2f} | 已预缴: {r['already_withheld']:.2f} | 应补: {r['to_supplement']:.2f}")
+    print(r["disclaimer"])
+```
+
+---
+
+##### 1.2.4 年度汇算试算（补/退税估算）⭐ v4.2.0 新增
+
+> 综合所得年度汇算：应纳税所得 = 收入额 − 6万 − 三险一金 − 专项附加扣除 − 其他扣除；与已预缴比较得补/退税。
+
+```python
+income = float(input("全年综合所得收入额: ") or 240000)
+social = float(input("全年三险一金(个人缴纳): ") or 0)
+prepaid = float(input("全年已预缴税额: ") or 0)
+r = annual_reconciliation(income, social_insurance=social, prepaid_tax=prepaid,
+                          special_deductions={"children": 1})
+print(f"应纳税所得: {r['taxable_income']:.2f} | 应纳税: {r['tax_due']:.2f} ({r['tax_rate_used']})")
+print(f"已预缴: {r['prepaid_tax']:.2f} | 结果: {r['result']} {abs(r['balance']):.2f}")
+print("专项附加扣除明细:", r["deductions"]["special_breakdown"])
+print("政策口径:", ", ".join(r["policy_refs"]))
+print(r["disclaimer"])
+```
+
+> 专项附加扣除可选值：`children`(子女教育,按子女数) / `continuing_edu`(继续教育) / `housing_loan`(住房贷款利息) / `housing_rent`(住房租金) / `elderly`(赡养老人) / `serious_illness`(大病医疗,年限额8万)
 
 ---
 

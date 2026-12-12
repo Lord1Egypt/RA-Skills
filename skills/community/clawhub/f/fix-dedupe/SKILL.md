@@ -1,6 +1,6 @@
 ---
 name: fix-dedupe
-version: "1.0.1"
+version: "1.1.0"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Bash(git log:*), Bash(git branch:*), Bash(git fetch:*), Bash(python3:*), Read, Grep
 description: >
@@ -43,7 +43,7 @@ description: >
    退出码 1 = 列出了候选修复提交（hash/作者/分支/标题）。
 3. **在途分支扫描**：`python3 scripts/fix_dedupe.py inflight --repo <路径> --base origin/<基线分支>`
    列出「超前于基线、还没合」的候选修复——最常见的漏网处：修复只落在出事的分支或某个 feature 分支上，main/基线上没有。
-4. **MR/PR 搜索**（补 git 扫不到的元数据）：`gh pr list --search "<关键词>"` / `glab api "merge_requests?state=opened&search=<关键词>"`。
+4. **MR/PR 搜索**（补 git 扫不到的元数据）：`bash scripts/mr_search.sh github <OWNER/REPO> "<关键词>"` 或 `bash scripts/mr_search.sh gitlab <OWNER/REPO> "<关键词>"`（内部封装 `gh pr list --search` / `glab api merge_requests?search=`，列出 iid、标题、目标分支、作者；命中退出码 1，干净 0）。
 5. **决策**：
    - 已有人用仓库标准机制修复且构建/测试通过 → **不引入第二种修法**。缺口只剩「目标分支本身还没带上修复」时，cherry-pick 原提交（保留原作者）开 MR，不要重写。
    - 有人的修复在途未合 → 等合入再提交受影响任务，或如实说明「修复在途」。
@@ -57,7 +57,8 @@ description: >
 
 - 关键词要带领域词（如 `notary`、`gate`、`marketplace`），只查 "fix" 会漏掉不带前缀的修复提交。
 - `--cherry-pick --right-only` 已忽略等价补丁；若修复是重做版（内容不同），仍会列出。
-- 脚本只读（git log / branch），不会 fetch——先 `git fetch --all` 再跑 `inflight`，否则远端分支视图是旧的。
+- 脚本只读（git log / branch / gh pr list / glab api 查询），不会 fetch——先 `git fetch --all` 再跑 `inflight`，否则远端分支视图是旧的。
+- `mr_search.sh` 依赖本机已认证的 `gh` / `glab`（GitLab 建议全局搜索接口或项目级接口按仓库限定），只发只读查询。
 
 ## 验收标准
 

@@ -1,15 +1,15 @@
 ---
 name: sciverse-academic-retrieval
 slug: academic-retrieval
-version: 1.1.1
-description: Sciverse academic retrieval: metadata search across papers, books, authors, sources and patents, semantic chunk retrieval for RAG, and character-range content reading (offsets in Unicode code points). For agent workflows that need citation-grade scientific literature.
+version: 1.5.0
+description: Sciverse academic retrieval: unified smart search across papers, books, authors, sources and patents, structured metadata search, semantic chunk retrieval for RAG, citation/reference pagination, and character-range content reading (offsets in Unicode code points). For agent workflows that need citation-grade scientific literature.
 license: Apache-2.0
 homepage: https://sciverse.space
 ---
 
 # academic-retrieval
 
-Sciverse academic retrieval: metadata search across papers, books, authors, sources and patents, semantic chunk retrieval for RAG, and character-range content reading (offsets in Unicode code points). For agent workflows that need citation-grade scientific literature.
+Sciverse academic retrieval: unified smart search across papers, books, authors, sources and patents, structured metadata search, semantic chunk retrieval for RAG, citation/reference pagination, and character-range content reading (offsets in Unicode code points). For agent workflows that need citation-grade scientific literature.
 
 ## When to use
 
@@ -27,14 +27,42 @@ to override the default API base URL.
 
 ## Tools
 
+### search
+
+Recommended default entry point for Sciverse academic search. Automatically routes
+keywords, DOIs, arXiv IDs, exact paper titles, citation strings, boolean expressions,
+and natural-language research questions between structured metadata retrieval and
+semantic chunk retrieval with cross-version deduplication and safe fallback.
+publication_published_year, publication_published_date (YYYY-MM-DD), citation_count,
+publication_venue_type, metadata_type, language (EQ/IN), and exact
+publication_venue_name_unified (EQ/IN) filters pass through losslessly to semantic
+retrieval. Supports papers (default), books, patents, authors, and sources, returning
+a token-efficient compact profile (10 results) by default with multi-hop anchors
+(authors, publication_published_year, publication_published_date when present,
+citation_count, unique_id, doc_id, has_fulltext, offset, page_no) so you can expand
+surrounding text via read_content(doc_id, offset=max(0, offset - 800)).
+Do not put author names in query (query does not search the author field — use filters
+on author with operator "match" and keep query empty or topic-only), and never filter
+title with FILTER_OP_MATCH (search titles via query). For broad literature discovery,
+combine mode="rrf" (optionally sub_queries=3), exclude_ids across turns, and
+list_paper_relations for citation snowballing (if CITATIONS returns 0 for a preprint
+entry, check the published version or query search_metadata with references_unique_id
+FILTER_OP_CONTAINS).
+Use search_metadata only for complex multi-field filtering or cursor deep pagination,
+or pass mode="agentic" when passage chunks are strictly required.
+
+**Invoke**: `node scripts/search.mjs '<JSON args>'`
+
 ### search_metadata
 
-Search metadata in one collection: papers, books, patents, authors or sources. Use list_catalog to discover authorized fields before choosing filters, sort and fields. Supports keywords, allow_relaxation, cursor pagination and facets; no implicit field sorting. Returns results, total_count, next_cursor and recall with collection-specific fields. Use read_content for paper/book/patent text and semantic_search for paper semantic retrieval. Author/source IDs cannot be used to read content.
+For general search, prefer the unified "search" tool; use search_metadata for complex multi-field filters, custom sorting, facets, or cursor deep pagination. Search metadata in one collection: papers, books, patents, authors or sources. Use list_catalog to discover authorized fields before choosing filters, sort and fields. Never put author names in query (query does not search the author field — leave query empty or topic-only and filter author with FILTER_OP_MATCH); for venue abbreviations (e.g. ACL, NeurIPS), use publication_venue_name_unified with FILTER_OP_MATCH_PHRASE rather than FILTER_OP_EQ or inspect canonical names via list_catalog. Supports keywords, allow_relaxation, cursor pagination and facets; no implicit field sorting. Returns results, total_count, next_cursor and recall with collection-specific fields. Use read_content for paper/book/patent text and semantic_search for paper semantic retrieval. Author/source IDs cannot be used to read content.
 
 **Invoke**: `node scripts/search_metadata.mjs '<JSON args>'`
 
 ### semantic_search
 
+For general search, prefer the unified "search" tool; use semantic_search when you
+explicitly need raw passage-level chunks from papers.
 Natural-language semantic search returning relevant paper chunks for
 RAG-style answering.
 Use when: "How does Transformer attention work?", "What are recent
@@ -73,7 +101,7 @@ Use when: "What does paper X cite?" (relation=REFERENCES), "Which papers cite
 paper X?" (relation=CITATIONS), "Works related to paper X" (relation=RELATED_WORKS).
 Note: CITATIONS (incoming: who cites me) and REFERENCES (outgoing: who I cite)
 are opposite directions.
-Typical chain: get unique_id from search_metadata / semantic_search, then paginate
+Typical chain: get unique_id from search / search_metadata / semantic_search, then paginate
 here by relation.
 Two limits (CITATIONS only; REFERENCES/RELATED_WORKS max out at 11833/20 in practice):
 more than 10000 relations returns 429; page*page_size above 10000 returns 400.
@@ -88,8 +116,11 @@ citation_count by about 1%.
 
 Read a range of a paper, book, or patent’s original text addressed in Unicode code
 points (offset/limit count characters like Python len(), not bytes).
-Typically used with a doc_id/offset returned by semantic_search or search_metadata to
-expand context (read more text before or after a chunk).
+Typically used with a doc_id and offset returned by search, semantic_search, or
+search_metadata to expand context around a matched passage. When a search or
+semantic_search hit provides an offset, pass offset = max(0, hit.offset - 800)
+(with e.g. limit=4096) to read both before and after the matched snippet rather than
+defaulting to offset=0 (introduction).
 Returns: text fragment, bytes_returned (UTF-8 byte length of text, for
 reference only), text_length, next_offset (code-point offset of the next fragment —
 page with it, never with bytes_returned), more (boolean).
@@ -135,7 +166,34 @@ MCP: set SCIVERSE_ENABLE_LEGACY_TOOLS=true and restart to restore the legacy too
 
 ## Recipes
 
-**RAG flow (natural-language Q&A):**
+**Unified search (recommended default):**
+
+```
+search(query="How do solid-state electrolytes stabilize interfaces?", year_from=2023, page_size=10)
+    └─▶ compact items with cleaned snippet, has_fulltext, offset/page_no, doi/unique_id, doc_id
+    └─▶ verify passage: read_content(doc_id, offset=max(0, hit.offset - 800), limit=4096)
+    └─▶ follow-up turn: search(..., exclude_ids=[...seen DOIs...])
+```
+
+**High-recall literature discovery (multi-hop):**
+
+```
+search(query="...", mode="rrf", sub_queries=3, page_size=20)
+    └─▶ follow-up turn with exclude_ids=[...seen DOIs...]
+    └─▶ citation snowballing: list_paper_relations(unique_id, relation="CITATIONS", sort="CITATION_COUNT_DESC")
+    └─▶ fulltext verification: read_content(doc_id, offset=max(0, hit.offset - 800), limit=4096)
+```
+
+**Filter by author or venue (avoid common pitfalls):**
+
+```
+# Never put author names in query (query does not search author):
+search(query="", filters=[{field: "author", operator: "match", value: "Geoffrey Hinton"}])
+# Avoid exact EQ on venue abbreviations (ACL / NeurIPS / NAACL) — use match_phrase or check list_catalog:
+search(query="diffusion models", filters=[{field: "publication_venue_name_unified", operator: "match_phrase", value: "Neural Information Processing Systems"}])
+```
+
+**RAG flow (raw chunk retrieval):**
 
 ```
 semantic_search(query=...) → hits[i].doc_id, hits[i].offset
@@ -221,9 +279,16 @@ read_content(doc_id, offset) → markdown ![Figure 3](dt=xxx/p/f3.png)
 
 **Reading fulltext (check first):**
 
-Each papers result from search_metadata carries `is_content_accessible` (bool): `true` only when
-the paper has fulltext AND the caller is authorized. Check it before
-`read_content(doc_id, ...)` — `false` means no fulltext or no read permission.
+Check `has_fulltext` on `search` compact hits or `is_content_accessible` on `search_metadata`
+hits before calling `read_content(doc_id, ...)`. When a hit provides a passage `offset`, pass
+`offset=max(0, hit.offset - 800)` (e.g. `limit=4096`) to expand surrounding context instead of
+defaulting to `offset=0` (introduction).
+
+**Filtering & citation guardrails:**
+
+- Never put author names in `query` (use `filters` on `author` with `FILTER_OP_MATCH`), and never use `FILTER_OP_MATCH` on `title` (search titles via `search(query=...)`).
+- For exact date cutoffs, `publication_published_date` (`YYYY-MM-DD`, `EQ/GT/GTE/LT/LTE`) passes through losslessly to semantic search alongside `publication_published_year`, `language`, and exact `publication_venue_name_unified`.
+- If `list_paper_relations(relation="CITATIONS")` returns 0 (preprint missing graph edges) or >10,000 citations, check the published venue record or query `search_metadata` with `references_unique_id` + `FILTER_OP_CONTAINS`.
 
 ## Exit codes
 

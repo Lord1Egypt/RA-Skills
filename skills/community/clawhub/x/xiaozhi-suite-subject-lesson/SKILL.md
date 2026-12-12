@@ -4,7 +4,7 @@ description: '📚 八大学科备课与教研专席套件：语数英物化史�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 📚 八大学科备课与教研专席套件
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: teacher-suite
 grade_bands:

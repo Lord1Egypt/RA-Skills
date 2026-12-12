@@ -1,3 +1,9 @@
+# Upgrade to 5.6.0: vault-backed credentials
+
+New setup defaults to macOS Keychain on Macs or 1Password elsewhere. Upgrades do not move existing credentials automatically. Stop the bridge, dashboard and MCP clients; from `runtime/`, use `npm run secrets:migrate -- keychain` or `npm run secrets:migrate -- 1password YOUR_VAULT`, then validate/build and restart all consumers together. The migration preserves the bridge token, verifies vault readback and keeps only non-secret configuration and references on disk. Do not retain exported secret overrides in vault mode.
+
+Read [SECRETS.md](SECRETS.md) for prerequisites, recovery, unattended unlock requirements and legacy limitations. Previously created backups/snapshots are not erased. Legacy credential instructions below describe compatibility mode only.
+
 # Upgrading to v4.0
 
 ## What Changed

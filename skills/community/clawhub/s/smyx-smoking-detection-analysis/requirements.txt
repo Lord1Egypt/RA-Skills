@@ -1,0 +1,2 @@
+Pillow==12.3.0
+-r skills/phone_vision_runtime/requirements.txt

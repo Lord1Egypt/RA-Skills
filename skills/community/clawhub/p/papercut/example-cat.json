@@ -1,0 +1,722 @@
+{
+  "schema_version": "1.0.0",
+  "tutorial_id": "cat-beginner-flat",
+  "status": "ready",
+  "request": {
+    "text": "我想剪一只猫",
+    "locale": "zh-CN",
+    "assumptions": [
+      "初学者，单层平剪，使用剪刀。",
+      "此文件是可离线复现的SVG规范样例，显式采用svg_only；普通生成默认hybrid。",
+      "使用打印与复写纸转描，避免徒手复制造型。"
+    ],
+    "image_mode": "svg_only"
+  },
+  "project": {
+    "title": "单层剪纸：坐着的小猫",
+    "subject": "猫",
+    "difficulty": "beginner",
+    "estimated_minutes": 20,
+    "technique": "flat_cut",
+    "paper": {
+      "width_mm": 150,
+      "height_mm": 150,
+      "gsm": 90,
+      "color": "#ba3038"
+    }
+  },
+  "materials": [
+    {
+      "id": "paper",
+      "name": "红色纸",
+      "quantity": 1,
+      "unit": "张",
+      "notes": "150×150毫米，建议80–100 gsm"
+    },
+    {
+      "id": "scissors",
+      "name": "剪刀",
+      "quantity": 1,
+      "unit": "把",
+      "notes": "能剪普通纸张即可"
+    },
+    {
+      "id": "pencil",
+      "name": "铅笔",
+      "quantity": 1,
+      "unit": "支",
+      "notes": "用于转描轮廓"
+    },
+    {
+      "id": "carbon",
+      "name": "复写纸",
+      "quantity": 1,
+      "unit": "张",
+      "notes": "只在转描时使用，剪之前移走"
+    },
+    {
+      "id": "printer",
+      "name": "打印模板",
+      "quantity": 1,
+      "unit": "张",
+      "notes": "100%打印，不适应页面；核对20毫米标尺"
+    },
+    {
+      "id": "eraser",
+      "name": "橡皮",
+      "quantity": 1,
+      "unit": "块",
+      "notes": "轻擦可见铅笔线"
+    }
+  ],
+  "design": {
+    "id": "cat-silhouette-v1",
+    "unit": "mm",
+    "origin": "top_left",
+    "geometry_type": "polygon",
+    "outline": [
+      [
+        112,
+        150
+      ],
+      [
+        125,
+        140
+      ],
+      [
+        135,
+        122
+      ],
+      [
+        136,
+        100
+      ],
+      [
+        126,
+        100
+      ],
+      [
+        125,
+        120
+      ],
+      [
+        117,
+        131
+      ],
+      [
+        109,
+        130
+      ],
+      [
+        105,
+        109
+      ],
+      [
+        98,
+        91
+      ],
+      [
+        106,
+        80
+      ],
+      [
+        108,
+        68
+      ],
+      [
+        105,
+        37
+      ],
+      [
+        87,
+        51
+      ],
+      [
+        68,
+        51
+      ],
+      [
+        50,
+        37
+      ],
+      [
+        47,
+        68
+      ],
+      [
+        49,
+        80
+      ],
+      [
+        57,
+        91
+      ],
+      [
+        48,
+        109
+      ],
+      [
+        43,
+        130
+      ],
+      [
+        35,
+        150
+      ]
+    ],
+    "regions": [
+      {
+        "id": "cat-keep",
+        "kind": "keep",
+        "geometry": {
+          "points": [
+            [
+              112,
+              150
+            ],
+            [
+              125,
+              140
+            ],
+            [
+              135,
+              122
+            ],
+            [
+              136,
+              100
+            ],
+            [
+              126,
+              100
+            ],
+            [
+              125,
+              120
+            ],
+            [
+              117,
+              131
+            ],
+            [
+              109,
+              130
+            ],
+            [
+              105,
+              109
+            ],
+            [
+              98,
+              91
+            ],
+            [
+              106,
+              80
+            ],
+            [
+              108,
+              68
+            ],
+            [
+              105,
+              37
+            ],
+            [
+              87,
+              51
+            ],
+            [
+              68,
+              51
+            ],
+            [
+              50,
+              37
+            ],
+            [
+              47,
+              68
+            ],
+            [
+              49,
+              80
+            ],
+            [
+              57,
+              91
+            ],
+            [
+              48,
+              109
+            ],
+            [
+              43,
+              130
+            ],
+            [
+              35,
+              150
+            ]
+          ],
+          "svg_path": null
+        }
+      }
+    ],
+    "cut_paths": [
+      {
+        "id": "cut-tail",
+        "points": [
+          [
+            112,
+            150
+          ],
+          [
+            125,
+            140
+          ],
+          [
+            135,
+            122
+          ],
+          [
+            136,
+            100
+          ],
+          [
+            126,
+            100
+          ],
+          [
+            125,
+            120
+          ],
+          [
+            117,
+            131
+          ],
+          [
+            109,
+            130
+          ]
+        ],
+        "svg_path": null,
+        "description": "从纸张下边缘的右脚起点，沿外侧向上剪过尾尖，再沿尾巴内侧剪到尾根。"
+      },
+      {
+        "id": "cut-head",
+        "points": [
+          [
+            109,
+            130
+          ],
+          [
+            105,
+            109
+          ],
+          [
+            98,
+            91
+          ],
+          [
+            106,
+            80
+          ],
+          [
+            108,
+            68
+          ],
+          [
+            105,
+            37
+          ],
+          [
+            87,
+            51
+          ],
+          [
+            68,
+            51
+          ],
+          [
+            50,
+            37
+          ],
+          [
+            47,
+            68
+          ],
+          [
+            49,
+            80
+          ],
+          [
+            57,
+            91
+          ]
+        ],
+        "svg_path": null,
+        "description": "从尾根继续沿右侧身体、右脸、右耳、头顶和左耳，剪到左侧下巴。"
+      },
+      {
+        "id": "cut-body",
+        "points": [
+          [
+            57,
+            91
+          ],
+          [
+            48,
+            109
+          ],
+          [
+            43,
+            130
+          ],
+          [
+            35,
+            150
+          ]
+        ],
+        "svg_path": null,
+        "description": "从左侧下巴沿左身体外缘剪到纸张下边缘左脚终点。"
+      }
+    ],
+    "folds": [],
+    "minimum_bridge_mm": null
+  },
+  "states": [
+    {
+      "id": "blank",
+      "design_id": "cat-silhouette-v1",
+      "label": "完整纸张",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": false,
+      "completed_cut_ids": [],
+      "detached": false,
+      "orientation": "猫头向上，尾巴在右侧；纸张下边缘朝自己"
+    },
+    {
+      "id": "traced",
+      "design_id": "cat-silhouette-v1",
+      "label": "描好轮廓",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": true,
+      "completed_cut_ids": [],
+      "detached": false,
+      "orientation": "猫头向上，尾巴在右侧；纸张下边缘朝自己"
+    },
+    {
+      "id": "tail-cut",
+      "design_id": "cat-silhouette-v1",
+      "label": "尾部已剪",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": true,
+      "completed_cut_ids": [
+        "cut-tail"
+      ],
+      "detached": false,
+      "orientation": "猫头向上，尾巴在右侧；纸张下边缘朝自己"
+    },
+    {
+      "id": "head-cut",
+      "design_id": "cat-silhouette-v1",
+      "label": "头部已剪",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": true,
+      "completed_cut_ids": [
+        "cut-tail",
+        "cut-head"
+      ],
+      "detached": false,
+      "orientation": "猫头向上，尾巴在右侧；纸张下边缘朝自己"
+    },
+    {
+      "id": "detached",
+      "design_id": "cat-silhouette-v1",
+      "label": "小猫已分离",
+      "layers": 1,
+      "fold_ids": [],
+      "traced": true,
+      "completed_cut_ids": [
+        "cut-tail",
+        "cut-head",
+        "cut-body"
+      ],
+      "detached": true,
+      "orientation": "猫头向上，尾巴在右侧；纸张下边缘朝自己"
+    }
+  ],
+  "steps": [
+    {
+      "id": "s01",
+      "order": 1,
+      "action": "prepare",
+      "title": "准备纸张",
+      "instruction": "将一张150×150毫米、80–100 gsm的红纸平放，猫头朝上。不要折叠。下边缘作为猫的脚底，不能预留白边；若从较大纸张裁纸，请先裁成此尺寸。",
+      "before_state_id": "blank",
+      "after_state_id": "blank",
+      "cut_ids": [],
+      "material_ids": [
+        "paper",
+        "scissors"
+      ],
+      "asset_ids": [
+        "step-01"
+      ],
+      "checkpoint": "纸张尺寸150×150毫米，单层平放。",
+      "caution": ""
+    },
+    {
+      "id": "s02",
+      "order": 2,
+      "action": "trace",
+      "title": "按模板描线",
+      "instruction": "将模板按100%比例打印，确认20毫米标尺实际长20毫米。用复写纸把猫轮廓描到红纸上，模板下边缘与红纸下边缘对齐。猫身体、耳朵、粗尾巴保留，斜纹区剪掉；不画眼鼻镂空。",
+      "before_state_id": "blank",
+      "after_state_id": "traced",
+      "cut_ids": [],
+      "material_ids": [
+        "paper",
+        "pencil",
+        "carbon",
+        "printer"
+      ],
+      "asset_ids": [
+        "step-02"
+      ],
+      "checkpoint": "两只脚底都落在纸张下边缘；耳、头、身体、尾巴相连。",
+      "caution": "模板只用于转描，不与红纸叠在一起剪。"
+    },
+    {
+      "id": "s03",
+      "order": 3,
+      "action": "cut",
+      "title": "从右脚剪到尾根",
+      "instruction": "从纸张下边缘的右脚起点，沿外侧向上剪过尾尖，再沿尾巴内侧剪到尾根。 起点是下边缘向右量112毫米处，终点是坐标(109,130)毫米的尾根凹角。边剪边转纸，让剪刀顺着折线；不要横穿尾根。",
+      "before_state_id": "traced",
+      "after_state_id": "tail-cut",
+      "cut_ids": [
+        "cut-tail"
+      ],
+      "material_ids": [
+        "scissors"
+      ],
+      "asset_ids": [
+        "step-03"
+      ],
+      "checkpoint": "右脚到尾根的轮廓已剪开，猫仍通过头部和左侧与外纸相连。",
+      "caution": "扶纸的手指放在剪刀前进方向之外；尾根处停住再转纸。"
+    },
+    {
+      "id": "s04",
+      "order": 4,
+      "action": "cut",
+      "title": "沿身体和双耳剪到下巴",
+      "instruction": "从尾根继续沿右侧身体、右脸、右耳、头顶和左耳，剪到左侧下巴。 起点(109,130)，终点(57,91)，单位毫米。先转动纸再剪转角，保留两只完整的三角耳。",
+      "before_state_id": "tail-cut",
+      "after_state_id": "head-cut",
+      "cut_ids": [
+        "cut-head"
+      ],
+      "material_ids": [
+        "scissors"
+      ],
+      "asset_ids": [
+        "step-04"
+      ],
+      "checkpoint": "双耳和头部轮廓已剪开，左侧身体仍连接外纸。",
+      "caution": "耳尖处用短剪口；不要从两耳之间横剪到脸内。"
+    },
+    {
+      "id": "s05",
+      "order": 5,
+      "action": "cut",
+      "title": "剪完左侧身体",
+      "instruction": "从左侧下巴沿左身体外缘剪到纸张下边缘左脚终点。 终点是下边缘向右量35毫米处。到纸边即停止；两个脚底之间是纸张原有下边缘，无需再剪。",
+      "before_state_id": "head-cut",
+      "after_state_id": "detached",
+      "cut_ids": [
+        "cut-body"
+      ],
+      "material_ids": [
+        "scissors"
+      ],
+      "asset_ids": [
+        "step-05"
+      ],
+      "checkpoint": "外侧废纸可以移走，小猫保持一个完整连通的纸片。",
+      "caution": "最后一剪前托住小猫身体，避免用拉扯代替剪断。"
+    },
+    {
+      "id": "s06",
+      "order": 6,
+      "action": "finish",
+      "title": "整理并检查成品",
+      "instruction": "轻轻移走斜纹区的废纸，擦掉可见铅笔痕。检查头身与尾根没有断开。成品是双耳、坐姿身体和右侧粗尾巴的纯轮廓猫，不含五官镂空。平放保存。",
+      "before_state_id": "detached",
+      "after_state_id": "detached",
+      "cut_ids": [],
+      "material_ids": [
+        "eraser"
+      ],
+      "asset_ids": [
+        "step-06"
+      ],
+      "checkpoint": "小猫展开平放，耳、头、身体、尾巴均连成一片。",
+      "caution": ""
+    }
+  ],
+  "assets": [
+    {
+      "id": "step-01",
+      "design_id": "cat-silhouette-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/cat-step-01.svg",
+      "media_type": "image/svg+xml",
+      "alt": "第1步：准备纸张，左右分别展示操作前后",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "blank"
+      ]
+    },
+    {
+      "id": "step-02",
+      "design_id": "cat-silhouette-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/cat-step-02.svg",
+      "media_type": "image/svg+xml",
+      "alt": "第2步：按模板描线，左右分别展示操作前后",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "blank",
+        "traced"
+      ]
+    },
+    {
+      "id": "step-03",
+      "design_id": "cat-silhouette-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/cat-step-03.svg",
+      "media_type": "image/svg+xml",
+      "alt": "第3步：从右脚剪到尾根，左右分别展示操作前后",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "traced",
+        "tail-cut"
+      ]
+    },
+    {
+      "id": "step-04",
+      "design_id": "cat-silhouette-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/cat-step-04.svg",
+      "media_type": "image/svg+xml",
+      "alt": "第4步：沿身体和双耳剪到下巴，左右分别展示操作前后",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "tail-cut",
+        "head-cut"
+      ]
+    },
+    {
+      "id": "step-05",
+      "design_id": "cat-silhouette-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/cat-step-05.svg",
+      "media_type": "image/svg+xml",
+      "alt": "第5步：剪完左侧身体，左右分别展示操作前后",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "head-cut",
+        "detached"
+      ]
+    },
+    {
+      "id": "step-06",
+      "design_id": "cat-silhouette-v1",
+      "role": "step_diagram",
+      "status": "generated",
+      "path": "assets/cat-step-06.svg",
+      "media_type": "image/svg+xml",
+      "alt": "第6步：整理并检查成品，左右分别展示操作前后",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "detached"
+      ]
+    },
+    {
+      "id": "template",
+      "design_id": "cat-silhouette-v1",
+      "role": "template",
+      "status": "generated",
+      "path": "assets/cat-template.svg",
+      "media_type": "image/svg+xml",
+      "alt": "150×150毫米猫剪纸模板，按100%打印",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "detached"
+      ]
+    },
+    {
+      "id": "final-preview",
+      "design_id": "cat-silhouette-v1",
+      "role": "final_preview",
+      "status": "generated",
+      "path": "assets/cat-final-preview.svg",
+      "media_type": "image/svg+xml",
+      "alt": "猫的准确轮廓：双耳、身体及右侧粗尾巴",
+      "source": "geometry",
+      "reason": null,
+      "prompt": null,
+      "state_ids": [
+        "detached"
+      ]
+    }
+  ],
+  "validation": {
+    "geometry_review": {
+      "result": "passed",
+      "method": "人工轮廓审查及边界分段检查",
+      "evidence": "单一闭合非自交轮廓、无内孔；三个剪切段连续覆盖非纸边外轮廓。右脚和左脚在原纸下边缘，可从边缘直接起剪和收剪。"
+    },
+    "visual_review": {
+      "result": "passed",
+      "method": "逐图栅格化后目视检查",
+      "evidence": "检查6张前后状态示意图拼图和150毫米打印模板：猫轮廓一致，剪线起止点与分段相符，未剪部位保留纸张背景；双耳、尾根与身体连续。"
+    },
+    "physical_trial": {
+      "result": "not_tested",
+      "method": "",
+      "evidence": ""
+    },
+    "limitations": [
+      "未实际试剪，未验证纸张强度与儿童操作难度。",
+      "这是折线风格轮廓，没有五官镂空。",
+      "minimum_bridge_mm未测量，不宣称通过最小连接宽度检查。"
+    ]
+  }
+}

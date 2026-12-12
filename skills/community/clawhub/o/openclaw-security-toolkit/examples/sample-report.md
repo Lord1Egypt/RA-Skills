@@ -5,7 +5,7 @@
 ## 表格输出示例
 
 ```text
-🔐 OpenClaw Security Guard v1.2.1
+🔐 OpenClaw Security Guard v1.2.2
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 📊 Security Score: 72/100 ⚠️
@@ -26,7 +26,7 @@
 
 ```json
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "score": 72,
   "rating": "warning",
   "summary": {

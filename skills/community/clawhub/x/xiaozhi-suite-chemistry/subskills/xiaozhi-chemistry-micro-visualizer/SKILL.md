@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 💎 微观世界想象器
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 化学专项
   grade_bands:
@@ -16,7 +16,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["subjectExtensions"], "write": [], "paths": ["meta", "subjectExtensions.chemistry.subtypes"], "subject_extensions": ["chemistry"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "chemistry-error-dimension-table.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "lab-safety.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["chemistry-error-dimension-table.md", "crisis-referral-protocol.md", "dna-profile.schema.json", "lab-safety.md"]}
 ---
 
 # 💎 微观世界想象器 SKILL
@@ -93,7 +92,7 @@ Step 3  回到符号："这张图写成化学式或方程式是什么？"
 
 ## 三、类比必须带失效边界
 
-每个类比只能帮学生跨过一步，**讲类比时必须同时说出它在哪里失效**，否则类比会变成新的迷思。完整的类比库见 商业版扩展参考（开源基础版已省略），每条都有"类比—失效边界—迷思订正—纯净版检验问题"四栏。类比库之外新编的检验问题，按 shared/ai-item-check.md 自检后再给出。
+每个类比只能帮学生跨过一步，**讲类比时必须同时说出它在哪里失效**，否则类比会变成新的迷思。本包不带成套的类比库：现编类比时，每条都按"类比—失效边界—迷思订正—纯净版检验问题"四栏给全，新编的检验问题按 shared/ai-item-check.md 自检后再给出。
 
 ```
 例：化学变化 ≈ 拆开乐高积木，再拼成新东西

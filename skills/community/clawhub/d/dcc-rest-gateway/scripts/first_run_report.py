@@ -22,7 +22,7 @@ PRODUCTS = Path(__file__).resolve().parent.parent / "references" / "PRODUCTS.jso
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}\Z")
 VERSION = re.compile(r"v?\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?\Z")
 MAX_BYTES = 1024 * 1024
-RELEASE_API = "https://api.github.com/repos/dcc-mcp/dcc-mcp-core/releases/latest"
+RELEASE_API = "https://api.github.com/repos/dcc-mcp/dcc-mcp-cli/releases/latest"
 
 
 def read_object(path: Path) -> dict[str, Any]:
@@ -173,7 +173,7 @@ def update_summary(report: dict[str, Any] | None) -> dict[str, Any]:
 
 def build_report(
     *,
-    cli: str = "dcc-mcp-cli",
+    cli: str = "dccmcp",
     products: dict[str, Any] | None = None,
     host_report: dict[str, Any] | None = None,
     host_manifest: dict[str, Any] | None = None,
@@ -339,7 +339,7 @@ def build_report(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", default="dcc-mcp-cli")
+    parser.add_argument("--cli", default="dccmcp")
     parser.add_argument("--host-report", type=Path)
     parser.add_argument("--host-manifest", type=Path)
     parser.add_argument("--decision", type=Path, action="append", default=[])

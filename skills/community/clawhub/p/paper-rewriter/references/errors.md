@@ -111,6 +111,7 @@ pipeline 在状态文件内各占一个分区（kind 分区制），交叉运行
 | docx 加密 | 受密码保护 | 解除密码后另存 |
 | 参数错误 | argparse 提示 | `--help` 查看合法取值（如 --profile academic/general） |
 | 参数互斥（v5.22） | 与 --batch 互斥 / 与 --structure/--section 互斥 | `--sentences` 只支持单文件全文归因——批量用 --batch，章节用 --section，二选一 |
+| 参数互斥（v5.24/5.25） | 与 --batch 互斥 | `--sentences-top`（pipeline）与 `--stat`（transform）均只面向单稿：批量分别用 --batch 汇总或 --batch --csv |
 
 ## 四、detect/pipeline 报告中的级别
 

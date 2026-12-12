@@ -4,7 +4,7 @@ description: '英语写作进化与读后续写教练（小高至高三）。从
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: ✍️ 英语写作进化教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 英语专项
 grade_bands:

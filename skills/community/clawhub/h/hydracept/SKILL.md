@@ -32,7 +32,7 @@ Resolve from intent with a short capability summary. Pass that summary to `resol
 4. `hydracept_job_status` only when the result says to poll
 5. `hydracept_download_artifact` and `hydracept_get_receipt` when the job produced them
 
-On full surfaces, specialists stay listed for tool search: pinned tools are exact model pins; provenance tools run after a receipt. Compact hosted MCP (`POST /mcp/compact`) lists nine tools — use `POST /mcp/full` for the full specialist tools/list. `hydracept_ui_*` is the panel, not the agent.
+On full surfaces, specialists stay listed for tool search: pinned tools are exact model pins; provenance tools run after a receipt. Compact hosted MCP (`POST /mcp/compact`) lists eleven tools — use `POST /mcp/full` for the full specialist tools/list. `hydracept_ui_*` is the panel, not the agent.
 
 ## When to use Hydracept
 
@@ -207,5 +207,6 @@ Run `python -m hydracept doctor --json` (refreshes live catalog) or `python -m h
 
 ## Changelog
 
+- 1.0.2 — Correct the compact hosted MCP tool count: `/mcp/compact` lists eleven tools, not nine.
 - 1.0.1 — Disclose that resolve and quote calls send a task description to Hydracept, and instruct agents to send a short capability summary instead of the user's full message.
 - 1.0.0 — Initial release.

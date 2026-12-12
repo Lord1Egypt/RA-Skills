@@ -58,7 +58,7 @@ def main():
     print(f"已创建世界 '{world}': {world_dir}（仅 .md 静态骨架·零 yaml）")
     print("")
     print("【待填清单】创作填充顺序（见 references/session_recovery.md 第一章）:")
-    print("  1. SETTING.md                世界观/地理/势力/规则/核心高压法则/故事弧线(可选·顶层唯一文件)")
+    print("  1. SETTING.md                世界观/地理/势力/规则＋必填：故事弧线/核心高压法则/价值观逼迫引擎/世界倒计时")
     print("  2. characters/CHAR_*.md      每角色一个档案（从 templates/CHAR_.md 复制改名填写）")
     print("  3. story_architecture/        故事架构（CONFLICTS_SEED.md 2-5 条冲突种子·LOOPS.md 循环世界必填【协调索引·完整日程在各 CHAR_ 默认循环时间线】·CROSS_NARRATIVES.md 可选）")
     print("  4. regions/                   可选·区域静态档案（见 templates/REGION.md）")

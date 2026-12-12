@@ -1,35 +1,38 @@
 ---
 name: looki-personal-memory
-description: Retrieve the user's personal memories saved by Looki, including moments of daily activities, daily and weekly life summaries, chat history and summaries, health reports, AI-generated journals such as illustrated diaries, comics, and vlogs, and a memory overview, through MCP (if available) or the Looki CLI.
+description: Retrieve personal memories saved by Looki, including realtime events, moments, daily and weekly life summaries, health reports, AI-generated journals (illustrated diaries, comics, vlogs), Looki chat history and summaries, and a memory overview. Use when the user asks about their past or ongoing real-life activities, recent events, daily or weekly recaps, health patterns, personal background or preferences, or saved Looki journals and Looki conversations.
 ---
 
 # Looki Personal Memory
 
 Looki is an agent that saves personal context. It organizes captured activity
-into six related record types:
+into the following record types:
 
-1. **Memory overview** is a consolidated summary of personal context, with
-   categories such as identity, lifestyle, traits, relationships, recent
-   experiences, and Looki response preferences. It can include specific events,
-   but is not a complete event timeline.
-2. **Moments** are time-bounded experiences or activities within a day, with
-   optional audio summaries. Use them to recall specific events by time or
-   keyword. Moment files, including raw media recordings, can also be
-   retrieved, primarily for local saving. Use with caution due to their large
-   file size.
-3. **Summaries** are daily or weekly life summaries covering timelines, places,
-   key events, and recurring patterns across the period.
-4. **Health reports** contain health-related observations and estimates, such
-   as diet, steps, heart rate, and sleep. Use them to review daily patterns and
-   relationships among activity, diet, and rest.
-5. **Journals** are saved creative artifacts such as illustrated diaries, daily
-   comic storyboards, and vlogs. Use them for retrieval of those artifacts, not
-   as general-purpose summaries.
-6. **Chat**:
-   - Chat history contains individual conversation messages. Use it when exact
-     wording, message order, or details omitted from a chat summary matter.
-   - A chat summary captures key topics and exchanges from user-assistant
-     conversations so a previous discussion can be recalled or continued.
+- **Memory overview** is a consolidated summary of personal context, with
+  categories such as identity, lifestyle, traits, relationships, recent
+  experiences, and Looki response preferences. It can include specific events,
+  but is not a complete event timeline.
+- **Events** are fine-grained activity records generated in real time from
+  captured context. Use them when freshness matters, such as checking ongoing
+  or very recent activity.
+- **Moments** are time-bounded experiences or activities within a day, with
+  optional audio summaries. Use them to recall specific events by time or
+  keyword. Moment files, including raw media recordings, can also be
+  retrieved, primarily for local saving. Use with caution due to their large
+  file size.
+- **Summaries** are daily or weekly life summaries covering timelines, places,
+  key events, and recurring patterns across the period.
+- **Health reports** contain health-related observations and estimates, such
+  as diet, steps, heart rate, and sleep. Use them to review daily patterns and
+  relationships among activity, diet, and rest.
+- **Journals** are saved creative artifacts such as illustrated diaries, daily
+  comic storyboards, and vlogs. Use them for retrieval of those artifacts, not
+  as general-purpose summaries.
+- **Chat**:
+  - Chat history contains individual conversation messages. Use it when exact
+    wording, message order, or details omitted from a chat summary matter.
+  - A chat summary captures key topics and exchanges from user-assistant
+    conversations so a previous discussion can be recalled or continued.
 
 ## Work With Personal Context
 
@@ -37,6 +40,8 @@ Choose records according to the question:
 
 - Use the memory overview for personal context, preferences, and a broad recap of
   recent experiences.
+- Use the latest event when the user asks what is happening now or what just
+  happened.
 - For a known date, browse records for that date.
 - For an experience without an exact date, search moments with meaningful terms
   and any known date bounds.
@@ -153,6 +158,7 @@ Common operations include:
 | Need | Command |
 | --- | --- |
 | Read a memory overview | `looki memory overview --json` |
+| Read the latest realtime event | `looki event latest --json` |
 | Browse moments | `looki moment list --json` |
 | Browse moments on one date | `looki moment list --date 2026-10-01 --json` |
 | Browse moments in a range | `looki moment list --from-date 2026-10-01 --to-date 2026-10-07 --json` |
@@ -208,8 +214,8 @@ JSON query results use a server envelope:
 
 - `code` indicates the result status; `0` means success.
 - `detail` contains a status or error description.
-- `data` contains the returned payload. It may be an object, an array, or a
-  collection with records in `items` and additional metadata.
+- `data` contains the returned payload. It may be an object, an array, `null`,
+  or a collection with records in `items` and additional metadata.
 
 Check both the process exit status and `code` before interpreting `data`.
 An error can still produce JSON on stdout and exit nonzero. Parse structured
@@ -217,7 +223,7 @@ output rather than relying on readable text or the presence of `data` alone.
 
 Payload fields vary by operation. Preserve record boundaries, identifiers,
 dates, timestamps, and timezone offsets when interpreting results. Distinguish
-an empty collection from an error or an unrecognized payload shape.
+an empty or `null` result from an error or an unrecognized payload shape.
 
 Paginated payloads include `has_more` and a continuation value such as
 `next_cursor` or `next_cursor_id`. Use the field actually returned, pass its

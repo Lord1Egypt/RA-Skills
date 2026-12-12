@@ -1,0 +1,136 @@
+# GoReleaser 打包配置示例（仅 Linux，含 fpk）。
+# 模板名：GoReleaser 打包规范（仅 Linux，含 fpk）（goreleaser-packaging-spec-linux-only-with-fpk）
+#
+# 适配方式：
+#   1. 把 <APP> 替换成项目主程序名。
+#   2. 按项目改 main 路径与 ldflags 里的包路径（示例用 example.com/<APP>）。
+#   3. deb / rpm / apk 的文件名版本只从 Makefile 注入的 LINUX_DEB_VERSION / LINUX_RPM_VERSION /
+#      LINUX_APK_VERSION / LINUX_PACMAN_VERSION 取，不在这里做替换。
+#   4. fpk 由外部 scripts/package-fpk.sh 生成，本文件只负责构建 <APP>-fpk 变体二进制。
+#   5. archlinux（pkg.tar.zst）已开启：架构范围由 GoReleaser 按上游白名单过滤（spec §4.1）。
+
+version: 2
+
+project_name: <APP>
+
+# 快照版本固定成干净的 semver，避免异常 tag 带斜杠污染产物名。
+snapshot:
+  version_template: '0.0.0-SNAPSHOT-{{ .ShortCommit }}'
+
+# 只对可被 GoReleaser 看到的产物（归档 + deb / rpm / apk / pkg.tar.zst）生成校验；fpk 由 package-fpk.sh 打包后追加到同一份 SHA256SUMS。
+checksum:
+  name_template: SHA256SUMS
+  ids:
+    - <APP>-archive
+    - <APP>-linux
+
+builds:
+  # 常规二进制
+  - id: <APP>
+    main: ./cmd/<APP>
+    binary: <APP>
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+  # fpk 变体（带额外 build tag）；binary 用 <APP>-fpk，与 package-fpk.sh 的 FPK_BINARY_NAME 默认值一致。
+  - id: <APP>-fpk
+    main: ./cmd/<APP>
+    binary: <APP>-fpk
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    tags:
+      - fpk
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+# 归档命名：<APP>-<RawVersion>-linux-<arch>.tar.gz（spec §4.1）。
+# RawVersion 保留连字符，这里不做替换；fpk 变体二进制不进归档，由 package-fpk.sh 单独打包成 .fpk。
+archives:
+  - id: <APP>-archive
+    ids:
+      - <APP>
+    formats:
+      - tar.gz
+    name_template: '<APP>-{{ .Env.RAW_VERSION }}-linux-{{ .Arch }}'
+
+# UPX 默认开启（linux），关闭用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false。
+# 当前模板只构建 Linux；darwin / windows 不在本模板范围内。
+upx:
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "1") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+    compress: '1'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "9") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+    compress: '9'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "best") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+    compress: best
+
+nfpms:
+  - id: <APP>-linux
+    package_name: <APP>
+    vendor: example
+    homepage: https://example.com/<APP>
+    maintainer: Your Name <you@example.com>
+    description: |
+      <APP> packaged by GoReleaser.
+    license: MIT
+    section: default
+    priority: optional
+    # 命名：deb 用 DebVersion，rpm 用 RpmVersion，archlinux 用 PacmanVersion，apk 用 ApkVersion（spec §4.1）。模板里写的是 Makefile 的
+    # GORELEASER_ENV 注入后的环境变量名（.Env 自 goreleaser v2.3 起可用），这里不做任何替换。
+    # 注意是 LINUX_DEB_VERSION，不是 GORELEASER_LINUX_DEB_VERSION；写错会在渲染时报 map has no entry for key。
+    file_name_template: '<APP>-{{ .Env.LINUX_DEB_VERSION }}-linux-{{ .Arch }}'
+    overrides:
+      rpm:
+        file_name_template: '<APP>-{{ .Env.LINUX_RPM_VERSION }}-linux-{{ .Arch }}'
+      apk:
+        file_name_template: '<APP>-{{ .Env.LINUX_APK_VERSION }}-linux-{{ .Arch }}'
+      archlinux:
+        # nfpm 在 epoch 为空时会丢弃 arch 的预发布段；固定 epoch 1 让 RC 与正式版可区分（§3.2）。
+        epoch: '1'
+        file_name_template: '<APP>-{{ .Env.LINUX_PACMAN_VERSION }}-linux-{{ .Arch }}'
+    ids:
+      - <APP>
+    formats:
+      - deb
+      - rpm
+      - apk
+      - archlinux
+    bindir: /usr/bin
+    release: '1'
+    scripts:
+      postinstall: scripts/postinstall.sh
+      preremove: scripts/preremove.sh
+
+# Release 由现有流水线创建，这里只产出 dist/ 下的构建产物。
+release:
+  disable: true

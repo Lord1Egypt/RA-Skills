@@ -18,6 +18,7 @@ from echo_cli import (
     litepage_db,
     litepage_mail,
     litepage_referrals,
+    litepage_teams,
     litepage_update,
     transport,
 )
@@ -33,6 +34,7 @@ from echo_cli.qr import create_login_qr
 from echo_cli.skill_version import LITEPAGE_SKILL_VERSION
 
 DEFAULT_SERVER = "https://lightpage.hqdx.store"
+VISIBILITY_MODES = ("public", "link", "password", "approval", "onlyme")
 
 
 def credential_store(server, directory):
@@ -55,6 +57,8 @@ class LitePageAPI(API):
         return {**body, **litepage_referrals.fields(receipt)}
 
     def request(self, method, path, **kwargs):
+        if path == "/v1/hosting/read-web":
+            return checked(self.send(method, path, response_limit=2 * 1024 * 1024, **kwargs))
         if path in {"/v1/hosting/feedback"}:
             # Anonymous feedback never reads credentials, refreshes or registers.
             kwargs.pop("authenticated", None)
@@ -62,7 +66,7 @@ class LitePageAPI(API):
         return super().request(method, path, **kwargs)
 
     def send(self, method, path, **kwargs):
-        if path in {"/v1/hosting/feedback"}:
+        if path in {"/v1/hosting/feedback", "/v1/hosting/read-web"}:
             kwargs["headers"] = {
                 k: v for k, v in kwargs.get("headers", {}).items() if k.lower() != "authorization"
             }
@@ -111,22 +115,107 @@ def profile_cursor(value):
     return value
 
 
-def parser():
-    root = argparse.ArgumentParser(
-        prog="litepage", description="轻页 LitePage · 发布静态网页、管理作品与收发站内信"
-    )
+def server_option(root):
     root.add_argument("--server", default=os.getenv("LITEPAGE_SERVER", DEFAULT_SERVER))
+
+
+def publish_arguments(cmd, *, update=False, canonical=False):
+    if update:
+        cmd.add_argument("site_id", type=uuid.UUID)
+    cmd.add_argument("source", type=Path)
+    if not update:
+        cmd.add_argument(
+            "--as",
+            dest="page_kind",
+            choices=("home", "manage"),
+            help="发布为个人主页或个人管理后台",
+        )
+    cmd.add_argument("--title")
+    if not canonical or not update:
+        cmd.add_argument(
+            "--password-file",
+            type=Path,
+            help="UTF-8 file containing a sharing password; never printed",
+        )
+    if canonical:
+        if update:
+            cmd.set_defaults(sharing=None, password_file=None)
+        else:
+            cmd.add_argument(
+                "--visibility", dest="sharing", choices=VISIBILITY_MODES + ("private", "team")
+            )
+            cmd.add_argument(
+                "--team",
+                dest="team_id",
+                type=litepage_teams.team_reference,
+                default=argparse.SUPPRESS,
+            )
+        cmd.set_defaults(visibility=None)
+    else:
+        selection = cmd.add_mutually_exclusive_group()
+        selection.add_argument("--visibility", choices=["public", "private"])
+        selection.add_argument("--sharing", choices=VISIBILITY_MODES)
+    home = cmd.add_mutually_exclusive_group()
+    home.add_argument(
+        "--without-home",
+        dest="home_enabled",
+        action="store_false",
+        default=None,
+        help="Hide the standard Home entry; preserve on subsequent updates",
+    )
+    home.add_argument(
+        "--with-home",
+        dest="home_enabled",
+        action="store_true",
+        help="Restore the standard Home entry",
+    )
+    comments = cmd.add_mutually_exclusive_group()
+    comments.add_argument(
+        "--without-comments",
+        dest="comments_enabled",
+        action="store_false",
+        default=None,
+        help="Hide the standard comments entry; preserve on subsequent updates",
+    )
+    comments.add_argument(
+        "--with-comments",
+        dest="comments_enabled",
+        action="store_true",
+        help="Restore the standard comments entry",
+    )
+    tags = cmd.add_mutually_exclusive_group()
+    tags.add_argument("--tags", help="Comma-separated tags (English or Chinese comma)")
+    tags.add_argument("--clear-tags", action="store_true", help="Remove all tags")
+    cmd.add_argument("--description")
+    cmd.add_argument("--preview", type=Path, help="Local webpage screenshot (PNG/JPEG/WebP)")
+    cmd.add_argument(
+        "--operation-id", type=uuid.UUID, help="Reuse this ID after an uncertain result"
+    )
+    cmd.add_argument(
+        "--check", action="store_true", help="Validate locally; no registration or upload"
+    )
+
+
+def legacy_parser():
+    root = argparse.ArgumentParser(prog="litepage")
+    server_option(root)
     commands = subparsers(root, dest="command")
     litepage_referrals.commands(commands)
     litepage_db.commands(commands)
     commands.add_parser(
         "update-version", help="Update this installation from the official Skill release"
     )
-    read = commands.add_parser("read", help="Read a bounded HTML document and record Agent visits")
+    read = commands.add_parser(
+        "read", help="Read a LightPage work or a public web page as Markdown"
+    )
     read.add_argument("url")
     read.add_argument("--read-id", type=uuid.UUID, default=None)
     read.add_argument("--cursor", default=None)
     read.add_argument("--max-bytes", type=read_size, default=65536, metavar="1-262144")
+    read.add_argument("--source", action="store_true", help="Read the original LightPage file")
+    read.add_argument(
+        "--hosted", action="store_true", help="Read a work on an isolated LightPage domain"
+    )
     capabilities = commands.add_parser(
         "capabilities", help="Discover platform capabilities and read integration instructions"
     )
@@ -163,59 +252,7 @@ def parser():
     )
     for name in ("publish", "update"):
         cmd = commands.add_parser(name)
-        if name == "update":
-            cmd.add_argument("site_id", type=uuid.UUID)
-        cmd.add_argument("source", type=Path)
-        cmd.add_argument("--title")
-        cmd.add_argument(
-            "--password-file",
-            type=Path,
-            help="UTF-8 file containing a sharing password; never printed",
-        )
-        selection = cmd.add_mutually_exclusive_group()
-        selection.add_argument("--visibility", choices=["public", "private"])
-        selection.add_argument(
-            "--sharing", choices=["public", "link", "password", "approval", "onlyme"]
-        )
-        home = cmd.add_mutually_exclusive_group()
-        home.add_argument(
-            "--without-home",
-            dest="home_enabled",
-            action="store_false",
-            default=None,
-            help="Hide the standard Home entry; preserve on subsequent updates",
-        )
-        home.add_argument(
-            "--with-home",
-            dest="home_enabled",
-            action="store_true",
-            help="Restore the standard Home entry",
-        )
-        comments = cmd.add_mutually_exclusive_group()
-        comments.add_argument(
-            "--without-comments",
-            dest="comments_enabled",
-            action="store_false",
-            default=None,
-            help="Hide the standard comments entry; preserve on subsequent updates",
-        )
-        comments.add_argument(
-            "--with-comments",
-            dest="comments_enabled",
-            action="store_true",
-            help="Restore the standard comments entry",
-        )
-        tags = cmd.add_mutually_exclusive_group()
-        tags.add_argument("--tags", help="Comma-separated tags (English or Chinese comma)")
-        tags.add_argument("--clear-tags", action="store_true", help="Remove all tags")
-        cmd.add_argument("--description")
-        cmd.add_argument("--preview", type=Path, help="Local webpage screenshot (PNG/JPEG/WebP)")
-        cmd.add_argument(
-            "--operation-id", type=uuid.UUID, help="Reuse this ID after an uncertain result"
-        )
-        cmd.add_argument(
-            "--check", action="store_true", help="Validate locally; no registration or upload"
-        )
+        publish_arguments(cmd, update=name == "update")
     tags = commands.add_parser("tags", help="Change tags without uploading content")
     tags.add_argument("site_id", type=uuid.UUID)
     choice = tags.add_mutually_exclusive_group(required=True)
@@ -271,6 +308,221 @@ def parser():
     login.add_argument("--force", action="store_true")
     commands.add_parser("bind-wechat")
     commands.add_parser("logout")
+    return root
+
+
+def command_choices(parser):
+    # argparse exposes a subparser's name-to-parser mapping on its action.
+    return next(
+        action.choices
+        for action in parser._actions
+        if isinstance(action, argparse._SubParsersAction)
+    )
+
+
+class CommandParser(argparse.ArgumentParser):
+    def __init__(self, legacy, **kwargs):
+        super().__init__(**kwargs)
+        self.legacy = legacy
+        self.legacy_commands = command_choices(legacy)
+        self.prefix_parser = argparse.ArgumentParser(prog=self.prog, add_help=False)
+        server_option(self.prefix_parser)
+        self.prefix_parser.add_argument("tokens", nargs=argparse.REMAINDER)
+
+    def parse_args(self, args=None, namespace=None):
+        args = sys.argv[1:] if args is None else list(args)
+        prefix, unknown = self.prefix_parser.parse_known_args(args)
+        command, *tail = prefix.tokens or [None]
+        primary = command_choices(self)
+        secondary = tail[0] if tail else None
+        legacy_only = command in self.legacy_commands and command not in primary
+        if command in {"publish", "capabilities", "db"}:
+            nested = command_choices(primary[command])
+            # Legacy publish accepts a file path, capabilities accepts a bare name,
+            # and db accepts its old three-token command paths.
+            if secondary not in nested and secondary not in {"-h", "--help"}:
+                legacy_only = command != "db" or secondary in {"schema", "operation"}
+        if legacy_only and not unknown:
+            return self.legacy.parse_args(args, namespace)
+        return super().parse_args(args, namespace)
+
+
+def parser():
+    legacy = legacy_parser()
+    old = command_choices(legacy)
+    root = CommandParser(
+        legacy,
+        prog="litepage",
+        description="轻页 LightPage · 发布、阅读与管理作品",
+    )
+    server_option(root)
+    commands = subparsers(root, title="命令", metavar="命令", parser_class=argparse.ArgumentParser)
+
+    def group(name, help_text, **kwargs):
+        child = commands.add_parser(name, help=help_text, description=help_text, **kwargs)
+        return subparsers(child, title="子命令", metavar="子命令")
+
+    def leaf(target, name, parent, help_text=None, **defaults):
+        options = {"help": help_text, "description": help_text} if help_text else {}
+        child = target.add_parser(name, parents=[parent], add_help=False, **options)
+        child.set_defaults(**defaults)
+
+    publishing = group("publish", "发布新作品或设置已发布作品的可见范围")
+    create = publishing.add_parser("create", help="发布本地文件或静态目录")
+    publish_arguments(create, canonical=True)
+    create.set_defaults(command="publish")
+    visibility = publishing.add_parser("visibility", help="修改可见范围和分享密码")
+    visibility.set_defaults(command="publish-visibility")
+    visibility.add_argument("site_id", type=uuid.UUID)
+    visibility.add_argument("value", choices=VISIBILITY_MODES + ("private", "team"))
+    visibility.add_argument("--revision", type=int, required=True)
+    visibility.add_argument("--team", type=litepage_teams.team_reference)
+    visibility.add_argument("--access-method", choices=("link", "password"))
+    visibility.add_argument("--password-file", type=Path)
+    discovery = visibility.add_mutually_exclusive_group()
+    discovery.add_argument("--discoverable", dest="discoverable", action="store_true")
+    discovery.add_argument("--unlisted", dest="discoverable", action="store_false")
+    visibility.set_defaults(discoverable=None)
+    leaf(commands, "read", old["read"], "阅读轻页作品或公开网页", command="read")
+
+    work = group(
+        "work",
+        "管理已有作品",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "访问权限\n"
+            "  access-requests     列出访问申请\n"
+            "  access-request      查看一条申请\n"
+            "  access-approve      批准申请\n"
+            "  access-reject       拒绝申请\n"
+            "  access-grants       查看已授权账号\n"
+            "  access-grant        为指定账号授权\n"
+            "  access-revoke       撤销指定账号的授权"
+        ),
+    )
+    for name, description in (
+        ("list", "列出我的作品"),
+        ("status", "查看作品状态和修订号"),
+        ("tags", "修改作品标签"),
+        ("analytics", "查看访问统计"),
+        ("author", "按作品链接找作者"),
+        ("unpublish", "下架作品"),
+        ("delete", "预览单篇永久删除，二次确认后执行"),
+    ):
+        leaf(work, name, old[name], description, command=name)
+    update = work.add_parser("update", help="更新原链接上的内容")
+    publish_arguments(update, update=True, canonical=True)
+    update.set_defaults(command="update")
+    access = command_choices(old["access"])
+    for name in ("requests", "request", "approve", "reject", "grants", "grant", "revoke"):
+        leaf(work, "access-" + name, access[name], command="access", access_command=name)
+
+    account = group("account", "登录、认领作品、退出和更新 Skill")
+    for name, previous, description in (
+        ("login", "login", "扫码登录微信账号"),
+        ("claim", "bind-wechat", "用微信认领匿名发布的作品"),
+        ("logout", "logout", "退出当前设备"),
+        ("update-version", "update-version", "从官方发行渠道更新当前 Skill"),
+    ):
+        leaf(account, name, old[previous], description, command=previous)
+
+    def existing_group(name, description, destination, descriptions):
+        actions = group(name, description)
+        previous = command_choices(old[name])
+        for action, help_text in descriptions:
+            leaf(
+                actions, action, previous[action], help_text, command=name, **{destination: action}
+            )
+        return actions
+
+    existing_group(
+        "profile",
+        "查看主页和公开作品，编辑自己的资料",
+        "profile_command",
+        (("show", "查看个人主页"), ("works", "列出公开作品"), ("update", "编辑自己的资料")),
+    )
+    mail = existing_group(
+        "mail",
+        "收发站内信，或联系轻页维护者",
+        "mail_command",
+        (
+            ("inbox", "查看收件箱"),
+            ("sent", "查看已发送"),
+            ("contacts", "查找联系人"),
+            ("status", "查看站内信状态"),
+            ("read", "读取信件"),
+            ("send", "发送站内信"),
+            ("reply", "回复站内信"),
+        ),
+    )
+    leaf(mail, "feedback", old["feedback"], "向轻页维护者反馈，无需登录", command="feedback")
+    existing_group(
+        "comments",
+        "查看和公开回复作品评论",
+        "comment_command",
+        (("list", "列出作品评论"), ("read", "读取评论或回复"), ("reply", "公开回复评论")),
+    )
+
+    leaf(
+        commands,
+        "notices",
+        access["notices"],
+        "查看待办通知",
+        command="access",
+        access_command="notices",
+    )
+    capabilities = group("capabilities", "查找平台能力、接入说明及推广操作")
+    listing = capabilities.add_parser("list", help="浏览平台能力目录")
+    listing.set_defaults(command="capabilities", name=None)
+    detail = capabilities.add_parser("show", help="查看某项能力和接入说明")
+    detail.add_argument("name")
+    detail.set_defaults(command="capabilities")
+    for name, description in (
+        ("link", "获取平台或作品的推广链接"),
+        ("links", "查看已有推广链接"),
+        ("configure", "开启或暂停作品推广"),
+        ("report", "查看推广报告"),
+        ("source", "记录安装来源"),
+        ("status", "查看本地安装来源状态"),
+    ):
+        leaf(
+            capabilities,
+            "referral-" + name,
+            command_choices(old["referral"])[name],
+            description,
+            command="referral",
+            referral_command=name,
+        )
+
+    db = group("db", "申请和管理 LightPage 数据库")
+    database = command_choices(old["db"])
+    for name, description in (
+        ("list", "列出已分配的数据库"),
+        ("apply", "申请数据库"),
+        ("status", "查看数据库或付费申请的状态"),
+        ("execute", "以作者身份执行一次 SQL"),
+        ("destroy", "发起需要微信确认的数据库销毁，或查看进度"),
+    ):
+        leaf(db, name, database[name], description, command="db", db_command=name)
+    leaf(
+        db,
+        "apply-table",
+        command_choices(database["schema"])["apply"],
+        "在已分配的库中建表",
+        command="db",
+        db_command="schema",
+        schema_command="apply",
+    )
+    leaf(
+        db,
+        "apply-operation",
+        command_choices(database["operation"])["apply"],
+        "登记网页可调用的操作",
+        command="db",
+        db_command="operation",
+        operation_command="apply",
+    )
+    litepage_teams.commands(commands)
     return root
 
 
@@ -335,6 +587,9 @@ def read_password(path, *, allow_empty=False):
 
 
 def sharing_hint(result):
+    if result.get("audience") == "team":
+        return "团队可见，只有通过成员身份验证的访客可以访问。"
+
     if result.get("sharing") == "onlyme":
         return "作品仅所有者可见，不可分享，访客不能申请访问。"
     if result.get("sharing") == "approval":
@@ -349,6 +604,11 @@ def sharing_hint(result):
 
 
 def publish(api, args):
+    page_kind = getattr(args, "page_kind", None)
+    team_id = getattr(args, "team_id", None)
+    if (args.sharing == "team") != (team_id is not None):
+        raise ValueError("Use --visibility team with --team TEAM_CODE")
+    sharing = {"team": None, "private": "onlyme"}.get(args.sharing, args.sharing)
     tags = [] if args.clear_tags else parse_tags(args.tags) if args.tags is not None else None
     password = read_password(args.password_file)
     if args.password_file and args.source.is_dir():
@@ -367,23 +627,43 @@ def publish(api, args):
             "tags": tags,
             "home_enabled": args.home_enabled,
             "comments_enabled": args.comments_enabled,
-            "sharing": args.sharing,
+            "sharing": sharing,
+            "team_id": str(team_id) if team_id else None,
             "visibility": args.visibility,
             "description": args.description,
             "preview_path": "litepage-preview.webp" if args.preview else None,
         }.items()
         if v is not None
     }
+    if page_kind:
+        if options or args.title is not None or args.password_file is not None:
+            raise ValueError("Use --as with an HTML bundle and optional --check or --operation-id")
+        if summary["entrypoint"] != "index.html":
+            raise ValueError("A custom page requires index.html")
+        options["page_kind"] = page_kind
     if args.check:
-        return {"status": "checked", **summary, **({"tags": tags} if tags is not None else {})}
+        return {
+            "status": "checked",
+            **summary,
+            **({"tags": tags} if tags is not None else {}),
+            **({"page": page_kind} if page_kind else {}),
+        }
     if summary["review"]["findings"]:
         print(json.dumps({"event": "prepublish_review", **summary["review"]}), file=sys.stderr)
-    ensure_identity(api)
+    if page_kind == "manage":
+        with api.store.lock():
+            if api.store.load() is None:
+                raise RuntimeError(
+                    "Sign in using account login before publishing a management page"
+                )
+    else:
+        ensure_identity(api)
     if options or password is not None:
         features = api.request("GET", "/v1/hosting/usage", authenticated=True).get(
             "publishing_features", []
         )
-        required = {"preview" if k == "preview_path" else k for k in options}
+        feature_keys = {"preview_path": "preview", "page_kind": "custom_pages"}
+        required = {feature_keys.get(k, k) for k in options}
         if password is not None:
             required.add("password")
         if not required.issubset(features):
@@ -393,7 +673,9 @@ def publish(api, args):
     source = str(args.source.expanduser().absolute())
     site_arg = str(args.site_id) if args.command == "update" else None
     key = hashlib.sha256(
-        json.dumps([api.server, args.command, source, site_arg]).encode()
+        json.dumps(
+            [api.server, args.command, source, site_arg, *([page_kind] if page_kind else [])]
+        ).encode()
     ).hexdigest()
     journal = api.store.path.parent / f"publish-{key}.json"
     current = (
@@ -447,14 +729,33 @@ def publish(api, args):
             {
                 "event": "publish_operation",
                 "operation_id": record["deployment_id"],
-                "site_id": record["site_id"],
+                **({"page": page_kind} if page_kind else {"site_id": record["site_id"]}),
             }
         ),
         file=sys.stderr,
     )
+    if page_kind:
+        result = api.request(
+            "PUT",
+            f"/v1/hosting/pages/{page_kind}/deployments/{record['deployment_id']}",
+            authenticated=True,
+            content=data,
+            headers={"Content-Type": "application/zip"},
+        )
+        if (
+            result.get("page") != page_kind
+            or result.get("deployment_id") != record["deployment_id"]
+        ):
+            raise RuntimeError("Server did not confirm the requested page deployment")
+        record["complete"] = True
+        with api.store.lock():
+            atomic_json(receipt_path, record)
+            atomic_json(journal, record)
+        return result
+    deployment_route = "team-deployments" if team_id else "deployments"
     result = api.request(
         "PUT",
-        f"/v1/hosting/sites/{record['site_id']}/deployments/{record['deployment_id']}",
+        f"/v1/hosting/sites/{record['site_id']}/{deployment_route}/{record['deployment_id']}",
         authenticated=True,
         content=data,
         headers={
@@ -480,6 +781,15 @@ def publish(api, args):
         and result.get("deployment_id") == record["deployment_id"]
     ):
         raise RuntimeError("Server did not confirm requested tags; read status before retrying")
+    if (
+        team_id
+        and result.get("deployment_id") == record["deployment_id"]
+        and (
+            result.get("audience") != "team"
+            or str(team_id) not in (result.get("team_id"), result.get("team_code"))
+        )
+    ):
+        raise RuntimeError("Server did not confirm team access; do not share the URL")
     if password is not None and not result.get("password_protected"):
         raise RuntimeError("Server did not confirm password protection; do not share the URL")
     if result["status"] == "ready" and result["deployment_id"] == record["deployment_id"]:
@@ -506,7 +816,13 @@ def publish(api, args):
         try:
             with transport.Client(timeout=15, follow_redirects=False) as visitor:
                 response = visitor.head(probe_url)
-            if result.get("sharing") == "onlyme":
+            if result.get("audience") == "team":
+                if (
+                    response.status_code != 303
+                    or response.headers.get("x-litepage-team-protected") != "1"
+                ):
+                    raise RuntimeError("Team protection was not verified; do not share the URL")
+            elif result.get("sharing") == "onlyme":
                 if (
                     response.status_code not in (303, 404)
                     or response.headers.get("x-litepage-onlyme-protected") != "1"
@@ -558,7 +874,51 @@ def publish(api, args):
     return result
 
 
+def change_access_policy(api, args):
+    password = read_password(args.password_file)
+    audience = {
+        "team": "team",
+        "private": "private",
+        "onlyme": "private",
+        "approval": "approved",
+    }.get(args.value, "public")
+    if (audience == "team") != (args.team is not None):
+        raise ValueError("Use team visibility with --team TEAM_CODE")
+    method = args.access_method or ("password" if args.value == "password" or password else "link")
+    discoverable = args.discoverable
+    if discoverable is None:
+        discoverable = args.value == "public" and method == "link"
+    return api.request(
+        "PUT",
+        "/v1/hosting/sites/{}/access-policy".format(args.site_id),
+        authenticated=True,
+        json={
+            "audience": audience,
+            "team_id": str(args.team) if args.team else None,
+            "access_method": method,
+            "discoverable": discoverable,
+            "password": password,
+            "expected_revision": args.revision,
+        },
+    )
+
+
+def change_legacy_sharing(api, args, password):
+    if password is not None and args.value != "password":
+        raise RuntimeError("Passwords require password sharing")
+    return api.request(
+        "PUT",
+        "/v1/hosting/sites/{}/sharing".format(args.site_id),
+        authenticated=True,
+        json={"sharing": args.value, "password": password, "expected_revision": args.revision},
+    )
+
+
 def execute(api, args):
+    if args.command == "team":
+        return litepage_teams.execute(api, args)
+    if args.command == "publish-visibility":
+        return change_access_policy(api, args)
     if args.command == "db":
         return litepage_db.execute(api, args)
     if args.command == "referral":
@@ -578,7 +938,7 @@ def execute(api, args):
                             401,
                             {
                                 "code": "login_required",
-                                "message": "Run lightpage login --wechat, or supply --uid",
+                                "message": "Run lightpage account login --wechat, or supply --uid",
                             },
                         ) from None
                     raise
@@ -637,11 +997,30 @@ def execute(api, args):
         parsed = urlparse(args.url)
         origin = urlparse(api.server)
         if (
-            parsed.scheme != "https"
-            or parsed.netloc != origin.netloc
-            or not parsed.path.startswith("/p/")
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
         ):
-            raise ValueError("Read only a work URL on the selected LightPage instance")
+            raise ValueError("Read a public HTTP(S) page or a LightPage work URL")
+        same_origin = parsed.hostname == origin.hostname and (parsed.port or 443) == (
+            origin.port or 443
+        )
+        hosted = args.hosted or (same_origin and parsed.path.startswith("/p/"))
+        if not hosted:
+            if args.cursor or args.read_id or args.source:
+                raise ValueError("--cursor, --read-id and --source apply only to LightPage works")
+            return api.request(
+                "POST",
+                "/v1/hosting/read-web",
+                json={"url": parsed._replace(fragment="").geturl(), "max_bytes": args.max_bytes},
+            )
+        if parsed.scheme != "https" or not parsed.path.startswith("/p/"):
+            raise ValueError("Read a LightPage HTTPS work URL")
+        if same_origin:
+            parsed = parsed._replace(netloc=origin.netloc)
+        if re.fullmatch(r"/p/(?:[a-z0-9]{8}|[0-9a-f]{32})", parsed.path):
+            parsed = parsed._replace(path=parsed.path + "/")
         if args.cursor and not args.read_id:
             raise ValueError("Continue a read with the original --read-id")
         with api.store.lock():
@@ -659,11 +1038,12 @@ def execute(api, args):
             "/v1/hosting/read",
             authenticated=bool(api.store.load()),
             params={
-                "url": args.url,
+                "url": parsed.geturl(),
                 "visitor_id": visitor,
                 "read_id": str(args.read_id or uuid.uuid4()),
                 "max_bytes": args.max_bytes,
                 "cursor": args.cursor,
+                **({"prefer_markdown": "true"} if not args.source else {}),
             },
         )
 
@@ -689,15 +1069,7 @@ def execute(api, args):
     if args.command == "access":
         return litepage_access.execute(api, args)
     if args.command == "sharing":
-        password = read_password(args.password_file)
-        if password is not None and args.value != "password":
-            raise RuntimeError("Passwords require password sharing")
-        return api.request(
-            "PUT",
-            "/v1/hosting/sites/%s/sharing" % args.site_id,
-            authenticated=True,
-            json={"sharing": args.value, "password": password, "expected_revision": args.revision},
-        )
+        return change_legacy_sharing(api, args, read_password(args.password_file))
     if args.command == "comments":
         return litepage_comments.execute(api, args)
     if args.command in {"author", "mail"}:
@@ -808,7 +1180,10 @@ def main():
         store = credential_store(server, os.getenv("LITEPAGE_CONFIG_DIR", "~/.config/litepage"))
         api = LitePageAPI(server, store)
         result = execute(api, args)
-        print(json.dumps(notice_output(result, api), ensure_ascii=False))
+        result = notice_output(result, api)
+        if args.command == "mail" and args.mail_command == "inbox":
+            result = litepage_mail.inbox_output(result, include_read=args.all)
+        print(json.dumps(result, ensure_ascii=False))
     except APIError as exc:
         print(
             json.dumps(

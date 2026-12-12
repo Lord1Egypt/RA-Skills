@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 任务项目管理看板</title>
+<style>
+  :root { --green:#2e9e5b; --yellow:#e6a23c; --red:#d9363e; --gray:#909399; --bg:#f5f7fa; --card:#fff; --text:#303133; --sub:#606266; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { font-size:22px; margin-bottom:4px; }
+  .meta { color:var(--sub); font-size:12px; margin-bottom:16px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+  .card { background:var(--card); border-radius:10px; padding:14px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  .card .num { font-size:26px; font-weight:700; }
+  .card .lbl { font-size:12px; color:var(--sub); margin-top:2px; }
+  .alerts { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-bottom:16px; }
+  .alert { background:var(--card); border-radius:10px; padding:12px 14px; box-shadow:0 1px 4px rgba(0,0,0,.06); border-left:4px solid var(--red); font-size:13px; }
+  .alert.warn { border-left-color:var(--yellow); }
+  .alert.info { border-left-color:var(--gray); }
+  .alert b { display:block; margin-bottom:4px; font-size:13px; }
+  .alert ul { padding-left:16px; color:var(--sub); }
+  .panel { background:var(--card); border-radius:10px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.06); margin-bottom:16px; }
+  .panel h2 { font-size:15px; margin-bottom:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:8px 10px; border-bottom:1px solid #ebeef5; text-align:left; }
+  th { color:var(--sub); font-weight:600; font-size:12px; }
+  .bar-row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  .bar-label { width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); }
+  .bar-track { flex:1; background:#f0f2f5; border-radius:4px; height:18px; overflow:hidden; display:flex; }
+  .seg { height:100%; }
+  .seg.done{background:var(--green)} .seg.doing{background:var(--yellow)} .seg.blocked{background:var(--red)} .seg.todo{background:#c9ccd1}
+  .filters { margin-bottom:10px; font-size:13px; }
+  .filters button { margin-right:8px; padding:4px 12px; border:1px solid #dcdfe6; background:#fff; border-radius:14px; cursor:pointer; font-size:12px; }
+  .filters button.on { background:var(--text); color:#fff; border-color:var(--text); }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; color:#fff; }
+  .tag.done{background:var(--green)} .tag.doing{background:var(--yellow)} .tag.blocked{background:var(--red)} .tag.todo{background:var(--gray)} .tag.unknown{background:#b1b3b8}
+  footer { color:var(--sub); font-size:11px; text-align:center; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📋 AI 任务项目管理看板</h1>
+  <div class="meta">统计窗口：{{WINDOW}} · 数据源：{{SOURCES_HIT}}/{{SOURCES_TOTAL}} 命中 · 生成时间：{{GENERATED_AT}}</div>
+
+  <div class="cards">
+    <div class="card"><div class="num">{{TOTAL}}</div><div class="lbl">总任务数</div></div>
+    <div class="card"><div class="num" style="color:var(--green)">{{DONE}}</div><div class="lbl">已完成</div></div>
+    <div class="card"><div class="num" style="color:var(--yellow)">{{DOING}}</div><div class="lbl">进行中</div></div>
+    <div class="card"><div class="num" style="color:var(--red)">{{BLOCKED}}</div><div class="lbl">阻塞</div></div>
+    <div class="card"><div class="num" style="color:var(--gray)">{{TODO}}</div><div class="lbl">待开始</div></div>
+    <div class="card"><div class="num">{{RATE}}%</div><div class="lbl">完成率</div></div>
+    <div class="card"><div class="num">{{TOOL_COUNT}}</div><div class="lbl">工具数</div></div>
+    <div class="card"><div class="num">{{PROJECT_COUNT}}</div><div class="lbl">项目数</div></div>
+  </div>
+
+  <div class="alerts">
+    <div class="alert"><b>🔴 阻塞预警</b><ul>{{ALERT_BLOCKED}}</ul></div>
+    <div class="alert warn"><b>⏰ 停滞提醒</b><ul>{{ALERT_STAGNANT}}</ul></div>
+    <div class="alert warn"><b>⚖️ 负载分布</b><ul>{{ALERT_LOAD}}</ul></div>
+    <div class="alert info"><b>⚠️ 数据源健康</b><ul>{{ALERT_SOURCES}}</ul></div>
+  </div>
+
+  <div class="panel">
+    <h2>📊 项目维度（状态堆叠）</h2>
+    {{PROJECT_BARS}}
+  </div>
+
+  <div class="panel">
+    <h2>🛠️ 工具维度对比</h2>
+    <table>
+      <tr><th>工具</th><th>任务数</th><th>完成率</th><th>阻塞数</th><th>数据源状态</th></tr>
+      {{TOOL_ROWS}}
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>📅 最近更新时间线</h2>
+    {{TIMELINE_BARS}}
+  </div>
+
+  <div class="panel">
+    <h2>✅ 任务清单明细</h2>
+    <div class="filters">
+      <button class="on" onclick="filterTasks('all')">全部</button>
+      <button onclick="filterTasks('done')">已完成</button>
+      <button onclick="filterTasks('doing')">进行中</button>
+      <button onclick="filterTasks('blocked')">阻塞</button>
+      <button onclick="filterTasks('todo')">待开始</button>
+    </div>
+    <table id="taskTable">
+      <tr><th>任务ID</th><th>项目</th><th>工具</th><th>状态</th><th>最近更新</th><th>下一步待办</th></tr>
+      {{TASK_ROWS}}
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>🚧 阻塞问题清单</h2>
+    <table>
+      <tr><th>任务</th><th>项目</th><th>阻塞原因</th><th>停滞天数</th></tr>
+      {{BLOCKER_ROWS}}
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>📌 下一步待办汇总</h2>
+    {{NEXT_STEPS}}
+  </div>
+
+  <footer>只读分析生成 · 数据内嵌可离线打开 · 推断项已在报告中标注</footer>
+</div>
+<script>
+function filterTasks(s){
+  document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('on'));
+  event.target.classList.add('on');
+  document.querySelectorAll('#taskTable tr').forEach((tr,i)=>{
+    if(i===0){tr.style.display='';return;}
+    if(s==='all'){tr.style.display='';return;}
+    const cls=tr.getAttribute('data-status');
+    tr.style.display=(cls===s)?'':'none';
+  });
+}
+</script>
+</body>
+</html>

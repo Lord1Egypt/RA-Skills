@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -206,7 +207,7 @@
     "grid_code": "(?<![0-9A-Z])((?:LG|HG|VJ|HJ|分格)[\\s_-]*\\d{1,3}[A-Za-z]?)",
     "embed_code": "(?<![0-9A-Z])((?:EMB|MBJ|预埋)[\\s_-]*\\d{1,3}[A-Za-z]?)"
   },
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,5}",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*[:：]?\\s*mm",

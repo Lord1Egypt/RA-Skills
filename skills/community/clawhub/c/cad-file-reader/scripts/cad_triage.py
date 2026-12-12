@@ -57,6 +57,14 @@ if str(_HERE) not in sys.path:
 
 import cad_tch as TCH  # noqa: E402
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 # ------------------------------------------------------------------ 结论字典
 # key -> (短名, 一句话含义, 建议动作模板)
 VERDICTS: dict[str, tuple[str, str, str]] = {
@@ -593,8 +601,8 @@ def main() -> int:
     try:
         import pyboot
         pyboot.ensure_utf8_io()
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("main", exc)
     ap = argparse.ArgumentParser(
         description="图纸目录体检：一张表看清哪些图能直读、哪些是天正空壳要 T3")
     ap.add_argument("paths", nargs="+", help="目录或图纸文件（可多个）")

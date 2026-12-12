@@ -1,11 +1,14 @@
 ---
 name: checkly-usage
 description: Inspect Checkly account plans, entitlements, feature limits, plan limits, private-location entitlements, contract credits, self-service USD usage, projections, and overage spending caps. Use when selecting usage filters, interpreting machine output, or reviewing an explicitly authorized spending-cap set or removal. Triggers on checkly account plan, checkly account usage, checkly account spending-cap, usage terms, usage summary, usage series, per-period consumption, private-location availability, spending cap.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # Checkly account plan, usage and spending cap
 
-Use `account plan` for account entitlements and limits. Use `account usage` for contract or self-service terms, measured consumption and projections. Use `account spending-cap` to inspect overage limits; changes require the authorization workflow below. Confirm the effective account with `npx checkly whoami --output json` before interpreting results. Usage requires a current user/service credential with `usage:read` permission; legacy account keys are not accepted.
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
+
+Use `account plan` for account entitlements and limits. Use `account usage` for contract or self-service terms, measured consumption and projections. Use `account spending-cap` to inspect overage limits; changes require the authorization workflow below. Confirm the effective account with `checkly whoami --output json` before interpreting results. Usage requires a current user/service credential with `usage:read` permission; legacy account keys are not accepted.
 
 Check the [CLI compatibility requirements](references/compatibility.md) before using optional projection IDs, unit-aware usage fields, the combined pricing-rule keys, or spending-cap commands. These are source-backed semantics, not binary help captures. Immutable sources: [usage types and endpoints](https://github.com/checkly/checkly-cli/blob/c58d58c171152336dfc87f2e7b77e742f9b4ffa5/packages/cli/src/rest/usage.ts), [projection command](https://github.com/checkly/checkly-cli/blob/c58d58c171152336dfc87f2e7b77e742f9b4ffa5/packages/cli/src/commands/account/usage/projections.ts), and [usage formatting](https://github.com/checkly/checkly-cli/blob/c58d58c171152336dfc87f2e7b77e742f9b4ffa5/packages/cli/src/formatters/usage.ts).
 
@@ -28,8 +31,8 @@ The show command is `account spending-cap` (no `show` subcommand). It uses `GET 
 
 ```bash
 # Read-only inspection; choose and verify the effective account first.
-npx checkly whoami --output json
-npx checkly account spending-cap --output json
+checkly whoami --output json
+checkly account spending-cap --output json
 ```
 
 Before any write, obtain explicit authorization for the **exact account ID and exact dollar value**, or for **removal of that account's cap**. A request to inspect usage, a generic cost-saving request, or CLI confirmation metadata is not authorization. Set `CHECKLY_ACCOUNT_ID` before starting each process and verify `whoami`; it overrides the saved account. Spending-cap commands have no `--account-id` flag. Usage's `--account-id` only filters report rows.
@@ -49,10 +52,10 @@ Immutable sources: [commands](https://github.com/checkly/checkly-cli/tree/c58d58
 ## Account plan
 
 ```bash
-npx checkly account plan --output json
-npx checkly account plan --search browser --output json
-npx checkly account plan <ENTITLEMENT_KEY> --output json
-npx checkly account plan --disabled --output table
+checkly account plan --output json
+checkly account plan --search browser --output json
+checkly account plan <ENTITLEMENT_KEY> --output json
+checkly account plan --disabled --output table
 ```
 
 `--type` accepts `metered` or `flag`. A positional key cannot be combined with `--type`, `--search` or `--disabled`. An unknown key exits 1. Unfiltered JSON has `plan`, `planDisplayName`, `addons`, optional `locations`, and `entitlements[]`. Filtered JSON is an entitlement array; a key lookup returns one object. Inspect `locations.all[].available` and `locations.maxPerCheck` for location limits.
@@ -60,11 +63,11 @@ npx checkly account plan --disabled --output table
 ## Select terms and dates
 
 ```bash
-npx checkly account usage terms --from 2026-01-01 --to 2026-03-31 --output json
-npx checkly account usage term <term-uuid> --output json
-npx checkly account usage summary --from 2026-01-01 --to 2026-03-31 --usage-terms-id <term-uuid> --output json
-npx checkly account usage series --from 2026-01-01 --to 2026-03-31 --group-by account,checkType --include runs --output json
-npx checkly account usage projections <term-uuid> --as-of 2026-03-31 --output json
+checkly account usage terms --from 2026-01-01 --to 2026-03-31 --output json
+checkly account usage term <term-uuid> --output json
+checkly account usage summary --from 2026-01-01 --to 2026-03-31 --usage-terms-id <term-uuid> --output json
+checkly account usage series --from 2026-01-01 --to 2026-03-31 --group-by account,checkType --include runs --output json
+checkly account usage projections <term-uuid> --as-of 2026-03-31 --output json
 ```
 
 Dates are inclusive UTC `YYYY-MM-DD` calendar dates, with `from <= to`. For `terms`, neither date has a default: the range selects **all overlapping terms**, not one contract covering the end date. For `summary`/`series`, `--to` defaults to today and `--from` to the earliest selected usage start, or the end date. Pin both dates for comparisons and pagination.
@@ -158,15 +161,15 @@ The [Usage API](https://www.checklyhq.com/docs/api-reference/usage/overview/) re
 
 ```bash
 # Confirm the effective identity/account first; whoami does not expose a role.
-npx checkly whoami --output json
+checkly whoami --output json
 # Check built-in active member roles; match the returned identity, not any admin.
-npx checkly members --role owner --status active --output json
-npx checkly members --role admin --status active --output json
+checkly members --role owner --status active --output json
+checkly members --role admin --status active --output json
 ```
 
 These member lists diagnose built-in human membership, not the effective permissions of a service key or a custom role. Follow any non-null next-page cursor before concluding that a member is absent. For a service key, have an authorized account administrator inspect its assigned role in Account Settings > API keys, without revealing the key. For a custom role, inspect **View usage** under Account Settings > Roles (only on enabled accounts), or ask the owner/admin to confirm it. Do not change roles or create/rotate keys just to troubleshoot.
 
-If the authorized role belongs to another account, deliberately select that account for a **new CLI process**. Set or correct `CHECKLY_ACCOUNT_ID` before launch (or remove an unintended override before `npx checkly switch --account-id <account-id>`); then rerun `whoami`. A saved account switch cannot override a still-set environment selection. A successful `whoami` does not prove usage permission. A 401 requires credential/account diagnosis; a 403 or bare permission failure requires checking the effective role and `usage:read`, rather than repeatedly logging in.
+If the authorized role belongs to another account, deliberately select that account for a **new CLI process**. Set or correct `CHECKLY_ACCOUNT_ID` before launch (or remove an unintended override before `checkly switch --account-id <account-id>`); then rerun `whoami`. A saved account switch cannot override a still-set environment selection. A successful `whoami` does not prove usage permission. A 401 requires credential/account diagnosis; a 403 or bare permission failure requires checking the effective role and `usage:read`, rather than repeatedly logging in.
 
 ## Troubleshooting
 

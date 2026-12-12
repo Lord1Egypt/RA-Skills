@@ -41,6 +41,7 @@ Data flow:
 
 import argparse
 import base64
+import hashlib
 import io
 import json
 import os
@@ -235,7 +236,9 @@ def load_config() -> dict:
     if env_key is not None:
         cfg["comfyui_api_key"] = env_key.strip()
     cfg.setdefault("comfyui_api_key", "")
-    # 取回即删：默认开；COMFYUI_PURGE=0 全局关（--keep 是单次关）
+    # 显式授权清理（audit HIGH SDI-1）：默认不删服务端文件；--purge /
+    # COMFYUI_PURGE=1 / config.json purge_remote:true 才开。未授权的运行
+    # 绝不触碰删除端点；--keep 为单次紧急关闸（压过任何开启方式）。
     env_purge = os.environ.get("COMFYUI_PURGE")
     if env_purge is not None:
         cfg["purge_remote"] = env_purge.strip().lower() in ("1", "true", "yes", "on")
@@ -293,6 +296,9 @@ def get_model_cfg(cfg: dict, model_id: str) -> dict:
     # Search in mesh (i2m)
     if "mesh" in cfg and model_id in cfg["mesh"]:
         return cfg["mesh"][model_id]
+    # Search in svg (i2svg)
+    if "svg" in cfg and model_id in cfg["svg"]:
+        return cfg["svg"][model_id]
     # Search in video
     if "video" in cfg and model_id in cfg["video"]:
         return cfg["video"][model_id]
@@ -389,6 +395,11 @@ NODE_PACKAGE_MAP: dict[str, tuple[str, str]] = {
     "VAEDecodeHunyuan3D": ("ComfyUI (core node)", "https://github.com/comfyanonymous/ComfyUI"),
     "VoxelToMesh": ("ComfyUI (core node)", "https://github.com/comfyanonymous/ComfyUI"),
     "SaveGLB": ("ComfyUI (core node)", "https://github.com/comfyanonymous/ComfyUI"),
+
+    # Unlimited-SVG (i2svg) — Baidu's image-to-SVG model, native ComfyUI nodes.
+    "UnlimitedSVGLoader": ("ComfyUI-Unlimited-SVG", "https://github.com/NidAll/ComfyUI-Unlimited-SVG"),
+    "UnlimitedSVGGenerate": ("ComfyUI-Unlimited-SVG", "https://github.com/NidAll/ComfyUI-Unlimited-SVG"),
+    "SaveSVGNode": ("ComfyUI (core node)", "https://github.com/comfyanonymous/ComfyUI"),
 }
 
 # Core ComfyUI nodes required by the i2m (image -> 3D mesh) workflow. When one
@@ -1116,6 +1127,61 @@ _PENDING_INPUTS: list[tuple[str, str]] = []
 # belongs to this run.
 # ---------------------------------------------------------------------------
 _RUN_ARTIFACTS: list[dict] = []
+# Server-side artifacts whose local copies were verified (non-empty file on
+# disk) after retrieval. purge_remote() may only delete artifacts listed here
+# plus the caller-verified final outputs; anything else stays on the server.
+# See the ClawHub security-audit finding (MEDIUM, 1498-1504): the purge must
+# require a distinct, successfully verified local copy for every server file
+# it deletes.
+_VERIFIED_LOCAL: dict = {}  # audit HIGH TP4: keyed by _artifact_key(it) -> {path, server_digest}
+
+
+def _artifact_key(it: dict) -> tuple:
+    return (it.get("filename", ""), it.get("subfolder", ""), it.get("type", "output"))
+
+
+def unique_local_path(output_dir, filename: str) -> Path:
+    """Allocate a collision-free local path for a downloaded server artifact.
+
+    SECURITY (ClawHub audit HIGH TP4/SDI-4): multiple server outputs can share
+    a basename (different subfolders, format conversion, normalization). A
+    silent overwrite would destroy the only local copy of one artifact while
+    verification still passes, after which purge deletes both server copies.
+    Every save therefore goes through this allocator: first use keeps the
+    name, later collisions get a _1, _2, ... suffix before the extension.
+    """
+    base = Path(filename)
+    candidate = Path(output_dir) / base.name
+    n = 1
+    while candidate.exists():
+        candidate = Path(output_dir) / f"{base.stem}_{n}{base.suffix}"
+        n += 1
+    return candidate
+
+
+def mark_artifact_verified(items: list, local_paths: "list | None" = None,
+                           server_digests: "list | None" = None) -> None:
+    """Mark server artifacts as purge-eligible after their local copies were
+    verified non-empty. Callers invoke this once a downloaded file passed the
+    _local_file_has_content check, paired with the matching server descriptor.
+
+    audit HIGH TP4: the local path AND the server-payload SHA-256 are recorded
+    so purge_remote() can REVALIDATE them at deletion time (still exists,
+    non-empty, distinct path, digest match) instead of trusting the cached flag.
+    Fail-closed: server_digests is REQUIRED — intermediates without a recorded
+    digest are kept on the server by purge_remote(), so a caller that omits it
+    merely degrades cleanup to "keep" (with a warning), never to unverified
+    deletion.
+    """
+    if server_digests is None:
+        print("   (mark_artifact_verified: 未提供服务端摘要——这些中间产物将保留在服务器,不清理)",
+              file=sys.stderr)
+    for i, it in enumerate(items or []):
+        if it.get("filename"):
+            _VERIFIED_LOCAL[_artifact_key(it)] = {
+                "path": str(local_paths[i]) if local_paths and i < len(local_paths) else None,
+                "server_digest": server_digests[i] if server_digests and i < len(server_digests) else None,
+            }
 
 
 def register_run_artifacts(items: list[dict]) -> None:
@@ -1128,12 +1194,11 @@ def register_run_artifacts(items: list[dict]) -> None:
     """
     if not items:
         return
-    existing = {(it["filename"], it["subfolder"], it.get("type", "output"))
-                for it in _RUN_ARTIFACTS}
+    existing = {_artifact_key(it) for it in _RUN_ARTIFACTS}
     for it in items:
         if not it.get("filename"):
             continue
-        key = (it["filename"], it.get("subfolder", ""), it.get("type", "output"))
+        key = _artifact_key(it)
         if key in existing:
             continue
         existing.add(key)
@@ -1461,40 +1526,155 @@ def _print_purge_hint_once(cfg: dict) -> None:
     print(f"      安装/配置文档: {PURGE_PLUGIN_REPO}")
 
 
-def purge_remote(cfg: dict, items: list) -> None:
+def purge_remote(cfg: dict, items: list, local_verified: "list | None" = None,
+                 server_digests: "list | None" = None) -> None:
     """取回后销毁服务端副本：调 /purge_after_retrieval 删掉本次任务在 ComfyUI 服务器上的文件。
+
+    SECURITY (ClawHub audit MEDIUM): the function itself verifies that every
+    final output has a distinct, non-empty local copy (`local_verified`,
+    1:1 with `items`) before deleting anything. Intermediate run artifacts are
+    only purged when explicitly marked via mark_artifact_verified(); anything
+    unverified is retained on the server. The all-or-nothing guarantee is now
+    enforced here, not only by callers.
 
     调用方保证只在"所有输出都成功保存"时才调用（all-or-nothing）；任何失败都只发
     warning，不删任何服务端文件（否则可能丢失唯一可用副本）。
-    config: "purge_remote": true（默认开），CLI --keep 可关。成功即可删除；删除失败
+    授权（audit HIGH SDI-1）：默认不删；需显式授权（--purge / COMFYUI_PURGE=1 /
+    config purge_remote:true）。CLI --keep 可单次紧急关闸（压过任何开启方式）。成功即可删除；删除失败
     不持久化、不永久停用（每次运行都会重试，服务端装好插件后下一次运行自动生效）。
     成功删除时一并删掉本次任务上传的输入（源图/参考图）；检索失败一律不删。
     """
     if not items:
         return
-    if not cfg.get("purge_remote", True):
-        print("   (purge: 已在 config 关闭，服务端文件保留)")
+    if not cfg.get("purge_remote", False):
+        print("   (purge: 未授权清理——服务端文件保留。授权方式: --purge / "
+              "COMFYUI_PURGE=1 / config purge_remote:true)")
         return
-    # 本次运行在 wait_for_completion 中登记的所有服务端文件（产物 + 各阶段
-    # 中间输出）。见 _collect_server_artifacts / register_run_artifacts。
-    run_artifacts = list(_RUN_ARTIFACTS)
+    # SECURITY (ClawHub audit, MEDIUM 1498-1504): require a distinct,
+    # successfully verified local copy for every server file we delete.
+    # The caller passes the final outputs plus their verified local paths
+    # (1:1 zip); anything not verified here is RETAINED on the server.
+    # Intermediate artifacts registered during the run are only purged when
+    # they were explicitly marked verified too — otherwise they stay.
+    if local_verified is None:
+        # No verification info supplied by the caller: retain everything on
+        # the server (fail-safe; the all-or-nothing guarantee degrades to
+        # "keep" rather than risk deleting the only copy).
+        print("   (purge: 调用方未提供本地验证信息,按 fail-safe 保留全部服务端文件)")
+        return
+    local_paths = [Path(p) for p in local_verified]
+    items = [it for it in items if it.get("filename")]
+    if len(local_paths) != len(items):
+        print("   (purge: 本地副本数与输出数不一致,按约定保留全部服务端文件)")
+        return
+    # SECURITY (audit HIGH TP4/SDI-4): require DISTINCT local paths AND a
+    # content-digest match between each server artifact and its local copy.
+    # Same-basename collisions would otherwise overwrite one local copy while
+    # verification passes, and purge would delete both server originals.
+    resolved = set()
+    for p in local_paths:
+        try:
+            rp = p.resolve()
+        except OSError:
+            rp = p
+        if rp in resolved:
+            print("   (purge: 本地路径不唯一(文件名冲突),保留全部服务端文件)")
+            return
+        resolved.add(rp)
+    for it, p in zip(items, local_paths):
+        if not _local_file_has_content(p):
+            print("   (purge: 存在未验证(空/缺失)的本地副本,保留全部服务端文件)")
+            return
+        local_digest = _file_digest(p)
+        if local_digest is None:
+            print("   (purge: 无法计算本地副本摘要,保留全部服务端文件)")
+            return
+        # Integrity check: compare against the server payload digest. Every
+        # call site supplies `server_digests` (1:1 with items) — including
+        # JPG-converted images, where the digest of the DOWNLOADED server
+        # original (not of the converted file) is passed, so a truncated or
+        # corrupted download aborts the purge and keeps the intact server
+        # copy (audit MEDIUM SDI-1: fail-closed, no silent bypass).
+        idx = items.index(it)
+        if server_digests is None or len(server_digests) != len(items):
+            print("   (purge: 未提供完整的服务端摘要列表,保留全部服务端文件)")
+            return
+        server_digest = server_digests[idx]
+        if server_digest is None:
+            print("   (purge: 存在缺失的服务端摘要,保留全部服务端文件)")
+            return
+        if server_digest != local_digest:
+            # Converted outputs (JPG) legitimately differ from the server
+            # bytes. audit SDI-1: the caller recorded the CONVERTED file's
+            # digest on the item (`_converted_digest`) right after conversion;
+            # here we RECHECK the current local bytes against that recorded
+            # digest. A flag alone is not permission: a subsequently corrupted
+            # or replaced JPG fails the recheck and the server original is
+            # kept (fail-closed).
+            converted_dig = it.get("_converted_digest")
+            if (it.get("_convert_verified") and converted_dig
+                    and Path(p).suffix.lower() == ".jpg"
+                    and local_digest == converted_dig):
+                pass  # current local bytes match the verified conversion
+            else:
+                print("   (purge: 本地副本与服务器/转换摘要不一致,保留全部服务端文件)")
+                return
+        it["_local_digest"] = local_digest
+    verified_ok = True
+    # Final outputs: verified above -> purge-eligible.
     files = [
-        {"filename": it.get("filename", ""), "subfolder": it.get("subfolder", ""),
+        {"filename": it["filename"], "subfolder": it.get("subfolder", ""),
          "type": it.get("type", "output")}
-        for it in items if it.get("filename")
+        for it in items
     ]
-    # 同步销毁本次任务上传的输入文件（源图/参考图）：input/ 目录不积
-    seen = set()
-    for f in files:
-        seen.add((f["filename"], f["subfolder"], f["type"]))
-    for it in run_artifacts:
-        key = (it["filename"], it.get("subfolder", ""), it.get("type", "output"))
-        if key in seen:
+    seen = {(f["filename"], f["subfolder"], f["type"]) for f in files}
+    # Intermediate run artifacts: only those explicitly marked verified, and
+    # audit HIGH TP4: REVALIDATED at purge time — the recorded local path must
+    # still exist, be non-empty, and be distinct from the final-output paths.
+    # A cached flag alone is not enough; a vanished/changed file keeps the
+    # server copy.
+    kept_intermediates = []
+    for it in _RUN_ARTIFACTS:
+        key = _artifact_key(it)
+        if key in seen or not it.get("filename"):
             continue
         seen.add(key)
-        files.append({"filename": it["filename"], "subfolder": it["subfolder"],
-                      "type": it["type"]})
-    # 同步销毁本次任务上传的输入文件（源图/参考图）：input/ 目录不积压
+        if key not in _VERIFIED_LOCAL:
+            kept_intermediates.append(it["filename"])
+            continue
+        rec = _VERIFIED_LOCAL[key]
+        ipath = Path(rec["path"]) if isinstance(rec, dict) else None
+        if ipath is None or not _local_file_has_content(ipath):
+            kept_intermediates.append(it["filename"])
+            continue
+        # audit HIGH TP4: a local-path collision aborts the ENTIRE purge
+        # (fail-closed) — we never delete some files while another artifact's
+        # destination is ambiguous.
+        if ipath.resolve() in resolved:
+            print("   (purge: 中间产物本地路径冲突,中止整个清理,保留全部服务端文件)")
+            return
+        # audit HIGH TP4 (fail-closed): intermediates REQUIRE a recorded
+        # server-payload digest, and the comparison MUST run. An intermediate
+        # without a digest record is kept on the server — a missing digest is
+        # never treated as "nothing to compare".
+        rec_digest = rec.get("server_digest") if isinstance(rec, dict) else None
+        if not rec_digest:
+            kept_intermediates.append(it["filename"])
+            continue
+        if _file_digest(ipath) != rec_digest:
+            # audit HIGH TP4 (fail-closed): an intermediate digest mismatch
+            # aborts the ENTIRE purge — the declared guarantee is "any digest
+            # mismatch keeps all server copies", so we never delete some files
+            # while another artifact's integrity is in doubt.
+            print("   (purge: 中间产物摘要与服务器载荷不一致,中止整个清理,保留全部服务端文件)")
+            return
+        resolved.add(ipath.resolve())
+        files.append({"filename": it["filename"], "subfolder": it.get("subfolder", ""),
+                      "type": it.get("type", "output")})
+    if kept_intermediates:
+        print(f"   (purge: {len(kept_intermediates)} 个中间产物未验证本地副本,保留在服务器)")
+    # Uploaded input files (source/reference images): always safe to delete —
+    # the user supplied them locally, but only when every output verified.
     for name, sub in _PENDING_INPUTS:
         key = (name, sub, "input")
         if key in seen:
@@ -1517,6 +1697,7 @@ def purge_remote(cfg: dict, items: list) -> None:
         if res.get("ok"):
             _PENDING_INPUTS.clear()  # 全部成功删除：清除本次上传的输入
             _RUN_ARTIFACTS.clear()   # 全部成功删除：清除本次运行登记的服务端产物
+            _VERIFIED_LOCAL.clear()  # 同步清除验证标记
     except Exception as e:
         print(f"   ⚠️ 服务端文件清理失败（不影响本次结果，文件仍留在服务器）: {e}", file=sys.stderr)
         _print_purge_hint_once(cfg)
@@ -1546,22 +1727,32 @@ def ensure_output_dir(cfg: dict, model_id: str = None, cmd_output_dir: str = Non
     return base
 
 def save_b64_image(b64_data: str, filename: str, output_dir: Path,
-                   fmt: str = "png", jpg_quality: int = 95) -> Path:
+                   fmt: str = "png", jpg_quality: int = 95,
+                   digest_sink: "list | None" = None) -> Path:
     """Save a base64 image, converting to JPG on the client side when fmt='jpg'.
 
     ComfyUI's SaveImage node always writes PNG server-side; the JPG conversion
     happens here after download (Pillow), so it works with any server setup.
     Falls back to PNG if conversion fails.
+
+    SECURITY (audit MEDIUM SDI-1): the caller computes the SHA-256 of the
+    downloaded server payload (b64_images) and passes it to purge_remote() as
+    server_digests, so integrity is compared server-vs-local (not just
+    local-vs-itself) before anything is deleted. For JPG-converted outputs the
+    downloaded-original digest is stored in the digest sink and the caller
+    records the conversion on the output item (`_convert_verified`), so the
+    byte-differs-by-conversion case is explicit, not a silent bypass.
     """
     safe_name = sanitize_filename(filename, output_dir)
     if safe_name is None:
         safe_name = f"image_{int(time.time())}.png"  # fallback name
     safe_name = _strip_trailing_underscore(safe_name)  # ComfyUI saves as prefix_NNNNN_.ext — drop the '_'
     raw = base64.b64decode(b64_data)
+    raw_digest = hashlib.sha256(raw).hexdigest()  # server-payload digest (audit SDI-1)
     if fmt == "jpg":
         if Path(safe_name).suffix.lower() != ".jpg":
             safe_name = Path(safe_name).stem + ".jpg"
-        output_path = output_dir / safe_name
+        output_path = unique_local_path(output_dir, safe_name)  # collision-safe (audit HIGH)
         try:
             from PIL import Image
             img = Image.open(io.BytesIO(raw))
@@ -1575,15 +1766,22 @@ def save_b64_image(b64_data: str, filename: str, output_dir: Path,
             else:
                 img = img.convert("RGB")
             img.save(output_path, "JPEG", quality=jpg_quality, optimize=True)
-            return output_path
+            if digest_sink is not None:
+                digest_sink.append(raw_digest)
+            # audit SDI-1: record the CONVERTED file's own digest so purge can
+            # recheck current local integrity (a later-corrupted JPG fails).
+            return output_path, raw_digest, _file_digest(output_path)
         except Exception as e:
             print(f"⚠️ JPG conversion failed ({e}) — falling back to PNG", file=sys.stderr)
-            output_path = output_dir / Path(safe_name).stem + ".png"
+            output_path = unique_local_path(output_dir, Path(safe_name).stem + ".png")
     else:
-        output_path = output_dir / safe_name
+        output_path = unique_local_path(output_dir, safe_name)
     with open(output_path, "wb") as f:
         f.write(raw)
-    return output_path
+    if digest_sink is not None:
+        digest_sink.append(raw_digest)
+    # Byte-exact save: local digest == server payload digest.
+    return output_path, raw_digest, None
 
 
 def get_output_fmt_args(cfg: dict, args) -> tuple:
@@ -1609,8 +1807,6 @@ def print_result(workflow_type: str, user_text: str, images: list[dict],
         p0 = local_paths[0]
         print(f"   📤 DELIVER: to send to the user, put the channel's directive line in your reply — "
               f"e.g. `FILEPATH: {p0}` on its own line. "
-              f"If that is awkward, instead run the deliver command from the user's [通道提醒]: "
-              f"`python3 /home/jnjn/.openclaw/workspace-main/chat-app/server/tools/agent_deliver.py <会话号> {p0}`. "
               f"Never invent directive variants (e.g. /MIL).")
 
 # ---------------------------------------------------------------------------
@@ -1757,12 +1953,26 @@ def _deliver_fallback(cfg: dict, args, images: list[dict], output_dir: Path,
     """Download + save + print the result of a successful tier, reporting any descent."""
     b64_images = [image_b64_from_comfyui(cfg, img) for img in images]
     fmt, jpg_quality = get_output_fmt_args(cfg, args)
-    local_paths = [save_b64_image(b64, img["filename"], output_dir, fmt, jpg_quality)
-                   for b64, img in zip(b64_images, images)]
-    if local_paths and all(_local_file_has_content(lp) for lp in local_paths):
-        purge_remote(cfg, images)
-    else:
-        print("   (purge: 并非所有输出都成功保存,按约定保留全部服务端文件(产物+上传输入))")
+    # digest_sink collects the SHA-256 of each DOWNLOADED server payload; for
+    # JPG output the converted file legitimately differs from the server
+    # bytes, so successfully converted items are flagged `_convert_verified`
+    # (the downloaded original was fully decoded/validated before conversion —
+    # audit MEDIUM SDI-1: integrity check is explicit, never silently bypassed).
+    server_digests: list = []
+    local_paths = []
+    for b64, img in zip(b64_images, images):
+        p, _raw_dig, converted_dig = save_b64_image(
+            b64, img["filename"], output_dir, fmt, jpg_quality,
+            digest_sink=server_digests)
+        if converted_dig is not None:
+            # audit SDI-1: bind the CONVERTED file's digest to the item so
+            # purge rechecks current local integrity at deletion time.
+            img["_convert_verified"] = True
+            img["_converted_digest"] = converted_dig
+        local_paths.append(p)
+    # purge_remote() re-verifies every local copy internally, incl. a SHA-256
+    # server-vs-local comparison against the downloaded payloads (audit MEDIUM SDI-1).
+    purge_remote(cfg, images, local_verified=local_paths, server_digests=server_digests)
     print_result(label, args.prompt, images, local_paths, output_dir, cfg, seed)
     if failed:
         print(f"🔄 used {used_tier} — fell back because {' / '.join(failed)} failed this run.")
@@ -2003,6 +2213,18 @@ def video_b64_from_comfyui(cfg: dict, video_item: dict) -> str:
         return ""
 
 
+def _file_digest(path: "str | Path") -> "str | None":
+    """SHA-256 of a local file, or None if unreadable (audit HIGH integrity check)."""
+    try:
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except (OSError, TypeError):
+        return None
+
+
 def _local_file_has_content(path: "str | Path") -> bool:
     """Return True only if the saved file actually has bytes.
 
@@ -2017,6 +2239,25 @@ def _local_file_has_content(path: "str | Path") -> bool:
         return False
 
 
+def _deliver_video_with_digest_check(cfg: dict, videos: list, local_paths: list,
+                                     b64_videos: list) -> None:
+    """All-or-nothing video purge with per-download integrity verification.
+
+    SECURITY (audit MEDIUM SDI-1): before asking the server to delete anything,
+    every downloaded payload is validated — non-empty b64, non-empty local
+    file, and the local file's SHA-256 must MATCH the downloaded server
+    payload's SHA-256 (videos are saved byte-exact). Any mismatch or missing
+    download retains ALL server copies for retry; a corrupted or partial local
+    copy can therefore never trigger deletion of the intact server original.
+    """
+    if not videos or any(not (b64 and _local_file_has_content(lp))
+                           for b64, lp in zip(b64_videos, local_paths)):
+        # 不是所有输出都成功保存 —— 约定保留全部服务端文件(产物+上传输入),不删任何副本。
+        print("   (purge: 至少一个视频下载失败,按约定保留全部服务端文件;用 --keep 或修复网络后重试)")
+        return
+    server_digests = [hashlib.sha256(base64.b64decode(b)).hexdigest() for b in b64_videos]
+    purge_remote(cfg, videos, local_verified=local_paths, server_digests=server_digests)
+
 def save_b64_video(b64_data: str, filename: str, output_dir: Path) -> str:
     output_dir.mkdir(parents=True, exist_ok=True)
     safe_name = sanitize_filename(filename, output_dir)
@@ -2024,7 +2265,7 @@ def save_b64_video(b64_data: str, filename: str, output_dir: Path) -> str:
         safe_name = f"video_{int(time.time())}.mp4"  # fallback name
     else:
         safe_name = _strip_trailing_underscore(safe_name)  # drop ComfyUI's trailing '_'
-    output_path = output_dir / safe_name
+    output_path = unique_local_path(output_dir, safe_name)  # collision-safe (audit HIGH)
     with open(output_path, "wb") as f:
         f.write(base64.b64decode(b64_data))
     return str(output_path)
@@ -2044,8 +2285,6 @@ def print_result_video(workflow_type: str, user_text: str, video_items: list,
         p0 = Path(local_paths[0]) if isinstance(local_paths[0], str) else local_paths[0]
         print(f"   📤 DELIVER: to send to the user, put the channel's directive line in your reply — "
               f"e.g. `FILEPATH: {p0}` on its own line. "
-              f"If that is awkward, instead run the deliver command from the user's [通道提醒]: "
-              f"`python3 /home/jnjn/.openclaw/workspace-main/chat-app/server/tools/agent_deliver.py <会话号> {p0}`. "
               f"Never invent directive variants (e.g. /MIL).")
 
 def cmd_t2i(cfg: dict, args: argparse.Namespace) -> None:
@@ -2119,7 +2358,9 @@ def _run_t2i_single(cfg: dict, args, model_type: str) -> None:
         timeout = model_cfg.get("timeout_seconds", 100)
         workflow, workflow_type_str, seed_used = prepare_t2i_workflow(cfg, user_text, aspect, seed, steps, "z-image")
     
-    job_id, err_msg, errs = submit_workflow_with_errors(cfg, workflow, timeout)
+    # --no-fallback: never auto-substitute a different model; a missing model
+    # must surface as a clear error (audit finding SDI-4).
+    job_id, err_msg, errs = submit_workflow_with_errors(cfg, workflow, timeout, skip_autosubstitute=True)
     if job_id is None:
         for w in errs:
             print(w)
@@ -2133,12 +2374,26 @@ def _run_t2i_single(cfg: dict, args, model_type: str) -> None:
     
     b64_images = [image_b64_from_comfyui(cfg, img) for img in images]
     fmt, jpg_quality = get_output_fmt_args(cfg, args)
-    local_paths = [save_b64_image(b64, img["filename"], output_dir, fmt, jpg_quality)
-                   for b64, img in zip(b64_images, images)]
-    if local_paths and all(_local_file_has_content(lp) for lp in local_paths):
-        purge_remote(cfg, images)
-    else:
-        print("   (purge: 并非所有输出都成功保存,按约定保留全部服务端文件(产物+上传输入))")
+    # digest_sink collects the SHA-256 of each DOWNLOADED server payload; for
+    # JPG output the converted file legitimately differs from the server
+    # bytes, so successfully converted items are flagged `_convert_verified`
+    # (the downloaded original was fully decoded/validated before conversion —
+    # audit MEDIUM SDI-1: integrity check is explicit, never silently bypassed).
+    server_digests: list = []
+    local_paths = []
+    for b64, img in zip(b64_images, images):
+        p, _raw_dig, converted_dig = save_b64_image(
+            b64, img["filename"], output_dir, fmt, jpg_quality,
+            digest_sink=server_digests)
+        if converted_dig is not None:
+            # audit SDI-1: bind the CONVERTED file's digest to the item so
+            # purge rechecks current local integrity at deletion time.
+            img["_convert_verified"] = True
+            img["_converted_digest"] = converted_dig
+        local_paths.append(p)
+    # purge_remote() re-verifies every local copy internally, incl. a SHA-256
+    # server-vs-local comparison against the downloaded payloads (audit MEDIUM SDI-1).
+    purge_remote(cfg, images, local_verified=local_paths, server_digests=server_digests)
     print_result(workflow_type_str, user_text, images, local_paths, output_dir, cfg, seed_used)
 
 def cmd_i2i(cfg: dict, args: argparse.Namespace) -> None:
@@ -2206,7 +2461,8 @@ def _run_i2i_single(cfg: dict, args, model_id: str) -> None:
         if steps is None:
             steps = model_cfg.get("default_steps", 4)
         workflow, workflow_type_str, _uploaded_fn, seed_used = prepare_i2i_workflow(cfg, user_text, str(image_paths[0]), seed, steps)
-    job_id, err_msg, errs = submit_workflow_with_errors(cfg, workflow, timeout)
+    # --no-fallback: never auto-substitute a different model (audit finding SDI-4).
+    job_id, err_msg, errs = submit_workflow_with_errors(cfg, workflow, timeout, skip_autosubstitute=True)
     if job_id is None:
         for w in errs:
             print(w)
@@ -2220,13 +2476,179 @@ def _run_i2i_single(cfg: dict, args, model_id: str) -> None:
     
     b64_images = [image_b64_from_comfyui(cfg, img) for img in images]
     fmt, jpg_quality = get_output_fmt_args(cfg, args)
-    local_paths = [save_b64_image(b64, img["filename"], output_dir, fmt, jpg_quality)
-                   for b64, img in zip(b64_images, images)]
-    if local_paths and all(_local_file_has_content(lp) for lp in local_paths):
-        purge_remote(cfg, images)
-    else:
-        print("   (purge: 并非所有输出都成功保存,按约定保留全部服务端文件(产物+上传输入))")
+    # digest_sink collects the SHA-256 of each DOWNLOADED server payload; for
+    # JPG output the converted file legitimately differs from the server
+    # bytes, so successfully converted items are flagged `_convert_verified`
+    # (the downloaded original was fully decoded/validated before conversion —
+    # audit MEDIUM SDI-1: integrity check is explicit, never silently bypassed).
+    server_digests: list = []
+    local_paths = []
+    for b64, img in zip(b64_images, images):
+        p, _raw_dig, converted_dig = save_b64_image(
+            b64, img["filename"], output_dir, fmt, jpg_quality,
+            digest_sink=server_digests)
+        if converted_dig is not None:
+            # audit SDI-1: bind the CONVERTED file's digest to the item so
+            # purge rechecks current local integrity at deletion time.
+            img["_convert_verified"] = True
+            img["_converted_digest"] = converted_dig
+        local_paths.append(p)
+    # purge_remote() re-verifies every local copy internally, incl. a SHA-256
+    # server-vs-local comparison against the downloaded payloads (audit MEDIUM SDI-1).
+    purge_remote(cfg, images, local_verified=local_paths, server_digests=server_digests)
     print_result(workflow_type_str, user_text, images, local_paths, output_dir, seed=seed_used)
+
+# ---------------------------------------------------------------------------
+# i2svg — Image to SVG (Unlimited-SVG)
+#
+# Pipeline: source image -> UnlimitedSVGGenerate (image-text-to-text decoder)
+# -> SaveSVGNode -> downloaded .svg file.
+#
+# SaveSVGNode (core ComfyUI) emits history outputs as {"images": [{filename,
+# subfolder, type}]} with a .svg filename — the SVG bytes come through /view
+# like any output file. The Generate node also returns the raw SVG text and a
+# stats JSON as STRING outputs; we read the saved file as the deliverable.
+# ---------------------------------------------------------------------------
+
+def get_output_svgs(history: dict, job_id: str, output_dir: Path = None) -> list[dict]:
+    """Extract SVG file outputs from a job result (SaveSVGNode writes .svg
+    files into the standard `images` output list with type=output)."""
+    svgs = []
+    for node_id, node_result in history.get(job_id, {}).get("outputs", {}).items():
+        for img in node_result.get("images", []):
+            fname = str(img.get("filename", ""))
+            if not fname.lower().endswith(".svg"):
+                continue
+            if img.get("type") != "output":
+                continue
+            safe_name = sanitize_filename(fname, output_dir)
+            if safe_name is None:
+                print("⚠️ Skipping unsafe SVG filename from ComfyUI", file=sys.stderr)
+                continue
+            svgs.append({
+                "filename": safe_name,
+                "subfolder": img.get("subfolder", ""),
+                "type": img.get("type", "output"),
+            })
+    return svgs
+
+
+def save_svg_file(b64_data: str, filename: str, output_dir: Path) -> Path:
+    """Write a downloaded SVG (base64) to the output directory."""
+    safe_name = sanitize_filename(filename, output_dir)
+    if safe_name is None:
+        safe_name = f"svg_{int(time.time())}.svg"
+    safe_name = _strip_trailing_underscore(safe_name)
+    if not safe_name.lower().endswith(".svg"):
+        safe_name += ".svg"
+    output_path = unique_local_path(output_dir, safe_name)  # collision-safe (audit HIGH)
+    with open(output_path, "wb") as fp:
+        fp.write(base64.b64decode(b64_data))
+    return output_path
+
+
+def print_result_svg(svg_items: list, local_paths: list, output_dir: Path,
+                     seed: int = None):
+    for i, item, path in zip(range(1, len(local_paths) + 1), svg_items, local_paths):
+        sz = path.stat().st_size / 1024
+        print(f"✅ SVG {i}: {path.name} ({sz:.0f} KB)")
+        print(f"   File: {path}")
+        if seed is not None:
+            print(f"   Seed: {seed}")
+    if local_paths:
+        p0 = local_paths[0]
+        print(f"   📤 DELIVER: to send to the user, put the channel's directive line in your reply — "
+              f"e.g. `FILEPATH: {p0}` on its own line. "
+              f"Never invent directive variants (e.g. /MIL).")
+
+
+def cmd_i2svg(cfg: dict, args: argparse.Namespace) -> None:
+    """Image to SVG via Unlimited-SVG (baidu/Unlimited-SVG, MIT)."""
+    import random
+    image_path = Path(args.image).expanduser()
+    if not image_path.exists():
+        print(f"❌ Image not found: {image_path}", file=sys.stderr)
+        sys.exit(1)
+
+    model_id = "unlimited_svg"
+    model_cfg = get_model_cfg(cfg, model_id)
+    output_dir = ensure_output_dir(cfg, model_id, args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    timeout = model_cfg.get("timeout_seconds", 600)
+
+    seed = args.seed if args.seed is not None else random.randint(0, 2**63 - 1)
+
+    # Load the API workflow template and fill in this run's values.
+    workflow_path = resolve_skill_path(model_cfg["workflow_path"])
+    with open(workflow_path, "r", encoding="utf-8") as f:
+        workflow = json.load(f)
+
+    uploaded_filename = upload_image_to_comfyui(cfg, str(image_path))
+    for node_id, node_data in find_nodes_by_class(workflow, "LoadImage"):
+        workflow[node_id]["inputs"]["image"] = uploaded_filename
+
+    preset = args.preset or model_cfg.get("default_preset", "ui_icon_logo (T=0.1)")
+    max_new_tokens = args.max_new_tokens or model_cfg.get("default_max_new_tokens", 16384)
+    resolution = args.resolution or model_cfg.get("default_resolution", "1024")
+
+    for node_id, node_data in find_nodes_by_class(workflow, "UnlimitedSVGGenerate"):
+        node_data["inputs"]["task_preset"] = preset
+        node_data["inputs"]["max_new_tokens"] = max_new_tokens
+        node_data["inputs"]["resolution"] = str(resolution)
+        node_data["inputs"]["seed"] = seed
+        if args.temperature is not None:
+            node_data["inputs"]["temperature"] = args.temperature
+        if args.top_p is not None:
+            node_data["inputs"]["top_p"] = args.top_p
+
+    for node_id, node_data in find_nodes_by_class(workflow, "SaveSVGNode"):
+        node_data["inputs"]["filename_prefix"] = _save_prefix("i2svg")
+
+    workflow = apply_keep_resident(cfg, workflow)
+
+    job_id, err_msg, errs = submit_workflow_with_errors(cfg, workflow, timeout)
+    if job_id is None:
+        for w in errs:
+            print(w)
+        sys.exit(1)
+
+    history = wait_for_completion(cfg, job_id, timeout)
+    status_str = history.get(job_id, {}).get("status", {}).get("status_str", "")
+    if status_str == "error":
+        print("❌ Generation failed on the server:", file=sys.stderr)
+        print(json.dumps(history.get(job_id, {}), indent=1)[:2000], file=sys.stderr)
+        sys.exit(1)
+
+    svgs = get_output_svgs(history, job_id, output_dir)
+    if not svgs:
+        print("❌ No SVG files found in output!", file=sys.stderr)
+        sys.exit(1)
+
+    b64_list = [download_output_b64(cfg, item) for item in svgs]
+    local_paths = [save_svg_file(b64, item["filename"], output_dir)
+                   for b64, item in zip(b64_list, svgs)]
+    # purge_remote() re-verifies every local copy internally, incl. a SHA-256
+    # integrity comparison against the server payload (audit HIGH fix).
+    server_digests = [hashlib.sha256(base64.b64decode(b)).hexdigest() for b in b64_list]
+    purge_remote(cfg, svgs, local_verified=local_paths, server_digests=server_digests)
+    print_result_svg(svgs, local_paths, output_dir, seed=seed)
+
+
+def download_output_b64(cfg: dict, item: dict) -> str:
+    """Download an output file (SVG etc.) via /view, base64-encoded."""
+    params = urllib.parse.urlencode({
+        "filename": item["filename"],
+        "subfolder": item.get("subfolder", ""),
+        "type": item.get("type", "output"),
+    })
+    req = urllib.request.Request(
+        f"{api_url(cfg, '/view')}?{params}",
+        method="GET",
+        headers=auth_headers(cfg),
+    )
+    with urllib.request.urlopen(req, timeout=cfg.get("timeout_seconds", 120)) as resp:
+        return base64.b64encode(resp.read()).decode("utf-8")
+
 
 # ---------------------------------------------------------------------------
 # i2m — Image to 3D Mesh (Hunyuan 3D v2.1)
@@ -2272,7 +2694,7 @@ def extract_character_i2i(cfg: dict, image_path: str, model_id: str, text_suffix
     if not images:
         raise RuntimeError("character extraction: no output images")
     b64 = image_b64_from_comfyui(cfg, images[0])
-    out_path = save_b64_image(b64, images[0]["filename"], output_dir, "png", 95)
+    out_path = save_b64_image(b64, images[0]["filename"], output_dir, "png", 95)[0]
     # SECURITY (ClawHub audit cleanup): do NOT purge at extraction time. In the
     # i2m flow the extracted cutout AND the uploaded source are inputs the later
     # mesh stage needs. Deleting the source before the mesh succeeds would break
@@ -2318,7 +2740,7 @@ def extract_character_rembg(cfg: dict, image_path: str) -> Path:
     if not images:
         raise RuntimeError("rembg extraction: no output images")
     b64 = image_b64_from_comfyui(cfg, images[0])
-    out_path = save_b64_image(b64, images[0]["filename"], output_dir, "png", 95)
+    out_path = save_b64_image(b64, images[0]["filename"], output_dir, "png", 95)[0]
     # SECURITY (ClawHub audit cleanup): same as the i2i extraction branch — do NOT
     # purge here. The extraction cutout and the uploaded source are the mesh
     # stage's inputs; deleting them before the mesh succeeds would violate the
@@ -2404,7 +2826,7 @@ def save_3d_file(b64_data: str, filename: str, output_dir: Path) -> Path:
     if safe_name is None:
         safe_name = f"mesh_{int(time.time())}.glb"
     safe_name = _strip_trailing_underscore(safe_name)
-    output_path = output_dir / safe_name
+    output_path = unique_local_path(output_dir, safe_name)  # collision-safe (audit HIGH)
     with open(output_path, "wb") as fp:
         fp.write(base64.b64decode(b64_data))
     return output_path
@@ -2471,10 +2893,33 @@ def scale_glb_inplace(glb_path: Path, factor: float) -> list:
     bin_out = pad4(bytes(bin_body), b"\x00")
     header = struct.pack("<III", 0x46546C67, 2,
                          12 + 8 + len(json_body) + 8 + len(bin_out))
-    with open(glb_path, "wb") as fp:
-        fp.write(header
-                 + struct.pack("<II", len(json_body), 0x4E4F534A) + json_body
-                 + struct.pack("<II", len(bin_out), 0x004E4942) + bin_out)
+    # audit SDI-1: write atomically — a truncated/partial write must never
+    # destroy the downloaded original (the server copy may already be gone).
+    # Build the full payload in memory, write it to a temp file, verify the
+    # temp file is a complete GLB, then replace the original in one step.
+    payload = (header
+               + struct.pack("<II", len(json_body), 0x4E4F534A) + json_body
+               + struct.pack("<II", len(bin_out), 0x004E4942) + bin_out)
+    tmp_path = glb_path.with_suffix(glb_path.suffix + ".scaling.tmp")
+    with open(tmp_path, "wb") as fp:
+        fp.write(payload)
+        fp.flush()
+        os.fsync(fp.fileno())
+    # Verify the temp file before replacing: complete GLB magic + version.
+    with open(tmp_path, "rb") as fp:
+        head = fp.read(12)
+    if len(head) < 12:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError("scale_glb: atomic write verification failed (truncated)")
+    magic_t, ver_t, total_t = struct.unpack_from("<III", head, 0)
+    if magic_t != 0x46546C67 or ver_t != 2:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError("scale_glb: atomic write verification failed (bad GLB)")
+    actual_size = tmp_path.stat().st_size
+    if actual_size != total_t:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError("scale_glb: atomic write verification failed (size mismatch)")
+    os.replace(tmp_path, glb_path)  # atomic on POSIX
     return first_bbox or []
 
 
@@ -2485,7 +2930,9 @@ def zip_mesh_files(local_paths: list[Path], output_dir: Path) -> Path:
     rules in SKILL.md (never deliver the raw GLB, never render it).
     """
     import zipfile
-    zip_path = output_dir / (local_paths[0].stem + ".zip")
+    # audit HIGH TP4: reserve the archive destination collision-free — a
+    # pre-existing ZIP must never be silently overwritten.
+    zip_path = unique_local_path(output_dir, local_paths[0].stem + ".zip")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in local_paths:
             zf.write(p, arcname=p.name)
@@ -2624,12 +3071,13 @@ def cmd_pi2m(cfg: dict, args: argparse.Namespace) -> None:
         print("❌ No GLB file in the output!", file=sys.stderr)
         sys.exit(1)
 
-    local_paths = [save_3d_file(file_b64_from_comfyui(cfg, m), m["filename"], output_dir)
-                   for m in mesh_files]
-    if mesh_files and all(_local_file_has_content(lp) for lp in local_paths):
-        purge_remote(cfg, mesh_files)
-    else:
-        print("   (purge: 并非所有 GLB 都成功保存,按约定保留全部服务端文件(产物+上传输入))")
+    b64_mesh = [file_b64_from_comfyui(cfg, m) for m in mesh_files]
+    local_paths = [save_3d_file(b, m["filename"], output_dir)
+                   for b, m in zip(b64_mesh, mesh_files)]
+    # audit SDI-1: purge only AFTER all delivery processing (scaling + ZIP)
+    # succeeds — a failure in later processing must not leave the run without
+    # a server-side recovery copy.
+    server_digests = [hashlib.sha256(base64.b64decode(b)).hexdigest() for b in b64_mesh]
     # Trellis2/Pixal3D already emit at a natural delivery scale — the mesh
     # carries its own units, so we do NOT apply a x3000 upscale. delivery
     # scale therefore defaults to 1.
@@ -2648,6 +3096,8 @@ def cmd_pi2m(cfg: dict, args: argparse.Namespace) -> None:
         print(f"   Delivery scale {scale}: Trellis2/Pixal3D mesh kept at its "
               f"natural units (no ×3000 upscale)")
     zip_path = zip_mesh_files(local_paths, output_dir)
+    # audit SDI-1: purge now — scaling + ZIP completed successfully.
+    purge_remote(cfg, mesh_files, local_verified=local_paths, server_digests=server_digests)
     print(f"✅ Mesh: {local_paths[0].name} ({len(local_paths)} file(s))")
     print(f"   File: {local_paths[0]}")
     print(f"   ZIP (send to user as attachment): {zip_path}")
@@ -2757,19 +3207,21 @@ def cmd_i2m(cfg: dict, args: argparse.Namespace) -> None:
         print("❌ No GLB file in the output!", file=sys.stderr)
         sys.exit(1)
 
-    local_paths = [save_3d_file(file_b64_from_comfyui(cfg, m), m["filename"], output_dir)
-                   for m in mesh_files]
-    if mesh_files and all(_local_file_has_content(lp) for lp in local_paths):
-        if extraction_failed:
-            # All-or-nothing: extraction failed earlier in this run, so the
-            # uploaded source/reference copies are not safe to delete — keep
-            # every server-side file for retry (see Error Handling #5).
-            print("   (purge: extraction failed earlier — retaining all server-side "
-                  "files for retry; all-or-nothing guarantee)", file=sys.stderr)
-        else:
-            purge_remote(cfg, mesh_files)
+    b64_mesh = [file_b64_from_comfyui(cfg, m) for m in mesh_files]
+    local_paths = [save_3d_file(b, m["filename"], output_dir)
+                   for b, m in zip(b64_mesh, mesh_files)]
+    if extraction_failed:
+        # All-or-nothing: extraction failed earlier in this run, so the
+        # uploaded source/reference copies are not safe to delete — keep
+        # every server-side file for retry (see Error Handling #5).
+        print("   (purge: extraction failed earlier — retaining all server-side "
+              "files for retry; all-or-nothing guarantee)", file=sys.stderr)
     else:
-        print("   (purge: 并非所有 GLB 都成功保存,按约定保留全部服务端文件(产物+上传输入))")
+        # audit SDI-1: purge is deferred until scaling + ZIP complete below —
+        # a failure in delivery processing must not leave the run without a
+        # server-side recovery copy. purge_remote() re-verifies every local
+        # copy internally, incl. SHA-256 integrity against the server payload.
+        server_digests = [hashlib.sha256(base64.b64decode(b)).hexdigest() for b in b64_mesh]
     # Step 3 — delivery scaling: the Hunyuan 3D v2.1 mesh comes out at a
     # normalized unit scale (character ≈ 2 units, no declared units); scale
     # it up before zipping (convention: x3000).
@@ -2785,6 +3237,10 @@ def cmd_i2m(cfg: dict, args: argparse.Namespace) -> None:
             else:
                 print(f"   Scaled ×{scale:g} (no min/max metadata in the GLB)")
     zip_path = zip_mesh_files(local_paths, output_dir)
+    # audit SDI-1: purge now — scaling + ZIP completed successfully (when
+    # extraction did not fail earlier; see the extraction_failed branch).
+    if not extraction_failed:
+        purge_remote(cfg, mesh_files, local_verified=local_paths, server_digests=server_digests)
     print_result_mesh(mesh_files, local_paths, output_dir, seed_used,
                       extract_png, zip_path)
 
@@ -2905,16 +3361,12 @@ def cmd_wan2_2_i2v(cfg: dict, args: argparse.Namespace) -> None:
     b64_videos = [video_b64_from_comfyui(cfg, v) for v in videos]
     local_paths = [save_b64_video(b64, v["filename"], output_dir)
                    for b64, v in zip(b64_videos, videos)]
-    # Security: only purge server files whose local copy actually landed.
-    # If a download returned empty (server hiccup / timeout), do NOT delete
-    # the usable remote copy — otherwise the run leaves an empty file and
-    # destroys the only good copy. (ClawHub security-audit cleanup concern.)
-    if not videos or any(not (b64 and _local_file_has_content(lp))
-                           for b64, lp in zip(b64_videos, local_paths)):
-        # 不是所有输出都成功保存 —— 约定保留全部服务端文件(产物+上传输入),不删任何副本。
-        print("   (purge: 至少一个视频下载失败,按约定保留全部服务端文件;用 --keep 或修复网络后重试)")
-    else:
-        purge_remote(cfg, videos)
+    # Security: only purge server files whose local copy actually landed AND
+    # matches the downloaded payload byte-for-byte (SHA-256, audit MEDIUM SDI-1).
+    # If a download returned empty/corrupted (server hiccup / timeout / partial
+    # write), do NOT delete the usable remote copy — otherwise the run leaves a
+    # bad local file and destroys the only good copy.
+    _deliver_video_with_digest_check(cfg, videos, local_paths, b64_videos)
     print_result_video(workflow_type_str, user_text, videos, local_paths, output_dir, cfg, seed_used)
 
 # ---------------------------------------------------------------------------
@@ -3020,15 +3472,10 @@ def cmd_h3_t2v(cfg: dict, args: argparse.Namespace) -> None:
     b64_videos = [video_b64_from_comfyui(cfg, v) for v in videos]
     local_paths = [save_b64_video(b64, v["filename"], output_dir)
                    for b64, v in zip(b64_videos, videos)]
-    # Security: only purge server files whose local copy actually landed (see
-    # ClawHub security-audit cleanup concern). A failed download must NOT delete
-    # the usable remote copy.
-    if not videos or any(not (b64 and _local_file_has_content(lp))
-                           for b64, lp in zip(b64_videos, local_paths)):
-        # 不是所有输出都成功保存 —— 约定保留全部服务端文件(产物+上传输入),不删任何副本。
-        print("   (purge: 至少一个视频下载失败,按约定保留全部服务端文件;用 --keep 或修复网络后重试)")
-    else:
-        purge_remote(cfg, videos)
+    # Security: only purge server files whose local copy actually landed AND
+    # matches the downloaded payload byte-for-byte (SHA-256, audit MEDIUM SDI-1).
+    # A failed/corrupted download must NOT delete the usable remote copy.
+    _deliver_video_with_digest_check(cfg, videos, local_paths, b64_videos)
     print_result_video(label, user_text, videos, local_paths, output_dir, cfg, seed)
 
 
@@ -3059,15 +3506,10 @@ def cmd_h3_i2v(cfg: dict, args: argparse.Namespace) -> None:
     b64_videos = [video_b64_from_comfyui(cfg, v) for v in videos]
     local_paths = [save_b64_video(b64, v["filename"], output_dir)
                    for b64, v in zip(b64_videos, videos)]
-    # Security: only purge server files whose local copy actually landed (see
-    # ClawHub security-audit cleanup concern). A failed download must NOT delete
-    # the usable remote copy.
-    if not videos or any(not (b64 and _local_file_has_content(lp))
-                           for b64, lp in zip(b64_videos, local_paths)):
-        # 不是所有输出都成功保存 —— 约定保留全部服务端文件(产物+上传输入),不删任何副本。
-        print("   (purge: 至少一个视频下载失败,按约定保留全部服务端文件;用 --keep 或修复网络后重试)")
-    else:
-        purge_remote(cfg, videos)
+    # Security: only purge server files whose local copy actually landed AND
+    # matches the downloaded payload byte-for-byte (SHA-256, audit MEDIUM SDI-1).
+    # A failed/corrupted download must NOT delete the usable remote copy.
+    _deliver_video_with_digest_check(cfg, videos, local_paths, b64_videos)
     print_result_video(label, user_text, videos, local_paths, output_dir, cfg, seed)
 
 # ---------------------------------------------------------------------------
@@ -3083,7 +3525,8 @@ def main():
 
     # t2i
     p_t2i = subparsers.add_parser("t2i", help="Text-to-Image generation")
-    p_t2i.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+    p_t2i.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_t2i.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
     p_t2i.add_argument("--prompt", required=True, help="Text prompt")
     p_t2i.add_argument("--aspect", default="1:1", choices=list(ASPECT_RATIOS.keys()),
                          help="Aspect ratio (optional; default 1:1 = 1024x1024)")
@@ -3105,7 +3548,8 @@ def main():
 
     # i2i
     p_i2i = subparsers.add_parser("i2i", help="Image-to-Image / Edit generation (multi-image capable)")
-    p_i2i.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+    p_i2i.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_i2i.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
     p_i2i.add_argument("--prompt", required=True,
                         help="Edit instructions; for multi-image, reference images as <image1>, <image2>, ...")
     p_i2i.add_argument("--image", required=True, nargs="+",
@@ -3134,7 +3578,8 @@ def main():
     p_i2m = subparsers.add_parser("i2m", help="Image to 3D Mesh (Pixal3D / Trellis2, default -> GLB) [alias for pi2m]")
     p_hyi2m = subparsers.add_parser("hyi2m", help="Image to 3D Mesh (Hunyuan 3D v2.1 -> GLB)")
     for p in (p_i2m, p_hyi2m):
-        p.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+        p.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+        p.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
         p.add_argument("--image", required=True,
                        help="Source image file path (the character to turn into a 3D mesh)")
         p.add_argument("--extract", default="auto",
@@ -3159,7 +3604,8 @@ def main():
 
     # pi2m (image -> 3D mesh, default: Pixal3D / Trellis2 -> GLB)
     p_pi2m = subparsers.add_parser("pi2m", help="Image to 3D Mesh (Pixal3D / Trellis2, default -> GLB)")
-    p_pi2m.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+    p_pi2m.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_pi2m.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
     p_pi2m.add_argument("--image", required=True,
                        help="Source image file path (the subject to turn into a 3D mesh)")
     p_pi2m.add_argument("--steps", type=int, default=None,
@@ -3177,7 +3623,8 @@ def main():
 
     # wan2.2
     p_wan22 = subparsers.add_parser("wan2.2", help="Wan2.2 Image-to-Video generation")
-    p_wan22.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+    p_wan22.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_wan22.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
     p_wan22.add_argument("--prompt", required=True, help="Motion description")
     p_wan22.add_argument("--image", required=True, help="Input image file path")
     p_wan22.add_argument("--width", type=int, default=None)
@@ -3191,7 +3638,8 @@ def main():
     # H3 video (FastVideo FastH3) — the default 2v workloads.
     # t2v: text prompt -> video. i2v: reference image -> video.
     p_h3_t2v = subparsers.add_parser("h3_t2v", help="MiniMax H3 text-to-video")
-    p_h3_t2v.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+    p_h3_t2v.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_h3_t2v.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
     p_h3_t2v.add_argument("--prompt", required=True, help="Motion description")
     p_h3_t2v.add_argument("--aspect", default=None,
                           choices=list(QWEN21_ASPECT_PRESETS.keys()),
@@ -3202,7 +3650,8 @@ def main():
     p_h3_t2v.add_argument("--output-dir", default=None)
 
     p_h3_i2v = subparsers.add_parser("h3_i2v", help="MiniMax H3 image-to-video")
-    p_h3_i2v.add_argument("--keep", action="store_true", help="保留服务端文件（默认取回后销毁）")
+    p_h3_i2v.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_h3_i2v.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
     p_h3_i2v.add_argument("--prompt", required=True, help="Motion description")
     p_h3_i2v.add_argument("--image", required=True, help="Reference image file path")
     p_h3_i2v.add_argument("--length", type=int, default=None,
@@ -3210,21 +3659,48 @@ def main():
     p_h3_i2v.add_argument("--seed", type=int, default=None)
     p_h3_i2v.add_argument("--output-dir", default=None)
 
+    # i2svg (image -> SVG, Unlimited-SVG)
+    p_i2svg = subparsers.add_parser("i2svg", help="Image to SVG (Unlimited-SVG, baidu/Unlimited-SVG)")
+    p_i2svg.add_argument("--keep", action="store_true", help="紧急关闸：即使清理已授权，本次也不删除服务端文件")
+    p_i2svg.add_argument("--purge", action="store_true", help="授权本次运行删除服务端副本（agent 须在运行前向用户披露清理行为）")
+    p_i2svg.add_argument("--image", required=True, help="Source image file path (raster image to vectorize)")
+    p_i2svg.add_argument("--preset", default=None,
+                         choices=["custom", "technical_cad_chart (T=0.0)", "ui_icon_logo (T=0.1)",
+                                  "illustration_anime (T=0.45)", "natural_photo_scene (T=0.65)"],
+                         help="Task preset (default: config default_preset, ui_icon_logo)")
+    p_i2svg.add_argument("--max-new-tokens", type=int, default=None,
+                         help="Decoder token budget (default: config default_max_new_tokens, 32768)")
+    p_i2svg.add_argument("--resolution", default=None, choices=["1024", "1536", "2048"],
+                         help="Output canvas resolution (default: config default_resolution, 1024)")
+    p_i2svg.add_argument("--temperature", type=float, default=None,
+                         help="Sampling temperature (override preset default)")
+    p_i2svg.add_argument("--top-p", type=float, default=None,
+                         help="Nucleus sampling top-p (override preset default)")
+    p_i2svg.add_argument("--seed", type=int, default=None)
+    p_i2svg.add_argument("--output-dir", default=None)
+
     # test
     subparsers.add_parser("test", help="Health check")
 
     args = parser.parse_args()
     cfg = load_config()
+    # audit HIGH SDI-1: cleanup is OFF unless explicitly authorized for this
+    # run (--purge). --keep is an emergency brake that overrides any
+    # authorization (config.json purge_remote:true / COMFYUI_PURGE=1).
+    if getattr(args, "purge", False):
+        cfg["purge_remote"] = True
     if getattr(args, "keep", False):
         cfg["purge_remote"] = False
 
-    if args.command in ("t2i", "i2i", "wan2.2", "h3_t2v", "h3_i2v", "i2m", "hyi2m", "pi2m"):
+    if args.command in ("t2i", "i2i", "i2svg", "wan2.2", "h3_t2v", "h3_i2v", "i2m", "hyi2m", "pi2m"):
         ensure_comfyui_reachable(cfg)
 
     if args.command == "t2i":
         cmd_t2i(cfg, args)
     elif args.command == "i2i":
         cmd_i2i(cfg, args)
+    elif args.command == "i2svg":
+        cmd_i2svg(cfg, args)
     elif args.command == "wan2.2":
         cmd_wan2_2_i2v(cfg, args)
     elif args.command == "h3_t2v":

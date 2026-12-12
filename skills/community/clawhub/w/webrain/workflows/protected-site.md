@@ -38,9 +38,15 @@ flowchart TD
 10. Verify the target content (not a challenge/login/consent page).
 11. Extract.
 12. Validate the result.
-13. Preserve the session/profile state when appropriate (don't discard it).
+13. Preserve the session/profile state when appropriate (don't discard it) — and
+    say so in the report: a persistent profile keeps cookies/session tokens that
+    can re-open the account after the task. On a shared machine, or when the user
+    has not asked to keep it, ask before retaining it; otherwise export the
+    cookies for the user and log out / delete the profile.
 
 ## Explicitly prohibited
 - stateless first attempt → blocked → fresh browser → fresh profile
 - discarding a working profile/session after a challenge
 - reintroducing an external Python sidecar (challenge handling is native)
+- switching egress to a proxy or new exit/IP without naming its operator and
+  getting approval — it adds a third party that can observe the session

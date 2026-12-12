@@ -1,10 +1,24 @@
-# Workflows Reference
+# Simple Automations & Workflows Reference
 
-Covers all 17 automation workflow, canvas graph, execution run, connection, and integration piece tools via **MCP Tools** and **HTTP REST API Endpoints**.
+Covers all 10 **Simple Automations** tools (`/api/v1/automations/*`) and all 17 **DAG Workflow** tools (`/api/v1/workflow/*`) via **MCP Tools** and **HTTP REST API Endpoints**.
 
-> Note: Management REST endpoints use singular `/api/v1/workflow/*`. Public inbound webhook URLs returned by `GET /api/v1/workflow/{id}/webhook` use `/api/workflows/{id}`.
+> Note: Use **Simple Automations** for template-driven or rule-based social automations (Auto-Plug, IG/FB Comment-to-DM price replies, Auto-Repost, Auto-Repurpose, Moderation, Auto-Cleanup) across `GLOBAL`, `CHANNEL`, or `POST` scopes. Upgrade to the DAG Workflow Builder (`convert_automation_to_dag`) when branching, loops, custom JS code, or third-party integrations are required. Management DAG REST endpoints use singular `/api/v1/workflow/*`. Public inbound webhook URLs returned by `GET /api/v1/workflow/{id}/webhook` use `/api/workflows/{id}`.
 
-## Recommended Construction Protocol
+## Simple Automations Operations (10 tools)
+- **List Templates**: `list_automation_templates` (Scope: `workflows:read`) → `GET /api/v1/automations/templates` (optional `platforms`, `category`).
+- **List Automations**: `list_automations` (Scope: `workflows:read`) → `GET /api/v1/automations` (optional `scope`, `channelId`, `postId`, `includeCompleted`, `onlyReusable`).
+- **Create Automation**: `create_automation` (Scope: `workflows:write`) → `POST /api/v1/automations` (`name`, optional `templateId`, `scope`, `channelIds`, `postIds`, `platforms`, `config`, `isActive`, `isOneOff`).
+- **Get Automation**: `get_automation` (Scope: `workflows:read`) → `GET /api/v1/automations/{id}`.
+- **Update Automation**: `update_automation` (Scope: `workflows:write`) → `PATCH /api/v1/automations/{id}` (auto-publishes when active).
+- **Delete Automation**: `delete_automation` (Scope: `workflows:write`) → `DELETE /api/v1/automations/{id}`.
+- **Pause / Resume**: `set_automation_active` (Scope: `workflows:write`) → `POST /api/v1/automations/{id}/active` (`isActive`).
+- **Dry-Run Rules**: `dry_run_automation` (Scope: `workflows:read`) → `POST /api/v1/automations/{id}/dry-run` (`postId` or `samplePayload`).
+- **Attach / Mute / Customize on Posts**: `attach_automation_posts` (Scope: `workflows:write`) → `POST /api/v1/automations/{id}/posts` (`postIds`, optional `muted`, `overrideSettings`).
+- **Convert to DAG Workflow**: `convert_automation_to_dag` (Scope: `workflows:write`) → `POST /api/v1/automations/{id}/convert-to-dag` (`mode`: `"in_place"` | `"duplicate"`).
+
+---
+
+## Recommended DAG Workflow Construction Protocol
 
 1. **Discover pieces & auth**: Call `list_pieces` (`search`, `includeProps: true`) and `get_piece` (`pieceName` in lowercase snake_case like `ai`, `x`, `slack`, `rss_feed`). For Posttu social actions (`x_create_post`, etc.), fetch connected social `channel` IDs via `list_channels`. For third-party OAuth/API pieces, fetch `__connectionId` via `list_workflow_connections`.
 2. **Create container**: Call `create_workflow` (`name`, optional `description`).

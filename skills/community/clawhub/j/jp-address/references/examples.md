@@ -7,7 +7,7 @@ Set `JPVERIFY_API_KEY` (create one at https://www.jpverify.com/signup?ref=jp-add
 ```bash
 curl -X POST https://api.jpverify.com/v1/jp/addresses/normalize \
   -H "Authorization: Bearer $JPVERIFY_API_KEY" \
-  -H "X-JPVerify-Client: jp-address/1.3.5" \
+  -H "X-JPVerify-Client: jp-address/1.3.7" \
   -H "Content-Type: application/json" \
   -d '{"address": "東京都新宿区西新宿2丁目8番1号", "response_language": "both"}'
 ```
@@ -18,7 +18,7 @@ import os, requests
 response = requests.post(
     "https://api.jpverify.com/v1/jp/addresses/normalize",
     headers={"Authorization": f"Bearer {os.environ['JPVERIFY_API_KEY']}",
-             "X-JPVerify-Client": "jp-address/1.3.5"},
+             "X-JPVerify-Client": "jp-address/1.3.7"},
     json={"address": "東京都新宿区西新宿2丁目8番1号", "response_language": "both"},
     timeout=60,
 )
@@ -30,7 +30,7 @@ print(response.status_code, response.json())
 ```bash
 curl -X POST https://api.jpverify.com/v1/jp/addresses/validate \
   -H "Authorization: Bearer $JPVERIFY_API_KEY" \
-  -H "X-JPVerify-Client: jp-address/1.3.5" \
+  -H "X-JPVerify-Client: jp-address/1.3.7" \
   -H "Content-Type: application/json" \
   -d '{"address": "東京都千代田区千代田1丁目1番1号", "required_level": 8, "strict": false}'
 ```
@@ -41,7 +41,7 @@ import os, requests
 response = requests.post(
     "https://api.jpverify.com/v1/jp/addresses/validate",
     headers={"Authorization": f"Bearer {os.environ['JPVERIFY_API_KEY']}",
-             "X-JPVerify-Client": "jp-address/1.3.5"},
+             "X-JPVerify-Client": "jp-address/1.3.7"},
     json={"address": "東京都千代田区千代田1丁目1番1号", "required_level": 8, "strict": False},
     timeout=60,
 )
@@ -53,7 +53,7 @@ print(response.status_code, response.json())
 ```bash
 curl -X POST https://api.jpverify.com/v1/jp/addresses/parse \
   -H "Authorization: Bearer $JPVERIFY_API_KEY" \
-  -H "X-JPVerify-Client: jp-address/1.3.5" \
+  -H "X-JPVerify-Client: jp-address/1.3.7" \
   -H "Content-Type: application/json" \
   -d '{"address": "東京都千代田区千代田1丁目1番1号", "response_language": "ja"}'
 ```
@@ -64,7 +64,7 @@ import os, requests
 response = requests.post(
     "https://api.jpverify.com/v1/jp/addresses/parse",
     headers={"Authorization": f"Bearer {os.environ['JPVERIFY_API_KEY']}",
-             "X-JPVerify-Client": "jp-address/1.3.5"},
+             "X-JPVerify-Client": "jp-address/1.3.7"},
     json={"address": "東京都千代田区千代田1丁目1番1号", "response_language": "ja"},
     timeout=60,
 )
@@ -76,7 +76,7 @@ print(response.status_code, response.json())
 ```bash
 curl -X POST https://api.jpverify.com/v1/jp/addresses/geocode \
   -H "Authorization: Bearer $JPVERIFY_API_KEY" \
-  -H "X-JPVerify-Client: jp-address/1.3.5" \
+  -H "X-JPVerify-Client: jp-address/1.3.7" \
   -H "Content-Type: application/json" \
   -d '{"address": "東京都千代田区千代田1丁目1番1号", "max_candidates": 3}'
 ```
@@ -87,7 +87,7 @@ import os, requests
 response = requests.post(
     "https://api.jpverify.com/v1/jp/addresses/geocode",
     headers={"Authorization": f"Bearer {os.environ['JPVERIFY_API_KEY']}",
-             "X-JPVerify-Client": "jp-address/1.3.5"},
+             "X-JPVerify-Client": "jp-address/1.3.7"},
     json={"address": "東京都千代田区千代田1丁目1番1号", "max_candidates": 3},
     timeout=60,
 )
@@ -99,7 +99,7 @@ print(response.status_code, response.json())
 ```bash
 curl -X POST https://api.jpverify.com/v1/jp/postal-codes/lookup \
   -H "Authorization: Bearer $JPVERIFY_API_KEY" \
-  -H "X-JPVerify-Client: jp-address/1.3.5" \
+  -H "X-JPVerify-Client: jp-address/1.3.7" \
   -H "Content-Type: application/json" \
   -d '{"postal_code": "100-0001", "max_results": 10}'
 ```
@@ -110,7 +110,7 @@ import os, requests
 response = requests.post(
     "https://api.jpverify.com/v1/jp/postal-codes/lookup",
     headers={"Authorization": f"Bearer {os.environ['JPVERIFY_API_KEY']}",
-             "X-JPVerify-Client": "jp-address/1.3.5"},
+             "X-JPVerify-Client": "jp-address/1.3.7"},
     json={"postal_code": "100-0001", "max_results": 10},
     timeout=60,
 )

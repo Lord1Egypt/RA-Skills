@@ -4,6 +4,18 @@ Version history of this skill. Current version is recorded in SKILL.md front mat
 
 ## Changelog
 
+### v4.0.4 (2026-12-10) — 运行态事实订正（**无新增 MCP 知识**）：Blender 补丁线与 5.4 API 面快照
+
+- 🔧 **订正过期事实（2 处）**：技能里长期写「生产基准 = 5.3.0 / 兼容下限 = 5.2.4」，实际已推进 ——
+  - **`5.3.1` 于 2026-12-09 正式发布**（四证：镜像 `Blender5.3/` 12 pkgs 含 6 个 `blender-5.3.1-*` @ 08-Dec 10:04–10:11、`.msi` **200 / 383,569,920 B**、tag `v5.3.1` **200 `sha=6dba84d904e6`**、daily `Stable` 同 hash）→ **5.3 现行补丁 = 5.3.1**（基础版 5.3.0 = 2026-11-10）。
+  - **`5.2.5` LTS（2026-11-24）** 与 **`4.5.17` LTS（2026-11-24）** 已是现行补丁（此前记 5.2.4 / 4.5.16）。
+  - 改动点：`SKILL.md` 的 `**Version support**` 与 `**Last verified**`、`references/api.md` 头部 + 5.2 LTS 段 + 5.3 核验段。
+- 📌 **5.4 API 面快照更新**：dev `## 5.3 to 5.4` **78 条**（2026-12-10 核验），新增 **§3.28 Dynamic Overrides 第 1 阶段** —— 新 ID 类型 **`ID_OV`** + 7 条属性（`PreferencesExperimental.use_dynamic_overrides` 总开关 / `BlendData.dynamic_overrides` / `Scene.dynamic_override` / `UILayout.template_dynamic_override_tree()` / 三条 `filter_dynamic_override`），commit `9457dff4b162` / PR #155204。
+  - **三条必须记住的口径**：① **默认关闭**（官方原文 "Currently disabled in the UI & Depsgraph evaluation"）；② `override_values` / `original_values` 是**运行时生成的 RNA**（属性标识符带 hash 后缀，如 `modifiers__..._c15b8691`）→ 只能按 `property_identifier` 访问；③ 属性级 `is_muted` 官方测试标 **`FIXME: Does not work???`**、**无操作符入口**、Stage 2/3 未实现 → **只做 `hasattr` / 属性探测，不基于它开发**。
+- 🧪 **MCP 仓库本周逐字段零实质增量**：`#48`（`*_for_cli` stdio 修复）**未合并**、**无 v1.0.4 / 新 bundle**、`#78` comments 仍 **4**、open PR 5 条全未合并、releases 6（v1.0.3）→ **排障结论与处置全部保持 v4.0.3 口径**，本轮不改任何一条根因判定。
+- 📌 **MCP 仓库快照**（2026-12-10 10:0x）：stars **43** / forks **54** / watchers **15** / `open_issues_count` **35** / `open_pr_counter` **5** / releases **6** / `updated_at` 2026-09-29 / `licenses ['GPL-3.0']`（#79/#80 为空 body 垃圾帖，不构成知识）。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.0.4**
+
 ### v4.0.3 (2026-12-04) — 修正 #78 处置：3.15 有**两种来源**，「删残留目录」不是万能
 
 - 🟡 **新事实（issue #78 comments 2 → 4，均 2026-12-03，第三方）**：

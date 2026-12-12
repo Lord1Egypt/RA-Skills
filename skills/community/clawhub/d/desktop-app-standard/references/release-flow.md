@@ -12,14 +12,16 @@
 
 | 栈 | 模板与发布方式 |
 | --- | --- |
-| Tauri | [release-tauri.yml](../templates/workflows/release-tauri.yml) 校验 tag、注入版本并核对依赖后，矩阵使用 tauri-apps/tauri-action，releaseDraft: true，暂存安装包、签名和 latest.json。verify 核对平台覆盖并附加 SHA256SUMS 后自动公开。 |
+| Tauri | [release-tauri.yml](../templates/workflows/release-tauri.yml) 校验 tag、注入版本并核对依赖后，矩阵使用 tauri-apps/tauri-action，releaseDraft: true，暂存安装包、签名和 latest.json。verify 核对平台覆盖并附加 SHA256SUMS，把已验证的下载目录交给共享发布脚本复核草稿摘要。 |
 | Electron builder | [release-electron.yml](../templates/workflows/release-electron.yml) 校验后按 OS 构建 artifacts，electron-builder --publish never；单一 publish 下载全部本轮 artifacts，在本地验证清单和 SHA-512、生成 SHA256SUMS，再上传至草稿，核对草稿附件集合和摘要后自动公开。 |
 | Electron Forge | 选择与安装用户匹配的 maker、publisher 和[更新协议](electron.md#选择打包和更新协议)。先核对每个架构的输出和签名，再对同一 release 的下载入口和已装客户端验收。 |
-| WPF | 在 `wpf-desktop` 查 Windows 构建、窗口 smoke、版本注入及发布模板。[WPF CI 与直接发布](https://github.com/rockbenben/aishort-skills/blob/main/skills/wpf-desktop/github-actions.md) |
+| WPF | 在 `wpf-desktop` 查 Windows 构建、窗口 smoke、版本注入及发布模板。[WPF CI 与直接发布](https://github.com/rockbenben/aishort-skills/blob/main/skills/wpf-desktop/references/github-actions.md) |
 
 项目明确采用人工发布时，在 workflow 的 `env` 声明 `DESKTOP_RELEASE_MODE: manual`，保留草稿的资产验证，由授权人员确认后公开。审计用该声明识别人工发布意图。草稿作为中间状态时，报告当前门禁和后续公开方式。构建或校验失败时保留草稿，按 [版本与重跑](#版本与重跑) 处理。
 
 Tauri 矩阵串行写入共享的 `latest.json`。优化时先量各目标和总耗时。并行方案用独立 artifacts、单一汇总 job 生成 feed，并覆盖缺架构、错误签名和部分重跑。默认 `verify-draft` 校验发布资产与 feed。额外的逐平台构建证据按仓库需要接入。
+
+草稿验证与公开分属两个 job 时，可以把已经验收的 `SHA256SUMS` 作为工作流产物传递，公开 job 按上游输出的 artifact ID 下载，再调用 `node .github/scripts/release-state.mjs publish --checksums <文件>`。脚本逐项核对草稿资产的名称和摘要，也核对草稿里校验和文件本身的摘要。校验和须覆盖所有其他草稿资产，并使用 LF 与 GNU 双空格格式。
 
 ## 版本与重跑
 
@@ -29,7 +31,7 @@ Tauri 矩阵串行写入共享的 `latest.json`。优化时先量各目标和总
 - **Tauri** 使用基础 JSON 配置和 Windows、macOS、Linux 的平台 JSON 配置。新项目引用 `../package.json`；已有固定版本随 tag 注入，未声明版本的平台继续继承。JSON5、TOML、自定义路径或附加 CLI 配置需按实际入口适配脚本。各矩阵目标核对 Action 返回的应用版本。
 - **预发布** 接受 Tauri 的严格 SemVer 后缀，如 `v1.2.3-beta.1`。模板排除 `+build`。Windows x64 生成 MSI 时，检查合并后 WiX 版本的数值范围。带字母的 beta 可选择 NSIS，或配置符合升级顺序的数字 WiX 版本。Electron 模板仅接受稳定版；启用预发布须同步适配更新通道与清单。
 - **重跑与 Latest** 使用 [release-state.mjs](../scripts/release-state.mjs)。写入前检查远端 tag 的提交与公开状态；中断的草稿可重试，公开后的修复另发新版本。发布尚未公开且日志显示 runner 或测试出现偶发失败时，待原运行结束后用 `gh run rerun <run-id> --failed` 重跑失败作业及其依赖方，继续跟踪同一个 tag。重复失败则按日志排查原因。公开步骤按仓库共用的并发组排队，在组内重新读取当前 Latest 并按版本的三个数字比较。首个稳定版及更高稳定版提升为 Latest，维护线补发与预发布保留原指向。公开后回读验证。其他能改 Latest 的工作流应加入同组。[GitHub Actions 发布队列](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)
-- **可选的主分支定版** 将 tag 入口替换为可信主分支测试成功后的版本计划。可用 Release Please 维护版本 PR 和变更记录；确定唯一创建并公开 Release 的步骤。自行计算版本时，从最近公开稳定版到已测试 SHA 分析 Conventional Commits，取最高升级级别，纯维护提交跳过。将候选版本和 SHA 传给各 job，创建 tag 后复核远端提交并按相同草稿策略发布。
+- **可选的主分支定版** 将 tag 入口替换为可信主分支测试成功后的版本计划。可用 Release Please 维护版本 PR 和变更记录；确定唯一创建并公开 Release 的步骤。自行计算版本时，检出完整历史，从最近公开稳定版到已测试 SHA 分析 Conventional Commits，取最高升级级别，纯维护提交跳过，并避开裸 tag 与草稿占用的版本。将候选版本和 SHA 传给各 job，创建 tag 后复核远端提交并按相同草稿策略发布。
 
 - 仓库已开启 immutable releases 时按 GitHub 的资产不可变限制及所用 Action 的支持情况适配。审批、provenance、SBOM、严格构建证据等按用户或仓库要求添加。
 
@@ -53,7 +55,7 @@ macOS 更新需要应用签名及适用的公证；Windows 可用 Azure Artifact
 
 需要起草或审阅正文时，使用可用的 `release-notes` 技能并交付可粘贴的 Markdown。用户明确要求更新 GitHub Release 时，按目标 tag 写入并回读确认。CI 模板继续生成更新记录和下载说明。
 
-按目标 tag 和源码提交跟踪 workflow。公开后回读 Release，确认所选安装包和 feed 可匿名下载，核对版本、真实文件、签名与摘要。应用内更新从 N 安装版实测到 N+1，核对下载、验签、重启与数据保留。按 [报告指南](report-and-baseline.md#按任务交付) 记录托管运行与设备验收。多个应用共用发布仓时，由一个协调 workflow 汇总各应用文件，使用带应用前缀的 tag（如 `appA-v1.2.3`）及独立资产名称，从 tag 推导应用和版本。
+按目标 tag 和源码提交跟踪 workflow。通用发布脚本公开后按 tag 回读 Release ID、资产集合和摘要，并核对 Latest。交付验收从实际分发入口下载本批文件，公开仓使用匿名访问，核对资产及渠道要求的签名。提供更新 feed 时检查客户端能取得它。应用内更新按[当前包型的更新方式](verification-performance.md#按更新方式验收)走到对应终点。按 [报告指南](report-and-baseline.md#按任务交付) 记录托管运行与设备验收。多个应用共用发布仓时，由一个协调 workflow 汇总各应用文件，使用带应用前缀的 tag（如 `appA-v1.2.3`）及独立资产名称，从 tag 推导应用和版本。
 
 ## 适配既有分发
 
@@ -68,5 +70,3 @@ macOS 更新需要应用签名及适用的公证；Windows 可用 Azure Artifact
 逐平台直接上传时，完成文件和更新清单齐备后才允许消费 release。中央巡检应等待校验和及应用必需资产，不仅凭 draft:false 选取新版本。校验清单覆盖所有下载，重跑排除校验和文件自身，缺摘要或缺平台清单应失败。登记和生成清单在本地完成，公开 Release 和提交 PR 按用户授权执行。
 
 从 [winget-readiness.example.json](../templates/winget-readiness.example.json) 适配所选 tag 的完整必需文件集合，包含安装包、各架构 ZIP、更新清单和完成标记。中央巡检读取公开 Release API 后可运行 `node release-assets.mjs ready release.json readiness.json`，失败时保留原登记等待下轮，成功后再读取真实 URL/摘要并生成清单。它只做本地校验，不提交或联网；PackageIdentifier、InstallerType、Scope 和 ARP 仍由中央 registry 管理。
-
-自动更新能力要按包型验收。自定义下载器按进程架构选包，缓存包含架构和版本，下载完成并验 SHA256 后再解包、最后写完成标记；纯离线应用保持手动更新。安装器自动升级、便携包校验下载和离线手动更新使用各自的真实说明。

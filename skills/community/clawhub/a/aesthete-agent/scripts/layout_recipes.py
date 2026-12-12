@@ -31,7 +31,8 @@ def _grid_bg(line_color):
 
 
 def _rings_svg(t, size, stroke_w=2, dark=False):
-    """品牌母题:年轮环。dark=True 用浅描边+浅圆心(暗底可见)。"""
+    """品牌母题:年轮环(EDIT-SPLIT/DARK-FOUR 专属,0.34 起带 motif 类名供闸检)。
+    dark=True 用浅描边+浅圆心(暗底可见)。"""
     s = size
     c = s / 2
     center = t["PALE"] if dark else t["INK"]
@@ -39,23 +40,54 @@ def _rings_svg(t, size, stroke_w=2, dark=False):
     fr = ((0.92, ""), (0.78, ".5"), (0.66, ""), (0.54, ".5"), (0.40, ""))
     rings = "".join(f"<circle cx='{c}' cy='{c}' r='{c * f - stroke_w}' stroke-opacity='{o}'/>"
                     for f, o in fr)
-    return (f"<svg width='{s}' height='{s}' viewBox='0 0 {s} {s}' aria-hidden='true' "
-            f"style='display:block'>"
+    return (f"<svg class='motif-rings' width='{s}' height='{s}' viewBox='0 0 {s} {s}' "
+            f"aria-hidden='true' style='display:block'>"
             f"<g fill='none' stroke='#{t['SAGE']}' stroke-width='{stroke_w}'>{rings}</g>"
             f"<g fill='none' stroke='#{accent}' stroke-width='{stroke_w}'>"
             f"<circle cx='{c}' cy='{c}' r='{c * 0.14}'/></g>"
             f"<circle cx='{c}' cy='{c}' r='{s * 0.02 + 2}' fill='#{center}'/></svg>")
 
 
-def _placeholder(t, label, ratio="4/5", dark=False, big=False):
-    """图版占位(0.25 二刀):底=反差面,加密年轮母题放大撑满版心,左下语义标签落角。
-    不再自认占位(无"视觉位"角标)——读作设计好的编辑部图版;替换指引走 HTML 注释层。"""
+def _dots_svg(t, size, dark=False):
+    """0.34 异母题:半调点阵(EDITORIAL-MAG 专属)——颗粒感的刊物 DNA,
+    与年轮环(木作)/网格(工程)/描边巨字(海报)/印章环组(暗幕)各自成族,
+    防同板同母题把产出拖向同一张脸(0.16 评审定案)。"""
+    s = size
+    ink = t["PALE"] if dark else t["INK"]
+    accent = t["PALE"] if dark else t["ACCENT"]
+    sage = t["SAGE"]
+    n = 9                                     # 9x9 点阵
+    step = s / (n + 1)
+    dots = []
+    for row in range(n):
+        for col in range(n):
+            x, y = step * (col + 1), step * (row + 1)
+            # 半径按对角位置渐大(半调),中心 3x3 用 accent 强调
+            r = 1.2 + (row + col) / (2.0 * (n - 1)) * (s * 0.016)
+            col_hex = accent if (3 <= row <= 5 and 3 <= col <= 5) else sage
+            dots.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{r:.2f}' fill='#{col_hex}'/>")
+    return (f"<svg class='motif-dots' width='{s}' height='{s}' viewBox='0 0 {s} {s}' "
+            f"aria-hidden='true' style='display:block'>" + "".join(dots) + "</svg>")
+
+
+def _motif_svg(t, family, size, dark=False):
+    """母题路由:rings=年轮(木作)/dots=点阵(刊物)/gs=描边巨字见 ghost-num/
+    grid=工程网格见 _grid_bg/seal=印章环组见 DARK-FOUR _RING_SETS。"""
+    if family == "dots":
+        return _dots_svg(t, size, dark=dark)
+    return _rings_svg(t, size, 2, dark=dark)
+
+
+def _placeholder(t, label, ratio="4/5", dark=False, big=False, motif="rings"):
+    """图版占位(0.25 二刀):底=反差面,母题放大撑满版心,左下语义标签落角。
+    0.34:motif 参数让各配方用各自母题(MAG=dots)。不再自认占位——
+    读作设计好的编辑部图版;替换指引走 HTML 注释层。"""
     bg = "var(--night)" if dark else "var(--surface)"
     ink = "var(--mist)" if dark else "var(--ink2)"
-    ring = _rings_svg(t, 230 if big else 140, 3 if big else 2)
+    art = _motif_svg(t, motif, 230 if big else 140, dark=dark)
     return (f"<div style='aspect-ratio:{ratio};background:{bg};border-radius:14px;"
             f"position:relative;display:flex;align-items:center;justify-content:center'>"
-            f"{ring}"
+            f"{art}"
             f"<span class='mono' style='position:absolute;left:14px;bottom:12px;color:{ink}'>{label}</span></div>")
 
 
@@ -332,6 +364,12 @@ summary{{cursor:pointer;font-weight:700;font-size:15px}}
 .lightzone .tier{{background:var(--card);border-color:var(--line)}}
 .lightzone .tier .price{{color:var(--night)}}
 @media (max-width:900px){{.bento{{grid-template-columns:1fr 1fr}}.cell.main{{grid-column:span 2}}}}
+@supports (container-type: inline-size){{
+  /* 0.35 断点戏剧:窄容器=工程文档式堆叠(主角格先行) */
+  @container (max-width: 720px){{
+    .bento{{grid-template-columns:1fr}} .cell.main{{grid-column:span 1;grid-row:span 1}}
+  }}
+}}
 """
     bento = []
     cells = [("main", "离线优先的配色引擎", "四道机械闸不过不交付;检查全部本地完成,零联网。",
@@ -412,6 +450,12 @@ def build_swiss_poster(t):
 .bigquote{padding:96px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 .bigquote p{font:700 clamp(28px,4.4vw,52px)/1.35 var(--serif);max-width:22ch}
 @media (max-width:900px){.sec3x9,.sec9x3{grid-template-columns:1fr}.poster .cta{position:static;margin-top:24px}}
+@supports (container-type: inline-size){
+  /* 0.35 断点戏剧:窄容器列向单栏,幽灵序号回到文首(海报语法垂直化) */
+  @container (max-width: 720px){
+    .sec3x9,.sec9x3{display:flex;flex-direction:column-reverse;gap:20px}
+  }
+}
 """
     html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{t["BRAND"]}</title>
@@ -475,6 +519,12 @@ def build_editorial_mag(t):
 .tri{{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}}
 .close-bar{{background:var(--night);color:var(--pale)}}
 @media (max-width:900px){{.offset{{grid-template-columns:1fr}}.tri{{grid-template-columns:1fr}}.bleed{{height:48vh}}}}
+@supports (container-type: inline-size){{
+  /* 0.35 断点戏剧:窄容器=单栏文章流,三联图版纵排 */
+  @container (max-width: 720px){{
+    .offset{{grid-template-columns:1fr}} .tri{{grid-template-columns:1fr;gap:16px}}
+  }}
+}}
 """
     html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{t["BRAND"]}</title>
@@ -483,12 +533,12 @@ def build_editorial_mag(t):
 {_stripe(t)}
 <div class="bleed">
   <span class="meta mono">ISSUE 01 — {t["BRAND_EN"]} — 器物与生活</span>
-  <div class="art">{_rings_svg(t, 420, 3)}</div>
+  <div class="art">{_dots_svg(t, 420)}</div>  <!-- 0.34 异母题:MAG=半调点阵 -->
   <div class="cap">
     <h1 class="reveal" style="font:900 clamp(34px,5vw,64px)/1.15 var(--serif);color:var(--pale);max-width:20ch">开卷:一只碗的来路。</h1>
     <p class="reveal d1" style="margin-top:14px;font-size:14.5px;max-width:44ch">三位匠人、一间工作室、一只碗的完整来路。</p></div></div>
 <div class="narrow dropcap" style="position:relative">
-  <div class="bg-motif" style="right:-80px;top:-40px">{_rings_svg(t, 280, 2)}</div>
+  <div class="bg-motif" style="right:-80px;top:-40px">{_dots_svg(t, 280)}</div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);
        border-bottom:1px solid var(--line);padding:10px 2px;margin-bottom:26px">
     <span class="mono">VOL.01 — 器物特辑</span><span class="mono">{t["BRAND_EN"]}</span></div>
@@ -514,9 +564,9 @@ def build_editorial_mag(t):
   <p><span style="color:var(--sage);font-size:1.3em">「</span>好的器物不说话,它只是等你用旧它。<span style="color:var(--sage);font-size:1.3em">」</span></p>
   <footer class="mono" style="margin-top:14px">—— 卷首 · 编辑部</footer></div></div></section>
 <section class="sub"><div class="tri">
-  <figure style="margin:0">{_placeholder(t, "拉坯 · 湿坯定形", "4/5")}<figcaption>图 01 — 拉坯 · 湿坯定形</figcaption></figure>
-  <figure style="margin:0">{_placeholder(t, "施釉 · 前后对照", "4/5")}<figcaption>图 02 — 施釉 · 前后对照</figcaption></figure>
-  <figure style="margin:0">{_placeholder(t, "成器 · 晨光下", "4/5")}<figcaption>图 03 — 成器 · 晨光下</figcaption></figure>
+  <figure style="margin:0">{_placeholder(t, "拉坯 · 湿坯定形", "4/5", motif="dots")}<figcaption>图 01 — 拉坯 · 湿坯定形</figcaption></figure>
+  <figure style="margin:0">{_placeholder(t, "施釉 · 前后对照", "4/5", motif="dots")}<figcaption>图 02 — 施釉 · 前后对照</figcaption></figure>
+  <figure style="margin:0">{_placeholder(t, "成器 · 晨光下", "4/5", motif="dots")}<figcaption>图 03 — 成器 · 晨光下</figcaption></figure>
 </div></section></div>
 <section class="close-bar" id="cta"><div class="wrap" style="text-align:center;padding:96px 24px">
   <h2 style="font:800 clamp(28px,3.8vw,46px)/1.22 var(--serif)">下期预告:市集专辑。</h2>

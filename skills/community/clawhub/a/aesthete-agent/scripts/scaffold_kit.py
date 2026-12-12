@@ -155,6 +155,7 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.reveal{opacity:1!important;transform:none!important}.r-grow{stroke-dashoffset:0!important}}
 body{background:var(--pale);color:var(--ink);font:400 16px/1.8 var(--sans)}
 .wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+@supports (container-type: inline-size){.wrap{container-type:inline-size}} /* 0.35 容器查询底座(四幕版) */
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:3px solid var(--sage);outline-offset:3px;border-radius:2px}
 .skip{position:absolute;left:-999px;top:10px;background:var(--pale);color:var(--night);padding:10px 18px;border-radius:8px;font-weight:700;z-index:99}
@@ -211,6 +212,12 @@ section{padding:96px 0 30px;scroll-margin-top:20px}
 .work .price{font-family:var(--serif);font-weight:900;font-size:19px}
 .work .lead{font-size:12.5px;color:var(--ink2)}
 @media (max-width:900px){.works{grid-template-columns:1fr 1fr}.work,.work:nth-child(1),.work:nth-child(3){grid-column:auto}}
+@supports (container-type: inline-size){
+  /* 0.35 断点戏剧:DARK-FOUR 窄容器=单列旅程 */
+  @container (max-width: 680px){
+    .works{grid-template-columns:1fr} .work{grid-column:auto!important}
+  }
+}
 @media (max-width:600px){.works{grid-template-columns:1fr}.work,.work:nth-child(1),.work:nth-child(3){grid-column:auto}}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:30px;counter-reset:step}
 .step{border-top:3px solid var(--ink);padding-top:18px}

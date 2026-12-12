@@ -1,6 +1,6 @@
 ---
 name: kimi
-description: Call the Kimi API (kimi-k3, kimi-k2.7-code, kimi-k2.6, kimi-k2.5) through RunAPI using OpenAI-compatible Chat Completions. Use for Kimi text chat, streaming, or an existing compatibility client that needs the conditional reference.
+description: Call the Kimi API (kimi-k3.1-pro, kimi-k3, kimi-k2.7-code, kimi-k2.6, kimi-k2.5) through RunAPI using OpenAI-compatible Chat Completions. Use for Kimi text chat, streaming, or an existing compatibility client that needs the conditional reference.
 documentation: https://runapi.ai/models/kimi.md
 provider_page: https://runapi.ai/providers/moonshot-ai.md
 catalog: https://runapi.ai/models.md
@@ -50,19 +50,20 @@ Use the returned final answer rather than raw reasoning content.
 
 Correct a rejected shape once using the structured error. Retry transport once
 only before any response or Usage and when replay is safe. Record a terminal
-error and stop without changing model or protocol. For `kimi-k3` and
+error and stop without changing model or protocol. For `kimi-k3.1-pro`, `kimi-k3` and
 `kimi-k2.7-code`, start with text history and final answers; add tools,
 multimodal input, reasoning controls, cache controls, or continuation only when
 the current RunAPI contract explicitly verifies the exact shape.
 
 ## Compatibility protocols
 
-Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Anthropic Messages or Gemini contents.
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires OpenAI Responses, Anthropic Messages, or Gemini contents.
 
 ## Supported models
 
 | Model ID | Use when |
 |---|---|
+| `kimi-k3.1-pro` | Advanced Kimi reasoning for demanding text conversations |
 | `kimi-k3` | Current flagship basic text requests |
 | `kimi-k2.7-code` | Dedicated coding requests |
 | `kimi-k2.6` | Recent Kimi K2 chat workloads |

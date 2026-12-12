@@ -167,6 +167,7 @@ npx -y --package @yottameta/yotta-memory yotta-memory-install --agent <智能体
 | [`references/faq.md`](references/faq.md) | 常见问题与避坑 |
 | [`references/protocol.md`](references/protocol.md) | 存储布局、索引、加密格式、类型规则 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 每个版本改了什么 |
+| [`references/changelog-archive.md`](references/changelog-archive.md) | 1.0.0 之前的版本记录（归档） |
 
 ## 开发与校验
 
@@ -174,6 +175,8 @@ npx -y --package @yottameta/yotta-memory yotta-memory-install --agent <智能体
 npm test                            # node --test
 node --test --test-concurrency=2    # 本机硬件不稳时
 ```
+
+npm 包只随包发布运行时技能，不含 `test/` 与 `test-fixtures/`；需要跑测试请从源码仓检出后执行 `npm test`。
 
 发布门禁（在 YottaSkills 工作区执行）：`python tools/validate-skill.py yotta-memory`、`python tools/preflight-publish.py yotta-memory`、`python tools/check_delivery_integrity.py`。
 

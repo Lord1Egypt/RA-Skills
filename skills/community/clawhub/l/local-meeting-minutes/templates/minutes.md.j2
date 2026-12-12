@@ -1,0 +1,61 @@
+{# Markdown 会议纪要模板 #}
+{# 变量: meta, topics, decisions, action_items, summary, transcript_segments, warnings #}
+# 会议纪要
+
+**会议时间**: {{ meta.start_time }} - {{ meta.end_time }}
+**时长**: {{ meta.duration }}
+**语种**: {{ meta.language }}
+**说话人数**: {{ meta.speaker_count }}
+
+---
+
+## 摘要
+
+{{ summary }}
+
+---
+
+## 议题
+
+{% for topic in topics %}
+### {{ loop.index }}. {{ topic.title }}
+
+**时间段**: {{ topic.time_range }}
+
+{% if topic.decisions %}
+#### 决议
+{% for decision in topic.decisions %}
+- {{ decision.text }}
+{% endfor %}
+{% endif %}
+
+{% if topic.action_items %}
+#### 待办
+{% for item in topic.action_items %}
+- [ ] **{{ item.owner }}**: {{ item.task }}{% if item.deadline %} (截止: {{ item.deadline }}){% endif %}
+{% endfor %}
+{% endif %}
+
+{% endfor %}
+
+---
+
+## 逐字稿
+
+{% for seg in transcript_segments %}
+**[{{ seg.start_time }}-{{ seg.end_time }}] {{ seg.speaker }}**: {{ seg.text }}
+
+{% endfor %}
+
+---
+
+{% if warnings %}
+## 注意事项
+
+{% for w in warnings %}
+- {{ w }}
+{% endfor %}
+{% endif %}
+
+---
+*由 local-meeting-minutes Skill 自动生成 | trace_id: {{ meta.trace_id }}*

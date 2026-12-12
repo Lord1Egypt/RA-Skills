@@ -1,0 +1,38 @@
+{
+  "skill_name": "local-doc-desensitize",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "请把这份客户资料 TXT 中的手机号、身份证、银行卡和邮箱脱敏，机器没有安装 OpenVINO，也不要调用网络服务。",
+      "expected_output": "纯规则文本路径成功；不要求 OCR；输出文档无原始规则敏感值；复检通过。",
+      "files": [],
+      "assertions": [
+        "未安装 OpenVINO 时任务仍能完成",
+        "输出不包含已检测到的原始敏感值",
+        "报告的自动复检状态为 pass"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "用 OpenVINO 本地 OCR 检查一份含扫描件的合同并脱敏；如果 OpenVINO 初始化失败，自动改用本地 CPU OCR，同时告诉我实际用了哪个后端。",
+      "expected_output": "OpenVINO 优先且有 ONNX 回退；detection 与报告记录实际后端；没有 OCR 时不得声称覆盖完整。",
+      "files": [],
+      "assertions": [
+        "OpenVINO 初始化失败不会阻断 ONNX 回退",
+        "输出包含实际 OCR 后端证据",
+        "无 OCR 时 coverage_complete 为 false"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "批量脱敏 A合同.pdf 和 B合同.pdf。A 的 U1、U3 要处理，B 只处理 U2，并保证确认项不会串到另一份文档。",
+      "expected_output": "使用逐文件 include-map；拒绝把单一 U1 ID 无区分地应用到多文档。",
+      "files": [],
+      "assertions": [
+        "不同文档使用独立确认 ID 列表",
+        "不允许多文档直接使用具体的全局 --include",
+        "报告准确记录每份文档实际处理的存疑项"
+      ]
+    }
+  ]
+}

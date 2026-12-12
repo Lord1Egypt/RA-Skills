@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="o5VY1ssyLKtEf8SBHJVvoN">
+<head data-page-node-id="tVzXV0khhG9YHpiMPVvRDj">
+<meta charset="UTF-8" data-page-node-id="vLQ8PwEfqOlydjlj9jKW7h">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="CAeSCk0cE7HUMb6FMsz9v8">
+<title>media-router 配置页面</title>
+<style>
+:root{
+  /* 颜色：底色压深一点，白卡片才浮得起来 */
+  --bg:#e9edf4; --card:#ffffff; --line:#e2e7f0; --line-strong:#ccd4e2;
+  --text:#141922; --muted:#5a6678; --faint:#8b96a8;
+  --accent:#2563eb; --accent-2:#1a4fd0; --accent-soft:#e9f1ff; --accent-line:#bcd2fe;
+  --ok:#0b6b47; --ok-soft:#e3f6ed;
+  --warn:#8a5a00; --warn-soft:#fdf2d8;
+  --err:#a81c11; --err-soft:#fdeae8;
+  --radius:16px;
+  /* 3D 深度：每层都是「接触阴影 + 环境阴影 + 大范围柔光」叠出来的。
+     单层阴影永远软塌塌的，三层叠加才有实物感。 */
+  --sh-xs:0 1px 2px rgba(20,25,34,.07), 0 1px 1px rgba(20,25,34,.05);
+  --sh-sm:0 1px 2px rgba(20,25,34,.07), 0 3px 8px -2px rgba(20,25,34,.10);
+  --sh-md:0 1px 2px rgba(20,25,34,.05), 0 6px 16px -4px rgba(20,25,34,.12),
+         0 14px 32px -16px rgba(20,25,34,.18);
+  --sh-lg:0 2px 4px rgba(20,25,34,.06), 0 12px 28px -6px rgba(20,25,34,.16),
+         0 28px 60px -28px rgba(20,25,34,.24);
+  /* 凹槽：上缘暗、下缘亮，才像"刻进去"而不是"画上去" */
+  --sh-inset:inset 0 2px 4px rgba(20,25,34,.11), inset 0 -1px 0 rgba(255,255,255,.85);
+  --hi:inset 0 1px 0 rgba(255,255,255,.92);
+  --grad-card:linear-gradient(180deg,#ffffff 0%,#f8faff 100%);
+  --grad-btn:linear-gradient(180deg,#ffffff 0%,#eef2f9 100%);
+  --grad-accent:linear-gradient(180deg,#5b8dff 0%,#2f6bf0 48%,#1c4dcc 100%);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; color:var(--text);
+  /* 顶部一道柔光 + 整体冷灰渐变，给卡片一个"打光"的环境 */
+  background:
+    radial-gradient(1100px 520px at 50% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg,#eef2f8 0%,#e5eaf3 100%);
+  background-attachment:fixed;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15.5px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1000px; margin:0 auto; padding:36px 22px 90px}
+/* 标题统一加大加粗，层级靠字号和字重拉开 */
+h1{font-size:27px; font-weight:800; letter-spacing:-.02em; margin:0 0 6px; text-shadow:0 1px 0 #fff}
+h2{font-size:19px; font-weight:700; letter-spacing:-.01em; margin:0 0 12px}
+h3{font-size:15.5px; font-weight:700; margin:0 0 9px; color:var(--text)}
+p{margin:0 0 12px}
+.sub{color:var(--muted); font-size:14.5px; font-weight:500}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  font-size:13px; font-weight:500}
+header{margin-bottom:24px}
+.head-row{display:flex; align-items:flex-start; justify-content:space-between; gap:16px}
+.head-row h1{margin-bottom:4px}
+.head-row .sub{margin:0}
+@media(max-width:600px){.head-row{flex-direction:column; align-items:flex-start}}
+.pathbar{
+  display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px; padding:12px 14px;
+  background:var(--grad-card); border:1px solid var(--line); border-radius:var(--radius);
+  color:var(--muted); font-size:13px; box-shadow:var(--sh-sm), var(--hi);
+}
+.pathbar b{color:var(--text); font-weight:700}
+/* 页签做成"实体分段控件"：轨道是凹的，选中的那块是凸的 */
+.tabs{display:inline-flex; flex-wrap:wrap; gap:4px; margin:22px 0 20px; padding:5px;
+  background:linear-gradient(180deg,#e7ecf5 0%,#eff3fa 100%);
+  border:1px solid #d9e0ec; border-radius:15px;
+  box-shadow:var(--sh-inset), 0 1px 0 #fff}
+.tab{
+  padding:10px 24px; border:0; background:transparent; cursor:pointer; font-size:17px;
+  font-weight:700; color:var(--muted); font-family:inherit; border-radius:11px;
+  box-shadow:none; transition:background .15s, color .15s, box-shadow .15s;
+}
+.tab:hover{color:var(--text); background:rgba(255,255,255,.55)}
+.tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.tab.on{color:var(--accent-2); background:linear-gradient(180deg,#ffffff 0%,#f3f8ff 100%);
+  box-shadow:var(--hi), 0 2px 4px rgba(20,25,34,.10), 0 10px 20px -10px rgba(37,99,235,.55)}
+.panel{display:none}
+.panel.on{display:block}
+.card{
+  background:var(--grad-card); border:1px solid #dbe2ee; border-bottom-color:#d2daea;
+  border-radius:var(--radius);
+  padding:22px; margin-bottom:16px;
+  /* 大卡片多一层"接触阴影"，底部才压得住，看起来是真的立在页面上 */
+  box-shadow:var(--sh-md), 0 1px 1px rgba(20,25,34,.06), var(--hi);
+}
+.card.tight{padding:14px 16px}
+.row{display:flex; align-items:flex-start; gap:12px; justify-content:space-between}
+.row-mid{align-items:center}
+.grow{flex:1; min-width:0}
+/* 按钮：顶部高光 + 底部接触阴影 = 微微凸起；按下去阴影收进内部，像真被按下 */
+button{
+  font-family:inherit; font-size:14.5px; font-weight:600; padding:9px 18px; border-radius:11px;
+  cursor:pointer; border:1px solid var(--line-strong); background:var(--grad-btn); color:var(--text);
+  white-space:nowrap;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(20,25,34,.10),
+             0 5px 12px -6px rgba(20,25,34,.22);
+  transition:background .14s, border-color .14s, box-shadow .14s, transform .08s;
+}
+button:hover:not(:disabled){border-color:#b6c0d2;
+  background:linear-gradient(180deg,#ffffff 0%,#f5f8fd 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset, 0 2px 4px rgba(20,25,34,.10),
+             0 8px 18px -8px rgba(20,25,34,.26);}
+button:active:not(:disabled){transform:translateY(1px);
+  box-shadow:inset 0 2px 4px rgba(20,25,34,.16), 0 1px 0 rgba(255,255,255,.7);}
+button:disabled{opacity:.5; cursor:not-allowed; box-shadow:var(--sh-xs)}
+button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+button.primary{background:var(--grad-accent); border-color:#2456c9; color:#fff; font-weight:700;
+  text-shadow:0 1px 1px rgba(9,30,80,.28);
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 2px 4px rgba(21,52,140,.34),
+             0 10px 22px -10px rgba(37,99,235,.75);}
+button.primary:hover:not(:disabled){border-color:#1f4cbb;
+  background:linear-gradient(180deg,#6d99ff 0%,#3573f4 48%,#1b49c6 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 3px 6px rgba(21,52,140,.34),
+             0 14px 26px -12px rgba(37,99,235,.8);}
+button.danger{color:var(--err); border-color:#eebfb9;
+  background:linear-gradient(180deg,#ffffff 0%,#fdf0ee 100%)}
+button.danger:hover:not(:disabled){background:linear-gradient(180deg,#ffffff,#fbe4e1);
+  border-color:#e2a9a2}
+button.sm{padding:7px 14px; font-size:13.5px; border-radius:9px; font-weight:600;
+  border-color:var(--line-strong); background:var(--grad-btn); color:var(--text);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(20,25,34,.09),
+             0 3px 8px -5px rgba(20,25,34,.22);}
+button.sm:hover:not(:disabled){background:linear-gradient(180deg,#ffffff,#f5f8fd);
+  border-color:#b6c0d2}
+button.sm.danger{color:var(--err); border-color:#eebfb9;
+  background:linear-gradient(180deg,#ffffff 0%,#fdf0ee 100%)}
+button.sm.danger:hover:not(:disabled){background:linear-gradient(180deg,#ffffff,#fbe4e1); color:var(--err)}
+/* 本次测试策略：保留原生 checkbox 的键盘与 checked 语义，按钮外观只由 CSS 驱动。 */
+.test-stop-panel{
+  display:grid; grid-template-columns:220px minmax(0,1fr); gap:22px;
+  margin:16px 0; padding:20px; border:1px solid #cbd9f1; border-radius:16px;
+  background:linear-gradient(135deg,#f7faff 0%,#fff 70%);
+  box-shadow:var(--sh-sm), var(--hi);
+}
+.test-stop-toggle{min-width:0; padding:4px 0}
+.test-stop-control{position:relative; display:block; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.test-stop-control input{
+  position:absolute; inset:0; z-index:1; width:100%; height:100%; margin:0;
+  padding:0; border:0; opacity:0; cursor:pointer;
+}
+.test-stop-button{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px;
+  min-height:136px; padding:18px 12px; border:1px solid #b7c5dc; border-radius:14px;
+  color:#34445f; text-align:center; background:linear-gradient(180deg,#fff 0%,#edf2fa 100%);
+  box-shadow:inset 0 1px 0 #fff, 0 5px 0 #b4c1d7, 0 9px 14px -5px rgba(38,58,94,.28);
+  transition:transform .12s, background .15s, box-shadow .12s, border-color .15s;
+}
+.test-stop-symbol{
+  display:grid; place-items:center; width:34px; height:34px; border-radius:50%;
+  color:#687a96; background:#e7edf7; box-shadow:inset 0 1px 3px rgba(20,25,34,.13), 0 1px 0 #fff;
+}
+.test-stop-symbol svg{display:block; width:21px; height:21px}
+.test-stop-title{font-size:17px; font-weight:800; line-height:1.4}
+.test-stop-status{font-size:13px; font-weight:600; line-height:1.4}
+.test-stop-status-on{display:none}
+.test-stop-control:hover .test-stop-button{border-color:#8da8d4; background:linear-gradient(180deg,#fff,#e6eefc)}
+.test-stop-control:active .test-stop-button{transform:translateY(3px);
+  box-shadow:inset 0 1px 0 #fff, 0 2px 0 #a4b5d1, 0 4px 8px -4px rgba(38,58,94,.3)}
+.test-stop-control input:checked + .test-stop-button{
+  transform:translateY(3px); color:#fff; border-color:#214db5; background:var(--grad-accent);
+  box-shadow:inset 0 2px 4px rgba(14,43,111,.24), inset 0 1px 0 rgba(255,255,255,.25),
+    0 2px 0 #193f99, 0 5px 10px -4px rgba(37,99,235,.42);
+}
+.test-stop-control input:checked + .test-stop-button .test-stop-symbol{
+  color:#fff; background:rgba(255,255,255,.16); box-shadow:inset 0 1px 3px rgba(11,39,106,.2);
+}
+.test-stop-control input:checked + .test-stop-button .test-stop-status-off{display:none}
+.test-stop-control input:checked + .test-stop-button .test-stop-status-on{display:inline}
+.test-stop-control input:focus-visible + .test-stop-button{outline:3px solid var(--accent); outline-offset:5px}
+.test-stop-scope{margin:16px 0 0; color:var(--muted); font-size:12.5px; line-height:1.7; text-align:center}
+.test-stop-help{min-width:0}
+.test-stop-help h3{margin:0 0 9px; font-size:15.5px}
+.test-stop-explain{margin:0; padding:0; list-style:none; color:#45536b; font-size:13.5px; line-height:1.75}
+.test-stop-explain li + li{margin-top:7px}
+.test-stop-explain strong{color:var(--text); font-weight:700}
+.test-stop-billing{
+  margin:12px 0 0; padding:10px 12px; border:1px solid #eddbb1; border-radius:10px;
+  color:#735018; background:#fff9ec; font-size:13px; line-height:1.7;
+}
+.test-stop-billing strong{color:#69430b}
+@media(max-width:620px){
+  .test-stop-panel{grid-template-columns:1fr; gap:18px; padding:16px}
+  .test-stop-toggle{display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch}
+  .test-stop-button{min-height:110px; gap:7px; padding:14px}
+  .test-stop-scope{margin-top:13px}
+}
+@media(prefers-reduced-motion:reduce){.test-stop-button{transition:none}}
+@media(forced-colors:active){
+  .test-stop-panel,.test-stop-billing{border-color:CanvasText}
+  .test-stop-button{background:ButtonFace; color:ButtonText; border:2px solid ButtonText; box-shadow:none}
+  .test-stop-control input:checked + .test-stop-button{background:Highlight; color:HighlightText; border-color:Highlight; box-shadow:none}
+  .test-stop-control input:focus-visible + .test-stop-button{outline-color:Highlight}
+  .test-stop-symbol{background:transparent; color:inherit; box-shadow:none}
+}
+/* 输入控件：内阴影 = 凹槽，看起来像刻进卡片里 */
+input,select,textarea{
+  font-family:inherit; font-size:15.5px; font-weight:600; padding:10px 13px;
+  border:1px solid #c3ccdc; border-radius:11px;
+  /* 背景给纯白、文字再压深一档：之前 #fcfdff + 较深的内阴影，
+     字是深灰却看着发闷，浅色屏上尤其明显。 */
+  background:#fff; color:#0d1219; width:100%;
+  box-shadow:inset 0 1px 2px rgba(20,25,34,.07);
+  transition:border-color .14s, box-shadow .14s, background .14s;
+}
+/* 等宽字体本来字号更小，输入框里不能跟着缩：模型名正是最该看清的那一栏 */
+input.mono,textarea.mono,select.mono{font-size:14.5px; font-weight:600; letter-spacing:.01em}
+::placeholder{color:#74808f; font-weight:500; opacity:1}
+input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent); background:#fff;
+  box-shadow:0 0 0 4px rgba(37,99,235,.15), inset 0 2px 4px rgba(20,25,34,.08);}
+input[type=range]{padding:0; border:0; width:100%; background:transparent; box-shadow:none;
+  -webkit-appearance:none; appearance:none; height:26px; cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{
+  height:10px; border-radius:99px;
+  background:linear-gradient(180deg,#dee5f1 0%,#eef2f9 100%);
+  box-shadow:inset 0 2px 3px rgba(20,25,34,.16), 0 1px 0 #fff;
+}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; appearance:none;
+  width:24px; height:24px; margin-top:-9px; border-radius:50%; cursor:pointer;
+  background:linear-gradient(180deg,#6d99ff 0%,#2f6bf0 55%,#1c4dcc 100%);
+  border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(37,99,235,.5), 0 1px 2px rgba(20,25,34,.28);}
+input[type=range]:focus-visible::-webkit-slider-thumb{
+  box-shadow:0 0 0 5px rgba(37,99,235,.2), 0 2px 6px rgba(37,99,235,.5);}
+input[type=range]::-moz-range-track{
+  height:10px; border-radius:99px; background:#e6ebf4;
+  box-shadow:inset 0 2px 3px rgba(20,25,34,.16);
+}
+input[type=range]::-moz-range-thumb{
+  width:20px; height:20px; border-radius:50%; border:2px solid #fff;
+  background:linear-gradient(180deg,#5b8dff,#1c4dcc);
+  box-shadow:0 2px 6px rgba(37,99,235,.5);
+}
+label.lbl{display:block; font-size:15px; font-weight:700; margin:16px 0 7px}
+label.lbl:first-child{margin-top:0}
+.hint{font-size:13.5px; font-weight:500; color:var(--muted); margin-top:6px}
+/* 关键提示：绿色、加粗、比普通说明大一档，用来点明「这栏填错就白配了」。
+   左侧加一条实心绿边，扫一眼就能和灰色说明区分开。 */
+.tip{
+  margin-top:9px; padding:10px 13px 10px 14px; border-radius:10px;
+  background:linear-gradient(180deg,#f3fdf8 0%,#e7f8ef 100%);
+  border:1px solid #b6e3cc; border-left:4px solid #12b76a;
+  color:#05603c; font-size:14.5px; font-weight:700; line-height:1.6;
+  box-shadow:var(--sh-xs), inset 0 1px 0 #fff;
+}
+.tip b{color:#04512f; font-weight:800}
+.field-err{font-size:13px; font-weight:600; color:var(--err); margin-top:5px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+@media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}}
+.pick{
+  border:1px solid var(--line); border-radius:13px; padding:13px 14px; cursor:pointer;
+  background:var(--grad-card); box-shadow:var(--sh-sm), var(--hi);
+  transition:border-color .14s, box-shadow .14s, transform .14s;
+}
+.pick:hover{border-color:var(--accent-line); transform:translateY(-1px);
+  box-shadow:var(--sh-md), var(--hi)}
+.pick.on{border-color:var(--accent); background:linear-gradient(180deg,#ffffff 0%,#eef4ff 100%);
+  box-shadow:0 0 0 2px rgba(37,99,235,.18), 0 8px 18px -8px rgba(37,99,235,.55), var(--hi)}
+.pick .t{font-weight:700; margin-bottom:4px; font-size:14.5px}
+.pick .d{font-size:13px; color:var(--muted); line-height:1.55}
+.badge{
+  display:inline-block; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:700;
+  background:linear-gradient(180deg,#ffffff,#f1f4f9); color:var(--muted);
+  border:1px solid #e4e9f1; white-space:nowrap; box-shadow:var(--sh-xs);
+}
+.badge.ok{background:linear-gradient(180deg,#f3fdf8,#e3f6ed); color:var(--ok); border-color:#b6e3ce}
+.badge.warn{background:linear-gradient(180deg,#fffcf2,#fdf2d8); color:var(--warn); border-color:#eddcae}
+.badge.err{background:linear-gradient(180deg,#fff7f6,#fdeae8); color:var(--err); border-color:#f0c6c1}
+.badge.idle{background:linear-gradient(180deg,#fafbfd,#f0f3f8); color:var(--muted); border-color:#e4e9f1}
+.badge.tag{background:linear-gradient(180deg,#f4f8ff,#e6efff); color:var(--accent-2); border-color:#cfe0ff}
+.chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:7px}
+/* 模态多选：给模型贴功能标签，所以用"实体标签"而不是复选框 ——
+   选中的那枚是压下去又弹起来的蓝色按钮。 */
+.mod-field{margin-bottom:12px}
+.mod-field .mod-name{font-size:13.5px; color:#46536a; font-weight:600; margin-bottom:7px}
+.mod-chips{display:flex; flex-wrap:wrap; gap:8px}
+.mod-chip{
+  display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:999px;
+  border:1px solid var(--line-strong); background:var(--grad-btn); color:#46536a;
+  font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(20,25,34,.09),
+             0 4px 10px -6px rgba(20,25,34,.25);
+  transition:background .14s, border-color .14s, color .14s, box-shadow .14s, transform .08s;
+}
+.mod-chip:hover:not(:disabled){border-color:var(--accent-line); color:var(--text); transform:translateY(-1px);
+  background:linear-gradient(180deg,#ffffff,#f3f8ff)}
+.mod-chip.on{border-color:#2456c9; color:#fff; font-weight:700;
+  background:var(--grad-accent); text-shadow:0 1px 1px rgba(9,30,80,.28);
+  box-shadow:0 1px 0 rgba(255,255,255,.32) inset, 0 2px 4px rgba(21,52,140,.30),
+             0 8px 18px -8px rgba(37,99,235,.7)}
+/* 全局 button:hover:not(:disabled) 的优先级(0,2,1)压过 .mod-chip.on(0,2,0)，
+   不写这条的话鼠标一悬停，选中态就"掉色"变灰。背景和边框都必须重写。 */
+.mod-chip.on:hover:not(:disabled){border-color:#2456c9; color:#fff;
+  background:linear-gradient(180deg,#6d99ff 0%,#3573f4 48%,#1b49c6 100%)}
+.mod-chip:before{content:"✓"; display:none; font-size:12px; font-weight:800; color:currentColor}
+.mod-chip.on:before{display:inline}
+.mod-chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+/* 模态标签（输入 文本/图片 → 输出 视频）走绿色：它说的是「这个模型能干什么」，
+   和「缺 Key / 熔断中」那种红黄告警不是一类信息。染成绿色既和告警色区分开，
+   又比原来那层灰蓝色更像「能力」而不是「状态」。
+   「输入 / 输出」用浅一档的灰绿做小字，模态值用深绿加粗 —— 视线先落在
+   「吃什么、吐什么」上，两个提示词反而退到背景里。 */
+.badge.mod{background:linear-gradient(180deg,#f1fcf6,#d9f1e4); color:#0a6446;
+  border-color:#96d8b8; font-family:inherit; letter-spacing:.01em; padding:3px 11px;
+  box-shadow:0 1px 0 rgba(255,255,255,.94) inset, 0 1px 2px rgba(10,100,70,.12)}
+.badge.mod .mod-k{color:#4d8a6c; font-weight:600}
+.badge.mod .mod-v{font-weight:800; color:#076641}
+.badge.mod .mod-arrow{color:#2f9468; font-weight:700; margin:0 5px; font-size:13px}
+.note{
+  font-size:13.5px; font-weight:500; padding:12px 14px; border-radius:12px; margin:12px 0;
+  background:linear-gradient(180deg,#f5f9ff,#eaf2ff); color:#1b3f96;
+  border:1px solid var(--accent-line); box-shadow:var(--sh-xs), inset 0 1px 0 #fff;
+}
+.note.warn{background:linear-gradient(180deg,#fffbf0,#fdf2d8); color:var(--warn); border-color:#eddcae}
+.note.err{background:linear-gradient(180deg,#fff7f6,#fdeae8); color:var(--err); border-color:#f0c6c1}
+.empty{
+  text-align:center; padding:36px 22px; color:var(--muted); border:1px dashed var(--line-strong);
+  border-radius:var(--radius); background:linear-gradient(180deg,#fdfeff,#f4f7fc);
+  box-shadow:inset 0 2px 6px rgba(20,25,34,.05);
+}
+.empty .big{font-size:15.5px; color:var(--text); margin-bottom:7px; font-weight:700}
+.checks{margin-top:12px; border-top:1px solid var(--line); padding-top:12px}
+.chk{display:flex; gap:10px; padding:6px 0; align-items:flex-start}
+.dot{
+  flex:0 0 auto; width:18px; height:18px; border-radius:50%; font-size:11.5px; line-height:18px;
+  text-align:center; font-weight:800; margin-top:2px; box-shadow:var(--sh-xs), inset 0 1px 0 #fff;
+}
+.dot.pass{background:var(--ok-soft); color:var(--ok)}
+.dot.fail{background:var(--err-soft); color:var(--err)}
+.dot.warn{background:var(--warn-soft); color:var(--warn)}
+.dot.skip{background:#f0f3f8; color:var(--faint)}
+.chk .n{font-weight:700; font-size:13.5px; margin-right:6px}
+.chk .t{font-size:13.5px; color:var(--muted)}
+.spin{
+  display:inline-block; width:14px; height:14px; border:2px solid var(--accent-line);
+  border-top-color:var(--accent); border-radius:50%; animation:sp .7s linear infinite;
+  vertical-align:-2px; margin-right:7px;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+details.adv{margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
+details.adv summary{cursor:pointer; font-size:13.5px; font-weight:600; color:var(--muted); list-style:none;
+  padding:5px 8px; margin-left:-8px; border-radius:9px; transition:background .12s, color .12s}
+details.adv summary:hover{color:var(--text); background:#eff3f9}
+details.adv summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary:before{content:"▸ "; color:var(--faint)}
+details.adv[open] summary:before{content:"▾ "}
+details.adv .inner{padding-top:12px}
+/* 中转站/自建网关用户的必读项：这里的接口地址不改，等于拿网关发的 Key 去敲官网，
+   必然 401。原来挤在 summary 的 muted 小字里等于没说，得单独拎出来。 */
+details.adv summary .must{
+  color:var(--err); font-weight:700;
+  background:linear-gradient(180deg,#fdeceb,#fbdcd9); padding:1px 8px; border-radius:7px;
+  box-shadow:inset 0 1px 0 #fff;
+}
+.mlist{display:flex; flex-direction:column; gap:10px}
+/* 模型页头：页签和"添加模型"放同一行，减少零散的工具条 */
+.model-head{display:flex; align-items:center; justify-content:space-between; gap:12px;
+  flex-wrap:wrap; margin:20px 0 12px}
+.model-head-actions{display:flex; align-items:center; gap:10px}
+.kind-tabs{display:inline-flex; gap:4px; padding:5px; margin:0;
+  background:linear-gradient(180deg,#e7ecf5 0%,#eff3fa 100%);
+  border:1px solid #d9e0ec; border-radius:15px; max-width:100%; flex-wrap:wrap;
+  box-shadow:var(--sh-inset), 0 1px 0 #fff}
+.kind-tab{display:flex; align-items:center; gap:8px; padding:10px 20px; border:0;
+  border-radius:11px; background:transparent; color:var(--muted); font-size:16.5px;
+  font-weight:700; cursor:pointer; font-family:inherit; line-height:1.2; box-shadow:none;
+  transition:background .15s, color .15s, box-shadow .15s}
+.kind-tab:hover{color:var(--text); background:rgba(255,255,255,.55)}
+.kind-tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.kind-tab.on{color:var(--accent-2); background:linear-gradient(180deg,#ffffff 0%,#f3f8ff 100%);
+  box-shadow:var(--hi), 0 2px 4px rgba(20,25,34,.10), 0 10px 20px -10px rgba(37,99,235,.5)}
+.kind-tab .kc{font-size:12px; font-weight:800; color:var(--muted);
+  background:linear-gradient(180deg,#eef1f6,#e3e8f0); border-radius:999px; padding:1px 8px;
+  min-width:20px; text-align:center; box-shadow:inset 0 1px 2px rgba(20,25,34,.12)}
+.kind-tab.on .kc{background:linear-gradient(180deg,#f4f8ff,#e2ecff); color:var(--accent-2);
+  box-shadow:inset 0 1px 2px rgba(37,99,235,.16)}
+/* 全局 button:hover 的优先级比单个 .tab / .kind-tab 高，这里用更高优先级
+   把激活态的底色钉住，避免鼠标一悬停就"掉色"。 */
+.tabs .tab:hover{background:rgba(255,255,255,.55); color:var(--text)}
+.tabs .tab.on,.tabs .tab.on:hover{background:linear-gradient(180deg,#ffffff 0%,#f3f8ff 100%); color:var(--accent-2)}
+.kind-tabs .kind-tab:hover{background:rgba(255,255,255,.55); color:var(--text)}
+.kind-tabs .kind-tab.on,.kind-tabs .kind-tab.on:hover{
+  background:linear-gradient(180deg,#ffffff 0%,#f3f8ff 100%); color:var(--accent-2)}
+.toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px}
+.model-page{display:none}
+.model-page.on{display:block}
+/* 路由摘要：一行浅灰说明，做成轻微凹槽面板 */
+.routing-bar{padding:12px 14px; margin:0 0 10px;
+  background:linear-gradient(180deg,#fbfcfe 0%,#f2f6fc 100%); border:1px solid var(--line);
+  border-radius:12px; color:var(--muted); font-size:13.5px; line-height:1.65;
+  box-shadow:var(--sh-xs), inset 0 1px 0 #fff;
+  display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.routing-bar #prob-summary{flex:1; min-width:0}
+.routing-bar b{color:var(--text); font-weight:700}
+/* 策略只剩一种，不再做成下拉：一个固定标签说明当前口径就够了 */
+.strategy-badge{flex:0 0 auto; font-size:13px; font-weight:700;
+  color:var(--accent-2); background:linear-gradient(180deg,#f4f8ff,#e6efff);
+  border:1px solid var(--accent-line);
+  border-radius:999px; padding:5px 12px; white-space:nowrap;
+  box-shadow:0 1px 0 #fff inset, 0 2px 5px -3px rgba(37,99,235,.4)}
+/* 优先级分组标题：用 8px 小圆点表达首选/备用/兜底，避免多种彩色徽标 */
+.tier-h{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:18px 0 6px}
+.mlist .tier-h:first-child{margin-top:4px}
+.tier-h .tier-t{font-size:14.5px; font-weight:700; color:var(--text)}
+.tier-h .hint{margin:0; font-size:13px}
+.tier-dot{width:8px; height:8px; border-radius:50%; background:var(--faint); flex:0 0 auto;
+  box-shadow:0 0 0 3px rgba(20,25,34,.06)}
+.tier-dot.ok{background:#12b76a; box-shadow:0 0 0 3px rgba(18,183,106,.16)}
+.tier-dot.warn{background:#f79009; box-shadow:0 0 0 3px rgba(247,144,9,.16)}
+.tier-dot.idle{background:#c4c9d2; box-shadow:0 0 0 3px rgba(20,25,34,.05)}
+.tier-dot.accent{background:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+/* 模型卡：整块是有厚度的，悬停时轻轻抬起 */
+.mitem{
+  display:flex; gap:14px; align-items:center; padding:16px 18px; border:1px solid #dee4ef;
+  border-bottom-color:#d4dceb;
+  border-radius:14px; background:var(--grad-card);
+  box-shadow:var(--sh-sm), 0 1px 1px rgba(20,25,34,.05), var(--hi);
+  transition:box-shadow .18s, transform .18s;
+}
+.mitem:hover{box-shadow:var(--sh-md), var(--hi); transform:translateY(-1px)}
+.actions-row{display:flex; align-items:center; gap:8px; flex:0 0 auto; flex-wrap:wrap; justify-content:flex-end}
+.mitem.off{opacity:.55}
+.mitem .info{flex:1; min-width:0}
+.mitem .nm{font-size:16.5px; font-weight:700; display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.mitem .meta{font-size:13.5px; color:var(--muted); margin-top:4px}
+.switch{position:relative; width:46px; height:26px; flex:0 0 auto}
+.switch input{opacity:0; width:0; height:0; position:absolute}
+.switch span{
+  position:absolute; inset:0; border-radius:26px; cursor:pointer;
+  background:linear-gradient(180deg,#c6cfdd 0%,#dde3ee 100%);
+  box-shadow:var(--sh-inset), 0 1px 0 #fff;
+  transition:background .15s, box-shadow .15s;
+}
+.switch span:before{
+  content:""; position:absolute; width:20px; height:20px; left:3px; top:3px;
+  background:linear-gradient(180deg,#ffffff,#eef1f7);
+  border-radius:50%; transition:transform .15s;
+  box-shadow:0 1px 3px rgba(20,25,34,.30), 0 2px 6px rgba(20,25,34,.16);
+}
+.switch input:checked + span{background:var(--grad-accent);
+  box-shadow:inset 0 2px 4px rgba(9,30,80,.35), 0 2px 8px rgba(37,99,235,.35)}
+.switch input:checked + span:before{transform:translateX(20px)}
+.switch input:focus-visible + span{outline:2px solid var(--accent); outline-offset:2px}
+.preview{
+  max-width:280px; max-height:280px; border-radius:12px; border:1px solid var(--line);
+  display:block; margin-top:12px; box-shadow:var(--sh-md);
+}
+.actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; padding-top:18px;
+  border-top:1px solid var(--line)}
+.warnlist{margin:12px 0 0; padding-left:20px; color:var(--warn); font-size:13.5px; font-weight:500}
+.footer{margin-top:36px; color:var(--faint); font-size:13px; text-align:center}
+/* 键盘可达：可点选的卡片（厂商/类目）用 div 实现，必须补上焦点样式，
+   否则 Tab 键走到它时看不见焦点在哪。 */
+.pick:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+/* 顶部路径栏：默认折叠，给新手降噪；点开才看绝对路径。 */
+details.pathbar{padding:0; overflow:hidden}
+details.pathbar > summary{
+  cursor:pointer; list-style:none; padding:11px 14px; font-size:13px; font-weight:600;
+  color:var(--muted);
+  display:flex; align-items:center; gap:7px; transition:background .12s, color .12s;
+}
+details.pathbar > summary:hover{color:var(--text); background:#f3f6fb}
+details.pathbar > summary:focus-visible{outline:2px solid var(--accent); outline-offset:-2px}
+details.pathbar > summary::-webkit-details-marker{display:none}
+details.pathbar > summary:before{content:"▸"; color:var(--faint); font-size:11px}
+details.pathbar[open] > summary:before{content:"▾"}
+details.pathbar[open] > summary{border-bottom:1px solid var(--line)}
+details.pathbar .paths{
+  display:flex; flex-wrap:wrap; gap:6px 16px; padding:12px 14px;
+}
+/* 权重控件：滑块为主、数字为辅，两者并排避免"该拖还是该填"的犹豫。 */
+.wrow{display:flex; align-items:center; gap:14px}
+.wrow input[type=range]{flex:1}
+.wrow input[type=number]{flex:0 0 92px; width:92px; text-align:center; font-weight:700}
+/* 错误提示条：比成功 toast 更醒目、停留更久，且支持多行/长文案。 */
+#err-toast{
+  position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+  max-width:min(580px, calc(100vw - 32px));
+  background:linear-gradient(180deg,#c03024 0%,#a81c11 100%); color:#fff;
+  padding:13px 20px; border-radius:13px;
+  font-size:14px; font-weight:600; line-height:1.55; z-index:100; opacity:0; transition:opacity .2s;
+  box-shadow:0 2px 4px rgba(120,20,12,.3), 0 12px 30px -8px rgba(120,20,12,.5);
+  pointer-events:none; white-space:pre-wrap;
+}
+#err-toast.show{opacity:1; pointer-events:auto}
+#err-toast .x{
+  float:right; margin:-2px -6px 0 12px; cursor:pointer; font-size:17px; line-height:1;
+  color:#fff; opacity:.8; background:none; border:0; padding:2px 4px; box-shadow:none;
+}
+#err-toast .x:hover{opacity:1}
+/* 确认弹窗：页面内的模态框，替代原生 confirm()（阻塞式、样式割裂）。 */
+#modal-mask{
+  position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:110;
+  display:none; align-items:center; justify-content:center; padding:24px;
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+}
+#modal-mask.show{display:flex}
+#modal-box{
+  background:var(--grad-card); border:1px solid #dfe5f0; border-radius:18px;
+  max-width:420px; width:100%; padding:24px 26px; box-shadow:var(--sh-lg), var(--hi);
+}
+#modal-box h4{margin:0 0 10px; font-size:17px; font-weight:700}
+#modal-box p{margin:0 0 20px; font-size:14px; line-height:1.65; color:var(--muted); word-break:break-all}
+#modal-box .mactions{display:flex; gap:10px; justify-content:flex-end}
+/* 窄屏：卡片里的按钮允许换到下一行，否则文字被挤成一列单字 */
+@media(max-width:620px){
+  .mitem{flex-wrap:wrap; row-gap:12px}
+  .mitem .info{flex:1 1 180px}
+  .actions-row{flex:1 1 100%; justify-content:flex-start}
+  .wrow{flex-wrap:wrap}
+  .wrow input[type=number]{margin-left:auto}
+  .model-head{gap:10px}
+  .pathbar .paths{gap:6px 12px}
+}
+</style>
+</head>
+<body data-page-node-id="f19vwG2ExfrvsJDvH03s4C">
+<div class="wrap" data-page-node-id="4MyEsC5bSB2UCgk5wQ1mYz">
+
+<header data-page-node-id="gPHkrrhAPavo6iHKG9gUJ5">
+  <div class="head-row">
+    <div>
+      <h1 data-page-node-id="2LYZVhfBfp0ShAQ1eNEwjm">media-router 配置页面</h1>
+      <p class="sub" data-page-node-id="GwVahceepEFa0p1m4ZFOxY">配置厂商密钥和模型池；AI 助手随后就能用这些模型出图、出视频。</p>
+    </div>
+    <button type="button" id="btn-refresh" class="sm" title="重新读取配置文件">刷新</button>
+  </div>
+  <details class="pathbar mono" id="pathbar">
+    <summary>配置都写在哪？（点开查看文件路径）</summary>
+    <div class="paths">
+      <span>配置目录：<b id="p-skill">—</b></span>
+      <span>模型池：<b id="p-cfg">—</b></span>
+      <span>生成文件：<b id="p-overlay">—</b></span>
+      <span>密钥文件：<b id="p-secrets">—</b></span>
+    </div>
+  </details>
+  <div id="banners" data-page-node-id="gfkMNRqDqIX62y3vxpzB1Q"></div>
+</header>
+
+<div class="tabs" data-page-node-id="MlxIUt4TuALWCU1DMQ9QML">
+  <button class="tab on" data-tab="vendors" data-page-node-id="uTHWB3zp8EJyCbNhy9HBJL">厂商配置</button>
+  <button class="tab" data-tab="models" data-page-node-id="z1vWe8NbWGBNhMZHrLDSx2">模型配置</button>
+</div>
+
+<!-- ============================ 厂商 ============================ -->
+<section class="panel on" id="panel-vendors" data-page-node-id="ZGctR57PYLltNbzVABCS44">
+  <div class="note" data-page-node-id="4nqQADZIkLfYeUYrdVvLYx">
+    先在下面添加你有的厂商，把 API Key 填进去。密钥只会存在你本机的
+    <span class="mono" data-page-node-id="KLquEDYwiRvLEV5LcPKMpe">config/secrets.web.yaml</span> 里（该文件已被 .gitignore 忽略），不会被发送到别处。
+    你自己手写的 <span class="mono" data-page-node-id="xwecSftWDNiXEEA2IxDP8P">secrets.yaml</span> 和 <span class="mono" data-page-node-id="2WfbXC9LQHCPzKCtqCm2s0">models.yaml</span> 不会被改动。
+  </div>
+
+  <div class="toolbar" data-page-node-id="NzMsyGknY3J1q6YgLCfxnC">
+    <button class="primary" id="btn-add-vendor" data-page-node-id="Hy0B8tTMhjvhzABGpD38vH">+ 添加厂商</button>
+    <span class="sub" id="vendor-count" data-page-node-id="riq8XyTvcUVmnJl8e1zEb5"></span>
+  </div>
+
+  <div id="vendor-list" class="mlist" data-page-node-id="jcSRpOnxhE21XQOSQj9jqp"></div>
+
+  <div class="card" id="vendor-form" style="display:none; margin-top:14px" data-page-node-id="dJcVUkHoqoqbRUEwyq2lFO">
+    <h2 id="vf-title" data-page-node-id="uGLrHmPTGgPidUw44Vxzkh">添加厂商</h2>
+
+    <h3 data-page-node-id="u9nsEJz9QiH8GQ84wlOl5x">第一步：选择厂商</h3>
+    <div class="grid3" id="provider-grid" data-page-node-id="uyv1DLgf70DJccBiKqAI9l"></div>
+
+    <div id="vf-fields" style="display:none" data-page-node-id="ib4CvWQHjF6WlidHtajqV8">
+      <h3 style="margin-top:20px" data-page-node-id="Xak59yBcKWBeYhkRdZHZZL">第二步：填入密钥</h3>
+      <div id="vf-keyfields" data-page-node-id="lFdmtdooPVaDewNqG7hjSv"></div>
+
+      <details class="adv" data-page-node-id="FRfv927efXNQEOhNZ92vbc">
+        <summary data-page-node-id="IGpEnFnCURDkbwXoi9Hq7j">高级选项（官方平台无需改动；<span class="must">用中转站/自建网关时必须在这里改接口地址</span>）</summary>
+        <div class="inner" data-page-node-id="mydUQVxEZmOhhy6b07KSEG">
+          <label class="lbl" data-page-node-id="ZidQuvQXEVt5pDokPX78ov">显示名称</label>
+          <input id="vf-label" placeholder="留空则用厂商默认名称" data-page-node-id="C1ArJKOIujg5AbWdEq7kEq">
+          <div class="hint" data-page-node-id="nSD8B3EHKJEII2ieszfOur">只影响界面显示，随便起。</div>
+          <div class="grid2" style="margin-top:14px" data-page-node-id="N5FEGWJm9lvcxlkdBhqQtj">
+            <div data-page-node-id="9VGjziyApwBiSTvJSBtDs6">
+              <label class="lbl" style="margin-top:0" data-page-node-id="XBGBBH7ARmNAV6AK2d0Kx7">图像接口地址</label>
+              <input id="vf-ep-image" class="mono" placeholder="留空＝该平台官方地址" data-page-node-id="klYADQ7IMwLsNG3tX0N1Dr">
+            </div>
+            <div data-page-node-id="fjWebCbax1ZHhyIRH1OcHN">
+              <label class="lbl" style="margin-top:0" data-page-node-id="mggtzJs8jDOFBUrmlK7QLB">视频接口地址</label>
+              <input id="vf-ep-video" class="mono" placeholder="留空＝该平台官方地址" data-page-node-id="rHcSMOKfd2n591zulV0z7c">
+            </div>
+          </div>
+          <div class="grid2" style="margin-top:14px">
+            <div>
+              <label class="lbl" style="margin-top:0">语音接口地址</label>
+              <input id="vf-ep-audio" class="mono" placeholder="留空＝该平台官方地址">
+            </div>
+            <div>
+              <div class="hint" style="margin-top:24px">
+                只有语音模型（TTS / ASR）用得上。很多平台的语音接口和图像不在同一个域名下，
+                用中转站时要分别填对。
+              </div>
+            </div>
+          </div>
+          <div class="hint" data-page-node-id="RslwNAPwG5ltQChLDO8chy">留空就是用各平台的官方地址；<b>但用中转站 / 自建网关时不能留空</b> —— 那等于拿网关发的 Key 去敲官网，必然 401，必须把地址改成你自己的网关地址。</div>
+
+          <div id="vf-options-box">
+          <label class="lbl" style="margin-top:16px" data-page-node-id="ICbUF52GgRlXo61RDZ86Zt">接口参数（options，JSON）</label>
+          <textarea id="vf-options" class="mono" rows="7"
+            style="width:100%; padding:10px 12px; border:1px solid #c3ccdc;
+                   border-radius:10px; font-size:13.5px; line-height:1.7; resize:vertical"
+            placeholder='{"auth": {"type": "bearer"}}'></textarea>
+          <div class="hint" data-page-node-id="z1V04BSbQ4OoHxVSBAp2rH">
+            自定义接口没有内置协议，得靠这块说明「请求怎么发、结果从哪儿取」。
+          </div>
+          <div class="hint" data-page-node-id="fb4cKZEZp4hbQab1VeLH2E">
+            最小可用示例（同步接口，提交后响应里直接带产物地址）：
+            <pre class="mono" style="margin:6px 0 0; white-space:pre-wrap; font-size:11.5px" data-page-node-id="By050RydazJSIzB81F3EuS">{
+  "auth": {"type": "bearer"},
+  "result_path": "data.images",
+  "result_url_field": "url"
+}</pre>
+          </div>
+          <div class="hint" data-page-node-id="leXH5350VJx8KbkU2jKx92">
+            响应里只有一个地址时可以连 <span class="mono" data-page-node-id="L9JBX6X0KggYMnxMi34KHK">result_path</span> 都不写，程序会自己找。
+            异步接口（先拿 task_id 再轮询）再加：
+            <pre class="mono" style="margin:6px 0 0; white-space:pre-wrap; font-size:11.5px" data-page-node-id="orth64b99p2ExQk7dTXZJ6">{
+  "submit": {"task_id_path": "data.task_id"},
+  "poll": {"url": "https://…/{{task_id}}", "status_path": "data.status",
+           "result_path": "data.result"}
+}</pre>
+          </div>
+          <div class="hint" data-page-node-id="5Ckq4Fc6qBD00F0RKh8W00">字段含义见 references/providers.md 的 generic_http 一节。</div>
+          </div>
+        </div>
+      </details>
+
+      <div id="vf-result" data-page-node-id="q9GUu4VNxd7j3p0Feo2QC8"></div>
+
+      <div class="actions" data-page-node-id="LN4tdofbhe29hKdvY6JcBY">
+        <button class="primary" id="btn-save-vendor" data-page-node-id="aeBlVXGC1HeWSWKOfEunfk">保存厂商</button>
+        <button id="btn-test-vendor" data-page-node-id="Tp9vEMAbnQEMsn9xlQ0nKC">测试连通性</button>
+        <button id="btn-cancel-vendor" data-page-node-id="aT9gRABcT7aMA2GspfsnBH">取消</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 模型 ============================ -->
+<section class="panel" id="panel-models" data-page-node-id="FNHBr4G89TB216vPAOR7ES">
+  <div class="note" id="models-gate" data-page-node-id="vPjWmW4YCbBUZg5HNlf9fx">
+    还没有配置任何厂商。请先到「厂商配置」添加一个厂商并填入 API Key，再回来添加模型。
+  </div>
+
+  <div class="model-head">
+    <div class="kind-tabs" id="kind-tabs" role="tablist" aria-label="模型类型"></div>
+    <div class="model-head-actions">
+      <span class="sub" id="model-count" data-page-node-id="MaAYlR1hxS75q7tvojlAJj"></span>
+      <button class="primary" id="btn-add-model" data-page-node-id="TWOyZrtXgAt4QSflo7Io5M">+ 添加模型</button>
+    </div>
+  </div>
+
+  <div class="routing-bar" id="routing-bar"
+    title="只有最低优先级档参与首选，同档按权重分流；备用档在前序档位全部不可用时才启用。">
+    <span class="strategy-badge">按优先级 · 同档加权</span>
+    <div id="prob-summary" data-page-node-id="SYvV2jyl43sSDY3y7uvpB8"></div>
+  </div>
+
+  <div class="test-stop-panel">
+    <div class="test-stop-toggle">
+      <label class="test-stop-control">
+        <input type="checkbox" id="test-fail-fast" aria-labelledby="test-fail-fast-title"
+          aria-describedby="test-fail-fast-help test-fail-fast-billing test-fail-fast-persistence">
+        <span class="test-stop-button">
+          <span class="test-stop-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 3v8"></path><path d="M6.3 5.8a8 8 0 1 0 11.4 0"></path>
+            </svg>
+          </span>
+          <span class="test-stop-title" id="test-fail-fast-title">首次失败即停</span>
+          <span class="test-stop-status" aria-hidden="true">
+            <span class="test-stop-status-off">已关闭 · 点击开启</span>
+            <span class="test-stop-status-on">已开启 · 点击关闭</span>
+          </span>
+        </span>
+      </label>
+      <p class="test-stop-scope">仅影响随后发起的模型测试，不修改模型配置。<br>不影响正在进行的测试，也不影响厂商测试或命令行。</p>
+      <p class="test-stop-scope" id="test-fail-fast-persistence" role="status">本浏览器记住选择，同一地址刷新后保留；更换浏览器或地址后需重新选择。</p>
+    </div>
+    <div class="test-stop-help">
+      <h3>排查问题时开启，日常测试可保持关闭</h3>
+      <ul class="test-stop-explain" id="test-fail-fast-help">
+        <li><strong>建议开启：</strong>首次接入平台、更换密钥或接口、调整模型参数后，想尽快看到第一次错误时使用；适合排查密钥、接口或参数问题。</li>
+        <li><strong>开启后：</strong>检测到失败就停止后续检查；真实测试中的查询、下载错误不再自动重试。不会取消平台已经受理的任务，也不会让排队更快。</li>
+        <li><strong>建议关闭：</strong>日常验证模型能否工作、希望容忍临时网络波动时保持关闭。查询、下载遇到临时网络问题，可按默认策略重试；生成提交本身仍不会自动重发。</li>
+        <li><strong>不会中断正常等待：</strong>平台显示“排队中 / 生成中”时，仍会继续查询，直到任务结束或超时。</li>
+      </ul>
+      <p class="test-stop-billing" id="test-fail-fast-billing"><strong>这不是免费开关。</strong>免费预检不生成内容，不保证实际生成成功；预检警告不一定阻止真实生成。真实测试仍需确认并可能收费。此开关不能撤销已受理的任务；遇到受理不明，请先查任务或账单，不要直接重跑。</p>
+    </div>
+  </div>
+  <div id="model-list" data-page-node-id="8PHrPQ1HIUr6JH6kjKhGsq"></div>
+
+  <div class="card" id="model-form" style="display:none; margin-top:14px" data-page-node-id="nhcSm2CRWmWsLFMMJMJ1DA">
+    <h2 id="mf-title" data-page-node-id="6jHoRLh1WFft8VbCpwI6tM">添加模型</h2>
+
+    <label class="lbl" data-page-node-id="MHpZfSfijEWqNpYandfKo6">① 选择厂商</label>
+    <select id="mf-vendor" data-page-node-id="pqNsl5WAclBHYSflzXtELU"></select>
+    <div class="hint" id="mf-vendor-hint" data-page-node-id="fOj9IVzwAzMjv0org49FmY"></div>
+
+    <label class="lbl" data-page-node-id="xOwBWx5vpmiGQs9gb7KWTf">② 模型名称</label>
+    <div style="display:flex; gap:8px" data-page-node-id="hVdEjCaJqZmJyyNkZi1X41">
+      <input id="mf-model" class="mono" placeholder="例如 doubao-seedream-3-0-t2i-250415" list="model-suggestions" data-page-node-id="BKOQdExiCTAFvmbTWtQFDn">
+    </div>
+    <datalist id="model-suggestions" data-page-node-id="HoqZQ3ZXF2E20SVyFL5nWT"></datalist>
+    <div class="tip">这里填的是<b>厂商那边的模型名</b>，必须严格照抄厂商的命名规则 ——
+      大小写、版本号、日期后缀都不能改，写错接口会直接报「模型不存在」。</div>
+    <div class="hint" id="mf-model-hint" data-page-node-id="2m5zoz07TEnz7mZuqmrc98">以厂商控制台里显示的模型名为准，手动填写。</div>
+
+    <label class="lbl">显示名称（可选）</label>
+    <input id="mf-label" placeholder="留空则显示模型名" data-page-node-id="X7zEuFac8b0zlBiZYew1Sl">
+    <div class="tip">只影响这个页面和列表里的显示。没有改名需求就<b>留空</b>，
+      默认直接用上面的模型名称。</div>
+
+    <label class="lbl">③ 输入 / 输出模态（可多选）</label>
+    <div class="mod-field">
+      <div class="mod-name">输入模态 —— 这个模型能接受什么</div>
+      <div class="mod-chips" id="mf-in-mods" role="group" aria-label="输入模态，可多选"></div>
+    </div>
+    <div class="mod-field">
+      <div class="mod-name">输出模态 —— 这个模型能产出什么</div>
+      <div class="mod-chips" id="mf-out-mods" role="group" aria-label="输出模态，可多选"></div>
+    </div>
+    <div class="hint" id="mf-mods-hint">
+      功能标签：告诉 AI 助手这个模型吃什么、吐什么，它才好挑对模型。
+      输入里勾上「图片」，就会同时标成支持图生图 / 图生视频。
+    </div>
+
+    <label class="lbl">④ 生成规格（可选）</label>
+    <div id="mf-spec-image">
+      <div class="grid2">
+        <div>
+          <label class="lbl" style="margin-top:0">图像尺寸</label>
+          <select id="mf-size-preset">
+            <option value="">不指定（用平台默认）</option>
+            <option value="1024x1024">1024×1024（方图 1K）</option>
+            <option value="1328x1328">1328×1328（推荐：网页/PPT 够用，单张约 2MB）</option>
+            <option value="1536x1024">1536×1024（横图 1.5K）</option>
+            <option value="1024x1536">1024×1536（竖图 1.5K）</option>
+            <option value="2048x2048">2048×2048（方图 2K）</option>
+            <option value="3072x2048">3072×2048（横图 3K）</option>
+            <option value="2048x3072">2048×3072（竖图 3K）</option>
+            <option value="custom">自定义…</option>
+          </select>
+          <input id="mf-size-custom" class="mono" placeholder="例如 1664x928" style="display:none; margin-top:6px">
+        </div>
+        <div>
+          <div class="hint" style="margin-top:24px">
+            这里设的是这个模型<b>每次生成</b>的默认尺寸。发请求时也可以在提示里临时指定，临时的优先。
+            选「不指定」时用的是平台默认值 —— 不少平台会直接给 2048×2048（单张 5MB 以上），
+            网页、PPT、聊天窗这类下游往往用不到这么大，建议选 1328×1328 或 1024×1024。
+            注意：不是每个模型都支持所有尺寸（比如有的只收 1024×1024，有的用「1K/2K/4K」这种叫法），
+            以厂商文档为准；填了不支持的值平台会报错。
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="mf-spec-video" style="display:none">
+      <div class="grid2">
+        <div>
+          <label class="lbl" style="margin-top:0">清晰度</label>
+          <select id="mf-resolution">
+            <option value="">不指定（用平台默认）</option>
+            <option value="480p">480p（省额度）</option>
+            <option value="720p">720p</option>
+            <option value="1080p">1080p（更清晰、更贵）</option>
+            <option value="custom">自定义…</option>
+          </select>
+          <input id="mf-resolution-custom" class="mono" placeholder="例如 540p / 2k" style="display:none; margin-top:6px">
+        </div>
+        <div>
+          <label class="lbl" style="margin-top:0">时长（秒）</label>
+          <select id="mf-duration">
+            <option value="">不指定（用平台默认）</option>
+            <option value="3">3 秒</option>
+            <option value="5">5 秒</option>
+            <option value="10">10 秒</option>
+            <option value="custom">自定义…</option>
+          </select>
+          <input id="mf-duration-custom" class="mono" type="number" min="1" placeholder="例如 8" style="display:none; margin-top:6px">
+        </div>
+      </div>
+      <div class="hint">
+        清晰度和时长直接影响花费：1080p / 10 秒比 480p / 5 秒贵得多。
+        不是每个模型都支持全部组合（可灵一般 5/10 秒，即梦 3~12 秒），以厂商文档为准。
+      </div>
+    </div>
+    <div id="mf-spec-audio" style="display:none">
+      <div class="grid2">
+        <div>
+          <label class="lbl" style="margin-top:0">音色</label>
+          <input id="mf-voice" class="mono" placeholder="例如 Cherry / alloy / 女声-温柔">
+        </div>
+        <div>
+          <label class="lbl" style="margin-top:0">语速</label>
+          <input id="mf-speed" class="mono" type="number" min="0.25" max="4" step="0.05"
+                 placeholder="不指定（一般为 1.0）">
+        </div>
+      </div>
+      <label class="lbl">音频格式</label>
+      <select id="mf-audio-format">
+        <option value="">不指定（用平台默认）</option>
+        <option value="mp3">mp3（兼容性最好）</option>
+        <option value="wav">wav（无损、体积大）</option>
+        <option value="opus">opus（体积小）</option>
+        <option value="aac">aac</option>
+        <option value="flac">flac</option>
+        <option value="pcm">pcm（裸流，需自行封装）</option>
+      </select>
+      <div class="hint">
+        音色名以厂商控制台为准（各家叫法不同：Cherry、alloy、BV001…），留空就用平台默认音色。
+        语速通常 0.5~2.0，超出范围平台会报错。
+      </div>
+    </div>
+
+    <label class="lbl" data-page-node-id="dpseboGl3sed5boZrVdgoG">⑤ 权重：<span id="mf-w-label" style="color:var(--accent)" data-page-node-id="YZ9GH2u4cN2crpdNI1LREh">50</span></label>
+    <div class="wrow">
+      <input type="range" id="mf-weight-range" min="1" max="100" value="50" aria-label="权重滑块" data-page-node-id="qkCwfGU49eqcbLoMJY51fo">
+      <input type="number" id="mf-weight" min="0" step="1" value="50" aria-label="权重数值" data-page-node-id="VvBMOW2D11T3PyaVLkZbLW">
+    </div>
+    <div class="hint" data-page-node-id="ukOi2LggVQtsdC9GxnoWSm">拖动滑块或直接填数字都行。越大越容易被选中；同一优先级内按权重比例分流，例如 50 和 30 大约是 62% 与 38%。</div>
+
+    <label class="lbl">⑥ 优先级</label>
+    <input type="number" id="mf-priority" min="1" step="1" value="1" data-page-node-id="xGGHjKSz0EmhCba3F4svSc">
+    <div class="tip">没有优先级需求就保持 <b>1</b>（默认值）。
+      数字越小越优先：<b>优先级 1 的模型永远压过 2</b>，只有前面的都不可用时才会轮到后面的。</div>
+    <div class="hint" data-page-node-id="ERFPE0dsgVRNJP4a8XcSTM">
+      优先级负责「分档」，权重负责「同档内分流」。想让几个模型按权重分摊流量 → 都填 1；
+      想设成「主用 + 备用」→ 备用模型填 2，主用挂了才会自动切过去。
+    </div>
+
+    <input type="hidden" id="mf-id" data-page-node-id="WDlSUEppOvnfHXjEEKY3Dl">
+
+    <div class="actions" data-page-node-id="V4rFlhumRkzFfsjvHkSrhE">
+      <button class="primary" id="btn-save-model" data-page-node-id="VVFQ7HqK8XuKgq1Yo8B7FC">保存模型</button>
+      <button id="btn-cancel-model" data-page-node-id="0gQYEfkrbaO3zH0pjpgSun">取消</button>
+    </div>
+  </div>
+</section>
+
+<div class="footer" data-page-node-id="J3Bnnd6bVEWK6ZDjWngyyI">
+  本页面只在本机 <span id="p-host" class="mono" data-page-node-id="gCDulGbFGqmr80OvJHK45y">127.0.0.1</span> 上运行，关闭终端里的进程即停止。
+</div>
+</div>
+
+<script>
+const TOKEN = "__MR_TOKEN__";
+
+const state = {catalog:[], vendors:[], models:{}, kinds:["image","video","audio"], warnings:[], paths:{}};
+let pick = {catalog_key:"", kind:"image", activeKind:"image",
+  inputMods:["text"], outputMods:["image"], editingVendor:null, editingModel:null};
+
+/* ------------------------------------------------------------------ 工具 */
+/* 页面内确认弹窗（Promise 风格，供 await）。替代原生 confirm()：
+   原生是阻塞式系统弹窗，样式割裂、长文案被截断，还会冻结整个页面。
+   用法：const ok = await uiConfirm("删除模型", "确定要删除 xxx 吗？", "删除"); */
+function uiConfirm(title, text, okLabel){
+  let mask = el("modal-mask");
+  if(!mask){
+    mask = document.createElement("div");
+    mask.id = "modal-mask";
+    mask.innerHTML =
+      '<div id="modal-box" role="alertdialog" aria-modal="true">'+
+      '<h4 id="modal-title"></h4><p id="modal-text"></p>'+
+      '<div class="mactions">'+
+      '<button type="button" id="modal-cancel">取消</button>'+
+      '<button type="button" class="danger" id="modal-ok"></button>'+
+      '</div></div>';
+    document.body.appendChild(mask);
+  }
+  /* 遮罩和按钮只建一次，但 Promise 和监听必须每次调用各来一套，用完即摘。
+     旧写法把 close 和监听一起关在 if(!mask) 里，只有**第一次**调用能拿到真正
+     会 resolve 的那个 close；第二次起，点确定走到的是上一次的 close，resolve 的
+     是上一次那个早已 settle 的 Promise —— 本次 await 永远不返回。用户看到的就是
+     「弹窗点了确定没反应，刷新一次才好（而且只再好一次）」。 */
+  return new Promise(resolve=>{
+    let done = false;
+    function close(result){
+      if(done) return;          /* 点确定后又按 Escape 之类，别重复收尾 */
+      done = true;
+      mask.classList.remove("show");
+      mask.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+      if(document.activeElement && document.activeElement.closest("#modal-box")) document.activeElement.blur();
+      resolve(result);
+    }
+    /* 两个按钮 + 点遮罩关闭 + Escape 关闭，都走同一个收尾函数 */
+    function onClick(ev){
+      if(ev.target === mask || ev.target.id === "modal-cancel"){ close(false); return; }
+      if(ev.target.id === "modal-ok"){ close(true); return; }
+    }
+    function onKey(ev){
+      if(ev.key === "Escape" && mask.classList.contains("show")) close(false);
+    }
+    mask.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    el("modal-title").textContent = title;
+    el("modal-text").textContent = text;
+    el("modal-ok").textContent = okLabel || "确定";
+    mask.classList.add("show");
+    el("modal-ok").focus();
+  });
+}
+
+/* 服务断开时给出明确提示。没有这段的话，后台一关，页面上的按钮就全都
+   "点不动" —— 用户只会以为程序坏了，完全不知道是连不上后台。 */
+function networkDown(){
+  const box = el("banners");
+  if(!box || box.querySelector(".conn-lost")) return;
+  const d = document.createElement("div");
+  d.className = "note err conn-lost";
+  d.style.marginTop = "12px";
+  d.innerHTML = '<b>连不上配置服务了。</b>这个页面对应的后台已经关闭（终端里按了 Ctrl-C，'+
+    '或者进程被结束了），所以按钮都不会有反应。<br>回到终端重新运行 '+
+    '<span class="mono">env\\Scripts\\python.exe scripts\\media_router.py web</span>，'+
+    '再打开它打印的那个新地址即可。';
+  box.appendChild(d);
+}
+function networkUp(){
+  const box = el("banners");
+  const stale = box && box.querySelector(".conn-lost");
+  if(stale) stale.remove();
+}
+
+async function api(path, opts){
+  let res;
+  try{
+    res = await fetch(path, Object.assign({
+      headers:{"Content-Type":"application/json","X-MR-Token":TOKEN}
+    }, opts||{}));
+  }catch(e){
+    networkDown();
+    throw new Error("连不上配置服务，请在终端重新启动它（原来的进程已经退出）");
+  }
+  networkUp();
+  let data = {};
+  try{ data = await res.json(); }catch(e){ data = {error:res.statusText}; }
+  if(!res.ok) throw new Error(data.error || ("HTTP "+res.status));
+  return data;
+}
+function el(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+const DOT = {pass:"✓", fail:"✗", warn:"!", skip:"·"};
+
+/* 在列表项下面插一个结果卡片。重复点同一个"测试"就复用，不堆一屏幕。 */
+function resultBoxAfter(item, key){
+  const prev = item.nextElementSibling;
+  if(prev && prev.dataset && prev.dataset.mrResult === key) prev.remove();
+  const box = document.createElement("div");
+  box.className = "card";
+  box.dataset.mrResult = key;
+  box.style.marginTop = "-2px";
+  item.insertAdjacentElement("afterend", box);
+  return box;
+}
+
+function renderChecks(container, result){
+  if(!result){ container.innerHTML=""; return; }
+  const cls = result.ok ? "ok" : "err";
+  let html = '<div class="note '+(result.ok?"":"err")+'">'+
+    '<span class="badge '+cls+'">'+(result.ok?"通过":"未通过")+'</span> '+esc(result.summary||"")+'</div>';
+  if(result.checks && result.checks.length){
+    html += '<div class="checks">';
+    result.checks.forEach(c=>{
+      html += '<div class="chk"><span class="dot '+c.status+'">'+(DOT[c.status]||"·")+'</span>'+
+        '<span><span class="n">'+esc(c.name)+'</span><span class="t">'+esc(c.detail||"")+'</span></span></div>';
+    });
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+/* ------------------------------------------------------------------ 厂商 */
+function catalogEntry(key){
+  return state.catalog.find(c=>c.key===key) || null;
+}
+function vendorById(id){ return state.vendors.find(v=>v.id===id) || null; }
+function findModelById(id){
+  let found = null;
+  state.kinds.forEach(k=>{ (state.models[k]||[]).forEach(m=>{ if(m.id===id) found=m; }); });
+  return found;
+}
+
+async function loadAll(){
+  const data = await api("/api/bootstrap");
+  state.catalog = data.catalog;
+  state.vendors = data.vendors;
+  state.models = data.models;
+  state.kinds = data.kinds.length ? data.kinds : ["image","video","audio"];
+  state.warnings = data.warnings || [];
+  state.paths = data.paths || {};
+  el("p-skill").textContent = data.paths.skill_dir;
+  el("p-cfg").textContent = data.paths.config_path;
+  el("p-overlay").textContent = data.paths.overlay_path || (data.paths.overlay_target + "（保存后出现）");
+  el("p-secrets").textContent = data.paths.secrets_path;
+  el("p-host").textContent = data.paths.host || "127.0.0.1";
+  renderBanners(data);
+  renderVendors(); renderModelGroups(); renderModels(); renderProbability();
+}
+
+function renderBanners(data){
+  const box = el("banners");
+  let html = "";
+  if(data.readonly){
+    html += '<div class="note err" style="margin-top:12px"><b>当前为只读模式。</b> '+esc(data.readonly)+'</div>';
+  }
+  if((data.warnings||[]).length){
+    html += '<div class="note warn" style="margin-top:12px"><b>配置文件里有需要留意的地方：</b>'+
+      '<ul class="warnlist">'+data.warnings.map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul></div>';
+  }
+  box.innerHTML = html;
+}
+
+function renderVendors(){
+  const box = el("vendor-list");
+  el("vendor-count").textContent = state.vendors.length ? ("已配置 "+state.vendors.length+" 个厂商") : "";
+  if(!state.vendors.length){
+    box.innerHTML = '<div class="empty"><div class="big">还没有配置厂商</div>'+
+      '点上面的「添加厂商」，选一个你用过的平台，把 API Key 填进去即可。</div>';
+    updateModelsGate();
+    return;
+  }
+  box.innerHTML = state.vendors.map(v=>{
+    const hasKey = v.has_key !== false && v.api_key_env;
+    const kb = v.has_key
+      ? '<span class="badge ok">密钥已配置</span>'
+      : '<span class="badge warn">还未填密钥</span>';
+    const label = v.label || v.id;
+    const e = catalogEntry(v.catalog);
+    const kinds = e ? e.kinds.join(" / ") : "";
+    return '<div class="mitem" data-vid="'+esc(v.id)+'">'+
+      '<div class="info"><div class="nm">'+esc(label)+' '+kb+'</div>'+
+      '<div class="meta mono">'+esc(v.id)+' &middot; '+esc(v.provider)+' &middot; '+esc(v.api_key_env||"无需密钥")+
+      (kinds?(' &middot; 支持 '+esc(kinds)):'')+'</div></div>'+
+      '<button class="sm" data-act="test-vendor" data-vid="'+esc(v.id)+'">测试</button>'+
+      '<button class="sm" data-act="edit-vendor" data-vid="'+esc(v.id)+'">编辑</button>'+
+      '<button class="sm danger" data-act="del-vendor" data-vid="'+esc(v.id)+'">删除</button>'+
+      '</div>';
+  }).join("");
+  updateModelsGate();
+}
+
+function updateModelsGate(){
+  el("models-gate").style.display = state.vendors.length ? "none" : "block";
+  el("btn-add-model").disabled = !state.vendors.length;
+}
+
+function renderProviderGrid(){
+  el("provider-grid").innerHTML = state.catalog.map(c=>{
+    const on = c.key===pick.catalog_key;
+    /* 这些卡片是 div 实现的"按钮"，必须补 role/tabindex/aria-pressed，
+       否则键盘 Tab 走不到、读屏也读不出选中状态。 */
+    return '<div class="pick'+(on?" on":"")+'" data-pkey="'+esc(c.key)+'"'+
+      ' role="button" tabindex="0" aria-pressed="'+(on?"true":"false")+'">'+
+      '<div class="t">'+esc(c.label)+'</div><div class="d">'+esc(c.beginner)+'</div>'+
+      (c.keyless?'<div class="chips"><span class="badge idle">无需密钥</span></div>':'')+
+      '</div>';
+  }).join("");
+}
+
+/* 收起厂商表单。和模型表单一样：保存成功后要回到列表，
+   之前是 showVendorForm(刚保存的厂商) —— 表单一直开着，看着像没保存成功。 */
+function closeVendorForm(){
+  const form = el("vendor-form");
+  if(form) form.style.display = "none";
+  pick.editingVendor = null;
+  el("vf-result").innerHTML = "";
+}
+
+function showVendorForm(vendor){
+  pick.editingVendor = vendor ? vendor.id : null;
+  pick.catalog_key = vendor ? (vendor.catalog || vendor.provider) : "";
+  el("vf-title").textContent = vendor ? "编辑厂商" : "添加厂商";
+  el("vendor-form").style.display = "block";
+  el("vf-result").innerHTML = "";
+  renderProviderGrid();
+  el("vf-fields").style.display = pick.catalog_key ? "block" : "none";
+  el("vf-label").value = vendor ? (vendor.label||"") : "";
+  el("vf-ep-image").value = vendor && vendor.endpoints ? (vendor.endpoints.image||"") : "";
+  el("vf-ep-video").value = vendor && vendor.endpoints ? (vendor.endpoints.video||"") : "";
+  el("vf-ep-audio").value = vendor && vendor.endpoints ? (vendor.endpoints.audio||"") : "";
+  el("vf-options").value = (vendor && vendor.options && Object.keys(vendor.options).length)
+    ? JSON.stringify(vendor.options, null, 2) : "";
+  syncOptionsBox();
+  renderKeyFields(vendor);
+  /* 表单在厂商列表下面，列表一长就跑到屏幕外去了 —— 不滚过去的话，
+     用户会觉得"点了没反应"。 */
+  /* 用即时滚动而不是 smooth：动画在部分环境/省电模式下不触发，
+     表单会停在视口外，用户看到的就是"点了没反应"。 */
+  try{ el("vendor-form").scrollIntoView({block:"start"}); }catch(e){}
+}
+
+/* 厂商的类型不在内置目录里时，表单会一个密钥输入框都渲染不出来 ——
+   必须说出来，否则用户只会觉得"点不动"。 */
+function renderUnknownCatalog(vendor){
+  const box = el("vf-keyfields");
+  const key = pick.catalog_key || "（空）";
+  box.innerHTML = '<div class="note err">'+
+    '这个厂商的类型是 <span class="mono">'+esc(key)+'</span>，不在内置平台目录里，'+
+    '所以没法自动给出要填哪些密钥。<br>'+
+    '常见原因是它由更早的版本写入、或者手写时写错了 catalog 字段。<br>'+
+    '建议：在下面重新点一个平台卡片，再保存一次即可修正。</div>';
+}
+
+/* 内置平台的 options 是手写 YAML 的逃生口（task_base / inputs / version…），
+   对页面用户没有意义 —— 展示了只会让人以为自己漏填了什么。只有完全配置驱动的
+   自定义接口需要这块。注意只切显示、绝不清空：内置厂商的 YAML 里可能真写着
+   options，值一旦被抹掉，保存时就等于把它删了。 */
+function syncOptionsBox(){
+  const c = catalogEntry(pick.catalog_key);
+  el("vf-options-box").style.display = (c && c.needs_options) ? "block" : "none";
+}
+
+function renderKeyFields(vendor){
+  const c = catalogEntry(pick.catalog_key);
+  const box = el("vf-keyfields");
+  if(!c){ renderUnknownCatalog(vendor); return; }
+  if(c.keyless){
+    box.innerHTML = '<div class="note">该厂商使用 AI 助手的内置能力，不需要密钥，直接保存即可。</div>';
+    return;
+  }
+  box.innerHTML = c.key_fields.map((f,i)=>{
+    /* 厂商的环境变量名可能被服务端改过（比如第二个火山账号会变成 ARK_API_KEY_2），
+       所以按"已经配过第一个字段"来判断，而不是拿名字硬比。 */
+    const existing = (vendor && i===0 && vendor.api_key_env && !vendor.keyless) ? "already" : "";
+    const ph = existing ? "已配置，留空表示不修改" : (f.placeholder||"");
+    return '<div style="margin-bottom:12px">'+
+      '<label class="lbl" style="margin-top:0">'+esc(f.label)+
+      (f.required?'':' <span class="hint">（可留空）</span>')+'</label>'+
+      '<input class="vf-key" data-idx="'+i+'" type="password" autocomplete="off" placeholder="'+esc(ph)+'">'+
+      (f.hint?'<div class="hint">'+esc(f.hint)+'</div>':'')+
+      (existing?'<div class="hint" style="color:var(--ok)">当前已保存过密钥，不修改就留空。变量名：<span class="mono">'+esc(vendor.api_key_env)+'</span></div>':'')+
+      '</div>';
+  }).join("");
+}
+
+function collectVendorPayload(){
+  const c = catalogEntry(pick.catalog_key);
+  if(!c) throw new Error("请先选择厂商");
+  const keys = Array.from(document.querySelectorAll(".vf-key")).map(i=>i.value.trim());
+  return {
+    id: pick.editingVendor || "",
+    catalog_key: c.key,
+    label: el("vf-label").value.trim() || c.label,
+    api_key_env: (c.key_fields[0]||{}).env || "",
+    api_key: keys[0] || "",
+    endpoints: {
+      image: el("vf-ep-image").value.trim(),
+      video: el("vf-ep-video").value.trim(),
+      audio: el("vf-ep-audio").value.trim()
+    },
+    options: collectOptions()
+  };
+}
+
+function collectOptions(){
+  const raw = (el("vf-options").value || "").trim();
+  if(!raw) return "";
+  try{ JSON.parse(raw); }
+  catch(e){ throw new Error("接口参数不是合法的 JSON："+e.message+"\n（只填自定义接口需要的那些键；内置平台留空即可）"); }
+  return raw;
+}
+
+async function saveVendor(){
+  const btn = el("btn-save-vendor");
+  btn.disabled = true;
+  try{
+    const payload = collectVendorPayload();
+    const res = await api("/api/vendor", {method:"POST", body:JSON.stringify(payload)});
+    await loadAll();
+    closeVendorForm();
+    const list = el("vendor-list");
+    try{ list.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
+    showToast(res.message || "厂商已保存");
+  }catch(e){ showError("保存失败："+e.message); }
+  finally{ btn.disabled = false; }
+}
+
+function payloadFromVendor(vendor){
+  /* 列表里直接点「测试」时表单没打开，不能去读输入框 */
+  return {
+    id: vendor.id,
+    catalog_key: vendor.catalog || vendor.provider,
+    label: vendor.label || "",
+    api_key_env: vendor.api_key_env || "",
+    api_key: "",
+    endpoints: vendor.endpoints || {}
+  };
+}
+
+async function testVendor(input){
+  const box = input.box;
+  box.innerHTML = '<div class="note"><span class="spin"></span>正在测试…（不会生成任何内容，不消耗额度）</div>';
+  try{
+    let base;
+    if(input.saved && input.vendorId){
+      const v = vendorById(input.vendorId);
+      if(!v){ box.innerHTML = '<div class="note err">找不到这个厂商，请刷新页面。</div>'; return; }
+      base = payloadFromVendor(v);
+    }else{
+      base = collectVendorPayload();
+    }
+    const payload = Object.assign(base, {kind:input.kind||"image", model_name:input.model_name||""});
+    const res = await api("/api/vendor/test", {method:"POST", body:JSON.stringify(payload)});
+    renderChecks(box, res);
+  }catch(e){
+    box.innerHTML = '<div class="note err">测试失败：'+esc(e.message)+'</div>';
+  }
+}
+
+/* ------------------------------------------------------------------ 模型 */
+/* 页面展示必须和 selector.py 的口径一致：
+   - 只有最低优先级档参与"首选"，同档按权重分流；更高优先级数字的档是备用。
+   - native：调度器强制排到最后且不占重试预算，所以不参与真实模型的占比。
+   早期版本把"同档内占比"直接叫"选中概率"，于是每个档只有一个模型时人人 100%，
+   优先级完全不同的模型看起来机会一样 —— 这是用户实际踩过的坑。 */
+function routingInfo(kind){
+  const enabled = (state.models[kind]||[]).filter(m=>m.enabled);
+  const real = enabled.filter(m=>String(m.provider||"")!=="native");
+  const natives = enabled.filter(m=>String(m.provider||"")==="native");
+  const info = {
+    shares:{}, activeTier:null,
+    nativeOnly: enabled.length>0 && real.length===0, zeroWeight:false,
+    pool: [], missingKey: [], cooling: [], coolingRelaxed: false, poolEmpty: false,
+    nativeFallback: false,
+  };
+  if(!real.length) return info;
+  const keyReady = m=>!(m.needs_api_key && m.api_key_ready === false);
+  const withKey = real.filter(keyReady);
+  const usable = withKey.filter(m=>!m.cooling);
+  /* 缺 Key 的会被 _plan 跳过；冷却中的会被 selector 排除。
+     全部真实模型都冷却时：
+       - 还有健康的内置兜底 → 走兜底，不要强行把冷却模型算成"会尝试"；
+       - 连兜底也冷却 → selector 会放开冷却、按最早恢复强制尝试。
+     这里用同样的口径，别让页面继续显示"100% 会选中它"。 */
+  const allRealCooling = withKey.length>0 && usable.length===0;
+  const nativeHealthy = natives.some(m=>!m.cooling);
+  const pool = usable.length ? usable : (allRealCooling && !nativeHealthy ? withKey : []);
+  info.missingKey = real.filter(m=>!keyReady(m)).map(m=>m.id);
+  info.cooling = real.filter(m=>m.cooling).map(m=>m.id);
+  info.coolingRelaxed = allRealCooling && !nativeHealthy;
+  info.nativeFallback = allRealCooling && nativeHealthy;
+  info.poolEmpty = real.length>0 && pool.length===0;
+  info.pool = pool;
+  if(!pool.length) return info;
+  const weight = m=>Math.max(0, Number(m.weight||0));
+  info.activeTier = Math.min.apply(null, pool.map(m=>Number(m.priority)));
+  const tier = pool.filter(m=>Number(m.priority)===info.activeTier);
+  const total = tier.reduce((s,m)=>s+weight(m),0);
+  if(total>0){
+    pool.forEach(m=>{
+      info.shares[m.id] = (Number(m.priority)===info.activeTier)
+        ? weight(m)/total : 0;
+    });
+  }else{
+    tier.forEach((m,i)=>{ info.shares[m.id] = i===0 ? 1 : 0; });
+    info.zeroWeight = true;
+  }
+  return info;
+}
+
+function shareText(m, info){
+  return Math.round((info.shares[m.id]||0)*100)+"%";
+}
+
+function metricOf(m, info){
+  if(!m.enabled){
+    return {text: String(m.provider||"")==="native" ? "已隐藏" : "已停用", pct:null};
+  }
+  if(m.needs_api_key && m.api_key_ready === false){
+    return {text:"缺 Key · 本次不参与", pct:null};
+  }
+  if(m.cooling){
+    return {
+      text: info.coolingRelaxed
+        ? "熔断中 · 全部冷却，强制按最早恢复尝试"
+        : "熔断中 · 本次不参与",
+      pct:null,
+    };
+  }
+  if(String(m.provider||"")==="native"){
+    return {text:"最后兜底（不参与真实模型分流）", pct:null};
+  }
+  if(Number(m.priority)===info.activeTier){
+    return {text:"首选概率 "+shareText(m,info), pct:info.shares[m.id]||0};
+  }
+  return {text:"备用档 · 前序档位不可用时才启用", pct:null};
+}
+
+function tierHeader(label, dot, sub){
+  return '<div class="tier-h">'+
+    (dot?'<span class="tier-dot '+dot+'"></span>':'')+
+    '<span class="tier-t">'+esc(label)+'</span>'+
+    (sub?'<span class="hint">'+esc(sub)+'</span>':'')+'</div>';
+}
+
+function kindSummaryHtml(kind){
+  const enabled = (state.models[kind]||[]).filter(m=>m.enabled);
+  if(!enabled.length){
+    return '没有启用的模型，生成时会直接报错。';
+  }
+  const info = routingInfo(kind);
+  if(info.nativeOnly){
+    return '只有内置兜底（'+enabled.length+' 个），生成时会把请求交回 AI 助手的内置工具。';
+  }
+  const excluded = [];
+  if(info.missingKey.length) excluded.push(info.missingKey.length+" 个缺 Key");
+  if(info.cooling.length && !info.coolingRelaxed) excluded.push(info.cooling.length+" 个熔断中");
+  const excludedHint = excluded.length
+    ? ' <span class="hint">（'+excluded.join("、")+'，本次不参与）</span>' : '';
+  if(info.poolEmpty){
+    if(info.nativeFallback){
+      return '<b>真实模型都在熔断中</b>，本次会走内置兜底。'+excludedHint;
+    }
+    return '<b>没有可用的真实模型</b>：都缺 Key；生成会走内置兜底或直接报错。'+excludedHint;
+  }
+  const pool = info.pool || [];
+  const prefix = info.coolingRelaxed
+    ? '<b>全部可用真实模型熔断中</b> · 按最早恢复强制尝试 · '
+    : '';
+  const active = pool.filter(m=>Number(m.priority)===info.activeTier);
+  const backupTiers = Array.from(new Set(
+    pool.filter(m=>Number(m.priority)!==info.activeTier).map(m=>Number(m.priority))
+  )).sort((a,b)=>a-b);
+  let text = prefix+'<b>首选档（优先级 '+info.activeTier+'）</b>：'+
+    active.map(m=>esc(m.label||m.model)+' <span class="mono">'+shareText(m,info)+'</span>').join(" · ");
+  if(info.zeroWeight){
+    text += ' <span class="hint">（本档权重合计为 0，按配置顺序取第一个）</span>';
+  }
+  if(backupTiers.length){
+    text += ' <span class="hint">备用档：'+backupTiers.map(t=>'优先级 '+t).join('、')+'（前序不可用时启用）</span>';
+  }
+  text += excludedHint;
+  return text;
+}
+
+function renderProbability(){
+  const box = el("prob-summary");
+  const kind = pick.activeKind;
+  box.innerHTML = kind ? kindSummaryHtml(kind) : "";
+}
+
+function renderModelCard(m, info){
+  const native = String(m.provider||"")==="native";
+  const metric = metricOf(m, info);
+  /* 功能标签：一个模型吃什么、吐什么。放在名字后面，agent（和人）扫一眼就知道
+     该用它接哪类任务。老数据没有这两个字段时按类目 + supports 推默认值。
+     内置兜底（native）不贴这个标签 —— 它不调接口，只是把请求交回给 AI 助手
+     自己的工具，贴上「输入 文本/图片 → 输出 图片」会让人误以为它是个真模型。 */
+  const supList = m.supports || [];
+  /* 没有 kind 字段的老数据（测试夹具）按 supports 猜：video 结尾是视频，
+     audio 结尾是语音，其余按图像处理。 */
+  const supKind = m.kind || (supList.some(s=>String(s).slice(-5)==="video") ? "video"
+    : (supList.some(s=>String(s).slice(-5)==="audio") ? "audio" : "image"));
+  function modsOf(which){
+    const raw = which==="input" ? m.input_modalities : m.output_modalities;
+    if(Array.isArray(raw) && raw.length) return raw;
+    if(which==="output") return [supKind==="video" ? "video" : (supKind==="audio" ? "audio" : "image")];
+    return supList.some(s=>String(s).indexOf("img2")===0) ? ["text","image"] : ["text"];
+  }
+  const MOD_TXT = {text:"文本", image:"图片", video:"视频", audio:"音频"};
+  /* 多个模态用「/」分隔（文本/图片）。以前用间隔号「·」，夹在两个全角
+     中文之间时和顿号长得很像，念起来也断不开。 */
+  const modTxt = arr=>arr.map(v=>MOD_TXT[v]||v).join("/");
+  const inMods = modsOf("input"), outMods = modsOf("output");
+  const modality = (native || (!inMods.length && !outMods.length)) ? '' :
+    ' <span class="badge mod" title="输入模态 → 输出模态：这个模型能接受什么、产出什么">'+
+    '<span class="mod-k">输入</span> <span class="mod-v">'+esc(modTxt(inMods))+'</span>'+
+    '<span class="mod-arrow">→</span>'+
+    '<span class="mod-k">输出</span> <span class="mod-v">'+esc(modTxt(outMods))+'</span></span>';
+  const builtin = native
+    ? ' <span class="badge" title="内置工具兜底：不调接口、不花钱、不能编辑，只能隐藏">内置</span>'
+    : '';
+  const hidden = native && !m.enabled
+    ? ' <span class="badge idle">已隐藏</span>'
+    : '';
+  /* 手写层里的模型标出来：用户点「删除」时实际是"隐藏"，
+     不提前说清楚他会以为是坏的。内置条目不显示这个徽标，
+     它本来就不允许编辑/删除。 */
+  const handwritten = (!native && m.from_base)
+    ? ' <span class="badge idle" title="写在 config/models.yaml 里，页面不改动你手写的文件">手写配置</span>'
+    : '';
+  const missingKey = !native && m.needs_api_key && m.api_key_ready === false;
+  const cooling = !!m.cooling;
+  const healthBadge =
+    (missingKey
+      ? ' <span class="badge err" title="没有可用的 API Key，生成时会跳过这个模型">缺 Key</span>'
+      : '')+
+    (cooling
+      ? ' <span class="badge warn" title="连续失败进入冷却，本次不参与">熔断中'+
+        (m.cooldown_remaining_seconds ? ' '+Math.ceil(m.cooldown_remaining_seconds)+'s' : '')+
+        '</span>'
+      : '');
+  const owner = m.vendor
+    ? esc(m.vendor_label || m.vendor)
+    : (native ? '内置工具（无需密钥）' : ('内联 ' + esc(m.provider || 'provider')));
+  const explain = native
+    ? '<div class="hint" style="margin-top:2px">不调接口、不花钱、不出图；'+
+      '只在真实模型都不可用时，把请求交给 AI 助手的内置工具。不能编辑，只能隐藏。</div>'
+    : '';
+  /* 图像、视频、语音共用只读预检和需确认的真实测试；内置工具不在此生成。 */
+  const canTest = !native;
+  const actions = native
+    ? '<button class="sm" data-act="hide-model" data-mid="'+esc(m.id)+'">'+
+        (m.enabled?'隐藏':'恢复显示')+'</button>'
+    : (canTest
+        ? '<button class="sm" data-act="test-model" data-mid="'+esc(m.id)+'">测试连通性</button>'+
+          '<button class="sm" data-act="real-test-model" data-mid="'+esc(m.id)+'">真实测试</button>'
+        : '')+
+      '<button class="sm" data-act="edit-model" data-mid="'+esc(m.id)+'">编辑</button>'+
+      '<button class="sm danger" data-act="del-model" data-mid="'+esc(m.id)+'">'+
+        (m.from_base?'隐藏':'删除')+'</button>';
+  return '<div class="mitem'+(m.enabled?"":" off")+'">'+
+    (native ? '' :
+      '<label class="switch" title="启用 / 停用此模型"><input type="checkbox" '+(m.enabled?"checked":"")+
+        ' data-act="toggle-model" data-mid="'+esc(m.id)+'" aria-label="启用或停用 '+esc(m.label||m.model)+
+        '"><span></span></label>')+
+    '<div class="info"><div class="nm">'+esc(m.label||m.model)+
+      modality+builtin+hidden+handwritten+healthBadge+'</div>'+
+    '<div class="meta"><span class="mono">'+esc(m.model)+'</span> &middot; '+
+      owner+' &middot; 权重 '+m.weight+' &middot; 优先级 '+m.priority+' &middot; '+
+      '<b style="font-weight:500">'+esc(metric.text)+'</b></div>'+
+    explain+
+    '</div>'+
+    /* 按钮收进一个容器：窄屏时整体换到下一行，
+       否则会按剩余空间零散折行（出现过「测试连通性」独占一行、其余三个挤下一行）。 */
+    '<div class="actions-row">'+actions+'</div>'+
+    '</div>';
+}
+
+function renderModels(){
+  state.kinds.forEach(kind=>{
+    const box = el("model-list-"+kind);
+    if(!box) return;
+    const list = state.models[kind]||[];
+    if(!list.length){
+      box.innerHTML = '<div class="empty">还没有'+kindName(kind).replace("模型","")+'模型。</div>';
+      return;
+    }
+    const info = routingInfo(kind);
+    const real = list.filter(m=>String(m.provider||"")!=="native");
+    const natives = list.filter(m=>String(m.provider||"")==="native");
+    let html = "";
+
+    const tiers = Array.from(new Set(real.map(m=>Number(m.priority)))).sort((a,b)=>a-b);
+    tiers.forEach(p=>{
+      const group = real.filter(m=>Number(m.priority)===p);
+      const groupEnabled = group.some(m=>m.enabled);
+      const groupUsable = group.some(m=>m.enabled &&
+        !(m.needs_api_key && m.api_key_ready === false) &&
+        !(m.cooling && !info.coolingRelaxed));
+      if(!groupEnabled){
+        /* 整档都被停用：不要给它挂「首选/备用」的标签，否则用户会以为
+           这一档还在参与调度。 */
+        html += tierHeader("优先级 "+p, "idle", "全部停用 · 不参与调度");
+      }else if(!groupUsable){
+        html += tierHeader("优先级 "+p, "idle", "全部不可用 · 缺 Key 或熔断中");
+      }else if(p===info.activeTier){
+        const sub = info.zeroWeight
+          ? "首选 · 本档权重合计为 0，按配置顺序取第一个"
+          : "首选 · 同档按权重分流";
+        html += tierHeader("优先级 "+p, "ok", sub);
+      }else{
+        html += tierHeader("优先级 "+p, "idle", "备用 · 前序档位不可用时启用");
+      }
+      html += group.map(m=>renderModelCard(m, info)).join("");
+    });
+
+    if(natives.length){
+      const anyEnabled = natives.some(m=>m.enabled);
+      html += tierHeader("内置兜底", "warn",
+        anyEnabled ? "最后 · 不参与真实模型分流" : "最后 · 已隐藏，不参与调度");
+      html += natives.map(m=>renderModelCard(m, info)).join("");
+    }
+    box.innerHTML = html;
+  });
+  document.querySelectorAll('button[data-mid]').forEach(btn=>{
+    if(btn.dataset.act !== "test-model") return;
+    const mid = String(btn.dataset.mid);
+    setModelTestBusy(mid, modelTestsPending.has(mid));
+    mountModelTestResult(mid);
+  });
+  updateKindCounts();
+}
+
+const KIND_NAMES = {image:"图像模型", video:"视频模型", audio:"语音模型"};
+function kindName(kind){
+  return KIND_NAMES[kind] || kind;
+}
+
+function updateKindCounts(){
+  state.kinds.forEach(kind=>{
+    const list = state.models[kind]||[];
+    const enabled = list.filter(m=>m.enabled).length;
+    const badge = el("kind-count-"+kind);
+    if(badge){
+      badge.textContent = list.length
+        ? (enabled===list.length ? String(list.length) : (enabled+"/"+list.length))
+        : "";
+      badge.title = list.length ? (enabled+" 个启用 / 共 "+list.length+" 个") : "";
+      badge.style.display = list.length ? "" : "none";
+    }
+  });
+  const list = state.models[pick.activeKind]||[];
+  const enabled = list.filter(m=>m.enabled).length;
+  el("model-count").textContent = list.length
+    ? (enabled===list.length ? (list.length+" 个模型") : (enabled+" 个启用 / 共 "+list.length+" 个"))
+    : "";
+}
+
+async function setActiveKind(kind, opts){
+  if(!kind || kind===pick.activeKind) return true;
+  const tabs = el("kind-tabs");
+  if(!tabs) return false;
+  const form = el("model-form");
+  const formOpen = form && form.style.display !== "none";
+  if(formOpen && !(opts && opts.force)){
+    /* 切换页面会收起表单，先问一句，避免辛苦填的模型名/权重被静默丢掉。 */
+    const ok = await uiConfirm(
+      "切换模型页",
+      "当前有未保存的模型表单，切换页面会丢弃已填内容。继续吗？",
+      "切换"
+    );
+    if(!ok) return false;
+  }
+  pick.activeKind = kind;
+  Array.from(tabs.querySelectorAll(".kind-tab")).forEach(b=>{
+    const on = b.dataset.kind===kind;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  Array.from(document.querySelectorAll("#model-list .model-page")).forEach(p=>{
+    p.classList.toggle("on", p.dataset.kind===kind);
+  });
+  /* 切页时收起上一条正在编辑的表单，避免"在视频页里改图像模型"的错觉 */
+  if(form) form.style.display = "none";
+  pick.editingModel = null;
+  renderProbability();
+  updateKindCounts();
+  return true;
+}
+
+function renderModelGroups(){
+  const kinds = state.kinds.length ? state.kinds : ["image","video","audio"];
+  if(kinds.indexOf(pick.activeKind) < 0) pick.activeKind = kinds[0];
+  const tabs = el("kind-tabs");
+  tabs.innerHTML = kinds.map(kind=>{
+    const on = kind===pick.activeKind;
+    return '<button type="button" class="kind-tab'+(on?" on":"")+'" role="tab"'+
+      ' aria-selected="'+(on?"true":"false")+'" data-kind="'+esc(kind)+'">'+
+      '<span class="kt">'+esc(kindName(kind))+'</span>'+
+      '<span class="kc" id="kind-count-'+esc(kind)+'"></span></button>';
+  }).join("");
+  el("model-list").innerHTML = kinds.map(kind=>{
+    /* 语音页说清楚支持范围：百炼和 OpenAI 兼容两条通路能真跑，其余平台协议不同。
+       不写这句，用户拿火山的 TTS 配上去，只会拿到一句「未接适配器」的报错。 */
+    const note = (kind==="audio")
+      ? '<div class="note">语音已支持生成：<b>百炼</b>（qwen-audio-*-tts-* / qwen3-tts-*）、'+
+        '<b>OpenAI 兼容</b>（/v1/audio/speech）、<b>可灵</b>（/audio/tts，音色 voice_id）和 '+
+        '<b>火山·豆包语音</b>（v3 单向流式，音色 speaker）。音色、格式这些写进「生成规格」即可；'+
+        'replicate、fal 等平台的 TTS 协议不同，暂未接入。</div>'
+      : '';
+    return '<div class="model-page'+(kind===pick.activeKind?" on":"")+'" role="tabpanel"'+
+      ' data-kind="'+esc(kind)+'">'+note+
+      '<div class="mlist" id="model-list-'+esc(kind)+'"></div></div>';
+  }).join("");
+  tabs.onclick = ev => guarded("切换模型页", async () => {
+    const btn = ev.target.closest(".kind-tab");
+    if(btn) await setActiveKind(btn.dataset.kind);
+  });
+  updateKindCounts();
+}
+
+function fillVendorSelect(model){
+  const sel = el("mf-vendor");
+  let html = "";
+  /* 编辑手写层里的模型时，它没有厂商条目（用的是内联 provider），
+     这时给一个"保持原样"的选项，让用户至少能改优先级和权重。 */
+  if(model && !model.vendor){
+    html += '<option value="">（保持原样，不改厂商）</option>';
+  }
+  html += state.vendors.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.label||v.id)+'</option>').join("");
+  sel.innerHTML = html;
+  if(model && !model.vendor) sel.value = "";
+}
+
+function onVendorPick(){
+  const vid = el("mf-vendor").value;
+  const v = vid ? vendorById(vid) : null;
+  const e = v ? catalogEntry(v.catalog || v.provider) : null;
+  const keep = !vid;
+
+  el("mf-vendor-hint").textContent = keep
+    ? "这个模型写在 config/models.yaml 里，用的是它自己的 provider 和密钥，不挂在任何厂商下。这里只能改它的名称、优先级、权重和能力标签 —— 想改接口或密钥请直接编辑 models.yaml。"
+    : (e ? e.beginner : "");
+  /* 模型名手动填写。目录里给了"该平台列不了模型"的具体原因就用它
+     （火山方舟要 AK/SK 签名等），提示用户去控制台抄名字。 */
+  const listNote = (v && v.list_note) || (e && e.list_note) || "";
+  el("mf-model-hint").textContent = keep
+    ? "模型名按 models.yaml 里写的填。"
+    : (listNote
+        || "以厂商控制台里显示的模型名为准，手动填写。");
+  el("model-suggestions").innerHTML = e
+    ? kindList((e.suggestions && e.suggestions[pick.kind]) || [])
+    : "";
+  el("mf-vendor").disabled = false;
+}
+function kindList(arr){ return arr.map(s=>'<option value="'+esc(s)+'">').join(""); }
+
+/* 收起表单回到列表。保存/取消都走这里：
+   之前保存成功后调用的是 showModelForm(null)，等于又开了一个空白"添加"表单，
+   用户会以为没保存成功，或者以为页面卡在配置里出不去。 */
+function closeModelForm(){
+  const form = el("model-form");
+  if(form) form.style.display = "none";
+  pick.editingModel = null;
+}
+
+function showModelForm(model){
+  if(!state.vendors.length && !(model && !model.vendor)){
+    showError("请先添加并保存一个厂商，再回来添加模型。");
+    /* 顺手把用户带到厂商 Tab，省得他自己找 */
+    const tab = document.querySelector('.tab[data-tab="vendors"]');
+    if(tab) tab.click();
+    return;
+  }
+  const kind = model ? (model.kind || pick.activeKind || "image") : (pick.activeKind || "image");
+  pick.editingModel = model ? model.id : null;
+  el("mf-title").textContent = (model ? "编辑" : "添加") + kindName(kind);
+  el("model-form").style.display = "block";
+  fillVendorSelect(model);
+  el("mf-id").value = model ? model.id : "";
+  const params = (model && model.params) || {};
+  /* 模态先定好再 setKind：setKind 会按类目重绘选项，用的就是 pick 里的当前值。
+     老数据没有这两个字段时给默认标签；从别的类目切过来还可能留着不合法的值
+     （视频的「视频」标签挂到图像模型上），这里统一过滤一遍。 */
+  const conf = modalityConf(kind);
+  const fallback = modalityDefaults(kind);
+  function pickMods(which){
+    const raw = model ? (which==="input" ? model.input_modalities : model.output_modalities) : null;
+    const list = (Array.isArray(raw) ? raw : []).filter(v=>conf[which].indexOf(v) >= 0);
+    return list.length ? list : fallback[which].slice();
+  }
+  pick.inputMods = pickMods("input");
+  pick.outputMods = pickMods("output");
+  if(model){
+    el("mf-vendor").value = model.vendor || "";
+    el("mf-model").value = model.model || "";
+    el("mf-priority").value = model.priority;
+    el("mf-weight").value = model.weight;
+    el("mf-weight-range").value = Math.min(100, Math.max(1, model.weight));
+    el("mf-label").value = model.label && model.label!==model.model ? model.label : "";
+    setKind(kind);
+  }else{
+    el("mf-model").value = "";
+    el("mf-priority").value = 1;
+    el("mf-weight").value = 50;
+    el("mf-weight-range").value = 50;
+    el("mf-label").value = "";
+    setKind(kind);
+  }
+  /* ④ 生成规格回填：preset 里没有的值归到「自定义…」 */
+  fillPreset("mf-size-preset", "mf-size-custom", String(params.size || ""));
+  fillPreset("mf-resolution", "mf-resolution-custom", String(params.resolution || ""));
+  fillPreset("mf-duration", "mf-duration-custom",
+    params.duration!==undefined && params.duration!=="" ? String(params.duration) : "");
+  el("mf-voice").value = params.voice ? String(params.voice) : "";
+  el("mf-speed").value =
+    params.speed!==undefined && params.speed!=="" ? String(params.speed) : "";
+  fillSelectValue("mf-audio-format", params.format ? String(params.format) : "");
+  syncPresetCustom("mf-size-preset", "mf-size-custom");
+  syncPresetCustom("mf-resolution", "mf-resolution-custom");
+  syncPresetCustom("mf-duration", "mf-duration-custom");
+  el("mf-w-label").textContent = el("mf-weight").value;
+  onVendorPick();
+  /* 表单在模型列表下方。从卡片点「编辑」时如果页面上已经展开了测试结果卡，
+     表单会落在视口外 —— 用户看到的就是"点了没反应"。这里主动滚过去。 */
+  try{ el("model-form").scrollIntoView({block:"start"}); }catch(e){}
+}
+
+function setKind(kind){
+  pick.kind = kind;
+  /* 类型不再由用户选：新增时由当前页面固定，编辑时由模型本身固定。
+     这里只负责切换下方的生成规格块（尺寸 / 清晰度+时长）。
+     模态的可选项也跟着类目变：图像模型只有文本/图片，视频模型四种都有。 */
+  el("mf-spec-image").style.display = (kind==="image") ? "" : "none";
+  el("mf-spec-video").style.display = (kind==="video") ? "" : "none";
+  el("mf-spec-audio").style.display = (kind==="audio") ? "" : "none";
+  syncModalityHint(kind);
+  renderModalityChips();
+  onVendorPick();
+}
+
+/* ------------------------------------------------------------------ 模态 */
+/* 模态下方的说明随类目变。原来固定写「勾图片 = 图生图/图生视频」，
+   切到语音模型时那句话就完全不成立了。 */
+function syncModalityHint(kind){
+  const tail = {
+    image: "输入里勾上「图片」，就会同时标成支持图生图。",
+    video: "输入里勾上「图片」，就会同时标成支持图生视频。",
+    audio: "「文本 → 音频」= 语音合成；输入再加「音频」= 支持语音克隆 / 变声。"
+  }[kind] || "";
+  el("mf-mods-hint").textContent =
+    "功能标签：告诉 AI 助手这个模型吃什么、吐什么，它才好挑对模型。" + tail;
+}
+
+/* 可选集合跟后端 config.MODALITY_OPTIONS 是同一套规则：
+   图像模型只有「文本 / 图片」，视频模型四种都有。改规则记得两边一起改。
+   这两组值只是功能标签，存盘用英文键（text/image/video/audio），
+   配置文件稳定、agent 读 JSON 也好判断；页面上再翻成中文。 */
+const MODALITY_OPTIONS = {
+  image:{input:["text","image"], output:["text","image"]},
+  video:{input:["text","image","video","audio"], output:["text","image","video","audio"]},
+  /* 语音：TTS 文本进、音频出；ASR 反过来；语音克隆要多选「音频」输入 */
+  audio:{input:["text","audio"], output:["text","audio"]}
+};
+const MODALITY_LABELS = {text:"文本", image:"图片", video:"视频", audio:"音频"};
+
+function modalityConf(kind){
+  return MODALITY_OPTIONS[kind] || MODALITY_OPTIONS.image;
+}
+
+/* 默认标签：图像模型「文本→图片」，视频模型「文本→视频」。
+   老配置（升级前没有这两个字段）也按这个规则显示，不会出现空白。 */
+function modalityDefaults(kind){
+  if(kind==="video") return {input:["text"], output:["video"]};
+  if(kind==="audio") return {input:["text"], output:["audio"]};
+  return {input:["text"], output:["image"]};
+}
+
+function modsSelected(which){
+  return (which==="input" ? pick.inputMods : pick.outputMods) || [];
+}
+
+function renderModalityChips(){
+  const conf = modalityConf(pick.kind || "image");
+  [["mf-in-mods","input"],["mf-out-mods","output"]].forEach(pair=>{
+    const box = el(pair[0]);
+    if(!box) return;
+    const selected = modsSelected(pair[1]);
+    box.innerHTML = conf[pair[1]].map(v=>{
+      const on = selected.indexOf(v) >= 0;
+      /* 是 button 就必须有 type，否则在 form 里会被当成提交按钮；
+         aria-pressed 让读屏能说出"已选中/未选中"。 */
+      return '<button type="button" class="mod-chip'+(on?" on":"")+'"'+
+        ' data-mod="'+esc(v)+'" aria-pressed="'+(on?"true":"false")+'"'+
+        ' title="'+esc(MODALITY_LABELS[v]||v)+(on?"：已选中，点击取消":"：点击选中")+'">'+
+        esc(MODALITY_LABELS[v]||v)+'</button>';
+    }).join("");
+  });
+}
+
+/* 点一下切换。允许全不选就等于"这个模型不吃任何输入"，没有意义，
+   所以最后一个保持选中并明确告诉用户为什么点不掉。 */
+function toggleModality(which, value){
+  const conf = modalityConf(pick.kind || "image");
+  const key = which==="input" ? "inputMods" : "outputMods";
+  const order = conf[which] || [];
+  if(order.indexOf(value) < 0) return;
+  const list = (pick[key] || []).slice();
+  const at = list.indexOf(value);
+  if(at >= 0){
+    if(list.length === 1){
+      showError((which==="input" ? "输入" : "输出")+"模态至少要留一个，否则这个模型没有可用的方向。");
+      return;
+    }
+    list.splice(at, 1);
+  }else{
+    list.push(value);
+    /* 按固定顺序存，避免"先点图片再点文本"和反过来写出两种顺序 */
+    list.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  }
+  pick[key] = list;
+  renderModalityChips();
+}
+
+/* 回填一个「预设下拉 + 自定义手填框」组合。
+   值不在预设选项里时必须落到「自定义…」——直接给 select.value 赋一个不存在的值，
+   浏览器会把 value 置成空串，提交时空串又被后端理解成"用户清空了输入框"，
+   于是编辑一次就静默删掉这个参数。size / resolution / duration 三处都要走这里。 */
+function fillPreset(selectId, customId, value){
+  const select = el(selectId);
+  const known = Array.from(select.options).some(o=>o.value===value && o.value!=="custom");
+  select.value = value ? (known ? value : "custom") : "";
+  el(customId).value = (value && !known) ? value : "";
+}
+
+/* 回填一个普通下拉。值不在选项里（手写了 ogg 这种没列出来的格式）时补一个临时
+   选项，否则 select.value 会被浏览器置空 —— 用户编辑一次就把这个参数静默删掉了。 */
+function fillSelectValue(selectId, value){
+  const select = el(selectId);
+  if(!value){ select.value = ""; return; }
+  if(!Array.from(select.options).some(o=>o.value===value)){
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = value + "（配置文件里的值）";
+    select.appendChild(opt);
+  }
+  select.value = value;
+}
+
+/* 选了「自定义…」才显示手填框 */
+function syncPresetCustom(selectId, customId){
+  el(customId).style.display = el(selectId).value === "custom" ? "" : "none";
+}
+
+/* 用户手动切换下拉时用：除了显示手填框，顺手聚焦过去 */
+function onPresetChange(selectId, customId){
+  syncPresetCustom(selectId, customId);
+  if(el(selectId).value === "custom") el(customId).focus();
+}
+
+function collectModelPayload(){
+  const vendor = el("mf-vendor").value;
+  /* 编辑手写层里的模型时厂商是空的，这是允许的 —— 后端会沿用它的 provider。 */
+  if(!vendor && !pick.editingModel) throw new Error("请先选择厂商");
+  const name = el("mf-model").value.trim();
+  if(!name) throw new Error("请填写模型名称");
+  const kind = pick.kind;
+  const inputMods = (pick.inputMods || []).slice();
+  const outputMods = (pick.outputMods || []).slice();
+  if(!inputMods.length) throw new Error("请至少给这个模型选一个输入模态");
+  if(!outputMods.length) throw new Error("请至少给这个模型选一个输出模态");
+  /* supports（路由过滤用）从输入模态推导，不再单独让用户勾 ——
+     同一个事实两个开关只会打架：勾了「图片」输入却写着不支持图生图，
+     路由就会把一个其实能用的模型排除掉。 */
+  const supports = [];
+  if(kind==="image"){
+    if(inputMods.indexOf("text")>=0) supports.push("text2img");
+    if(inputMods.indexOf("image")>=0) supports.push("img2img");
+  }else if(kind==="video"){
+    if(inputMods.indexOf("text")>=0) supports.push("text2video");
+    if(inputMods.indexOf("image")>=0) supports.push("img2video");
+  }else{
+    /* 语音：文本→语音合成，音频→语音克隆/变声 */
+    if(inputMods.indexOf("text")>=0) supports.push("text2audio");
+    if(inputMods.indexOf("audio")>=0) supports.push("audio2audio");
+  }
+  /* ④ 生成规格 → params。表单管辖的键始终提交：空串表示"清掉这个键"（回到平台默认），
+     后端 upsert_model 的合并规则靠这个语义实现"取消指定尺寸"。 */
+  const params = {};
+  if(kind==="image"){
+    let size = el("mf-size-preset").value;
+    if(size==="custom"){
+      size = el("mf-size-custom").value.trim().toLowerCase().replace(/\s+/g,"").replace(/[*×]/g,"x");
+      if(size && !/^\d{2,5}x\d{2,5}$/.test(size)) throw new Error("自定义尺寸格式应为 宽x高，例如 1664x928");
+    }
+    params.size = size || "";
+  }else if(kind==="video"){
+    let resolution = el("mf-resolution").value;
+    if(resolution==="custom") resolution = el("mf-resolution-custom").value.trim().toLowerCase().replace(/\s+/g,"");
+    params.resolution = resolution || "";
+    let duration = el("mf-duration").value;
+    if(duration==="custom") duration = el("mf-duration-custom").value.trim();
+    if(duration && !/^\d+$/.test(duration)) throw new Error("自定义时长应填整数秒，例如 8");
+    params.duration = duration ? parseInt(duration,10) : "";
+  }else if(kind==="audio"){
+    params.voice = el("mf-voice").value.trim();
+    const speed = el("mf-speed").value.trim();
+    if(speed && !/^(\d+(\.\d+)?|\.\d+)$/.test(speed)) throw new Error("语速要填数字，例如 1.0");
+    params.speed = speed ? parseFloat(speed) : "";
+    params.format = el("mf-audio-format").value || "";
+  }
+  return {
+    id: el("mf-id").value || "",
+    vendor: vendor,
+    model: name,
+    label: el("mf-label").value.trim(),
+    kind: kind,
+    priority: parseInt(el("mf-priority").value||"1",10),
+    weight: parseFloat(el("mf-weight").value||"50"),
+    enabled: true,
+    supports: supports,
+    input_modalities: inputMods,
+    output_modalities: outputMods,
+    params: params
+  };
+}
+
+async function saveModel(){
+  const btn = el("btn-save-model");
+  btn.disabled = true;
+  try{
+    const res = await api("/api/model", {method:"POST", body:JSON.stringify(collectModelPayload())});
+    await loadAll();
+    /* 保存后如果落到另一个类目（只有老页面/手写配置才可能出现），
+       自动切到那个页面，用户能立刻看到刚保存的模型。 */
+    if(res.kind && res.kind!==pick.activeKind) await setActiveKind(res.kind, {force:true});
+    closeModelForm();
+    /* 表单在列表下方，收起后页面可能停在一片空白上，把列表滚回视野。 */
+    const list = el("model-list");
+    try{ list.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
+    showToast(res.message || "模型已保存");
+  }catch(e){ showError("保存失败："+e.message); }
+  finally{ btn.disabled = false; }
+}
+
+/* box 既可以是元素，也可以是一个返回元素的函数。
+   传函数时会在**确认之后**才创建结果区 —— 真实测试要先问一句"要花额度"，
+   提前建盒子的话，用户点取消会留下一张空卡片，还会把上一次的测试结果顶掉。 */
+const modelTestsPending = new Set();
+const modelTestResults = new Map();
+function modelTestItem(mid){
+  let item = null;
+  document.querySelectorAll('button[data-mid]').forEach(btn=>{
+    if(btn.dataset.mid === mid && btn.dataset.act === "test-model") item = btn.closest(".mitem");
+  });
+  return item;
+}
+function mountModelTestResult(mid, fallbackBox){
+  const saved = modelTestResults.get(mid);
+  if(!saved) return;
+  const item = modelTestItem(mid);
+  let box = fallbackBox;
+  if(item){
+    const next = item.nextElementSibling;
+    box = next && next.dataset && next.dataset.mrResult === "model:"+mid
+      ? next : resultBoxAfter(item, "model:"+mid);
+  }
+  if(box) box.innerHTML = saved.html;
+}
+function setModelTestResult(mid, html, fallbackBox){
+  /* 只保存本页内已安全渲染的结果，不落 localStorage 或服务器历史。 */
+  modelTestResults.set(mid, {html:html});
+  mountModelTestResult(mid, fallbackBox);
+}
+function setModelTestBusy(mid, busy){
+  document.querySelectorAll('button[data-mid]').forEach(btn=>{
+    if(btn.dataset.mid === mid && (btn.dataset.act === "test-model" || btn.dataset.act === "real-test-model")){
+      btn.disabled = busy;
+    }
+  });
+}
+async function testModel(box, payload, deep){
+  const mid = String(payload.id || "");
+  if(modelTestsPending.has(mid)) return;
+  modelTestsPending.add(mid);
+  setModelTestBusy(mid, true);
+  const failFast = !!(el("test-fail-fast") && el("test-fail-fast").checked);
+  try{
+  /* 两种模式：
+     轻量（默认）—— 只读预检，不花钱；
+     真实（deep）—— 真生成一次，验证提交→推理→下载→落盘全链路，消耗额度。 */
+  if(deep){
+    const ok = await uiConfirm(
+      "真实测试确认",
+      "只使用已保存且启用的配置，未保存改动不参与；如需测试更改，请先保存再测。将真实生成一次来验证全链路（提交→推理→下载→落盘），会消耗少量额度。继续吗？",
+      "开始真实测试"
+    );
+    if(!ok) return;
+  }
+  const item = modelTestItem(mid);
+  if(item) box = resultBoxAfter(item, "model:"+mid);
+  else if(typeof box === "function") box = box();
+  setModelTestResult(mid, '<div class="note"><span class="spin"></span>'+
+    (deep ? "正在真实生成一次（会消耗额度，请稍等）…"
+          : "正在测试…（不会生成任何内容，不消耗额度）")+'</div>', box);
+  try{
+    const res = await api("/api/model/test", {
+      method:"POST", body:JSON.stringify({id: mid, deep: !!deep, fail_fast: failFast})
+    });
+    if(deep){
+      let html = "";
+      if(res.light){
+        html += '<div class="note"><span class="badge '+(res.light.ok?"ok":"err")+
+          '">轻量预检</span> '+esc(res.light.summary||"")+'</div>';
+      }
+      const real = res.real_call || {};
+      if(real.ok){
+        html += '<div class="note"><span class="badge ok">本次生成成功</span> '+
+          '本次提交、推理与取回产物成功；不代表规格、画面或听感均已验收。</div>';
+      }else{
+        html += '<div class="note err"><span class="badge err">真实测试失败</span> '+
+          esc(real.error || res.error || "")+'</div>';
+      }
+      if(real.diagnostic){
+        const d = real.diagnostic;
+        html += '<div class="note err">'+esc(d.summary || "诊断")+
+          (d.detail ? '<br>厂商原文：'+esc(d.detail) : '')+
+          (d.hint ? '<br>建议：'+esc(d.hint) : '')+'</div>';
+      }
+      if(real.elapsed_ms !== undefined) html += '<div class="hint">生成阶段耗时：'+esc(real.elapsed_ms)+' ms</div>';
+      if(res.elapsed_ms !== undefined) html += '<div class="hint">总耗时（含预检）：'+esc(res.elapsed_ms)+' ms</div>';
+      if(real.assessment){
+        const status = real.assessment.status;
+        html += '<div class="note '+(status === "mismatch" ? "err" : "")+'">需求核验：'+
+          esc(status === "mismatch" ? "发现规格差异" : status === "checked" ? "已核对可读元数据，内容和听感仍需人工验收" : "尚有未核验项")+'</div>';
+      }
+      (real.notes || []).forEach(note=>{ html += '<div class="hint">'+esc(note)+'</div>'; });
+      (real.profiles || []).forEach(profile=>{
+        const parts = [profile.format, profile.size_human || (profile.bytes === undefined ? "" : profile.bytes+" B")];
+        if(profile.width && profile.height) parts.push(profile.width+"×"+profile.height);
+        if(profile.duration_seconds !== undefined) parts.push(profile.duration_seconds+" 秒");
+        html += '<div class="hint mono">'+esc(parts.filter(Boolean).join(" · "))+'</div>';
+      });
+      if(real.hint) html += '<div class="hint">'+esc(real.hint)+'</div>';
+      if(real.note) html += '<div class="hint">'+esc(real.note)+'</div>';
+      (real.files || []).forEach(f=>{
+        const source = esc('/api/file?path='+encodeURIComponent(f));
+        html += '<div class="hint mono" style="margin-top:8px"><a href="'+source+'" target="_blank" rel="noopener noreferrer">'+esc(f)+'</a></div>';
+        const low = String(f).toLowerCase();
+        if(/\.(png|jpe?g|webp|gif)$/.test(low)){
+          html += '<img class="preview" src="'+source+'" alt="真实测试产物">';
+        }else if(/\.(mp4|webm)$/.test(low)){
+          html += '<video class="preview" controls src="'+source+'"></video>';
+        }else if(/\.(wav|mp3|m4a|ogg|flac)$/.test(low)){
+          html += '<audio class="preview" controls style="width:100%" src="'+source+'"></audio>';
+        }
+      });
+      (real.urls || []).forEach(url=>{
+        /* 远程 URL 仅作取回信息显示，避免把不受信任的 scheme 注入可点击链接。 */
+        html += '<div class="hint mono">产物 URL：'+esc(url)+'</div>';
+      });
+      (real.tasks || []).forEach(task=>{
+        html += '<div class="hint mono">平台任务：'+esc(task.task_id || '')+
+          (task.status ? ' · '+esc(task.status) : '')+
+          (task.query_url ? '<br>查询地址：'+esc(task.query_url) : '')+'</div>';
+      });
+      setModelTestResult(mid, html, box);
+    }else{
+      const rendered = document.createElement("div");
+      renderChecks(rendered, res);
+      setModelTestResult(mid, rendered.innerHTML, box);
+    }
+  }catch(e){
+    setModelTestResult(mid, '<div class="note err">测试失败：'+esc(e.message)+'</div>', box);
+  }
+  }finally{
+    modelTestsPending.delete(mid);
+    setModelTestBusy(mid, false);
+  }
+}
+
+/* ------------------------------------------------------------------ 事件 */
+let toastTimer = null;
+function showToast(msg){
+  let t = el("toast");
+  if(!t){
+    t = document.createElement("div");
+    t.id = "toast";
+    t.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);"+
+      "background:#1f2328;color:#fff;padding:9px 18px;border-radius:8px;font-size:13px;"+
+      "z-index:99;opacity:0;transition:opacity .2s";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  requestAnimationFrame(()=>{ t.style.opacity = "1"; });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.style.opacity = "0"; }, 2400);
+}
+
+/* 错误提示：替代 alert()。alert 是阻塞式系统弹窗，会打断操作、样式割裂、
+   长文案还被截断。这里用页面内的非阻塞红条，支持多行、可手动关闭、
+   停留更久（错误信息用户需要时间读）。 */
+let errTimer = null;
+function showError(msg){
+  let t = el("err-toast");
+  if(!t){
+    t = document.createElement("div");
+    t.id = "err-toast";
+    t.setAttribute("role", "alert");
+    document.body.appendChild(t);
+  }
+  t.innerHTML = '<button class="x" type="button" aria-label="关闭">×</button>'+esc(msg);
+  t.querySelector(".x").addEventListener("click", hideError);
+  t.classList.add("show");
+  clearTimeout(errTimer);
+  /* 长文案给更长的阅读时间；6 秒后自动淡出 */
+  errTimer = setTimeout(hideError, 6000);
+}
+function hideError(){
+  const t = el("err-toast");
+  if(t) t.classList.remove("show");
+  clearTimeout(errTimer);
+}
+
+function initTestFailFastPreference(){
+  const control = el("test-fail-fast");
+  const note = el("test-fail-fast-persistence");
+  if(!control) return;
+  const key = "media-router.ui.test-fail-fast.v1";
+  const savedHint = "本浏览器记住选择，同一地址刷新后保留；更换浏览器或地址后需重新选择。";
+  const unavailableHint = "浏览器无法保存此选择；当前页面仍可使用，刷新后可能恢复为上次保存的选择，请在测试前确认。";
+  function showPersistence(ok){
+    if(note) note.textContent = ok ? savedHint : unavailableHint;
+  }
+  /* 只存一个 UI 布尔偏好，不存令牌、模型配置或测试结果。存储被禁用时不阻断页面。 */
+  control.checked = false;
+  try{
+    control.checked = localStorage.getItem(key) === "true";
+    showPersistence(true);
+  }catch(e){ showPersistence(false); }
+  control.addEventListener("change", ()=>{
+    try{
+      localStorage.setItem(key, control.checked ? "true" : "false");
+      showPersistence(true);
+    }catch(e){ showPersistence(false); }
+  });
+}
+
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on", x===t));
+    document.querySelectorAll(".panel").forEach(p=>{
+      p.classList.toggle("on", p.id === "panel-"+t.dataset.tab);
+    });
+  });
+});
+
+el("btn-add-vendor").addEventListener("click", ()=>showVendorForm(null));
+el("btn-cancel-vendor").addEventListener("click", closeVendorForm);
+el("btn-save-vendor").addEventListener("click", saveVendor);
+el("btn-test-vendor").addEventListener("click", ()=>{
+  testVendor({box:el("vf-result"), kind:"image"});
+});
+/* 选中一个厂商卡片。click 和键盘（回车/空格）共用这一段，避免两处逻辑各写各的。 */
+function selectProvider(pkey){
+  const prev = catalogEntry(pick.catalog_key);
+  pick.catalog_key = pkey;
+  renderProviderGrid();
+  el("vf-fields").style.display = "block";
+  const c = catalogEntry(pick.catalog_key);
+  /* 只替换"还停在上一个平台默认值"的地址。用户自己填过的中转站/网关地址不能
+     被静默冲掉 —— 冲掉之后框里显示的是 api.openai.com 这种官方默认值，看着像
+     系统给的，用户不会去怀疑它，然后拿中转站的密钥敲官网，必然 401。 */
+  ["image","video","audio"].forEach(k=>{
+    const input = el("vf-ep-"+k);
+    const typed = input.value.trim();
+    const wasDefault = (prev && prev.endpoints && prev.endpoints[k]) || "";
+    if(!typed || typed === wasDefault) input.value = (c && c.endpoints && c.endpoints[k]) || "";
+  });
+  renderKeyFields(pick.editingVendor ? vendorById(pick.editingVendor) : null);
+  syncOptionsBox();
+}
+el("provider-grid").addEventListener("click", ev=>{
+  const card = ev.target.closest(".pick[data-pkey]");
+  if(card) selectProvider(card.dataset.pkey);
+});
+/* 卡片是 div 不是 button，键盘默认不触发 click，必须自己接回车/空格。 */
+el("provider-grid").addEventListener("keydown", ev=>{
+  if(ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
+  const card = ev.target.closest(".pick[data-pkey]");
+  if(!card) return;
+  ev.preventDefault();  /* 空格否则会让页面滚动 */
+  selectProvider(card.dataset.pkey);
+});
+
+/* 列表里的事件处理是 async 的：里面抛异常会变成一个无人处理的 rejected promise，
+   页面表现就是"点了没反应"，控制台里才有线索。统一包一层，出问题直接说出来。 */
+async function guarded(label, fn){
+  try{ return await fn(); }
+  catch(e){
+    console.error("["+label+"] 失败:", e);
+    showError(label+"失败："+(e && e.message ? e.message : e));
+  }
+}
+
+el("vendor-list").addEventListener("click", ev => guarded("厂商操作", async ()=>{
+  const btn = ev.target.closest("button[data-act]");
+  if(!btn) return;
+  const vid = btn.dataset.vid;
+  const act = btn.dataset.act;
+  if(act==="edit-vendor"){ showVendorForm(vendorById(vid)); return; }
+  if(act==="del-vendor"){
+    const v = vendorById(vid);
+    const n = (v && v.model_count) || 0;
+    const extra = n
+      ? "引用它的 "+n+" 个模型会一起从列表移除；手写层模型只会隐藏，不会改你的文件。"
+      : "";
+    const ok = await uiConfirm(
+      "删除厂商",
+      "删除厂商「"+((v&&(v.label||v.id))||vid)+"」？"+extra+"此操作不可撤销。",
+      "删除"
+    );
+    if(!ok) return;
+    const res = await api("/api/vendor?id="+encodeURIComponent(vid), {method:"DELETE"});
+    await loadAll();
+    showToast(res.message || "厂商已删除");
+    return;
+  }
+  if(act==="test-vendor"){
+    const v = vendorById(vid);
+    const e = catalogEntry(v.catalog || v.provider);
+    const kind = (e && e.kinds[0]) || "image";
+    const item = btn.closest(".mitem");
+    const box = resultBoxAfter(item, "vendor:"+vid);
+    await testVendor({box:box, kind:kind, vendorId:vid, saved:true});
+  }
+}));
+
+el("btn-add-model").addEventListener("click", ()=>showModelForm(null));
+el("btn-refresh").addEventListener("click", () => guarded("刷新配置", async ()=>{
+  const btn = el("btn-refresh");
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "刷新中…";
+  try{
+    await loadAll();
+    showToast("配置已刷新");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}));
+el("btn-cancel-model").addEventListener("click", closeModelForm);
+el("btn-save-model").addEventListener("click", saveModel);
+el("mf-vendor").addEventListener("change", onVendorPick);
+/* 模态按钮是动态渲染的，用事件委托，不用每次重绘都重新绑一遍 */
+el("model-form").addEventListener("click", ev=>{
+  const chip = ev.target.closest(".mod-chip[data-mod]");
+  if(!chip) return;
+  ev.preventDefault();
+  const which = chip.closest("#mf-in-mods") ? "input" : "output";
+  toggleModality(which, chip.dataset.mod);
+});
+el("mf-size-preset").addEventListener("change", ()=>onPresetChange("mf-size-preset","mf-size-custom"));
+el("mf-resolution").addEventListener("change", ()=>onPresetChange("mf-resolution","mf-resolution-custom"));
+el("mf-duration").addEventListener("change", ()=>onPresetChange("mf-duration","mf-duration-custom"));
+el("mf-weight-range").addEventListener("input", ()=>{
+  el("mf-weight").value = el("mf-weight-range").value;
+  el("mf-w-label").textContent = el("mf-weight-range").value;
+});
+el("mf-weight").addEventListener("input", ()=>{
+  const v = parseFloat(el("mf-weight").value||"0");
+  el("mf-weight-range").value = Math.min(100, Math.max(1, v||1));
+  el("mf-w-label").textContent = el("mf-weight").value;
+});
+el("model-list").addEventListener("click", ev => guarded("模型操作", async ()=>{
+  const btn = ev.target.closest("button[data-act]");
+  if(!btn) return;
+  const mid = btn.dataset.mid;
+  const act = btn.dataset.act;
+  if(act==="hide-model"){
+    /* 内置兜底条目只开放这一个操作：置 enabled 会在叠加层写一条覆盖，
+       models.yaml 本体一个字不动，所以随时能点回来。 */
+    const m = findModelById(mid);
+    const enabled = !(m && m.enabled);
+    await api("/api/model/toggle", {method:"POST", body:JSON.stringify({id:mid, enabled:enabled})});
+    await loadAll();
+    showToast(enabled ? "已恢复显示" : "已隐藏（只影响调度，不改 models.yaml）");
+    return;
+  }
+  if(act==="edit-model"){
+    showModelForm(findModelById(mid));
+    return;
+  }
+  if(act==="del-model"){
+    /* 删除前用页面内弹窗确认一次。误删虽可以重新添加恢复，但 tombstone 会
+       把手写层同名模型也压住，还是先问一句更稳妥。 */
+    const m = findModelById(mid);
+    const name = (m && (m.label || m.model)) || mid;
+    const fromBase = m && m.from_base;
+    const ok = await uiConfirm(
+      fromBase ? "隐藏手写层模型" : "删除模型",
+      fromBase
+        ? "「"+name+"」写在 models.yaml 手写层里，删除只是加一条覆盖记录把它藏起来（改回 models.yaml 可恢复）。确定隐藏吗？"
+        : "确定删除「"+name+"」吗？误删后重新添加同名模型可以恢复。",
+      fromBase ? "隐藏" : "删除"
+    );
+    if(!ok) return;
+    try{
+      const res = await api("/api/model?id="+encodeURIComponent(mid), {method:"DELETE"});
+      await loadAll();
+      showToast(res.message || "已删除");
+    }catch(e){ showError("删除失败："+e.message); }
+    return;
+  }
+  if(act==="test-model"){
+    const box = resultBoxAfter(btn.closest(".mitem"), "model:"+mid);
+    await testModel(box, {id:mid});
+    return;
+  }
+  if(act==="real-test-model"){
+    const item = btn.closest(".mitem");
+    /* 传函数：确认通过后才插结果卡，取消时列表保持原样 */
+    await testModel(() => resultBoxAfter(item, "model:"+mid), {id:mid}, true);
+  }
+}));
+el("model-list").addEventListener("change", ev => guarded("切换模型状态", async ()=>{
+  const cb = ev.target.closest('input[data-act="toggle-model"]');
+  if(!cb) return;
+  await api("/api/model/toggle", {method:"POST", body:JSON.stringify({id:cb.dataset.mid, enabled:cb.checked})});
+  await loadAll();
+}));
+
+initTestFailFastPreference();
+loadAll().catch(e=>{
+  document.body.insertAdjacentHTML("afterbegin",
+    '<div class="wrap"><div class="note err">加载配置失败：'+esc(e.message)+'</div></div>');
+});
+</script>
+</body>
+</html>

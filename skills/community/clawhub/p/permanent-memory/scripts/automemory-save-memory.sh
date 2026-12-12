@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Save a memory experience to Auto Drive as part of the linked list chain
 # Usage: automemory-save-memory.sh <data_file_or_string> [--agent-name NAME] [--state-file PATH]
-# Env: AUTO_DRIVE_API_KEY (required), AGENT_NAME (optional, default: openclaw-agent),
-#      OPENCLAW_WORKSPACE (optional, default: $HOME/.openclaw/workspace)
+# Env: AUTO_DRIVE_API_KEY (required),
+#      AGENT_NAME (optional, default: the Name in the workspace's IDENTITY.md, else openclaw-agent),
+#      OPENCLAW_WORKSPACE (optional, default: the workspace OpenClaw uses, see am_workspace_dir in _lib.sh)
 # Output: JSON with cid, previousCid, chainLength (stdout)
 #
-# If the first argument is a file path, its contents are used as the data payload.
+# If the first argument is a file holding a single JSON value, it is used as the data payload.
+# Any other text file (e.g. soul.md) is wrapped as {"type":"memory","filename":"...","content":"..."}.
 # If the first argument is a plain string, it is wrapped as {"type":"memory","content":"..."}.
+# A .json file that isn't valid JSON is refused, and so are files that may hold keys
+# (.env, .passphrase, openclaw.json, or any file that sets AUTO_DRIVE_API_KEY).
 
 set -euo pipefail
 
@@ -15,9 +19,49 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/_lib.sh"
 am_warn_git_bash
 am_require_tools curl jq
+
+# Return 0 if $1 is a placeholder from OpenClaw's IDENTITY.md template, compared
+# the way OpenClaw compares them: case, extra spaces, parentheses and en or em
+# dashes ignored.
+identity_placeholder() {
+  local value
+  value="$(printf '%s' "$1" | LC_ALL=C tr -s '[:space:]' ' ' | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+  value="${value# }"; value="${value% }"
+  if [[ "$value" == \(*\) ]]; then
+    value="${value#\(}"; value="${value%\)}"; value="${value# }"; value="${value% }"
+  fi
+  value="${value//$'\342\200\223'/-}"
+  value="${value//$'\342\200\224'/-}"
+  case "$value" in
+    "not set yet" | "pick something you like" \
+      | "ai? robot? familiar? ghost in the machine? something weirder?" \
+      | "how do you come across? sharp? warm? chaotic? calm?" \
+      | "your signature - pick one that feels right" \
+      | "workspace-relative path, http(s) url, or data uri") return 0 ;;
+  esac
+  return 1
+}
+
+# Print the agent's name from an OpenClaw IDENTITY.md: the value of the last
+# "Name:" line that isn't a placeholder, ignoring a list dash and Markdown
+# emphasis around the label and value.
+identity_name() {
+  # shellcheck disable=SC2016 # backticks are literal Markdown, not shell expansion
+  local re='^[[:space:]]*(-[[:space:]]*)?[*_`[:space:]]*[Nn][Aa][Mm][Ee][*_`[:space:]]*:[*_`[:space:]]*(.*[^*_`[:space:]])'
+  local line value name=""
+  [[ -f "$1" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ $re ]] || continue
+    value="${BASH_REMATCH[2]}"
+    identity_placeholder "$value" || name="$value"
+  done < "$1"
+  printf '%s' "$name"
+}
+
 INPUT="${1:?Usage: automemory-save-memory.sh <data_file_or_string> [--agent-name NAME] [--state-file PATH]}"
-AGENT_NAME="${AGENT_NAME:-openclaw-agent}"
-STATE_FILE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}/memory/automemory-state.json"
+AGENT_NAME="${AGENT_NAME:-}"
+WORKSPACE="$(am_workspace_dir)"
+STATE_FILE="$WORKSPACE/memory/automemory-state.json"
 STATE_FILE_EXPLICIT=false
 
 shift
@@ -33,8 +77,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ -z "$AGENT_NAME" ]]; then
+  AGENT_NAME="$(identity_name "$WORKSPACE/IDENTITY.md")"
+  AGENT_NAME="${AGENT_NAME:-openclaw-agent}"
+fi
+
 # Validate explicit --state-file: reject traversal, resolve physically, verify within $HOME.
-# Skipped for the default path which derives from a trusted env var.
+# Skipped for the default path, which comes from the install location and OpenClaw's env vars.
 if [[ "$STATE_FILE_EXPLICIT" == true ]]; then
   if [[ "$STATE_FILE" == *..* ]]; then
     echo "Error: State file path must not contain '..': $STATE_FILE" >&2; exit 1
@@ -64,31 +113,57 @@ if [[ "$STATE_FILE_EXPLICIT" == true ]]; then
   STATE_FILE="$STATE_FILE_CHECK"
 fi
 
+am_load_saved_key
 if [[ -z "${AUTO_DRIVE_API_KEY:-}" ]]; then
   echo "Error: AUTO_DRIVE_API_KEY not set." >&2
   echo "Get a free key at https://ai3.storage (sign in with Google/GitHub → Developers → Create API Key)" >&2
   exit 1
 fi
 
+TMPDIR_MEMORY=$(mktemp -d)
+trap 'rm -rf "$TMPDIR_MEMORY"' EXIT
+DATA_FILE="$TMPDIR_MEMORY/data.json"
+
 # Determine if input is a file or a string
 if [[ -f "$INPUT" ]]; then
-  # Validate it's JSON
-  if ! jq empty "$INPUT" 2>/dev/null; then
-    echo "Error: Data file is not valid JSON: $INPUT" >&2
+  case "$(basename "$INPUT")" in
+    .passphrase | openclaw.json | .env.* | *.env)
+      echo "Error: refusing to save $INPUT: it may hold a key or passphrase, and uploads are public and permanent." >&2
+      exit 1 ;;
+  esac
+  if grep -qE "$AM_ENV_KEY_LINE_RE" "$INPUT"; then
+    echo "Error: refusing to save $INPUT: it sets AUTO_DRIVE_API_KEY, and uploads are public and permanent." >&2
     exit 1
   fi
-  DATA_JSON=$(cat "$INPUT")
+  if [[ $(jq -s length "$INPUT" 2>/dev/null) == 1 ]]; then
+    DATA_FILE="$INPUT"
+  elif [[ "$INPUT" == *.json ]]; then
+    echo "Error: $INPUT is not valid JSON. A .json file must hold exactly one JSON value." >&2
+    exit 1
+  # A NUL byte marks a binary file. Checked with tr rather than `file`, which slim
+  # container images such as node:22-slim and ubuntu:24.04 don't include.
+  elif [[ $(LC_ALL=C tr -d '\000' <"$INPUT" | wc -c) -ne $(wc -c <"$INPUT") ]]; then
+    echo "Error: $INPUT is a binary file. Upload it with automemory-upload.sh, then save a memory that records its CID." >&2
+    exit 1
+  else
+    jq -n --rawfile content "$INPUT" --arg filename "$(basename "$INPUT")" \
+      '{type: "memory", filename: $filename, content: $content}' > "$DATA_FILE"
+  fi
 else
   # Wrap the plain string as a simple memory object
-  DATA_JSON=$(jq -n --arg content "$INPUT" '{type: "memory", content: $content}')
+  jq -n --arg content "$INPUT" '{type: "memory", content: $content}' > "$DATA_FILE"
 fi
 
 # Read previous CID and chain length from state file
 PREVIOUS_CID="null"
 CHAIN_LENGTH=0
-if [[ -f "$STATE_FILE" ]]; then
-  PREVIOUS_CID=$(jq -r '.lastCid // empty' "$STATE_FILE" 2>/dev/null || echo "null")
-  CHAIN_LENGTH=$(jq -r '.chainLength // 0' "$STATE_FILE" 2>/dev/null || echo "0")
+STATE_FILE_IN="$STATE_FILE"
+if [[ "$STATE_FILE_EXPLICIT" == false ]]; then
+  STATE_FILE_IN="$(am_state_file_to_read "$STATE_FILE")"
+fi
+if [[ -f "$STATE_FILE_IN" ]]; then
+  PREVIOUS_CID=$(jq -r '.lastCid // empty' "$STATE_FILE_IN" 2>/dev/null || echo "null")
+  CHAIN_LENGTH=$(jq -r '.chainLength // 0' "$STATE_FILE_IN" 2>/dev/null || echo "0")
   [[ -z "$PREVIOUS_CID" ]] && PREVIOUS_CID="null"
   # Reject a corrupted/tampered state file CID rather than propagating it into the chain
   if [[ "$PREVIOUS_CID" != "null" ]] && ! am_valid_cid "$PREVIOUS_CID"; then
@@ -100,12 +175,13 @@ fi
 
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%S.000Z")
 
-# Build the experience JSON with header/data structure
+# Build the experience JSON with header/data structure. The data goes in with
+# --slurpfile rather than --argjson because Linux caps one argument at 128 KiB.
 EXPERIENCE=$(jq -n \
   --arg name "$AGENT_NAME" \
   --arg ts "$TIMESTAMP" \
   --arg prev "$PREVIOUS_CID" \
-  --argjson data "$DATA_JSON" \
+  --slurpfile data "$DATA_FILE" \
   '{
     header: {
       agentName: $name,
@@ -113,15 +189,13 @@ EXPERIENCE=$(jq -n \
       timestamp: $ts,
       previousCid: (if $prev == "null" then null else $prev end)
     },
-    data: $data
+    data: $data[0]
   }')
 
 # Write to temp file and upload via the upload script
-TMPDIR_MEMORY=$(mktemp -d)
-SAFE_AGENT_NAME=$(printf '%s' "$AGENT_NAME" | tr -cd 'A-Za-z0-9_-')
+SAFE_AGENT_NAME=$(tr -cd 'A-Za-z0-9_-' <<<"$AGENT_NAME")
 SAFE_AGENT_NAME="${SAFE_AGENT_NAME:-agent}"
 TMPFILE="$TMPDIR_MEMORY/auto-memory-${SAFE_AGENT_NAME}-$(date -u +%Y%m%dT%H%M%S).json"
-trap 'rm -rf "$TMPDIR_MEMORY"' EXIT
 echo "$EXPERIENCE" > "$TMPFILE"
 CID=$(bash "$SCRIPT_DIR/automemory-upload.sh" "$TMPFILE" --json --compress)
 
@@ -145,9 +219,13 @@ jq -n \
   --argjson len "$NEW_LENGTH" \
   '{lastCid: $cid, lastUploadTimestamp: $ts, chainLength: $len}' > "$STATE_FILE"
 chmod 600 "$STATE_FILE"
+if [[ "$STATE_FILE_IN" != "$STATE_FILE" ]] &&
+  ! printf '%s\n' "$STATE_FILE" 2>/dev/null >"$AM_LEGACY_CONTINUED_FILE"; then
+  echo "Warning: could not write $AM_LEGACY_CONTINUED_FILE, so another workspace may also continue the chain in $AM_LEGACY_STATE_FILE" >&2
+fi
 
 # Pin latest CID to MEMORY.md for session continuity (if it exists)
-MEMORY_FILE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}/MEMORY.md"
+MEMORY_FILE="$WORKSPACE/MEMORY.md"
 if [[ -f "$MEMORY_FILE" ]]; then
   if grep -q "^## Auto-Memory Chain" "$MEMORY_FILE"; then
     if grep -q "^\- \*\*Latest CID:\*\*" "$MEMORY_FILE"; then

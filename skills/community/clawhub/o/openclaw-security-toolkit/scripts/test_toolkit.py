@@ -22,6 +22,9 @@ import utils as U  # noqa: E402
 import scanner as SC  # noqa: E402
 import token_manager as TK  # noqa: E402
 import recovery as RC  # noqa: E402
+import access as AC  # noqa: E402
+import audit as AUDIT  # noqa: E402
+import main as M  # noqa: E402
 
 
 class UtilsTest(unittest.TestCase):
@@ -184,13 +187,216 @@ class CliTest(unittest.TestCase):
     def test_invalid_flag_exits_usage_code(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc = self.run_cli(["audit", "--not-a-flag"], Path(tmp))
-            self.assertEqual(proc.returncode, 4)
+            # 契约：2 = 用法/输入错误；4 = 检查不完整（不可混用）。
+            self.assertEqual(proc.returncode, 2)
 
     def test_doctor_json_is_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc = self.run_cli(["doctor", "--format", "json"], Path(tmp))
             payload = json.loads(proc.stdout)
             self.assertIn("summary", payload)
+
+
+class ExitContractTest(unittest.TestCase):
+    def test_high_score_with_high_finding_is_not_zero(self):
+        high = {"id": "X1", "severity": "high", "title": "高危项"}
+        # 核心回归：分数 95 也可能存在 critical/high，不能返回 0。
+        self.assertEqual(M._exit_for({"score": 95, "findings": [high]}), M.EXIT_FINDINGS)
+        critical = {"id": "X2", "severity": "critical", "title": "严重项"}
+        self.assertEqual(M._exit_for({"score": 90, "findings": [critical]}), M.EXIT_FINDINGS)
+        # report 结构（findings 在 audit_findings / secrets_findings 下）同样生效。
+        self.assertEqual(M._exit_for({"score": 95, "audit_findings": [high]}), M.EXIT_FINDINGS)
+
+    def test_only_info_or_clean_gets_zero(self):
+        info = {"id": "I1", "severity": "info"}
+        self.assertEqual(M._exit_for({"score": 95, "findings": [info]}), M.EXIT_OK)
+        self.assertEqual(M._exit_for({"score": 100, "findings": []}), M.EXIT_OK)
+
+    def test_incomplete_outranks_findings(self):
+        item = U.make_incomplete_check("X0", "测试", "读取失败")
+        self.assertEqual(M._exit_for({"score": 30, "findings": [item]}), M.EXIT_INCOMPLETE)
+        self.assertEqual(M.EXIT_USAGE_ERROR, 2)
+        self.assertEqual(M.EXIT_INCOMPLETE, 4)
+
+
+class RulesConfigTest(unittest.TestCase):
+    def test_rules_file_is_loaded_and_merged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rules_file = Path(tmp) / "rules.json"
+            rules_file.write_text(json.dumps({
+                "version": "1.2.2",
+                "rules": {"secrets": [
+                    {"id": "SEC001", "severity": "low"},  # 覆盖级别，其余键由内置补齐
+                    {"id": "CUS777", "name": "custom", "pattern": "CUSTOM-[0-9]+",
+                     "severity": "high", "description": "test"},  # 新增规则
+                ]},
+            }, ensure_ascii=False), encoding="utf-8")
+            with mock.patch.object(SC, "RULES_FILE", rules_file):
+                rules, error = SC.load_rules()
+        self.assertIsNone(error)
+        self.assertEqual(len(rules), 18)
+        sec001 = next(r for r in rules if r["id"] == "SEC001")
+        self.assertEqual(sec001["severity"], "low")
+        self.assertIn("sk-", sec001["pattern"])  # 缺键补齐
+        self.assertEqual(sec001["source"], "builtin+config/rules.json")
+        custom = next(r for r in rules if r["id"] == "CUS777")
+        self.assertEqual(custom["source"], "config/rules.json")
+
+    def test_missing_rules_file_falls_back_to_builtin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(SC, "RULES_FILE", Path(tmp) / "missing.json"):
+                rules, error = SC.load_rules()
+        self.assertIsNotNone(error)
+        self.assertEqual(len(rules), 17)
+        self.assertTrue(all(r["source"] == "builtin" for r in rules))
+
+
+class ScanLimitsTest(unittest.TestCase):
+    def test_max_files_marks_skipped_and_incomplete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / "scan"
+            d.mkdir()
+            for i in range(3):
+                (d / f"f{i}.env").write_text("SOME=value\n", encoding="utf-8")
+            result = SC.scan_secrets(paths=[d], max_files=1, deep=False, quiet=True)
+        self.assertEqual(len(result["skipped"]), 2)
+        self.assertEqual(result["summary"]["skipped"], 2)
+        self.assertTrue(result["summary"]["incomplete"])
+        self.assertTrue(any(f.get("incomplete") for f in result["findings"]))
+
+    def test_max_file_size_skips_oversized_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            big = Path(tmp) / "big.env"
+            big.write_text("A" * 1000, encoding="utf-8")
+            result = SC.scan_secrets(paths=[big], max_file_size=10,
+                                     deep=False, quiet=True)
+        self.assertTrue(any(s["type"] == "file_too_large" for s in result["skipped"]))
+        self.assertTrue(result["summary"]["incomplete"])
+
+
+class LifecycleCheckTest(unittest.TestCase):
+    def test_plaintext_credentials_are_flagged(self):
+        config = {
+            "gateway": {"bind": "loopback", "auth": {"mode": "token", "token": "x" * 40}},
+            "models": {"providers": {"openai": {
+                "apiKey": "REDACTED-SECRET", "models": []}}},
+            "channels": {"feishu": {"enabled": True,
+                                    "accounts": {"default": {"token": "cli-secret-123456"}}}},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(AUDIT, "OPENCLAW_DIR", Path(tmp)), \
+                 mock.patch.object(AUDIT, "CONFIG_FILE", Path(tmp) / "openclaw.json"), \
+                 mock.patch.object(AUDIT, "load_config_ex", return_value=(config, None)), \
+                 mock.patch.object(AUDIT, "load_skill_config_ex", return_value=({}, None)):
+                result = AUDIT.run_audit()
+        by_id = {f["id"]: f for f in result["findings"]}
+        self.assertEqual(by_id["CFG007"]["severity"], "high")
+        self.assertEqual(by_id["ACC004"]["severity"], "high")
+        self.assertNotIn("REDACTED-SECRET", json.dumps(result, ensure_ascii=False))
+
+    def test_unreadable_config_marks_not_covered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(AUDIT, "OPENCLAW_DIR", Path(tmp)), \
+                 mock.patch.object(AUDIT, "CONFIG_FILE", Path(tmp) / "openclaw.json"), \
+                 mock.patch.object(AUDIT, "load_config_ex",
+                                   return_value=({}, "配置文件不存在")), \
+                 mock.patch.object(AUDIT, "load_skill_config_ex", return_value=({}, None)):
+                result = AUDIT.run_audit()
+        not_covered = [f for f in result["findings"] if f.get("coverage") == "not_covered"]
+        self.assertEqual(len(not_covered), 2)
+        self.assertTrue(all("未覆盖" in f["title"] for f in not_covered))
+
+
+class CliRegressionTest(unittest.TestCase):
+    def run_cli(self, args, home):
+        env = dict(os.environ)
+        env["HOME"] = str(home)
+        return subprocess.run([sys.executable, str(SCRIPTS / "main.py")] + args,
+                              capture_output=True, text=True, env=env)
+
+    def _home_with_config(self, root):
+        home = Path(root)
+        (home / ".openclaw").mkdir(parents=True)
+        (home / ".openclaw" / "openclaw.json").write_text(
+            '{"gateway":{"bind":"loopback","auth":{"mode":"token","token":"'
+            + "x" * 40 + '"}}}', encoding="utf-8")
+        return home
+
+    def test_scan_list_rules_is_registered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = self.run_cli(["scan", "--list-rules", "--format", "json"], Path(tmp))
+        self.assertEqual(proc.returncode, 0)
+        rules = json.loads(proc.stdout)
+        self.assertEqual(len(rules), 17)
+        self.assertTrue(all("source" in r for r in rules))
+
+    def test_access_devices_and_users_sections(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home_with_config(tmp)
+            (home / ".openclaw" / "devices").mkdir()
+            (home / ".openclaw" / "devices" / "paired.json").write_text(
+                '{"dev1":{"clientId":"client-1","platform":"ios"}}', encoding="utf-8")
+            (home / ".openclaw" / "credentials").mkdir()
+            (home / ".openclaw" / "credentials" / "feishu-default-allowFrom.json").write_text(
+                '{"allowFrom":["ou_1"]}', encoding="utf-8")
+
+            devices = self.run_cli(["access", "devices", "--format", "json"], home)
+            self.assertEqual(devices.returncode, 0)
+            data = json.loads(devices.stdout)
+            self.assertIn("devices", data)
+            self.assertNotIn("channels", data)
+            self.assertEqual(data["summary"]["total_devices"], 1)
+
+            users = self.run_cli(["access", "users", "--format", "json"], home)
+            self.assertEqual(users.returncode, 0)
+            data = json.loads(users.stdout)
+            self.assertIn("channels", data)
+            self.assertNotIn("devices", data)
+            self.assertEqual(data["summary"]["total_channels"], 1)
+
+            both = self.run_cli(["access", "list", "--format", "json"], home)
+            data = json.loads(both.stdout)
+            self.assertIn("devices", data)
+            self.assertIn("channels", data)
+
+    def test_access_read_failure_returns_nonzero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home_with_config(tmp)
+            (home / ".openclaw" / "devices").mkdir()
+            (home / ".openclaw" / "devices" / "paired.json").write_text(
+                '{"dev1":{"clientId":"client-1","platform":"ios"}}', encoding="utf-8")
+            (home / ".openclaw" / "devices" / "pending.json").write_text(
+                "{ bad json", encoding="utf-8")
+            proc = self.run_cli(["access", "devices", "--format", "json"], home)
+        self.assertEqual(proc.returncode, 4)
+        data = json.loads(proc.stdout)
+        self.assertTrue(data["incomplete"])
+        self.assertTrue(data["errors"])
+
+    def test_token_rotate_rejects_short_length(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home_with_config(tmp)
+            config_path = home / ".openclaw" / "openclaw.json"
+            before = config_path.read_text(encoding="utf-8")
+            for bad in ("0", "-5", "3"):
+                proc = self.run_cli(["token", "rotate", "--yes", "--length", bad], home)
+                self.assertEqual(proc.returncode, 2, bad)
+                self.assertEqual(proc.stdout.strip(), "")
+            self.assertEqual(config_path.read_text(encoding="utf-8"), before)
+
+    def test_lang_affects_audit_scan_and_report_titles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home_with_config(tmp)
+            en = self.run_cli(["audit", "--lang", "en"], home)
+            zh = self.run_cli(["audit", "--lang", "zh"], home)
+            self.assertIn("Security Audit", en.stdout)
+            self.assertIn("Security Score", en.stdout)
+            self.assertIn("安全审计", zh.stdout)
+            self.assertIn("安全评分", zh.stdout)
+            scan_en = self.run_cli(["scan", "--lang", "en"], home)
+            self.assertIn("Secret Scan Results", scan_en.stdout)
+            report_zh = self.run_cli(["report", "--lang", "zh"], home)
+            self.assertIn("OpenClaw 安全报告", report_zh.stdout)
 
 
 if __name__ == "__main__":

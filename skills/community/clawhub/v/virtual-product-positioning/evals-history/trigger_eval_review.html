@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Set Review - virtual-product-positioning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Lora', Georgia, serif; background: #faf9f5; padding: 2rem; color: #141413; }
+    h1 { font-family: 'Poppins', sans-serif; margin-bottom: 0.5rem; font-size: 1.5rem; }
+    .description { color: #b0aea5; margin-bottom: 1.5rem; font-style: italic; max-width: 900px; }
+    .controls { margin-bottom: 1rem; display: flex; gap: 0.5rem; }
+    .btn { font-family: 'Poppins', sans-serif; padding: 0.5rem 1rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 500; }
+    .btn-add { background: #6a9bcc; color: white; }
+    .btn-add:hover { background: #5889b8; }
+    .btn-export { background: #d97757; color: white; }
+    .btn-export:hover { background: #c4613f; }
+    table { width: 100%; max-width: 1100px; border-collapse: collapse; background: white; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    th { font-family: 'Poppins', sans-serif; background: #141413; color: #faf9f5; padding: 0.75rem 1rem; text-align: left; font-size: 0.875rem; }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid #e8e6dc; vertical-align: top; }
+    tr:nth-child(even) td { background: #faf9f5; }
+    tr:hover td { background: #f3f1ea; }
+    .section-header td { background: #e8e6dc; font-family: 'Poppins', sans-serif; font-weight: 500; font-size: 0.8rem; color: #141413; text-transform: uppercase; letter-spacing: 0.05em; }
+    .query-input { width: 100%; padding: 0.4rem; border: 1px solid #e8e6dc; border-radius: 4px; font-size: 0.875rem; font-family: 'Lora', Georgia, serif; resize: vertical; min-height: 60px; }
+    .query-input:focus { outline: none; border-color: #d97757; box-shadow: 0 0 0 2px rgba(217,119,87,0.15); }
+    .toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle .slider { position: absolute; inset: 0; background: #b0aea5; border-radius: 24px; cursor: pointer; transition: 0.2s; }
+    .toggle .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .slider { background: #d97757; }
+    .toggle input:checked + .slider::before { transform: translateX(20px); }
+    .btn-delete { background: #c44; color: white; padding: 0.3rem 0.6rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.75rem; font-family: 'Poppins', sans-serif; }
+    .btn-delete:hover { background: #a33; }
+    .summary { margin-top: 1rem; color: #b0aea5; font-size: 0.875rem; }
+  </style>
+</head>
+<body>
+  <h1>Eval Set Review: <span id="skill-name">virtual-product-positioning</span></h1>
+  <p class="description">Current description: <span id="skill-desc">小红书虚拟产品定位师：帮一个普通人从已有的真实能力、经验和资产出发，找到被市场行为验证的具体付费场景，形成适合一人生产、轻量交付、可通过小规模真实行为验证、可持续积累的虚拟产品定位（资料包/模板/知识库/AI工作流/数字产品）。当用户想寻找、判断、定位或验证虚拟产品机会，或带着具体产品想法来求定位反馈时，必须使用本技能。Not for general business questions, entrepreneurship theory, or content creation itself.</span></p>
+
+  <div class="controls">
+    <button class="btn btn-add" onclick="addRow()">+ Add Query</button>
+    <button class="btn btn-export" onclick="exportEvalSet()">Export Eval Set</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:65%">Query</th>
+        <th style="width:18%">Should Trigger</th>
+        <th style="width:10%">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="eval-body"></tbody>
+  </table>
+
+  <p class="summary" id="summary"></p>
+
+  <script>
+    const EVAL_DATA = [{"query": "我是做少儿英语培训的机构老师，最近机构生源下滑，我想把我的自然拼读教学笔记整理成电子资料在小红书卖，29块9一套。你说我该先做资料还是先起号？", "should_trigger": true}, {"query": "看了你说的这个思路我挺有感触的。我35，做了10年烘焙私房，朋友圈老有人问我配方，我一直白送。我媳妇说与其白送不如整理成配方包卖了。你帮我看看这事儿靠谱不，怎么弄？", "should_trigger": true}, {"query": "帮我想想副业。我是理发师，干了八年，手艺没得说，就是不知道现在网上这帮卖课的到底怎么赚钱的。我这种纯手艺人能不能也搞个什么虚拟的东西卖卖？完全没头绪，从哪开始说", "should_trigger": true}, {"query": "我整理了一套自己的Excel应收账款管理模板，公司财务用的那种，我在想能不能挂到小红书上卖。但我朋友圈就三百多人，也不太会写笔记，这种情况是不是就别想了", "should_trigger": true}, {"query": "帮我选个品。我手里有渠道能拿到一批宠物智能玩具的货，想在闲鱼和小红书上铺开卖，你帮我分析下哪款好卖、定多少钱合适", "should_trigger": false}, {"query": "我想辞职搞一人公司，但我现在连做什么都没想好。你觉得一人公司这个模式未来的趋势怎么样？值不值得all in？", "should_trigger": false}, {"query": "我在小红书发穿搭笔记两年了，1.8万粉，最近接不到广告，要不要转型做直播带货？还是继续熬图文？帮我分析下", "should_trigger": false}, {"query": "帮我写一篇小红书笔记，主题是'职场新人必学的5个Excel函数'，要那种容易爆的风格，帮我列个大纲", "should_trigger": false}, {"query": "我正在研究知识付费行业的商业模式，想请教一下：从供给端看，虚拟数字产品和训练营交付的核心区别是什么？写论文用，需要比较学术的框架", "should_trigger": false}, {"query": "帮我把这份40页的考研政治笔记排版成PDF，我准备免费发给研友，顺便帮我看看目录怎么排合理", "should_trigger": false}, {"query": "我做了5年育婴嫂，上户带过20多个新生儿。最近刷到有人说月嫂可以做知识变现，把自己的哄睡手法、喂养时间表做成资料包卖。我心动了但心里没底——我这文化水平不高，写东西费劲，你说我这种人能行吗？", "should_trigger": true}, {"query": "我是个陪读妈妈，孩子今年高考完我闲下来了。这两年为了帮孩子择校，我把全市初升高的政策、分数线、各校风格摸得门儿清，群里家长天天问我。这东西是不是也能变成钱？怎么变？", "should_trigger": true}, {"query": "我是程序员，想做个副业但不想跟人打交道。我打算开发一个小工具放在网上卖license，一年99那种。技术上没问题，就是不知道做什么工具有人买，你帮我头脑风暴下方向", "should_trigger": true}, {"query": "我们公司是做企业培训的，想把线下的销售课程录制成线上课挂到公司小程序上卖。帮我设计一下课程体系和定价策略", "should_trigger": false}, {"query": "我想做小红书账号运营代运营的服务，就是帮商家打理账号发笔记，收月费那种。这个业务怎么找第一批客户？", "should_trigger": false}, {"query": "帮我把技能变成收入：我会日语N1，做了6年游戏本地化翻译。我不想接零散翻译单了，太累钱还少。有没有什么办法能把我这套翻译经验变成一次制作反复卖的东西？", "should_trigger": true}, {"query": "小区门口的驿站老板让我帮他搞个微信群接龙卖水果的小程序，我闲着也是闲着想接。这种活报价一般怎么报？", "should_trigger": false}, {"query": "我39岁，银行柜员，天天点钞办业务。我一直觉得自己挺普通的，也没什么特长，但2026年我想逼自己一把搞个副业。你先别笑，就从我这十几年柜台的破事里，你觉得有没有什么能挖出来的东西？我是一点都看不出来", "should_trigger": true}, {"query": "我要在小红书开店卖手作耳环，纯实物的，我自己做的。拍图文案都是我自己来，就是定价拿不准——手工耳环一般定多少合适？", "should_trigger": false}, {"query": "看了很多副业分享都说要做个人IP，我这个ENTJ性格、10年采购经验，你觉得我适合做什么方向的IP？", "should_trigger": true}];
+
+    let evalItems = [...EVAL_DATA];
+
+    function render() {
+      const tbody = document.getElementById('eval-body');
+      tbody.innerHTML = '';
+
+      // Sort: should-trigger first, then should-not-trigger
+      const sorted = evalItems
+        .map((item, origIdx) => ({ ...item, origIdx }))
+        .sort((a, b) => (b.should_trigger ? 1 : 0) - (a.should_trigger ? 1 : 0));
+
+      let lastGroup = null;
+      sorted.forEach(item => {
+        const group = item.should_trigger ? 'trigger' : 'no-trigger';
+        if (group !== lastGroup) {
+          const headerRow = document.createElement('tr');
+          headerRow.className = 'section-header';
+          headerRow.innerHTML = `<td colspan="3">${item.should_trigger ? 'Should Trigger' : 'Should NOT Trigger'}</td>`;
+          tbody.appendChild(headerRow);
+          lastGroup = group;
+        }
+
+        const idx = item.origIdx;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><textarea class="query-input" onchange="updateQuery(${idx}, this.value)">${escapeHtml(item.query)}</textarea></td>
+          <td>
+            <label class="toggle">
+              <input type="checkbox" ${item.should_trigger ? 'checked' : ''} onchange="updateTrigger(${idx}, this.checked)">
+              <span class="slider"></span>
+            </label>
+            <span style="margin-left:8px;font-size:0.8rem;color:#b0aea5">${item.should_trigger ? 'Yes' : 'No'}</span>
+          </td>
+          <td><button class="btn-delete" onclick="deleteRow(${idx})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      updateSummary();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function updateQuery(idx, value) { evalItems[idx].query = value; updateSummary(); }
+    function updateTrigger(idx, value) { evalItems[idx].should_trigger = value; render(); }
+    function deleteRow(idx) { evalItems.splice(idx, 1); render(); }
+
+    function addRow() {
+      evalItems.push({ query: '', should_trigger: true });
+      render();
+      const inputs = document.querySelectorAll('.query-input');
+      inputs[inputs.length - 1].focus();
+    }
+
+    function updateSummary() {
+      const trigger = evalItems.filter(i => i.should_trigger).length;
+      const noTrigger = evalItems.filter(i => !i.should_trigger).length;
+      document.getElementById('summary').textContent =
+        `${evalItems.length} queries total: ${trigger} should trigger, ${noTrigger} should not trigger`;
+    }
+
+    function exportEvalSet() {
+      const valid = evalItems.filter(i => i.query.trim() !== '');
+      const data = valid.map(i => ({ query: i.query.trim(), should_trigger: i.should_trigger }));
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'eval_set.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    render();
+  </script>
+</body>
+</html>

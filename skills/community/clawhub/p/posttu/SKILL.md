@@ -5,7 +5,7 @@ description: "Unified social media API, scheduler, unified inbox, social listeni
 
 # Posttu Workspace Unified Skill
 
-This central gateway teaches the agent how to operate the Posttu **social media API** workspace across **18+ platforms** via **650+ MCP tools** (`https://posttu.com/api/v1/mcp`, supporting MCP `2026-07-28` and `2025-11-25` Streamable HTTP), direct **HTTP REST API endpoints** (`https://posttu.com/api/v1/*`), and the official **TypeScript SDK (`@posttu/sdk`)** and CLI (`@posttu/cli`). Full docs: [docs.posttu.com](https://docs.posttu.com/mcp-server).
+This central gateway teaches the agent how to operate the Posttu **social media API** workspace across **18+ platforms** via **650+ MCP tools** (`https://posttu.com/api/v1/mcp`, supporting MCP `2026-07-28` and `2025-11-25` Streamable HTTP), direct **HTTP REST API endpoints** (`https://posttu.com/api/v1/*`), and the first-party **TypeScript SDK (`@posttu/sdk`)** and CLI (`@posttu/cli`). Full docs: [docs.posttu.com](https://docs.posttu.com/mcp-server).
 
 ## Progressive Disclosure References
 
@@ -31,8 +31,8 @@ Listing, creating, updating, deleting tags, and attaching or removing tags on po
 Reading direct messages, comments, mentions, and reviews; sending DMs, comments, and mass messages; moderating items; and configuring social listening keyword monitors and analytics:
 - Read **[inbox.md](references/inbox.md)**
 
-### 5. Automation Workflows (17 tools)
-Creating, updating, deleting, activating, publishing, and testing automation workflows; configuring triggers and step nodes; inspecting runs; and browsing integration pieces:
+### 5. Simple Automations & Workflows (27 tools)
+Browsing Simple Automation templates (Auto-Plug, IG/FB Comment-to-DM, Auto-Repost, Auto-Repurpose, Moderation, Auto-Cleanup), creating/updating/dry-running/attaching rules across Global, Channel, and Post scopes, converting Simple Automations to DAG flows, and managing full node-based workflows:
 - Read **[workflows.md](references/workflows.md)**
 
 ### 6. Connected Platform APIs (`posttu-platform` skill)

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { ADAPTERS, loadRecordsDetailed } from "./adapters.js";
 import { auditRecords, atomicWrite, renderMemoryCore, writeJsonl, writeMemoryCore } from "./operations.js";
@@ -6,7 +7,6 @@ import { RunState } from "./state.js";
 import { formatMigratorError, migratorError } from "./errors.js";
 
 const COMMANDS = new Set(["preflight", "normalize", "audit", "render", "run-init", "approve"]);
-const VERSION = "0.1.0-rc.5";
 
 function usage() {
   return [
@@ -110,7 +110,8 @@ export async function main(argv = process.argv.slice(2), {
       return 0;
     }
     if (argv[0] === "--version" || argv[0] === "-V") {
-      stdout.write(`${VERSION}\n`);
+      const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+      stdout.write(`${version}\n`);
       return 0;
     }
     const { command, options } = parseArgs(argv);

@@ -1,0 +1,42 @@
+{
+  "vault": "~/Obsidian/MyVault",
+  "locale": "en",
+  "owner": "me",
+  "indexDirs": [
+    { "dir": "10 Work", "depth": 1 },
+    { "dir": "20 Projects", "depth": 1 },
+    { "dir": "30 Notes", "depth": 1 }
+  ],
+  "excludeDirs": [".obsidian", ".git", "90 Templates", "00 Inbox"],
+  "rawDir": "raw",
+  "maintenanceDir": "00 Inbox/Maintenance",
+  "hubs": [
+    { "dir": "raw", "groupBy": "month", "title": "Raw sources", "intro": "Original material. Immutable; compiled pages live in wiki/ and business folders." }
+  ],
+  "themes": [
+    { "slug": "agents", "title": "Agents & workflows", "desc": "LLM wikis, Obsidian, skills, orchestration", "patterns": ["llm-wiki|ingest|obsidian|agent|skill|prompt"] },
+    { "slug": "data-tools", "title": "Data & tools", "desc": "Scraping, datasets, APIs, CLIs", "patterns": ["crawl|scrap|dataset|api|cli|sqlite"] },
+    { "slug": "business", "title": "Business & products", "desc": "Ideas, launches, pricing, growth", "patterns": ["business|startup|pricing|launch|market|growth"] }
+  ],
+  "inbox": {
+    "enabled": true,
+    "channels": ["openclaw-weixin"],
+    "captureRoot": "~/.openclaw/state/inbox-capture",
+    "outDir": "00 Inbox/Inbox",
+    "prefixes": [
+      { "token": "w", "area": "work" },
+      { "token": "l", "area": "life" },
+      { "token": "t", "kind": "todo" },
+      { "token": "i", "kind": "idea" }
+    ],
+    "volumes": [
+      { "id": "10", "label": "10 Work", "hub": "[[10 Work/Work]]", "keywords": ["project", "client", "invoice"] },
+      { "id": "20", "label": "20 Projects", "hub": "[[20 Projects/Projects]]", "keywords": ["launch", "release", "roadmap"] }
+    ],
+    "lifeKeywords": ["family", "dinner", "weather", "movie", "birthday"],
+    "todoKeywords": ["remind", "remember", "todo", "tomorrow", "deadline", "book", "pay"],
+    "ideaKeywords": ["idea", "what if", "maybe we", "inspiration"],
+    "minChars": 2,
+    "ignoreExact": ["ok", "okay", "thanks", "got it", "hi", "hello"]
+  }
+}

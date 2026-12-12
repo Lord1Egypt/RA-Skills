@@ -12,6 +12,8 @@ class DMT_Pcb
 
 Operations related to PCB management in the currently open project
 
+工程树异步刷新；写操作或读取列表后得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
+
 ## Methods
 
 <table><thead><tr><th>
@@ -108,7 +110,7 @@ Modify PCB name
 
 ---
 
-## 方法详情
+## Method Details
 
 ### copypcb
 
@@ -174,6 +176,8 @@ New PCB UUID. If it is `undefined`<!-- -->, the copy failed
 ## Remarks
 
 Even if the PCB here is already associated with a reuse block (a reuse block symbol with the same name exists in the project library), no new reuse block symbol will be created. This operation logic is consistent with the current editor front end
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 
@@ -247,14 +251,22 @@ Promise&lt;string \| undefined&gt;
 
 PCB UUID, if it is `undefined` creation fails
 
+## Remarks
+
+本接口按 `boardName` 创建 PCB，不校验也不决定其 Board 归属
+
+创建完成后须先回读 [getPcbInfo](./DMT_Pcb.md) 的 `parentBoardName` 再使用： 该字段为 `undefined` 表示游离 PCB，确需归属某块 Board 时须显式调用 [createBoard](./DMT_Board.md) 建立归属；未经回读即假定归属已建立， 会额外产生一块 Board，导致后续按名称选择原理图或 PCB 时命中错误对象
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后如读到旧数据，先调用 [waitForReady](./DMT_Project.md) 等待后重试
+
 ## Example
 
 ```javascript
-// 1. 创建 PCB（不指定 boardName，得到游离 PCB），返回新 PCB UUID
+// 1. 创建 PCB（不指定 boardName），返回新 PCB UUID
 const pcbUuid = await eda.dmt_Pcb.createPcb();
 console.log('pcbUuid:', pcbUuid);
 
-// 2. 等 1.5s 让 PCB 在工作区落地，回读确认
+// 2. 等 1.5s 让 PCB 在工作区落地，回读确认归属（parentBoardName 为 undefined 即游离 PCB）
 await new Promise(r => setTimeout(r, 1500));
 const pcbInfo = await eda.dmt_Pcb.getPcbInfo(pcbUuid);
 console.log('name:', pcbInfo?.name);
@@ -317,6 +329,8 @@ Whether the operation is successful
 
 If the PCB is already associated with a reuse block (a reuse block symbol with the same name exists in the project library), deleting the PCB will also delete the associated schematic and reuse block symbol. If the reuse block symbol cannot be deleted, it will be skipped
 
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
+
 ## Example
 
 ```javascript
@@ -350,6 +364,10 @@ function getAllPcbsInfo(): Promise<Array<IDMT_PcbItem>>;
 Promise&lt;Array&lt;[IDMT\_PcbItem](../interfaces/IDMT_PcbItem.md)<!-- -->&gt;&gt;
 
 Array of detailed properties of all PCBs
+
+## Remarks
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 
@@ -393,6 +411,8 @@ PCB detailed properties of; if it is `undefined`<!-- -->, the retrieval failed
 ## Remarks
 
 It will get the detailed properties of the currently open PCB that has the last input focus
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 
@@ -462,6 +482,10 @@ PCB UUID
 Promise&lt;[IDMT\_PcbItem](../interfaces/IDMT_PcbItem.md) \| undefined&gt;
 
 PCB detailed properties of; if it is `undefined`<!-- -->, the retrieval failed
+
+## Remarks
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 
@@ -547,6 +571,8 @@ Whether Modify Successful
 ## Remarks
 
 If the PCB is already associated with a reuse block (a reuse block symbol with the same name exists in the project library), modifying the name will also modify the reuse block symbol name and the associated schematic name
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 

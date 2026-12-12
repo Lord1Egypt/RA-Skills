@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/dcc-mcp/dcc-cua.git",
+  "commit": "69232c5d4b12de4689f8119746d461a66742b3d6",
+  "skill_path": "plugins/dcc-cua-computer-use/skills/dcc-backpack-modeling",
+  "sha256": {
+    "LICENSE": "b497f43f3f2affae408c4926dfcef62b5725e231a2976f2f24ee4aa3f2e152a7",
+    "references/decision-programs.md": "5154d466cd1bccae501852a9437003d76d367bd6eb84b19056baeb9d976de0bb",
+    "references/hard-surface.md": "142fe2862b9b08c259493035ece96f42c571765556426ec2d02fc953d7ceae9b",
+    "references/native-ui.md": "ba07c6209f21742a6fb6d236110e5c5c40f08ab353cb65162747921087f80741",
+    "references/rebuild.md": "bd4b593ccca4b438502aeb20073e7177020e2ff6b8f7ecb501096a5147431515",
+    "scripts/blender_geometry.py": "44a9a7e951e4dcfe3759cf06167de264ed54a295c89d43ddfd6bf7d5e0d7c744",
+    "scripts/blender_shapes.py": "15ca114ed38a93e4c5880b50e3ea9d9f207fc6792664f06f36b94fa91270d81d",
+    "scripts/blender_sleeve_comparison.py": "775de4db0afe707d3a351eee1c2259959e5f648e3ba8946a545a6a54d503cc26",
+    "scripts/blender_verify.py": "5aea16c6c4f710cc7b7f346e8ee14a76e573ab4a85cd691a19acaf9426c6aff4",
+    "scripts/checkpoint_plan.py": "790342f3ae830446a9bc200b8249409ca65e365fde1d4abefca39ddfeca6b645",
+    "scripts/index_workflows.py": "0ea87c48b4cee06a7474e4e899e0909f0023efd3ba98940197424ac2b7163d44",
+    "scripts/max_steps.py": "9466626d34795bce0cbebb33d756ec4e7c0bfc99295eb40b21fa71c77c4f4121",
+    "scripts/max_verify.py": "66beb16b8039d5d9a684844bcbaa26e8bf131d555312775d3f5bb44ba9e7aa5e",
+    "scripts/maya_steps.py": "65f290443d5c963f048c0030f86b2ec6c65a370bbda4e27f73aac2638107765f",
+    "scripts/maya_verify.py": "35a0f6a5557f9e4d3a41d97aa1d26bb32ccce758ff9b28ad830d8c723fbe9194",
+    "scripts/recipe.json": "f17ed2c2516dd4be6b47e99fcb9ba9566e0c9ff65db8a39ee34417051cbd9718",
+    "scripts/run.py": "5ca12e13689c43eb609a17815cb1c6615f10773d9791fe4a7502bee267f45ab1",
+    "scripts/task_jsonl_modeling.py": "043a0713198c362ad7b5bc256dee6b560fa09a7f7995cdeb56f6f2ce481e4048",
+    "scripts/worker.py": "5af9a8d21e7575102c01270403cdcf7825b66e5c0681ac4d9dbdadf808bab870",
+    "scripts/workflow.py": "092f20a37b819378a00a6760a3b786ca5c1d84934dbb70ba63d171af0fa25876"
+  }
+}

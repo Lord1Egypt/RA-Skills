@@ -24,23 +24,26 @@ Use Gemini contents at `https://runapi.ai` with `generateContent` or
 
 ### Authenticate
 
-Set `GEMINI_API_KEY` to a RunAPI API key and the Gemini client base URL to
-`https://runapi.ai`. Raw requests send the key with `x-goog-api-key`.
+Set `GEMINI_API_KEY` to a RunAPI API key and the Gemini client base URL
+(`GEMINI_BASE_URL`, or `GOOGLE_GEMINI_BASE_URL` for Gemini CLI) to
+`https://runapi.ai`. Raw requests send the key with `x-goog-api-key`. For
+Gemini CLI, also set `security.auth.selectedType` to `"gemini-api-key"` in
+`~/.gemini/settings.json`.
 
 ### Send request
 
 ```bash
 curl -X POST \
-  "https://runapi.ai/v1beta/models/gemini-3.7-flash:streamGenerateContent" \
+  "https://runapi.ai/v1beta/models/gemini-3.7-flash:streamGenerateContent?alt=sse" \
   -H "x-goog-api-key: $GEMINI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"contents":[{"role":"user","parts":[{"text":"Summarize this review."}]}]}'
 ```
 
 Use `generateContent` only when the selected model supports synchronous output;
-`gemini-3.7-flash` accepts only `streamGenerateContent`. For this model, native
-tools are limited to `functionDeclarations` and the `googleSearch` tool with an
-empty object payload;
+`gemini-3.7-flash` and `gemini-4-carbon` accept only `streamGenerateContent`.
+For `gemini-3.7-flash`, native tools are limited to `functionDeclarations` and
+the `googleSearch` tool with an empty object payload;
 native thinking is limited to `generationConfig.thinkingConfig.includeThoughts`
 and `thinkingLevel` of `low` or `high`.
 
@@ -112,7 +115,7 @@ unsupported. Send at most 10 input files.
 
 ## Compatibility protocols
 
-Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires OpenAI-compatible Chat Completions.
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages (`gemini-4-hydrogen`, `gemini-4-carbon`, and `gemini-3.7-flash` support OpenAI Chat Completions only, not Responses or Messages).
 
 ## Supported models
 

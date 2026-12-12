@@ -1,0 +1,170 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-07",
+  "verifiedAtBlockHeight": 979157,
+  "notes": "所有 outpoint（txid:vout）均经比特币主网真实核验。Puzzle 条目同时附带 scriptPubKeyHex，扫块器可同步识别新补款输出。Patoshi 仅作公开研究候选集合示范，完整 21,953 区块候选集可通过扩展脚本导入。",
+  "entries": [
+    {
+      "id": "puzzle-140",
+      "group": "bitcoin_puzzle",
+      "label": "Bitcoin Puzzle #140（140-bit 暴露公钥赏金）",
+      "address": "1QKBaU6WAeycb3DbKbLBkX7vJiaS8r42Xo",
+      "scriptPubKeyHex": "76a914ffbb35a7bb9bbe16c1aa2534f7ff11d59c8e3d1a88ac",
+      "pubkeyExposureBasis": "2019 年出站测试花费已永久揭露公钥，可通过 Pollard's Kangaroo 或量子算法定位。",
+      "approxBalanceBtc": 14.0000288,
+      "outpoints": [
+        "12f34b58b04dfb0233ce889f674781c0e0c7ba95482cca469125af41a78d13b3:64",
+        "5d45587cfd1d5b0fb826805541da7d94c61fe432259e68ee26f4a04544384164:88",
+        "08389f34c98c606322740c0be6a7125d9860bb8d5cb182c02f98461e5fa6cd15:139",
+        "d8c38d06fe7ea6adf44c5cc2cbf50083ec9cd8a3fc6c537e8d39db30639e8a77:0",
+        "2b4f5f05b1377845ff0f8c1552dc901172ee2da9508b08d5c951366f74fbbf63:0",
+        "918c913baad2ae7a3b444350e047559434a4441041b5ba5050d09b8b54ef68b7:0",
+        "dd23b1079095ec6821f003b5a1acd5942152f478411157d717c8bddf8f67fb94:0"
+      ]
+    },
+    {
+      "id": "puzzle-145",
+      "group": "bitcoin_puzzle",
+      "label": "Bitcoin Puzzle #145（145-bit 暴露公钥赏金）",
+      "address": "19GpszRNUej5yYqxXoLnbZWKew3KdVLkXg",
+      "scriptPubKeyHex": "76a9145abf369388deb8072741b4eb43ef10fa9388a72988ac",
+      "pubkeyExposureBasis": "2019 年出站测试花费已永久揭露公钥。",
+      "approxBalanceBtc": 14.500006,
+      "outpoints": [
+        "12f34b58b04dfb0233ce889f674781c0e0c7ba95482cca469125af41a78d13b3:69",
+        "5d45587cfd1d5b0fb826805541da7d94c61fe432259e68ee26f4a04544384164:93",
+        "08389f34c98c606322740c0be6a7125d9860bb8d5cb182c02f98461e5fa6cd15:144",
+        "35c62ac2e2118aea9167f918670ea9e60e4c82029da01b33f82756372faa53e7:0"
+      ]
+    },
+    {
+      "id": "puzzle-150",
+      "group": "bitcoin_puzzle",
+      "label": "Bitcoin Puzzle #150（150-bit 暴露公钥赏金）",
+      "address": "1MUJSJYtGPVGkBCTqGspnxyHahpt5Te8jy",
+      "scriptPubKeyHex": "76a914e08c4d3bc9cf2b3e2cb88de2bfaa4fe8c7aa3f2488ac",
+      "pubkeyExposureBasis": "2019 年出站测试花费已永久揭露公钥。",
+      "approxBalanceBtc": 15.000016,
+      "outpoints": [
+        "12f34b58b04dfb0233ce889f674781c0e0c7ba95482cca469125af41a78d13b3:74",
+        "5d45587cfd1d5b0fb826805541da7d94c61fe432259e68ee26f4a04544384164:98",
+        "08389f34c98c606322740c0be6a7125d9860bb8d5cb182c02f98461e5fa6cd15:149",
+        "e1f668b8cc9915fcd3de6ec922acf98cdf4c14f75de9530b6ad750693d44076b:9",
+        "284ef13f3a81cb301fa1bf570f2cdfeb27d8d93140b9a14950a1a5769ac60071:0"
+      ]
+    },
+    {
+      "id": "puzzle-155",
+      "group": "bitcoin_puzzle",
+      "label": "Bitcoin Puzzle #155（155-bit 暴露公钥赏金）",
+      "address": "1AoeP37TmHdFh8uN72fu9AqgtLrUwcv2wJ",
+      "scriptPubKeyHex": "76a9146b8b7830f73c5bf9e8beb9f161ad82b3bde992e488ac",
+      "pubkeyExposureBasis": "2019 年出站测试花费已永久揭露公钥。",
+      "approxBalanceBtc": 15.500116,
+      "outpoints": [
+        "12f34b58b04dfb0233ce889f674781c0e0c7ba95482cca469125af41a78d13b3:79",
+        "5d45587cfd1d5b0fb826805541da7d94c61fe432259e68ee26f4a04544384164:103",
+        "08389f34c98c606322740c0be6a7125d9860bb8d5cb182c02f98461e5fa6cd15:154",
+        "21f8ff5f3bd280004239e4b0c4a4e82f2e8919cf91245800656cf2bb7ec25aa0:0",
+        "e1f668b8cc9915fcd3de6ec922acf98cdf4c14f75de9530b6ad750693d44076b:5",
+        "ddf0c3de51e34363c756e5850f4a2fc1b9af8dcb76a2d7f9e61cebc5526e95de:0"
+      ]
+    },
+    {
+      "id": "puzzle-160",
+      "group": "bitcoin_puzzle",
+      "label": "Bitcoin Puzzle #160（160-bit 暴露公钥赏金）",
+      "address": "1NBC8uXJy1GiJ6drkiZa1WuKn51ps7EPTv",
+      "scriptPubKeyHex": "76a914e84818e1bf7f699aa6e28ef9edfb58209909929288ac",
+      "pubkeyExposureBasis": "2019 年出站测试花费已永久揭露公钥。",
+      "approxBalanceBtc": 16.00123082,
+      "outpoints": [
+        "12f34b58b04dfb0233ce889f674781c0e0c7ba95482cca469125af41a78d13b3:84",
+        "5d45587cfd1d5b0fb826805541da7d94c61fe432259e68ee26f4a04544384164:108",
+        "08389f34c98c606322740c0be6a7125d9860bb8d5cb182c02f98461e5fa6cd15:159",
+        "ae3c5d4277175a604a125f7b4461a083ca1a4dcfd5110b4c77ee773dea7a6877:1",
+        "9ad34108526a0491386df4055dae20456551288aba2a8893fccdd6842ab29f7e:9",
+        "3ada7167a164ec548858aba7c70ee0af4cd38fff843ae112645e45324d101b93:1",
+        "f28d7dda479bc61ac34fc762226634e51135b6a6609b2a774e1e4495f9f996ed:0",
+        "6b2f1287b8e6f9b4394977a2d389313647ef0f004d6ef0f752a03d014a10a021:0",
+        "e2e8e1988044d6195dc6f076a9d5810eec4f3493667b536ddec898dcacc10d4f:0",
+        "4cab5e1213071d60d6e452a6b4e9caefbbae44611c3dc2bd757a639a1f85fdd2:0",
+        "336043f3a5f08e4f08dc25bf7ae61aa74d008641a55e4a8e37d2a71a2d0fbd65:0",
+        "65ef98ecd6392c4add3fd280f322baa252b697a1b1ab240db0876f004a88a405:0",
+        "d864c1a02f3ba7028d4a0723bc64102b04d3afea7e2a114e2d6db515489750ff:0"
+      ]
+    },
+    {
+      "id": "early-p2pk-block-1",
+      "group": "patoshi_candidate",
+      "label": "2009 创世期 Block #1 P2PK Coinbase（50 BTC 未花）",
+      "address": null,
+      "scriptPubKeyHex": null,
+      "pubkeyExposureBasis": "原始 P2PK 输出脚本直接内嵌 65 字节未压缩公钥（4104...ac）。",
+      "approxBalanceBtc": 50,
+      "outpoints": [
+        "0e3e2357e806b6cdb1f70b54c3a3a17b6714ee1f0e68bebb44a74b1efd512098:0"
+      ]
+    },
+    {
+      "id": "early-p2pk-block-2",
+      "group": "patoshi_candidate",
+      "label": "2009 创世期 Block #2 P2PK Coinbase（50 BTC 未花）",
+      "address": null,
+      "scriptPubKeyHex": null,
+      "pubkeyExposureBasis": "原始 P2PK 输出脚本直接内嵌 65 字节未压缩公钥。",
+      "approxBalanceBtc": 50,
+      "outpoints": [
+        "9b0fc92260312ce44e74ef369f5c66bbb85848f2eddd5a7a1cde251e54ccfdd5:0"
+      ]
+    },
+    {
+      "id": "early-p2pk-block-3",
+      "group": "patoshi_candidate",
+      "label": "2009 创世期 Block #3 P2PK Coinbase（50 BTC 未花）",
+      "address": null,
+      "scriptPubKeyHex": null,
+      "pubkeyExposureBasis": "原始 P2PK 输出脚本直接内嵌 65 字节未压缩公钥。",
+      "approxBalanceBtc": 50,
+      "outpoints": [
+        "999e1c837c76a1b7fbb7e57baf87b309960f5ffefbf2a9b95dd890602272f644:0"
+      ]
+    },
+    {
+      "id": "early-p2pk-block-4",
+      "group": "patoshi_candidate",
+      "label": "2009 创世期 Block #4 P2PK Coinbase（50 BTC 未花）",
+      "address": null,
+      "scriptPubKeyHex": null,
+      "pubkeyExposureBasis": "原始 P2PK 输出脚本直接内嵌 65 字节未压缩公钥。",
+      "approxBalanceBtc": 50,
+      "outpoints": [
+        "df2b060fa2e5e9c8ed5eaf6a45c13753ec8c63282b2688322eba40cd98ea067a:0"
+      ]
+    },
+    {
+      "id": "early-p2pk-block-5",
+      "group": "patoshi_candidate",
+      "label": "2009 创世期 Block #5 P2PK Coinbase（50 BTC 未花）",
+      "address": null,
+      "scriptPubKeyHex": null,
+      "pubkeyExposureBasis": "原始 P2PK 输出脚本直接内嵌 65 字节未压缩公钥。",
+      "approxBalanceBtc": 50,
+      "outpoints": [
+        "63522845d294ee9b0188ae5cac91bf389a0c3723f084ca1025e7d9cdfe481ce1:0"
+      ]
+    },
+    {
+      "id": "early-p2pk-block-10",
+      "group": "patoshi_candidate",
+      "label": "2009 创世期 Block #10 P2PK Coinbase（50 BTC 未花）",
+      "address": null,
+      "scriptPubKeyHex": null,
+      "pubkeyExposureBasis": "原始 P2PK 输出脚本直接内嵌 65 字节未压缩公钥。",
+      "approxBalanceBtc": 50,
+      "outpoints": [
+        "d3ad39fa52a89997ac7381c95eeffeaf40b66af7a57e9eba144be0a175a12b11:0"
+      ]
+    }
+  ]
+}

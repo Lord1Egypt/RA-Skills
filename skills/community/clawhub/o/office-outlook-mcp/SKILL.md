@@ -11,8 +11,13 @@ token** (~25h lifetime) — every actual request is a plain server-side `curl`.
 
 ## Setup (once)
 
+Installing `fpx`, the ContextMint Bridge extension, pairing (an 8-digit
+`XXXX-XXXX` code you approve in the extension popup), exit codes and what
+`fpx health` can and cannot show are in the shared fetchproxy reference,
+[`references/fpx-setup.md`](references/fpx-setup.md). The Outlook-specific
+part:
+
 ```sh
-npm i -g @fetchproxy/cli                      # provides `fpx`
 fpx profile add outlook --domain outlook.cloud.microsoft
 fpx profile declare outlook \
   --capture-header authorization@outlook.cloud.microsoft \
@@ -27,18 +32,11 @@ signed-in `outlook.office.com` tab redirects to `outlook.cloud.microsoft`, it
 opens another one on every capture.
 
 Declare **all** scopes before the first pairing — widening them later forces the
-user to re-approve. The first `fpx` call prints a 6-digit pair code to approve in
-the ContextMint Bridge extension popup; the grant then persists.
-
-Requires the **ContextMint Bridge** extension, from
-https://github.com/nullnet-app/contextmint-bridge/releases (Chrome: load the
-chrome zip unpacked; Safari is not available yet — it will ship inside the
-ContextMint app, which has no public download — so use Chrome for now). It is the fetchproxy extension under its new name,
-same maintainer, with public source — build it yourself or verify a release zip
-against its `.sha256` (`shasum -a 256 -c <zip>.sha256`). The extension and `fpx`
-are compatible by **fetchproxy protocol number** (currently protocol 4), not by
-matching package versions. Keep the bridge and `fpx` current — a mismatch fails
-with an error naming both protocol numbers.
+user to re-approve. The first `fpx` call that reaches the bridge (here, the
+capture in `outlook_token_refresh`) prints the pair code; the grant then
+persists. When a refresh fails, `fpx pair -p outlook` makes a real round trip
+and says which part is missing; `fpx health` never connects to the bridge, so it
+cannot tell you.
 
 ## Use
 

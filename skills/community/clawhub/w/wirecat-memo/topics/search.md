@@ -5,8 +5,8 @@ One command's options: `wcat <command> --help`, or its contract by path: `wcat c
 `wcat skill show` prints the installed binary's instructions; `wcat skill install` refreshes copies.
 Use `--json=ref,excerpt` for compact search hits. Dotted paths select nested objects and arrays;
 pagination, coverage, next steps, missing data and execution metadata remain. The default `--limit` of 10 is
-enough for a question; a higher one adds hits further down the same order. Projection reduces output, not the work
-scanned.
+enough for a question; a higher one adds hits further down the same order, so when the first hits only nearly fit,
+change the words rather than the limit. Projection reduces output, not the work scanned.
 
 **Honor account scope.** A read names accounts with `--source`: `telegram:1`, `email:work`, a provider, a kind or
 `group:<name>`. A write names the one account it acts as with `--account telegram:1`. Reuse the owner's selected
@@ -31,10 +31,23 @@ A list narrows by field:value terms after its arguments, not by flags: `wcat fac
 status:proposed`; its `--help` names the fields.
 Who a note links to: `wcat context <person>`.
 
-**Search again when no hit is about the question or the hits answer only part of it,** and then in other words,
-not with a higher limit: the missing part alone, a document title, the sender's term, one or two key words, a
-synonym or the other language. A paraphrase can miss even with search by meaning. When the second search finds
-nothing either, say what you searched for.
+**Search again when no hit is about the question or the hits answer only part of it,** or when they only nearly
+fit: the same topic with another person, event or year is not the answer. Search in other words, not with a higher
+limit: the missing part alone, a name, a document title, the sender's term, one or two key words, a synonym or the
+other language. Narrow by time with `date:[2026-08-01 TO 2026-08-31]` or `date>=2026-08-01`, by sender with
+`from:<name>`, by account or kind with `--source` (`--source email`) or `--only events`. `wcat search
+mail|messages|notes` needs every word, so give it key words, not the whole question. A paraphrase can miss even with
+search by meaning. When nothing fits after one or two more searches, say it was not found and what you searched
+for; do not answer from a near record.
+
+**Before you answer, open the record and find the line** that states the asked value for the asked thing: the same
+person, thing, event and year. A value you work out from other values, a plan or deadline given for what happened, or
+a list of events given for a reason is not that line. Then say no record states it, and give what the records do
+say.
+
+**When records disagree or a value may have changed** (a price, a time, a plan), the latest record that states the
+value wins, if it is about the same thing: a newer record about another person, event, place or year does not
+replace it. Answer with it and name the older value in a few words.
 
 ```sh
 wcat search people <name> --json                 # who: person:<id> for --contact, across every account
@@ -57,14 +70,15 @@ wcat events list --compact                       # events and calls, newest firs
 **Business data is a lane of `search all`** (`--only business`): invoices, payments, orders, contracts,
 subscriptions, products and wallets, found by the words of their numbers and names only, so a query with an operator
 (`inv?ice`, `-budget`, `budg*`) leaves them out with a reason in `meta.issues`. A hit an import made names its
-source's provider and account. Bank transactions are not in it: `wcat transactions list` filters them. Deals and
-leads are their own lane. When the owner denies `business.list` to the MCP server, the lane is left out and
+source's provider and account. Bank transactions are in it too; `wcat transactions list` filters them by field.
+Deals and leads are their own lane. When the owner denies `business.list` to the MCP server, the lane is left out and
 `meta.issues` says so; `--only business` is then refused.
 
 Cite each result by its reference (`msg:…`, `note:…`, `document:…`) so the owner can open it.
 `wcat show <ref>` tells what any reference is and the wcat command that opens it, and gives the text of a message,
 email, note, document or tracker item (up to 10000 characters, shared by the texts of one call; a longer text says `page 1 of N` and the
-`wcat show <ref> --page 2` that reads the next); a bare number is
+`wcat show <ref> --page 2` that reads the next: read on until you reach the value, and open a long text alone so it
+keeps the whole share); a bare number is
 refused with the reference it may mean. Every read comes from wcat's store: never open a reference with tg, max, wa,
 mail, files or gcal. Only a reference shown `unavailable` (not stored) names its source CLI, to fetch it. Read with `--compact`: one line per item, every reference kept, paging and next steps as `#`
 lines; `--json` when you need the fields. Never write message, mail or note text to a file.

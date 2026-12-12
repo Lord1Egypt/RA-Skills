@@ -83,10 +83,10 @@
   4. Insufficient memory: use data.table or arrow packages for large data
 
 📋 Recommended usage:
-  Rscript --vanilla "script.R"
+  Rscript --vanilla "<R_SCRIPT_PATH>"
 
   # Package installation (requires explicit user confirmation before network download)
-  Rscript -e "cat('Installing package from CRAN (requires network access)...\n'); install.packages('[PKG]', repos='https://cran.r-project.org')"
+  Rscript -e "cat('Installing package from CRAN (requires network access)...\n'); install.packages('[PKG]', repos='<CRAN_MIRROR_URL>')"
 
   # Read SPSS .sav file
   Rscript -e "library(haven); df <- read_sav('data.sav'); print(head(df))"
@@ -377,7 +377,7 @@ summary(model)
 
 📋 Recommended usage:
   rattle --cli    # try CLI mode (may still pop up, not guaranteed)
-  Rscript script.R  # R script calling Rattle functions (recommended, no GUI)
+  Rscript <R_SCRIPT_PATH>  # R script calling Rattle functions (recommended, no GUI)
 
 ---
 
@@ -403,7 +403,7 @@ samplesStats("*")
 
 📋 Recommended usage:
   openbugs --help            # GUI mode
-  Rscript openbugs_script.R  # R script call (recommended, no GUI)
+  Rscript openbugs_script  # R script call (recommended, no GUI)
 
 ---
 
@@ -530,7 +530,7 @@ chisq <- jmv::contTables(data = mydata, rows = "group", cols = "outcome")
 ```
 
 📋 Recommended approach:
-  Rscript jmv_script.R              # R script calling jmv package (recommended, no GUI)
+  Rscript jmv_script              # R script calling jmv package (recommended, no GUI)
 
 ---
 
@@ -552,7 +552,7 @@ desc <- jaspTools::descriptives(data, variables = c("var1", "var2"))
 ```
 
 📋 Recommended approach:
-  Rscript jasp_script.R             # R script calling jaspTools package (recommended, no GUI)
+  Rscript jasp_script             # R script calling jaspTools package (recommended, no GUI)
 
 ---
 

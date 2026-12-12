@@ -1,6 +1,6 @@
 ---
 name: gemini-omni
-description: "Create Gemini Omni voice resources, character resources, and Flash Preview or multimodal text-to-video tasks through RunAPI. Use when the user asks an agent to create or manage Gemini Omni audio voices, character resources, or video. Default to the RunAPI CLI for one-off calls; use SDKs only when integrating RunAPI into an app or backend."
+description: "Create Gemini Omni voice resources, character resources, and Flash 1.1, Flash 1.2, Flash Preview, multimodal text-to-video, or extend-video tasks through RunAPI. Use when the user asks an agent to create or manage Gemini Omni audio voices, character resources, video generation, or video extension. Default to the RunAPI CLI for one-off calls; use SDKs only when integrating RunAPI into an app or backend."
 documentation: https://runapi.ai/models/gemini-omni.md
 provider_page: https://runapi.ai/providers/google.md
 catalog: https://runapi.ai/models.md

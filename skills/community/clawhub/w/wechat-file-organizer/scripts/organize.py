@@ -12,8 +12,11 @@
 
 设计原则：
 - 零依赖：仅用 Python 标准库，无需 pip install。
-- 安全优先：默认 dry-run（只读），绝不改动任何源文件；--apply 才是复制。
-- 清理可恢复：--trash 只会把源文件移入回收站/废纸篓（可恢复），绝不永久删除。
+- 安全优先：默认 dry-run（只读），不改动任何源文件；--apply 才是复制。
+- 清理走系统回收站：--trash 尝试把已成功复制的源文件移入系统回收站/废纸篓。
+  采用 fail-closed：仅当卷能提供回收站语义时才删除，否则保留原文件并报告；
+  是否可恢复取决于操作系统与卷，网络盘/可移动盘一律保留不删。脚本不调用任何
+  永久删除接口，但不对所有环境做无条件的可恢复保证。
 - 可移植：路径全部运行时推导，无写死绝对路径；支持 Windows / macOS / Linux。
 """
 import argparse
@@ -440,25 +443,76 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
 
 
 # ---------- 回收站（可恢复删除） ----------
-def send_to_recycle_bin(paths):
-    """把文件移入系统回收站（可恢复）。返回 (ok, failures)。
+def _recycle_available(path):
+    """Fail-closed: 仅当该路径所在卷能提供系统回收站语义时才允许删除。
 
-    Windows: SHFileOperationW；macOS: osascript Finder delete；Linux: 跳过。
-    任何平台删除失败都只计入 failures，绝不静默回退为永久删除。
+    返回 (ok: bool, reason: str)。任何无法确证「删除可经回收站恢复」的情况
+    一律返回 False —— 调用方据此保留源文件，绝不调用任何删除接口。
+    - UNC / 网络路径：网络卷通常无回收站，保留。
+    - Windows 可移动盘 / 网络重定向盘 / CD-ROM：GetDriveType 不返回
+      DRIVE_FIXED 时保留。
+    - 其余本地固定盘：SHFileOperationW + FOF_ALLOWUNDO 走系统回收站。
+    - macOS / Linux：osascript Finder 删除走废纸篓；Linux 统一保留跳过。
+    """
+    if PLATFORM == "linux":
+        return False, "linux"
+    p = os.path.abspath(path)
+    # UNC (\\server\share) 或 posix 网络挂载点一律保留
+    if p.startswith("\\\\") or p.startswith("//"):
+        return False, "network_path"
+    if PLATFORM == "win":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            drive = os.path.splitdrive(p)[0] + os.sep
+            dtype = ctypes.windll.kernel32.GetDriveTypeW(wintypes.LPCWSTR(drive))
+            # DRIVE_FIXED = 3；其他（可移动/远程/CD-ROM/未知）均保留
+            if dtype != 3:
+                return False, "non_fixed_volume"
+        except Exception:
+            # 无法判定卷类型时保守保留
+            return False, "unknown_volume"
+    return True, ""
+
+
+def send_to_recycle_bin(paths):
+    """把文件移入系统回收站（可恢复删除）。返回 (ok, failures)。
+
+    Fail-closed：先逐个检查卷是否支持系统回收站；不支持者保留源文件并计入
+    failures，绝不调用任何删除接口。Windows 走 SHFileOperationW +
+    FOF_ALLOWUNDO，macOS 走 Finder delete；删除失败同样只计入 failures，
+    绝不静默回退为永久删除。
     """
     paths = [p for p in paths if p and os.path.exists(p)]
     if not paths:
         return 0, []
 
+    # Fail-closed 前置检查：无法保证经回收站恢复的路径一律保留
+    allowed = []
+    held = []
+    for p in paths:
+        ok, reason = _recycle_available(p)
+        if ok:
+            allowed.append(p)
+        else:
+            held.append((p, reason))
+    held_failures = [(p, i18n.t("trash.held").format(reason=r))
+                     for p, r in held]
+    paths = allowed
+    if not paths:
+        return 0, held_failures
+
     if PLATFORM == "linux":
-        return 0, [(p, i18n.t("trash.linux_skip") % trash_label())
-                   for p in paths]
+        return 0, held_failures + [
+            (p, i18n.t("trash.linux_skip") % trash_label()) for p in paths]
 
     if PLATFORM == "mac":
         def esc(s):
             return s.replace("\\", "\\\\").replace('"', '\\"')
 
         def run_osa(script):
+            # 参数是构造好的 AppleScript 字面量，路径已由 esc 转义；
+            # 用参数列表 + shell=False，不经 shell 解释，无命令注入面。
             try:
                 r = subprocess.run(["osascript", "-e", script],
                                    capture_output=True, text=True)
@@ -469,7 +523,7 @@ def send_to_recycle_bin(paths):
         items = ", ".join('POSIX file "%s"' % esc(p) for p in paths)
         ok_all, _err = run_osa('tell application "Finder" to delete {%s}' % items)
         if ok_all:
-            return len(paths), []
+            return len(paths), held_failures
         ok = 0
         failures = []
         for p in paths:
@@ -480,15 +534,15 @@ def send_to_recycle_bin(paths):
             else:
                 failures.append((p, i18n.t("trash.mac_fail")
                                  % (trash_label(), err_one[:200])))
-        return ok, failures
+        return ok, held_failures + failures
 
     import ctypes
     from ctypes import wintypes
     try:
         shell32 = ctypes.windll.shell32
     except Exception:
-        return 0, [(p, i18n.t("trash.win_unavailable") % trash_label())
-                   for p in paths]
+        return 0, held_failures + [
+            (p, i18n.t("trash.win_unavailable") % trash_label()) for p in paths]
 
     class SHFILEOPSTRUCT(ctypes.Structure):
         _fields_ = [
@@ -517,10 +571,10 @@ def send_to_recycle_bin(paths):
     op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT
     rc = shell32.SHFileOperationW(ctypes.byref(op))
     if rc == 0 and not op.fAnyOperationsAborted:
-        return len(paths), []
+        return len(paths), held_failures
     failures = [(p, i18n.t("trash.still_exists") % rc)
                 for p in paths if os.path.exists(p)]
-    return len(paths) - len(failures), failures
+    return len(paths) - len(failures), held_failures + failures
 
 
 # ---------- 自定义归类规则 ----------
@@ -644,7 +698,11 @@ def expand_rule_dest(dest_tpl, record):
 
 
 def match_rule(rules, record):
-    """按规则顺序返回第一条命中的规则（规则名为 dest 哦），未命中返回 None。"""
+    """Return the first matching user-supplied rule, or None if none matches.
+
+    Rules come from the JSON file passed via --rules; a matched rule's `dest`
+    field selects the output subdirectory.
+    """
     for rule in rules:
         if _rule_matches(rule, record):
             return rule

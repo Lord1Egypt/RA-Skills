@@ -1,47 +1,113 @@
 #!/usr/bin/env bash
 # ensure_python_env.sh
 #
-# 【OpenClaw 内部工具脚本】
-# 检查并确保指定 Python 版本的虚拟环境存在于 ~/.python_env/<python_version>
-# 该环境可被多个 skill 共享复用。
-# 如果 uv 未安装，则先自动安装 uv，再创建环境。
+# [OpenClaw Internal Tool Script]
+# Prepare a validated Python virtual environment under ~/.python_env/<version>
+# (or isolated under ~/.python_env/<version>/<env_name>) using a preinstalled `uv`.
 #
-# 用法:
-#   ensure_python_env.sh <python_version> [packages...]
+# Security guarantees:
+# - Fail-closed when `uv` is missing (never downloads or pipes remote installers).
+# - Strictly validates python_version, optional --env-name, and PyPI package specifiers.
+# - Refuses symlinks and destructive deletion unless --recreate is explicitly provided.
 #
-# 参数:
-#   python_version  Python 版本，如 3.11、3.12（必填）
-#   packages        需要额外安装的包，如 requests pillow（可选）
+# Usage:
+#   ensure_python_env.sh <python_version> [--env-name NAME] [--recreate] [packages...]
 #
-# 示例:
-#   ensure_python_env.sh 3.11
-#   ensure_python_env.sh 3.11 requests httpx
-#   ensure_python_env.sh 3.12 requests pillow numpy
-#
-# 成功时：stdout 末尾输出机器可读行并以 exit 0 退出
+# Machine-readable stdout lines:
 #   PYTHON_ENV_ACTIVATE:/path/to/activate
 #   PYTHON_ENV_DIR:/path/to/env
-# 失败时：输出错误信息并以 exit 1 退出
+#   PYTHON_ENV_VERSION:3.11
 
 set -euo pipefail
 
-# ── 参数解析 ─────────────────────────────────────────────
-PYTHON_VERSION="${1:-}"
-shift 1 2>/dev/null || true
-PACKAGES=("$@")
+log_info()  { echo "[skill-python-env] $*"; }
+log_ok()    { echo "[skill-python-env] ✓ $*"; }
+log_warn()  { echo "[skill-python-env] ⚠ $*" >&2; }
+log_error() { echo "[skill-python-env] ✗ $*" >&2; }
 
-if [[ -z "$PYTHON_VERSION" ]]; then
-    echo "[skill-python-env] 错误：必须指定 Python 版本" >&2
-    echo "用法: ensure_python_env.sh <python_version> [packages...]" >&2
-    echo "示例: ensure_python_env.sh 3.11 requests" >&2
+PYTHON_VERSION=""
+ENV_NAME=""
+RECREATE=false
+PACKAGES=()
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --env-name)
+            if [[ $# -lt 2 || -z "${2:-}" ]]; then
+                log_error "--env-name 需要提供非空环境名称"
+                exit 1
+            fi
+            ENV_NAME="$2"
+            shift 2
+            ;;
+        --recreate)
+            RECREATE=true
+            shift
+            ;;
+        -h|--help)
+            echo "用法: ensure_python_env.sh <python_version> [--env-name NAME] [--recreate] [packages...]"
+            exit 0
+            ;;
+        -*)
+            log_error "未知或不安全的选项：$1"
+            exit 1
+            ;;
+        *)
+            if [[ -z "$PYTHON_VERSION" ]]; then
+                PYTHON_VERSION="$1"
+            else
+                PACKAGES+=("$1")
+            fi
+            shift
+            ;;
+    esac
+done
+
+# ── 1. 严格校验输入参数 ──────────────────────────────────
+if [[ ! "$PYTHON_VERSION" =~ ^3\.[0-9]{1,2}(\.[0-9]{1,2})?$ ]]; then
+    log_error "无效的 Python 版本号 '${PYTHON_VERSION}'。仅允许纯版本号如 3.11、3.12 或 3.11.9。"
     exit 1
 fi
 
-ENV_BASE="$HOME/.python_env"
-ENV_DIR="$ENV_BASE/$PYTHON_VERSION"
+if [[ -n "$ENV_NAME" ]]; then
+    if [[ "$ENV_NAME" == *".."* || ! "$ENV_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; then
+        log_error "无效的环境名称 '${ENV_NAME}'。仅允许字母、数字、点、下划线和连字符，且不能包含 '..'。"
+        exit 1
+    fi
+fi
 
-# ── 检测 OS，选择 activate 路径 ────────────────────────────
-if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" || "$OSTYPE" == "win32" ]]; then
+PKG_REGEX='^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(\[[A-Za-z0-9,._-]+\])?((==|>=|<=|~=|!=|>|<)[A-Za-z0-9.*+_!-]+(,(==|>=|<=|~=|!=|>|<)[A-Za-z0-9.*+_!-]+)*)?$'
+for pkg in "${PACKAGES[@]}"; do
+    if [[ "$pkg" == -* || "$pkg" == *"://"* || "$pkg" == *"@"* || "$pkg" == *"/"* || "$pkg" == *"\\"* || "$pkg" == *".."* || ! "$pkg" =~ $PKG_REGEX ]]; then
+        log_error "拒绝不安全的依赖包参数 '${pkg}'。仅允许标准 PyPI 包名及版本约束（例如 requests==2.32.3）。"
+        exit 1
+    fi
+done
+
+ENV_BASE="$HOME/.python_env"
+if [[ -L "$ENV_BASE" ]]; then
+    log_error "拒绝使用符号链接作为环境根目录：$ENV_BASE"
+    exit 1
+fi
+
+VERSION_DIR="$ENV_BASE/$PYTHON_VERSION"
+if [[ -L "$VERSION_DIR" ]]; then
+    log_error "拒绝操作符号链接目录：$VERSION_DIR"
+    exit 1
+fi
+
+if [[ -n "$ENV_NAME" ]]; then
+    ENV_DIR="$VERSION_DIR/$ENV_NAME"
+else
+    ENV_DIR="$VERSION_DIR"
+fi
+
+if [[ -L "$ENV_DIR" ]]; then
+    log_error "拒绝操作符号链接目录：$ENV_DIR"
+    exit 1
+fi
+
+if [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* || "${OSTYPE:-}" == win32* ]]; then
     IS_WINDOWS=true
     ACTIVATE_PATH="$ENV_DIR/Scripts/activate"
 else
@@ -49,89 +115,60 @@ else
     ACTIVATE_PATH="$ENV_DIR/bin/activate"
 fi
 
-# ── 辅助函数 ──────────────────────────────────────────────
-log_info()  { echo "[skill-python-env] $*"; }
-log_ok()    { echo "[skill-python-env] ✓ $*"; }
-log_warn()  { echo "[skill-python-env] ⚠ $*" >&2; }
-log_error() { echo "[skill-python-env] ✗ $*" >&2; }
-
-# ── 1. 检查/安装 uv ───────────────────────────────────────
-check_or_install_uv() {
-    if command -v uv &>/dev/null; then
-        UV_VERSION=$(uv --version 2>&1 | head -1)
-        log_ok "uv 已安装：$UV_VERSION"
+# ── 2. 检查预装 uv（Fail Closed，绝不自动下载执行远端脚本） ──
+require_uv() {
+    if command -v uv >/dev/null 2>&1; then
+        UV_VERSION=$(uv --version 2>&1 | head -n 1)
+        log_ok "uv 已就绪：$UV_VERSION"
         return 0
     fi
 
-    # 尝试常见非 PATH 位置
     for candidate in "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv"; do
-        if [[ -x "$candidate" ]]; then
+        if [[ -x "$candidate" && ! -L "$candidate" ]]; then
             export PATH="$(dirname "$candidate"):$PATH"
-            UV_VERSION=$("$candidate" --version 2>&1 | head -1)
-            log_ok "uv 已找到（非 PATH）：$UV_VERSION"
+            UV_VERSION=$("$candidate" --version 2>&1 | head -n 1)
+            log_ok "uv 已找到：$UV_VERSION"
             return 0
         fi
     done
 
-    log_warn "未检测到 uv，正在安装..."
-
-    if [[ "$IS_WINDOWS" == true ]]; then
-        if command -v powershell.exe &>/dev/null; then
-            log_info "使用 PowerShell 安装 uv..."
-            powershell.exe -ExecutionPolicy ByPass -Command \
-                "irm https://astral.sh/uv/install.ps1 | iex"
-        else
-            log_error "未找到 powershell.exe，请手动安装 uv："
-            log_error "  https://docs.astral.sh/uv/getting-started/installation/"
-            exit 1
-        fi
-        export PATH="$USERPROFILE/.local/bin:$HOME/.local/bin:$PATH"
-    else
-        if command -v curl &>/dev/null; then
-            log_info "使用 curl 安装 uv..."
-            curl -LsSf https://astral.sh/uv/install.sh | sh
-        elif command -v wget &>/dev/null; then
-            log_info "使用 wget 安装 uv..."
-            wget -qO- https://astral.sh/uv/install.sh | sh
-        else
-            log_error "未找到 curl 或 wget，请手动安装 uv："
-            log_error "  https://docs.astral.sh/uv/getting-started/installation/"
-            exit 1
-        fi
-        export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
-    fi
-
-    if command -v uv &>/dev/null; then
-        UV_VERSION=$(uv --version 2>&1 | head -1)
-        log_ok "uv 安装成功：$UV_VERSION"
-        if [[ "$IS_WINDOWS" == true ]]; then
-            log_warn "请将 %USERPROFILE%\\.local\\bin 加入系统 PATH 以永久生效"
-        else
-            log_warn "请将以下行加入 shell 配置文件（~/.bashrc 或 ~/.zshrc）以永久生效："
-            log_warn "  export PATH=\"\$HOME/.local/bin:\$PATH\""
-        fi
-    else
-        log_error "uv 安装失败，请手动安装："
-        log_error "  https://docs.astral.sh/uv/getting-started/installation/"
-        exit 1
-    fi
+    log_error "未检测到预装的 uv。出于安全原因，本脚本不会自动下载并执行远端安装脚本。"
+    log_error "请通过受信任的包管理器或官方说明手动安装 uv 后重试："
+    log_error "  官方文档：https://docs.astral.sh/uv/getting-started/installation/"
+    log_error "  macOS/Linux: brew install uv  或  pipx install uv"
+    log_error "  Windows:     winget install --id=astral-sh.uv -e"
+    exit 1
 }
 
-# ── 2. 检查/创建虚拟环境 ──────────────────────────────────
+# ── 3. 检查/创建虚拟环境 ──────────────────────────────────
 ensure_env() {
     mkdir -p "$ENV_BASE"
 
-    if [[ -d "$ENV_DIR" && -f "$ACTIVATE_PATH" ]]; then
+    if [[ -d "$ENV_DIR" && -f "$ACTIVATE_PATH" && "$RECREATE" == false ]]; then
         log_ok "Python $PYTHON_VERSION 环境已存在：$ENV_DIR"
         return 0
     fi
 
-    if [[ -d "$ENV_DIR" && ! -f "$ACTIVATE_PATH" ]]; then
-        log_warn "目录 $ENV_DIR 存在但环境不完整，重新创建..."
-        rm -rf "$ENV_DIR"
+    if [[ -e "$ENV_DIR" ]]; then
+        if [[ "$RECREATE" != true ]]; then
+            log_error "目录 $ENV_DIR 已存在但缺少激活脚本（环境可能不完整）。默认拒绝自动删除；请核实后显式传入 --recreate 重建。"
+            exit 1
+        fi
+        log_warn "已指定 --recreate，正在清理并重建受控环境目录：$ENV_DIR"
+        # Double-check prefix containment before cleanup
+        case "$ENV_DIR" in
+            "$ENV_BASE"/*)
+                rm -r -- "$ENV_DIR"
+                ;;
+            *)
+                log_error "安全校验失败：目标路径不在 $ENV_BASE 之下"
+                exit 1
+                ;;
+        esac
     fi
 
     log_info "创建 Python $PYTHON_VERSION 虚拟环境：$ENV_DIR"
+    mkdir -p "$(dirname "$ENV_DIR")"
 
     if uv venv "$ENV_DIR" --python "$PYTHON_VERSION"; then
         log_ok "虚拟环境创建成功"
@@ -141,15 +178,14 @@ ensure_env() {
     fi
 }
 
-# ── 3. 安装依赖包（幂等，已安装的包会被跳过） ────────────
+# ── 4. 安装已校验依赖包 ───────────────────────────────────
 install_packages() {
     if [[ ${#PACKAGES[@]} -eq 0 ]]; then
         return 0
     fi
 
-    log_info "安装依赖包：${PACKAGES[*]}"
-
-    if uv pip install --python "$ENV_DIR" "${PACKAGES[@]}"; then
+    log_info "安装已校验依赖包：${PACKAGES[*]}"
+    if uv pip install --python "$ENV_DIR" -- "${PACKAGES[@]}"; then
         log_ok "依赖包安装成功"
     else
         log_error "依赖包安装失败：${PACKAGES[*]}"
@@ -157,7 +193,7 @@ install_packages() {
     fi
 }
 
-# ── 4. 输出机器可读结果 ───────────────────────────────────
+# ── 5. 输出机器可读结果 ───────────────────────────────────
 print_result() {
     echo ""
     echo "[skill-python-env] ── 环境就绪 ──────────────────────────────"
@@ -170,16 +206,14 @@ print_result() {
         echo "[skill-python-env] 激活命令：source \"$ACTIVATE_PATH\""
     fi
     echo "[skill-python-env] ─────────────────────────────────────────"
-    # 机器可读行，供调用方脚本 grep 解析
     echo "PYTHON_ENV_ACTIVATE:$ACTIVATE_PATH"
     echo "PYTHON_ENV_DIR:$ENV_DIR"
     echo "PYTHON_ENV_VERSION:$PYTHON_VERSION"
 }
 
-# ── 主流程 ────────────────────────────────────────────────
 main() {
-    log_info "检查 Python $PYTHON_VERSION 共享环境"
-    check_or_install_uv
+    log_info "检查 Python $PYTHON_VERSION 虚拟环境：$ENV_DIR"
+    require_uv
     ensure_env
     install_packages
     print_result

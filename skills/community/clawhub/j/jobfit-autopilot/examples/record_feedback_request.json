@@ -1,0 +1,7 @@
+{
+  "analysis_id": 1,
+  "stage": "rejected",
+  "feedback": "一面结束，Python 和 Tool Calling 被问得较深。",
+  "failure_reason": "Python 工程深度与工具调用实现需要加强。",
+  "interview_questions": ["如何设计 Agent 的工具调用重试？", "如何验证 Python 服务的异常处理？"]
+}

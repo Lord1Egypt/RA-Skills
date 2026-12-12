@@ -237,6 +237,8 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v7.0.0** — error-code registry upgraded with three-level severity across 13 codes (new year-drift code) aligned with the nine-category citation-error taxonomy; retraction contract unified (--strict blocks retracted; default warns explicitly); duplicate context warnings deduplicated; default report written next to the input file instead of CWD; reference-year extraction requires standalone tokens.
+
 **v6.9.1** — 引用解析鲁棒性修复
 
 - 题名前置/无作者段著录（真实世界主流格式之一）正确识别，不再误判期刊段为题名

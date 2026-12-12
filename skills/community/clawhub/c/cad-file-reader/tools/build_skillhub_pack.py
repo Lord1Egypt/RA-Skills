@@ -17,6 +17,7 @@ SkillHub 对 zip 条目数硬卡 200，而完整包有 400+ 文件、其中 63 �
     python3 tools/build_skillhub_pack.py                 # 构建到 /tmp/cad-file-reader-lite
     python3 tools/build_skillhub_pack.py --zip           # 同时生成 zip
     python3 tools/build_skillhub_pack.py --out /tmp/x    # 指定目录
+    python3 tools/build_skillhub_pack.py --zip-out /tmp/x.zip  # 指定 zip
     python3 tools/build_skillhub_pack.py --check-only    # 只算条目数，不落盘
 
 约束（改这里之前先读）
@@ -58,11 +59,19 @@ MAX_ENTRIES = 200
 WINDOWS_LAUNCHERS: set[str] = set()
 
 # 没有 .py 等价物、纯 shell 的环境脚本：轻量包里保留 .sh 给 macOS/Linux
-KEEP_SH = {"install_vendor", "ensure_runtime", "setup_linux", "run_preflight"}
+# 保留的不是“所有 .sh”，而是下游模块或文档明确会调用的启动器。
+# 七个算量模块会直接执行 cad_scan.sh / cad_statesync.sh / cad_validate.sh /
+# cad_measure.sh / cad_landscape_geometry.sh / convert_dwg.sh；少一个就断链。
+KEEP_SH = {
+    "install_vendor", "ensure_runtime", "setup_linux", "run_preflight",
+    "run_cad", "cad_scan", "cad_statesync", "cad_validate", "cad_measure",
+    "cad_compare", "cad_normative", "cad_landscape_geometry", "convert_dwg",
+}
 
 EXCLUDE_SUFFIX = {".ps1", ".pyc", ".zip", ".dxf", ".allow", ".bak", ".bat"}
 EXCLUDE_DIRS = {
     "vendor", ".git", "__pycache__", "outputs", "tests", "node_modules", ".github",
+    "work",  # 本地备份目录（6 个 backup-* 子目录，含旧版脚本），不进包
     # 本地跑测试留下的缓存：曾把 scripts/.pytest_cache/CACHEDIR.TAG 打进包，
     # SkillHub 直接 400「不允许的文件类型」。测试产物一律不进包。
     ".pytest_cache", ".mypy_cache", ".ruff_cache", ".local", ".idea", ".vscode",
@@ -75,6 +84,16 @@ SH_REF_RE = re.compile(r"(?:bash\s+)?scripts/([A-Za-z0-9_]+)\.sh")
 def wanted(rel: Path) -> bool:
     """轻量包是否收录该文件（rel 为相对技能根的路径）。"""
     if any(part in EXCLUDE_DIRS for part in rel.parts):
+        return False
+    # SkillHub 白名单校验会直接 400：不允许的扩展名 / 纯点文件。
+    # .gitignore 就是被它挡回来的（「不允许的文件类型: .gitignore」），
+    # 本地 check-only 看不出来，只有真上传才暴露。
+    if rel.name in {
+        ".gitignore", ".gitattributes", ".DS_Store",
+        # 本机运行产物；空文件曾让 check_integration 的 JSON 闸门失败。
+        # 自测结论写入 VERIFICATION-selftest.md，报告产物不进发布包。
+        "cad-self-test-report.json", "cad-self-test-report.md",
+    }:
         return False
     if ".bak" in rel.name or ".before" in rel.name:
         return False
@@ -90,7 +109,7 @@ def wanted(rel: Path) -> bool:
     return True
 
 
-def build(out: Path, make_zip: bool, check_only: bool) -> int:
+def build(out: Path, make_zip: bool, check_only: bool, zip_out: Path | None = None) -> int:
     files = [p for p in sorted(SKILL_DIR.rglob("*"))
              if p.is_file() and wanted(p.relative_to(SKILL_DIR))]
     entries = len(files)
@@ -123,26 +142,38 @@ def build(out: Path, make_zip: bool, check_only: bool) -> int:
 
     # manifest 的 scripts 列必须与包内实物一致，否则安装后自检会报缺文件
     mp = out / "manifest.json"
+    data: dict = {}
     if mp.is_file():
         data = json.loads(mp.read_text(encoding="utf-8"))
         data["scripts"] = sorted(
-            f"scripts/{x.name}" for x in (out / "scripts").iterdir() if x.is_file()
+            f"scripts/{x.relative_to(out / 'scripts').as_posix()}"
+            for x in (out / "scripts").rglob("*") if x.is_file()
         )
+        missing = [rel for rel in data["scripts"] if not (out / rel).is_file()]
+        if missing:
+            print("❌ manifest scripts 指向包内不存在的文件：" + ", ".join(missing[:8]),
+                  file=sys.stderr)
+            return 1
         mp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
                       encoding="utf-8")
 
     print(f"  文档适配 {patched} 个 .md；manifest scripts "
-          f"{len(data['scripts']) if mp.is_file() else 0} 项")
+          f"{len(data.get('scripts', [])) if mp.is_file() else 0} 项")
 
     if make_zip:
-        if DEFAULT_ZIP.exists():
-            DEFAULT_ZIP.unlink()
-        with zipfile.ZipFile(DEFAULT_ZIP, "w", zipfile.ZIP_DEFLATED) as z:
-            for src in files:
-                z.write(src, src.relative_to(SKILL_DIR).as_posix())
-        with zipfile.ZipFile(DEFAULT_ZIP) as z:
+        target_zip = zip_out or DEFAULT_ZIP
+        target_zip.parent.mkdir(parents=True, exist_ok=True)
+        if target_zip.exists():
+            target_zip.unlink()
+        # 必须打包 out，而不是原始 SKILL_DIR：README 的 .sh→run_cad.py 改写和
+        # manifest 的 scripts 清单都发生在 out 里，打原始目录会把两者都丢回旧状态。
+        out_files = [p for p in sorted(out.rglob("*")) if p.is_file()]
+        with zipfile.ZipFile(target_zip, "w", zipfile.ZIP_DEFLATED) as z:
+            for src in out_files:
+                z.write(src, src.relative_to(out).as_posix())
+        with zipfile.ZipFile(target_zip) as z:
             n = len(z.namelist())
-        print(f"  zip 条目 {n} 个 -> {DEFAULT_ZIP}")
+        print(f"  zip 条目 {n} 个 -> {target_zip}")
         if n > MAX_ENTRIES:
             print("❌ zip 条目超限", file=sys.stderr)
             return 1
@@ -153,9 +184,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="构建 SkillHub 轻量包（含 Windows .cmd）")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--zip", action="store_true", help="同时打 zip")
+    ap.add_argument("--zip-out", type=Path, default=None, help="指定 zip 输出路径")
     ap.add_argument("--check-only", action="store_true", help="只算条目数")
     ns = ap.parse_args(argv)
-    return build(ns.out, ns.zip, ns.check_only)
+    return build(ns.out, ns.zip, ns.check_only, ns.zip_out)
 
 
 if __name__ == "__main__":

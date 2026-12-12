@@ -78,8 +78,47 @@ def record_date(data):
     return None
 
 
+US_STATES = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA", "colorado": "CO",
+    "connecticut": "CT", "delaware": "DE", "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID",
+    "illinois": "IL", "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA",
+    "maine": "ME", "maryland": "MD", "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+    "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE", "nevada": "NV",
+    "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+    "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
+    "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX",
+    "utah": "UT", "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV",
+    "wisconsin": "WI", "wyoming": "WY",
+}
+STATE_CODES = set(US_STATES.values())
+
+
+def split_town_state(name):
+    """'Bozeman, MT', 'Sisters OR' or 'Moab, Utah' -> ('Bozeman', 'MT'). Returns (name, None) when no state is attached."""
+    name = (name or "").strip()
+    if "," in name:
+        town, tail = [p.strip() for p in name.rsplit(",", 1)]
+        code = US_STATES.get(tail.lower()) or (tail.upper() if tail.upper() in STATE_CODES else None)
+        return (town, code) if town and code else (name, None)
+    words = name.split()
+    for n in (2, 1):
+        if len(words) > n:
+            tail = " ".join(words[-n:])
+            code = US_STATES.get(tail.lower()) or (tail.upper() if n == 1 and tail.upper() in STATE_CODES else None)
+            if code:
+                return " ".join(words[:-n]), code
+    return name, None
+
+
 def find_town(name, state):
     url, data = get("/towns.json")
+    whole = name.strip().lower()
+    # 11/25 (Grok Bot review 6): people write "Bozeman, MT" or "Moab, Utah". Peel the state off, unless the whole
+    # string is itself a town name or a state was given separately.
+    if not state and not any(t[2].lower() == whole for t in data["towns"]):
+        town, code = split_town_state(name)
+        if code:
+            name, state = town, code
     want = name.strip().lower()
     hits = [t for t in data["towns"] if t[2].lower() == want and (not state or t[3].upper() == state.upper())]
     if not hits:

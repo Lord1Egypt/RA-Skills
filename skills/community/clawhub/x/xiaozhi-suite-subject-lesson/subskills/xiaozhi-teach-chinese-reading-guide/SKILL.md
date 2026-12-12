@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 阅读教学指导
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师语文
   grade_bands:
@@ -20,7 +20,6 @@ metadata:
     - xiaozhi-teach-classroom-coach
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-chinese-reading-guide", "min_platform_version": "2.0", "max_round_limit": 20}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "homeworkAssignments", "interactionLogs", "itemStats", "lessonPlans", "studentTiers", "weaknessRank"], "read": ["classProfile", "itemStats", "studentTiers", "weaknessRank"], "write": ["homeworkAssignments", "interactionLogs", "lessonPlans", "weaknessRank"], "fields": {"classProfile": {"reads": ["gradeBand", "gradeLevel", "periodMinutes", "textbookVersion"]}, "homeworkAssignments": {"writes": ["purpose"]}, "interactionLogs": {"writes": ["misconceptionsObserved"]}, "itemStats": {"reads": ["dValue", "pValue"]}, "lessonPlans": {"writes": ["objectives", "questionChain", "segments", "sourceWeaknessIds"]}, "weaknessRank": {"reads": ["dimension", "errorRate", "knowledgePoint", "stubbornCount"], "writes": ["dimension", "errorRate", "evidenceExamIds", "knowledgePoint", "lastUpdated", "weaknessId"]}}, "rawReads": {"classProfile": ["gradeBand", "gradeLevel", "periodMinutes", "textbookVersion"], "weaknessRank": ["knowledgePoint", "errorRate", "dimension", "stubbornCount"], "studentTiers": [], "itemStats": ["pValue", "dValue"]}, "rawWrites": {"lessonPlans": ["objectives", "statement", "cognitiveLevel", "coreCompetency", "segments", "name", "minutes", "tierVariants", "questionChain", "sourceWeaknessIds", "weaknessRank"], "homeworkAssignments": ["purpose"], "interactionLogs": ["misconceptionsObserved"], "weaknessRank": ["weaknessId", "knowledgePoint", "errorRate", "dimension", "evidenceExamIds", "lastUpdated"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md"]}
 ---
 
 # 阅读教学指导 SKILL
@@ -76,6 +75,58 @@ metadata:
 - **让阅读有思维层级**：字面解 → 深层解 → 外延解
 - **让阅读策略显性化**：6 大策略可教可练
 - **让阅读成长可视化**：学员能看到自己"读力"成长
+
+---
+
+## 二、触发时机
+
+| 触发场景 | 示例语句 |
+|---------|---------|
+| 课文怎么讲 | "这篇课文怎么讲" |
+| 阅读理解教学 | "阅读理解怎么教" |
+| 学员读不懂 | "学员读不懂怎么办" |
+| 阅读策略 | "怎么教阅读策略" |
+| 群文阅读 | "群文阅读怎么设计" |
+| 名著导读 | "名著怎么导读" |
+| 思辨阅读 | "怎么教思辨" |
+| 阅读速度 | "学员读得慢" |
+| 阅读深度 | "学员读得浅" |
+
+---
+
+## 三、核心流程
+
+```text
+                ┌──────────────────────────┐
+                │ ① 文本三解               │
+                │  字面/深层/外延          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ② 阅读策略选择           │
+                │  6 大策略按文选用        │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ③ 三阶阅读               │
+                │  基础/分析/思辨          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ④ 阅读任务设计           │
+                │  预习/课中/课后          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑤ 班级阅读力记录         │
+                │  → 待确认条目            │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑥ 更新 classWorkspace    │
+                │  阅读弱项 / 分层         │
+                └──────────────────────────┘
+```
 
 ---
 
@@ -148,7 +199,7 @@ metadata:
 ```json
 {
   "sessionId": "sess-teach-rc-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "teacher_writeback",
   "sender": "xiaozhi-teach-chinese-reading-guide",
   "recipient": "xiaozhi-learning-dna",
@@ -178,6 +229,33 @@ metadata:
 
 ---
 
+## 十一、字段级高敏信息防护
+
+```text
+✅ 阅读任务可用化名
+✅ 群文阅读选文可标注版权
+❌ 禁止：未授权复制整本教材
+❌ 禁止：未授权复制电子书
+✅ 读后讨论可不点名
+❌ 禁止：公开"某学员的阅读力差"
+```
+
+---
+
+## 十二、行为准则
+
+| ✅ 应该做 | ❌ 不能做 |
+|---------|---------|
+| 文本三解（字面/深层/外延） | 老师=翻译机 |
+| 显性教阅读策略 | 学员无意识使用 |
+| 三阶阅读（基础/分析/思辨） | 训练=答题模板 |
+| 群文阅读对比设计 | 单篇孤讲 |
+| 阅读成长档案累积 | 学员不积累 |
+| 预习=读+提问 | 预习=抄生字 |
+| 课后=拓展阅读 | 课后=抄课文 |
+
+---
+
 ## 十三、与其他 SKILL 的协同清单
 
 ```text
@@ -203,7 +281,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、触发时机 · 三、核心流程 · 四、文本三解 · 五、阅读策略（6 大策略） · 六、三阶阅读 · 七、阅读任务设计 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、文本三解 · 五、阅读策略（6 大策略） · 六、三阶阅读 · 七、阅读任务设计 · 八、群文阅读 · 九、阅读成长档案 等），命中具体分支时按需读取。
 - 关联参考与共享契约：`shared/ai-item-check.md`
 
 ## 十五、参考资源

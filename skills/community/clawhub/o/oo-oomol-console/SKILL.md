@@ -5,7 +5,7 @@ allowed-tools: [Bash(oo *)]
 metadata:
   title: "OOMOL Console"
   author: "OOMOL"
-  version: "1.0.6"
+  version: "1.0.7"
   services: ["oomol_console"]
   icon: "https://static.oomol.com/logo/third-party/oomol_console.svg"
 ---
@@ -67,8 +67,8 @@ temporary share to bypass the missing team authorization.
 - `add_skill_package_to_team` — Grant the current team access to an entire registry package, including its private skills. Requires package access and team write permission. Does not make the package public or install it locally. [write]
 - `create_connection_permission_group` — Create a custom Connection permission group and replace the assignments of its members. [destructive]
 - `delete_connection_permission_group` — Delete a custom Connection permission group so its members return to the default group. [destructive]
-- `get_balance` — Return every available balance lot owned by the current OOMOL team creator. This account balance may be shared by multiple teams.
-- `get_billing_summary` — Return current-team billing and usage metrics together with the team creator account balance.
+- `get_balance` — Return every available balance lot owned by the current OOMOL team creator. User-facing amounts are in *Points fields (1 raw internal credit = 200 points); present *Points directly to users without multiplying again. *Credit and deficit fields are raw internal settlement credits. This account balance may be shared by multiple teams.
+- `get_billing_summary` — Return current-team billing and usage metrics together with the team creator account balance. User-facing amounts are in *Points fields (1 raw internal credit = 200 points); present *Points directly to users without multiplying again. *Credit and deficit fields are raw internal settlement credits.
 - `get_current_scope` — Return the current OOMOL team scope and authenticated principal.
 - `get_team_summary` — Return metadata and member counts for the current OOMOL team.
 - `get_usage_breakdown` — Return the current OOMOL team daily usage breakdown by source and subject.

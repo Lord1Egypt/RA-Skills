@@ -1,7 +1,7 @@
 ---
 name: kuaishou-video-to-text
 description: "快手视频转文字 / Kuaishou video to text. 用户发来快手视频链接（v.kuaishou.com 分享链接或 www.kuaishou.com/short-video/…），要提取视频文案、做笔记、总结讲了什么、拆爆款结构时使用。返回口播逐字稿（分段带时间）、画面上的字、标题和话题、要点，以及点赞、播放、评论、分享数。不登录快手、不要 Cookie、不下载视频。1 分钟视频 2 积分，读不了不扣费；需要 LinkDigest API Key（注册送 5 积分，不用绑卡）。"
-version: 1.0.0
+version: 1.0.1
 homepage: https://linkdigest.dev/zh/kuaishou-wenan-tiqu?ref=skill-kuaishou-video-to-text
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-kuaishou-video-to-text&next=/app/keys 创建，注册送 5 积分，不用绑卡"}],"homepage":"https://linkdigest.dev/zh/kuaishou-wenan-tiqu"}}
 required_environment_variables:

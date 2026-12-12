@@ -4,7 +4,7 @@ description: '小智伴学SKILL开发者编写与自检工具（面向开发者�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🛠️ SKILL 编写工具
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 开发者工具
 grade_bands:

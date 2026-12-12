@@ -7,7 +7,7 @@
 ## 0.3.1（2026-09-03 · staged 草案）
 
 - **脚本说明补齐**：SKILL.md「资源 / scripts/」补充 `release_monitor.py` / `weekly_report.py` 用途说明——它们是仓库级维护者工具（发布 / 下载量监控、周报），不随 ClawHub 发布包分发，日常对话不触发，消除"悬空脚本"疑问
-- **新增案例示意**：SKILL.md 末尾新增"案例示意"小节，用一个抽象化的多重身份（主业 + 内容副业 + 育儿）"忙但空"场景演示 cold_start → priority_select → today_plan 全流程，标注可替换为 Bonnie 真实记录
+- **新增案例示意**：SKILL.md 末尾新增"案例示意"小节，用一个抽象化的多重身份（主业 + 内容副业 + 育儿）"忙但空"场景演示 cold_start → priority_select → today_plan 全流程，标注可替换为真实记录
 - 版本由 0.3.0 → 0.3.1（说明：GitHub 发布版尚为 0.2.3，本地 live 已是 0.3.0；本轮以本地 live 为基准递增）
 
 ## 0.3.0 新增：主线回顾与断更承接

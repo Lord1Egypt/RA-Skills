@@ -2,7 +2,7 @@
 name: postfast
 description: Schedule and manage social media posts across TikTok, Instagram, Facebook, X (Twitter), YouTube, LinkedIn, Threads, Bluesky, Pinterest, Telegram, and Google Business Profile using the PostFast API. Use when the user wants to schedule social media posts, upload media for social posting, list connected social accounts, check scheduled posts (filtered by account, platform, status or date), delete posts one at a time or up to 100 per call, cross-post content to multiple platforms, manage Google Business Profile posts, geotag posts with real-world places, pick trending pre-cleared TikTok sounds, read or reply to the comments on their posts (social inbox on TikTok, Instagram, Facebook, Threads), triage or moderate comment conversations, generate a connect link so an agency client or their own app's user can connect accounts without a PostFast account, get webhooks when a post publishes or fails or an account disconnects, or automate their social media workflow. PostFast is a SaaS tool, no self-hosting required.
 homepage: https://postfa.st
-version: 1.21.1
+version: 1.22.1
 metadata: {"openclaw":{"emoji":"⚡","primaryEnv":"POSTFAST_API_KEY","requires":{"env":["POSTFAST_API_KEY"]}},"hermes":{"tags":["social-media","scheduling","marketing","automation"],"category":"productivity"}}
 ---
 
@@ -57,7 +57,7 @@ curl -X POST https://api.postfa.st/social-posts \
     "posts": [{
       "content": "Your post text here",
       "mediaItems": [],
-      "scheduledAt": "2027-02-01T10:00:00.000Z",
+      "scheduledAt": "2027-04-01T10:00:00.000Z",
       "socialMediaId": "ACCOUNT_ID_HERE"
     }],
     "controls": {}
@@ -93,7 +93,7 @@ curl -X POST https://api.postfa.st/social-posts \
     "posts": [{
       "content": "Post with image!",
       "mediaItems": [{ "key": "image/uuid.png", "type": "IMAGE", "sortOrder": 0 }],
-      "scheduledAt": "2027-02-01T10:00:00.000Z",
+      "scheduledAt": "2027-04-01T10:00:00.000Z",
       "socialMediaId": "ACCOUNT_ID_HERE"
     }],
     "controls": {}
@@ -316,9 +316,9 @@ curl -X POST https://api.postfa.st/social-posts \
   -H "Content-Type: application/json" \
   -d '{
     "posts": [
-      { "content": "Big announcement!", "mediaItems": [], "scheduledAt": "2027-02-01T09:00:00.000Z", "socialMediaId": "LINKEDIN_ID" },
-      { "content": "Big announcement!", "mediaItems": [], "scheduledAt": "2027-02-01T09:00:00.000Z", "socialMediaId": "X_ID" },
-      { "content": "Big announcement!", "mediaItems": [], "scheduledAt": "2027-02-01T09:00:00.000Z", "socialMediaId": "THREADS_ID" }
+      { "content": "Big announcement!", "mediaItems": [], "scheduledAt": "2027-04-01T09:00:00.000Z", "socialMediaId": "LINKEDIN_ID" },
+      { "content": "Big announcement!", "mediaItems": [], "scheduledAt": "2027-04-01T09:00:00.000Z", "socialMediaId": "X_ID" },
+      { "content": "Big announcement!", "mediaItems": [], "scheduledAt": "2027-04-01T09:00:00.000Z", "socialMediaId": "THREADS_ID" }
     ],
     "controls": {}
   }'
@@ -557,7 +557,7 @@ See [examples/facebook-geotag.json](examples/facebook-geotag.json) and [examples
 
 ```json
 {
-  "posts": [{ "content": "Five things we learned shipping our API", "mediaItems": [], "scheduledAt": "2027-02-01T09:00:00.000Z", "socialMediaId": "THREADS_ID" }],
+  "posts": [{ "content": "Five things we learned shipping our API", "mediaItems": [], "scheduledAt": "2027-04-01T09:00:00.000Z", "socialMediaId": "THREADS_ID" }],
   "controls": { "threadsTopicTag": "Startups" }
 }
 ```
@@ -624,6 +624,7 @@ Lists use the same envelope as posts (`{ data, totalCount, pageInfo }`, `page` 0
 - **Unread total**: `GET /social-inbox/unread-count` → `{ "unreadCount": 7 }`
 - **Reply**: `POST /social-inbox/items/{itemId}/reply` with `{ "text": "...", "idempotencyKey": "optional-unique-key" }`. The path takes the comment ITEM id, not the conversation id; respect the conversation's `canReply` and `maxReplyLength`. Retrying with the same `idempotencyKey` never double-sends. A second reply while one is still in flight returns `inbox.replyInProgress`
 - **Duplicate guard**: sending the same reply text repeatedly across a workspace (case- and spacing-insensitive, rolling 24 hours, short courtesy replies exempt) returns `inbox.repetitiveReply`. Treat it as an instruction to rephrase, not a transient failure to retry. Replies are also rate-limited, so batch triage at a human pace
+- **Reply limits per account**: each connected social account can send 30 public replies a minute, 360 an hour and 3,000 a day, counted across every workspace it is connected to and every route (this API, the MCP server, the PostFast app). Over the limit a reply fails with `429 inbox.accountReplyLimit` and nothing is sent; `Retry-After` gives the seconds until that account can reply again. Wait for it instead of retrying: every reply from that account gets the same `429` until then, while the workspace's other accounts keep replying
 - **Instagram private reply**: `POST /social-inbox/items/{itemId}/private-reply` with `{ "text": "...", "idempotencyKey": "optional" }`: Instagram only, once per comment (`inbox.privateReplyAlreadySent`), within 7 days of the comment (`inbox.privateReplyWindowExpired`), up to 1,000 BYTES (emoji and non-Latin text count multiple); check the item's `canPrivateReply` first. Arrives as a DM and may land in the recipient's Message Requests folder
 - **Hide / unhide / delete**: `POST /social-inbox/items/{itemId}/state` with `{ "action": "HIDE" | "UNHIDE" | "DELETE" }`: acts on the platform itself; hide and unhide work on all four platforms; `DELETE` is irreversible and not supported on Threads (`inbox.deleteNotSupported`)
 - **Mark read**: `POST /social-inbox/conversations/{conversationId}/read` (PostFast state only, nothing changes on the platform)
@@ -702,7 +703,7 @@ API limits are counted **per endpoint, per workspace API key**: calls to one end
 | `GET /social-inbox/conversations/:id` | 360/minute, 900/5 minutes, 5,400/hour, 54,000/day |
 | `GET /social-inbox/conversations/:id/items` | 360/minute, 900/5 minutes, 5,400/hour, 54,000/day |
 | `GET /social-inbox/unread-count` | 360/minute, 900/5 minutes, 5,400/hour, 54,000/day |
-| `POST /social-inbox/items/:id/reply` | 180/minute, 720/hour, 7,200/day |
+| `POST /social-inbox/items/:id/reply` | 180/minute |
 | `POST /social-inbox/items/:id/private-reply` | 120/minute, 1,800/day |
 | `POST /social-inbox/items/:id/state` | 1,200/hour, 12,000/day |
 | `POST /social-inbox/conversations/:id/read` | 360/minute, 900/5 minutes, 5,400/hour, 54,000/day |

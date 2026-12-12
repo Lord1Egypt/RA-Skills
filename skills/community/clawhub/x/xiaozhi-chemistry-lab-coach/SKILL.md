@@ -4,7 +4,7 @@ description: '化学必做实验探究与安全教练（初中8个+高中18个�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🧪 化学实验探究教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 化学专项
 grade_bands:

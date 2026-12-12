@@ -3,7 +3,7 @@
 > [!WARNING]
 > **AI-developed project.** This codebase was built and is actively maintained by [Claude Code](https://www.anthropic.com/claude). Review all code and tool permissions before use.
 
-Extended Gmail [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 49 additional dedicated Gmail tools for threads, labels, drafts, attachments, forwarding, autoreply, and bulk operations.
+Extended Gmail [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 66 additional dedicated Gmail tools for threads, labels, drafts, attachments, forwarding, autoreply, and bulk operations.
 
 ## Requirements
 
@@ -44,9 +44,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-gmail -- gogcli-mcp-gmail
 ```
 
-## Extra Gmail Tools (49)
+## Extra Gmail Tools (66)
 
-Plus 8 auth tools and 4 base Gmail tools (search, get, send, run) — 61 in all.
+Plus 8 auth tools, 6 base Gmail tools (search, get, send, reply, reply_all, run) and `gog_upload_slots`: 81 in all.
 
 ### Read
 
@@ -217,7 +217,36 @@ with the mailbox), and **zero** when the param is absent. A refusal spends that 
 | `gog_gmail_sendas_delete` | Delete a send-as alias |
 | `gog_gmail_sendas_verify` | Resend the verification email for a pending alias |
 
-Email tracking (`track`) and the remaining admin settings (`delegates`, `forwarding`, `watch`) have no dedicated tool — reach them through the base `gog_gmail_run` escape hatch.
+### Forwarding, delegates, watch and tracking
+
+Adding a forwarding address, turning auto-forwarding on (or pointing it somewhere new), adding a delegate and starting a
+Pub/Sub watch each send future mail, or the mailbox itself, to a party the caller names. They ask the MCP host to show
+the user a confirmation prompt first, and a client that cannot show one is **refused**: there is no `confirmToken`
+route for these.
+
+| Tool | Description |
+|------|-------------|
+| `gog_gmail_forwarding_list` | List the account's forwarding addresses and their verification status |
+| `gog_gmail_forwarding_get` | Get one forwarding address and its verification status |
+| `gog_gmail_forwarding_create` | Add a forwarding address (Google emails it a verification request; asks the user first) |
+| `gog_gmail_forwarding_delete` | Remove a forwarding address |
+| `gog_gmail_autoforward_get` | Get the auto-forwarding setting |
+| `gog_gmail_autoforward_update` | Turn auto-forwarding on or off, or change its destination or disposition (enabling or redirecting asks the user first) |
+| `gog_gmail_delegates_list` | List the delegates who can access this mailbox |
+| `gog_gmail_delegates_get` | Get one delegate and its verification status |
+| `gog_gmail_delegates_add` | Grant another person access to this mailbox (asks the user first) |
+| `gog_gmail_delegates_remove` | Remove a delegate's access to this mailbox |
+| `gog_gmail_filters_export` | Export every filter as Gmail-importable XML or JSON, as text or to a server-side file |
+| `gog_gmail_watch_start` | Start a Gmail push watch to a Pub/Sub topic (asks the user first) |
+| `gog_gmail_watch_status` | Show the stored Gmail watch state (secrets masked) |
+| `gog_gmail_watch_renew` | Renew the Gmail watch |
+| `gog_gmail_watch_stop` | Stop the Gmail watch and clear its stored state |
+| `gog_gmail_track_status` | Show the email open-tracking configuration (never key values) |
+| `gog_gmail_track_opens` | Query recorded opens from the tracking Worker |
+| `gog_gmail_track_setup` | Point open tracking at an already-deployed tracking Worker (never deploys) |
+
+Not wrapped: `gog gmail settings watch serve|pull` (long-running consumers that run hooks), `track setup --deploy` and
+`track key rotate` (deploy the tracking Worker with wrangler). Run those from a shell.
 
 ## Files on a hosted deployment
 

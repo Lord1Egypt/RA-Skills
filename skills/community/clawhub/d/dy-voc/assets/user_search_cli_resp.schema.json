@@ -2,19 +2,27 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "抖音用户搜索 - results 元素",
-    "description": "用户搜索成功时 results 数组中的一条。字段与后端一致；有 sec_uid 时技能会补 author_url。空字符串和数字 0 可能不返回。整份 stdout 见 output_envelope.schema.json。",
+    "description": "用户搜索成功时 results 数组中的一条。字段与后端 / 用户端 API 文档一致；有 sec_uid 时技能会补 author_url。空字符串和数字 0 可能不返回（omitempty）。整份 stdout 见 output_envelope.schema.json。",
     "properties": {
         "sec_uid": {
             "type": "string",
             "description": "用户 sec_uid，可用于 post-cli"
         },
+        "uid": {
+            "type": "string",
+            "description": "用户 UID"
+        },
+        "unique_id": {
+            "type": "string",
+            "description": "抖音号"
+        },
         "nickname": {
             "type": "string",
-            "description": "昵称"
+            "description": "用户昵称"
         },
         "avatar": {
             "type": "string",
-            "description": "头像 URL"
+            "description": "用户头像 URL"
         },
         "fans": {
             "type": "number",
@@ -27,6 +35,30 @@
         "publish_cnt": {
             "type": "number",
             "description": "作品数"
+        },
+        "gender": {
+            "type": "number",
+            "description": "性别（上游数值；含义以接口快照为准）"
+        },
+        "verification_type": {
+            "type": "number",
+            "description": "认证类型（上游数值）"
+        },
+        "enterprise_verify_reason": {
+            "type": "string",
+            "description": "企业 / 商家认证文案"
+        },
+        "custom_verify": {
+            "type": "string",
+            "description": "个人认证文案"
+        },
+        "live_status": {
+            "type": "number",
+            "description": "直播状态，1 表示开播中"
+        },
+        "room_id": {
+            "type": "string",
+            "description": "直播间 ID"
         },
         "author_url": {
             "type": "string",

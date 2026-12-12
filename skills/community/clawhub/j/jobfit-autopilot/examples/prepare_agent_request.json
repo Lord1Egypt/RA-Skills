@@ -1,0 +1,6 @@
+{
+  "job_file": "examples/sample_agent_job.json",
+  "profile_file": "examples/sample_agent_profile.json",
+  "database": "data/demo_autopilot.db",
+  "resume_version": "A"
+}

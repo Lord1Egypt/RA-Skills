@@ -1,6 +1,6 @@
 ---
 name: modelpilot
-description: Use this skill when the user wants to test, compare, promote, replace, or clean up local Ollama models with a repeatable two-round real-task benchmark, no-think verification, and local-only safety boundaries. It applies to local LLM evaluation, model replacement decisions, benchmark reports, installed-model audits, and Ollama workflow hygiene. Do not use it for cloud model APIs, downloading models, installing dependencies, or sending local data outside the machine.
+description: Use this skill when the user wants to test, compare, promote, replace, or clean up local Ollama models with a repeatable two-round real-task benchmark, no-think verification, and local-only safety boundaries. Also checks whether a tested local configuration is ready for a manual workflow migration. It applies to local LLM evaluation, model replacement decisions, benchmark reports, installed-model audits, and Ollama workflow hygiene. Do not use it for cloud model APIs, downloading models, installing dependencies, or sending local data outside the machine.
 ---
 
 # ModelPilot
@@ -11,7 +11,7 @@ claims.
 
 ## Safety Boundary
 
-Always keep the workflow local unless the user explicitly authorizes otherwise.
+Keep benchmarking and workflow validation local. Do not use this skill for remote model endpoints.
 
 - Do not call cloud model APIs.
 - Do not upload files, prompts, logs, paths, configs, or benchmark outputs.
@@ -89,20 +89,24 @@ be promoted into automated workflows that require clean output.
 
 ## Standard Workflow
 
-1. Identify the current model, candidate model, task type, and replacement target.
+1. Identify the current engine, endpoint and model, the candidate, and the specific workflow to validate.
 2. Confirm whether the user wants smoke, speed, real-task, or promotion testing.
 3. Build or reuse a fixed prompt set with fictional data unless the user explicitly authorizes a real file.
 4. Run two benchmark rounds for replacement decisions.
 5. Review mechanical results: failures, duration, output length, format checks, no-think leakage.
 6. Review semantic quality manually for real-task tasks.
 7. Return a concise decision: keep, observe, replace, or not recommended.
-8. Include rollback advice when replacement is recommended.
+8. Before recommending a switch, use [the workflow acceptance guide](references/workflow-acceptance.md) to verify live identity and required capabilities with fictional inputs. Configuration, a listed model, and a finished request are different kinds of evidence. Unknown evidence stays unknown.
+9. Return a draft rollback plan for that workflow. Never apply the change automatically.
+
+For model or engine comparisons, reuse Local Model Benchmark results when available; do not mix scores from different tasks or environments. The experimental oMLX preflight only reads the local model catalog; it does not run oMLX inference or certify backend identity or egress isolation.
 
 ## Suggested Local Scripts
 
 Use scripts only when they are available in this skill folder and fit the task.
 
 - `scripts/modelpilot_benchmark.py`: run local Ollama benchmark rounds and write JSON results.
+- `scripts/modelpilot_gate.py`: inspect approved loopback catalogs or evaluate sanitized fictional acceptance evidence offline.
 - `scripts/modelpilot_report.py`: summarize benchmark JSON into a Markdown decision report.
 
 Do not run scripts that download models, install dependencies, or call remote APIs.

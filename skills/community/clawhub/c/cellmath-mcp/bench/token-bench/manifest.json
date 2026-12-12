@@ -1,0 +1,47 @@
+{
+  "project": "Nimbus Ledger — fictional B2B settlement SaaS agent project memory (KO+EN mixed)",
+  "notes": "18 documents an agent would ordinarily carry as project memory. All names, hosts, IDs and figures are fictional; no real credentials are present. Committed to CellMath as one cell each, then deleted at the end of the run.",
+  "cells": [
+    {"key": "01", "file": "01-adr-001-append-only-ledger.md", "title": "[Nimbus] ADR-001 정산 원장 append-only 이벤트 로그", "tags": ["원장", "ledger", "아키텍처", "architecture", "ADR"]},
+    {"key": "02", "file": "02-inc-2026-10-14-firestore-index.md", "title": "[Nimbus] INC-2026-10-14 복합 색인 누락으로 정산 목록 500", "tags": ["장애", "incident", "색인", "index", "firestore"]},
+    {"key": "03", "file": "03-inc-2026-11-02-coldstart.md", "title": "[Nimbus] INC-2026-11-02 Cloud Run 콜드스타트 p95 4.2초", "tags": ["장애", "incident", "콜드스타트", "coldstart", "cloud-run", "성능", "latency"]},
+    {"key": "04", "file": "04-pay-gateway-contract.md", "title": "[Nimbus] 결제 게이트웨이 계약·심사 제약 (PortOne V2)", "tags": ["결제", "payment", "PG", "포트원", "portone", "심사", "contract"]},
+    {"key": "05", "file": "05-pay-refund-idempotency.md", "title": "[Nimbus] 환불 처리 규칙과 멱등성 키", "tags": ["환불", "refund", "멱등성", "idempotency", "결제", "payment"]},
+    {"key": "06", "file": "06-deploy-release-rules.md", "title": "[Nimbus] 배포 규칙 release train", "tags": ["배포", "deploy", "릴리스", "release", "운영", "ops"]},
+    {"key": "07", "file": "07-env-topology.md", "title": "[Nimbus] 운영 환경 지도 env topology", "tags": ["환경", "environment", "인프라", "infra", "GCP", "리전", "region"]},
+    {"key": "08", "file": "08-auth-session.md", "title": "[Nimbus] 인증·세션 규칙", "tags": ["인증", "auth", "세션", "session", "보안", "security"]},
+    {"key": "09", "file": "09-pii-retention.md", "title": "[Nimbus] 개인정보 마스킹·보관·삭제 정책", "tags": ["개인정보", "PII", "마스킹", "masking", "보관", "retention"]},
+    {"key": "10", "file": "10-rate-limits.md", "title": "[Nimbus] API 호출 제한과 쿼터 rate limits", "tags": ["쿼터", "quota", "레이트리밋", "rate-limit", "API"]},
+    {"key": "11", "file": "11-test-data-policy.md", "title": "[Nimbus] 테스트 데이터 원칙 (목업 금지)", "tags": ["테스트", "test", "QA", "데이터", "data", "원칙", "policy"]},
+    {"key": "12", "file": "12-rollback-runbook.md", "title": "[Nimbus] 롤백 런북 rollback runbook", "tags": ["롤백", "rollback", "런북", "runbook", "운영", "ops"]},
+    {"key": "13", "file": "13-oncall-severity.md", "title": "[Nimbus] 온콜 에스컬레이션과 장애 등급", "tags": ["온콜", "oncall", "장애등급", "severity", "SRE"]},
+    {"key": "14", "file": "14-gcp-budget.md", "title": "[Nimbus] GCP 비용 예산과 절감 규칙", "tags": ["예산", "budget", "비용", "cost", "GCP"]},
+    {"key": "15", "file": "15-api-versioning.md", "title": "[Nimbus] API 버전 관리와 폐기 정책", "tags": ["API", "버전", "version", "폐기", "deprecation"]},
+    {"key": "16", "file": "16-search-korean-morphology.md", "title": "[Nimbus] 한국어 검색 색인 튜닝 (nori)", "tags": ["검색", "search", "형태소", "morphology", "nori", "색인", "index"]},
+    {"key": "17", "file": "17-vector-db-selection.md", "title": "[Nimbus] 벡터 저장소 선택 검토 ADR-004", "tags": ["벡터", "vector", "DB", "선택", "selection", "검색", "search"]},
+    {"key": "18", "file": "18-meeting-2026-11-28.md", "title": "[Nimbus] 2026-11-28 제품 회의 결정과 미결", "tags": ["회의", "meeting", "결정", "decision", "요금제", "pricing"]}
+  ],
+  "queries": [
+    {"id": "Q01", "style": "keyword", "text": "Cloud Run 리전", "expected": ["07"], "acceptable": ["07", "03"], "fact": "us-west1", "question": "Cloud Run 리전이 어디인가"},
+    {"id": "Q02", "style": "keyword", "text": "콜드스타트 p95", "expected": ["03"], "acceptable": ["03"], "fact": "1.8", "question": "콜드스타트 p95 목표"},
+    {"id": "Q03", "style": "natural", "text": "빌링 MID 발급은 며칠 걸려?", "expected": ["04"], "acceptable": ["04"], "fact": "3~5", "question": "KG이니시스 빌링 MID 발급 소요"},
+    {"id": "Q04", "style": "natural", "text": "배포는 무슨 요일에 할 수 있어?", "expected": ["06"], "acceptable": ["06"], "fact": "화요일", "question": "배포 가능 요일"},
+    {"id": "Q05", "style": "natural", "text": "정산 목록 500 장애 원인이 뭐였지?", "expected": ["02"], "acceptable": ["02"], "fact": "복합 색인", "question": "정산 목록 500 원인"},
+    {"id": "Q06", "style": "keyword", "text": "환불 멱등키", "expected": ["05"], "acceptable": ["05"], "fact": "refund:", "question": "환불 멱등성 키 형식"},
+    {"id": "Q07", "style": "keyword", "text": "세션 만료 시간", "expected": ["08"], "acceptable": ["08"], "fact": "30분", "question": "액세스 토큰 TTL"},
+    {"id": "Q08", "style": "natural", "text": "개인정보 보관 기간 얼마나 돼?", "expected": ["09"], "acceptable": ["09"], "fact": "90일", "question": "접속 로그 보관 기간"},
+    {"id": "Q09", "style": "keyword", "text": "API 호출 제한 RPM", "expected": ["10"], "acceptable": ["10"], "fact": "600", "question": "기본 RPM 제한"},
+    {"id": "Q10", "style": "keyword", "text": "롤백 절차", "expected": ["12"], "acceptable": ["12"], "fact": "update-traffic", "question": "트래픽 전환 명령"},
+    {"id": "Q11", "style": "keyword", "text": "P1 장애 기준", "expected": ["13"], "acceptable": ["13"], "fact": "5%", "question": "P1 판정 기준"},
+    {"id": "Q12", "style": "keyword", "text": "월 예산 상한", "expected": ["14"], "acceptable": ["14"], "fact": "64,000", "question": "월 GCP 예산"},
+    {"id": "Q13", "style": "keyword", "text": "한국어 형태소 분석기", "expected": ["16"], "acceptable": ["16"], "fact": "nori", "question": "한국어 분석기"},
+    {"id": "Q14", "style": "natural", "text": "테스트 데이터 목업 써도 돼?", "expected": ["11"], "acceptable": ["11"], "fact": "목업", "question": "목업 사용 원칙"},
+    {"id": "Q15", "style": "natural", "text": "연간 요금제 어떻게 하기로 했지?", "expected": ["18"], "acceptable": ["18", "04"], "fact": "연간 요금제", "question": "연간 요금제 결정"}
+  ],
+  "abstain": [
+    {"id": "X1", "text": "iOS 앱 푸시 알림 설정", "note": "코퍼스에 없는 주제 — 침묵(0건)이 기대값"},
+    {"id": "X2", "text": "택배 물류 계약 단가", "note": "코퍼스에 없는 주제 — 침묵(0건)이 기대값"}
+  ],
+  "limit_sensitivity": {"query": "배포 규칙", "limits": [3, 5, 10, 20]},
+  "latency_series": {"query": "환불 멱등키", "n": 20}
+}

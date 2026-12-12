@@ -1,6 +1,6 @@
 # Blender API Compatibility Notes
 
-Version guards for code sent through `execute_blender_code`. **Production baseline: Blender 5.3 (5.3.0, released 2026-11-10); compatibility floor: 5.2 LTS (5.2.4).** These notes describe the official Blender Python API, not a separate server.
+Version guards for code sent through `execute_blender_code`. **Production baseline: Blender 5.3 — current patch `5.3.1` (released 2026-12-09; base 5.3.0 = 2026-11-10); compatibility floor: 5.2 LTS — current patch `5.2.5` (2026-11-24); 4.5 LTS = `4.5.17`.** These notes describe the official Blender Python API, not a separate server.
 
 ## Blender 5.1 API Compatibility Notes
 
@@ -52,7 +52,7 @@ brush.stroke_method = 'AIRBRUSH'  # Options: AIRBRUSH, SPACE, ANCHORED, LINE, CU
 
 ## Blender 5.2 LTS Compatibility Notes (LTS — **兼容下限**)
 
-> Blender 5.2 LTS 已发布（最新补丁 **5.2.4**，2026-11-10）。自 2026-11-12 起 5.2 **不再是生产基准**，而是**兼容下限** —— 这些破坏性变更仍是「从 5.1/4.x 往上迁」与「向下兼容 5.2」的必读项。
+> Blender 5.2 LTS 已发布（**现行补丁 5.2.5**，2026-11-24；5.2.4 于 2026-11-10）。自 2026-11-12 起 5.2 **不再是生产基准**，而是**兼容下限** —— 这些破坏性变更仍是「从 5.1/4.x 往上迁」与「向下兼容 5.2」的必读项。LTS 补丁期 Python API **13 条全为 bug fix、0 破坏性**（2026-12-10 复核 `5.3/bugfixes/`）。
 
 ### 🔴 Breaking Changes (12 total — all Beta confirmed)
 
@@ -207,9 +207,9 @@ All 17 properties: `use_automasking_topology`, `use_automasking_face_sets`, `use
 
 ## Blender 5.3 Compatibility Notes (正式版 — 2026-11-10 发布，**生产基准**)
 
-> **5.3 已于 2026-11-10 正式发布**（5.3.0；同日 5.2.4 / 4.5.16 也发布）。`download.blender.org/release/Blender5.3/` 有包、Gitea tag `v5.3.0` 存在、`.msi` 200 → 三件套全绿。
+> **5.3 已于 2026-11-10 正式发布**（5.3.0；同日 5.2.4 / 4.5.16 也发布）。`download.blender.org/release/Blender5.3/` 有包、Gitea tag `v5.3.0` 存在、`.msi` 200 → 三件套全绿。**现行补丁 `5.3.1`（2026-12-09）**：镜像 `Blender5.3/` 12 pkgs（6 个 `blender-5.3.1-*` @ 08-Dec 10:04–10:11）、`.msi` 200 / 383,569,920 B、tag `v5.3.1` 200 `sha=6dba84d904e6`、daily `Stable` 同 hash → 四证齐全。
 > **现行口径**：新代码按 **5.3** 写（不再叫「前瞻」），**每条 5.3 路径必须留 5.2 回退**；`bl_info["blender"] = (5, 2, 0)`。5.4 处于 Alpha（until 2027-02-03），**只用 `hasattr` 兜底、不基于它开发**。
-> 📝 最后核验：**2026-11-12**（`/api/5.3/` 的 `5.2 to 5.3` 章节 133 条，连续第 7 轮零变更；完整条目与迁移清单见 `knowledge/blender/api-changes-5.3.md`）
+> 📝 最后核验：**2026-12-10**（`/api/5.3/` 的 `5.2 to 5.3` 章节 **133 条 / 0 差异**；dev `## 5.3 to 5.4` **78 条**，其中 **§3.28 Dynamic Overrides 第 1 阶段** = 新 ID 类型 `ID_OV` + 7 条属性，**默认关闭**（`preferences.experimental.use_dynamic_overrides`）、`override_values` 是**运行时生成的 RNA**（属性名带 hash 后缀）、无操作符 → 只做属性探测，勿据此开发。完整条目与迁移清单见 `knowledge/blender/api-changes-5.3.md` / `api-changes-5.4.md`）
 
 ### 🔴 5.3 Breaking Changes（8 组，详见知识库）
 

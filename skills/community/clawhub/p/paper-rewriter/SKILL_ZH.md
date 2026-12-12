@@ -23,6 +23,8 @@ metadata:
 
 # 论文降AI率 · 去AI味 · 风格自然化（paper-rewriter）
 
+> 说明：源码仓库中本文件=中文主文档（SKILL.md=英文版）；不同分发渠道的安装包可能将其中一份以 `SKILL.md` 文件名呈现——内容同源，语言以渠道页面为准。
+
 **TL;DR**：`python scripts/pipeline.py draft.txt -o out.txt` → 读报告 →（要排优先级
 就 `plan.py --handoff`）→ 按 style_guide 深改 → `verify.py` → 完成；Word 直读；守卫保数字引用。
 **阅读地图（30 秒路由，等价 [references/INDEX.md](references/INDEX.md)）**——按需取用：
@@ -66,13 +68,14 @@ metadata:
 | 改写动作明细 | 删八股开场（众所周知→直入论点）/拆「不仅X而且Y」/清残留/标点全角化/２０２５→2025 | ——（全部确定性零信息损失） | `transform --deep` 自动 |
 | 深改动作明细 | 黑话/翻译腔替换、节奏、具体性（**绝不编造数据**） | 重写句必须过 verify 才算完成 | agent 深改 |
 
-**功能状态（v5.22.0）**——⚠️ 行 = 实验性（可能拒收合法文件或需人工复核）；**完整逐代际清单已下沉 [references/feature_status.md](references/feature_status.md)**，明细见 references/errors.md 与各专题文档。稳定速览（全部稳定）按五类：
+**功能状态（v5.30.0）**——⚠️ 行 = 实验性（可能拒收合法文件或需人工复核）；**完整逐代际清单已下沉 [references/feature_status.md](references/feature_status.md)**，明细见 references/errors.md 与各专题文档。稳定速览（全部稳定）按五类：
 
-- **诊断**：风格自查·章节专项 --top N 裁剪 · 逐句归因 --sentences · 统计一致性 --html · 术语漂移/统一稿 · 阈值校准证据化 --coverage · EN 特征库 v3 · 守卫/词表 validate
+- **诊断**：风格自查·章节专项 --top N 裁剪 · 统计一致性 --html/--csv · 术语漂移/统一稿 · 阈值校准证据化 --coverage/--sweep · EN 特征库 v3 · 守卫/词表 validate·diff·豁免清单预检 --allow-list
+- **逐句归因**：detect --sentences（逐句表）/ pipeline --sentences-top（简报内 Top N）；`--csv` 导出逐句表（i,score,level,top,hits,text）；`--sentences --html 报告.html` 单页报告含逐句归因表（高分句高亮）
 - **深改**：句级计划·指令单行号锚 · pipeline --handoff 交接块 · EN/CN 特征库与密度镜像（v3）
 - **守卫**：完整性 verify+守卫处方报告 · 编造防线 · 守卫自学习可导出共享 · 输出分级+--strict 门禁+--allow-list 豁免清单（宽词放大豁免面，逐条核对原文是调用方责任） · 统计一致性 --html+评分门禁 --fail-under
-- **批量**：断点续传·并发隔离 · 工作单/统计卡 · 修订记录 · 自动化门禁 --exit-verdict/--ci/--fail-under · 清理预览 --dry-run · 批量清洗 --batch/--summary/--csv
-- **交付**：投稿自查包 12 件·写入清单自证 · 体检报告/前后对照 · docx 回写 · 打印友好报告 · 包内自检 selfcheck 双形态自适应 · 外挂词表 --lexicon 多 skill 共享
+- **批量**：断点续传·并发隔离 · 工作单/统计卡 · 修订记录 · 自动化门禁 --exit-verdict/--ci/--fail-under · 清理预览 --dry-run · 批量清洗 --batch/--summary/--csv · 改动统计 --stat/--csv
+- **交付**：投稿自查包 12 件·写入清单自证 · 体检报告（含特征最密句 Top15）/前后对照 · docx 回写 · 打印友好报告 · 包内自检 selfcheck 双形态自适应 · 外挂词表 --lexicon 多 skill 共享
 
 唯一 ⚠️ 实验性：
 
@@ -88,7 +91,7 @@ metadata:
   不要按它们的缺省退出码写分支。
 - **机器口径**：detect / compare / pipeline 加 `--exit-verdict`（短别名 `--ci`），
   `0/3/4/1/2` 五档；`pipeline.py` 是唯一 1/3/4 全档门禁，一行门禁示例与 JSON 字段
-  全表见 [automation](automation.md) 与 [errors](errors.md) 第一节。
+  全表见 [automation](references/automation.md) 与 [errors](references/errors.md) 第一节。
 ## 快速上手
 
 **装好先自检**：`python scripts/selfcheck.py`——环境/结构/核心功能冒烟/文档对账四段一条命令，exit 0 才算装好（发布包自带，CI/agent 用 `--json`）。
@@ -120,7 +123,8 @@ metadata:
 python scripts/pipeline.py draft.txt -o out.txt --terms terms.txt
 ```
 
-- **逐句归因**：`detect 原稿 --sentences` 逐句特征分/主导类别/句摘（原文顺序，定位特征最密句；`-j` 时输出 `sentence_attrib[]`）
+- **阈值扫描**：`calibrate --sweep` 现役阈值 ×0.4~1.5× 网格下人稿/AI 触发边际表（阈值位置的证据面）
+- **逐句归因**：`detect 原稿 --sentences` 逐句特征分/主导类别/句摘（原文顺序，定位特征最密句；`-j` 时输出 `sentence_attrib[]`）；管线报告里用 `pipeline 原稿 -o out --sentences-top 3` 直接在深改简报里给最密句 Top N
 - **可视化/批量/章节**：`--html` 单文件报告（compare 含逐句对照）；`--batch 目录` 汇总；`detect --structure` 分章评分（方法/结果按领域惯例降权，各章原始分逐项展示）；`-o`/`--unify` 输出路径以 `.docx` 结尾即回写 Word（纯段落回写——与 docx 直读构成闭环；表格/图片/样式不重建，复杂格式建议人工合并）。
 - **输入格式**：`.txt`/`.md` 直读（**UTF-8/UTF-16〔带 BOM〕/GBK 编码自动识别转码**，v4.0） · `.docx`（Word）直读 · PDF 实验性直读
   （**v3.8.0 缺省安全门=中：乱码形态直接拒收**，`低` 恢复仅标注——见 faq Q15）。
@@ -143,7 +147,7 @@ python scripts/compare.py draft.txt step2.txt
 ```
 
 端到端完整输入输出样例：`references/examples.md`。统一错误码与处置速查：
-`references/errors.md`。**集中式常见错误用法清单（27 条）：`references/pitfalls.md`**
+`references/errors.md`。**集中式常见错误用法清单：`references/pitfalls.md`**
 ——首次实战前先读。Python API 参考：`references/api.md`。常见问题：
 `references/faq.md`。
 

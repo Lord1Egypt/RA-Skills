@@ -1,0 +1,341 @@
+{
+  "format": "claimledger-skill-package-v1",
+  "skill": "claimledger-audit",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 640,
+      "sha256": "3b602ae94c524ba1f7d9575d37598e98fb89e955f0bee6ea209cfe86ac8ad544"
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 15644,
+      "sha256": "8b14964287d8250fde84172450acf42b67d34c3c123518ccd717d73288df36af"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "bytes": 500,
+      "sha256": "4c0a7d82b99fbb3f24595702f4a39188add5a4e49308ca88a8661e495d1c163d"
+    },
+    {
+      "path": "assets/claimledger-icon-1024.png",
+      "bytes": 651289,
+      "sha256": "2d0114792f1e25ed91b6afc4575ace81352ef44b652305b66a09cf1dc9185a45"
+    },
+    {
+      "path": "assets/claimledger-logo.svg",
+      "bytes": 1252,
+      "sha256": "0b61bce2d6836adda49386f61fcdebcc6d2692febdc479ad459615a8978337bf"
+    },
+    {
+      "path": "assets/claimledger-mark.svg",
+      "bytes": 872,
+      "sha256": "59d3c03fca71453b19387b78b5ca537c6c30ac0aafbd3242d989fa5480be63e1"
+    },
+    {
+      "path": "assets/models.yaml",
+      "bytes": 402,
+      "sha256": "4c3727a0abd600606e99faffe643d32a813549c6a9707ca69b65afcadc9d25a2"
+    },
+    {
+      "path": "assets/profiles/audit.yaml",
+      "bytes": 230,
+      "sha256": "6ea356bf9d0367dfd9a11f9940b0c7652113a6dfd7eda83967d37ad4ae8854f1"
+    },
+    {
+      "path": "assets/profiles/consulting.yaml",
+      "bytes": 214,
+      "sha256": "23a0be1282fac203109a9fb67376fd5ca617ffbefc0f41e006d88a8ee8bc97da"
+    },
+    {
+      "path": "assets/profiles/generic.yaml",
+      "bytes": 183,
+      "sha256": "dd8f5e97cc5f316eb9057bd679651019ade1c726ab699d89e9dde62f97760ff1"
+    },
+    {
+      "path": "assets/profiles/operations.yaml",
+      "bytes": 238,
+      "sha256": "3e72e905136dd4bbfa4f0c7b858871783eb3521e68b8c90616470ec911cb44ba"
+    },
+    {
+      "path": "assets/rules/consulting-zh.yaml",
+      "bytes": 1539,
+      "sha256": "f08483efa08eea3c0a40228e8fa48a21a8c846b9eba28d8e4690a996e7da588b"
+    },
+    {
+      "path": "assets/rules/generic-zh.yaml",
+      "bytes": 1708,
+      "sha256": "2072bbb4114a7ca442f8ae6de89fbf72d527a95e3d10695e5e23c4fbf9712376"
+    },
+    {
+      "path": "assets/rules/lithium-demo.yaml",
+      "bytes": 465,
+      "sha256": "9819d3172af3700a8880fc5f60e17c62ae6380154985fad7de7452e922b54cd7"
+    },
+    {
+      "path": "assets/rules/operations-zh.yaml",
+      "bytes": 1174,
+      "sha256": "f77b9da0e8a809d9b7b435cb84e7a2944527a975c29c37250d8ae44da2ff99de"
+    },
+    {
+      "path": "assets/rules/procurement-zh.yaml",
+      "bytes": 1227,
+      "sha256": "324467db69f2864b3f644f014705860247b554c1826f36e02c92d87fff48f627"
+    },
+    {
+      "path": "assets/ui/claimledger-brief.html",
+      "bytes": 13788,
+      "sha256": "72c6ba98b259044eed2e27929c388772bdd966a82d1fd14668eb0e67e2c9287a"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 1282,
+      "sha256": "547811d5ce69bf843bdf0357127002d45b0486bb5fe54091aca8ea65c4f06d4d"
+    },
+    {
+      "path": "references/audit-taxonomy.md",
+      "bytes": 2616,
+      "sha256": "7b71524ef2c00263b97cbf355b19714d67288be676c1dc62ee6084fe0e5b04a6"
+    },
+    {
+      "path": "references/model-runtime.md",
+      "bytes": 2567,
+      "sha256": "7f1a9ad87884bed6fb4dbd82f04ac3e416e2947cd730e674beabbd4002ab9469"
+    },
+    {
+      "path": "references/qoder-and-modelscope.md",
+      "bytes": 2338,
+      "sha256": "77aa1d53fa50b26bf0f89a52578a3ac13deba665fa4a63103588ee924eee65fc"
+    },
+    {
+      "path": "references/review-memory.md",
+      "bytes": 1574,
+      "sha256": "98c58f1d0ae5b4cc61182aa6e6fbb3f6c426d573fe543638234391ec62da4db0"
+    },
+    {
+      "path": "references/rules.md",
+      "bytes": 844,
+      "sha256": "9591d552cb9856eaef2b6a3a9cec8ccbcde792ad03b0c343fcebb3758061e812"
+    },
+    {
+      "path": "references/statuses.md",
+      "bytes": 641,
+      "sha256": "3c2a5cd05ac3cbfe4a97f11571382b76e0f616c523d6c97236a6f5b8b8d34eed"
+    },
+    {
+      "path": "references/use-cases.md",
+      "bytes": 2691,
+      "sha256": "6a03b8a5304a2992ce92223170559e8c7b668d209299e15c4d71265a898b3387"
+    },
+    {
+      "path": "scripts/bootstrap.py",
+      "bytes": 1543,
+      "sha256": "51768b528eadda4b76b45982f27c7712da29671b7092f52650b898e29daba1a4"
+    },
+    {
+      "path": "scripts/claimledger.py",
+      "bytes": 797,
+      "sha256": "6bd1b264594be394c7a96b447b0e9cce99f122e2a76fcc4778ca3552f0b4441f"
+    },
+    {
+      "path": "scripts/ocr_smoke.py",
+      "bytes": 913,
+      "sha256": "4f3443d79555bada6c4f12fbe48815348cb9b837d27e04d92cf1a8bac7c5439d"
+    },
+    {
+      "path": "src/claimledger/__init__.py",
+      "bytes": 71,
+      "sha256": "e74d8bffb4684ee7e034cb495bcee6ce1414248e9c88d2d6d61a8b0272fd5491"
+    },
+    {
+      "path": "src/claimledger/benchmark.py",
+      "bytes": 12313,
+      "sha256": "fc5cdd19c4de695d50d2422d610ba0fa09b801213856b2399feb757a9db2d330"
+    },
+    {
+      "path": "src/claimledger/brief.py",
+      "bytes": 6660,
+      "sha256": "18b5dbcebbd36f4d90ced72e961c2fcc5413af12d2005dcf2231918042b9e800"
+    },
+    {
+      "path": "src/claimledger/cli.py",
+      "bytes": 46442,
+      "sha256": "e83c4ac85fe489c8630cd3bf8a9b21a1b7b61f46846ded26904757ac276df1ad"
+    },
+    {
+      "path": "src/claimledger/config.py",
+      "bytes": 4308,
+      "sha256": "9815a888df62b440f82d4fec0b09ba7d38d34cdc55159148582dd0bf885c9c9f"
+    },
+    {
+      "path": "src/claimledger/demo.py",
+      "bytes": 67597,
+      "sha256": "8b1a3d2ec9c247627515e3ba34f74565a3c8985327392acffb85f2564c94d6cc"
+    },
+    {
+      "path": "src/claimledger/engine.py",
+      "bytes": 81481,
+      "sha256": "9e84c83fdb537d1462002f0bbb4bb2b9c6be434ec636db3f49acf1c05c22a16b"
+    },
+    {
+      "path": "src/claimledger/exporters.py",
+      "bytes": 33978,
+      "sha256": "6e1bd91ebd55d739537481cd5d65d1836e07e50e64c72ac8372a3a2fae38284a"
+    },
+    {
+      "path": "src/claimledger/ingestion.py",
+      "bytes": 7426,
+      "sha256": "ec65be449abad9cb801beca4d592cbf5e7073c57d50d9cee19831d2b593af3b1"
+    },
+    {
+      "path": "src/claimledger/localization.py",
+      "bytes": 7959,
+      "sha256": "2027247a6a662860a84119bbe98ebc8b8387e34127b8e6ce836243ea55126bd0"
+    },
+    {
+      "path": "src/claimledger/memory.py",
+      "bytes": 12694,
+      "sha256": "bbc0f846daf1b8f15f6d21952d3e66f0fe94ef27f5cf7f36e1e6882f2667426a"
+    },
+    {
+      "path": "src/claimledger/model_gateway.py",
+      "bytes": 11394,
+      "sha256": "201017c066121fed028da88a784e3c9fd46ffb6e375a9e925417752c9030fd1d"
+    },
+    {
+      "path": "src/claimledger/models.py",
+      "bytes": 22082,
+      "sha256": "2a3509eb4cc0d3bce7686951511307cb290d90f3e1b40437008d8c138231f5b5"
+    },
+    {
+      "path": "src/claimledger/parsers.py",
+      "bytes": 19243,
+      "sha256": "ae6bd721636712ee1d5b32cd6c4ae13be48876ae3e1050be25aaf0b84438c1f0"
+    },
+    {
+      "path": "src/claimledger/reviewer.py",
+      "bytes": 6778,
+      "sha256": "a7999128e3e0195abb61bac77ec31173b813f42de6651ade55a2c42020032641"
+    },
+    {
+      "path": "src/claimledger/runtime_metrics.py",
+      "bytes": 2052,
+      "sha256": "698e0b1115435aacf97dc506db334059a9c24335049987d2f9bc31d8cd835789"
+    },
+    {
+      "path": "src/claimledger/semantic.py",
+      "bytes": 7693,
+      "sha256": "3e474bb8c0020146251cdcb741f94e022eb69e90e3b1f3b28a7327553a2b2fb2"
+    },
+    {
+      "path": "src/claimledger/service.py",
+      "bytes": 54752,
+      "sha256": "a7d71b22d75b1bc8b39751d0213fbf009cd27e5416c15b4f2336d49b8bb037b7"
+    },
+    {
+      "path": "src/claimledger/storage.py",
+      "bytes": 13928,
+      "sha256": "cb97959fa01ab71fa90d7dc37a110017cb28947d968fe33deeff2a5451058738"
+    },
+    {
+      "path": "tests/conftest.py",
+      "bytes": 199,
+      "sha256": "a21a43e97da4fa66df8ba115c7c1c6fc1c769ce139bffdade4dc913434212015"
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "bytes": 4528,
+      "sha256": "571c926ab6a920f1b7c10217b75fa7ec78a02ec96ebbd835f6b0211888ee20ec"
+    },
+    {
+      "path": "tests/test_blind_review.py",
+      "bytes": 2790,
+      "sha256": "35b5c0d997a8af73aa36809d476036c8eaf5097f168c0cb94b2ba92bf949fc89"
+    },
+    {
+      "path": "tests/test_brief.py",
+      "bytes": 4151,
+      "sha256": "0a8adc84d62f67aa48f3180f99e91068482f396068e4490ee6da5a80c722b43f"
+    },
+    {
+      "path": "tests/test_cli_json.py",
+      "bytes": 1119,
+      "sha256": "d8d53c728f649f023eb53208cef5d2fbc727249550ca937ac876fe6cb57d9d4c"
+    },
+    {
+      "path": "tests/test_delivery_safety.py",
+      "bytes": 22424,
+      "sha256": "e72ca9f8e853cb9256c77cb60fa0eb11a9962cf48a17a3fa70964ae60a1b36bf"
+    },
+    {
+      "path": "tests/test_end_to_end.py",
+      "bytes": 5032,
+      "sha256": "042c8e4019ca4e57b6bd1f7ef92c9116488733db4bdc4b0011b8a5cc37586043"
+    },
+    {
+      "path": "tests/test_engine.py",
+      "bytes": 3531,
+      "sha256": "aa93d77159d8799a5128b656209e7422089b8d0690ad875ae7b09fe743e6a98e"
+    },
+    {
+      "path": "tests/test_golden_suite.py",
+      "bytes": 6123,
+      "sha256": "585dd56cb1c7b0e8075e62064d14bf46f03781df47edf74939ed59f644f6aa68"
+    },
+    {
+      "path": "tests/test_localization.py",
+      "bytes": 1182,
+      "sha256": "8a686f203568f05d2dc98eee973c6900ce4dd95f305e02de1ec60d3240500ad5"
+    },
+    {
+      "path": "tests/test_memory.py",
+      "bytes": 6916,
+      "sha256": "5f7af218393c5a1bc5c8470606e732ffee5b8827fd3160bfd02adb5985565317"
+    },
+    {
+      "path": "tests/test_model_gateway.py",
+      "bytes": 9436,
+      "sha256": "f0e5aef49162b97a9ae51a6fd287f25b5834fde8414efdb1d004551178a15376"
+    },
+    {
+      "path": "tests/test_models.py",
+      "bytes": 4292,
+      "sha256": "bd0736881764c9433ca569afd2ec6a15bff79839927cc04fef70ef55922b71cf"
+    },
+    {
+      "path": "tests/test_offline.py",
+      "bytes": 2371,
+      "sha256": "331e83d745a77e88a0e5f93438e4535784c690f4681f60d15b17192f39d6ec24"
+    },
+    {
+      "path": "tests/test_packaging.py",
+      "bytes": 5045,
+      "sha256": "9893c6f63e5f63b9902a6480f2f5c34ff47bfd52ee278d046251dc827b68799a"
+    },
+    {
+      "path": "tests/test_quantity_scope.py",
+      "bytes": 5919,
+      "sha256": "bfd55889eb84ce66b2011aef88ea72e987e5eed98edc1d3116c7b75082272683"
+    },
+    {
+      "path": "tests/test_regressions.py",
+      "bytes": 15128,
+      "sha256": "fb45fa427cada5a51e30fa39beece7183c4f68f82467314bbdd3ef1202e64a18"
+    },
+    {
+      "path": "tests/test_runtime_metrics.py",
+      "bytes": 195,
+      "sha256": "7efa67ea1af394493f02231f1f83cb92126a341cce6e5f5366daea595fc896ba"
+    },
+    {
+      "path": "tests/test_semantic.py",
+      "bytes": 3046,
+      "sha256": "a4d2241feb41e40631e90ee627a132756ee5b45a7ee7ed112d407fc346d63aa6"
+    },
+    {
+      "path": "tests/test_service.py",
+      "bytes": 9981,
+      "sha256": "209348f703db0ff9c100c61b236a109311f23037056d265a177da7a021af765b"
+    }
+  ]
+}

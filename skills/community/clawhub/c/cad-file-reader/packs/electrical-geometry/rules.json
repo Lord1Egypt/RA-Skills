@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -1035,7 +1036,7 @@
   "equipment_tag_pattern": "(?<![A-Za-z0-9])([A-Z]{1,4}[-_]?\\d{1,4})(?![A-Za-z0-9])",
   "spec_pattern": "(?<![A-Za-z0-9])((?:WDZ|WDZC|WDZN|BYJ|BV|BVR|YJV|YJY|NH|RVS|RVB|KVV|RVV|RVSP|JDG|KBG|SC|PC|UTP|STP|CAT5E|CAT6|CAT6A|GYXTW|GYTA|FIBER)[A-Z0-9+./×xX-]*(?:\\d+\\s*[xX×]\\s*\\d+(?:\\.\\d+)?(?:\\+\\d+\\s*[xX×]\\s*\\d+(?:\\.\\d+)?)*)(?:[-–][A-Z0-9/.]+)*)",
   "floor_pattern": "^(?:B\\d{1,2}|F\\d{1,2}|[1-9]\\d?F|ROOF|RF|屋面|屋顶|首层|一层|二层|三层|四层|五层|六层|七层|八层|九层|十层)$",
-  "scale_pattern": "(?:1\\s*[:：]\\s*\\d{1,4})",
+
   "unit_patterns": {
     "mm": [
       "毫米",

@@ -3,12 +3,9 @@ name: zlbx-ai-platform
 description: 招投标全能助手，一个 SKILL 覆盖查标讯、投标决策、商机挖掘、企业背调四大能力。当用户涉及以下招投标与政企采购场景时，必须使用此SKILL：【标讯搜索】查询招标/中标公告、搜索标讯、查找临期或即将到期项目、查询拟建项目与立项审批阶段的早期商机、追踪项目各阶段进展与全流程时间线、查询Top采购单位/Top中标单位/Top中标品牌、招中标数据统计分析（按月/季/年/省份/品牌等维度）、查询品牌型号历史中标单价与价格趋势；【投标决策】判断某条标讯该不该投、评估中标概率、制定投标策略、分析投标竞争格局、投标可行性分析、废标风险与红线检查；【商机雷达】挖掘招投标早期商机、拟建项目跟踪、临期合同续约提醒、政企采购意向监控、招投标销售线索发现、商机晨报；【企业情报】从招投标视角背调客户/供应商/竞对，包括历史中标记录与战绩、主营业务与优势品类、上下游合作客户与供应商关系、投标对手分析、同类项目经验与履约能力证据分析；【账户】查询本平台账户余额与剩余积分。本 SKILL 只解决招投标与政企采购领域的问题；与招投标无关的通用写作、通用市场调研、个人银行账户等场景不适用。若用户已单独安装了本平台的单条线专用 SKILL（标讯查询/投标决策/商机雷达/企业情报），纯单一场景优先用专用版，跨线组合任务用本全能版。
 metadata:
   openclaw:
-    requires:
-      env:
-      - ZLBX_API_KEY
     primaryEnv: ZLBX_API_KEY
 slug: zlbx-ai-platform
-version: 1.1.8
+version: 1.1.9
 displayName: 百炼智能 · 招投标全能助手
 ---
 # 百炼智能 · 招投标全能助手
@@ -38,7 +35,7 @@ displayName: 百炼智能 · 招投标全能助手
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: ai-platform/1.0.1
-  X-Skill-Package: zlbx-ai-platform/1.1.8
+  X-Skill-Package: zlbx-ai-platform/1.1.9
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -191,7 +188,7 @@ Headers:
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.8
+X-Skill-Package: zlbx-ai-platform/1.1.9
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

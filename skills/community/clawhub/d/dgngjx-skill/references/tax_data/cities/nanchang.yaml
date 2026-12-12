@@ -1,0 +1,23 @@
+# 南昌社保公积金配置包
+# 数据来源：江西省2025年度社保基数公告
+
+code: "nanchang"
+name: "南昌"
+province: "江西"
+province_name: "江西"
+source: "江西省2025年度社保基数公告"
+updated: "2026-01-01"
+
+# 社保缴费基数上下限（元/月）
+bases:
+  pension: { lower: 3835, upper: 19179 }
+  medical: { lower: 3835, upper: 19179 }
+  unemployed: { lower: 3835, upper: 19179 }
+  injury: { lower: 3835, upper: 19179 }
+  maternity: { lower: 3835, upper: 19179 }
+  housing_fund: { lower: 1900, upper: 19179 }
+
+# 缴费比例（个人 / 单位；未列项走 index.yaml 的 default_rates）
+rates:
+  personal: { housing_fund: 0.08 }
+  company:  { housing_fund: 0.08 }

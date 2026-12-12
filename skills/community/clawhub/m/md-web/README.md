@@ -67,8 +67,9 @@ endpoint you configured, writes the uploaded `.md` plus the viewer assets, may w
 lifecycle rule scoped to the `md-web/` prefix, creates and deletes at most one temporary
 file, touches no other skill, and installs nothing.
 
-A request for a public share link authorizes uploading that document, including a
-retry. The AI explains the public access before uploading. Viewer setup overwrites
+A request for a public share link authorizes uploading that document. Each publish run
+generates a new key, so check an uncertain write before retrying. The AI explains
+the public access before uploading. Viewer setup overwrites
 shared bucket-root files, and retention changes edit bucket policy. Each needs
 authorization covering that operation, which can be provided in the original request.
 

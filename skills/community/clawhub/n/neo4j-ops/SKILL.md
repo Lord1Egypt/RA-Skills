@@ -1,7 +1,7 @@
 ---
 name: neo4j
 description: "Use for Neo4j install, Cypher, schema design, and graph ops."
-version: 1.1.0
+version: 1.2.0
 author: Maxwell McClure
 license: MIT-0
 metadata:
@@ -109,7 +109,7 @@ SHOW INDEXES;   SHOW CONSTRAINTS;
 
 ## 4. Schema discovery (before querying an unknown DB)
 
-Run these first, and cache the result in-session — guessing labels wastes round-trips:
+Run these first, and cache the result in-session — guessing labels wastes round-trips. The calls are independent: one batched session/script, not N sequential round-trips:
 ```cypher
 CALL db.labels();
 CALL db.relationshipTypes();
@@ -120,7 +120,7 @@ MATCH ()-[r:WORKS_AT]->() RETURN type(r), keys(r) LIMIT 1;
 ```
 If labels are ambiguous (e.g. “customer” → `Customer` or `Client`), ask before querying.
 
-**2026.x metadata surface:** the `SHOW` family is primary — `SHOW INDEXES` (rich YIELD: state, populationPercent, indexProvider, readCount, createStatement), `SHOW CONSTRAINTS`, `SHOW PROCEDURES`, `SHOW FUNCTIONS`, `SHOW SETTINGS`. `dbms.procedures`/`dbms.functions`/`dbms.settings`/`dbms.metrics` are REMOVED on 2026.x (`dbms.procedures` → ProcedureNotFound, verified on 2026.10.2). `db.labels()`/`db.relationshipTypes()`/`db.propertyKeys()`/`db.schema.visualization()` still work.
+**2026.x metadata surface:** the `SHOW` family is primary — `SHOW INDEXES` (rich YIELD: state, populationPercent, indexProvider, readCount, createStatement), `SHOW CONSTRAINTS`, `SHOW PROCEDURES`, `SHOW FUNCTIONS`, `SHOW SETTINGS`. `dbms.procedures`/`dbms.functions`/`dbms.settings`/`dbms.metrics`/`dbms.system` are REMOVED on 2026.x (`dbms.procedures` → ProcedureNotFound, verified on 2026.10.2). `db.labels()`/`db.relationshipTypes()`/`db.propertyKeys()`/`db.schema.visualization()` still work.
 
 ## 5. Cypher patterns (the traps)
 
@@ -145,6 +145,7 @@ If labels are ambiguous (e.g. “customer” → `Customer` or `Client`), ask be
 - Mask sensitive properties in output (password, token, secret, ssn) — scan before returning.
 - On failure, classify: connection (is the server up?), auth, syntax (show the query), semantic (check schema cache for real labels/props), timeout (add LIMIT/indexes), permissions.
 - Verify server version when in doubt: `CALL dbms.components() YIELD versions`.
+- Large result sets go to a file (CSV/JSON export, pass the path along) — never stream KB-scale query output into the conversation; complements the LIMIT-100 default.
 
 ## 7. Operations
 
@@ -190,13 +191,12 @@ Full reference (memory sizing rules incl. vectors-in-OS-memory, offline `import 
 - `dbms.components()` yields `versions` (plural, a list), not `version`.
 - A script that crashes AFTER a write has committed leaves the rows behind; rerunning it duplicates data (counters from the new run will not show the old rows). Verify or clean up the DB before rerunning a failed write script.
 - `summary.counters` is an attribute object (`summary.counters.nodes_created`), not a dict — `dict(summary.counters)` raises TypeError.
-- 2026.x removed `dbms.procedures`/`dbms.functions`/`dbms.settings`/`dbms.metrics`/`dbms.system` — use `SHOW PROCEDURES` / `SHOW FUNCTIONS` / `SHOW SETTINGS`. Don't trust 5.x-era ops snippets.
-- Search indexes are never used implicitly — a vector/full-text index only helps a query that uses `SEARCH` (or the deprecated `db.index.*` procedures).
-- In-index vector filter props must be declared with `WITH [...]` at `CREATE VECTOR INDEX` time or the query fails `PropertyNotFound`.
+- 2026.x removed the `dbms.*` admin procedures (§4 has the list) — use `SHOW PROCEDURES` / `SHOW FUNCTIONS` / `SHOW SETTINGS`. Don't trust 5.x-era ops snippets.
+- Search-index traps (§9): a vector/full-text index only helps a query using `SEARCH` (or the deprecated `db.index.*`); in-index vector filter props must be declared `WITH [...]` at `CREATE VECTOR INDEX` time or the query fails `PropertyNotFound`.
 - Driver `execute_query` takes exactly ONE statement per call — separate statements, never `;`-joined.
 - Driver 6.x `Record.data()` keys dot-qualified, unaliased column refs verbatim: `RETURN p.name` yields key `"p.name"`, not `"name"` — alias every column in read-back queries (`RETURN p.name AS name`) or index by the full dot path.
 - `CREATE INDEX ON :Label(prop)` is 4.x syntax — invalid on 5.x+ (use `CREATE INDEX name FOR (n:Label) ON (n.prop)`).
 
 ## Sourcing
 
-Cypher trap catalogue: @ivangdavila/neo4j @v1.0.0 (MIT-0). Schemes, batching, error classes: @fisa712/neo4j-integration @v1.0.0 (corrected: dropped fabricated `cypher-dsl-python` package, `TRUST_ALL_CERTIFICATES`, 4.x index names). Schema checklist: @fisa712/property-graph-schema-designer @v1.0.0. Discovery + guardrails: @jeffrao/neo4j-cypher-query-analyze @v1.0.0 (driver-based, not curl; dropped the shipped secret-config file and path residue). Work discipline: @ricardodpalmeida/ladybug-opencypher-updated @v1.1.6 (genericized from embedded LadybugDB to server Neo4j). Install (winget/zip/service, ports, set-initial-password) and ops (dump/load, users, metrics) written from neo4j.com docs, verified 2026-11-16. All candidates passed harvest triage 2026-11-16 (evidence: harvest candidates.txt, local scratch). Run-2 gap-fill (2026-11-16): vector/SEARCH syntax + 2026.x ops (memory, offline import, upgrades, logs, SHOW family, apoc/gds gating) verified LIVE on 2026.10.2 and against neo4j.com Cypher Manual / Operations Manual / Upgrade & Migration Guide (evidence: gap-harvest candidates.txt, local scratch). Index-strategy taxonomy + selective-entry rule: @fisa712/graph-query-optimization-assistant @v1.0.0 (corrected: 4.x DDL rewritten to 5.x+, fabricated benchmarks and dead tool recs — py2neo — dropped). Nodes/edges CSV intermediate format: @fisa712/csv-graph-loader-generator @v1.0.0. Run-3 best-practices pass (2026-11-16, user-approved): driver performance rules (database_ param, eager vs lazy, txn granularity), memory rules (initial=max, explicit sizes, vector-in-OS-memory, memory-recommendation, per-DB plan cache), maintenance ops (check/report/validate-config, Community defrag = dump+load, backup rules), transaction-timeout default, query shaping + CYPHER planner/replan options — all from current neo4j.com docs (Python driver manual, Operations Manual, Cypher Manual) verified LIVE on 2026.10.2; neo4j-rust-ext installed and benchmarked (~1000 qps).
+Provenance + harvest record (sources, versions, corrections, verification evidence) — load `references/sourcing.md` when publishing, re-auditing, or tracing a claim's origin; not needed during Neo4j work.

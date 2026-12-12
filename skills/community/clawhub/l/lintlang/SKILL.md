@@ -1,8 +1,8 @@
 ---
 name: lintlang
 description: Lint AI agent instruction files (SKILL.md, CLAUDE.md, AGENTS.md, GEMINI.md), tool definitions, system prompts, and agent configs with the deterministic LintLang CLI. Use when writing, editing, or reviewing agent instructions to catch ambiguous tool descriptions, missing stop conditions, schema/description mismatches, mixed output formats, or prompts embedded in Python before they reach runtime. Zero-LLM static analysis; no model calls and no network calls during a scan.
-version: 1.0.0
-compatibility: Needs the lintlang CLI on PATH, or uvx / Python 3.10+ with pip to fetch it. Scans run fully offline once the CLI is present.
+version: 1.0.2
+compatibility: Needs LintLang 0.9.0 on PATH or uvx with Python 3.10+ to fetch that release. Scans run fully offline once the CLI is present.
 metadata:
   openclaw:
     emoji: 🔍
@@ -31,24 +31,23 @@ Python — before they reach a runtime agent.
 
 Stop at the first that works.
 
-1. `lintlang --version` prints a version (this skill is verified against
-   `lintlang 0.8.3`) → use `lintlang`.
+1. Use the PATH command when `lintlang --version` prints exactly
+   `lintlang 0.9.0`.
 2. Otherwise, if `uvx` is available, run the pinned release with no install
    and no PATH change:
 
    ```bash
-   uvx --from lintlang==0.8.3 lintlang --version
+   uvx --from lintlang==0.9.0 lintlang --version
    ```
 
-   Keep the `==0.8.3` pin so an unreviewed newer release is never fetched.
-   The download happens once into uv's cache; the scan itself still makes no
-   network call.
+   If that prints `lintlang 0.9.0`, use
+   `uvx --from lintlang==0.9.0 lintlang` as the command prefix in the examples.
+   The download goes into uv's cache. The scan itself runs offline.
 3. Otherwise stop and relay the install line:
-   `python -m pip install lintlang==0.8.3` (Python 3.10+). Do not install
+   `python -m pip install lintlang==0.9.0` (Python 3.10+). Do not install
    anything persistently on the user's machine yourself.
 
-A different installed version still works — say which version produced the
-result, because finding codes and counts can differ between releases.
+Report the runner version with the findings.
 
 ## Scan
 
@@ -69,7 +68,7 @@ lintlang scan --format json -- <file> [<file> ...]
 or, with the pinned uvx runner:
 
 ```bash
-uvx --from lintlang==0.8.3 lintlang scan --format json -- <file> [<file> ...]
+uvx --from lintlang==0.9.0 lintlang scan --format json -- <file> [<file> ...]
 ```
 
 The `--` keeps a path that begins with `-` from being read as a flag. For
@@ -82,9 +81,10 @@ printf '%s' '<prompt text>' | lintlang scan - --stdin-filename prompt.md --forma
 Do not put private prompt text in a persistent file or a logged shell
 history entry.
 
-JSON is one object per input file, with `file`, `verdict`, `input_error`,
-and `structural_findings` (each finding carries `code` like `H1.1`,
-`severity`, `location`, `description`, and a fix `suggestion`).
+JSON on stdout is an array with one object per input file, carrying `file`,
+`verdict`, `input_error`, and `structural_findings` (each finding carries
+`code` like `H1.1`, a lowercase `severity`, `location`, `description`,
+and a fix `suggestion`). Error messages go to stderr, not into the JSON.
 
 ## Read the verdict before anything else
 
@@ -133,7 +133,8 @@ Write a throwaway file and scan it. This needs no clone of the LintLang
 repository and no credential:
 
 ```bash
-cat > "${TMPDIR:-/tmp}/lintlang-check.yaml" <<'YAML'
+check_dir=$(mktemp -d "${TMPDIR:-/tmp}/lintlang-check.XXXXXX") || exit 1
+cat > "$check_dir/input.yaml" <<'YAML'
 system_prompt: |
   You are a support agent. Use the tools to help the user.
 tools:
@@ -146,13 +147,13 @@ tools:
           type: string
 YAML
 
-lintlang scan --fail-on fail -- "${TMPDIR:-/tmp}/lintlang-check.yaml"
+lintlang scan --fail-on fail -- "$check_dir/input.yaml"
 ```
 
-On `lintlang 0.8.3` that reports `FAIL` and exits `1`, with `H1.1
-tool:process_ticket` — "Tool 'process_ticket' has no description." The
-seeded finding is the expected outcome: it shows the detector fired, not
-that the install is broken. Delete the file afterwards.
+On `lintlang 0.9.0` that reports `FAIL` and exits `1`, with `H1.1
+tool:process_ticket` — "Tool 'process_ticket' has no description." That
+finding shows the detector fired as expected. Clean up the temporary
+directory created for the fixture.
 
 ## Do not use it for
 

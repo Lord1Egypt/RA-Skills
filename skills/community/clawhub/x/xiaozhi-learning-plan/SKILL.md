@@ -4,7 +4,7 @@ description: '30天学习计划与执行跟进师（小高至高三，小高用�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🗓️ 30天学习计划制定师
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 通用核心
 grade_bands:

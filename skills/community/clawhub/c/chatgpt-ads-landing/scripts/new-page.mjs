@@ -26,5 +26,6 @@ if (existsSync(dest)) { console.error(`✖ ${dest} already exists — refusing t
 
 cpSync(join(here, '..', 'assets', 'starter-page'), dest, { recursive: true });
 console.log(`✔ created ${dest}
-fill every 填【…】 in page.json and index.html, then:
-  cd "${repo}" && node scripts/package.js ${slug} --force   # first deploy only (url still a placeholder)`);
+Replace every TODO[...] in page.json and index.html, then:
+  cd "${repo}" && node scripts/build.js && node scripts/check.js ${slug}
+  # Deploy dist/${slug} to Cloudflare Pages / Vercel / Netlify, or zip with: node scripts/package.js ${slug}`);

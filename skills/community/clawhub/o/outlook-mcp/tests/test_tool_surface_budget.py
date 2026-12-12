@@ -510,13 +510,69 @@ def test_contact_photos_surface_has_its_own_budget_and_preserves_default_schemas
 # five read and find tools are 958, against the design's ~264 each; default + intents
 # is 76 / 12,164; `intents` alone 7 / 1,063; all groups 83 / 13,318. Raised from 800
 # and 12,120.
-INTENT_TOOLS_CEILING = 970
-INTENTS_SELECTION_CEILING = 12_290
+#
+# The four private tools (7a step 2: §12.6, §9.1), against the owner's budget of about
+# 200 each: `outlook_compose` 213 (a 313-character description and seven arguments,
+# `mode` an enum of four; no `is_markdown`, its body is always read as Markdown, so
+# the Markdown bullet stays out of an intents-only process's instructions),
+# `outlook_capture_task` 159, `outlook_follow_up` 116, `outlook_save_contact` 156:
+# 644 together, 161 each. The nine are 1,617 (970 before, on Python 3.13); default +
+# intents is 80 / 12,822; `intents` alone 18 / 2,821; all groups 87 / 13,977. Raised
+# from 970, 12,290 and 2,190, by these four, with ~1% headroom. The instructions are
+# unchanged: 2,030 / 3,796 / 3,999 characters.
+# After the review of #298, follow_up's and capture_task's descriptions say what `thread`
+# and `reminder` do (+7, +4) and save_contact's drops "never a duplicate" (+1): the four
+# are 656 (164 each), the nine 1,629; default + intents 80 / 12,835; `intents` alone
+# 18 / 2,833; all groups 87 / 13,990. No raise.
+# Round 2 of that review: follow_up's says clearing a thread clears all its flags (+4):
+# the four are 660, the nine 1,633; default + intents 80 / 12,839; `intents` alone
+# 18 / 2,837; all groups 87 / 13,994. No raise.
+#
+# 7a step 3, the first plan tool and its act tool, one deliberate raise for the pair,
+# at the owner's ~200 per tool (the 7a plan's budget decision, below the design's 264):
+# `outlook_tidy` (§5.4) is 219, a 289-character description and eight arguments,
+# `action` an enum of eight; `outlook_carry_out` (§5.10) is 120, a 132-character
+# description that stays within the two lines an approval prompt folds to (P-UI1),
+# and three arguments. The eleven are 1,973; default + intents is 82 / 13,179;
+# `intents` alone 20 / 3,177; all groups 89 / 14,333. Raised from 1,635, 12,950 and
+# 2,850, with ~1% headroom.
+#
+# 7a step 4, the second and last plan tools, one deliberate raise for the pair, at the
+# owner's ~200 per tool: `outlook_schedule` (§5.4 schedule) is 200, a 241-character
+# description and ten arguments, `show_as` an enum of five; `outlook_undo` (§6.2) is 96,
+# a 164-character description and one argument, the receipt. The thirteen are 2,270;
+# default + intents is 84 / 13,475; `intents` alone 22 / 3,474; all groups 91 / 14,630.
+# Raised from 1,990, 13,300 and 3,210, with ~1% headroom. The instructions with every
+# group loaded are 3,968 characters, the undo bullet now sent (cap 4,000).
+#
+# 7a eval fix: `outlook_schedule`'s key is "your own booking ref, never an event id",
+# and "Others can't be moved yet" (B032: an event's id passed as key planned a second
+# event), 213; `outlook_tidy` is for a tidy the person asked for, "to see mail, use find
+# or catch_up", without "Changes nothing" (agents had called it to list mail), 225. The
+# thirteen are 2,289; default + intents is 84 / 13,495; `intents` alone 22 / 3,493; all
+# groups 91 / 14,649. No raise: the wording was cut to fit.
+#
+# 1.36.1, find lists with no words (the 7a eval's B078, B106, H029, H030): `words` is
+# optional and `tab` (an enum of two) is new, +12 for the schema. The description pays
+# for it and the listing's sentence. Gone: the first line's list of kinds (the `kind`
+# enum lists them), "else ranked `candidates`" (the instructions' candidates bullet),
+# the window examples (the instructions give the grammar) and "sender, after, before
+# and folder narrow mail" (a refusal names the kinds an argument applies to). find is
+# 245, a 353-character description, as before; the thirteen 2,289; default + intents
+# 84 / 13,495; `intents` alone 22 / 3,493; all groups 91 / 14,649. No raise.
+# Its review: `limit` loses its advertised default (a rule listing defaults to every
+# rule, mail to 5), -14, which buys back the window examples "(today, +7d, A/B)". find
+# 245, a 368-character description; the thirteen 2,290; default + intents 84 / 13,495;
+# `intents` alone 22 / 3,494; all groups 91 / 14,650: main's numbers. No raise.
+INTENT_TOOLS_CEILING = 2_290
+INTENTS_SELECTION_CEILING = 13_600
 
 # `intents` on its own (the contracts' template selection, §10.7): the intent tools,
 # the follow-up core of seven classic tools their suggestions point to (§10.5) and
-# the two account tools. Measured 14 / 2,162 with the core; 7 / 1,063 before it.
-INTENTS_ALONE_CEILING = 2_190
+# the two account tools. Measured 14 / 2,162 with the core; 7 / 1,063 before it;
+# 18 / 2,821 with the four private tools (raised with the intent tools' ceiling above);
+# 20 / 3,177 with tidy and carry_out too; 22 / 3,474 with schedule and undo.
+INTENTS_ALONE_CEILING = 3_510
 
 
 def test_the_intent_tools_fit_their_own_ceiling_and_leave_the_default_alone():
@@ -528,7 +584,15 @@ def test_the_intent_tools_fit_their_own_ceiling_and_leave_the_default_alone():
     assert {e["name"] for e in intent_tools} == intent_names
     assert [e for e in enabled if e["name"] not in intent_names] == default
     assert _proxy_tokens(default) <= DEFAULT_SURFACE_CEILING
-    assert all(e["annotations"]["readOnlyHint"] is True for e in intent_tools)
+    # The read and plan tools are read-only, the private ones additive writes, and the
+    # act tool destructive (§9.1).
+    for e in intent_tools:
+        reads = e["name"] in toolsets.READ_ONLY
+        assert e["annotations"]["readOnlyHint"] is reads, e["name"]
+        if e["name"] == "outlook_carry_out":
+            assert e["annotations"]["destructiveHint"] is True
+        else:
+            assert reads or e["annotations"]["destructiveHint"] is False, e["name"]
     assert _proxy_tokens(intent_tools) <= INTENT_TOOLS_CEILING, (
         f"The intent tools cost {_proxy_tokens(intent_tools)} proxy tokens, over their "
         f"{INTENT_TOOLS_CEILING} ceiling."

@@ -1,35 +1,19 @@
 ---
 name: checkly-cli-skills
-description: Comprehensive Checkly CLI command reference and Monitoring as Code workflows. Use when user mentions Checkly CLI, monitoring as code, synthetic monitoring, API checks, browser checks, Playwright testing, GitHub Check re-runs, gRPC/SSL/traceroute monitors, check deployment, account plans, entitlements, organization usage, credits, spending caps, or npx checkly commands. Routes to specialized sub-skills for auth, config, checks, monitors, testing, deployment, imports, account plan and usage, constructs, and advanced patterns. Triggers on checkly, GitHub Check Re-run button, repository_dispatch, monitoring as code, synthetic monitoring, checkly cli, npx checkly.
+description: Comprehensive Checkly CLI command reference and Monitoring as Code workflows. Use when user mentions Checkly CLI, monitoring as code, synthetic monitoring, API checks, browser checks, Playwright testing, GitHub Check re-runs, gRPC/SSL/traceroute monitors, check deployment, account plans, entitlements, organization usage, credits, spending caps, or checkly commands. Routes to specialized sub-skills for auth, config, checks, monitors, testing, deployment, imports, account plan and usage, constructs, and advanced patterns. Triggers on checkly, GitHub Check Re-run button, repository_dispatch, monitoring as code, synthetic monitoring, checkly cli, checkly.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 metadata:
   {
     "openclaw":
       {
         "emoji": "✓",
-        "requires": { "bins": ["checkly", "npx"], "env": ["CHECKLY_API_KEY", "CHECKLY_ACCOUNT_ID"] },
+        "requires": { "bins": ["node", "npx"], "env": ["CHECKLY_API_KEY", "CHECKLY_ACCOUNT_ID"] },
         "primaryEnv": "CHECKLY_API_KEY",
-        "install":
-          [
-            {
-              "id": "npm-create",
-              "kind": "node",
-              "package": "checkly",
-              "bins": ["checkly"],
-              "label": "Create Checkly project (npm)",
-              "command": "npm create checkly@latest",
-            },
-            {
-              "id": "npm-global",
-              "kind": "npm",
-              "package": "checkly",
-              "bins": ["checkly"],
-              "label": "Install Checkly CLI globally (npm)",
-            },
-          ],
         "notes":
           [
-            "Requires Node.js 22.13.0 or later, plus a Checkly account and API key (signup at checklyhq.com/signup or via 'npx checkly login').",
-            "Credentials can be set via environment variables (CHECKLY_API_KEY, CHECKLY_ACCOUNT_ID) or stored in platform-specific Checkly CLI configuration via 'npx checkly login'.",
+            "Install the Checkly CLI in the project at an exact version (npm install --save-dev --save-exact checkly@10.10.0); no automatic installer is declared because the supported node installer can only install an unpinned global package.",
+            "Requires Node.js 22.13.0 or later, plus a Checkly account and API key (signup at checklyhq.com/signup or via 'checkly login').",
+            "Credentials can be set via environment variables (CHECKLY_API_KEY, CHECKLY_ACCOUNT_ID) or stored in platform-specific Checkly CLI configuration via 'checkly login'.",
             "Config stored in checkly.config.ts and auth credentials in system config.",
             "Browser checks optionally require playwright binary and @playwright/test dependency.",
           ],
@@ -43,9 +27,17 @@ Comprehensive Checkly CLI command reference and Monitoring as Code (MaC) workflo
 
 The current Checkly CLI requires Node.js 22.13.0 or later. Verify `node --version` before install, init, test, or deploy workflows; upgrading only the project dependency does not bypass the CLI's host-runtime floor.
 
+## CLI invocation
+
+Commands in this skill pack are written as `checkly <command>`. Run them with a version-pinned Checkly CLI: install it in the project with `npm install --save-dev --save-exact checkly@10.10.0`, commit the lockfile, and invoke it through the package manager (`npx --no-install checkly <command>` or `pnpm exec checkly <command>`). In CI, run `npm ci` and use the same `npx --no-install checkly` form, because the project-local binary is not on `PATH`. Do not run Checkly through a package runner that downloads an unpinned version on demand.
+
+## Credentials and data handling
+
+This skill pack needs two credentials, read by the Checkly CLI from the environment or from `checkly login`: `CHECKLY_API_KEY` and `CHECKLY_ACCOUNT_ID`. Every other variable in the examples (`API_TOKEN`, `TEST_EMAIL`, `TEST_PASSWORD`, `NPM_TOKEN`, `API_BASE_URL`) is a placeholder for the user's own application and is not required by Checkly. Do not open, print, copy or transmit files that hold credentials or registry tokens; pass secrets only as environment-variable references. Commands that change a Checkly account (`deploy`, `destroy`, `import commit`, `members update`, `members delete`, `account spending-cap`) need explicit user approval before they run.
+
 ## Process and output contract
 
-For source-backed details on reporter streams, validation, crash reporting, and error diagnosis, read [runtime contracts](references/runtime-contracts.md).
+For source-backed details on reporter streams, validation, crash reporting, native-parser compatibility and error diagnosis, read [runtime contracts](references/runtime-contracts.md).
 
 Commands return results on stdout and progress, warnings, human-readable errors, hints and prompts on stderr. Keep streams separate for JSON parsing. Exit codes: 0 success, 1 failure, 2 invalid flags/arguments, 3 confirmation required. A second Ctrl+C terminates with SIGINT (shell status 130).
 
@@ -53,45 +45,53 @@ Deploy plans by default and schedules no immediate checks unless `--schedule-on-
 
 When no reporter is configured, CI and agent runs use `ci`, other runs use `list`. Jenkins, TeamCity and AWS CodeBuild are detected; `CI=false`, `0`, `no` or `off` disables CI mode even on GitHub/GitLab hosts. Login/logout/switch/create-checkly prompt only when stdin and stderr are terminals: piping stdout preserves prompts, redirecting stderr disables them.
 
-A global CLI, `pnpm dlx checkly`, or version-qualified `npx checkly` delegates to the project's installed CLI. A version mismatch prints which version actually runs. `CHECKLY_NO_DELEGATION=1` opts out; a failed delegation warns and falls back to the invoking CLI. If construct creation reports two installations, align resolution and run the project dependency rather than mixing construct identities.
+A global CLI or a version-qualified package-runner invocation such as `npx checkly@10.10.0` delegates to the project's installed CLI. A version mismatch prints which version actually runs. `CHECKLY_NO_DELEGATION=1` opts out; a failed delegation warns and falls back to the invoking CLI. If construct creation reports two installations, align resolution and run the project dependency rather than mixing construct identities.
 
-`init` can initialize an empty directory in CI/agent mode, including creating package.json. Agent output uses `status: "success"` or `status: "error"` with `message`; failures exit 1. `api` preserves binary bytes and JSON string/null responses; `--jq` requires JSON.
+`init` can initialize an empty directory in CI/agent mode, including creating package.json. When it creates `checkly.config.ts` it also rewrites the `checkly` dependency to `latest` and can install Checkly's bundled agent skill into the project, so prefer writing `checkly.config.ts` yourself (see "Installation methods"); if `init` was run, restore the pin with `npm install --save-dev --save-exact checkly@10.10.0`. Agent output uses `status: "success"` or `status: "error"` with `message`; failures exit 1. `api` preserves binary bytes and JSON string/null responses; `--jq` requires JSON.
 
+
+For CLI **10.7.0+** missing alert secret/API key/webhook URL diagnostics, use `checkly-constructs` or `checkly-config`; for external private-location slug generation, nullable resources, formatting, drift diffs and Playwright construct exports, use `checkly-import`. Test/import secret-check exemptions preserve entitlement checks.
 
 For Rootly alert channels or maintenance cron schedules (`repeatCron`), use `checkly-constructs`; for Playwright Node version/range detection or refusal, use `checkly-playwright`; for deploy Node output and preview validation failures, use `checkly-deploy`. These contracts describe CLI **10.6.0+**; earlier compatibility minima below remain unchanged.
 
-`validate` is listed as a core command in CLI **10.5.0+**. Route project validation and alert integration refusal to `checkly-config`. `npx checkly validate` authenticates, reads account/runtime APIs, and loads and executes project/config code. It does not deploy resources or run checks, but it is not isolated, offline, or universally side-effect-free. Review project code and authorize its execution and API access before invoking it.
+`validate` is listed as a core command in CLI **10.5.0+**. Route project validation and alert integration refusal to `checkly-config`. `checkly validate` authenticates, reads account/runtime APIs, and loads and executes project/config code. It does not deploy resources or run checks, but it is not isolated, offline, or universally side-effect-free. Review project code and authorize its execution and API access before invoking it.
+
+For existing-group test scheduling failures (`checkRunJobs[0].group.name is required` with `CheckGroupV2.fromId()` or `CheckGroupV1.fromId()`), route to `checkly-test` and `checkly-groups`. CLI **10.7.1+** preserves null group references in test payloads; this does not change deploy ownership or triggered-run APIs.
+
+For maintenance description ownership (omission clears stored text) and legacy `triggerIncident` deprecation/v3 automation, use `checkly-constructs` and `checkly-deploy`; for import preview reporting, use `checkly-import`; for unfinished result rendering, use `checkly-test`. For native-parser `Illegal instruction` / exit 132 on non-BMI2 x86-64 GNU/Linux, read [runtime contracts](references/runtime-contracts.md#native-parser-compatibility). These contracts require CLI **10.8.0+**, except the parser correction requires **10.8.1+**.
+
+For CLI **10.9.0+** maintenance `statusPageVisibility`, v3 page/component links and reminders, use `checkly-constructs`; for import/codegen and drift rendering use `checkly-import`; for local write-back and deployment resets use `checkly-deploy`. Omitting visibility hides and unlinks it on the next deploy. CLI **10.10.0+** adds deprecated v2 maintenance-page links and guarded reference write-back; see the same skills for exact scope. Earlier feature minima and the Node 22.13.0 host floor remain unchanged.
 
 ## Choose CLI or MCP first
 
-This skill pack drives `npx checkly` in a shell. Use the CLI for authoring, testing, importing, and deploying Monitoring as Code. Checkly MCP covers only a subset of live-account work: check status/results, test sessions, root-cause analysis, triggering deployed checks, and incidents.
+This skill pack drives the `checkly` CLI in a shell. Use the CLI for authoring, testing, importing, and deploying Monitoring as Code. Checkly MCP covers only a subset of live-account work: check status/results, test sessions, root-cause analysis, triggering deployed checks, and incidents.
 
 Before the first command that talks to the Checkly API:
 
-1. With shell access, run `npx checkly whoami` once.
+1. With shell access, run `checkly whoami` once.
    - If it succeeds, continue with the CLI, even when Checkly MCP tools are also connected.
-   - If authentication fails, do not work around it for authoring, testing, imports, or deploys; authenticate with `npx checkly login` or `CHECKLY_API_KEY` plus `CHECKLY_ACCOUNT_ID`.
+   - If authentication fails, do not work around it for authoring, testing, imports, or deploys; authenticate with `checkly login` or `CHECKLY_API_KEY` plus `CHECKLY_ACCOUNT_ID`.
    - For supported live-account work only, an authenticated Checkly MCP connection may be used as a fallback. Call its `whoami` tool first and name the account being used.
 2. Without shell access, use connected Checkly MCP tools only for their supported live-account operations. The MCP server cannot replace the CLI for Monitoring as Code.
 
 Never mix CLI and MCP evidence without confirming that both sessions use the same account ID. A fallback write still requires the same explicit review/confirmation as the corresponding CLI action.
 
-Run `npx checkly skills` before choosing a live CLI action. It loads the current action list locally and does not require Checkly authentication.
+Run `checkly skills` before choosing a live CLI action. It loads the current action list locally and does not require Checkly authentication.
 
 ## Quick start
 
 ```bash
-# Create new Checkly project
-npm create checkly@latest
+# Install the pinned CLI in the project (see "Installation methods" for a new project)
+npm install --save-dev --save-exact checkly@10.10.0
 
 # Test project checks in the Checkly runtime
-npx checkly test
+checkly test
 
 # Deploy to Checkly cloud
-npx checkly deploy
+checkly deploy
 
 # Inspect Checkly's bundled CLI agent references when needed
-npx checkly skills
+checkly skills
 ```
 
 ## What is Monitoring as Code?
@@ -116,7 +116,7 @@ This skill routes to specialized sub-skills by Checkly domain:
 - `checkly-usage` - Account plans, contract/self-service usage and projections, grouped series, and authorized spending-cap changes
 
 **Core Workflows:**
-- `checkly-test` - Local testing workflow with npx checkly test
+- `checkly-test` - Local testing workflow with checkly test
 - `checkly-deploy` - Deployment to Checkly cloud
 - `checkly-import` - Import existing checks from Checkly to code
 
@@ -131,10 +131,10 @@ This skill routes to specialized sub-skills by Checkly domain:
 - `checkly-advanced` - Retry strategies, reporters, GitHub Check Re-run button and repository-dispatch handler setup, environment variables, bundling
 
 **Operations:**
-- `checkly-members` - Audit and manage Checkly account access with `npx checkly members`
-- `checkly-usage` - Route account questions precisely: `npx checkly account plan` for plans, entitlements, feature limits, or private-location availability; `npx checkly account usage terms/term/summary/series/projections` for contract/self-service consumption; `npx checkly account spending-cap` for overage limits, requiring explicit exact-account/value or removal authorization before writes
-- `checkly-test` - Also covers `npx checkly test-sessions` for recorded test-session drilldown and RCA context
-- `checkly-checks` - Inspect, run, and delete deployed checks with `npx checkly checks`; confirm live-run targets before `checks run`, and use `checks delete --dry-run` before destructive deletes
+- `checkly-members` - Audit and manage Checkly account access with `checkly members`
+- `checkly-usage` - Route account questions precisely: `checkly account plan` for plans, entitlements, feature limits, or private-location availability; `checkly account usage terms/term/summary/series/projections` for contract/self-service consumption; `checkly account spending-cap` for overage limits, requiring explicit exact-account/value or removal authorization before writes
+- `checkly-test` - Also covers `checkly test-sessions` for recorded test-session drilldown and RCA context
+- `checkly-checks` - Inspect, run, and delete deployed checks with `checkly checks`; confirm live-run targets before `checks run`, and use `checks delete --dry-run` before destructive deletes
 - `checkly-assets` - List/download result assets such as logs, traces, videos, screenshots, pcap, reports, and files for failure investigation
 
 ## When to use Checkly CLI vs Web UI
@@ -160,18 +160,19 @@ This skill routes to specialized sub-skills by Checkly domain:
 ### New project setup
 
 ```bash
-# Initialize project
-npm create checkly@latest
-cd my-checkly-project
+# Initialize project with a pinned CLI, then add checkly.config.ts (see "Installation methods")
+mkdir my-checkly-project && cd my-checkly-project
+npm init -y
+npm install --save-dev --save-exact checkly@10.10.0
 
 # Authenticate
-npx checkly login
+checkly login
 
 # Test in the Checkly runtime
-npx checkly test
+checkly test
 
 # Deploy to cloud
-npx checkly deploy
+checkly deploy
 ```
 
 ### Daily development
@@ -195,10 +196,10 @@ new ApiCheck('api-status-check', {
 EOF
 
 # Test in the Checkly runtime
-npx checkly test
+checkly test
 
 # Deploy when ready
-npx checkly deploy
+checkly deploy
 ```
 
 ### Browser check with Playwright
@@ -220,29 +221,29 @@ EOF
 npx playwright test __checks__/homepage.spec.ts
 
 # Test via Checkly runtime
-npx checkly test __checks__/homepage.spec.ts
+checkly test __checks__/homepage.spec.ts
 
 # Deploy
-npx checkly deploy
+checkly deploy
 ```
 
 ### Import existing checks
 
 ```bash
 # Preview generated code without creating a plan
-npx checkly import plan --preview
+checkly import plan --preview
 
 # Create the plan and generated code
-npx checkly import plan
+checkly import plan
 
 # Review generated code
 git diff
 
 # Apply one reviewed plan, but keep it pending during PR review
-npx checkly import apply --plan-id <plan-id> --no-commit
+checkly import apply --plan-id <plan-id> --no-commit
 
 # After the generated code is merged into the deployment branch, preview commit
-npx checkly import commit --plan-id <plan-id> --dry-run
+checkly import commit --plan-id <plan-id> --dry-run
 ```
 
 Do not deploy generated import code before applying its plan: that can create duplicate resources. Keep the applied plan pending until the generated code is durable, then commit it through the confirmation protocol in `checkly-import`.
@@ -255,32 +256,32 @@ Write commands such as `deploy`, `destroy`, `import commit`, and `import cancel`
 
 ```bash
 # List failing checks
-npx checkly checks list --status failing
+checkly checks list --status failing
 
 # Inspect a deployed check and recent runs
-npx checkly checks get <check-id>
-npx checkly checks get <check-id> --output json
+checkly checks get <check-id>
+checkly checks get <check-id> --output json
 
 # Drill into an error group or specific result
-npx checkly checks get <check-id> --error-group <error-group-id>
-npx checkly checks get <check-id> --result <result-id>
+checkly checks get <check-id> --error-group <error-group-id>
+checkly checks get <check-id> --result <result-id>
 ```
 
 When investigating a deployed failure, look for `errorGroups`, `rootCause`, or `RCA` fields in the output. If Checkly already surfaced Rocky AI root-cause analysis, reuse that context before suggesting additional debugging steps.
 
 If `rca run` reports `Rocky AI is disabled for this account.` (exit 1; JSON `code: "ERR_ROCKY_AI_DISABLED"`), an account owner must enable Rocky AI using the account-settings link in the error. Do not retry or edit checks to fix this account setting. This code identifies the disabled-feature condition, not every HTTP 403.
 
-To trigger deployed checks rather than test local project definitions, route to `checkly-checks` for `npx checkly checks run`. This creates live check sessions using deployed locations and alerting rules, so confirm the intended check IDs or tags before running it; omitting selectors targets all deployed checks.
+To trigger deployed checks rather than test local project definitions, route to `checkly-checks` for `checkly checks run`. This creates live check sessions using deployed locations and alerting rules, so confirm the intended check IDs or tags before running it; omitting selectors targets all deployed checks.
 
 For alerting questions, use read-only JSON/API evidence before table output:
 
 ```bash
-npx checkly checks get <check-id> --output json
-npx checkly api /v1/checks/<check-id>
-npx checkly alert-channels list --output json --limit 100
+checkly checks get <check-id> --output json
+checkly api /v1/checks/<check-id>
+checkly alert-channels list --output json --limit 100
 ```
 
-Only fetch alert-channel details for channel IDs referenced by the selected check or matching group. If the raw REST check payload has a non-null `groupId`, inspect groups once with `npx checkly api /v1/check-groups` and match that ID. Inspect returned `doubleCheck` and `retryStrategy` for retry behavior; removing `groupId` and `doubleCheck` from construct inputs did not remove those REST fields. Do not probe guessed account/global alerting endpoints; if output only shows `useGlobalAlertSettings: true`, say global alert settings are selected but their policy details were not available in the inspected CLI/API output.
+Only fetch alert-channel details for channel IDs referenced by the selected check or matching group. If the raw REST check payload has a non-null `groupId`, inspect groups once with `checkly api /v1/check-groups` and match that ID. Inspect returned `doubleCheck` and `retryStrategy` for retry behavior; removing `groupId` and `doubleCheck` from construct inputs did not remove those REST fields. Do not probe guessed account/global alerting endpoints; if output only shows `useGlobalAlertSettings: true`, say global alert settings are selected but their policy details were not available in the inspected CLI/API output.
 
 ## Decision Trees
 
@@ -321,19 +322,19 @@ What are you monitoring?
 What stage are you at?
 ├─ Developing new check
 │  ├─ Browser check → npx playwright test (fastest iteration)
-│  └─ API check → npx checkly test (includes assertions)
+│  └─ API check → checkly test (includes assertions)
 │
 ├─ Ready to validate
-│  └─ npx checkly test (runs in Checkly runtime, catches issues)
+│  └─ checkly test (runs in Checkly runtime, catches issues)
 │
 └─ Ready for production
-   └─ npx checkly deploy (schedule checks to run continuously)
+   └─ checkly deploy (schedule checks to run continuously)
 ```
 
 **Testing hierarchy:**
 1. `npx playwright test` - Fastest, local Playwright execution (browser checks only)
-2. `npx checkly test` - Validates in Checkly runtime, catches compatibility issues
-3. `npx checkly deploy` - Deploys for continuous scheduled monitoring
+2. `checkly test` - Validates in Checkly runtime, catches compatibility issues
+3. `checkly deploy` - Deploys for continuous scheduled monitoring
 
 ### "File-based or construct-based checks?"
 
@@ -396,49 +397,60 @@ my-monitoring-project/
 
 ## Checkly bundled agent references
 
-Migration warning: `checkly rules` is removed and exits 127; use `npx checkly skills` instead when you need Checkly's bundled AI-agent documentation, actions, or reference snippets:
+Migration warning: `checkly rules` is removed and exits 127; use `checkly skills` instead when you need Checkly's bundled AI-agent documentation, actions, or reference snippets:
 
 ```bash
-npx checkly skills
-npx checkly skills configure
-npx checkly skills configure api-checks
-npx checkly skills install
+checkly skills
+checkly skills configure
+checkly skills configure api-checks
+checkly skills install
 ```
 
 This repository is an external multi-skill package for agent clients. Use the bundled `skills` command when inspecting or installing upstream guidance. File read/write failures exit 1. In CLI **10.3.0+**, upstream installer targets also include `kiro` (`.kiro/skills/checkly`) and `antigravity`, `devin`, `mistral-vibe`, `zed`, `kilo-code` (each `.agents/skills/checkly`). These are upstream single-skill destinations, separate from this repository's selective installation. Installation or overwrite requires user authorization; this reference does not authorize either. [Immutable target map](https://github.com/checkly/checkly-cli/blob/c58d58c171152336dfc87f2e7b77e742f9b4ffa5/packages/cli/src/services/skills.ts).
 
 ## Installation methods
 
-### New project (recommended)
+### New or existing project (recommended)
 
 ```bash
-npm create checkly@latest
+# New project only: create the directory and package.json
+mkdir my-checkly-project && cd my-checkly-project
+npm init -y
+
+# Install the CLI at an exact version and commit the lockfile
+npm install --save-dev --save-exact checkly@10.10.0
+mkdir -p __checks__
 ```
 
-Creates scaffolded project with:
-- `checkly.config.ts` with sensible defaults
-- Example checks in `__checks__/` directory
-- `package.json` with checkly dependency
-- `.gitignore` configured
+Then create `checkly.config.ts` in the project root:
 
-### Existing project
+```typescript
+// checkly.config.ts
+import { defineConfig } from 'checkly'
 
-```bash
-# Install as dev dependency
-npm install --save-dev checkly
-
-# Create configuration file
-npx checkly init
+export default defineConfig({
+  projectName: 'My Application Monitoring',
+  logicalId: 'my-app-prod',
+  checks: {
+    frequency: 5,
+    locations: ['us-east-1', 'eu-west-1'],
+    runtimeId: '2025.04',
+    checkMatch: '**/__checks__/**/*.check.{js,ts}',
+    browserChecks: { testMatch: '**/__checks__/**/*.spec.{js,ts}' },
+  },
+})
 ```
+
+The `create-checkly` initializer and `checkly init` are not used here: both write a floating `"checkly": "latest"` dependency into `package.json`, even when the initializer itself is version-pinned.
 
 ### Global installation (not recommended)
 
 ```bash
-npm install -g checkly
+npm install -g checkly@10.10.0
 checkly test
 ```
 
-**Note**: Use `npx checkly` instead for project-specific CLI version.
+**Note**: Prefer the project-local install and run it with `npx --no-install checkly <command>`, so each project uses its own pinned CLI version.
 
 ## Related Skills
 

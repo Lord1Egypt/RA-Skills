@@ -1,0 +1,14 @@
+# 敏感信息规则包 · 身份证号
+# 热插拔：放入本目录即生效，无需改代码。改规则只改本文件。
+name: id_card
+display_name: 身份证号
+version: 1.0.0
+updated: 2026-12-06
+category: pii
+severity: high
+source: static
+priority: 10
+description: 中国大陆居民身份证号码（18位含校验位X，或15位）
+patterns:
+  - '(?<!\d)(\d{17}[\dXx]|\d{15})(?!\d)'
+suggestion: 身份证号属于高敏感个人信息，打码前请核对预览清单

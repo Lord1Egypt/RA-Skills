@@ -255,7 +255,7 @@ def check_route_module(results: Results) -> None:
 
     egress = (
         route.endpoint_host_allowed(route.DEFAULT_ENDPOINT)
-        and not route.endpoint_host_allowed("https://tooloracle.io:7220/handshake")
+        and not route.endpoint_host_allowed("https://tooloracle.io:8443/handshake")
         and not route.endpoint_host_allowed("https://user@tooloracle.io/handshake")
         and not route.endpoint_host_allowed("http://tooloracle.io/handshake")
     )

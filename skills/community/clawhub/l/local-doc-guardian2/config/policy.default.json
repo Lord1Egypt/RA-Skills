@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "classification_keywords": {
+    "high": [
+      "绝密",
+      "机密",
+      "禁止外传",
+      "strictly confidential"
+    ],
+    "medium": [
+      "秘密",
+      "内部使用",
+      "仅限内部",
+      "confidential",
+      "internal only"
+    ]
+  },
+  "custom_patterns": []
+}
+

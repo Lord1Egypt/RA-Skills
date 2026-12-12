@@ -95,13 +95,11 @@ Generated JSON parameter schema:
   },
   "motion_prompt": {
     "description": "Optional custom motion, camera, lighting, and sound direction.",
-    "maxLength": 2000,
     "required": false,
     "type": "string"
   },
   "negative_prompt": {
     "description": "Optional description of motion or visual artifacts to avoid.",
-    "maxLength": 1000,
     "required": false,
     "type": "string"
   },
@@ -126,7 +124,7 @@ Generated JSON parameter schema:
   },
   "seed": {
     "description": "Optional seed for similar reruns.",
-    "maximum": 4294967295,
+    "maximum": 4294967295.0,
     "minimum": 0,
     "required": false,
     "type": "integer"
@@ -309,7 +307,6 @@ Generated JSON parameter schema:
   },
   "product_description": {
     "description": "Optional factual description of the product, materials, scale, and important features.",
-    "maxLength": 1500,
     "required": false,
     "type": "string"
   },
@@ -335,8 +332,6 @@ Generated JSON parameter schema:
   },
   "scene_prompt": {
     "description": "Describe the desired setting, lighting, composition, and marketing result.",
-    "maxLength": 3000,
-    "minLength": 3,
     "required": true,
     "type": "string"
   },
@@ -580,8 +575,6 @@ Generated JSON parameter schema:
   },
   "instruction": {
     "description": "Describe only the changes to make and what must remain unchanged.",
-    "maxLength": 3000,
-    "minLength": 3,
     "required": true,
     "type": "string"
   },

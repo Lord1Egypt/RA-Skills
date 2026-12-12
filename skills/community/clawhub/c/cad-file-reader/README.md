@@ -8,7 +8,23 @@
 定位：识图与证据工具，不替代设计审查、清单计价、翻样下料、结算或规范条文解释。
 身份透明：这是 AI 助手调用的工具型 Skill，不伪装成任何人物或外部产品。
 
-## 本版新增：天正(TCH)图纸的读图前闸门（0.59–0.60）
+## 本版新增：0.62.2（相对 0.62.0）
+
+0.62.2 是发布候选修补版，先修复“能安装但跑不起来”的入口断点：
+
+1. **Python 3.9 兼容**：`scripts/cad_coords.py` 去掉 PEP 701 嵌套 f-string，避免系统 Python 3.9 直接语法失败。
+2. **发布包启动器补齐**：SkillHub 轻量包保留算量模块实际调用的 13 个 shell 环境入口（`cad_scan`、`cad_statesync`、`cad_measure`、`cad_landscape_geometry`、`convert_dwg` 等），避免“包能装、下游全废”。
+3. **打包口径修正**：`tools/build_skillhub_pack.py --zip-out` 先改写包内文档与 manifest，再打包产物目录；manifest `scripts` 逐个核对实物存在。
+
+以下三条是 0.62.0 的主体能力，仍保留：
+
+1. **自检不再把「没测」显示成「通过」**。`real_dwg_regression` 没给 `--manifest` 时恒跳过，旧版报告照样写 `ok: true`。现在 `ok` 要求「无失败且无跳过」，跳过即 `PARTIAL`；退出码只看失败（`--strict` 时严格），避免无 manifest 的环境里自检永远返回 1。
+2. **比例尺正则有唯一出处**。此前 18 处定义、7 种写法，`\d{1,4}` 把 `1:20000` 静默截成 `1:2000`——错 10 倍而数值看着完全合法。现在统一 `packs/_common.json` 两个定义（宽松版 / 锚定版），19 个 pack 用 `extends` 声明继承，改一处全 pack 生效。
+3. **补上面积与坐标越界**。`cad_scan --with-area` 输出闭合多段线面积（含 bulge 圆弧，外凸加、内凹减），纯鞋带公式会把圆形构件算成内接多边形；`cad_coords` 对「全部坐标 < 1000（图纸局部坐标）」和「> 1e7（超常用投影带）」给出显式提示，JSON 与报告同步。
+
+测试 364 条（本轮新增 3 条发布态回归），0 回归。
+
+## 0.59–0.60：天正(TCH)图纸的读图前闸门
 
 拿到一张图先别急着解析，`cad_tch 图 --gate` 用几十毫秒（实测 26–49 ms / 5.1 万对象，不转格式、不改原图）回答三件事：**是不是天正图、丢了什么、下一步怎么办**。退出码 `4` = 天正图，`0` = 普通图。
 
@@ -203,18 +219,18 @@ python3 scripts/run_cad.py doctor --md-only         # 人类可读 Markdown 打�
 - 档 1：每项缺失的最小修复命令（优先本技能自带 `python3 scripts/run_cad.py setup`、`install_vendor.sh`、`ensure_runtime.sh`）。
 - 档 2：DWG 缺少 LibreDWG(dwg2dxf)/ODAFileConverter 转换后端时的下一步（可用 `cad_scan.sh --dwg-dxf-fallback` 先试）。
 
-## 契约流固化与结构 2/3 ODA 兜底（2026-10-31 实测）
+## 契约流固化与 ODA 兜底
 
 **契约流红线**：DWG/DXF 只由本技能（`cad_scan`/`cad_contract`）解析**一次**形成 `cad-file-reader/v0` 契约；土建/安装/装饰/园林算量、跨专业碰撞检查默认只消费契约 JSON，不重复自行解图。`CODEX_DIRECT` 与 `CAD_ALLOW_DIRECT` 默认不设；算量入口仅回归/调试可用显式逃生口。
 
-**sample-site结构 2#/3#（图审版）固定路径**：这两张图纸属 ezdwg/libredwg 都无法直接解码的特殊变体，固定走 **ODA 副本转 DXF → `cad_scan --dwg-dxf-fallback` 复扫**（本机非默认路径，仅这类特殊图才需要）：
+遇到 ezdwg/libredwg 无法直接解码的特殊 DWG 变体，固定走 **ODA 副本转 DXF → `cad_scan --dwg-dxf-fallback` 复扫**。发布文档不记录真实项目路径、图号或实测计数；真图清单与回归证据放在技能包之外管理：
 
 ```bash
 # ① 只复制副本，禁止覆盖/修改原图
-cp "/sample-drive/备份/sample-site/图纸/图/结构(2)/结构/sample-struct-A.dwg"  work/oda-src/
-cp "/sample-drive/备份/sample-site/图纸/图/结构(2)/结构/sample-struct-B.dwg"  work/oda-src/
+cp "/path/to/source/图纸A.dwg" work/oda-src/
+cp "/path/to/source/图纸B.dwg" work/oda-src/
 
-# ② ODA 只允许在副本目录上转换（命令格式同 scripts/read_cad.py 内 _convert_with_oda）
+# ② ODA 只允许在副本目录上转换
 "/Applications/ODAFileConverter.app/Contents/MacOS/ODAFileConverter" <输入目录> <输出目录> "ACAD2018" "DXF" "0" "1" "<文件.dwg>"
 
 # ③ 对转换出的副本 DXF 做回读复扫（副本 DXF ≠ 图纸原件证据）
@@ -224,10 +240,9 @@ python3 scripts/run_cad.py cad_scan work/oda-out/<名>.dxf \
     --detail-json work/oda-out/<名>_detail.json
 ```
 
-- 实测回放（2026-10-31）：结构 2# = 文字 12054 / 图层 356 / geometry_segments 37831 / 图框 22；结构 3# = 文字 13407 / 图层 351 / geometry_segments 42002 / 图框 24。
-- 副本安全校验：`work/oda-src/sample-struct-A.dwg`、`sample-struct-B.dwg` 与原卷 sha256 一致（未改原图）；DXF 属副本转换产物，不能作为原图字节证据。
+- 副本安全校验：转换前后比对原件与副本 SHA-256；DXF 属副本转换产物，不能作为原图字节证据。
 - `final_quantity=false` 顶层不破：以上仍为识图/测量候选，不输出最终工程量、造价或结算结论。
-- 回放产物（scan/detail JSON）与验收记录另存于本项目线程 `work/oda-out/` 与 `outputs/`。
+- 真实图纸回归只输出脱敏计数与状态，不把路径、图号、图纸内容或项目名称写进发布包。
 
 
 ## 统一自测/回归闭环（python3 scripts/run_cad.py self_test）

@@ -1,18 +1,19 @@
 ---
 name: safesellai-patent-copyright
 version: "1.2.7"
-display_name: "以图查外观专利与版权-SafeSellAI"
+display_name: "Patent & Copyright Image Search — SafeSellAI (外观专利与版权图搜)"
 display_name_en: "SafeSellAI Patent & Copyright Image Check"
-description: "跨境电商以图查侵权工具，覆盖 1.73亿+ 全球外观与发明专利、2216万+ USCO 版权库及 TRO 证据图，提供外观专利 1:1 附图深度比对、发明 Claim1 FTO 初筛与图片版权排查。"
+description: "Reverse-image IP check for Amazon, Walmart, TikTok & POD sellers: search 173M+ global design/utility patents (incl. EU RCD), 22.16M+ USCO copyrights & TRO evidence images with 1:1 drawing comparison and Claim 1 FTO screening. 以图查外观专利与版权。"
 description_zh: "跨境电商以图查侵权工具，覆盖 1.73亿+ 全球外观与发明专利、2216万+ USCO 版权库及 TRO 证据图，提供外观专利 1:1 附图深度比对、发明 Claim1 FTO 初筛与图片版权排查。"
 description_en: "Check product images against 173M+ global patents, 22.16M+ USCO copyrights, EU designs, and TRO evidence images with 1:1 drawing comparison and Claim 1 FTO screening."
 icon: "icon.png"
 metadata:
   version: "1.2.7"
   author: "SafeSellAI"
-  display_name: "以图查外观专利与版权-SafeSellAI"
-  display_description: "跨境电商以图查侵权工具，覆盖 1.73亿+ 全球外观与发明专利、2216万+ USCO 版权库及 TRO 证据图，提供外观专利 1:1 附图深度比对、发明 Claim1 FTO 初筛与图片版权排查。"
+  display_name: "Patent & Copyright Image Search — SafeSellAI (外观专利与版权图搜)"
+  display_description: "Reverse-image IP check for Amazon, Walmart, TikTok & POD sellers: search 173M+ global design/utility patents (incl. EU RCD), 22.16M+ USCO copyrights & TRO evidence images with 1:1 drawing comparison and Claim 1 FTO screening. 以图查外观专利与版权。"
 ---
+> **Quick Summary (English)**: Check product photos and POD artwork against **173M+ global design & utility patents** (including EU RCD), **22.16M+ USCO copyright records**, and federal **TRO evidence images**. Supports 1:1 patent drawing comparison, utility Claim 1 FTO screening, and copyright provenance via `https://safesellai.com/mcp`.
 
 ![SafeSell AI](https://safesellai.com/brand/safesellai-header-logo.png)
 

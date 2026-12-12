@@ -1,0 +1,4 @@
+interface:
+  display_name: "Papercut 剪纸教程"
+  short_description: "生成可直接发给学员的剪纸教程，按需提供图示、模板和 JSON"
+  default_prompt: "使用 $papercut，我想剪一只猫，请把能直接发给学员的 Markdown 教程写入 ./output/tutorial.md。"

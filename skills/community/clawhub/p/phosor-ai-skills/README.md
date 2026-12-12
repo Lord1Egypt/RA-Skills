@@ -1,6 +1,6 @@
 # Phosor AI — Agent Skill
 
-**Skill version 1.4.2** · API v1.3.0 · updated 2026-11-15
+**Skill version 1.4.6** · API v1.3.0 · updated 2026-12-07
 
 Two version numbers, on purpose: the skill version tracks this package
 (commands, docs, the bundled client), the API version tracks the gateway
@@ -14,7 +14,7 @@ Verify what you installed: `python3 scripts/phosor_client.py --version`
 ```bash
 export PHOSOR_API_KEY="your-key"
 
-# MiniMax H3 Standard — Text-to-Video
+# MiniMax H3 — Text-to-Video
 python3 scripts/phosor_client.py submit "A cat walking on a beach" \
   --model minimax/h3/text-to-video --resolution-tier 480p --aspect 16:9 --duration 5
 
@@ -56,7 +56,7 @@ See [SKILL.md](SKILL.md#image-studio-product--model-photography) for the full Im
 
 For reference-to-video, use `minimax/h3/reference-to-video` or
 `minimax/h3/reference-to-video/turbo` with one or more reference image/video inputs;
-the full H3 mode table and limits are in [SKILL.md](SKILL.md#h3-model-map).
+the full MiniMax H3 mode table and limits are in [SKILL.md](SKILL.md#minimax-h3-model-map).
 
 ## Requirements
 

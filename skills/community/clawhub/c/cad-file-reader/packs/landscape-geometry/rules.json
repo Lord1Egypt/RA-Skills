@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
  "confidence": {
   "direct_label": 0.95,
   "geometry_pattern": 0.86,

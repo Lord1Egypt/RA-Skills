@@ -1,6 +1,6 @@
 {
   "title": "OpenClaw 安全管家",
-  "version": "v1.2.1",
+  "version": "v1.2.2",
   "description": "OpenClaw 用户的安全工具",
 
   "commands": {
@@ -26,7 +26,7 @@
     "good": "良好",
     "warning": "警告",
     "poor": "较差",
-    "critical": "危险"
+    "critical": "需要关注"
   },
 
   "messages": {
@@ -38,6 +38,47 @@
     "report_generated": "报告已生成",
     "no_config": "未找到 OpenClaw 配置",
     "restart_gateway": "重启 gateway 使更改生效"
+  },
+
+  "ui": {
+    "audit_title": "安全审计",
+    "scan_title": "密钥扫描结果",
+    "report_title": "OpenClaw 安全报告",
+    "status_title": "OpenClaw 安全状态",
+    "access_title": "访问控制清单",
+    "summary": "汇总",
+    "security_score": "安全评分",
+    "score": "评分",
+    "generated": "生成时间",
+    "version": "版本",
+    "incomplete": "未完成",
+    "incomplete_warning": "本次检查不完整（{n} 项）",
+    "cannot_conclude": "不能据此判定为安全。",
+    "report_incomplete": "本次报告包含未完成的检查，不能据此判定为安全。",
+    "scanned_paths": "已扫描路径",
+    "skipped": "已跳过（触及上限）",
+    "not_covered": "未覆盖",
+    "description": "说明",
+    "recommendation": "修复建议",
+    "fix_available": "可自动修复",
+    "fix_hint": "使用 --fix 自动修复 {n} 项",
+    "important_findings": "重要发现",
+    "secrets_scan": "密钥扫描",
+    "no_issues": "未发现安全问题",
+    "location": "位置",
+    "masked": "掩码",
+    "fingerprint": "指纹",
+    "rule": "规则",
+    "access_devices": "已配对设备",
+    "access_pending": "待配对设备",
+    "access_channels": "频道权限",
+    "no_paired_devices": "无已配对设备",
+    "no_channel_permissions": "未配置频道权限",
+    "critical": "严重",
+    "high": "高危",
+    "medium": "中危",
+    "low": "低危",
+    "info": "信息"
   },
 
   "categories": {
@@ -79,6 +120,14 @@
     "ACC003": {
       "title": "执行审批",
       "description": "命令审批系统"
+    },
+    "ACC004": {
+      "title": "频道生命周期",
+      "description": "频道凭据与账号生命周期"
+    },
+    "CFG007": {
+      "title": "API Key 生命周期",
+      "description": "模型提供方与 API Key 生命周期"
     },
     "SEC001": {
       "title": "OpenAI API 密钥",

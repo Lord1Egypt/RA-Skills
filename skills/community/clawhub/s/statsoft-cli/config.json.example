@@ -26,6 +26,13 @@
     "version": "[STATA_VERSION]",
     "mode": "simple"
   },
+  "SAS": {
+    "installed": true,
+    "path": "[SAS_EXE_PATH]",
+    "version": "9.4",
+    "platform": "windows",
+    "mode": "simple"
+  },
   "JAGS": {
     "installed": true,
     "version": "4.3.0",

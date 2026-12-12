@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "name": "霓零",
+      "rarity": "R",
+      "rarity_title": "稀有级",
+      "personality": "中二热血",
+      "voice": "zf_xiaoni",
+      "intro": "你好呀，我叫霓零，稀有级稀有度的仿生人偶像。据说是霓虹市第九区最后一位守护者，无聊了一次离奇的电流实验，索性把自己打包成了盲盒。性格嘛，中二热血本机体。以后就拜托你收藏我啦！",
+      "theme_label": "赛博朋克",
+      "theme": "cyberpunk",
+      "prompt": "未来都市风的仿生人偶像，全息彩虹镀层配色，佩戴悬浮滑板，液态金属质感。3D 盲盒手办，单一主体，干净背景，适合 360 度欣赏",
+      "seed": 20260831,
+      "subject": "仿生人偶像",
+      "sketch_mode": false,
+      "gen_params": {
+        "steps": 25,
+        "octree_resolution": 192,
+        "texture": false
+      },
+      "box_dir": "C:\\Users\\john\\WorkBuddy\\20260831191538\\blindbox-3d-workshop\\output\\20260831-221646-赛博朋克-霓零",
+      "glb_name": "model.glb",
+      "audio_name": "intro.wav",
+      "elapsed_text": "-",
+      "preview_only": true,
+      "collected_at": "2026-08-31 22:16:46"
+    }
+  ]
+}

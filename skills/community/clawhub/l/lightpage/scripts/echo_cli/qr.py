@@ -40,7 +40,11 @@ def png(uri):
 
 
 def create_login_qr(uri, *, directory=None):
-    fd, filename = tempfile.mkstemp(prefix="login-", suffix=".png", dir=directory or config_dir())
+    return create_qr(uri, prefix="login-", directory=directory)
+
+
+def create_qr(uri, *, prefix, directory=None):
+    fd, filename = tempfile.mkstemp(prefix=prefix, suffix=".png", dir=directory or config_dir())
     path = Path(filename)
     try:
         with os.fdopen(fd, "wb") as output:

@@ -1,0 +1,14 @@
+{
+    "display_name": "本地会议纪要智能提取",
+    "display_description": "基于 OpenVINO 异构加速的本地会议纪要智能提取，音频进纪要出",
+    "detail_describe": "将会议音视频文件在本地完全离线环境下转换为结构化会议纪要，含议题分段、决议项、待办事项、摘要与逐字稿。支持 wav/mp3/m4a/flac/mp4 格式，OpenVINO NPU/GPU/CPU 三级降级，幻觉控制回溯，断点续算，隐私不出机。已被 Qoder/WorkBuddy/TRAE Work 三款生产力级 AI Agent 工具集成验证，100% 调用成功率。",
+    "name": "local-meeting-minutes",
+    "icon": "",
+    "use_cases": [
+        "把会议录音转换为结构化纪要，自动提取议题/决议/待办",
+        "中英混合会议音频转写与说话人分离",
+        "隐私敏感会议的本地离线处理，音频不出机"
+    ],
+    "author": "fengyigen0707",
+    "version": "1.0.0"
+}

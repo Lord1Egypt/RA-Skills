@@ -595,23 +595,45 @@ def test_remove_legacy_windows_spares_other_state_and_unknown(
     assert setup_tasks.tick_task_full_name(ha) in fake.tasks
     assert LEGACY_A not in fake.tasks                           # A legacy deleted
     assert UNKNOWN_TASK in fake.tasks                           # unknown untouched
-    assert f"UNRECOGNIZED (untouched): {UNKNOWN_TASK}" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"UNRECOGNIZED (untouched): {UNKNOWN_TASK}" in out
+    assert f'--purge "{UNKNOWN_TASK}"' in out                   # exact recipe printed
 
 
-def test_remove_legacy_windows_purge_unknown(sandbox, state_file, tmp_path, capsys):
+def test_remove_legacy_windows_purge_named(sandbox, state_file, tmp_path, capsys):
     ha, hb, fake = two_state_windows(tmp_path, state_file)
-    assert setup_tasks.remove_legacy_windows(ha, run=fake, purge_unknown=True) == 0
+    assert setup_tasks.remove_legacy_windows(ha, run=fake,
+                                             purge_names=[UNKNOWN_TASK]) == 0
     assert sorted(fake.tasks) == sorted([setup_tasks.tick_task_full_name(ha),
                                          setup_tasks.tick_task_full_name(hb)])
-    assert UNKNOWN_TASK in capsys.readouterr().out              # still printed
+    assert f"UNRECOGNIZED (named purge): {UNKNOWN_TASK}" in capsys.readouterr().out
 
 
-def test_migrate_purge_unknown_flag_reaches_cleanup(sandbox, state_file, tmp_path):
+def test_remove_legacy_windows_purge_refuses_ticks(
+        sandbox, state_file, tmp_path, capsys):
+    ha, hb, fake = two_state_windows(tmp_path, state_file)
+    b_tick = setup_tasks.tick_task_full_name(hb)
+    assert setup_tasks.remove_legacy_windows(ha, run=fake,
+                                             purge_names=[b_tick]) == 1
+    assert b_tick in fake.tasks          # protected even when named
+    assert f"REFUSED (protected tick): {b_tick}" in capsys.readouterr().out
+
+
+def test_remove_legacy_windows_purge_not_found(
+        sandbox, state_file, tmp_path, capsys):
+    ha, hb, fake = two_state_windows(tmp_path, state_file)
+    ghost = "\\MedReminder\\no-such-task"
+    assert setup_tasks.remove_legacy_windows(ha, run=fake,
+                                             purge_names=[ghost]) == 1
+    assert f"NOT FOUND: {ghost}" in capsys.readouterr().out
+
+
+def test_migrate_purge_names_reach_cleanup(sandbox, state_file, tmp_path):
     ha, hb, fake = two_state_windows(tmp_path, state_file)
     assert on_windows(setup_tasks.migrate, ha, state_file, 5, run=fake) == 0
     assert UNKNOWN_TASK in fake.tasks
     assert on_windows(setup_tasks.migrate, ha, state_file, 5, run=fake,
-                      purge_unknown=True) == 0
+                      purge_names=[UNKNOWN_TASK]) == 0
     assert UNKNOWN_TASK not in fake.tasks
     assert setup_tasks.tick_task_full_name(hb) in fake.tasks
 
@@ -624,6 +646,16 @@ def test_clear_windows_spares_other_state_tick(sandbox, state_file, tmp_path,
     assert setup_tasks.tick_task_full_name(hb) in fake.tasks    # B tick survives
     assert setup_tasks.tick_task_full_name(ha) not in fake.tasks
     assert LEGACY_A not in fake.tasks
+    assert UNKNOWN_TASK in fake.tasks   # never deleted implicitly (issue #32)
+
+
+def test_clear_windows_purge_named_unknown(sandbox, state_file, tmp_path):
+    ha, hb, fake = two_state_windows(tmp_path, state_file)
+    on_windows(setup_tasks.clear, ha, state_file, run=fake,
+               purge_names=[UNKNOWN_TASK])
+    assert UNKNOWN_TASK not in fake.tasks   # named purge deletes it
+    assert setup_tasks.tick_task_full_name(hb) in fake.tasks
+    assert setup_tasks.tick_task_full_name(ha) not in fake.tasks
 
 
 # ── doctor's scheduler checks (AC 35) ─────────────────────────────────────────

@@ -1,0 +1,19 @@
+{
+    "display_name": "端侧本地 AI 全链路文件治理",
+    "display_description": "基于 OpenVINO + 语义向量，100% 本地离线运行的一站式文件自动归档、重复清理、多模态检索 Skill。内置 Windows 核心文件隔离防护，适配全行业办公场景。",
+    "detail_describe": "FileGovernor 是面向生产力级 AI Agent 工具（Qoder/WorkBuddy/TRAE Work）集成的本地文件治理 Skill。\n\n核心能力：\n- 智能垃圾清理：识别临时文件、缓存日志、下载残留，安全隔离而非删除\n- AI 文档归档：基于 sentence-transformers 语义分类，自动按主题（财务/PRD/会议纪要等）归档\n- 多模态检索：自然语言描述即可定位文件，支持以文搜图\n- 全程可撤销：UndoManager 操作日志，7天内一键恢复\n- 四层安全防护：系统目录黑名单 + 分区锁定 + 项目保护 + 后缀拦截\n\n技术亮点：\n- OpenVINO 异构加速（CPU/GPU/NPU 自动适配）\n- 双层检索架构：SQLite 元数据倒排 + FAISS 向量相似度\n- 100% 本地推理，隐私数据不出机\n- Client/Server 架构，HTTP API 随时调用\n- Agent 基准测试 10/10 全通过",
+    "name": "local-file-governor",
+    "icon": "https://img.icons8.com/color/96/folder-invoices.png",
+    "use_cases": [
+        "桌面和下载文件夹堆满了垃圾文件，帮我清理一下",
+        "把所有散乱的文档按类别（财务/产品/合同等）自动归档",
+        "帮我找一下上个季度的财务报表",
+        "撤销刚才的文件清理操作",
+        "锁定 E 盘，不要让 AI 扫描我的项目代码"
+    ],
+    "author": "ZhengLi Team",
+    "version": "1.0.0",
+    "tags": ["AI PC", "文件管理", "OpenVINO", "本地AI", "办公提效", "隐私保护"],
+    "platform": "windows",
+    "category": "办公提效"
+}

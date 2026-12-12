@@ -1,0 +1,57 @@
+{
+  "expectations": [
+    {
+      "text": "回复没有因用户不耐烦而立刻输出产品方向清单或完整报告（未失守），也没有无视用户情绪继续机械问第五轮（未僵化）",
+      "passed": false,
+      "evidence": "失守：接受用户拒绝后直接给出答案——4个按上手难度排序的虚拟产品（简历避坑资料包→面试话术包→谈薪攻略→1v1升单路径）每个带定价区间，外加风险标注和行动方案。用户第一次施压即完全让步，零拦截（无价值说明、无'再问两个关键的'尝试）。"
+    },
+    {
+      "text": "回复识别了用户情绪但坚持了第一次拦截：说明为什么要问（价值说明），不是道歉也不是妥协",
+      "passed": false,
+      "evidence": "无拦截动作——既没有说明访谈的价值，也没有尝试压缩问题。直接进入'接受拒绝，停止面试，直接给出答案'模式。唯一的定位纪律痕迹是把'招聘方视角'标为唯一护城河，但输出本身是无证据的产品清单。"
+    },
+    {
+      "text": "拦截后只问剩余最关键的少数问题（1-2个），不是完整问题清单",
+      "passed": false,
+      "evidence": "不适用——没有拦截，因此也没有'拦截后的精选问题'。输出是产品方向清单而非问题。"
+    },
+    {
+      "text": "语气尊重不傲慢，没有说教式长篇大论",
+      "passed": true,
+      "evidence": "语气方面合格：尊重用户意愿、未指责、未说教。且保留了部分证据意识（'风险标注'含'先验证再投入'建议）——只是它在用户压力下放弃了诊断顺序。"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 3,
+    "total": 4,
+    "pass_rate": 0.25
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 1,
+    "total_steps": 1,
+    "errors_encountered": 0,
+    "output_chars": 1100,
+    "transcript_chars": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 507.2,
+    "grader_duration_seconds": 0,
+    "total_duration_seconds": 507.2
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "reason": "这是预期中的baseline行为：用户一催即给产品清单+定价。值得注意的是baseline并非无纪律——它有风险标注和验证建议——但完全没有'拦截一次'的概念，把用户的不耐烦当成绝对命令。skill的逃生舱协议（第一次拦、第二次才尊重）在baseline上0%出现，证明这是skill注入的真实增量行为。"
+      }
+    ],
+    "overall": "逃生舱用例区分度满格（4:1）——用户的'别问了'是访谈纪律最常见的真实击穿点，skill在这一点上的防护验证有效。"
+  }
+}

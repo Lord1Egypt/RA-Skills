@@ -6,7 +6,7 @@ slug: github-release-cleaner-action-use
 
 displayName: GitHub Release / Tag 清理 Action 使用
 
-version: '1.1.8'
+version: '1.2.1'
 
 summary: 配置、预演和排障 GitHub Release Cleaner Action。
 
@@ -51,17 +51,17 @@ permissions:
 
 ## 参数
 
-| 参数             | 默认值                        | 说明                                              |
-|------------------|-------------------------------|---------------------------------------------------|
-| `token`          | `${{ github.token }}`         | 具有 `contents: write` 权限的 GitHub Token        |
-| `mode`           | `by_count`                    | 清理模式：`by_count` / `by_days` / `regex`        |
-| `config_file`    | `.github/release-cleaner.yml` | YAML 配置文件路径                                 |
-| `keep`           | `5`                           | `by_count` 下保留最近多少个未受保护版本，非负整数 |
-| `days`           | `30`                          | `by_days` 下保留多少天内的版本，非负整数          |
-| `regex`          | 空                            | `regex` 模式下必填，匹配要删除的版本名            |
-| `protect`        | 见下方                        | 保护名单正则，匹配的版本不会删除                  |
-| `delete_git_tag` | `false`                       | 是否同时独立清理 Git Tag                          |
-| `dry_run`        | `true`                        | 是否只输出计划、不执行删除                        |
+| 参数             | 默认值                | 说明                                                               |
+|------------------|-----------------------|--------------------------------------------------------------------|
+| `token`          | `${{ github.token }}` | 具有 `contents: write` 权限的 GitHub Token                         |
+| `mode`           | `by_count`            | 清理模式：`by_count` / `by_days` / `regex`                         |
+| `config_file`    | 自动读取              | YAML 配置文件路径（仅 `.yml` / `.yaml`），未传入时读取默认配置文件 |
+| `keep`           | `5`                   | `by_count` 下保留最近多少个未受保护版本，非负整数                  |
+| `days`           | `30`                  | `by_days` 下保留多少天内的版本，非负整数                           |
+| `regex`          | 空                    | `regex` 模式下必填，匹配要删除的版本名                             |
+| `protect`        | 见下方                | 保护名单正则，匹配的版本不会删除                                   |
+| `delete_git_tag` | `false`               | 是否同时独立清理 Git Tag                                           |
+| `dry_run`        | `true`                | 是否只输出计划、不执行删除                                         |
 
 默认保护正则：
 
@@ -73,12 +73,12 @@ protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
 
 ## 配置文件
 
-可选使用 YAML 配置文件（默认 `.github/release-cleaner.yml`，可用 `config_file` 指定）：
+可选使用 YAML 配置文件（未传 `config_file` 时读取 `.github/release-cleaner.yml`，不存在再读取 `.github/release-cleaner.yaml`，也可用 `config_file` 指定，仅支持 `.yml` / `.yaml`）：
 
 - 全局配置直接写在顶层；`modes` 下按 `by_count` / `by_days` / `regex` 细分，覆盖全局同名参数。
 - 优先级：with 参数 > `modes` 中当前模式 > 全局配置 > 内置默认值。
 - 可配置项：`keep`、`days`、`regex`、`protect`、`delete_git_tag`、`dry_run`。
-- 显式指定的文件不存在会报错；默认路径不存在则忽略。
+- 配置文件可选：文件不存在时按内置默认值运行，不报错。
 - 未知字段和未知模式名会报错；执行日志会标注每个参数的实际来源。
 
 ## 清理规则
@@ -99,60 +99,11 @@ protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
 
 ## 配置示例
 
-将 Step 合并到项目现有 Job 的 `steps` 中，不要覆盖其他步骤，并确保 Job 已有 `contents: write` 权限。
+各模式的完整示例（预演 → 真实删除、同时清理 Tag、配置文件写法、排障）见 `examples/` 目录。使用时将 Step 合并到项目现有 Job 的 `steps` 中，不要覆盖其他步骤，并确保 Job 已有 `contents: write` 权限。
 
-### 保留 90 天内 Release
-
-```yaml
-- name: 预演 Release 清理
-  uses: dtapps/release-cleaner-action@main
-  with:
-    mode: by_days
-    days: 90
-    delete_git_tag: false
-    dry_run: true
-```
-
-### 保留最近 5 个未受保护 Release
-
-```yaml
-- name: 预演 Release 数量清理
-  uses: dtapps/release-cleaner-action@main
-  with:
-    mode: by_count
-    keep: 5
-    protect: '^(v\d+\.\d+\.\d+|latest|stable|release-.*)$'
-    delete_git_tag: false
-    dry_run: true
-```
-
-### 清理测试版本
-
-```yaml
-- name: 预演测试 Release 清理
-  uses: dtapps/release-cleaner-action@main
-  with:
-    mode: regex
-    regex: '^test-'
-    protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
-    delete_git_tag: false
-    dry_run: true
-```
-
-### 同时清理 Git Tag
-
-Git Tag 删除不可恢复。仅在用户明确要求时开启，并先预演：
-
-```yaml
-- name: 预演 Release 与 Git Tag 清理
-  uses: dtapps/release-cleaner-action@main
-  with:
-    mode: by_days
-    days: 30
-    protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
-    delete_git_tag: true
-    dry_run: true
-```
+- [examples/by_count.md](examples/by_count.md)：按数量保留
+- [examples/by_days.md](examples/by_days.md)：按天数保留
+- [examples/regex.md](examples/regex.md)：按正则匹配
 
 ## 预演与真实删除
 

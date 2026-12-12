@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 🌀 地理成因链教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 地理专项
   grade_bands:
@@ -16,7 +16,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["basicInfo", "subjectExtensions"], "write": [], "paths": ["basicInfo", "meta", "subjectExtensions.geography.principles", "subjectExtensions.geography.subtypes"], "subject_extensions": ["geography"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["reminder_enqueue", "subject_profile_writeback", "wrong_answer_handover"], "receive": [], "activeTypes": ["reminder_enqueue", "subject_profile_writeback", "wrong_answer_handover"], "sender": ["xiaozhi-geography-causal-chain"], "recipient": ["xiaozhi-correction-notebook", "xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "reminderType": ["daily_confirmation", "error_review", "exam_day", "exploration_task", "scheduled_task", "spaced_review", "vocab_daily_card", "weekly_review"], "wrongAnswerSubject": ["geography"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "subjectExtensionPatch": ["geography.principles", "geography.subtypes"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "geography-error-dimension-table.md", "geography-hs-practice-activities.md", "grade-bands.md", "hint-ladder.md", "lab-safety.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "dna-profile.schema.json", "geography-error-dimension-table.md", "geography-hs-practice-activities.md", "handover-protocol.schema.json", "lab-safety.md"]}
 ---
 
 # 🌀 地理成因链教练 SKILL
@@ -93,7 +92,7 @@ metadata:
 | 范围 | 本技能连哪些链 | 参考资料 | 子类型 |
 |---|---|---|---|
 | 必修（地理 1、地理 2；合格考、等级考都考） | 太阳对地球的影响、地球的圈层结构、大气受热过程与热力环流（并解释相关现象）、水循环、海水性质和运动对人类活动的影响、土壤与植被、常见自然灾害与防灾减灾、人口分布与迁移、城乡内部空间结构、城镇化、工业、农业和服务业的区位因素、运输方式和交通布局与区域发展、环境问题与可持续发展 | `references/causal-chains-hs-required.md`；大气受热过程、热力环流、水循环、区位因素的基本链见 `references/causal-chain-guide.md` 第五节 | DP05—DP07、DP09—DP13、DI05—DI10、DE06 |
-| 选择性必修（只在等级考范围） | 地球运动的地理意义、岩石圈物质循环、内力和外力对地表形态的影响、锋与低压（气旋）、高压（反气旋）等天气系统、气压带风带与气候、陆地水体的相互关系、洋流、海—气相互作用与厄尔尼诺、拉尼娜、自然环境的整体性和差异性、碳循环与温室效应、自然保护地与生态安全 | 商业版扩展参考（开源基础版已省略） | DP08、DP14—DP21、DI11 |
+| 选择性必修（只在等级考范围） | 地球运动的地理意义、岩石圈物质循环、内力和外力对地表形态的影响、锋与低压（气旋）、高压（反气旋）等天气系统、气压带风带与气候、陆地水体的相互关系、洋流、海—气相互作用与厄尔尼诺、拉尼娜、自然环境的整体性和差异性、碳循环与温室效应、自然保护地与生态安全 | 本包不带细则，按课标与所用教材讲 | DP08、DP14—DP21、DI11 |
 
 每条链的环节以课标条目和所用教材为准：海陆风、山谷风、城市热岛、三圈环流、冷锋暖锋等是教材说法，讲解时照教材，不说成课标要求。防灾减灾只讲教材与应急管理部门公开的避险常识。
 

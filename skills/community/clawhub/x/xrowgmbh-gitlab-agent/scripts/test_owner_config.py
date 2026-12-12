@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Owner authority comes only from explicit skill config, in both distributions."""
+"""Owner authority comes only from explicit skill config, in both skill entrypoints."""
 
 from contextlib import redirect_stderr
 import io
@@ -13,14 +13,12 @@ from unittest.mock import patch
 
 
 SCRIPTS = Path(__file__).resolve().parent
-ROOT = SCRIPTS.parents[2]
 MODULES = []
-for directory in (SCRIPTS, ROOT / "container/openclaw/src/extensions/gitlab-agent/scripts"):
-    for name in ("list-active-items.py", "list-directly-addressed-todos.py"):
-        spec = importlib.util.spec_from_file_location(f"owner_{len(MODULES)}", directory / name)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        MODULES.append(module)
+for name in ("list-active-items.py", "list-directly-addressed-todos.py"):
+    spec = importlib.util.spec_from_file_location(f"owner_{len(MODULES)}", SCRIPTS / name)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    MODULES.append(module)
 
 
 def configuration(owner):

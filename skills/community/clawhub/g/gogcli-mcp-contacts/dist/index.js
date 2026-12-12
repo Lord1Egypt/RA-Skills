@@ -36967,6 +36967,7 @@ var POSITIONAL_PATH_SUBCOMMANDS = {
   appscript: { pull: "gog_appscript_pull" },
   drive: { upload: "gog_drive_upload", sync: "gog_drive_sync_push" },
   gmail: { import: "gog_gmail_import" },
+  photos: { upload: "gog_photos_upload", up: "gog_photos_upload" },
   slides: {
     "add-slide": "gog_slides_add_slide",
     "insert-image": "gog_slides_insert_image",
@@ -36977,12 +36978,26 @@ var PATH_FLAGS = /* @__PURE__ */ new Set(["out", "output", "out-dir", "output-di
 var ID_FLAGS = {
   drive: /* @__PURE__ */ new Set(["file", "filter-file"])
 };
+var SERVICE_PATH_FLAGS = {
+  keep: /* @__PURE__ */ new Set(["service-account"])
+};
+var JSON_OR_PATH_FLAGS = {
+  searchconsole: /* @__PURE__ */ new Set(["request"])
+};
 var EXEC_FLAGS = /* @__PURE__ */ new Set(["on-change", "on-new", "mmdc", "deploy"]);
 var SHORT_PATH_CLUSTER = /^-(?!-)[A-Za-z]*[of]/;
 var LONG_FLAG = /^--([A-Za-z0-9][A-Za-z0-9-]*)(?:=([\s\S]*))?$/;
 function isPathFlag(service, name) {
   if (ID_FLAGS[service]?.has(name)) return false;
-  return PATH_FLAGS.has(name) || name.endsWith("-file");
+  return PATH_FLAGS.has(name) || name.endsWith("-file") || SERVICE_PATH_FLAGS[service]?.has(name) === true;
+}
+function confineJsonOrPath(flag, value) {
+  if (value.startsWith("{") || value.startsWith("[")) return;
+  const path = value.startsWith("@") ? value.slice(1) : value;
+  if (path === "-") {
+    throw new Error(`${flag}=${value} reads the request from stdin, which this server never provides. Pass the JSON inline or as a file inside GOG_FILE_ROOTS.`);
+  }
+  confinePath(path, flag);
 }
 function confineFlagValue(flag, value) {
   if (value === "-") return;
@@ -37015,12 +37030,17 @@ function assertRunPathsConfined(service, subcommand, args) {
       throw new Error(`The flag --${name} is not allowed here: it runs a local program chosen by the caller.`);
     }
     const isJson = name.endsWith("-json");
-    if (!isJson && !isPathFlag(service, name)) continue;
+    const isJsonOrPath = JSON_OR_PATH_FLAGS[service]?.has(name) === true;
+    if (!isJson && !isJsonOrPath && !isPathFlag(service, name)) continue;
     let value = match[2];
     if (value === void 0) {
       value = args[i + 1];
       if (value === void 0) continue;
       i++;
+    }
+    if (isJsonOrPath) {
+      confineJsonOrPath(`--${name}`, value);
+      continue;
     }
     if (isJson) {
       if (value.startsWith("@")) confineFlagValue(`--${name}`, value.slice(1));
@@ -37073,6 +37093,12 @@ var paginationParams = {
   page: pageAliasParam,
   all: external_exports.boolean().optional().describe("Fetch all pages")
 };
+function pushPaginationFlags(args, p) {
+  if (p.max !== void 0) args.push(`--max=${p.max}`);
+  const token = resolvePageToken(p);
+  if (token) args.push(`--page=${token}`);
+  if (p.all) args.push("--all");
+}
 function registerRunTool(server, options) {
   const { service, examples, omitAccount = false, note, allowedSubcommands, vet, gmailNoSend = false } = options;
   for (const [, example] of examples.matchAll(/"([^"]+)"/g)) {
@@ -37502,6 +37528,10 @@ var uploadSlotRequestSchema = external_exports.object({
   mimeType: external_exports.string().describe("MIME type. Default: inferred from the filename extension. The PUT must send exactly this Content-Type.").optional()
 });
 
+// ../../node_modules/@chrischall/mcp-utils/dist/export/deliver.js
+var INLINE_DELIVERY_MAX_BYTES = 10 * 1024 * 1024;
+var DELIVERY_LINK_DEFAULT_TTL_MS = 60 * 60 * 1e3;
+
 // ../gogcli-mcp/src/blob-urls.ts
 var BLOB_URL_MAX_TTL_MS = 24 * 60 * 60 * 1e3;
 var BLOB_URL_CEILING_MARGIN_MS = 60 * 1e3;
@@ -37527,7 +37557,7 @@ function vetContactsRun(subcommand, args) {
 }
 function registerContactsTools(server) {
   server.registerTool("gog_contacts_search", {
-    description: "Search personal Google Contacts by name, email, or phone. For searching the Workspace directory (internal users not in your personal contacts), use gog_people_search from gogcli-mcp-contacts.",
+    description: "Search personal Google Contacts by name, email, or phone. Returns at most 30 matches (Google's ceiling for contact search). For searching the Workspace directory (internal users not in your personal contacts), use gog_people_search from gogcli-mcp-contacts.",
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: external_exports.object({
       query: external_exports.string().describe("Search query (name, email, or phone)"),
@@ -37579,6 +37609,13 @@ function registerContactsTools(server) {
   registerRunTool(server, { service: "contacts", examples: '"update", "delete", "directory"', vet: vetContactsRun });
 }
 
+// ../gogcli-mcp/src/tools/drive.ts
+var DRIVE_BULK_OPS_TOOL = {
+  "update-role": "gog_drive_bulk_update_role",
+  "remove-public": "gog_drive_bulk_remove_public"
+};
+var DRIVE_BULK_OPS = new Set(Object.keys(DRIVE_BULK_OPS_TOOL));
+
 // ../gogcli-mcp/src/gmail-dispatch-guard.ts
 var CONFIRM_SKIP_TO_ENV = "MCP_CONFIRM_SKIP_TO";
 var CONFIRM_SKIPPED_NOTE = `Sent WITHOUT a confirmation prompt: every recipient is on the server's ${CONFIRM_SKIP_TO_ENV} allowlist.`;
@@ -37609,6 +37646,24 @@ var replySchema = {
   account: accountParam
 };
 var sendReplySchema = external_exports.object({ ...replySchema, confirmToken: confirmTokenParam });
+var WATCH_TOOLS = {
+  start: "gog_gmail_watch_start",
+  begin: "gog_gmail_watch_start",
+  renew: "gog_gmail_watch_renew",
+  update: "gog_gmail_watch_renew",
+  stop: "gog_gmail_watch_stop",
+  delete: "gog_gmail_watch_stop",
+  rm: "gog_gmail_watch_stop",
+  status: "gog_gmail_watch_status",
+  ls: "gog_gmail_watch_status"
+};
+var WATCH_WORDS = new Set(Object.keys(WATCH_TOOLS));
+var TRACK_TOOLS = {
+  setup: "gog_gmail_track_setup",
+  status: "gog_gmail_track_status",
+  opens: "gog_gmail_track_opens"
+};
+var TRACK_WORDS = new Set(Object.keys(TRACK_TOOLS));
 
 // ../gogcli-mcp/src/tools/sheets.ts
 var cellValueParam = external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean(), external_exports.null()]);
@@ -37623,7 +37678,7 @@ var failIfNotEmptyParam = external_exports.boolean().optional().describe(
 var MIB2 = MAX_BLOB_FILE_BYTES / (1024 * 1024);
 
 // ../gogcli-mcp/src/server.ts
-var VERSION = true ? "4.12.0" : "0.0.0";
+var VERSION = true ? "4.13.0" : "0.0.0";
 
 // ../gogcli-mcp/src/bootstrap-auth.ts
 import { join as join7 } from "node:path";
@@ -37904,6 +37959,20 @@ function registerExtraContactsTools(server) {
     if (all) args.push("--all");
     return runOrDiagnose(args, { account });
   });
+  server.registerTool("gog_contacts_directory_search", {
+    description: "Search people in the Google Workspace directory (domain profiles) by name, email or other text.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      query: external_exports.string().describe("Search query (name, email, etc.)"),
+      ...paginationParams,
+      max: paginationParams.max.describe("Max results (default: 50)"),
+      account: accountParam
+    })
+  }, async ({ query, max, pageToken, page, all, account }) => {
+    const args = ["contacts", "directory", "search", pos(query)];
+    pushPaginationFlags(args, { max, pageToken, page, all });
+    return runOrDiagnose(args, { account });
+  });
   server.registerTool("gog_contacts_other_list", {
     description: 'List "other contacts" \u2014 auto-collected addresses (e.g. people you have emailed) that are not in your saved contacts.',
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -37927,7 +37996,7 @@ function registerExtraContactsTools(server) {
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: external_exports.object({
       query: external_exports.string().describe("Search query"),
-      max: external_exports.number().optional().describe("Max results (default: 50)"),
+      max: external_exports.number().optional().describe("Max results (default 30; Google returns at most 30, so a larger value is capped)"),
       account: accountParam
     })
   }, async ({ query, max, account }) => {
@@ -37948,6 +38017,19 @@ function registerExtraContactsTools(server) {
     const args = ["people", "raw", pos(userId)];
     if (personFields) args.push(`--person-fields=${personFields}`);
     if (pretty) args.push("--pretty");
+    return runOrDiagnose(args, { account, lossless: true });
+  });
+  server.registerTool("gog_contacts_raw", {
+    description: "Dump the raw People API response (People.Get) for one of your contacts as JSON (lossless; for scripting and LLM consumption). Takes a contact resource name or an email address.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: external_exports.object({
+      identifier: external_exports.string().describe("Contact resource name (people/...) or email"),
+      personFields: external_exports.string().optional().describe("People API personFields mask (default: broad set)"),
+      account: accountParam
+    })
+  }, async ({ identifier, personFields, account }) => {
+    const args = ["contacts", "raw", pos(identifier)];
+    if (personFields) args.push(`--person-fields=${personFields}`);
     return runOrDiagnose(args, { account, lossless: true });
   });
 }

@@ -58,8 +58,8 @@ For several word queries or retained cue references, use `zm personal batch <fil
   `error`. Preserve duplicates, overlapping cues, per-answer coverage and outer completeness.
 - Text and Markdown reuse compact passages; JSON selectors apply inside answers, preserving correlation.
 - Bounds: 32 requests, 256 KiB input, 64 MiB reserved text ceilings, 4 MiB output. Each request reserves its full
-  read ceiling (default 4 MiB), plus one 4 MiB index pass before searches; lower per-request ceilings or split
-  batches when needed.
+  read ceiling (default 4 MiB); nothing is indexed, and a pending index makes that answer incomplete. Lower
+  per-request ceilings or split batches when needed.
 - Partial batches exit zero: inspect `error`/`not_run` and `meta.complete`, then retry only the unresolved inputs.
   JSONL ends with explicit completeness.
 

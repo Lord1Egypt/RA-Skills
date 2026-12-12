@@ -1,6 +1,6 @@
 # CLI 命令参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/commands.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/commands.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 CLI 形式为：
 
@@ -48,7 +48,7 @@ flydb [全局选项] <命令> [命令选项]
 
 ## 命令
 
-0.3.10+ 可用 `flydb serve --catalog team.json [--port 8822] [--state-dir DIR]` 启动在线服务版 Web 和远程 MCP。此命令持续运行，参数与部署要求见[在线服务版](team-service.md)。
+0.3.10 起可用 `flydb serve --catalog team.json [--port 8822] [--state-dir DIR]` 启动在线服务版 Web 和远程 MCP。默认监听 `127.0.0.1`。0.3.11 起可加 `--bind <IPv4>` 在可信内网监听服务器网卡地址。Linux 发行包提供 `bin/flydb-service.sh` 用于后台启停。部署示例见[在线服务版](team-service.md)。
 
 | 命令 | 动作 | 持有迁移锁 |
 |---|---|---:|
@@ -67,7 +67,9 @@ flydb [全局选项] <命令> [命令选项]
 
 ### 在线服务命令行
 
-`flydb [--json] remote [--server 根地址] [--scope 项目/环境] <操作>` 使用在线服务版。两个选项分别可由 `FLYDB_SERVER_URL`、`FLYDB_REMOTE_SCOPE` 提供。访问凭据由 `FLYDB_TEAM_TOKEN` 注入。跨机器使用 HTTPS；服务器本机可用 HTTP 回环地址。
+`flydb [--json] remote [--server 根地址] [--scope 项目/环境] <操作>` 使用在线服务版。两个选项分别可由 `FLYDB_SERVER_URL`、`FLYDB_REMOTE_SCOPE` 提供。访问凭据由 `FLYDB_TEAM_TOKEN` 注入。默认接受 HTTPS 和本机 HTTP 回环地址。确认在可信内网使用 HTTP 直连时，用 `flydb remote --allow-http --server http://192.168.1.86:8822 catalog`。
+
+环境管理员可用 `rename-environment --id 新标识 --revision 修订号`、`remove-environment --revision 修订号 --confirm` 和 `restore-environment --revision 修订号` 管理 `--scope` 选中的环境。修订号来自 `catalog` 对应环境的 `environmentRevision`，已删除环境列在 `removedEnvironments`。修改显示名称使用 `rename-environment --display-name 名称 --revision 修订号`。
 
 | 操作 | 用途 |
 |---|---|

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "7659701067331930410",
+    "title": "【公开快照】Agent Harness 研究员/算法工程师",
+    "location": "北京, 深圳, 上海",
+    "official_url": "https://hr-jobs.sensetime.com/edu/position/7659701067331930410/detail",
+    "category": "算法",
+    "subject": "校园招聘公开快照",
+    "recruit_type": "正式",
+    "jd_text": "参与 Agent Harness、工具调用、函数调用、多轮规划、RAG 与模型评测。要求本科及以上，具备扎实的计算机基础、工程实现和大模型相关技术基础；有模型训练、对齐、强化学习或高水平研究成果者优先。"
+  },
+  {
+    "id": "7660078186973202731",
+    "title": "【公开快照】FDE工程师-生态渠道部",
+    "location": "北京, 上海, 深圳",
+    "official_url": "https://hr-jobs.sensetime.com/edu/position/7660078186973202731/detail",
+    "category": "技术项目管理",
+    "subject": "校园招聘公开快照",
+    "recruit_type": "正式",
+    "jd_text": "围绕文档、营销、客服和数据分析场景搭建标准 AI 解决方案；进行客户场景拆解、POC 验证、部署上线与培训。要求本科及以上，熟悉 Prompt 工程、Agent 编排、RAG、API 集成和 Python；能够把业务问题翻译成技术方案并沟通交付。"
+  },
+  {
+    "id": "7660086215697451302",
+    "title": "【公开快照】AI测试工程师-SCG",
+    "location": "上海",
+    "official_url": "https://hr-jobs.sensetime.com/edu/position/7660086215697451302/detail",
+    "category": "测试",
+    "subject": "校园招聘公开快照",
+    "recruit_type": "正式",
+    "jd_text": "参与测试方案、自动化脚本、接口和性能测试，并对问题提供技术支持。要求本科及以上，了解 Linux、Docker、k8s，熟悉 Python、Shell 和 pytest；了解 AI 技术者优先。"
+  }
+]

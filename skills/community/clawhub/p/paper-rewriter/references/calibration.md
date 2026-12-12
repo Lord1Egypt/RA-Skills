@@ -43,6 +43,11 @@ python scripts/calibrate.py --corpus-dir tests
 
 # 任意目录（按 ai_*/human_* 前缀分组）
 python scripts/calibrate.py --corpus-dir 你的语料目录
+
+# 阈值网格扫描（v5.23.0）：现役阈值 ×0.4~1.5× 六档，逐档统计人稿/AI 触发数
+# （触发条件与运行时同款）——展示现役档的安全边际（人稿零触发的最宽档位）
+python scripts/calibrate.py --sweep
+python scripts/calibrate.py --sweep --json   # 机器可读（--coverage 与 --sweep 互斥）
 ```
 
 ## 口径提醒

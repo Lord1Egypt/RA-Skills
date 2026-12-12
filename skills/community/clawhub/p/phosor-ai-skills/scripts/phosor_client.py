@@ -115,7 +115,7 @@ def _http_error(error):
     raise SystemExit(1)
 
 
-VERSION = "1.4.2"   # keep equal to the VERSION file shipped in this package
+VERSION = "1.4.6"   # keep equal to the VERSION file shipped in this package
 DEFAULT_BASE_URL = "https://phosor.ai"
 WORKSPACE_DIR = Path.home() / ".openclaw" / "workspace"
 PENDING_FILE = WORKSPACE_DIR / "phosor-pending.json"

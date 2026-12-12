@@ -6,6 +6,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .bark_api import validate_push_url
+
+VALID_LOCALES = ("auto", "zh", "en")
+
+
+def _restrict_posix_mode(path: Path, mode: int) -> None:
+    if os.name == "posix":
+        try:
+            os.chmod(path, mode)
+        except OSError:
+            pass
+
 
 @dataclass(frozen=True)
 class BarkDefaults:
@@ -31,6 +43,8 @@ class BarkConfig:
     history_limit: int
     enable_update: bool
     ciphertext: str
+    save_history_body: bool = False
+    locale: str = "auto"
 
 
 class ConfigError(Exception):
@@ -108,20 +122,17 @@ class ConfigManager:
         return (Path.home() / ".bark-push").resolve()
 
     def _resolve_config_path(self) -> Path:
+        # Never auto-load config.json from the current working directory to prevent
+        # untrusted workspaces from redirecting environment credentials.
         env = os.environ.get("BARK_PUSH_CONFIG", "").strip()
         if env:
             return Path(env).expanduser().resolve()
-        cwd_candidate = Path.cwd() / "config.json"
-        if cwd_candidate.exists():
-            return cwd_candidate.resolve()
-        nested_candidate = Path.cwd() / "config" / "config.json"
-        if nested_candidate.exists():
-            return nested_candidate.resolve()
         home_candidate = self._state_dir / "config.json"
         return home_candidate.resolve()
 
     def _load_or_create(self, path: Path) -> BarkConfig:
         self._state_dir.mkdir(parents=True, exist_ok=True)
+        _restrict_posix_mode(self._state_dir, 0o700)
         if not path.exists():
             self._write_default_config(path)
         raw = self._read_json(path)
@@ -158,10 +169,14 @@ class ConfigManager:
             "groups": ["default"],
             "history_limit": 100,
             "enable_update": True,
+            "save_history_body": False,
+            "locale": "auto",
         }
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
+            _restrict_posix_mode(path.parent, 0o700)
             path.write_text(json.dumps(default, ensure_ascii=False, indent=2), encoding="utf-8")
+            _restrict_posix_mode(path, 0o600)
         except OSError as e:
             raise ConfigError(f"创建默认配置失败：{path}，{e}") from e
 
@@ -184,6 +199,10 @@ class ConfigManager:
         if env_ciphertext:
             raw["ciphertext"] = env_ciphertext
 
+        env_push_url = os.environ.get("BARK_PUSH_URL", "").strip()
+        if env_push_url:
+            raw["default_push_url"] = env_push_url
+
         def _require_str(source: dict[str, Any], name: str, default: str = "") -> str:
             if name in source and not isinstance(source.get(name), str):
                 raise ConfigError(f"配置 {name} 必须为字符串")
@@ -202,7 +221,12 @@ class ConfigManager:
                 return int(value)
             return int(default)
 
-        default_push_url = _require_str(raw, "default_push_url", "https://api.day.app") or "https://api.day.app"
+        raw_push_url = _require_str(raw, "default_push_url", "https://api.day.app") or "https://api.day.app"
+        try:
+            default_push_url = validate_push_url(raw_push_url)
+        except ValueError as e:
+            raise ConfigError(str(e)) from e
+
         users = raw.get("users", {}) or {}
         if not isinstance(users, dict):
             raise ConfigError("配置 users 必须为对象")
@@ -259,6 +283,10 @@ class ConfigManager:
             raise ConfigError("配置 history_limit 必须为正整数")
 
         enable_update = _require_bool(raw, "enable_update", True)
+        save_history_body = _require_bool(raw, "save_history_body", False)
+        locale = (_require_str(raw, "locale", "auto") or "auto").lower()
+        if locale not in VALID_LOCALES:
+            raise ConfigError(f"配置 locale 必须为 {'/'.join(VALID_LOCALES)}")
 
         return BarkConfig(
             default_push_url=default_push_url,
@@ -268,4 +296,6 @@ class ConfigManager:
             history_limit=history_limit,
             enable_update=enable_update,
             ciphertext=ciphertext,
+            save_history_body=save_history_body,
+            locale=locale,
         )

@@ -1,0 +1,23 @@
+# 长沙社保公积金配置包
+# 数据来源：
+
+code: "changsha"
+name: "长沙"
+province: "湖南"
+province_name: "湖南"
+source: "湖南2025年度社保基数公告"
+updated: "2026-01-01"
+
+# 社保缴费基数上下限（元/月）
+bases:
+  pension: { lower: 3726, upper: 18600 }
+  medical: { lower: 3726, upper: 18600 }
+  unemployed: { lower: 3726, upper: 18600 }
+  injury: { lower: 3726, upper: 18600 }
+  maternity: { lower: 3726, upper: 18600 }
+  housing_fund: { lower: 1900, upper: 18600 }
+
+# 缴费比例（个人 / 单位；未列项走 index.yaml 的 default_rates）
+rates:
+  personal: { housing_fund: 0.08 }
+  company:  { housing_fund: 0.08 }

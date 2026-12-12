@@ -20,13 +20,9 @@
 
 - 对于完成业务/任务的类，不需要多例，就可以写为单例，对于单例类，写上不可拷贝或移动的构造，以及不可赋值操作的拷贝和移动构造。
 
-- 如果是模块作用的类：
+- 业务模块统一使用 `run()/stop()`。调用方先设置参数并传入线程池，再调用 `run()`。模块在 `run()` 内初始化依赖、启动后台任务，完成启动后返回。启动失败时逆序回退，正常停止时由 `stop()` 撤销订阅、停止任务并清理资源。调用方等待工作线程退出后，再清除模块持有的线程池引用。
 
-  对于类在启动其作用的时候，如果没有一直循环运行的任务（比如在一个线程里面或者 启动函数里面的 `while(true){...}`）则使用 init 的情况；相反，则使用 run 的情况。下面给出参考。
-
-  对于 init 的情况，具体参考这个例子来写类的框架：`CppEngineeringFrameworkReference/CppModuleInitCaseExample.cpp`。
-
-  对于 run 的情况，具体参考这个例子来写类的框架：`CppEngineeringFrameworkReference/CppModuleRunCaseExample.cpp`。
+  类声明和接口契约见 [Module.h](CppEngineeringFrameworkReference/Module.h)，启停与失败回退的实现见 [Module.cpp](CppEngineeringFrameworkReference/Module.cpp)。
 
   关于框架参考代码的 log 和 线程池 相关依赖为示例参考，不是要求。
 

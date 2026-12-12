@@ -15,11 +15,14 @@ It **plans only**. Nothing is called and nothing is paid for the steps. You run 
   "goal": "Transcribe my podcast, fact-check its claims on the web and write a summary",
   "maxSteps": 3,
   "budgetUsd": 0.5,
-  "networks": ["base", "solana"]
+  "networks": ["base", "solana"],
+  "planner": "xmesh"
 }
 ```
 
 Only `goal` is required (3 to 600 characters). `maxSteps` is 1 to 5. `budgetUsd` only adds a warning when one run of the flow would cost more. `networks` keeps services payable on those networks.
+
+`planner` (optional, same price) chooses who picks the service for each step: `default` (or left out), `marc` (Singularity MARC 0.8B) or `xmesh` (Singularity xMESH 0.8B). A step the model cannot decide within a few seconds is picked by the default planner. Each step reports `pickedBy` (`marc`, `xmesh` or `default`).
 
 ## Ways to pay (pick one per request)
 

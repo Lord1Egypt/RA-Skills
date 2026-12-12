@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0 — 2026-12-11
+
+- **Security fix**: Replaced `subprocess.run(..., shell=True)` with `shell=False` + `shlex.split()` in AgentPathfinder tool executor to eliminate shell injection vector
+- **Security fix**: Replaced `exec(compile(...))` with Python closure factory in timechain faculty generation — no dynamic code execution
+- Updated `.clawhubignore` to exclude build artifacts from published package
+
 ## v1.1.0 — 2026-11-22
 
 - Added AgentPathfinder v1.3.2 (HMAC-SHA256 audit trails on every tool call)

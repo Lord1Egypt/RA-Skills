@@ -4,7 +4,7 @@
 
 ## 1. 离线检查和代码审查
 
-执行 `python3 "/实际skill目录/scripts/litepage.py" publish /产物目录 --check`（更新时也可用此命令检查产物，不会新建作品）。错误在注册和上传前中断；修复后重跑。review.findings 是待审查提示，不是安全结论；最多 20 条，has_more/total 表示还有未展示项。结合实际源码检查相关调用链；静态匹配不能识别所有动态路径、混淆代码、语法错误或恶意行为。
+执行 `python3 "/实际skill目录/scripts/litepage.py" publish create /产物目录 --check`（更新时也可用此命令检查产物，不会新建作品）。错误在注册和上传前中断；修复后重跑。review.findings 是待审查提示，不是安全结论；最多 20 条，has_more/total 表示还有未展示项。结合实际源码检查相关调用链；静态匹配不能识别所有动态路径、混淆代码、语法错误或恶意行为。
 
 - 仅发布静态产物，不发布工作区、凭证、私钥、内部数据。检查 HTML/JS/JSON、打包常量及外链查询参数是否包含秘密；浏览器里的 API key 无法保密。
 - 跟踪 URL 参数/hash、表单和 API 数据流向 innerHTML、document.write、eval 等位置；文本用 textContent，富文本按实际场景清洗。避免把用户输入拼进可执行 HTML/JS/URL。
@@ -66,7 +66,7 @@ python3 "/实际skill目录/scripts/litepage_preview.py" "/作品/dist"
 python3 -m pip install "playwright>=1.48,<2"
 python3 -m playwright install chromium
 python3 /实际skill目录/scripts/litepage_preview.py /作品/dist --screenshot /截图/cover.png
-python3 "/实际skill目录/scripts/litepage.py" publish /作品/dist --title "小工具" --description "帮助你快速完成一件小事" --preview /截图/cover.png
+python3 "/实际skill目录/scripts/litepage.py" publish create /作品/dist --title "小工具" --description "帮助你快速完成一件小事" --preview /截图/cover.png
 ```
 
 仓库开发可使用 `python3 /实际仓库/cli/litepage_preview.py /作品/dist --screenshot /截图/cover.png`。输出文件须不存在，放在上传目录外，避免将同一截图额外作为普通资源上传；输出 JSON 给出绝对 screenshot_path 和 external_requests_blocked。截图浏览器为全新上下文，不带平台凭证，屏蔽外部请求、WebSocket、Service Worker、下载和所有非 GET/HEAD 请求，限制导航和截图等待时间；远程字体、图片或数据可能缺失，必须查看生成结果，不能声称其与线上完全一致。

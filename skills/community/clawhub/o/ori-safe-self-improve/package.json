@@ -1,0 +1,23 @@
+{
+  "name": "ori-safe-self-improve",
+  "version": "1.0.0",
+  "description": "Ethical, poison-resistant Self-Improving Agent Skill with deterministic secret and prompt-injection sanitization.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chanathepb-netizen/ori-safe-self-improve.git"
+  },
+  "scripts": {
+    "test": "node test/self-improve.test.mjs"
+  },
+  "keywords": [
+    "self-improving",
+    "openclaw",
+    "ai-agents",
+    "memory-safety",
+    "prompt-injection",
+    "mcp"
+  ]
+}

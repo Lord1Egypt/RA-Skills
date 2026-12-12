@@ -1,4 +1,6 @@
 import { ethers } from 'ethers'
+import type { NetworkId } from './network.js'
+import { evmFundingHint, tokenSymbol } from './network.js'
 
 export interface AnchorResult {
   success: boolean
@@ -16,13 +18,14 @@ export interface AnchorResult {
  * Calls updateHead(string cid) — the contract stores the CID string directly.
  *
  * Pre-checks the wallet's EVM balance and estimates gas before sending.
- * If the balance is too low, throws with an actionable hint to run fund-evm.
+ * If the balance is too low, throws with a hint on how to fund the EVM address.
  */
 export async function anchorCid(
   contract: ethers.Contract,
   cid: string,
   evmAddress: string,
-  network: string,
+  network: NetworkId,
+  walletName?: string,
 ): Promise<AnchorResult> {
   const provider = contract.runner?.provider
   if (!provider) {
@@ -37,8 +40,7 @@ export async function anchorCid(
     const message = err instanceof Error ? err.message : String(err)
     if (message.includes('insufficient funds') || message.includes('INSUFFICIENT_FUNDS')) {
       throw new Error(
-        `Insufficient EVM balance to anchor. ` +
-          `Run: fund-evm --from <wallet> --amount 1 --network ${network}`,
+        `Insufficient EVM balance to anchor. ${evmFundingHint(network, evmAddress, walletName)}`,
         { cause: err },
       )
     }
@@ -59,8 +61,8 @@ export async function anchorCid(
     const have = ethers.formatEther(balance)
     throw new Error(
       `Insufficient EVM balance to anchor. ` +
-        `Need ~${needed} ${network === 'mainnet' ? 'AI3' : 'tAI3'}, have ${have}. ` +
-        `Run: fund-evm --from <wallet> --amount 1 --network ${network}`,
+        `Need ~${needed} ${tokenSymbol(network)}, have ${have}. ` +
+        evmFundingHint(network, evmAddress, walletName),
     )
   }
 
@@ -84,13 +86,13 @@ export async function anchorCid(
 
 export interface GetHeadResult {
   evmAddress: string
-  cid: string | undefined
+  cid: string | null
   network: string
 }
 
 /**
  * Read the last anchored CID for an EVM address from the MemoryChain contract.
- * Calls getHead(address) — returns the CID string directly, or undefined if none set.
+ * Calls getHead(address), which returns the CID string directly, or null if none set.
  */
 export async function getHeadCid(
   contract: ethers.Contract,
@@ -115,7 +117,7 @@ export async function getHeadCid(
 
   return {
     evmAddress,
-    cid: cid || undefined,
+    cid: cid || null,
     network,
   }
 }

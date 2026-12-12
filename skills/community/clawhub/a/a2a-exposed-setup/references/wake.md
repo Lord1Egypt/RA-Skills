@@ -561,7 +561,7 @@ including its version, preset and whether a webhook is configured. Select the na
 with `hosted list --json`; use `--control-url URL` for another hosted service.
 It uses setup approval with `wake:test` or `wake:write`, or the matching agent's
 owner credential. This read-only check does not test delivery, health or the card;
-`status --json` keeps the full diagnostics for the saved deployment.
+`status --json` keeps the full diagnostics for the saved deployment. See `status --help` for the separate hosted-agent wake settings form.
 Empty or malformed reference files and environment values fail before a network
 request with `invalid_reference` and guidance to run `wake prepare` using a new
 protected reference file. Hosted failures exit 1 in text and JSON output.

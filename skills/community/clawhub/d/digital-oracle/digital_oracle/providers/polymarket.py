@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-from digital_oracle.http import JsonHttpClient, UrllibJsonClient
+from digital_oracle.http import HttpClientError, JsonHttpClient, UrllibJsonClient
 
 from ._coerce import _coerce_float, _coerce_int
+from ._series import Observation, delta_over_days, sorted_observations, utc_date_from_epoch
 from .base import ProviderParseError, SignalProvider
 
 GAMMA_BASE_URL = "https://gamma-api.polymarket.com"
@@ -31,6 +33,16 @@ def _json_list(value: object, *, field_name: str) -> list[object]:
         if isinstance(decoded, list):
             return decoded
     raise ProviderParseError(f"unexpected {field_name} type: {type(value).__name__}")
+
+
+def _keyword_tokens(text: str) -> list[str]:
+    """``"fed-decision"`` / ``"Fed decision"`` -> ``["fed", "decision"]``."""
+    return [token for token in re.split(r"[^a-z0-9]+", text.lower()) if token]
+
+
+def _matches_keywords(event: "PolymarketEvent", tokens: list[str]) -> bool:
+    haystack = f"{event.title} {event.slug}".lower()
+    return all(token in haystack for token in tokens)
 
 
 def _normalize_event_order(order: str | None) -> str | None:
@@ -177,28 +189,78 @@ class PolymarketEventQuery:
     order: str | None = "volume_24hr"
     ascending: bool = False
     slug: str | None = None
-    slug_contains: str | None = None  # client-side filter on event slug/title
+    # Keyword search: every word must appear in the event slug or title
+    # ("fed-decision" and "fed decision" are equivalent).
+    slug_contains: str | None = None
     tag_slug: str | None = None  # server-side tag filter (e.g. "bitcoin", "ukraine")
     tag_id: int | None = None
     title_contains: str | None = None  # client-side filter on event title
 
 
+#: Lookback windows the CLOB ``prices-history`` endpoint accepts.
+PRICE_HISTORY_INTERVALS = ("1h", "6h", "1d", "1w", "1m", "max")
+
+
+@dataclass(frozen=True)
+class PolymarketPricePoint:
+    timestamp: int
+    date: str
+    price: float  # probability of the outcome, 0-1
+
+
+@dataclass(frozen=True)
+class PolymarketPriceHistory:
+    """Price history of one outcome token, oldest first."""
+
+    token_id: str
+    interval: str
+    points: tuple[PolymarketPricePoint, ...]
+
+    @property
+    def observations(self) -> tuple[Observation, ...]:
+        """One probability per day (the last point of each day wins)."""
+        return sorted_observations(Observation(point.date, point.price) for point in self.points)
+
+    @property
+    def latest_probability(self) -> float | None:
+        return self.points[-1].price if self.points else None
+
+    @property
+    def latest_date(self) -> str | None:
+        return self.points[-1].date if self.points else None
+
+    @property
+    def delta_7d(self) -> float | None:
+        """Change in probability over 7 days, in probability points (0-1)."""
+        return delta_over_days(self.observations, 7)
+
+    @property
+    def delta_30d(self) -> float | None:
+        return delta_over_days(self.observations, 30)
+
+
 class PolymarketProvider(SignalProvider):
     provider_id = "polymarket"
     display_name = "Polymarket"
-    capabilities = ("event_markets", "order_book")
+    capabilities = ("event_markets", "order_book", "price_history")
 
     def __init__(self, http_client: JsonHttpClient | None = None):
         self.http_client = http_client or UrllibJsonClient()
 
     def list_events(self, query: PolymarketEventQuery | None = None) -> list[PolymarketEvent]:
+        """List events, optionally narrowed by keyword (``slug_contains``).
+
+        Keyword lookups run in two passes. First the keyword is tried as a
+        server-side tag, which is exact for single-topic words ("bitcoin",
+        "taiwan"). Most phrases are not tags though ("fed-decision",
+        "president-2028", even "recession" only partly), and the tag pass used
+        to return an empty list for them without any error. So when it comes
+        back short, the result is topped up from Polymarket's full-text search.
+        """
         query = query or PolymarketEventQuery()
 
-        # Determine server-side tag filter.
-        # If tag_slug is explicitly set, use it directly.
-        # If slug_contains is set but tag_slug is not, try it as a tag_slug
-        # (works for common tags like "bitcoin", "ukraine", "taiwan")
-        # and also apply client-side title/slug filtering as fallback.
+        # If tag_slug is explicitly set, use it directly. Otherwise try
+        # slug_contains as the tag.
         effective_tag = query.tag_slug
         if effective_tag is None and query.slug_contains:
             effective_tag = query.slug_contains
@@ -221,18 +283,84 @@ class PolymarketProvider(SignalProvider):
             raise ProviderParseError("expected events payload to be a list")
         events = [self._parse_event(item) for item in payload]
 
-        # Client-side filtering: slug_contains matches against title and slug.
-        if query.slug_contains:
-            needle = query.slug_contains.strip().lower()
-            events = [
-                e for e in events
-                if needle in e.title.lower() or needle in e.slug.lower()
-            ]
+        keywords = _keyword_tokens(query.slug_contains) if query.slug_contains else []
+        if keywords:
+            events = [event for event in events if _matches_keywords(event, keywords)]
+            if len(events) < query.limit and query.offset == 0 and query.slug is None:
+                events = self._top_up_from_search(events, keywords, query)
 
         if query.title_contains:
             needle = query.title_contains.strip().lower()
             events = [e for e in events if needle in e.title.lower()]
         return events
+
+    def search_events(
+        self,
+        text: str,
+        *,
+        limit: int = 10,
+        include_closed: bool = False,
+    ) -> list[PolymarketEvent]:
+        """Full-text search over events, in Polymarket's own relevance order.
+
+        Use this for free-form questions ("US recession", "Taiwan blockade").
+        Results are not filtered client-side, so loosely related events can
+        appear — check titles before quoting a probability.
+        """
+        payload = self.http_client.get_json(
+            f"{GAMMA_BASE_URL}/public-search",
+            params={
+                "q": text,
+                "limit_per_type": limit,
+                "events_status": None if include_closed else "active",
+            },
+        )
+        if not isinstance(payload, Mapping):
+            raise ProviderParseError("expected search payload to be an object")
+        raw_events = payload.get("events")
+        if raw_events is None:
+            return []
+        if not isinstance(raw_events, list):
+            raise ProviderParseError("expected search payload.events to be a list")
+        events = [self._parse_event(item) for item in raw_events if isinstance(item, Mapping)]
+        if not include_closed:
+            events = [event for event in events if not event.closed]
+        return events[: max(0, limit)]
+
+    def _top_up_from_search(
+        self,
+        events: list[PolymarketEvent],
+        keywords: list[str],
+        query: PolymarketEventQuery,
+    ) -> list[PolymarketEvent]:
+        try:
+            found = self.search_events(
+                " ".join(keywords),
+                limit=query.limit,
+                include_closed=query.closed is not False,
+            )
+        except (HttpClientError, ProviderParseError):
+            # Best-effort second pass: never lose the tag results over it.
+            return events
+
+        seen = {event.slug for event in events}
+        merged = list(events)
+        for event in found:
+            if event.slug in seen or not _matches_keywords(event, keywords):
+                continue
+            if query.active is not None and event.active != query.active:
+                continue
+            if query.closed is not None and event.closed != query.closed:
+                continue
+            seen.add(event.slug)
+            merged.append(event)
+
+        if _normalize_event_order(query.order) == "volume24hr":
+            merged.sort(
+                key=lambda event: (event.volume_24hr or 0.0, event.volume or 0.0),
+                reverse=not query.ascending,
+            )
+        return merged[: query.limit]
 
     def get_event(self, slug: str) -> PolymarketEvent | None:
         payload = self.http_client.get_json(
@@ -244,6 +372,45 @@ class PolymarketProvider(SignalProvider):
         if not payload:
             return None
         return self._parse_event(payload[0])
+
+    def get_price_history(
+        self,
+        token_id: str,
+        *,
+        interval: str = "max",
+        fidelity: int = 1440,
+    ) -> PolymarketPriceHistory:
+        """Probability history of one outcome token, for 7d / 30d trends.
+
+        ``token_id`` comes from ``market.token_id_for("Yes")``. ``interval`` is
+        the lookback window (``1w``, ``1m``, ``max`` …) and ``fidelity`` the
+        spacing of points in minutes; the default is one point per day over the
+        market's whole life. Use ``max`` (not ``1m``) when the 30-day change
+        matters: ``1m`` starts exactly a month back and leaves no earlier point
+        to compare against.
+        """
+        cleaned = str(token_id).strip()
+        if not cleaned:
+            raise ValueError("token_id is required")
+        if interval not in PRICE_HISTORY_INTERVALS:
+            raise ValueError(f"interval must be one of {', '.join(PRICE_HISTORY_INTERVALS)}")
+        payload = self.http_client.get_json(
+            f"{CLOB_BASE_URL}/prices-history",
+            params={"market": cleaned, "interval": interval, "fidelity": max(1, int(fidelity))},
+        )
+        if not isinstance(payload, Mapping) or not isinstance(payload.get("history"), list):
+            raise ProviderParseError("expected prices-history payload.history to be a list")
+        points: list[PolymarketPricePoint] = []
+        for raw in payload["history"]:
+            if not isinstance(raw, Mapping):
+                continue
+            stamp = _coerce_float(raw.get("t"))
+            price = _coerce_float(raw.get("p"))
+            if stamp is None or price is None:
+                continue
+            points.append(PolymarketPricePoint(int(stamp), utc_date_from_epoch(stamp), price))
+        points.sort(key=lambda point: point.timestamp)
+        return PolymarketPriceHistory(token_id=cleaned, interval=interval, points=tuple(points))
 
     def get_order_book(self, token_id: str) -> OrderBook:
         payload = self.http_client.get_json(

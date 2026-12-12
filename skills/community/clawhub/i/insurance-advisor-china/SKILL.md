@@ -1,9 +1,9 @@
 ---
 name: insurance-advisor-china
-description: 中国大陆AI保险顾问。为个人和家庭提供全方位的保险咨询、产品对比、方案设计、投保指导。当用户询问保险配置、保险方案、产品对比、重疾险/医疗险/寿险/意外险/储蓄险推荐、保费计算、保障缺口分析、需求分析、核保合规、理赔等问题时使用。发布产物仅含 SKILL.md + 3 个只读参考文件（references/products.json、insurance-knowledge.md、compliance.md）+ 3 个运行时脚本（needs_analyzer / premium_calculator / plan_designer）；数据清洗脚本与回归测试脚本是本地维护工具，不随发布产物分发。
-version: 2.4.71
+description: 中国大陆AI保险顾问。为个人和家庭提供全方位的保险咨询、产品对比、方案设计、投保指导。当用户询问保险配置、保险方案、产品对比、重疾险/医疗险/寿险/意外险/储蓄险推荐、保费计算、保障缺口分析、需求分析、核保合规、理赔等问题时使用。发布产物含 SKILL.md、产品库清单及 8 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗脚本与回归测试脚本是本地维护工具，不随发布产物分发。
+version: 2.4.86
 tags: insurance, china, financial, advisor, product-comparison, medical, family-protection, health
-last_published: 2026-12-05
+last_published: 2026-12-12
 allowed-tools:
   - read
   - exec
@@ -11,8 +11,19 @@ permissions:
   filesystem:
     read:
       - ./references/products.json
+      - ./references/products.part-001.json
+      - ./references/products.part-002.json
+      - ./references/products.part-003.json
+      - ./references/products.part-004.json
+      - ./references/products.part-005.json
+      - ./references/products.part-006.json
+      - ./references/products.part-007.json
+      - ./references/products.part-008.json
       - ./references/insurance-knowledge.md
       - ./references/compliance.md
+      - ./scripts/product_catalog.py
+      - ./scripts/crx_ci_claims.py
+      - ./scripts/crx_ci_scope.py
     write: []            # 运行时业务路径不写入任何文件
                          # ⚠️ 维护路径（scripts/datafix/、scripts/runtime_patches/、
                          #    scripts/sanitize_products_json.py、scripts/test_*.py）
@@ -33,8 +44,8 @@ permissions:
 scope: |
   本 skill 仅做保险咨询与方案设计：加载本地产品/知识/合规文档 + 调用三个 Python 计算脚本。
   不修改任何源文件、不重写数据集、不创建备份、不向外部传输数据。
-  发布产物（ClawHub）仅含 7 个文件：SKILL.md、references/{products.json,insurance-knowledge.md,compliance.md}、
-  scripts/{needs_analyzer.py,premium_calculator.py,plan_designer.py}。
+  发布产物（ClawHub）包含 18 个文件：SKILL.md、references/products.json 清单、8 个 products.part-NNN.json 分片、
+  references/{insurance-knowledge.md,compliance.md}、scripts/{needs_analyzer.py,premium_calculator.py,plan_designer.py,product_catalog.py,crx_ci_claims.py,crx_ci_scope.py}。
   数据清洗脚本（sanitize_products_json.py）与回归测试脚本（test_*.py）是**本地维护工具**，
   不随发布产物分发、不在运行时白名单内、不由 agent 自动调用；
   维护脚本仅由**维护者在独立的离线流程中手动执行**，**agent 不代为执行（即使用户明确要求）**。
@@ -303,24 +314,33 @@ python3 scripts/needs_analyzer.py
 insurance-advisor-china/
 ├── SKILL.md                     # 本技能定义文件
 ├── references/
-│   ├── products.json            # 产品数据库（共享symlink）
+│   ├── products.json            # 本地完整产品库；发布时为分片清单（只读）
+│   ├── products.part-001.json … products.part-008.json  # 发布产品分片（只读）
 │   ├── insurance-knowledge.md    # 保险知识库
 │   └── compliance.md            # 监管合规要点
 ├── scripts/
 │   ├── needs_analyzer.py        # 需求分析工具（运行时）
 │   ├── premium_calculator.py    # 保费计算工具（运行时）
-│   └── plan_designer.py         # 方案设计工具（运行时）
+│   ├── plan_designer.py         # 方案设计工具（运行时）
+│   ├── product_catalog.py       # 清单/分片只读加载模块，非独立命令
+│   ├── crx_ci_claims.py         # 重疾宣称判定（高层），非独立命令
+│   └── crx_ci_scope.py          # 重疾判定作用域（低层），非独立命令
 └── scripts/datafix/             # 离线数据质量维护工具（人工触发，详见「权限与范围声明」）
     ├── fix_*.py                 # P0/P1 数据治理脚本
     ├── lib_common.py            # 共享库
     └── test_*.py                # 修复脚本的回归测试
 ```
+> **运行时承诺**：业务路径（agent 调用）仅读产品库清单及其 8 个只读分片、`insurance-knowledge.md`、`compliance.md`，并调用 3 个白名单入口脚本（其中产品脚本通过本地只读模块加载分片；重疾判定拆在 crx_ci_claims / crx_ci_scope 两个只读模块里）；不访问 `backups/`、不创建备份、不重写产品数据。
+
+> **发布产物形态（ClawHub）**：发布时包含 **18 个文件** ——
+> `SKILL.md` + `references/products.json` 清单 + `references/products.part-001.json` 至 `products.part-008.json` 8 个产品分片 +
+> `references/{insurance-knowledge.md, compliance.md}` + `scripts/{needs_analyzer.py, premium_calculator.py, plan_designer.py, product_catalog.py, crx_ci_claims.py, crx_ci_scope.py}`。
 
 ---
 
 ## 数据来源
 
-- **产品数据**：`references/products.json`
+- **产品数据**：本地为 `references/products.json` 完整静态 JSON；ClawHub 发布时由同名清单指向 `products.part-001.json` 至 `products.part-008.json`，运行时加载后还原为原有 `products` 数组结构
 - **保险知识**：`references/insurance-knowledge.md`
 - **合规要点**：`references/compliance.md`
 
@@ -401,18 +421,23 @@ echo '{"age":35,"gender":"男","annual_income":500000,"annual_budget":500000,"co
 SKILL_DIR/
 ├── SKILL.md                     ← 当前文件（只读）
 ├── scripts/
-│   ├── needs_analyzer.py        ← 读 products.json → 输出风险评估 JSON
-│   ├── premium_calculator.py    ← 读 products.json → 输出保费 JSON
-│   └── plan_designer.py         ← 读 products.json → 输出方案 JSON
+│   ├── needs_analyzer.py        ← 读产品库 → 输出风险评估 JSON
+│   ├── premium_calculator.py    ← 读清单+分片 → 输出保费 JSON
+│   ├── plan_designer.py         ← 读清单+分片 → 输出方案 JSON
+│   ├── product_catalog.py       ← 清单/分片只读加载器
+│   ├── crx_ci_claims.py         ← 重疾宣称判定（高层）
+│   └── crx_ci_scope.py          ← 重疾判定作用域（低层）
 └── references/
-    ├── products.json            ← 产品数据库（只读）
+    ├── products.json            ← 产品库清单（发布态；本地为完整产品库，只读）
+    ├── products.part-001.json … products.part-008.json ← 产品数据分片（只读）
     ├── insurance-knowledge.md    ← 知识库（只读）
     └── compliance.md            ← 合规要点（只读）
 ```
 
 **运行时承诺：**
 - ✅ 仅发起 3 个白名单内的 `python3 scripts/*.py` 子进程（详见 frontmatter `permissions.exec.allow`）
-- ✅ 仅读取 `references/` 下 3 个静态文件
+- ✅ 仅读取 `references/` 下 1 个产品清单 + 8 个产品分片 + 2 个 Markdown 参考文档（共 11 个只读数据文件），
+      产品数据统一经本地只读模块 `scripts/product_catalog.py` 加载；重疾宣称判定经 `scripts/crx_ci_claims.py`（其作用域在 `scripts/crx_ci_scope.py`）
 - ❌ 不修改任何源文件、不重写产品数据、不创建备份
 - ❌ 不发起任何网络请求、不连接任何外部服务
 - ❌ 不读取、不外传任何凭据或环境变量
@@ -452,13 +477,14 @@ SKILL_DIR/
 
 | 维度 | 声明 |
 |------|------|
-| 文件读取 | 仅 `references/products.json`、`insurance-knowledge.md`、`compliance.md` |
+| 文件读取 | 产品库清单 `references/products.json`、8 个产品分片 `references/products.part-001.json` … `products.part-008.json`、`insurance-knowledge.md`、`compliance.md`、本地只读模块 `scripts/product_catalog.py` / `scripts/crx_ci_claims.py` / `scripts/crx_ci_scope.py` |
 | 文件写入 | 运行时：无；维护路径：`datafix/` 仅写 `references/products*.json` + `references/backups*/`；`runtime_patches/` 仅写 `scripts/*.py`（**由维护者在离线流程中手动执行，agent 不代为执行**） |
 | 子进程 | 白名单 `python3 scripts/{needs_analyzer,premium_calculator,plan_designer}.py`；其他一律拒绝 |
 | 网络出口 | 无 |
 | 凭据访问 | 无 |
 | 持久化副作用 | 无（运行时）；离线数据治理（人工触发） |
 | 商业优先排序 | 安盛天平保险销售有限公司为所有地区首位推荐（业务决策，priority_basis 已声明，未在本次加固中移除） |
+| 发布产物面 | 18 个文件（SKILL.md + 产品库清单/8 分片 + 2 个只读参考文档 + 6 个运行时文件：3 入口 + 3 只读模块）；维护/测试脚本不随产物分发 |
 
 ---
 

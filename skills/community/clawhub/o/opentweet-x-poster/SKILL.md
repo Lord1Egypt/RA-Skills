@@ -1,7 +1,7 @@
 ---
 name: x-poster
-description: Post to X (Twitter), Bluesky and LinkedIn using the OpenTweet API. Create posts, cross-post the same content to all three networks in one call, schedule posts, publish threads, write and schedule long-form X Articles from markdown, upload media, run an evergreen queue, search inspiration tweets, repurpose them with AI, run AI-qualified DM outreach campaigns with human-approved sending, and read engagement-weighted analytics, all autonomously.
-version: 1.7.0
+description: Post to X (Twitter), Bluesky and LinkedIn using the OpenTweet API. Create posts, cross-post the same content to all three networks in one call, schedule posts at set times or let OpenTweet pick the timing, import a CSV and let AI write and schedule a post per row, publish threads, write long-form X Articles from markdown or import them from a PDF, upload media from a file or a link, run an evergreen queue, auto-retweet and auto-unretweet, manage link posts and the link rule, get webhooks when posts go out, work in team workspaces with approvals, search inspiration tweets, repurpose them with AI, run AI-qualified DM outreach campaigns with human-approved sending, and read top posts, follower growth, content gaps and engagement-weighted analytics, all autonomously.
+version: 1.8.0
 homepage: https://opentweet.io/features/openclaw-twitter-posting
 user-invocable: true
 metadata: {"openclaw":{"requires":{"env":["OPENTWEET_API_KEY"]},"primaryEnv":"OPENTWEET_API_KEY"}}
@@ -28,6 +28,35 @@ ALWAYS verify the connection first:
 GET https://opentweet.io/api/v1/me
 ```
 Returns subscription status, daily post limits, post counts, and connected X accounts. Check `subscription.has_access` is true and `limits.remaining_posts_today` > 0 before scheduling or publishing.
+
+## Usage, Quota and Link Posts
+
+### Check what you can still do
+```
+GET https://opentweet.io/api/v1/usage
+```
+Returns live balances for this key: `plan`, `subscription`, `api_requests` (per-minute and daily limits, used and remaining today), `posts` (daily limit, used, remaining, `can_post`) and `url_posts` (daily link-post allowance, used, remaining, purchased `credits_remaining`, `urls_require_credits`, and a `trial` block during a trial). Call it before a big batch instead of finding limits through 429/402 errors.
+
+Link posts: each post (or each thread part) with a link uses one link unit, first from the plan's daily allowance, then from link credits. During a trial a post with a link is refused with `403 trial_links_locked`.
+
+### Forecast scheduled link posts
+```
+GET https://opentweet.io/api/v1/link-forecast
+```
+Checks every scheduled link post against the allowance: how many are covered, which are not (with dates), what the link rule will do with them, and how many credits would cover them. Call it after scheduling a batch of posts that contain links.
+
+### Read or set the link rule
+```
+GET https://opentweet.io/api/v1/settings/link-limit
+PUT https://opentweet.io/api/v1/settings/link-limit
+Body: { "link_limit_rule": "remove_links" | "skip" | "reschedule" }
+```
+What happens to a scheduled link post that comes due when no link posts are left:
+- `remove_links` (default): it goes out on time without its links.
+- `skip`: it is not published; it is marked failed with a "Skipped" reason and can be rescheduled.
+- `reschedule`: it waits for the next free slot once link posts are available again (after the midnight UTC reset, or when credits are bought).
+
+Only change the rule when the user asks.
 
 ## Multi-Account Support
 
@@ -202,6 +231,8 @@ Body: {
 ```
 After the post publishes, OpenTweet automatically retweets it from the same account `auto_retweet_offset_minutes` later. Works on PUT too. Range: 1–10080 minutes (up to 7 days). Both fields can also be set via `PUT /api/v1/posts/{id}`.
 
+**Auto-unretweet:** add `"auto_unretweet_after_minutes": 1440` to remove the auto-retweet again that many minutes after it was made (30–43200), so the profile does not fill up with old retweets. Only the retweet is removed, never the original post. Omit it or send `null` to keep the retweet. The post shows `auto_unretweet_scheduled_at`, `auto_unretweet_done` and `auto_unretweet_failed`.
+
 ### Auto-plug a post (reply when it goes viral)
 ```
 POST https://opentweet.io/api/v1/posts
@@ -259,6 +290,33 @@ Body: {
 }
 ```
 
+### Smart-schedule drafts (OpenTweet picks the times)
+```
+POST https://opentweet.io/api/v1/posts/smart-schedule
+Body: {
+  "post_ids": ["id1", "id2", "id3"],
+  "schedule_mode": "smart"
+}
+```
+- `"smart"`: each draft gets the next low-traffic slot (the least busy day in the next 7 days, around 2 PM with a little natural variance), spread across different days.
+- `"interval"`: drafts are spaced exactly `interval_minutes` apart (30–10080) from `start_at` (or now), shifting around posts already scheduled. Example: `{ "schedule_all_drafts": true, "schedule_mode": "interval", "interval_minutes": 120 }`.
+- `schedule_all_drafts: true` schedules up to 50 drafts oldest-first instead of `post_ids`. Call again for the next 50.
+- Posts must be drafts. Counts toward daily post limits. Optional `x_account_id`.
+
+### Import posts from a CSV with AI (up to 50 rows per request)
+```
+POST https://opentweet.io/api/v1/posts/import-csv
+Body: {
+  "csv": "artist,song,image,date\nCelia Cruz,La Negra Tiene Tumbao,https://example.com/celia.jpg,2027-10-21 18:26",
+  "prompt": "Write a birthday tribute for each artist with their best-known song. Attach the image.",
+  "schedule": true,
+  "timezone": "Europe/London",
+  "group_name": "optional-label",
+  "x_account_id": "optional-account-id"
+}
+```
+The AI writes one post per row from `prompt`, keeping names, numbers, links and hashtags from the row, and attaches image/video links from the row as media when the prompt asks. Without `schedule` every post is a draft. `schedule: true` finds the date column on its own; `{ "date_column": "date", "time_column": "time", "order": "dmy" }` names it (`order` says whether 03/04/2027 is 3 April or March 4). Dates are read from the cells, not by the AI: one cell like `2027-10-21 18:26`, `21/10/2027 6:26 pm`, `Oct 21, 2027 18:26`, ISO 8601 with an offset, or a date column plus a time column. `timezone` (IANA) defaults to the user's settings timezone. Rows dated in the past or without a readable date become drafts. Multipart also works: send `file` plus the same fields (`schedule` as `"true"` or a JSON string). Response: `drafts[]` (each with `id`, `status` "draft" or "scheduled", `scheduled_date`, `row`, `text`, `media_urls`, `too_long`, `has_link`), `skipped_rows`, `failed_rows` (retry those), `usage.ai_generations_remaining`, and a `schedule` summary with `scheduled`, `past_rows`, `invalid_rows`, `no_time_rows`, `empty_rows`. For more than 50 rows, split the file and repeat the header row in every part, sending the same `group_name` and the `schedule` mapping the first response returned.
+
 ### List posts
 ```
 GET https://opentweet.io/api/v1/posts?status=scheduled&page=1&limit=20
@@ -299,7 +357,15 @@ Body: file=@your-image.png
 ```
 Returns: `{ "url": "https://..." }`
 
-Supported formats: JPG, PNG, GIF, WebP (max 5MB), MP4, MOV (max 20MB).
+**Upload from a link instead of a file:**
+```
+POST https://opentweet.io/api/v1/upload
+Content-Type: application/json
+Body: { "url": "https://example.com/photo.jpg", "file_name": "photo.jpg" }
+```
+OpenTweet downloads the file (public https links only, up to 3 redirects) and stores it like an upload. `file_name` is optional.
+
+Supported formats: JPG, PNG, WebP (max 20MB, images over 5MB are compressed to fit X), GIF (max 5MB), MP4, MOV (max 20MB).
 
 **Workflow**: Upload first, then use the returned URL in `media_urls` or `thread_media` when creating/updating posts.
 
@@ -378,6 +444,15 @@ Body: {
 - Optional `x_account_id` for multi-account users.
 
 Returns 201 with the article object. A published article includes `article_url` (the live X link) and `x_post_id`.
+
+### Import a PDF as an article
+```
+POST https://opentweet.io/api/v1/articles/import-pdf
+Body: { "pdf_url": "https://example.com/report.pdf" }
+```
+Or send `multipart/form-data` with a `file` field. The PDF becomes a draft article word for word (not rewritten), keeping headings, bold, italic, lists, quotes, links, footnotes and images. Tables become lists. Scanned PDFs are read from the page images.
+
+The response is `202` right away with the draft (`"generating": true`). Poll `GET /api/v1/articles/{id}` until `generating` is false; if `generation_error` is set, it says why. Publishing while it is generating returns `409 generation_in_progress`. Limits: 20MB, 50 pages, 1 AI generation (refunded on failure). Paid plans only, not during a trial.
 
 ### List articles
 ```
@@ -576,6 +651,45 @@ Body: {}    # optional: { "x_account_id": "..." }
 ```
 Pulls the user's recent published tweets from X, computes engagement-weighted windows, and stores the profile. Has a built-in cooldown — if a recent analysis is still fresh, returns `429` with `next_available_at`. Returns `success`, `profile` (status `ready` / `analyzing` / `insufficient_posts`).
 
+### Top posts
+```
+GET https://opentweet.io/api/v1/analytics/top-posts?sort=likes&days=30&limit=10
+```
+Ranks the user's own X posts by real metrics, including posts made directly on X. `sort`: `engagement` (default), `rate`, `likes`, `retweets`, `replies`, `impressions`, `bookmarks`, or `recent`. Filters: `min_likes`, `min_impressions`, `since` / `until` (YYYY-MM-DD), `days`, `limit` (max 50), `x_account_id`.
+
+### Follower growth
+```
+GET https://opentweet.io/api/v1/analytics/profile-growth?days=90
+```
+Follower changes over 7, 30 and 90 days, 7-day engagement totals and the average engagement rate. `days` 7–365, optional `x_account_id`.
+
+### Content gaps
+```
+GET https://opentweet.io/api/v1/analytics/content-gap
+```
+Topics the user engages with as a reader on X (likes) but rarely posts about, with AI-suggested hooks for each gap. Optional `x_account_id`.
+
+## Webhooks (Delivery Confirmation)
+
+Get a POST the moment a post is delivered or fails, instead of polling.
+```
+POST https://opentweet.io/api/v1/webhooks
+Body: { "url": "https://your-server.com/hooks/opentweet", "events": ["post.published", "post.failed"] }
+```
+- Events: `post.published` (includes `x_post_id` and `url`), `post.failed` (includes `failed_reason`), and opt-in `post.scheduled`.
+- The response returns the signing `secret` once. Store it. Verify each delivery: `X-OpenTweet-Signature: sha256=<hex>` is the HMAC-SHA256 of the raw body with that secret.
+- `GET /api/v1/webhooks` lists them with delivery health. `PATCH /api/v1/webhooks/{id}` updates `url`, `events`, `is_active`, or `rotate_secret: true`. `DELETE /api/v1/webhooks/{id}` removes one. Up to 10 per account.
+- Delivery is best effort (10 s timeout, no retries). Return any 2xx.
+
+## Team Workspaces (Agency)
+
+A key created by a team member acts as that member: same role and account access as in the app.
+- Call `GET /api/v1/team` first. It returns the `role` (owner, admin, editor, contributor), `capabilities`, and the `accounts` this key may use.
+- **Contributors** cannot schedule, publish or delete. They create posts with `"submit": true` (and an optional `"preferred_at"`) to send them for approval, and `PUT /api/v1/posts/{id}` with `{ "submit": false }` withdraws one. `GET /api/v1/team/reviews?status=mine` lists their own drafts, submissions and rejections.
+- **Editors, admins and the owner** review with `GET /api/v1/team/reviews?status=submitted`, then `POST /api/v1/team/reviews/{post_id}` with `{ "action": "approve", "scheduled_date": "..." }` (without a date it uses the preferred time or the next open slot) or `{ "action": "reject", "note": "..." }`.
+- **Admins and the owner** manage members: `GET /api/v1/team/members`, `POST /api/v1/team/members` `{ "email", "role", "access" }`, `PATCH` and `DELETE /api/v1/team/members/{id}`. Beyond 10 members each seat costs money: a `402 seat_charge_required` shows the charge. Show it to the user and only resend with `"confirm_charge": true` after they agree.
+- Denied requests return `403` with a `code`: `role_forbidden`, `account_forbidden`, `workspace_unavailable`, `workspace_suspended`, `seat_suspended`.
+
 ## Common Workflows
 
 **First: verify your connection works:**
@@ -637,6 +751,12 @@ Pulls the user's recent published tweets from X, computes engagement-weighted wi
 5. Only after the user approves specific leads: `PATCH .../leads/{leadId}` with `action: approve`. Never auto-approve every lead.
 6. `GET /api/v1/dm-campaigns/{id}/inbox` later to read replies
 
+**Import a spreadsheet and schedule a post per row:**
+1. `GET /api/v1/me`: check `subscription.has_access` and that an X account is connected (scheduling needs one)
+2. Look at the header row and a few rows. If there is a date column, tell the user the posts will be scheduled at those times and in which timezone, and get a yes before sending `schedule`. Otherwise import as drafts.
+3. `POST /api/v1/posts/import-csv` with `csv`, the user's `prompt`, and `schedule: true` (or the named columns); 50 rows per request
+4. Show the user how many were scheduled and how many became drafts, with the first scheduled time and the `id`s. Report `past_rows`, `invalid_rows` and `failed_rows` by row number.
+
 **Find inspiration and repurpose it:**
 1. `GET /api/v1/inspiration/search?q=...&min_likes=500` — pick a tweet
 2. `POST /api/v1/inspiration/repurpose` with `tweet_text`, `tweet_author`, `save_as_draft: true`
@@ -672,13 +792,15 @@ Pulls the user's recent published tweets from X, computes engagement-weighted wi
 - To verify a post was published, check: `status` is "posted" AND `url` is present.
 - To verify a post was scheduled, check: `status` is "scheduled" AND `scheduled_date` is present in the response.
 - Tweet max length: 280 characters (per tweet in a thread).
-- Bulk limit: 50 posts per request (create or batch-schedule).
+- Bulk limit: 50 posts per request (create or batch-schedule), and 50 rows per CSV import request.
+- CSV import uses 1 AI generation per started block of 25 rows from the daily quota (Pro 10, Advanced 50, Agency 150). A 429 `ai_limit_reached` means try fewer rows or wait until tomorrow.
+- CSV import with `schedule` publishes automatically at each row's time. Confirm with the user before sending `schedule`, and never invent dates that are not in the file.
 - Rate limit: 60 requests/minute, 1,000/day (Pro); 300/min, 10,000/day (Advanced).
 - Dates must be ISO 8601 and in the future — past dates are rejected.
 - Active subscription required to schedule, publish, use evergreen, search inspiration, or repurpose. Creating drafts is free.
 - Including `scheduled_date` or `publish_now` in `POST /api/v1/posts` requires a subscription.
 - Upload media before creating posts — use the returned URL in `media_urls` or `thread_media`.
-- Media limits: 5MB for images (JPG, PNG, GIF, WebP), 20MB for videos (MP4, MOV).
+- Media limits: 20MB for images (JPG, PNG, WebP; over 5MB is compressed to fit X), 5MB for GIFs, 20MB for videos (MP4, MOV).
 - URL-containing posts have a separate, plan-based daily cap. A 429 with a `urlLimit` payload means the post was saved as a draft instead of published.
 - Tweet engagement analytics require the Advanced plan (returns 403 on Pro).
 - Evergreen queue is not available during trial.

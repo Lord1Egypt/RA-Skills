@@ -2,15 +2,12 @@
 name: zlbx-company-registry
 description: 查询企业工商登记、股东出资、分支机构、对外投资、工商变更、企业年报、建筑资质及详情、资质证书和信用评级。用于企业核验、年度财务与社保、工程资质、ISO认证及评级历史查询；十项工商能力成功有数据每次或每页3积分，按需调用，不自动联查或翻页。司法风险和复杂股权穿透未开放。完整企业背调使用zlbx-company-intel，项目决策使用zlbx-bid-decision；复用平台API Key，首次自动注册需用户同意。
 slug: zlbx-company-registry
-version: 1.0.5
+version: 1.0.6
 displayName: 工商数据查询 · 企业基本信息、股东、分支、投资与变更
 summary: 企业工商十项查询，含年报、建筑资质、证书与评级；成功有数据每次/每页3积分，按需调用。
 homepage: https://ai.zhiliaobiaoxun.com/docs/skill/company-registry
 metadata:
   openclaw:
-    requires:
-      env:
-      - ZLBX_API_KEY
     primaryEnv: ZLBX_API_KEY
 ---
 
@@ -50,7 +47,7 @@ metadata:
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: company-registry/1.1.0
-  X-Skill-Package: zlbx-company-registry/1.0.5
+  X-Skill-Package: zlbx-company-registry/1.0.6
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -190,7 +187,7 @@ Headers:
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-company-registry/1.0.5
+X-Skill-Package: zlbx-company-registry/1.0.6
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

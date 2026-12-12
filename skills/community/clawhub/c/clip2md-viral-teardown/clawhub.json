@@ -1,0 +1,22 @@
+{
+  "slug": "clip2md-viral-teardown",
+  "name": "短视频与公号爆款拆解 SOP",
+  "name_en": "Viral Video & Article Teardown SOP",
+  "version": "1.0.0",
+  "author": "Clip2MD",
+  "license": "MIT-0",
+  "homepage": "https://clip2.md/guides/ai-assistant-mcp-skill",
+  "description": "面向自媒体与内容团队的爆款逆向工程工作流：支持传入公众号、小红书、抖音、视频号、B站、YouTube 链接或直接粘贴口播文案，协同 Clip2MD 连接器提取纯净原文与视频逐字稿，完成黄金前3秒钩子诊断、痛点映射、节奏曲线等 6 维拆解，提炼可迁移爆款公式并生成 3 套同赛道差异化二创脚本大纲，支持多级标签归档同步至 Obsidian、腾讯 IMA 与飞书。",
+  "description_en": "Reverse-engineer viral short videos and articles into repeatable creative formulas. Pair with the free Clip2MD connector to pull clean full text and verbatim transcripts from WeChat, Xiaohongshu, Douyin, WeChat Channels, Bilibili, and YouTube (or paste scripts directly offline) to produce a 6-dimension teardown report, hook diagnosis, structural skeleton, and 3 differentiated remix outlines ready to sync to Obsidian, Tencent IMA, Feishu, Notion, and Readwise.",
+  "tags": [
+    "爆款拆解",
+    "短视频脚本",
+    "公众号运营",
+    "二创仿写",
+    "钩子分析",
+    "新媒体SOP",
+    "Clip2MD",
+    "知识库沉淀"
+  ],
+  "entry": "SKILL.md"
+}

@@ -45,7 +45,7 @@ except Exception:
 from scripts import (config, store, embeddings, retrieval, graph, deposit,
                      health, backup, legacy, setup, update_check, hardware, version,
                      conflict_resolver, export, narrative, multimodal, archive,
-                     rebuild_index, embedder, memory_access)
+                     rebuild_index, embedder, memory_access, time_machine, diff_report)
 
 
 # ── 子命令实现 ────────────────────────────────────────────────────────────
@@ -454,24 +454,9 @@ def cmd_forget(args):
     conn = store.get_conn()
     now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
     if args.memory_id:
-        row = conn.execute("SELECT * FROM memories WHERE id=?", (args.memory_id,)).fetchone()
-        if not row:
-            print(json.dumps({"error": "记忆不存在"}, ensure_ascii=False))
-            return
-        d = dict(row)
-        existing = conn.execute("SELECT id FROM memories_archive WHERE original_id=?",
-                                (args.memory_id,)).fetchone()
-        if not existing:
-            conn.execute(
-                """INSERT INTO memories_archive(original_id, day, source, raw_text,
-                   norm_hash, tokens_json, importance, archived_at, reason)
-                   VALUES(?,?,?,?,?,?,?,?,?)""",
-                (args.memory_id, d["day"], d["source"], d["raw_text"], d["norm_hash"],
-                 d["tokens_json"], d["importance"], now, args.reason))
-        conn.execute("DELETE FROM memories WHERE id=?", (args.memory_id,))
-        conn.commit()
-        print(json.dumps({"ok": True, "forgotten_id": args.memory_id, "archived": True},
-                         ensure_ascii=False, indent=2))
+        # v2.7: 遗忘也写快照，保证版本链完整可追溯/可回滚
+        r = store.forget_with_snapshot(args.memory_id, reason=args.reason)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
     else:
         rows = conn.execute("SELECT * FROM memories WHERE day=?", (args.day,)).fetchall()
         if not rows:
@@ -529,6 +514,64 @@ def cmd_export_stream(args):
         print(content)
     if remaining > 0:
         print("\n（剩余 %d 条未导出，缩小日期范围或分批请求）" % remaining)
+
+
+# ── v2.7.0 记忆时间机器命令 ───────────────────────────────────────────────
+def cmd_as_of(args):
+    """查询某时间点的记忆（「上周三它记住了什么」）。"""
+    hits = time_machine.query_as_of(args.keyword, args.as_of, top_k=args.top)
+    if not hits:
+        print("（该时间点没有匹配的记忆）")
+        return
+    print(f"截至 {args.as_of} 的记忆快照（共 {len(hits)} 条）：")
+    print("=" * 60)
+    for h in hits:
+        print(f"[{h['ts']} · v{h['version']} · {h['op']}] {h['snippet']}")
+
+
+def cmd_history(args):
+    """查看某条记忆的版本链。"""
+    vs = time_machine.history(args.memory_id)
+    if not vs:
+        print("（该记忆没有版本链）")
+        return
+    print(f"记忆 #{args.memory_id} 的版本链（共 {len(vs)} 个快照）：")
+    print("=" * 60)
+    for v in vs:
+        ev = " · 证据: " + str(v.get("evidence_json"))[:100] if v.get("evidence_json") else ""
+        print(f"v{v['version']} [{v['op']}] {v['ts']} by {v.get('actor')}{ev}")
+        print(f"   {v['raw_text'][:100]}")
+
+
+def cmd_rollback(args):
+    """回滚到指定版本（生成新版本，不覆盖历史）。"""
+    r = time_machine.rollback(args.memory_id, args.version)
+    print(json.dumps(r, ensure_ascii=False, indent=2))
+
+
+def cmd_diff(args):
+    """生成两时间点之间的记忆 diff 报告（HTML 单文件）。"""
+    r = diff_report.generate_report(
+        from_ts=args.frm or "", to_ts=args.to or "",
+        entity_name=args.entity, output_path=args.output)
+    print(json.dumps(r, ensure_ascii=False, indent=2))
+
+
+def cmd_decisions(args):
+    """查看冲突消解决策链（谁/何时/基于什么证据）。"""
+    ds = store.list_decisions(entity_name=args.entity, limit=args.limit)
+    if not ds:
+        print("（没有冲突消解决策记录）")
+        return
+    print(f"冲突消解决策链（共 {len(ds)} 条）：")
+    print("=" * 60)
+    for d in ds:
+        print(f"[{d['decided_at']}] {d['entity_name']}.{d['predicate']} "
+              f"策略={d['strategy']} by {d['actor']}")
+        print(f"   旧值：{d['old_value']}")
+        print(f"   新值：{d['new_value']}  →  最终：{d['final_value']}")
+        if args.expand and d.get("evidence_json"):
+            print(f"   证据原文：{d['evidence_json']}")
 
 
 def cmd_access_key(args):
@@ -796,6 +839,35 @@ def build_parser() -> argparse.ArgumentParser:
     ak = sub.add_parser("access-key", help="查看/轮换访问密钥（HMAC 用）")
     ak.add_argument("--rotate", action="store_true", help="轮换密钥（旧 manifest 失效）")
     ak.set_defaults(func=cmd_access_key)
+
+    # v2.7.0 记忆时间机器
+    ao = sub.add_parser("as-of", help="查询某时间点它记住了什么（如 2026-12-01）")
+    ao.add_argument("keyword", nargs="?", default="", help="关键词（可空）")
+    ao.add_argument("--as-of", dest="as_of", required=True, help="时间点 YYYY-MM-DD 或 ISO")
+    ao.add_argument("--top", type=int, default=8)
+    ao.set_defaults(func=cmd_as_of)
+
+    hi = sub.add_parser("history", help="查看某条记忆的版本链")
+    hi.add_argument("memory_id", type=int, help="记忆 ID")
+    hi.set_defaults(func=cmd_history)
+
+    rb = sub.add_parser("rollback", help="回滚记忆到指定版本（生成新版本，不覆盖历史）")
+    rb.add_argument("memory_id", type=int, help="记忆 ID")
+    rb.add_argument("version", type=int, help="目标版本号")
+    rb.set_defaults(func=cmd_rollback)
+
+    df = sub.add_parser("diff", help="生成两时间点之间的记忆 diff（HTML 单文件）")
+    df.add_argument("--from", dest="frm", default=None, help="起始时间 YYYY-MM-DD")
+    df.add_argument("--to", dest="to", default=None, help="结束时间 YYYY-MM-DD")
+    df.add_argument("--entity", default=None, help="按实体名过滤")
+    df.add_argument("--output", default=None, help="HTML 输出路径（默认用户目录）")
+    df.set_defaults(func=cmd_diff)
+
+    dc = sub.add_parser("decisions", help="查看冲突消解决策链（可展开证据原文）")
+    dc.add_argument("--entity", default=None, help="按实体名过滤")
+    dc.add_argument("--expand", action="store_true", help="展开证据原文")
+    dc.add_argument("--limit", type=int, default=100)
+    dc.set_defaults(func=cmd_decisions)
 
     return p
 

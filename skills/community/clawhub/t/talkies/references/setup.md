@@ -84,14 +84,16 @@ Container binds `0.0.0.0:8000` unconditionally. Control network exposure at `doc
 | `TALKIES_DEVICE` | image default (`cpu` CPU / `cuda` CUDA) | `auto` picks `cuda` if available else `cpu`; it is an accepted override. Pin to a specific GPU with `cuda:N`. |
 | `TALKIES_MODELS_FILE` | `/app/models.json` | Path to the model registry JSON. Override to ship a custom subset. The CPU image copies `models-cpu.json` to this path; the CUDA image copies `models.json` here. |
 | `TALKIES_ENABLED_MODELS` | (empty = all from `models.json`) | Comma-separated slug whitelist. Restricts both the boot-time snapshot download and the queryable surface of `/v1/models`. Unknown slugs fail fast on startup. |
+| `TALKIES_MODEL_DOWNLOAD` | `startup` | Fetch missing enabled model files before serving requests. Set `on-demand` to fetch each model on first use. |
 | `TALKIES_PRELOAD` | (empty) | Comma-separated slugs to load into RAM/VRAM at boot, before uvicorn accepts requests. Skips cold-load on first transcription. Must be a subset of `TALKIES_ENABLED_MODELS`. |
 | `TALKIES_MODEL_MAX_CONCURRENCY` | `1` | Fallback number of simultaneous inference requests admitted per model across HTTP, MCP, WebSocket ASR, buffered TTS, and streaming TTS. Registry `max_concurrency` values take precedence. |
 | `TALKIES_MODEL_CONCURRENCY` | (empty) | Comma-separated `model-slug=limit` overrides, for example `nemotron-3.5-asr-0.6b=2,kokoro-82m=4`. Unknown, disabled, duplicate, malformed, or out-of-range entries fail at startup. |
+| `TALKIES_PARALLEL_MODELS` | (empty) | Enabled slugs that may run and stay loaded together, for example `nemotron-3.5-asr-0.6b,zipa-ipa`. Unknown, disabled, or repeated slugs fail startup. |
 
 Each registry model may define `max_concurrency` from 1 through 1024. The
-bundled Nemotron entry defaults to two in both images. Only one model may own
-active inference slots at a time, which prevents sibling model eviction while
-a request is still using its backend.
+bundled Nemotron entry defaults to two in both images. An empty parallel list
+allows one active model at a time. Listed models can serve together, each under
+its own limit. Budget RAM or VRAM for all workers running together.
 
 ### Data dir
 

@@ -14,7 +14,7 @@ if [ "$#" -ne 0 ]; then
 fi
 
 echo "Testing checks in the Checkly runtime..." >&2
-if npx checkly test; then
+if npx --no-install checkly test; then
   echo "Checks passed. Reviewing the deployment plan..." >&2
 else
   status=$?
@@ -24,4 +24,4 @@ fi
 
 # Preserve upstream stdout and status, including confirmation_required / exit 3.
 # The CLI owns confirmation so the user approves the actual plan.
-npx checkly deploy
+npx --no-install checkly deploy

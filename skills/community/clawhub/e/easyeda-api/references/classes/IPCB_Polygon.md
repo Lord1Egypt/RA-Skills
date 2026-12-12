@@ -62,7 +62,7 @@ Get Single polygon data
 
 ---
 
-## 方法详情
+## Method Details
 
 ### discretize
 
@@ -75,7 +75,7 @@ Discretize a single polygon into point data
 ## Signature
 
 ```typescript
-function discretize(options?: IPCB_DiscretizeOptions): Promise<Array<IPCB_DiscretizedPoint>>;
+function discretize(options?: IPCB_DiscretizeOptions): Promise<Array<IPCB_DiscretizedPoint> | null>;
 ```
 
 ## Parameters
@@ -110,7 +110,7 @@ _(Optional)_ Discretization options
 
 ## Returns
 
-Promise&lt;Array&lt;[IPCB\_DiscretizedPoint](../interfaces/IPCB_DiscretizedPoint.md)<!-- -->&gt;&gt;
+Promise&lt;Array&lt;[IPCB\_DiscretizedPoint](../interfaces/IPCB_DiscretizedPoint.md)<!-- -->&gt; \| null&gt;
 
 Discretized point data
 
@@ -129,12 +129,12 @@ Get Single polygon center point
 ## Signature
 
 ```typescript
-function getCenter(): Promise<{ x: number; y: number }>;
+function getCenter(): Promise<ISYS_MathPoint>;
 ```
 
 ## Returns
 
-Promise&lt;{ x: number; y: number }&gt;
+Promise&lt;[ISYS\_MathPoint](../interfaces/ISYS_MathPoint.md)<!-- -->&gt;
 
 Single polygon center point
 

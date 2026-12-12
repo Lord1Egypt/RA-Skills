@@ -4,7 +4,7 @@ description: '英语语法苏格拉底突破教练（小高至高三必修与选
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 📝 英语语法突破教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 英语专项
 grade_bands:
@@ -150,7 +150,7 @@ AI 内部识别意图后进入追问模式；学生若明确说"直接告诉我"
 ```json
 {
   "sessionId": "sess-eng-grammar-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "subject_profile_writeback",
   "sender": "xiaozhi-english-grammar-coach",
   "recipient": "xiaozhi-learning-dna",

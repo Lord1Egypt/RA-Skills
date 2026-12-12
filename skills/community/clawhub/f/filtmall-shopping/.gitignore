@@ -1,12 +1,3 @@
-node_modules/
+﻿__pycache__/
+*.pyc
 .DS_Store
-.idea/
-*.tgz
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.env
-.env.*
-credentials.json
-config.local.yaml
-test-results/

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RULES_PATH = ROOT / "packs" / "electrical-geometry" / "rules.json"
 from cad_contract import contractize_payload
 
-from cad_common import compact, load_rules, match_rule, segment_length
+from cad_common import common_pattern, compact, load_rules, match_rule, segment_length
 
 
 def data_file_name(data: dict[str, Any], value: Any) -> str:
@@ -141,7 +141,7 @@ def drawing_type_candidates(records: list[dict[str, Any]], rules: dict[str, Any]
 
 
 def scale_unit_audit(records: list[dict[str, Any]], rules: dict[str, Any]) -> list[dict[str, Any]]:
-    scale_re = re.compile(rules.get("scale_pattern") or r"1\s*[:：]\s*\d{1,4}")
+    scale_re = re.compile(rules.get("scale_pattern") or common_pattern("scale_pattern"))
     unit_patterns = rules.get("unit_patterns") or {}
     grouped: dict[tuple[Any, ...], dict[str, Any]] = {}
     for rec in records:

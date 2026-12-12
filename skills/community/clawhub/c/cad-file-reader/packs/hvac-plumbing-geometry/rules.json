@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -245,7 +246,7 @@
     "hvac_spec": "(?<![0-9A-Z])((?:FH|FJ|PH|PJ|AHU|FCU|PAU)\\s*[-_]?\\d{1,3})",
     "riser": "(?<![0-9A-Z])((?:JL|PL|FL|RL|WL|NL)\\s*[-_]?\\d{1,3}[A-Za-z]?)"
   },
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,5}",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*[:：]?\\s*mm",

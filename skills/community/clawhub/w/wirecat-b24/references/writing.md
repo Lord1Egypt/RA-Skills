@@ -65,7 +65,7 @@ write again only if it is not there and the owner still wants it.
 
 ## Read-only mode
 
-`B24_READ_ONLY=1` refuses every write, whatever the permissions say. An agent `schedule agent` starts runs with it.
+`WCB24_READ_ONLY=1` refuses every write, whatever the permissions say. An agent `schedule agent` starts runs with it.
 
 ## `api call`
 

@@ -4,7 +4,7 @@ An OpenClaw Agent Skill for connecting to and controlling Blender via the offici
 
 用于连接和控制 Blender 的 OpenClaw Agent 技能，通过官方 [Blender MCP Server](https://www.blender.org/lab/mcp-server/) 实现；**并在同一技能里**按硬规格做可交付美术资产（建模 → UV → 材质 → 灯光 → 绑定 → GN/FX → 导出 → QA）。
 
-**Version: 4.0.3** — Blender 5.1+（官方硬性要求）/ **生产基准 = 5.3（5.3.0，2026-11-10 正式发布）** / **兼容下限 = 5.2 LTS（5.2.5，2026-11-24 发布）** / 5.4 仍 Alpha（until 2027-02-03），只用 `hasattr` 兜底
+**Version: 4.0.4** — Blender 5.1+（官方硬性要求）/ **生产基准 = 5.3，现行补丁 `5.3.1`（2026-12-09 发布；基础版 5.3.0 = 2026-11-10）** / **兼容下限 = 5.2 LTS，现行补丁 `5.2.5`（2026-11-24）** / 4.5 LTS 现行 `4.5.17` / 5.4 仍 Alpha（until 2027-02-03），change_log 已 **78 条**（含 §3.28 Dynamic Overrides；只做 `hasattr` 兜底、不基于它开发）
 
 > ⚠️ **平台前提**（2026-10-25 核验）：官方 add-on 要求 Blender ≥ 5.1，而 **Blender 5.0 起 macOS 只出 Apple Silicon 构建** → **Intel Mac 上没有可用的「5.1+ × 官方 MCP」组合**（4.5 LTS 是最后一个支持 Intel 的版本）。Windows / Linux 不受影响（Windows 需 4 核 SSE4.2 + OpenGL 4.3 或 Vulkan 1.3、8 GB RAM）。来源：<https://www.blender.org/download/requirements/>
 
@@ -30,7 +30,15 @@ This skill provides full access to Blender's Python API (`bpy`) through the MCP 
 
 ---
 
-## What's New in v4.0.3 / 更新内容
+## What's New in v4.0.4 / 更新内容
+
+### v4.0.4 (2026-12-10) — 运行态事实订正（**无新增 MCP 知识**）：Blender 补丁线 + 5.4 API 面快照
+- 🔧 **订正过期事实（2 处）**：技能里长期写「生产基准 = 5.3.0 / 兼容下限 = 5.2.4」——实际已推进：**`5.3.1` 于 2026-12-09 正式发布**（四证：镜像 `Blender5.3/` 12 pkgs 含 6 个 `blender-5.3.1-*` @ 08-Dec 10:04–10:11、`.msi` **200 / 383,569,920 B**、tag `v5.3.1` **200 `sha=6dba84d904e6`**、daily `Stable` 同 hash）；**`5.2.5` LTS（2026-11-24）** 与 **`4.5.17` LTS（2026-11-24）** 为现行补丁。
+- 📌 **5.4 API 面快照更新到 78 条**（dev `## 5.3 to 5.4`，2026-12-10 核验）：新增 **§3.28 Dynamic Overrides 第 1 阶段** —— **新 ID 类型 `ID_OV`** + 7 条属性（`PreferencesExperimental.use_dynamic_overrides` 总开关 / `BlendData.dynamic_overrides` / `Scene.dynamic_override` / `UILayout.template_dynamic_override_tree()` / `AssetShelf`·`FileSelectIDFilter`·`FileAssetSelectIDFilter` 三条 `filter_dynamic_override`），commit `9457dff4b162` / PR #155204。
+- ⚠️ **三条必须记住的口径**：① **默认关闭**（官方原文 "Currently disabled in the UI & Depsgraph evaluation"）；② `override_values` / `original_values` 是**运行时生成的 RNA**（属性标识符带 hash 后缀，如 `modifiers__..._c15b8691`）→ 只能按 `property_identifier` 访问；③ 属性级 `is_muted` 官方测试标 **`FIXME: Does not work???`**、**无操作符入口**、Stage 2/3 未实现 → 只做属性探测。
+- 🧪 **MCP 仓库本周逐字段零实质增量**：`#48`（`*_for_cli` stdio 修复）**未合并**、**无 v1.0.4 / 新 bundle**、`#78` comments 仍 **4**、open PR 5 条全未合并 → **排障结论与处置全部保持 v4.0.3 口径**，本轮不改任何根因判定。
+- 📌 MCP 仓库快照（2026-12-10 10:0x）：stars **43** / forks **54** / watchers **15** / `open_issues_count` **35** / open PR **5**（全未合并）/ releases **6**（v1.0.3）/ `updated_at` 2026-09-29 / `licenses ['GPL-3.0']`。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / `references/changelog.md` = **4.0.4**
 
 ### v4.0.3 (2026-12-04) — 修正 #78 处置：3.15 有**两种来源**，「删残留目录」不是万能
 - 🟡 **第三方根因（`Jason-Hulbert`，2026-12-03T18:54 +01:00，issue #78；与维护者同机同版本 Claude Desktop 7.37095.0 / macOS 27.2.1 仍复现）**：bundle 的 `requires-python` 是 `>=3.10` **无上界** → 系统里没有更老 Python 时，uv 直接下载最新 **CPython 3.15.2**（其 `uv-runtime/python` 里**只有 3.15.2、创建于安装时**）；lock 里的 `rpds-py==0.30.0` wheel 仅 **cp310–cp314** → 3.15 走 sdist 现编 → **PyO3 0.27.2 报 `the configured Python version (3.15) is newer than PyO3's maximum supported version (3.14)`**

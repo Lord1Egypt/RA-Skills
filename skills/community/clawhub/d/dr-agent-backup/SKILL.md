@@ -16,11 +16,20 @@ One deterministic, non-LLM systemd user timer is the only process allowed to com
 1. Use Pattern B1: a manifest-backed runner, not an agent/LLM or OpenClaw cron.
 2. Use one `systemd --user` timer with `OnBootSec=5min`, `OnUnitActiveSec=6h`, `AccuracySec=5min`, and `Persistent=true`.
 3. Make the runner load its manifest and credential contract at run time, set `GIT_TERMINAL_PROMPT=0`, and use the approved askpass helper.
-4. Stage only allowlisted restore-relevant paths. Exclude credentials, env files, auth profiles, databases, logs, caches, media, raw transcripts, dreaming/reflection output, temporary/download/archive files, generated artifacts, and state migrations.
+4. Stage only allowlisted restore-relevant paths under the global scope below. Preserve explicitly approved existing snapshot exceptions; do not delete existing backup data or rewrite history as part of a scope change.
 5. Scan staged names and text for high-risk credential patterns before committing.
 6. Commit only intentional staged changes, push the approved existing remote and branch, write a local ledger outside Git, and exit non-zero on any credential, staging, commit, remote, or push failure.
-7. Wire `OnFailure=` to one deterministic notifier. It sends an immediate concise failure message, suppresses identical repeats for 24 hours, and never sends success messages.
-8. Do not run a scheduled health monitor by default. Add one only when its distinct detection value is documented and it cannot push or commit.
+7. Wire backup-run failure to a deterministic notifier. Alert immediately for failed runs, credentials, integrity, unsafe content and stale or missing backup receipts. Deduplicate only identical incidents, retry failed notification delivery, repeat unresolved incidents and escalate; never let cooldown hide a new failure.
+8. Add an independent read-only watchdog on a separate host for every in-scope backup. It must never commit or push; distinguish backup status from agent availability. Preserve explicit exclusions such as retired backups.
+
+## Alert and watchdog contract
+
+- Retry only positively identified transient remote-health errors (such as HTTP 500/502/503/504 or timeouts): three attempts five minutes apart. Unknown, mixed, authentication, integrity and stale-backup failures alert without this delay.
+- Poll at least every 15 minutes. Alert if the most recent verified backup is over eight hours old, its timer is disabled or stopped, its receipt is missing or invalid, or the target is unreachable for three checks. Interpret each runner's actual receipt format and separately verify remote alignment; no-change success is not necessarily a new push.
+- Retry failed notification delivery without marking it sent; repeat unresolved incidents every four hours and mark them urgent after 24 hours. Keep failure signatures separate so a changed or more serious issue is never suppressed by a previous alert.
+- Monitor the monitor and its notification path from a separate failure domain. If this or an independent delivery path is unavailable, explicitly report the gap; a host cannot report its own outage and no delivery can be guaranteed while its only route is down.
+- Test transient recovery, persistent failures, stale or malformed receipts, stopped timers, host outage, notifier failure and retry, suppression, escalation and recovery. Prove an actual scheduled trigger and delivery independently. Verify an isolated restore and explicitly report data outside its coverage.
+- Original work documents are outside the default Git backup. Their Markdown extracts do not preserve original files, images, layout, or other non-text content. Add a separate originals backup only when Daniel explicitly requests and approves one.
 
 ## Ownership rule
 
@@ -44,11 +53,20 @@ Before enabling or manually running a new or repaired runner:
 4. Dry-run notification rendering without live delivery.
 5. Run one real backup after preflight is clean; verify its commit/push, ledger, and remote alignment.
 6. Install and enable the timer; verify it is enabled/active and has a next trigger.
-7. Retire duplicate backup timers, health checks, or agent-driven push paths after confirming the new owner is live.
+7. Retire duplicate backup timers and agent-driven push paths only after confirming the new owner is live; preserve distinct health monitoring until replacement coverage is proven.
+8. Deploy and validate the independent watchdog and recovery tests for each authorized agent. Do not claim fleet-wide coverage from a single-host pilot.
 
 ## Default tracked scope
 
-Include: `AGENTS.md`, `SOUL.md`, `USER.md`, `TOOLS.md` when present, `MEMORY.md`, comments-only `HEARTBEAT.md`, curated `memory/**/*.md` and intentional durable JSON, `context_pipeline/**`, `automation/**` excluding runtime output, workspace-local `skills/**`, and active `doc_reviews/**/*.md`.
+Apply the same rules to every in-scope agent; retire or exempt an agent only when Daniel explicitly says so. Host-specific paths, transport credentials and identities are configuration, not policy exceptions.
+
+Include: agent identity and operating instructions, curated memories, intentional durable workspace configuration and automation, workspace skills, active document reviews, and **complete registered work-document Markdown extracts under `memory/documents/`**, including extracts whose ancestor is named `media`, `artifacts` or `scratch`. Never truncate an extract to fit a file-size limit. Scope exceptions must be explicit and recorded.
+
+Exclude: original uploaded documents and other media; credentials, API keys, environment files and auth profiles; operating-system and installed software files; project repository checkouts; caches, logs, raw transcripts, runtime state, databases and generated temporary files. Preserve separately approved existing snapshot exceptions and previously backed-up files; this rule does not authorize deletion or history rewriting.
+
+Secret-scan new or changed extracts and recheck staged content before commit. Do not log findings or file contents. A file blocked for a possible secret must not enter the backup; continue backing up other safe material and mark document coverage **partial**, with independent, repeated alerts until resolved. An unavailable scanner is a failure, not a successful backup. Never treat an excluded, unsafe, unreadable or stale extract as covered.
+
+The independent watchdog must check document coverage as well as the backup receipt: alert immediately for blocked or invalid coverage, and alert when a missing or changed extract remains unsaved beyond the backup freshness threshold. Monitor the watchdog itself from a separate host. Prove actual remote contents and an isolated restore, not merely a successful runner exit.
 
 ## Approval boundaries
 

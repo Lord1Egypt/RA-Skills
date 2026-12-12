@@ -1,10 +1,160 @@
 # Changelog
 
+## v2.9.2 (2026-12-06)
+
+- **Full 40-package list added to both READMEs (user request — serious omission fix)**: the READMEs previously claimed "40 packages" but never named them; users could not verify the claim. Added a `### All 40 packages supported (by platform)` section (`### 支持全部 40 款（按平台分类）` in Chinese) with a 4-row category table listing all 40 by name (23 cross-platform / 1 Mplus / 11 Windows-only / 5 GUI-only), Chinese as source of truth and English translated sentence-for-sentence. Verified the two README tables contain exactly the same 40-name set as SKILL.md's Core Functions list.
+- **SKILL.md list heading made explicit**: "Covers 40 ..." → "Complete list of all 40 supported statistical / data-science packages (23 + 1 + 11 + 5)", so readers recognize the four category lines as the authoritative full list rather than examples.
+- **Name format unified**: `Q(MRKS)` → `Q (MRKS)` in SKILL.md so the name matches README / platform-support / ADDITIONAL_SOFTWARE / completion-prompts / version-specifics.
+- spec_lint ERROR 0 / WARN 1 (F26 soft cap), self-check 59/59, LF clean.
+
+## v2.9.1 (2026-12-06)
+
+- **GNU Octave added — the 40th supported package (user request)**: free,
+  open-source, cross-platform MATLAB-compatible numerical/statistical
+  environment. Added `scripts/cp-Octave-setup_octave.sh` (read-only detection
+  via PATH + common install paths on Win/Mac/Linux, privacy hiding, bilingual
+  output, install guide; CLI `octave-cli --no-gui --quiet --eval` is fully
+  headless). Documented in SKILL.md Core Functions, `references/platform-support.md`,
+  `ADDITIONAL_SOFTWARE.md` (TOC #36 + full entry), both READMEs' capability index,
+  and AGENTS.md. The verified count is now **40** (23 cross-platform + 1
+  Win+limited + 11 Windows-only + 5 GUI-only).
+- **Version/description consistency**: all "34+" / "34-tool" / "34 款" mentions
+  updated to 40 across SKILL.md (incl. summary/description), both READMEs,
+  AGENTS.md, and tests/bug-check-cases.md (CHANGELOG history left intact).
+- **Script-quality fix found during implementation**: the new script's `LANG_ZH`
+  calls initially copied a defect from `cp-Matlab-setup_matlab.sh` — Chinese
+  argument carried less information than its English counterpart (e.g. "平台"
+  vs "Platform: win (x64)"). Fixed in the new script; the same latent defect in
+  `cp-Matlab-setup_matlab.sh` is noted here for a later cleanup pass (not changed
+  in this release to keep the diff focused).
+- Verification: `bash -n` + live run of the new script (both locales), self-check
+  58/58, spec_lint ERROR 0 / WARN 1, software count = 40.
+
+## v2.9.0 (2026-12-06)
+
+Version bump following the full pre-release audit; no new features. All v2.8.8
+hardening work (security fix, SAS discovery docs, README case set, summary
+update, triggers compaction/reordering) is retained below.
+
+- **Version sync**: frontmatter `version` → 2.9.0; both README footers → v2.9.0;
+  no stale 2.8.x references outside CHANGELOG.
+- **Full audit (pre-bump)**: all Python files compile (py_compile, 0 failures);
+  all shell scripts pass `bash -n` (0 failures); self-check 58/58; spec_lint
+  ERROR 0 / WARN 1 (F26 soft cap) / INFO 1 (F24); YAML frontmatter parses
+  (13 keys / 9 triggers); both READMEs align (13 headings / 7 examples / 161
+  lines); secret scan P0 = 0 (45 WARN are truncated script filenames, known
+  false positives).
+- **Known limitation**: PowerShell 5.1 tool was unavailable this session
+  (CLIXML sandbox error) and shell-to-PowerShell invocation is blocked by
+  policy, so the 30 `.ps1` files were checked by brace-balance only (0
+  mismatches), not full syntax parsing. No defect found; flag for a later
+  environment with a working PowerShell parser.
+
+## v2.8.8 (2026-12-06)
+
+Pre-publish hardening pass (ct-base §16 checklist, reference-applied). No shipped
+feature removed; all changes are security / consistency fixes.
+
+- **README case set expansion**: both READMEs' Section 1 conversation examples
+  rebuilt to 7 user-view cases ordered by difficulty (low / medium / high), Chinese
+  as the single source of truth and English translated sentence-for-sentence
+  (ct-base §13.21 / §16.6): ① scan the disk & auto-configure (medium); ②–④ set up
+  R, SPSS, Minitab (low; Minitab makes the GUI-only boundary explicit); ⑤ multi-
+  software workflow (medium-high); ⑥ reuse historical code assets (high); ⑦ Complex
+  routing menu. Scenario index gained a "scan & auto-configure" row. Examples stay
+  user-language only (no CLI flags / script filenames / version numbers) so README
+  F42 stays clean: spec_lint ERROR 0. (The former data-conversion and Vague
+  grill-me examples were removed at the user's request; SKILL.md gate-0 references
+  were updated accordingly.)
+- **README examples 2 & 3 reworded (user request)**: Example 2 ("Set up R")
+  starts from a user-supplied install path ("My R installation is at
+  `D:\统计软件\R` — please set it up for me") and Example 3 ("Set up SPSS")
+  from a forgotten path ("I can't remember where SPSS is installed — scan my
+  machine and set it up for me"). In both, the assistant now completes the
+  setup — back up the current config, record the found installation, confirm
+  "setup complete" — rather than stopping at detection-only. The backup +
+  confirmation gate before the config write is preserved (README FAQ). Both
+  READMEs updated sentence-for-sentence (Chinese is the source of truth).
+  Illustrative examples only — no behavior change. spec_lint ERROR 0 / WARN 1,
+  self-check 58/58.
+- **Description/summary updated (user request)**: the summary now states the
+  core value explicitly — bringing every statistical software tool into the
+  AI Agent's automatic invocation scope, activating historical code assets,
+  and plugging them directly into AI workflow automation. `summary` frontmatter
+  set to the user's exact Chinese text; `description` (EN / ZH) synced to the
+  same wording so the WorkBuddy ZIP's four display fields (summary, description,
+  description_zh, description_en — all derived from `description`) stay
+  consistent. spec_lint ERROR 0 / WARN 1, self-check 58/58.
+- **Frontmatter compaction**: `triggers` converted from a 10-line block list to
+  a one-line inline YAML sequence, keeping all 9 triggers as separate,
+  independently matchable strings (verified with PyYAML: PARSED OK, count 9).
+  Avoids the "two quoted strings joined by a bare `/`" form, which is invalid
+  YAML (`ParserError`) and would break publishing. 9 fewer lines; no semantic
+  change. spec_lint ERROR 0 / WARN 1, self-check 58/58.
+- **Triggers reordered to ct-base §3.3**: English-first with the matching
+  Chinese term adjacent (`connect statistical software` ↔ `连接统计软件`);
+  6 English terms lead, 3 Chinese follow. Aligns with the newly codified
+  §3.3 rule (ct-base F55). spec_lint ERROR 0 / WARN 1, self-check 58/58.
+
+- **Security (high)**: `scripts/invoke_hidden.ps1` no longer routes child processes
+  through `cmd.exe /c`. The old command-line assembly left a command-injection
+  surface on arguments containing cmd metacharacters (`& | ^ < > ( ) ! % "`) —
+  notably batch data filenames passed to StatTransfer. The launcher now starts the
+  target executable directly via `ProcessStartInfo` with CommandLineToArgvW-correct
+  quoting and async stdout/stderr reads; a metacharacter-bearing filename is passed
+  through byte-for-byte (verified with a live argv probe). This addresses the
+  ClawHub finding "Arbitrary command execution through unescaped StatTransfer batch
+  filenames". The audit comparator still flags `.sav` (a data-file extension, not
+  exploitable code) — manually accepted as design-inherent; the exploitable shell
+  surface itself is gone.
+- **Feature docs**: document the shared read-only SAS discovery engine
+  (`scripts/_sas_discover.py` + `scripts/wo-SAS-discover.ps1`) in SKILL.md Router
+  Paths and both READMEs' FAQ. The engine resolves SAS from explicit path, config,
+  env, registry, version-agnostic scan and PATH, without ever launching the binary.
+- **Version sync**: frontmatter version bumped to 2.8.8; duplicated
+  `metadata.version` (stale 2.8.4) removed; both README footers synced from v2.8.0.
+- **Formatting**: all core markdown normalized to LF; `.gitattributes` now forces
+  `* text=auto eol=lf` so a `core.autocrlf=true` checkout cannot reintroduce CRLF
+  (ct-base §16.1.3 F38/F46). README_zh-CN author separator corrected to `, ` (F32).
+
+## v2.8.7 (2026-11-11)
+
+SkillHub display-name fix: the SkillHub listing showed the bilingual
+displayName (`Statsoft-CLI / 统计软件接入助手`), violating the SkillHub
+naming convention (`中文名 (slug)`). Source frontmatter unchanged; the publish
+copy is localized via `skill-publish/scripts/localize_frontmatter.py`
+(displayName → `统计软件接入助手 (statsoft-cli)`, description → Chinese-only).
+No code changes vs v2.8.6.
+
+## v2.8.6 (2026-11-11)
+
+Security-scan remediation (TIX/Yunding review of v2.8.5): the CmdStan setup
+hint printed a literal `curl -sSL ... && bash install_cmdstan.sh` one-liner,
+which the static engine flags as a remote-script download-and-execute pattern.
+
+- `scripts/cp-CmdStan-setup_cmdstan.sh`: the hint is now a
+  three-step guided procedure (review pinned installer URL → download and read
+  → run explicitly after review). Same guidance, no chained pipe-to-bash
+  literal. No functional changes.
+- Package-wide grep confirms no other `| bash` / `&& bash` literals remain.
+
+## v2.8.5 (2026-11-11)
+
+SkillHub republish: restore 57 installer/runner scripts missing from the online
+package. Root cause: the local pre-publish scrubber (`skill-publish/scripts/scrub_copy.py`)
+over-restricted its extension whitelist, deleting `.ps1` / `.sh` / `.example`
+files that SkillHub actually accepts. No functional code changes vs v2.8.4.
+
+- 29 `.ps1` (Windows installers/runners) + 28 `.sh` (cross-platform installers)
+  now correctly included in the SkillHub package.
+- Whitelist fix applied in `skill-publish` v1.9.4+; this version only bumps the
+  number (SkillHub forbids same-version republish) and repackages the same code.
+
 ## v2.8.4 (2026-10-14)
 
 Headless execution overhaul (no GUI popups by default) + Stata 19.5 MP integration.
 
-- **New shared headless launcher `scripts/common/invoke_hidden.ps1`** (`Invoke-StatExe`):
+- **New shared headless launcher `scripts/invoke_hidden.ps1`** (`Invoke-StatExe`):
   every third-party binary is launched via `cmd.exe /c` with `WindowStyle=Hidden`
   and stdout/stderr redirected to temp files (read back and surfaced). Rationale:
   `Start-Process` crashes in host shells that inject duplicate env keys differing
@@ -36,7 +186,7 @@ injects a parent `PYTHONPATH` (WorkBuddy Bash injects `<app>/cli/vendor/shim` wi
 a `sitecustomize.py` using 3.6+ `os.fspath`), plus the skill's own self-test fix.
 
 - **SPSS bundled Python `os.fspath` crash (root-cause fix)**: `_minimal_env()` in
-  `scripts/windows-only/SPSS/spss_helper.py` forwarded `PYTHONPATH` into the SPSS
+  `scripts/wo-SPSS-spss_helper.py` forwarded `PYTHONPATH` into the SPSS
   bundled-Python subprocess, so the injected shim's `sitecustomize.py` (3.6+) broke
   SPSS 26's Python 3.4 with `AttributeError: 'module' object has no attribute
   'fspath'`. Removed `PYTHONPATH` from the env allow-list (`run-internal` /
@@ -61,7 +211,7 @@ Ten-round bug-hardening cycle (design 10 simple→complex cases, execute fixes, 
 - **B2 (wrong variable names)**: SKILL.md claimed `_platform-detect.sh` sets `$PLATFORM`/`$OS`/`$ARCH`; the script actually exports `WB_OS`/`WB_ARCH` (which `scan_all.sh` uses). Corrected the Execution Workflow step 1.
 - **B3 (REVEAL / scan doc contradictions)**: the gate table said `STATSOFT_REVEAL` "reveals path/version during detection", but (a) `scan_all.sh` never reads REVEAL and (b) without consent it is **skipped entirely (no JSON)**, not "returns installed boolean". Rewrote the gate-table row and the Execution Workflow scan bullets, and fixed `references/workflow.md` §Scan Disclosure to match the real consent-gated behaviour. `REVEAL` now documented as governing **per-software setup output only**.
 - **B4 (missing UTF-8 BOM)**: 26 `.ps1` files lacked a UTF-8 BOM; under Windows PowerShell 5.1 these parse as the system codepage and Chinese text mojibakes. Added the BOM to all 26 (1 already had it).
-- **B5 (dual config divergence)**: root `config.json` and `scripts/windows-only/config.json` are both canonical, but `statsoft-r.ps1` reads only the windows-only copy — a write to one could leave the other stale. `write_config.py` now **mirrors every persist to the sibling canonical location** (with backup + atomic replace) so the two never diverge.
+- **B5 (dual config divergence)**: root `config.json` and `scripts/config.json` are both canonical, but `statsoft-r.ps1` reads only the windows-only copy — a write to one could leave the other stale. `write_config.py` now **mirrors every persist to the sibling canonical location** (with backup + atomic replace) so the two never diverge.
 
 ### Round 2 — cross-platform bash portability (macOS bash 3.2)
 
@@ -71,8 +221,8 @@ Ten-round bug-hardening cycle (design 10 simple→complex cases, execute fixes, 
 
 ### Round 3 — dynamic PowerShell testing (cases 7/8: missing config / missing tool)
 
-- **B6 (config path off-by-one, systemic)**: 21 windows-only `.ps1` resolved config via `$PSScriptRoot\..\config.json`. For scripts that live *directly* in `scripts/windows-only/` (e.g. `statsoft-r.ps1`, `statsoft-sas.ps1`, `statsoft-eviews.ps1`, `statsoft-jmp.ps1`, `statsoft-statistica.ps1`, `statsoft-graphpad.ps1`, `statsoft-stattransfer.ps1`) this jumps one level too high to `scripts/config.json` (non-existent); `statsoft-spss.ps1` used `..\..` (two levels too high). All now use a **3-tier resolution** (same-dir → parent → grandparent), correct for both subdirectory and top-level scripts. Verified `statsoft-r.ps1` now locates `scripts/windows-only/config.json`.
-- **B7 (null config key crash)**: `statsoft-r.ps1` did `$rPath = $config.R.Path` then `Test-Path $rPath`; when the config has no `R` key (or an empty `Path`) `$rPath` is `$null` and PowerShell throws a raw "cannot bind Path because it is empty" exception. Added a guard: prefer configured `R.Path`, **fall back to `Get-Command Rscript` auto-detection**, and otherwise emit a clear zh/en error ("Rscript.exe not configured or detected; run R setup first") and exit 1. Confirmed graceful handling via re-run.
+- **B6 (config path off-by-one, systemic)**: 21 windows-only `.ps1` resolved config via `$PSScriptRoot\..\config.json`. For scripts that live *directly* in `scripts/` (e.g. `statsoft-r.ps1`, `statsoft-sas.ps1`, `statsoft-eviews.ps1`, `statsoft-jmp.ps1`, `statsoft-statistica.ps1`, `statsoft-graphpad.ps1`, `statsoft-stattransfer.ps1`) this jumps one level too high to `scripts/config.json` (non-existent); `statsoft-spss.ps1` used `..\..` (two levels too high). All now use a **3-tier resolution** (same-dir → parent → grandparent), correct for both subdirectory and top-level scripts. Verified `statsoft-r.ps1` now locates `scripts/config.json`.
+- **B7 (null config key crash)**: `statsoft-r.ps1` did `$rPath = $config['R'].Path` then `Test-Path $rPath`; when the config has no `R` key (or an empty `Path`) `$rPath` is `$null` and PowerShell throws a raw "cannot bind Path because it is empty" exception. Added a guard: prefer configured `R.Path`, **fall back to `Get-Command Rscript` auto-detection**, and otherwise emit a clear zh/en error ("Rscript.exe not configured or detected; run R setup first") and exit 1. Confirmed graceful handling via re-run.
 
 ### Round 4 — dynamic PowerShell testing (case 4/8: scan false-positive)
 
@@ -80,7 +230,7 @@ Ten-round bug-hardening cycle (design 10 simple→complex cases, execute fixes, 
 
 ### Round 5 — schema-contract audit (config ↔ scanners ↔ setup)
 
-- **B9 (`platform` taxonomy split)**: `config.json.example` and four windows-only setup scripts emitted `"win"` while every scanner (`scan_all.ps1`, `scan_all.sh`) and the other setup scripts emit `"windows"`; nothing emits the `"all"` value used by cross-platform tools in the example. Normalised all `"win"` → `"windows"` in `config.json.example` (Mplus/AMOS/Q_MRKS), `setup_amos.ps1`, `setup_minitab.ps1`, `setup_mplus.ps1`, `setup_q.ps1`, and the live `scripts/windows-only/config.json`. `"all"` retained as the documented cross-platform sentinel.
+- **B9 (`platform` taxonomy split)**: `config.json.example` and four windows-only setup scripts emitted `"win"` while every scanner (`scan_all.ps1`, `scan_all.sh`) and the other setup scripts emit `"windows"`; nothing emits the `"all"` value used by cross-platform tools in the example. Normalised all `"win"` → `"windows"` in `config.json.example` (Mplus/AMOS/Q_MRKS), `setup_amos.ps1`, `setup_minitab.ps1`, `setup_mplus.ps1`, `setup_q.ps1`, and the live `scripts/config.json`. `"all"` retained as the documented cross-platform sentinel.
 - **B10 (config key mismatch `Q (MRKS)` vs `Q_MRKS`)**: `scan_all.ps1` emitted the detection key `"Q (MRKS)"` but `config.json.example` and `setup_q.ps1` use the canonical config key `"Q_MRKS"`. Merging scan output into `config.json` would create a duplicate/orphan key. Changed the scanner to emit `"Q_MRKS"`. Verified via re-run.
 - **B11 (`H2O.ai` vs `H2O`)**: `scan_all.sh` (Linux/macOS branch) emitted `"H2O.ai"` while `config.json.example` and the cross-platform setup use `"H2O"`. Normalised the scanner to `"H2O"`.
 - **B12 / B15 (example schema gaps)**: `config.json.example` omitted the `installed` field on 13 entries (inconsistent with the 17 that had it) and omitted `Minitab` entirely though the skill supports and scans it. Added `installed:true` to all entries and added a `Minitab` template block. Both `config.json.example` and the live `config.json` re-validated as JSON; `scan_all.sh` re-checked with `bash -n`.
@@ -152,8 +302,8 @@ Bug fixes (no feature changes):
 
 Improved Minitab support and bilingual compliance cleanup:
 
-- **Minitab (Windows)**: added `scripts/windows-only/Minitab/setup_minitab.ps1` (detects `mtb.exe`, fail-closed persist gate); added Minitab detection block to `scan_all.ps1`; fixed `setup_minitab.sh` path list (added 22/23, was capped at 21) + converted to LF; fixed `ADDITIONAL_SOFTWARE.md` routing (added Windows `.ps1` route, `Minitab -?` → `mtb.exe /?`); fixed `command-examples.md` (`mtb.exe /run "analysis.mtb"`); added Minitab section to `config-templates.md`. Minitab 22.3.0.0 detected and persisted locally.
-- **write_config.py fixes** (pre-existing bugs affecting all windows-only setup scripts): accept `scripts/windows-only/config.json` as canonical target; read JSON with `utf-8-sig` to tolerate BOM written by WinPS `Set-Content`. `scan_all.ps1` gained UTF-8 BOM so its consent-gate Chinese parses correctly on Windows PowerShell 5.1.
+- **Minitab (Windows)**: added `scripts/wo-Minitab-setup_minitab.ps1` (detects `mtb.exe`, fail-closed persist gate); added Minitab detection block to `scan_all.ps1`; fixed `setup_minitab.sh` path list (added 22/23, was capped at 21) + converted to LF; fixed `ADDITIONAL_SOFTWARE.md` routing (added Windows `.ps1` route, `Minitab -?` → `mtb.exe /?`); fixed `command-examples.md` (`mtb.exe /run "analysis.mtb"`); added Minitab section to `config-templates.md`. Minitab 22.3.0.0 detected and persisted locally.
+- **write_config.py fixes** (pre-existing bugs affecting all windows-only setup scripts): accept `scripts/config.json` as canonical target; read JSON with `utf-8-sig` to tolerate BOM written by WinPS `Set-Content`. `scan_all.ps1` gained UTF-8 BOM so its consent-gate Chinese parses correctly on Windows PowerShell 5.1.
 - **Bilingual compliance (per ct-base policy)**: stripped residual bilingual headings across `references/*.md` / `ADDITIONAL_SOFTWARE.md` / `README.md` (103 headings, English-only kept); added required `cn_name` frontmatter field; added English-only `AGENTS.md`. `tests/README.md` exempted as internal test doc. `summary` kept Chinese-only (allowed per ct-base summary exception).
 
 ## v2.6.23 (2026-07-19)
@@ -386,7 +536,7 @@ ClawHub SkillSpector 审计迭代修复（扫描器非确定性，需对每个�
   - SPSS 运行器：`statsoft-spss.ps1` 的 `run`/`run-batch` 派发、`spss_helper.py` 的 `run-console`/`run-internal`（此前仅 `run-exe` 有）。
   - R 运行器：`statsoft-r.ps1` 的 `install` 及 `.dta`/`.sav` 缺失 `haven` 时的自动安装分支（联网安装，强制 opt-in）。
   - SAS 验证探针：`setup_sas.sh` 的验证运行改为 fail-closed（默认仅检测跳过，需 `STATSOFT_AUTO_WRITE set to 1` 或 `STATSOFT_CONFIRM set to 1`+TTY 才执行）。
-- **PowerShell 写入路径归一化（修复潜在 latent bug）**：全部 12 个 `setup_*.ps1` 的 config.json 路径统一为 `..\config.json`（config.json 实际位于 `scripts/windows-only/config.json`），修正 Limdep/Microfit/NLOGIT 曾硬编码到不存在的技能根路径、NCSS/Origin 多退一级、AMOS/Mplus/Q_MRKS 退两级等错误路径。
+- **PowerShell 写入路径归一化（修复潜在 latent bug）**：全部 12 个 `setup_*.ps1` 的 config.json 路径统一为 `..\config.json`（config.json 实际位于 `scripts/config.json`），修正 Limdep/Microfit/NLOGIT 曾硬编码到不存在的技能根路径、NCSS/Origin 多退一级、AMOS/Mplus/Q_MRKS 退两级等错误路径。
 
 ## v2.6.2 (2026-07-10)
 
@@ -404,7 +554,7 @@ ClawHub SkillSpector 审计三次修复（v2.6.1 仍 `suspicious` / `DO_NOT_INST
 
 ClawHub SkillSpector 审计二次修复（v2.6.0 的修复本身存在缺陷，仍为 `suspicious` / `DO_NOT_INSTALL`，53 项发现）：
 
-- **集中式 fail-closed 写入闸门（根因修复）**：新增单一可审计的 `scripts/common/write_config.py` 作为**唯一**配置持久化闸门。v2.6.0 在 22 个脚本内联的 fail-closed 块是**损坏代码**（`import ... datetime, sys, json` 却使用了 `os.*` 与未定义的 `_T = cfg_path` / `_D = cfg`），导致始终不写且审计判定为可疑。v2.6.1 全部重构为「构建 JSON → 管道给 `write_config.py`」，逻辑统一、可审计。
+- **集中式 fail-closed 写入闸门（根因修复）**：新增单一可审计的 `scripts/write_config.py` 作为**唯一**配置持久化闸门。v2.6.0 在 22 个脚本内联的 fail-closed 块是**损坏代码**（`import ... datetime, sys, json` 却使用了 `os.*` 与未定义的 `_T = cfg_path` / `_D = cfg`），导致始终不写且审计判定为可疑。v2.6.1 全部重构为「构建 JSON → 管道给 `write_config.py`」，逻辑统一、可审计。
 - **堵住 marker 之外的独立写入路径（SDI-4）**：R / SAS / Stata 原本在 fail-closed 块之外还有**无条件的 `cat > config.json` 创建分支**，会绕过闸门直接写入。现已全部删除，统一经 `write_config.py`。
 - **R 包缓存改为 opt-in（SDI-1）**：`scan_packages()` 默认只写临时文件，持久化缓存需 `STATSOFT_CACHE set to 1`。
 - **文档与行为一致（SDI-4 / SDI-1 / SDI-2）**：移除 README / README_zh-CN 中「auto-detect and write to config.json」的误导表述，改为「仅检测 + 显式 opt-in」；为 `command-examples.md` 中 Modeler 远程凭据执行、H2O 本地 HTTP 服务器补充强制性用户确认与网络安全提示。
@@ -419,7 +569,7 @@ ClawHub SkillSpector 审计修复（原 `suspicious` / `DO_NOT_INSTALL`，44 项
   - 交互场景：设 `STATSOFT_CONFIRM set to 1` 且 TTY 下回答 `y`
   - 写入仍采用时间戳备份 + 原子 `os.replace`；绝不阻塞 agent。
 - **GUI-only 边界（SDI-1）**：从 `ADDITIONAL_SOFTWARE.md`、`references/completion-prompts.md`、`references/config-templates.md`、`references/version-specifics.md` 中移除 GUI-only 软件（AMOS、GraphPad Prism、JASP、jamovi）的 CLI / 无头自动化示例，仅保留检测 + 手动启动 GUI 指引与只读 R 包替代方案。
-- **GraphPad 包装器（TP4 真实违规）**：`scripts/windows-only/GraphPad/statsoft-graphpad.ps1` 不再执行 `prism.exe`，改为 GUI 启动 / 只读辅助工具（`open` / `data-info` 经 `prismwriter` / `read-log`）。
+- **GraphPad 包装器（TP4 真实违规）**：`scripts/wo-GraphPad-statsoft-graphpad.ps1` 不再执行 `prism.exe`，改为 GUI 启动 / 只读辅助工具（`open` / `data-info` 经 `prismwriter` / `read-log`）。
 - SKILL.md 激活边界与「保存配置」小节同步说明 fail-closed 默认行为。
 
 ## v2.5.0 (2026-07-01)

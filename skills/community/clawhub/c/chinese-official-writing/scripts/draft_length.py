@@ -14,7 +14,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from material_diff import audit_material
-from prose_lint import InputReadError, body_lines, printable, read_text, scan
+from prose_lint import (
+    InputReadError,
+    body_lines,
+    printable,
+    read_text,
+    scan,
+    scan_docx_public_aux_parts,
+    unique_findings,
+)
 
 TRIAL_NOTICE = "文后提示：本稿为拟生成稿件。"
 COUNT_SCOPES = ("auto", "full")
@@ -31,13 +39,35 @@ CJK_IDEOGRAPHS = re.compile(
 )
 
 
+_MD_TABLE_SEP_LINE_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
+
+
+def _strip_md_table_syntax(text: str) -> str:
+    """剔除 Markdown 管道表纯分隔行与表格竖线边框，使表格文本字数与导出 DOCX 口径一致。"""
+    lines = text.splitlines()
+    out: list[str] = []
+    idx = 0
+    total = len(lines)
+    while idx < total:
+        if idx + 1 < total and "|" in lines[idx] and _MD_TABLE_SEP_LINE_RE.match(lines[idx + 1]):
+            out.append(lines[idx].replace("\\|", " ").replace("|", ""))
+            idx += 2
+            while idx < total and "|" in lines[idx] and not _MD_TABLE_SEP_LINE_RE.match(lines[idx]):
+                out.append(lines[idx].replace("\\|", " ").replace("|", ""))
+                idx += 1
+            continue
+        out.append(lines[idx])
+        idx += 1
+    return "\n".join(out)
+
+
 def count_length(text: str, mode: str = "nonspace") -> int:
     """Count non-whitespace characters or CJK ideographs as a pure function."""
     if mode == "cjk":
         return len(CJK_IDEOGRAPHS.findall(text))
     if mode != "nonspace":
         raise ValueError(f"unsupported count mode: {mode}")
-    return len(re.sub(r"\s+", "", text))
+    return len(re.sub(r"\s+", "", _strip_md_table_syntax(text)))
 
 
 def outline_entries(text: str, mode: str) -> list[dict]:
@@ -270,6 +300,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Include DOCX hidden runs (w:vanish) in character counts; skipped by default.",
     )
     args = parser.parse_args(argv)
+    try:
+        return _run_cli(args, parser)
+    except BrokenPipeError:
+        return 0
+    except KeyboardInterrupt:
+        print("ERROR: interrupted by user", file=sys.stderr)
+        return 130
+    except Exception as exc:
+        print(printable(f"ERROR: {type(exc).__name__}: {exc}"), file=sys.stderr)
+        return 2
+
+
+def _run_cli(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     if args.bundle_stdin:
         if args.files and args.files != ["-"]:
             parser.error("--bundle-stdin cannot be combined with positional file arguments")
@@ -277,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
             raw = sys.stdin.read().lstrip("\ufeff")
             payload = json.loads(raw)
             report = run_bundle_audit(payload, args)
+        except BrokenPipeError:
+            return 0
         except (ValueError, OSError) as exc:
             print(printable(f"ERROR: {exc}"), file=sys.stderr)
             return 2
@@ -333,6 +378,16 @@ def main(argv: list[str] | None = None) -> int:
                     public_release=args.public,
                 )
                 findings.extend(docx_format_findings)
+                if args.public and file_arg != "-" and Path(file_arg).suffix.lower() == ".docx":
+                    findings.extend(
+                        scan_docx_public_aux_parts(
+                            Path(file_arg),
+                            include_headers_footers=True,
+                            include_notes=True,
+                            include_hidden_main=not args.include_hidden,
+                        )
+                    )
+                findings = unique_findings(findings)
                 report["review_candidates"] = [asdict(finding) for finding in findings]
                 report["review_scope"] = (
                     "main-document" if Path(file_arg).suffix.lower() == ".docx" else "full-text"

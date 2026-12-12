@@ -14,7 +14,7 @@ metadata:
 
 # Agent Data Tools
 
-More than 680 tools behind one host, `https://agent-data-tools.revmesh2074.workers.dev`. Every tool is an HTTP GET with query parameters that returns JSON. There is no sign-up. A call costs a fixed price, from $0.002, most $0.01. Failed calls are never charged.
+More than 680 tools behind one host, `https://agent-data-tools.revmesh2074.workers.dev`. Every tool is an HTTP GET with query parameters that returns JSON. There is no sign-up. A call costs a fixed price, from $0.001, most $0.003 or less. Failed calls are never charged.
 
 This skill only makes HTTPS requests to that one host. It installs nothing, runs no code of its own and reads no files. It never needs a private key or seed phrase: a wallet payment is made by the x402 wallet tool the agent already has, and the prepaid key is an ordinary API key.
 
@@ -131,7 +131,7 @@ An agent that prefers MCP connects to the compact server, `https://agent-data-to
 - `tool_details`: the inputs, output and price of one tool.
 - `call_tool`: runs a tool, with `{ "name": "<tool>", "arguments": { … } }`.
 
-Without a key it gives 25 free successful calls. With a key, always send `Authorization: Bearer <key>` or `X-API-Key` in the request header. Never put a key in a URL: URLs are captured by access logs, proxy telemetry, client config exports and diagnostic reports. If a client cannot set headers, do not use key mode.
+Without a key it gives 10 free successful calls on tools that only compute or look up public data (not AI, speech, transcription, images, rendering, search or resold data). With a key, always send `Authorization: Bearer <key>` or `X-API-Key` in the request header. Never put a key in a URL: URLs are captured by access logs, proxy telemetry, client config exports and diagnostic reports. If a client cannot set headers, do not use key mode.
 
 A tool priced above $0.10 is found and described normally and is marked `needsMaxPrice`. It runs only when `call_tool` is given a `max_price` that covers its price; otherwise the answer is an uncharged refusal that states the price. Pass `max_price` only when the user has set a budget for that call, never by default.
 
@@ -150,4 +150,3 @@ The full server, with one MCP tool per catalog tool, is `https://agent-data-tool
 - The sanctions, payee and counterparty checks are screening aids, not legal advice. Prices and indicators are not investment advice.
 
 Problems and questions: https://github.com/Nutshell2000/agent-data-tools/issues (never post keys there). Terms: `https://agent-data-tools.revmesh2074.workers.dev/terms`.
-

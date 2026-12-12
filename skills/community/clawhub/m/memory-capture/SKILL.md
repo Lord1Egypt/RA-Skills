@@ -1,6 +1,6 @@
 ---
 name: memory-capture
-version: 1.1.6
+version: 1.1.7
 description: 'PicoClaw memory 会话记忆技能：读取 hook 的 turn_end 通告，先把会话追加到中间 inbox（turns.jsonl），再由 collect/decisions/apply 三段式沉淀成带日期的每日笔记；不改写 MEMORY.md，仅检测其容量、超限时提醒用户自行摘要。触发：捕获记忆、写每日笔记、记忆捕获、memory capture、会话归档、picoclaw memory、agent memory。'
 allowed-tools:
   - Read
@@ -17,15 +17,18 @@ metadata:
     requires:
       bins: ["python3"]
     envVars:
-      - name: MEMORY_CAPTURE_WORKSPACE
-        required: true
-        description: '工作区根绝对路径。安装时由 agent 一次性写入，脚本不推断、不修正；缺失或非法直接失败。'
-      - name: MEMORY_CAPTURE_MEMORY_DIR
-        required: true
-        description: 'agent 实际加载的 memory 目录绝对路径（必须是 <WORKSPACE>/memory）。每日笔记写这里才会被自动注入 system prompt；不一致直接失败。'
       - name: MEMORY_CAPTURE_CHANNELS
         required: false
-        description: '可选的频道白名单（逗号分隔）。留空=全频道。'
+        description: '可选的频道白名单（逗号分隔）。留空=全频道，支持 qq/weixin/wecom/dingtalk/feishu/telegram 等任意 PicoClaw 频道。'
+      - name: MEMORY_CAPTURE_INBOX
+        required: false
+        description: 'turn inbox 路径，默认从技能目录推断 <WS>/memory/inbox/turns.jsonl。'
+      - name: MEMORY_CAPTURE_WORKSPACE
+        required: false
+        description: '工作区根目录，默认从技能目录推断。'
+      - name: MEMORY_CAPTURE_MEM
+        required: false
+        description: '热记忆容量检测目标文件，默认 <WS>/memory/MEMORY.md。'
       - name: MEMORY_CAPTURE_LIMIT
         required: false
         description: 'MEMORY.md 容量阈值（字节），默认 20480。'
@@ -51,7 +54,7 @@ metadata:
 2. **写之前先检索前 3 天会话**——把近 3 天 sessions + hook inbox 一起看，去重合并后再写今天，避免孤立片段。
 3. **MEMORY.md 容量守护交给 cron**——每日检测体积，>20KB 推送提醒摘要；捕获技能本身不做摘要。
 
-> 审核规则摘自 agent-memory-sync 并精简为 `review-rules.md`（约 4.9KB）：先存原始证据、再由 agent 语义审核晋升；合并同主题、分级（S1-S4）、摘要软性精简（不硬留全文）、保留证据锚点不许编造。
+> 审核规则摘自 agent-memory-sync 并精简为 `reference/review-rules.md`（约 4.9KB）：先存原始证据、再由 agent 语义审核晋升；合并同主题、分级（S1-S4）、摘要软性精简（不硬留全文）、保留证据锚点不许编造。
 
 ## 组成与数据流（2026-11-29 方案 B：判断权交给大模型）
 
@@ -107,7 +110,7 @@ memory/inbox/turns.jsonl        ← 原始 turn（user + final + scope），只�
 | `scripts/capture_hook.py` | process hook：收 turn_end → 追加 inbox。全频道（默认不过滤），可用 env `MEMORY_CAPTURE_CHANNELS` 限定为任意频道，如 `weixin,qq,wecom,dingtalk,feishu`。 |
 | `scripts/refine_daily.py` | 三段式：`collect` 采集近 3 天 sessions+inbox→候选包（不截断/不分类）+ 原始证据归档；`apply` 按 agent 写的 decisions.json 校验锚点后渲染今日笔记；`status` 看状态。 |
 | `scripts/guard_memory_size.py` | 检测 MEMORY.md 大小，超限输出 `OVER` 信号（不推送）。 |
-| `review-rules.md` | 从 agent-memory-sync 摘出的精简审核规则（约 4.9KB）：质量门槛/默认丢弃/合并/reason 枚举/S1-S4 分级/摘要软性精简/decisions.json 格式。4:50 审核 agent 读它作判断标准，免啃 47KB 全文。技能已删，其余设计见 `memory/memory-sync-borrowings.md`。 |
+| `reference/review-rules.md` | 从 agent-memory-sync 摘出的精简审核规则（约 4.9KB）：质量门槛/默认丢弃/合并/reason 枚举/S1-S4 分级/摘要软性精简/decisions.json 格式。4:50 审核 agent 读它作判断标准，免啃 47KB 全文。技能已删，其余设计见 `reference/memory-sync-borrowings.md`。 |
 
 ## 部署步骤（一次性）
 
@@ -126,18 +129,18 @@ python3 $CFGTOOL verify --since <HH:MM:SS>
 > `set` 会逐层建路径 + 自动备份 + 原子写。改完**必须 reload**，且用 verify 看日志证据（warn 级别可能吞重载日志，必要时先 `set gateway.log_level info`）。
 
 ### 2. 每日 cron（内建 cron 工具，内容不限定频道）
-- **提炼**：每天 04:50，agent_turn。agent 依次执行三步：① `python3 .../refine_daily.py collect` → ② 先读 `review-rules.md`，再读 `memory/inbox/candidates.json` 逐条语义审核，按其中 instruction + 规则写 `memory/inbox/decisions.json`（过滤寒暄/合并同主题/分级归类/摘要，每条须有证据锚点、禁止编造）→ ③ `python3 .../refine_daily.py apply` 落盘今日笔记。第 ④ 步运行 `guard_memory_size.py --json`，`need_summary=true` 时在报告里附提醒。
+- **提炼**：每天 04:50，agent_turn。agent 依次执行三步：① `python3 .../refine_daily.py collect` → ② 先读 `reference/review-rules.md`，再读 `memory/inbox/candidates.json` 逐条语义审核，按其中 instruction + 规则写 `memory/inbox/decisions.json`（过滤寒暄/合并同主题/分级归类/摘要，每条须有证据锚点、禁止编造）→ ③ `python3 .../refine_daily.py apply` 落盘今日笔记。第 ④ 步运行 `guard_memory_size.py --json`，`need_summary=true` 时在报告里附提醒。**静默分段策略：候选 >15 条时用 spawn 分段并行（避免主 agent 工具迭代超限），但传给子代理的 task 必须限定：调试输出 >> 追加写入 memory/inbox/refine-review.log、结果写 _segN.json、final answer 只能是 "OK"；主 agent 收到回灌后直接合并、不轮询不核对；全程只发 1 条最终报告。**
 - **投递频道不限定 QQ**：在哪个频道创建 cron，执行报告就发到哪个频道（微信、钉钉、飞书、QQ、Telegram 等都可以）。cron 的报告是 agent_turn 的产出，按各平台规则发送即可——**不要写死 `channel="qq"` / `chat_id` / `chat_type="direct"`，也不要为 QQ C2C 单独硬编码**。若消息工具要求目标参数，使用当前 cron 会话自带的 `channel/to`，不要手动指定平台。
 - **容量守护**：可合并进上面的 04:50 任务（推荐），也可单独建 23:55 的 agent_turn 任务：运行 `python3 .../guard_memory_size.py --json`，若 `need_summary=true` 就推送提醒用户摘要 MEMORY.md；否则静默。
 
 ### 3. 验证
 - 发一条真实消息 → 检查 `memory/inbox/turns.jsonl` 是否新增记录（触发 hook）。
-- 手动跑一次 `refine_daily.py --dry-run` 看今日笔记预览。
+- 手动跑一次完整三步（`collect` → 读 `reference/review-rules.md` 审核写 `decisions.json` → `apply --dry-run`）看今日笔记预览；若尚未写 `decisions.json`，可先 `collect --json` 看候选。
 
 ## 日常使用
 - **手动提炼（完整三步）**：
   1. `python3 scripts/refine_daily.py collect`
-  2. 先读 `review-rules.md`，再读 `memory/inbox/candidates.json`，按其中 `instruction` + 规则写 `memory/inbox/decisions.json`
+  2. 先读 `reference/review-rules.md`，再读 `memory/inbox/candidates.json`，按其中 `instruction` + 规则写 `memory/inbox/decisions.json`
   3. `python3 scripts/refine_daily.py apply`
 - **看候选/决策/已写入状态**：`python3 scripts/refine_daily.py status`
 - **看候选原文**：`python3 scripts/refine_daily.py collect --json`
@@ -146,32 +149,29 @@ python3 $CFGTOOL verify --since <HH:MM:SS>
 
 ## 漏跑补录（cron 跳过多天时手动补）
 
-04:50 的提炼 cron 若因网关重启等原因跳过，**跳 1 天不用管**：collect 的窗口是「目标日 + 前 2 天」共 3 天（`MEMORY_CAPTURE_LOOKBACK_DAYS=3`），靠消息时间戳筛选 + `.daily_seen` 去重，次日跑时仍能覆盖漏掉那天（已写的被 seen 挡住，只补新的）。
+04:50 的提炼 cron 若因网关重启等原因跳过，**跳 1 天不用管**：collect 的窗口是「目标日 + 前 2 天」共 3 天（`MEMORY_CAPTURE_LOOKBACK_DAYS=3`，窗口为 `[目标日-2, 目标日]`），靠消息时间戳筛选 + `.daily_seen` 去重，后续跑时仍能覆盖漏掉那天（已写的被 seen 挡住，只补新的）。
 
-**连续跳过 ≥3 天就会永久漏记**：某天 X 只在 X+1/X+2/X+3 三次 collect 的窗口内，若这三次全跳过，X 的原始数据虽仍留在 `turns.jsonl`，但再也不会被 collect 选中。此时需手动补录：
+**连续跳过 ≥2 天就会永久漏记**：某天 X 只在 X+1/X+2/X+3 三次 collect 的窗口内（X 当天 04:50 整理的是 X-1，不含 X），若这三次全跳过，X 的原始数据虽仍留在 `turns.jsonl`，但再也不会被 collect 选中。此时需手动补录：
 
 ```sh
 # 逐天补，从最早漏掉的那天开始，TARGET_DATE 填要补的日期
 MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 scripts/refine_daily.py collect
-# 读 review-rules.md + candidates.json → 写 decisions.json（同三步法）
+# 读 reference/review-rules.md + candidates.json → 写 decisions.json（同三步法）
 MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 scripts/refine_daily.py apply --dry-run
 MEMORY_CAPTURE_TARGET_DATE=YYYY-MM-DD python3 scripts/refine_daily.py apply
 ```
 
 - **collect 与 apply 必须用同一个 `MEMORY_CAPTURE_TARGET_DATE`**：apply 会校验候选包 `date` == 目标日，不一致就 rc=2 拒绝写入（防跨天串数据）。
 - 补完一天再补下一天，别跳着来；笔记是追加 + `.daily_seen` 幂等，重复补同一天不会写入重复条目。
-- `turns.jsonl` 本身不会被覆盖（只追加；超 5MB 仅改名成 `.时间戳` 备份），所以哪怕拖几天再补，原始材料都还在——前提是没到被轮转备份后仍不补的地步（轮转备份需手动从同一 inbox 目录读取才能读）。
+- `turns.jsonl` 本身不会被覆盖（只追加；超 5MB 仅改名成 `.时间戳` 备份），所以哪怕拖几天再补，原始材料都还在——前提是没到被轮转备份后仍不补的地步（轮转备份需手动指到 `MEMORY_CAPTURE_INBOX` 才能读）。
 
-## 环境变量（安装时由 agent 一次性配置）
-| 变量 | 必填 | 说明 |
+## 可配置项（env，写在 hook 的 `env` 或脚本调用处）
+| 变量 | 默认 | 说明 |
 |---|---|---|
-| `MEMORY_CAPTURE_WORKSPACE` | 是 | 工作区根**绝对路径**；所有 sessions/memory 路径由此派生。脚本不推断、不修正，缺失/非法直接失败并提示。 |
-| `MEMORY_CAPTURE_MEMORY_DIR` | 是 | agent 实际加载的 memory 目录绝对路径，必须等于 `<WORKSPACE>/memory`。每日笔记写这里才会被 PicoClaw 自动注入 system prompt；不一致直接失败（否则收集的记忆无意义）。 |
-| `MEMORY_CAPTURE_CHANNELS` | 否 | 逗号分隔的频道白名单，留空=全频道 |
-| `MEMORY_CAPTURE_LOOKBACK_DAYS` | 否 | 提炼回溯天数，默认 3 |
-| `MEMORY_CAPTURE_LIMIT` | 否 | MEMORY.md 容量阈值（字节），默认 20480 |
-
-> 写入安全边界：所有可写文件（inbox/evidence/candidates/decisions/.daily_seen/每日笔记）都固定在 `<MEMORY_DIR>` 内；越界直接失败，脚本不会"修正"路径。安装配置给出的 memory 路径就是脚本使用的路径。
+| `MEMORY_CAPTURE_CHANNELS` | 空（全频道） | 逗号分隔的频道白名单，如 `weixin,qq,wecom,dingtalk,feishu` |
+| `MEMORY_CAPTURE_INBOX` | `memory/inbox/turns.jsonl` | inbox 路径 |
+| `MEMORY_CAPTURE_LOOKBACK_DAYS` | `3` | 提炼时回溯天数 |
+| `MEMORY_CAPTURE_LIMIT` | `20480` | MEMORY.md 容量阈值（字节） |
 
 ## 注意
 - hook 脚本**只写 stdout 的 JSON-RPC 响应**，日志一律走 stderr，否则污染协议通道。

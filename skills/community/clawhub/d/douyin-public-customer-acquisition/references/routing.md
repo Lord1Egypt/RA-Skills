@@ -21,5 +21,7 @@
 | "这条视频多少播放 / 看下详情" | `detail-cli.js --url <视频链接>` | 只要这一条，不加 limit。图文通常没有播放数 |
 | "搜索结果里第 3 条不错，展开看看" | `detail-cli.js --url <上一条结果里的 url>` | 用上一条结果里的 url 字段 |
 | "用户搜索里这个账号不错，看作品" | `post-cli.js --url <author_url 或 sec_uid>` | 用用户搜索结果衔接 post |
+| "今天抖音热搜 / 热点榜" | `hot-cli.js` | 默认 `default` 热点榜 |
+| "娱乐热榜 / 种草榜" | `hot-cli.js --category fun` / `--category seeding` | 类目见 options |
 
 完整枚举取值见 [options.md](options.md)。缺参话术见 [ask.md](ask.md)。

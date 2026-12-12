@@ -15,15 +15,75 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import safe_io  # noqa: E402
+
 RULES_PATH = Path(__file__).resolve().parent.parent / "references" / "lint-rules.json"
 QUOTE_START = re.compile(r"^\s*[“\"「『]")
 ANY_QUOTE = re.compile(r"[“\"「『].*?[”\"」』]", re.S)
 CJK = re.compile(r"[\u4e00-\u9fff]+")
 DASH = "——"
+STATS_ERRORS = (KeyError, ValueError, TypeError, re.error, OSError)
 
 
 def load_rules():
     return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+
+
+def validate_rules(rules):
+    """校验规则结构，缺键/坏正则给出可操作提示，不抛出裸异常。"""
+    if not isinstance(rules, dict):
+        raise ValueError("规则文件顶层必须是 JSON 对象")
+    missing = [k for k in ("rules", "cliche4", "cliche4_weight", "whitelist", "ngram", "stats_thresholds")
+               if k not in rules]
+    if missing:
+        raise ValueError("规则文件缺少：%s；从 references/lint-rules.json 复制完整模板后只改需要的值"
+                         % "、".join(missing))
+    if not isinstance(rules["rules"], list) or not rules["rules"]:
+        raise ValueError("rules 必须是非空数组")
+    for i, r in enumerate(rules["rules"], 1):
+        if not isinstance(r, dict):
+            raise ValueError("第 %d 条规则必须是对象" % i)
+        miss = [k for k in ("id", "name", "regex", "weight") if k not in r]
+        if miss:
+            raise ValueError("第 %d 条规则缺少 %s" % (i, "、".join(miss)))
+        r.setdefault("category", "自定义")
+        r.setdefault("genre_weight", {})
+        try:
+            re.compile(r["regex"])
+        except re.error as e:
+            raise ValueError("第 %d 条规则 regex 非法：%s（规则 %s）" % (i, e, r["id"]))
+        try:
+            float(r["weight"])
+        except (TypeError, ValueError):
+            raise ValueError("第 %d 条规则 weight 不是数字：%r" % (i, r["weight"]))
+    return rules
+
+
+def load_rules_file(path):
+    """读自定义规则：以内置规则为底做合并，缺键自动补齐，返回 (rules, 警告)。"""
+    data, err = safe_io.read_json(path, "规则文件")
+    if err:
+        return None, err
+    if not isinstance(data, dict):
+        return None, "规则文件顶层必须是 JSON 对象：%s" % path
+    merged = dict(load_rules())
+    warns = []
+    for key, val in data.items():
+        if key in ("stats_thresholds", "ngram") and isinstance(val, dict):
+            sub = dict(merged.get(key, {}))
+            sub.update(val)
+            merged[key] = sub
+        else:
+            if key not in merged:
+                warns.append("未知规则键已忽略：%s" % key)
+            else:
+                merged[key] = val
+    try:
+        validate_rules(merged)
+    except ValueError as e:
+        return None, str(e)
+    return merged, "；".join(warns) if warns else ""
 
 
 def split_paragraphs(text):
@@ -134,9 +194,20 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.compare:
-        sa = text_stats(Path(a.compare[0]).read_text(encoding="utf-8"))
-        sb = text_stats(Path(a.compare[1]).read_text(encoding="utf-8"))
-        dist = profile_distance(sa, sb)
+        text_a, err = safe_io.read_text(a.compare[0], "作者样本")
+        if err:
+            safe_io.warn(err)
+            return 2
+        text_b, err = safe_io.read_text(a.compare[1], "改稿")
+        if err:
+            safe_io.warn(err)
+            return 2
+        try:
+            sa, sb = text_stats(text_a), text_stats(text_b)
+            dist = profile_distance(sa, sb)
+        except STATS_ERRORS as e:
+            safe_io.warn("风格比对失败：%s（检查 references/lint-rules.json 是否完整）" % e)
+            return 2
         if a.json:
             print(json.dumps({"author": sa, "draft": sb, "distance": dist}, ensure_ascii=False, indent=2))
             return 0
@@ -147,9 +218,16 @@ def main(argv=None):
         return 0
     if not a.file:
         ap.error("需要稿件文件或 --compare")
-    text = Path(a.file).read_text(encoding="utf-8")
-    stats = text_stats(text)
-    grams = top_ngrams(text)
+    text, err = safe_io.read_text(a.file, "稿件")
+    if err:
+        safe_io.warn(err)
+        return 2
+    try:
+        stats = text_stats(text)
+        grams = top_ngrams(text)
+    except STATS_ERRORS as e:
+        safe_io.warn("统计失败：%s（检查 references/lint-rules.json 是否完整）" % e)
+        return 2
     if a.json:
         print(json.dumps({"stats": stats, "top_ngrams": grams}, ensure_ascii=False, indent=2))
         return 0

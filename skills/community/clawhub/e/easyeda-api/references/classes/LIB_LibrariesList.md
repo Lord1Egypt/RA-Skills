@@ -51,6 +51,17 @@ Get the UUID of the favorite library
 </td></tr>
 <tr><td>
 
+[getLibrariesReadyState()](./LIB_LibrariesList.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 获取库列表的就绪状态
+
+</td></tr>
+<tr><td>
+
 [getPersonalLibraryUuid()](./LIB_LibrariesList.md)
 
 </td><td>
@@ -84,7 +95,7 @@ Get the UUID of the system library
 </td></tr>
 <tr><td>
 
-[registerExtendLibrary(title, libraryFunctions)](./LIB_LibrariesList.md)
+[registerExtendLibrary(title, libraryFunctions, props)](./LIB_LibrariesList.md)
 
 </td><td>
 
@@ -97,7 +108,7 @@ Get the UUID of the system library
 
 ---
 
-## 方法详情
+## Method Details
 
 ### getalllibrarieslist
 
@@ -155,6 +166,36 @@ UUID of the favorite library
 ## Remarks
 
 It will get the UUID of the favorite library under the current editor workspace
+
+### getlibrariesreadystate
+
+# LIB\_LibrariesList.getLibrariesReadyState() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+获取库列表的就绪状态
+
+## Signature
+
+```typescript
+function getLibrariesReadyState(): Promise<ELIB_LibrariesReadyState>;
+```
+
+## Returns
+
+Promise&lt;[ELIB\_LibrariesReadyState](../enums/ELIB_LibrariesReadyState.md)<!-- -->&gt;
+
+库列表的就绪状态；未知异常一律返回 `NOT_READY`
+
+## Remarks
+
+客户端冷启动后约 2 秒内本地库列表仍在异步构建，这期间的检索类接口会抛 `DOCUMENT_NOT_READY`<!-- -->； 需要连续执行多次检索时，可先调用本接口确认已就绪，避免每轮都靠异常兜底
+
+\*\*探针判据\*\*：`getSystemLibraryUuid` 的返回类型是 `Promise<string | undefined>`<!-- -->，库信息读不到时是\*\*返回空值\*\*而不是抛错 （参见 [getAllLibrariesList](./LIB_LibrariesList.md) 的既有说明：全离线 / 半离线模式下获取系统库、 工程库 UUID 的接口也拿不到信息）。因此必须同时判「是否抛错」与「返回是否非空」， 只看抛错会在冷启动窗口内恒返回 `READY`<!-- -->，与该接口「宁可多等一轮也不给假阳性」的设计意图相反。
+
+已知局限：全离线环境本就没有系统库，此时本接口也会返回 `NOT_READY`<!-- -->。这是刻意的保守选择 —— 该环境下 `lib_*.search` 本身也不可用，返回 `NOT_READY` 比谎报 `READY` 更贴近事实。
+
+本接口自身恒成功返回，不会因为库列表未就绪而抛错
 
 ### getpersonallibraryuuid
 
@@ -231,13 +272,8 @@ Register an external library
 ```typescript
 function registerExtendLibrary(
 	title: string,
-	libraryFunctions: {
-		device?: ILIB_ExtendLibraryDeviceFunctions;
-		symbol?: ILIB_ExtendLibrarySymbolFunctions;
-		footprint?: ILIB_ExtendLibraryFootprintFunctions;
-		cbb?: ILIB_ExtendLibraryCbbFunctions;
-		model3d?: ILIB_ExtendLibrary3DModelFunctions;
-	},
+	libraryFunctions: ILIB_RegisterExtendLibraryFunctions,
+	props?: ILIB_RegisterExtendLibraryProps,
 ): Promise<string | undefined>;
 ```
 
@@ -275,9 +311,24 @@ libraryFunctions
 
 </td><td>
 
-{ device?: [ILIB\_ExtendLibraryDeviceFunctions](../interfaces/ILIB_ExtendLibraryDeviceFunctions.md)<!-- -->; symbol?: [ILIB\_ExtendLibrarySymbolFunctions](../interfaces/ILIB_ExtendLibrarySymbolFunctions.md)<!-- -->; footprint?: [ILIB\_ExtendLibraryFootprintFunctions](../interfaces/ILIB_ExtendLibraryFootprintFunctions.md)<!-- -->; cbb?: [ILIB\_ExtendLibraryCbbFunctions](../interfaces/ILIB_ExtendLibraryCbbFunctions.md)<!-- -->; model3d?: [ILIB\_ExtendLibrary3DModelFunctions](../interfaces/ILIB_ExtendLibrary3DModelFunctions.md) }
+[ILIB\_RegisterExtendLibraryFunctions](../interfaces/ILIB_RegisterExtendLibraryFunctions.md)
 
 </td><td>
+
+库方法（[ILIB\_RegisterExtendLibraryFunctions](../interfaces/ILIB_RegisterExtendLibraryFunctions.md)<!-- -->）：按资源类型提供器件、符号、封装、复用模块与 3D 模型的外部库实现
+
+</td></tr>
+<tr><td>
+
+props
+
+</td><td>
+
+[ILIB\_RegisterExtendLibraryProps](../interfaces/ILIB_RegisterExtendLibraryProps.md)
+
+</td><td>
+
+_(Optional)_ 附加配置，如 [saveAs](../interfaces/ILIB_RegisterExtendLibraryProps.md) 可分别控制器件、符号、封装等资源是否允许另存为（缺省均允许）
 
 </td></tr>
 </tbody></table>
@@ -293,6 +344,8 @@ Library UUID
 Note: This API is only valid for extensions. Calling it in a standalone script environment will always `throw Error`
 
 ## Example
+
+注册外部库并挂载符号类型资源：
 
 ```javascript
 // 1. 实现外部库的符号数据回调（真实场景中在此对接自己的数据源）
@@ -325,5 +378,21 @@ const libUuid = await eda.lib_LibrariesList.registerExtendLibrary('嘉立创示�
 });
 
 // 3. 输出注册结果，库面板中即可看到「嘉立创示例_外部库」
+console.log('libUuid:', libUuid);
+```
+注册外部库并分别控制各资源类型是否允许另存为（器件允许、符号与封装禁止，缺省的 cbb/model3d 视为允许）：
+
+```javascript
+const libUuid = await eda.lib_LibrariesList.registerExtendLibrary(
+	'嘉立创示例_外部库_另存为控制',
+	{ device: deviceFunctions, symbol: symbolFunctions, footprint: footprintFunctions },
+	{
+		saveAs: {
+			device: true,
+			symbol: false,
+			footprint: false,
+		},
+	}
+);
 console.log('libUuid:', libUuid);
 ```

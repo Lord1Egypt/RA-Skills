@@ -34,6 +34,13 @@ import shutil
 import sys
 from pathlib import Path
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
 # 本脚本位于 scripts/ 下，技能根 = 脚本所在目录的上一级。
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 VENDOR_DIR = SKILL_ROOT / "vendor"
@@ -62,8 +69,8 @@ def ensure_utf8_io() -> None:
         if callable(_reconf):
             try:
                 _reconf(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("ensure_utf8_io", exc)
 
 
 def skill_version() -> str:

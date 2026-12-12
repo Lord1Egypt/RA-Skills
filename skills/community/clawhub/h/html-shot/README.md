@@ -9,7 +9,7 @@
 ![html-shot renders an HTML design into an image](https://raw.githubusercontent.com/rockbenben/aishort-skills/main/assets/html-shot/hero.png)
 
 > [!TIP]
-> A local file is served from a throwaway `127.0.0.1` server and rendered by a local headless Chromium, so your markup never leaves the machine. The page's JavaScript does run, and the browser can make outbound requests to whatever the page references — render only input you trust.
+> Chromium renders local files on your machine. Page scripts run and can send network requests by default. Use trusted sources, and pass `--offline` for a self-contained local capture.
 
 ## Installation
 
@@ -41,8 +41,6 @@ output image you name, and needs no credentials.
   folder (or an explicit `--base`) — and nothing else in your project.
 - **Launches Chromium against 127.0.0.1** for local files, over a throwaway per-run
   server; against the URL you gave it for remote input.
-- **Sends data nowhere except the URL you ask it to render** and the assets that page
-  requests. It needs no account, API key, cookie, or other credential.
 - **Touches no other skill**, reads no other skill's files, installs no startup entry,
   schedules no cron job, and starts no background service. Working files stay in the
   directory you chose and are not remembered across sessions.
@@ -65,12 +63,12 @@ output image you name, and needs no credentials.
 - `--dpr` sets the output density, `--scale` sets render supersampling; output pixels are the CSS size times `--dpr`.
 - Icon sets for favicon, PWA, Next, Electron and Tauri, with the `.ico`, `.icns`, apple-touch and manifest snippets each one expects.
 - SVG rasterisation that repairs a missing or invalid `viewBox` from the root's width/height instead of rendering an empty frame.
-- A failed asset or a page error exits non-zero, so a written image is never mistaken for a successful capture.
+- By default, a missing asset or page error marks a render incomplete. Check the exit status and the reported diagnostic path before using the image.
 
 ## When not to use this
 
-- A plain "网页截图" / "screenshot the page" request with no output file, size, or format named — that is a general page capture, not an image asset. Ask for the destination, pixel size, and format first. If the answer is "a screenshot for me to look at" rather than a deliverable file, this skill is the wrong tool.
-- "生成社交预览图" / "render this design as a 2x social preview" with no source file or URL — ask which HTML or SVG to render. This skill renders a source you already have; it does not invent the design.
+- For an interactive inspection or a signed-in page, use the user's browser. For a screenshot file from a trusted source, the renderer can use its default PNG format and measured dimensions.
+- To create a social preview, render an existing design or adapt a [starter template](references/templates.md). Ask for a source when the request depends on a specific design you cannot locate.
 - Editing an existing raster image (crop, retouch, convert) — use an image editor.
 - Charts and diagrams built from data — use a chart/diagram tool, then render the result if an image is needed.
 

@@ -16,6 +16,7 @@
 
 import json
 import sys
+import math
 
 
 def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual_income):
@@ -88,15 +89,7 @@ def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual
 
 
 def _validate_financial_inputs(params):
-    """🆕 2026-10-30 SDI-4：校验财务输入为非负数。
-
-    审计要求：“validate financial inputs as nonnegative numbers”。
-    负数收入/支出/预算会让保障缺口、预算建议算出无意义的负值或虚高的上限，
-    在保险建议场景里会直接误导投保决策。
-
-    Raises:
-        ValueError: 输入非法（非数值 / 负数）
-    """
+    """校验财务输入为有限、非负数值；允许调用方分阶段提供可选字段。"""
     numeric_fields = (
         "annual_income",
         "annual_expense",
@@ -104,35 +97,70 @@ def _validate_financial_inputs(params):
         "mortgage_balance",
     )
     for field in numeric_fields:
-        if field not in params:
+        if field not in params or params[field] is None:
             continue
         value = params[field]
-        if value is None:
-            continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"{field} 必须是数值，收到：{value!r}")
+        if not math.isfinite(float(value)):
+            raise ValueError(f"{field} 必须是有限数值，收到：{value!r}")
         if value < 0:
             raise ValueError(f"{field} 不能为负数，收到：{value}")
 
     age = params.get("age")
-    if age is not None and (isinstance(age, bool) or not isinstance(age, (int, float))):
-        raise ValueError(f"age 必须是数值，收到：{age!r}")
-    if age is not None and not (0 <= age <= 120):
-        raise ValueError(f"age 超出合理范围（0-120），收到：{age}")
+    if age is not None:
+        if isinstance(age, bool) or not isinstance(age, (int, float)):
+            raise ValueError(f"age 必须是数值，收到：{age!r}")
+        if (
+            not math.isfinite(float(age))
+            or not float(age).is_integer()
+            or not (0 <= age <= 120)
+        ):
+            raise ValueError(f"age 必须是0-120之间的整数，收到：{age}")
     return params
 
+
+def _validate_needs_inputs(params):
+    """校验需求分析必须输入；不改变原有评分和保障缺口公式。"""
+    _validate_financial_inputs(params)
+    for field in ("age", "annual_income", "annual_expense", "annual_budget"):
+        if params.get(field) is None:
+            raise ValueError(f"{field} 为必填项")
+
+    if params.get("has_child"):
+        child_age = params.get("child_age")
+        if (isinstance(child_age, bool) or not isinstance(child_age, int)
+                or not 0 <= child_age <= 120):
+            raise ValueError("has_child 为 true 时，child_age 必须是 0-120 的整数")
+
+    if params.get("has_house_mortgage") and params.get("mortgage_balance") is None:
+        raise ValueError("has_house_mortgage 为 true 时，mortgage_balance 为必填项")
+
+    existing = params.get("existing_coverage")
+    if not isinstance(existing, dict):
+        raise ValueError("existing_coverage 必须是按险种组织的对象")
+    for insurance_type, amount in existing.items():
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)):
+            raise ValueError(f"已有保障额度 {insurance_type} 必须是数值")
+        if not math.isfinite(float(amount)) or amount < 0:
+            raise ValueError(f"已有保障额度 {insurance_type} 必须是有限非负数")
+    return params
 
 def analyze_needs(age, gender, occupation, has_family, family_members,
                   has_child, child_age, has_house_mortgage, mortgage_balance,
                   annual_income, annual_expense, existing_coverage, annual_budget):
     """综合需求分析"""
-    # 🆕 2026-10-30 SDI-4：入口处校验财务输入（直接调用本函数时同样受保护）
-    _validate_financial_inputs({
+    # 入口处校验必填参数与财务输入（直接调用本函数时同样受保护）
+    _validate_needs_inputs({
         "age": age,
         "annual_income": annual_income,
         "annual_expense": annual_expense,
         "annual_budget": annual_budget,
+        "has_child": has_child,
+        "child_age": child_age,
+        "has_house_mortgage": has_house_mortgage,
         "mortgage_balance": mortgage_balance,
+        "existing_coverage": existing_coverage,
     })
 
     # 风险分析
@@ -143,7 +171,7 @@ def analyze_needs(age, gender, occupation, has_family, family_members,
     if has_family:
         death_coverage_needed += annual_expense * 10  # 10年家庭支出
     if has_child:
-        death_coverage_needed += (22 - child_age) * 20000  # 子女教育费
+        death_coverage_needed += max(0, 22 - child_age) * 20000  # 子女教育费（子女超过22岁后不产生负数）
     if has_house_mortgage:
         death_coverage_needed += mortgage_balance  # 房贷余额
     death_coverage_needed += 200000  # 父母赡养
@@ -160,10 +188,18 @@ def analyze_needs(age, gender, occupation, has_family, family_members,
         priority_list.append({"type": "定期寿险", "priority": 1, "gap": death_coverage_needed - existing_coverage.get("定期寿险", 0)})
     if existing_coverage.get("重疾险", 0) < ci_coverage_needed:
         priority_list.append({"type": "重疾险", "priority": 2, "gap": ci_coverage_needed - existing_coverage.get("重疾险", 0)})
-    if existing_coverage.get("医疗险", 0) == 0:
-        priority_list.append({"type": "医疗险", "priority": 3, "gap": hospital_coverage_needed})
-    if existing_coverage.get("意外险", 0) == 0:
-        priority_list.append({"type": "意外险", "priority": 4, "gap": annual_income * 5})
+    hospital_gap = max(
+        0, hospital_coverage_needed - existing_coverage.get("医疗险", 0)
+    )
+    if hospital_gap > 0:
+        priority_list.append({"type": "医疗险", "priority": 3, "gap": hospital_gap})
+
+    accident_coverage_needed = annual_income * 5
+    accident_gap = max(
+        0, accident_coverage_needed - existing_coverage.get("意外险", 0)
+    )
+    if accident_gap > 0:
+        priority_list.append({"type": "意外险", "priority": 4, "gap": accident_gap})
 
     # 预算规划（口径修正：百分比按年收入计算，再与年度预算取较小值）
     income_ceiling = annual_income * 0.15      # 收入基准：年保费不超过年收入 15%
@@ -275,18 +311,17 @@ def main():
             params = json.loads(raw)
         except Exception as e:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
-            return 0
+            return 1
     try:
-        _validate_financial_inputs(params)
+        _validate_needs_inputs(params)
     except ValueError as e:
-        # 🆕 2026-10-30 SDI-4：财务输入非法 → 明确报错，不出看似正常的错误建议
         print(json.dumps({"error": f"输入校验失败：{e}"}, ensure_ascii=False))
-        return 0
+        return 1
     try:
         result = analyze_needs(**params)
     except Exception as e:
         print(json.dumps({"error": str(e)}, ensure_ascii=False))
-        return 0
+        return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-academic-figures v8.2.3: Publication-quality academic figure generator.
+academic-figures v8.3.3: Publication-quality academic figure generator.
 
 Generates charts from JSON/CSV data with:
 - Publication-grade aesthetics (Nature/Science/Lancet style)
@@ -24,6 +24,8 @@ import argparse, json, csv, subprocess, sys, os, time, threading
 
 import matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42   # AF53：CJK 缺省 Type3→PDF 文本层不可提取；TrueType 嵌入
+matplotlib.rcParams['ps.fonttype'] = 42
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 from matplotlib.transforms import BboxBase
@@ -48,7 +50,7 @@ except ImportError:  # v2.3 新图型/统计模块不在同目录时降级
 # ── v4.0.0 模块化第四刀：绘制层拆至 af_draw（生成器）/af_shared（叶工具）──
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _SKETCH_MODE,
                         _ensure_ylabel_clear, CHART_NOTES, DEMO_DATA, list_flags_query, parse_inline_data, hero_panel_mode,
-                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, advise_colorblind, parse_palette)
+                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, advise_colorblind, parse_palette, apply_stroke_contrast)
 from af_draw import (GENERATORS, apply_base_style, _darken_color, _sig_stars, suggest_arena_note,
                      pairwise_vs_first, draw_bootstrap_brackets, annotate_bootstrap_stats, draw_stat_brackets,
                      annotate_auto_stats, annotate_multi_stats, gen_bar,
@@ -300,7 +302,12 @@ def cmd_demo(args):
     types = [k for k in DEMO_DATA.keys() if k in GENERATORS]
     for i, t in enumerate(types, 1):
         print(f"  [{i}] {t}")
-    sel = input(f"输入序号 (1-{len(types)}, 回车=1): ").strip() or "1"
+    try:
+        sel = input(f"输入序号 (1-{len(types)}, 回车=1): ").strip() or "1"
+    except EOFError:  # af-demo（DEEP-R2）：stdin EOF 显式指路（旧版静默回落 bar=误导）；管道输入不受影响
+        print("ERROR: --demo 交互输入已结束（非交互终端）；请用 --list-types + templates/ 模板直渲",
+              file=sys.stderr)
+        return False
     try:
         chart_type = types[int(sel) - 1]
     except (ValueError, IndexError):
@@ -326,7 +333,8 @@ def cmd_explain(chart_type):
         print(f"可用: {', '.join(GENERATORS.keys())}", file=sys.stderr)
         sys.exit(1)
     print(f"[{chart_type}]")
-    print(CHART_NOTES.get(chart_type, "参考文档相应章节。"))
+    _c = {"boxplot": "box", "survival": "km", "horizontal_bar": "hbar"}.get(chart_type, chart_type)  # af-doc/AF56：别名解析到 canonical schema（原 9 字空壳）
+    print(CHART_NOTES.get(_c, "参考文档相应章节。"))
 
 
 # ── Chart-type suggestion (v2.1) ──────────────────────────────────────
@@ -1705,8 +1713,9 @@ def validate_data(data, chart_type):
     # ── prisma: PRISMA 2020 flow, counts + arithmetic consistency gates ──
     elif chart_type == "prisma":
         req_ints = ["records_identified", "studies_included"]
-        opt_ints = ["duplicates_removed", "records_screened", "records_excluded",
-                    "reports_sought", "reports_not_retrieved", "reports_assessed"]
+        opt_ints = ["duplicates_removed", "records_screened", "records_excluded", "reports_sought",
+                    "reports_not_retrieved", "reports_assessed", "records_identified_other",
+                    "reports_assessed_other", "studies_included_other"]
         vals = {}
         for k in req_ints + opt_ints:
             v = data.get(k)
@@ -1719,13 +1728,14 @@ def validate_data(data, chart_type):
         for k in req_ints:
             if k not in vals:
                 fatal.append(f"prisma 缺少 '{k}'（非负整数）")
-        # Derive the pipeline the same way gen_prisma will, so gates hold
-        # even for omitted intermediate fields (a review's numbers must ADD UP).
-        ident = vals.get("records_identified")
+        ident = vals.get("records_identified")  # derive like gen_prisma (numbers must ADD UP)
+        other = vals.get("records_identified_other")  # af-eval-M2：追加源增池
         dup = vals.get("duplicates_removed", 0)
+        dual = ("reports_assessed_other" in vals) or ("studies_included_other" in vals)  # AF89 双列
+        ident_pool = ident if dual else ((ident + other) if (ident is not None and other is not None) else ident)
         screened = vals.get("records_screened")
-        if screened is None and ident is not None:
-            screened = ident - dup
+        if screened is None and ident_pool is not None:
+            screened = ident_pool - dup
         excluded = vals.get("records_excluded", 0)
         sought = vals.get("reports_sought")
         if sought is None and screened is not None:
@@ -1734,10 +1744,15 @@ def validate_data(data, chart_type):
         assessed = vals.get("reports_assessed")
         if assessed is None and sought is not None:
             assessed = sought - not_ret
-        if ident is not None and vals.get("records_screened") is not None \
-                and vals["records_screened"] != ident - dup:
-            fatal.append(f"prisma 数字自洽校验失败: records_screened ({vals['records_screened']}) != "
-                         f"records_identified - duplicates_removed ({ident - dup})")
+        if ident_pool is not None and vals.get("records_screened") is not None \
+                and vals["records_screened"] != ident_pool - dup:
+            _pool_expr = "records_identified" if (dual or other is None) else "records_identified + records_identified_other"
+            fatal.append(f"prisma 数字自洽校验失败: records_screened ({vals['records_screened']}) != {_pool_expr} - duplicates_removed ({ident_pool - dup})" + ("" if dual else "——有追加源请给 records_identified_other，数值须闭合"))
+        _ao, _io = vals.get("reports_assessed_other"), vals.get("studies_included_other")
+        if _ao is not None and other is not None and _ao > other:
+            fatal.append(f"prisma 数字自洽校验失败: reports_assessed_other ({_ao}) > records_identified_other ({other})——其他方法通道评估数不可能超过识别数")
+        if _ao is not None and _io is not None and _io > _ao:
+            fatal.append(f"prisma 数字自洽校验失败: studies_included_other ({_io}) > reports_assessed_other ({_ao})——其他方法通道纳入数不可能超过评估数")
         if vals.get("reports_sought") is not None and screened is not None \
                 and vals["reports_sought"] != screened - excluded:
             fatal.append(f"prisma 数字自洽校验失败: reports_sought ({vals['reports_sought']}) != "
@@ -2691,8 +2706,7 @@ def main():
                         help="roc：配对 DeLong 检验比较 >=2 个模型 AUC（需 labels + 各曲线 scores 原始分数）")
     parser.add_argument("--egger", action="store_true",
                         help="funnel：绘制 Egger 回归线并报告漏斗不对称检验")
-    parser.add_argument("--area", action="store_true",
-                        help="venn：按区域计数比例绘制（Euler 图），替代默认等圆示意")
+    parser.add_argument("--area", action="store_true", help="venn：面积比例 Euler（失衡≥2× 起自动，equal_circles 可关）")
     parser.add_argument("--annotate", action="append", default=None, metavar='"X,Y:文字"',
                         help="在数据坐标处加箭头注释，可重复使用；类别轴可用刻度标签"
                              "定位（如 --annotate \"3.2,5.1:p=0.01\" 或 \"对照组:显著上调\"）")
@@ -2917,7 +2931,7 @@ def main():
     if getattr(args, "area", False) and args.type != "venn":
         # v3.6：与其他静默忽略项统一口径——显式告知而非致命错（limits/faq 已同步）
         print("[ignored] --area 仅用于 venn；对", args.type,
-              "不适用，已忽略（等圆模式为 venn 默认）", file=sys.stderr)
+              "不适用，已忽略（venn 默认按集合失衡自动选择面积比例/等圆）", file=sys.stderr)
         args.area = False
     if getattr(args, "flow_hops", "off") == "on" and args.type not in ("flow", "diagram"):
         print(f"[ignored] --flow-hops 仅用于 flow/diagram；对 {args.type} 不适用，已忽略", file=sys.stderr)
@@ -3237,6 +3251,8 @@ def main():
         "auto_cjk_hdr": bool(args.cjk) and args.type in ("km", "survival"),
     }
     _a2_degraded = False
+    if args.type in ("prisma", "nomogram"):  # af-eval-M1：画布文字随生成器自绘（kwargs 透传）
+        kwargs["canvas_text"] = {k: getattr(args, k, None) for k in ("title", "subtitle", "source")}
     for _a2_try in (1, 2):
         try:
             extra = gen_func(data, ax, theme, cjk_fp, **kwargs)
@@ -3259,8 +3275,8 @@ def main():
     # composite/diagram/upset manage their own axes and styling
     is_self_managed = extra in ("composite", "diagram", "flow", "upset")
 
-    # v4.7 D-12：--title 对自管图型不生效——按 [ignored] 透明告知承诺显式提示
-    if is_self_managed and getattr(args, "title", None):
+    # v4.7 D-12 [ignored] 透明告知（af-eval-M1 起 prisma 已自绘生效，排除在外）
+    if is_self_managed and args.type not in ("prisma", "nomogram") and getattr(args, "title", None):
         print(f"[ignored] --title 对 {args.type} 不生效（自管图型；标题放 JSON 的 "
               "title 字段）", file=sys.stderr)
 
@@ -3268,6 +3284,13 @@ def main():
     if args.type not in ('dual_axis',) and not is_self_managed:
         apply_base_style(ax, theme)
 
+    if getattr(args, "summary", False) and not getattr(args, "subtitle", None):  # v4.1 摘要副标题（af-eval-M1 上提：prisma 同享）
+        try:
+            args.subtitle = _auto_summary(data, args.type)
+        except Exception:
+            args.subtitle = None
+        else:
+            print(f"summary: {args.subtitle}", file=sys.stderr)
     # Labels (skip for self-managed types like composite/diagram)
     if not is_self_managed:
         if args.title:
@@ -3276,20 +3299,11 @@ def main():
             ax.set_title(title_text, fontsize=theme["font_size"] + 1, fontweight='bold',
                          pad=_t_pad, loc=None if _SKETCH_MODE[0] else "center",
                          fontproperties=cjk_fp if cjk_fp and has_cjk(title_text) else None)
-        if getattr(args, "summary", False) and not getattr(args, "subtitle", None):
-            # v4.1 自动数据摘要副标题：只陈述计数事实（零推断，accuracy 优先）。
-            # 单列观测计 wide 系列"系列名: 列表"的全部数值个数；km 统计例数与事件数。
-            try:
-                _sum_txt = _auto_summary(data, args.type)
-            except Exception:
-                _sum_txt = None
-            if _sum_txt:
-                print(f"summary: {_sum_txt}", file=sys.stderr)
-            args.subtitle = _sum_txt
         if getattr(args, "subtitle", None):
-            # v4.0 标题层级：副标题主标题正下方第二行（小号灰色，非加粗）
+            # v4.0 副标题（主标题下第二行小灰字）；af-eval-M4：slope 时点角标固定 1.03 顶带，让位 1.075
+            _sub_y = 1.075 if args.type == "slope" else 1.012
             _sub = str(args.subtitle).strip()[:200]
-            ax.text(0.5, 1.012, _sub, transform=ax.transAxes, ha="center", va="bottom",
+            ax.text(0.5, _sub_y, _sub, transform=ax.transAxes, ha="center", va="bottom",
                     fontsize=theme["font_size"] - 1, color="#555555",
                     fontproperties=cjk_fp if cjk_fp and has_cjk(_sub) else None)
         if getattr(args, "source", None):
@@ -3304,6 +3318,8 @@ def main():
                 fig.text(0.995, 0.005, _src, ha="right", va="bottom",
                          fontsize=max(5.5, theme["font_size"] - 2), color="#777777",
                          fontproperties=cjk_fp if cjk_fp and has_cjk(_src) else None)
+    if not is_self_managed:  # AF95：恢复 v8.2.7 的通用 xlabel/colorbar/legend/audit——
+        # 8.2.8a 把这整块误嵌进 prisma 分支，导致非 prisma 图型全部丢失图例与 heatmap colorbar
         if args.xlabel:
             ax.set_xlabel(args.xlabel, fontsize=theme["font_size"],
                           fontproperties=cjk_fp if cjk_fp and has_cjk(args.xlabel) else None)
@@ -3351,9 +3367,8 @@ def main():
     # 两层防护：①调用点忘传 fontproperties ②用户数据无中文但引擎自动生成中文标注
     # （如 KM 风险表/中位生存标注）导致 cjk_fp 未启用——此处发现 CJK 文本即自动找字体。
     import matplotlib.text as _mtext
-    _cjk_texts = [t for t in fig.findobj(_mtext.Text)
-                  if t.get_text() and has_cjk(t.get_text())
-                  and not getattr(t, "_af_keep_fp", False)]
+    _cjk_texts = [t for t in fig.findobj(_mtext.Text) if t.get_text()
+                  and has_cjk(t.get_text()) and not getattr(t, "_af_keep_fp", False)]
     if _cjk_texts:
         if cjk_fp is None:
             try:
@@ -3373,16 +3388,15 @@ def main():
                     _fixed += 1
                 except Exception:
                     pass
-            if _fixed:
-                print(f"CJK 字体兜底：{_fixed} 处含中文文本已统一挂中文字体", file=sys.stderr)
+            if _fixed: print(f"CJK 字体兜底：{_fixed} 处含中文文本已统一挂中文字体", file=sys.stderr)
 
     if not is_self_managed:
         plt.tight_layout()
         if getattr(args, "source", None): fig.subplots_adjust(bottom=0.18)  # v7.6.1 来源注与两行 x 标签防挤压
 
-    # Mechanism-level anti-overlap: detect real collisions post-render and
-    # degrade tick labels until no axis overlaps (works for composite panels)
+    # Mechanism-level anti-overlap: degrade tick labels until no axis overlaps
     fix_tick_overlaps(fig)
+    apply_stroke_contrast(fig)  # AF93：细元素对比度自适应（面积豁免；函数内 stderr 披露）
 
     # Determine output format(s) and DPI（v2.6 C1：--multi-format 一次多格式）
     out_ext = os.path.splitext(args.out)[1].lower()

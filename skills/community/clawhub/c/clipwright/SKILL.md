@@ -71,6 +71,11 @@ you run yourself.
      session, picks `clipwright` and signs in; the browser asks them to approve
      the app. A `clipwright` server that is already registered and failing is
      removed first: `claude mcp remove clipwright`.
+     To add it to the user's claude.ai account as a connector instead:
+     `claude mcp add --web clipwright https://mcp.clipwright.io/mcp`; the user
+     connects it on claude.ai, then runs `/reload-plugins`. It then works in
+     Claude Code, claude.ai and Claude Desktop. Needs a paid Claude plan; on Team
+     or Enterprise, the organization adds it first.
    - **Claude.ai or Claude Desktop:** Customize → Connectors → Add custom
      connector, paste `https://mcp.clipwright.io/mcp`, connect and sign in.
    - **ChatGPT, on the web:** https://chatgpt.com/plugins → the plus button →
@@ -135,6 +140,7 @@ use the client opens a browser; the account holder signs in and approves the app
 | Client | How to add | Checked |
 |---|---|---|
 | Claude Code | `claude mcp add --transport http clipwright https://mcp.clipwright.io/mcp`, then `/mcp` in a session to sign in | verified live 2026-10-18 |
+| Claude Code, as a claude.ai connector | `claude mcp add --web clipwright https://mcp.clipwright.io/mcp`, then connect it on claude.ai; it then works in Claude Code, claude.ai and Claude Desktop. Paid plan; on Team or Enterprise, the organization adds it first | from the client's docs |
 | Claude.ai, Claude Desktop | Customize → Connectors → Add custom connector, paste the URL | from the client's docs |
 | ChatGPT | on the web: chatgpt.com/plugins → + → Add custom MCP server, the URL, OAuth → Create as a plugin, then install it | from the client's docs, 2026-11-09 |
 | Cursor | `~/.cursor/mcp.json`: `{"mcpServers": {"clipwright": {"url": "https://mcp.clipwright.io/mcp"}}}` | from the client's docs |
@@ -475,14 +481,16 @@ Checked 2026-10-31.
 capital stays as written. The 2.5 models misread the mark and warn on Cyrillic.
 A retry never fixes stress; only the text does. Checked 2026-10-31.
 
-**`make_faceless` `duration_seconds` is a target, not a length.** The video ends
-with its narration and runs at least 25 seconds. It usually ends within a
-quarter past the selection and 90 seconds. A longer narration runs to its end,
-and the charge never exceeds the quote. A video more than 5 seconds past the
-selection names both lengths in `warnings[]`. A
-script whose estimated length is under 21 seconds or over the selection plus 5
-is refused before any charge; the message names the window, the code is the
-broader `unusable_source`. Checked live 2026-10-31.
+**`make_faceless` `duration_seconds` is a target, not a length.** Pick 15 to
+90 seconds; with a script you can leave it out, and the video takes the length
+the script reads at its voice, which the quote returns as `duration_seconds`:
+send that value on `make_faceless` so the run is priced as quoted. The video ends with its
+narration and runs at least 9 seconds. It usually ends within a quarter past the
+selection and 90 seconds. A longer narration runs to its end, and the charge
+never exceeds the quote. A video more than 5 seconds past the selection, or much
+shorter than it, says so in `warnings[]`. A script that reads under about 70% of
+the selection or over the selection plus 5 is refused before any charge; the
+message names its estimated length and the words to add or cut.
 
 **A `make_ugc` quote is an estimate; a `make_faceless` quote is a ceiling.**
 `make_ugc` charges the measured duration rounded up to whole seconds, which can

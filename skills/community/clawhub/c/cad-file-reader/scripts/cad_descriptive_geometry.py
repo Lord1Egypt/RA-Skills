@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RULES_PATH = ROOT / "packs" / "descriptive-geometry" / "rules.json"
 from cad_contract import contractize_payload
 
-from cad_common import compact, load_rules
+from cad_common import common_pattern, compact, load_rules
 def evidence_of(record: dict[str, Any]) -> dict[str, Any]:
     ev = {
         "text": compact(record.get("text", "")),
@@ -138,7 +138,7 @@ def practice_candidates(text: str, rules: dict[str, Any]) -> list[dict[str, Any]
 
 def scale_candidates(text: str, rules: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
-    for match in re.finditer(rules["scale_pattern"], text):
+    for match in re.finditer(rules.get("scale_pattern") or common_pattern("scale_pattern"), text):
         out.append(
             {
                 "scale": f"1:{match.group(1)}",

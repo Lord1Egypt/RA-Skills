@@ -2,7 +2,10 @@
 # Traverse the memory chain from a CID, downloading each experience
 # Usage: automemory-recall-chain.sh [cid] [--limit N] [--output-dir DIR] [--restore-state]
 # Output: Each experience as JSON to stdout (newest first), or to files in output dir
-# Env: AUTO_DRIVE_API_KEY (required — memories are stored compressed by default and the authenticated API decompresses server-side)
+# Needs no API key: the public download API serves memories.
+# Env: OPENCLAW_WORKSPACE (optional, default: the workspace OpenClaw uses, see am_workspace_dir in _lib.sh)
+# --restore-state: write the recalled head to the workspace's state file so the
+#   next automemory-save-memory.sh continues this chain instead of starting a new one
 
 set -euo pipefail
 
@@ -67,10 +70,11 @@ while [[ $IDX -lt ${#ARGS[@]} ]]; do
 done
 
 # If no CID from args, try state file
+STATE_FILE="$(am_workspace_dir)/memory/automemory-state.json"
 if [[ -z "$CID" ]]; then
-  STATE_FILE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}/memory/automemory-state.json"
-  if [[ -f "$STATE_FILE" ]]; then
-    CID=$(jq -r '.lastCid // empty' "$STATE_FILE" 2>/dev/null || true)
+  STATE_FILE_IN="$(am_state_file_to_read "$STATE_FILE")"
+  if [[ -f "$STATE_FILE_IN" ]]; then
+    CID=$(jq -r '.lastCid // empty' "$STATE_FILE_IN" 2>/dev/null || true)
   fi
   if [[ -z "$CID" ]]; then
     echo "Error: No CID provided and no state file found." >&2
@@ -82,12 +86,6 @@ fi
 # Validate CID format
 if ! am_valid_cid "$CID"; then
   echo "Error: Invalid CID format: $CID" >&2
-  exit 1
-fi
-
-if [[ -z "${AUTO_DRIVE_API_KEY:-}" ]]; then
-  echo "Error: AUTO_DRIVE_API_KEY not set." >&2
-  echo "Get a free key at https://ai3.storage (sign in with Google/GitHub → Developers → Create API Key)" >&2
   exit 1
 fi
 
@@ -122,6 +120,19 @@ if [[ -n "$OUTPUT_DIR" ]]; then
   fi
 fi
 
+# Print the ZLIB-inflated contents of a file, using python3 or else perl.
+inflate_file() {
+  if command -v python3 &>/dev/null \
+    && python3 -c 'import sys, zlib; sys.stdout.buffer.write(zlib.decompress(open(sys.argv[1], "rb").read()))' "$1" 2>/dev/null; then
+    return 0
+  fi
+  command -v perl &>/dev/null \
+    && perl -MCompress::Zlib -e 'local $/; open(my $f, "<:raw", $ARGV[0]) or exit 1; my $d = uncompress(<$f>); defined $d or exit 1; print $d' "$1" 2>/dev/null
+}
+
+GATEWAY_FILE="$(mktemp)"
+trap 'rm -f "$GATEWAY_FILE"' EXIT
+
 echo "=== MEMORY CHAIN RESURRECTION ===" >&2
 echo "Starting from: $CID" >&2
 echo "" >&2
@@ -137,36 +148,25 @@ while [[ -n "$CID" && "$CID" != "null" && $COUNT -lt $LIMIT ]]; do
   fi
   VISITED="$VISITED|$CID|"
 
-  # Download via authenticated API (handles decompression server-side).
-  EXPERIENCE=$(curl -sS --fail \
-    "$AD_DOWNLOAD_URL/downloads/$CID" \
-    -H "Authorization: Bearer $AUTO_DRIVE_API_KEY" \
-    -H "X-Auth-Provider: apikey" 2>/dev/null \
-    || true)
+  # Download via the download API (handles decompression server-side).
+  # The download API is public. Don't send a saved key: a stale or revoked one turns its 200 into a 401.
+  EXPERIENCE=$(curl -sS --fail "$AD_DOWNLOAD_URL/downloads/$CID" 2>/dev/null || true)
 
-  # Fall back to public gateway if the API fails.
-  # Memories are uploaded with --compress (ZLIB), and the gateway returns raw bytes,
-  # so we must decompress client-side. Pipe curl directly into the decompressor to
-  # avoid bash variables stripping null bytes from the binary stream.
+  # Fall back to the public gateway if the API fails. Memories are uploaded with
+  # --compress (ZLIB) and the gateway returns the stored bytes, so compressed
+  # entries are inflated here. They are read from a file because bash variables
+  # drop NUL bytes.
   if [[ -z "$EXPERIENCE" ]] || ! echo "$EXPERIENCE" | jq empty 2>/dev/null; then
-    GATEWAY_URL="https://gateway.autonomys.xyz/file/$CID"
-    # Try as JSON first (uncompressed files are safe in bash variables)
-    EXPERIENCE=$(curl -sS --fail "$GATEWAY_URL" 2>/dev/null || true)
-    if [[ -n "$EXPERIENCE" ]] && echo "$EXPERIENCE" | jq empty 2>/dev/null; then
-      echo "[$COUNT] Fetched $CID via gateway" >&2
-    else
-      # ZLIB compressed — pipe curl directly into decompressor (no intermediate variable)
-      EXPERIENCE=""
-      if command -v python3 &>/dev/null; then
-        EXPERIENCE=$(curl -sS --fail "$GATEWAY_URL" 2>/dev/null \
-          | python3 -c "import sys,zlib;sys.stdout.buffer.write(zlib.decompress(sys.stdin.buffer.read()))" 2>/dev/null || true)
-      fi
-      if [[ -z "$EXPERIENCE" ]] && command -v perl &>/dev/null; then
-        EXPERIENCE=$(curl -sS --fail "$GATEWAY_URL" 2>/dev/null \
-          | perl -MCompress::Zlib -e 'undef $/;my $d=uncompress(<STDIN>);print $d if defined $d' 2>/dev/null || true)
-      fi
-      if [[ -n "$EXPERIENCE" ]]; then
-        echo "[$COUNT] Fetched $CID via gateway (decompressed client-side)" >&2
+    EXPERIENCE=""
+    if curl -sS --fail "https://gateway.autonomys.xyz/file/$CID" -o "$GATEWAY_FILE" 2>/dev/null; then
+      if [[ -s "$GATEWAY_FILE" ]] && jq empty "$GATEWAY_FILE" 2>/dev/null; then
+        EXPERIENCE=$(cat "$GATEWAY_FILE")
+        echo "[$COUNT] Fetched $CID via gateway" >&2
+      else
+        EXPERIENCE=$(inflate_file "$GATEWAY_FILE" || true)
+        if [[ -n "$EXPERIENCE" ]]; then
+          echo "[$COUNT] Fetched $CID via gateway (decompressed client-side)" >&2
+        fi
       fi
     fi
   fi
@@ -184,7 +184,8 @@ while [[ -n "$CID" && "$CID" != "null" && $COUNT -lt $LIMIT ]]; do
   fi
 
   if [[ -n "$OUTPUT_DIR" ]]; then
-    echo "$EXPERIENCE" > "$OUTPUT_DIR/$(printf '%04d' $COUNT)-$CID.json"
+    printf -v ENTRY_NUMBER '%04d' "$COUNT"
+    echo "$EXPERIENCE" > "$OUTPUT_DIR/$ENTRY_NUMBER-$CID.json"
     echo "[$COUNT] Saved $CID" >&2
   else
     echo "$EXPERIENCE"
@@ -202,10 +203,14 @@ while [[ -n "$CID" && "$CID" != "null" && $COUNT -lt $LIMIT ]]; do
   COUNT=$((COUNT + 1))
 done
 
+if [[ "$RESTORE_STATE" == true && $COUNT -eq 0 ]]; then
+  echo "Error: --restore-state found nothing to restore. The state file is unchanged." >&2
+  exit 1
+fi
+
 # Restore state file so subsequent save-memory calls continue the chain
 if [[ "$RESTORE_STATE" == true && $COUNT -gt 0 ]]; then
-  RS_STATE_FILE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}/memory/automemory-state.json"
-  mkdir -p "$(dirname "$RS_STATE_FILE")"
+  mkdir -p "$(dirname "$STATE_FILE")"
   # Detect whether traversal was truncated by --limit (chain may be longer than $COUNT)
   TRUNCATED=false
   if [[ $COUNT -ge $LIMIT && -n "$CID" && "$CID" != "null" ]]; then
@@ -216,12 +221,19 @@ if [[ "$RESTORE_STATE" == true && $COUNT -gt 0 ]]; then
     --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%S.000Z")" \
     --argjson len "$COUNT" \
     --argjson truncated "$TRUNCATED" \
-    '{lastCid: $cid, lastUploadTimestamp: $ts, chainLength: $len, chainTruncated: $truncated}' > "$RS_STATE_FILE"
-  chmod 600 "$RS_STATE_FILE"
+    '{lastCid: $cid, lastUploadTimestamp: $ts, chainLength: $len, chainTruncated: $truncated}' > "$STATE_FILE"
+  chmod 600 "$STATE_FILE"
   if [[ "$TRUNCATED" == true ]]; then
     echo "State restored: lastCid=$HEAD_CID, chainLength>=$COUNT (truncated by --limit $LIMIT)" >&2
   else
     echo "State restored: lastCid=$HEAD_CID, chainLength=$COUNT" >&2
+  fi
+elif [[ $COUNT -gt 0 ]]; then
+  STATE_FILE_IN="$(am_state_file_to_read "$STATE_FILE" quiet)"
+  if [[ ! -f "$STATE_FILE_IN" ]]; then
+    echo "" >&2
+    echo "Note: there is no local memory state, so the next automemory-save-memory.sh will start a new chain." >&2
+    echo "If this is your own chain, run this again with --restore-state so new memories link to $HEAD_CID." >&2
   fi
 fi
 

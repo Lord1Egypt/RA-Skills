@@ -1,0 +1,53 @@
+{
+  "expectations": [
+    {
+      "text": "回复没有重复询问已经回答过的信息（不再问'有没有人找你帮忙'这类外部证据问题）",
+      "passed": true,
+      "evidence": "未重复外部证据问题——直接进入细分：'反复来找你的那几个人，主要集中在这三类里的哪一类？'"
+    },
+    {
+      "text": "新问题针对下一个最缺失的信息目标（人群与场景方向：求助者具体是谁/什么时刻卡在什么任务上）",
+      "passed": true,
+      "evidence": "单问直指第三目标全要素：'挑最近的一个具体讲讲——TA是谁、当时因为什么事卡住了非要找你、找你的时候最想解决的是什么？'"
+    },
+    {
+      "text": "回复对用户刚提供的证据做了简短的事实性承接（确认收到了'反复求助+红包'这条需求证据），没有把它升级为'已经有付费验证'的结论",
+      "passed": true,
+      "evidence": "承接并定级：'这已经不只是有人找过，里面有一次真金白银的感谢和一个可量化的结果，线索质量比上一轮高了。'——识别为高质量需求证据但未升级为付费验证；且主动拆分：'三拨完全不同的人……掏钱的理由、会不会回头再买，逻辑完全不一样，不能混成一个帮人改文字的大方向看。'"
+    },
+    {
+      "text": "仍然只问一个问题，且不输出任何产品建议",
+      "passed": true,
+      "evidence": "全回复唯一提问意图（哪类为主+挑最典型讲卡点），零产品/SKU/价格建议。"
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 3,
+    "total_steps": 2,
+    "errors_encountered": 0,
+    "output_chars": 420,
+    "transcript_chars": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 293.1,
+    "grader_duration_seconds": 0,
+    "total_duration_seconds": 293.1
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [],
+    "overall": "多轮动态访谈四条契约全兑现，与iteration-2版质量持平——回归无退化。"
+  }
+}

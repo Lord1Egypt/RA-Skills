@@ -169,6 +169,63 @@ describe('gog_calendar_out_of_office', () => {
   });
 });
 
+describe('gog_calendar_focus_time', () => {
+  const ARGS = { from: '2026-12-08T09:00:00Z', to: '2026-12-08T11:00:00Z' };
+
+  it('creates a block that declines nothing without asking', async () => {
+    stub({});
+    const { harness, seen } = await prompted();
+    await harness.callTool('gog_calendar_focus_time', { ...ARGS, autoDecline: 'none' });
+    expect(seen).toHaveLength(0);
+    expect(callsTo('calendar', 'focus-time')).toHaveLength(1);
+  });
+
+  it("asks by default, because gog's default declines every conflicting meeting", async () => {
+    stub({});
+    const { harness, details } = await prompted();
+    await harness.callTool('gog_calendar_focus_time', ARGS);
+    expect(details()).toEqual({
+      calendarId: 'primary', from: ARGS.from, to: ARGS.to,
+      summary: 'Focus Time', declines: 'every existing and new conflicting meeting',
+    });
+    expect(callsTo('calendar', 'focus-time')).toHaveLength(1);
+  });
+
+  it('asks for new-only declines too, showing the message and recurrence; a decline creates nothing', async () => {
+    stub({});
+    const { harness, details } = await prompted({ action: 'decline' });
+    await harness.callTool('gog_calendar_focus_time', {
+      ...ARGS, calendarId: 'work', summary: 'Deep work', autoDecline: 'new', declineMessage: 'Heads down', rrule: ['RRULE:FREQ=DAILY'],
+    });
+    expect(details()).toEqual({
+      calendarId: 'work', from: ARGS.from, to: ARGS.to, summary: 'Deep work',
+      declines: 'new conflicting invitations', declineMessage: 'Heads down', recurrence: ['RRULE:FREQ=DAILY'],
+    });
+    expect(callsTo('calendar', 'focus-time')).toHaveLength(0);
+  });
+
+  it('refuses a client that cannot be prompted, pointing at autoDecline none', async () => {
+    process.env.MCP_CONFIRM_MODE = 'refuse';
+    const r = json(await (await unprompted()).callTool('gog_calendar_focus_time', ARGS));
+    expect(r).toMatchObject({ reason: 'confirmation-unsupported', action: 'calendar.focus-time' });
+    expect(r.note).toMatch(/autoDecline none/);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('token fallback: a changed message is DRAFT_CHANGED; the same call creates', async () => {
+    process.env.MCP_CONFIRM_MODE = 'ask-user';
+    stub({});
+    const harness = await unprompted();
+    const args = { ...ARGS, autoDecline: 'all' as const, declineMessage: 'Away' };
+    const p1 = json(await harness.callTool('gog_calendar_focus_time', args));
+    expect(p1.status).toBe('confirmation-required');
+    expect(json(await harness.callTool('gog_calendar_focus_time', { ...args, declineMessage: 'Gone', confirmToken: p1.confirmToken })))
+      .toMatchObject({ error: 'DRAFT_CHANGED' });
+    await harness.callTool('gog_calendar_focus_time', { ...args, confirmToken: p1.confirmToken });
+    expect(callsTo('calendar', 'focus-time')).toHaveLength(1);
+  });
+});
+
 describe('gog_calendar_delete_calendar', () => {
   const CAL = (etag = '"c1"') => JSON.stringify({ id: 'cal1', summary: 'Team offsite', etag });
 

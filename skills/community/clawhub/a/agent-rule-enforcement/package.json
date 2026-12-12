@@ -1,0 +1,34 @@
+{
+  "name": "agent-rule-enforcement",
+  "version": "1.0.2",
+  "description": "AgentSkill: audit whether agent rules are actually enforced - four tiers, blocking vs detection coverage, behavior checks over event logs",
+  "keywords": [
+    "agent-skills",
+    "agents-md",
+    "ai-agents",
+    "claude-code",
+    "cursor",
+    "governance",
+    "llm",
+    "observability",
+    "prompt-engineering"
+  ],
+  "license": "MIT",
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "MAPPING.md",
+    "references/",
+    "scripts/",
+    "examples/",
+    "benchmarks/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cengcengcai-creator/agent-rule-enforcement.git"
+  },
+  "homepage": "https://github.com/cengcengcai-creator/agent-rule-enforcement",
+  "bugs": {
+    "url": "https://github.com/cengcengcai-creator/agent-rule-enforcement/issues"
+  }
+}

@@ -12,7 +12,7 @@ Deterministic checks. Paid per call in USDC on Base with the caller's own key. N
 Pay when you are about to rely on the answer:
 
 - Before a new supplier or payee is paid (official register status, EU VIES, GLEIF, IBAN format and name match in one answer, decision proceed or review): `https://agentshield.live/payee`
-- When only the official company register name and status are needed (NO, CZ, FI, FR, GB, IE, SE, CH, NZ, CA federal, US EDGAR): `https://agentshield.live/register`
+- When only the official company register name and status are needed (NO, CZ, FI, FR, GB, IE, SE, CH, NZ, CA federal, PL KRS, DK CVR, EE, US EDGAR). EE is an 8-digit registry code: `https://agentshield.live/register`
 - When the live GLEIF record for an LEI is needed: `https://agentshield.live/gleif`
 - Before a bank transfer, a saved beneficiary, or a remittance: `https://agentshield.live/transfer`
 - Before an invoice is sent, booked, or paid: `https://agentshield.live/invoice`

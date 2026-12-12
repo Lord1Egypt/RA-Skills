@@ -1,0 +1,18 @@
+{
+  "tool_name": "Qoder",
+  "tool_version_range": ">=1.0.0",
+  "skill_endpoint": "http://localhost:8765",
+  "auth": {
+    "type": "bearer",
+    "token_env": "AUTH_TOKEN"
+  },
+  "capabilities": ["会议纪要", "音频转文字", "说话人分离", "议题提取", "决议提取", "待办识别"],
+  "trigger_words": ["会议纪要", "会议记录", "会议总结", "音频转文字", "语音转写", "会议纪要提取"],
+  "load_steps": [
+    "1. 打开 Qoder 设置 → Skills → 添加自定义 Skill",
+    "2. 填入 Skill 名称: local-meeting-minutes",
+    "3. 填入 Endpoint: http://localhost:8765",
+    "4. 选择触发词: 会议纪要, 会议记录, 会议总结",
+    "5. 保存配置并重启 Qoder"
+  ]
+}

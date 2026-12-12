@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# tb: call the Toolbelt REST API as the workspace owner.
+#
+#   tb GET  /api/namespace/$NS/saved-queries
+#   tb POST /api/namespace/$NS/saved-queries @query.json    # body from a file
+#   tb POST /api/namespace/$NS/context/refresh '{}'         # body inline
+#
+# Reads TOOLBELT_URL (default https://app.toolbelt.ai) and TOOLBELT_TOKEN (a tb_ API token
+# from the console's Tokens page). Prints the JSON response; exits non-zero on HTTP >= 400.
+set -euo pipefail
+
+if [ $# -lt 2 ]; then
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  exit 2
+fi
+: "${TOOLBELT_TOKEN:?set TOOLBELT_TOKEN to a tb_ API token (console: Tokens)}"
+base="${TOOLBELT_URL:-https://app.toolbelt.ai}"
+method="$1"; path="$2"; body="${3:-}"
+
+args=(-sS -X "$method" -H "Authorization: Bearer $TOOLBELT_TOKEN" -H "Accept: application/json"
+      -A "toolbelt-skill/1.0" -w '\n%{http_code}')
+if [ -n "$body" ]; then
+  args+=(-H "Content-Type: application/json")
+  args+=(--data-binary "$body")   # curl reads @file itself
+fi
+
+out=$(curl "${args[@]}" "${base%/}$path")
+code="${out##*$'\n'}"
+resp="${out%$'\n'*}"
+if command -v jq >/dev/null 2>&1 && [ -n "$resp" ]; then
+  printf '%s\n' "$resp" | jq . 2>/dev/null || printf '%s\n' "$resp"
+else
+  printf '%s\n' "$resp"
+fi
+[ "$code" -lt 400 ] || { echo "HTTP $code" >&2; exit 1; }

@@ -3,7 +3,7 @@ name: vendor-summit-report
 description: Build an executive-oriented deep-dive industry report for a major data/AI vendor conference (e.g. Snowflake Summit, Databricks Data+AI Summit / DAIS, Microsoft Build, Google Cloud Next, AWS re:Invent). Use this when the user wants a "深度专题报告" / "专题报告" / "summit report" / "大会报告" for a vendor event, especially as a follow-up to a previous one (e.g. "等 databricks 大会过后用这个做报告"). Produces three aligned deliverables — light-theme HTML, full Markdown, and a WeCom (企微) push version — using a fixed 8-section structure optimized for an industry-insider / executive reader, held to Gartner/Forrester analyst-note standards (state-don't-instruct, vendor-data caveats, a role-based buyer-recommendations section, and confidence-tagged Strategic Planning Assumptions). The HTML follows a judgment-headline + lead + bullet-point reading contract and is optionally put through a reader-fit review. The STRUCTURE and VISUAL STYLE are the reusable asset; the CONTENT (insights, analysis frameworks, industry extension) must be freshly derived from the actual conference — never copy the previous report's specific analytical frameworks (e.g. a "七层治理生态") into a new vendor's report. Covers the proven workflow: research → core judgment → insights-first → product panorama as support → customer evidence → competitive landscape → buyer recommendations → conference-specific industry extension → summary.
 description_zh: 厂商大会深度专题报告
 description_en: Vendor summit deep-dive report
-version: "1.0.7"
+version: "1.0.8"
 agent_created: true
 ---
 
@@ -19,6 +19,31 @@ agent_created: true
 - 已有一份同类报告，需要为新大会复刻同样的结构和视觉风格
 
 典型场景：Snowflake Summit 报告做完后，Databricks DAIS 结束 → 用同一套结构产出 DAIS 报告。
+
+## 报告定位（定位锁，先于一切结构与版式）
+
+**这一节是元规则。** 任何结构位、组件、校验项或修订意见与它冲突时，以本节为准。定位取自 2026-09-11 reader-fit 审核的定位锁，并在 06-16「内参视角」原则、07-01「应保持中立行业观察，不应使用厂商视角」反馈、09-11 五项搁置决定中反复定调。历次走歪都不是规则太少，而是**加结构加到把文类改了**——变成产品说明书、操作指南、厂商横评或传播稿。
+
+| 项 | 锁定内容 |
+|---|---|
+| 文类 | 厂商大会深度专题报告，analyst research note 口径的内参综述。不是学术研究报告、厂商通稿、产品说明书、操作指南、传播稿或投资材料 |
+| 主读者 | 企业侧数据平台 / AI 平台负责人，采购与合规决策者；同行技术负责人可顺读，不为其降深度 |
+| 阅读任务 | 一次通读形成「这次大会交付了什么、缺了什么、我该问什么」的判断 |
+| 中心命题 | 由本次大会实际抛出的行业级命题重新提炼，不从上一份报告继承 |
+| 刻意排除 | 定价与商务条款细节、厂商性能横向测评、财务估值判断、法律与商务尽调、本地厂商路线预测、未公开的功能差异清单、术语白话化改写 |
+| 深度与体量 | 固定 8 段、约 1 万字量级；术语保留并在首次出现给中文对照，不做科普化 |
+| 立场 | 中立行业观察，不用厂商视角；不出现内部人名、内部策划语境、内部主张代号；厂商公开词汇须有厂商公开视角支撑 |
+
+**三口径各自的位置**：HTML 是对外主体，MD 是归档与二次加工底稿，企微版是内部速读。三者的**判断层口径必须一致**（同一组数字、案例、caveat、中心命题），版式形态按各自读者定位分化：HTML 走三段式阅读组件；**MD 不强求三段式**（09-11 版式重构只落在 HTML，MD 保持归档形态是有意决定），但不得把 HTML 已收敛的判断写成更硬或更软的另一种断言；企微版按字节档位压缩，压缩不得删判断层与「对买方的建议」。
+
+**定位不变量（任何优化与修订不得破坏）**：
+- **结构位是「这一段要回答什么」，不是「这一格填什么」**。禁止把模板改造成占位符填空表。核心判断、5 个观察、行业延伸角度必须从本次大会重新推导；示例正文只示范写法，不提供内容。
+- **不因增加字段而增加操作步骤**。产品层成熟度字段只标状态（GA / Public Preview / Private Preview / 路线图 / 未定），用于把「已交付」与「规划」分清（07-01 第四轮教训）；买方建议的「该问什么」止于判断与提问，不写「去哪查、怎么核验、按什么流程」——那是操作指南，09-11 P3 已明确搁置。
+- **05 段「主场／客场两张表分列」是结构位，不是横评位**。用于区分同一厂商在不同市场的对手集合，不做性能、价格或份额的横向测评（刻意排除项）。
+- **不求全**。第三方机制、法律关系、语义仲裁者、功能差异核验路径等缺口如实记为待验证问题，不补成内容（09-11 P4–P7）。表格与标题层的断言强度必须与正文同级；跨来源数字并列须显式写「口径不同、不可比」。
+- **主文档只承载面向读者的内容、分析、结论、必要证据与实质限制**；沟通解释、研究过程、修改说明、审核往返、自我评价、完成状态、工具与执行信息一律不进三份报告，留在对话或单独成文。
+
+**定位复核的五条否决判据**（命中任一即回 Step 2 重写）：① 前三段未给命题；② 厂商自述定位被当成结论；③ 出现定价／横评／估值／法律尽调章节；④ 出现教读者怎么操作或怎么核验的段落；⑤ 出现元沟通语言、内部语境或过程信息。
 
 ## 核心设计哲学（务必遵守，这是反复打磨出来的）
 
@@ -37,6 +62,21 @@ agent_created: true
 10. **结构可复用，内容不可复制（最重要的一条）**：这个 skill 复用的是**结构骨架 + 视觉风格 + 写作纪律**。每场大会的**具体内容——洞察、分析框架、行业延伸的切入角度——必须从本次大会实际发布的内容重新推导**。模板里出现的任何特定分析框架（如 Snowflake 报告里的"多层治理生态""数据重力论"）都是**上一份报告的产物，是示例不是填空模板**。做新报告时：先看这场大会真正讲了什么、抛出了什么行业级命题，再顺着它做合理延伸。宁可延伸角度不同，也不要把旧框架硬塞进来凑格式。
 11. **阅读友好优先于文字密度**：每节先给结论，再给证据。禁止 200 字以上的裸段落——一律拆成「判断句标题 + 导语 + 要点行」。这是 2026-09-11 版式重构确立的契约，详见下节。
 12. **对外中立**：报告面向外部读者，不出现内部策划语境、内部人名、内部主张代号。厂商的公开词汇（如某厂商官方提出的架构名）可以使用，但必须有厂商公开视角支撑。
+
+## 内容残留清零清单（机械门禁）
+
+模板正文是 Snowflake Summit 2026 的**成品示例**，不是填空表。每次从模板起稿，收尾必须对三份产物的**内容区**（HTML 取 `<body>` 并剔除 `<script>` / `<style>` / 注释；MD 与企微剔除头注释与规则说明）跑一次残留扫描，命中非 0 即回 Step 2 重写：
+
+| 类别 | 必须清零的串 |
+|---|---|
+| 专属产品／收购名 | `CoCo` `CoWork` `Cortex Sense` `Natoma` `Horizon Context` `Semantic View` `Openflow` `Genie` |
+| 专属分析框架 | `数据重力` `多层治理生态` `Agent 治理七层生态` `主+次双边界` `双边界` |
+| 专属事实与措辞 | `26 项产品公告` `26+` `Q1 营收` `$13.91` `几乎一定是微软` `决定性收窄` `6 月是企业数据平台的决战月` |
+| 上届年份与届数 | 上一份报告的举办年、财报季度与届数 |
+
+**为什么需要它**：Databricks DAIS 2026 与 Snowflake Summit v2 相隔两天同模板产出，出现同句开头「6 月是企业数据平台的决战月」、同框架「数据重力是三家共享的底层逻辑」、同绝对词「竞争格局将决定性收窄」。这是「硬套旧框架」的实况，根因是成品模板被当成填空骨架。清零清单与核心设计哲学第 10 条是同一条规则的两面。
+
+**判据**：① 结构类期望值从模板或产物现场派生，不凭记忆写死；② 残留扫描限定内容区（不扫整份 HTML，否则 CSS 与注释会造成假 FAIL）；③ 校验器回显被检文件名，路径不得硬编码；④ 模板示例自身必须先过红线配额，否则照抄即超标；⑤ **专属分析框架与事实措辞恒定清零；专属产品名只在本次大会非该厂商时清零**——同一厂商的续报合法出现产品名，用 `--vendor <厂商名>` 声明，跨厂商报告不声明即全表清零（脚本默认全表）。
 
 ## 分析师机构标准（Gartner/Forrester 级，2026-07 从 FFA 报告六轮打磨沉淀，务必遵守）
 
@@ -137,7 +177,7 @@ agent_created: true
      - 信息密度极高（多产品线 + 多案例 + 买方分角色建议同时成立）：3,500–3,900 字节
    - 超预算的删减顺序：先删「客户实证」，再删「待验证的问题」，**不可删「对买方的建议」**
    - 分角色建议是字节黑洞，四个角色各留 40-60 字，超过就说明该内容应留在 HTML 里
-7. **机械复核（格式与红线）**：检查观察层是否混入产品数字（去重）；检查是否有元沟通语言/祈使句/绝对词；检查 vendor 数字是否都有 caveat、买方建议章节是否存在、SPA 是否带置信度；检查 `.card-h` 是否都是判断句、有无残留裸段落；检查章节编号无 off-by-one（`.sec-no` 与注释编号一致）；HTML 用浏览器预览确认首屏是核心判断而非导航。grep 复核残留：`必须分清|需先分清|印证：|必然|一定|难撼|逻辑自洽|决定性`。红线配额：破折号 `——` 全篇 ≤ 5、对举句（"不是…而是""而非"）≤ 3。注意 `.card` 类文献里的破折号常紧邻 `</strong>`/`</span>`，MD 与 HTML 不能共用同一组替换锚点，必须分别 dump 命中后逐条判定。
+7. **机械复核（格式与红线）**：检查观察层是否混入产品数字（去重）；检查是否有元沟通语言/祈使句/绝对词；检查 vendor 数字是否都有 caveat、买方建议章节是否存在、SPA 是否带置信度；检查 `.card-h` 是否都是判断句、有无残留裸段落；检查章节编号无 off-by-one（`.sec-no` 与注释编号一致）；HTML 用浏览器预览确认首屏是核心判断而非导航。grep 复核残留：`必须分清|需先分清|印证：|必然|难撼|逻辑自洽|决定性|必会|必将`。**绝对词表按词不按子串**：原串里的 `一定` 会命中「统一定义 / 同一定义」等正常用词（2026-09-11 上海报告 3 处命中全属误报），已剔除；命中一律 dump 上下文逐条判定。红线配额：破折号 `——` 全篇 ≤ 5、对举句（"不是…而是""而非"）≤ 3，**均按内容区统计**（HTML 取 body 剔除 script/style/注释，MD 与企微剔除头注释与规则说明）。注意 `.card` 类文献里的破折号常紧邻 `</strong>`/`</span>`，MD 与 HTML 不能共用同一组替换锚点，必须分别 dump 命中后逐条判定。
 7.5 **reader-fit 阅读测试（推荐，机制取自 tech-content-review-panel §Step R）**：机械复核保证的是"没有违规"，reader-fit 保证的是"读者真的读得懂"。适用于本类报告，审核文档与报告同目录落盘，命名 `<报告名>_reader-fit审核.md`。
    - **R0 定位锁**：先写清文类（厂商大会深度专题）/ 主读者（企业侧数据与 AI 平台决策者）/ 阅读任务（判断是否以及何时评估该厂商）/ 中心命题 / 刻意排除的内容 / 深度层级。定位锁是后续分级判据，不能省。
    - **R1 选 3-4 个代表角色**：本类报告**不选**投资人、媒体编辑、泛读者（与定位不兼容）。优先选：企业决策者（数据平台或 AI 平台负责人）、领域专家（同类技术负责人）、运行时与治理工程师、跨域行业读者。
@@ -147,6 +187,7 @@ agent_created: true
    - **R5 限定修订范围**：只改 must-fix + suggested，不重写全文。**修订不得改写内容**，只允许切分、强调、调序、补 caveat。
    - **优先级顺序**：factual correctness → positioning integrity → core comprehension → technical depth → elegance → distribution preference。
    - **高频共识障碍（本类报告实测）**：① 表格与标题层的断言强度强于正文与观察层口径，读者会采信更硬的那一侧——表格里的口径必须与正文同级；② 多口径并行时 caveat 只写在一份材料里，另外两份读者看不到；③ 竞争格局若只写厂商自述定位，读者会当成结论。
+7.8 **机器门禁（交付前必跑）**：`python scripts/summit_verify.py --md <完整MD> --html <HTML> --wecom <企微版>`，三份路径均需显式传入，脚本回显被检文件名。一次覆盖 8 段与 `.sec-no`、三段式组件、caveat、SPA、买方四角色、企微字节档位与格式、三口径关键串计数、内容残留清零、红线配额、定位不变量。口径与日报 `step45_check` / `validate_html` 同源：字符数用 `len()`、字节用 `len(s.encode('utf-8'))`、HTML 扫描限内容区。本次大会就是清单所属厂商时加 `--vendor <厂商名>`（跳过产品名残留检查，框架与措辞仍查）；`--templates` 校验三份模板自身，`--self-test` 跑 known-PASS / known-FAIL 自检，新增断言后先对 09-11 上海三件套跑自校准。**机器门禁只保证没有越界，不保证定位成立**——定位锁的五条否决判据仍需人工过一遍。
 8. **交付**：deliver_attachments 交付三个文件（HTML 第一、MD 第二、企微第三）。如需推送，复用项目 `push_*.py` 脚本模式（WeComChannel + GitHubPagesChannel）：照抄一份现成 `push_*.py`（如 push_ffa_report.py），只改 md_path/html_path/GITHUB_REMOTE_PATH/commit 文案；企微走正式群前按"对外操作先确认"跟用户核对渠道与目标群；GitHub Pages 部署到 `analyst-perspectives/<slug>.html` 独立路径，不覆盖日报 index.html。**⚠️ 公开提示：GitHub Pages 部署会把报告发布到公网可访问的 URL（并留存提交历史）；部署前须向用户确认报告内容可以公开，含未公开/内部信息的报告不得部署。****Pages 上传成功不等于立即可访问**，构建期间返回 404，需轮询（每次 10 秒，交叉验证一个已知可用路径先确认 Pages 本身正常）。
 
 ## 模板文件
@@ -209,3 +250,11 @@ agent_created: true
 - [ ] 年份/届数时效核对：文中所有年份（SPA 措辞、趋势判断、市场规模）与本次大会实际举办年一致；若复用了上一届报告骨架，已全文 grep 上一届年份逐处替换，无残留
 - [ ] HTML 浏览器预览正常（折叠表默认收起、reveal 动画、导航高亮工作）
 - [ ] 固定 8 段结构逐段齐全，每段都含判断、依据与影响三段式；缺段不以合并段落或占位标题代替。
+- [ ] **定位锁通过**：五条否决判据逐条无命中；无定价／横评／估值／法律尽调章节，无操作手册式段落，无术语白话化改写
+- [ ] **三口径定位正确**：HTML 为对外主体、MD 为归档底稿（不强求三段式）、企微为内部速读；三者判断层口径一致
+- [ ] **主文档与过程信息分离**：三份报告均无沟通解释、研究过程、修改说明、审核往返、自我评价、完成状态、工具与执行信息
+- [ ] **内容残留清零清单命中数为 0**（内容区口径，HTML 已剔除 script/style/注释）
+- [ ] **模板示例自身红线配额达标**：破折号 ≤ 5、对举 ≤ 3、绝对词 0（按内容区，避免照抄即超标）
+- [ ] **产品层成熟度字段齐备**：GA / Public Preview / Private Preview / 路线图 / 未定逐条核实；核心判断未把路线图写成已交付
+- [ ] **05 段含「主场／客场」结构位且不构成横评**；跨来源数字并列已写「口径不同、不可比」
+- [ ] **Step 7.8 机器门禁跑过且全 PASS**，新增断言已做 known-FAIL 自检与历史正样本自校准

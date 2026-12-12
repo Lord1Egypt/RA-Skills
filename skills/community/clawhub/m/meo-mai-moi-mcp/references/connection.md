@@ -76,10 +76,11 @@ Do not treat these as one state:
 
 1. **Configured** — server entry saved.
 2. **OAuth success** — tokens exchanged.
-3. **MCP probe success** — live reachability/auth check passed.
+3. **MCP probe success** — the gateway is reachable.
 4. **Native tool projection** — Meo tools are callable in this session.
+5. **Signed in** — a native `list_pets` call with `{}` succeeds.
 
-A successful probe does not prove the current chat can call Meo tools. An empty or unrelated `tool_search` result does not prove the Meo server lacks tools.
+The gateway lists its tools without a token, for MCP directories, so a successful probe or a visible tool list proves neither sign-in nor that the current chat can call Meo tools. A client can also look connected with an expired or rejected token. If a tool call fails with `Authentication required`, start the client's OAuth action (`/mcp` in Claude Code, `codex mcp login meo-mai-moi`, `agent mcp login meo-mai-moi` in Cursor). An empty or unrelated `tool_search` result does not prove the Meo server lacks tools.
 
 ### Reaching projection in Codex
 

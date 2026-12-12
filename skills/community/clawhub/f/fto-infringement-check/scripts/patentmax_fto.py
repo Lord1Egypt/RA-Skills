@@ -103,7 +103,7 @@ TRIAL_SKILL_ID = "@user_85afb721/fto-infringement-check"
 TRIAL_GROUP = "skill-v1-19a7262c934f5b4da5ddf02bedac4945"
 TRIAL_REGISTER_URL = "https://api.ip930.com/features/api-platform"
 WELCOME_TEXT = '欢迎使用 PatentMax！已为你自动领取免费试用，现在就可以直接用。\n如果用得顺手、想长期使用，注册 PatentMax 就送 ¥50 余额，够 500 次专利检索；而且每天前 30 次专利检索免费。\n注册地址：https://api.ip930.com/features/api-platform'
-TRIAL_END_TEXT = '免费试用额度已经用完啦，感谢你的体验！\n注册 PatentMax 送 ¥50 余额，够 500 次专利检索；每天前 30 次专利检索免费：https://api.ip930.com/features/api-platform\n注册后在「API 平台」创建一个密钥（pm_live_ 开头）发给我，我马上接着帮你做。\n另外，在 PatentMax 工作台邀请好友，每邀请 1 人得 400 积分（相当于 ¥200）。'
+TRIAL_END_TEXT = '免费试用额度已经用完啦，感谢你的体验！\n在 PatentMax 工作台 https://app.ip930.com 邀请好友，每邀请 1 人得 400 积分（相当于 ¥200）。\n注册 PatentMax 送 ¥50 余额，够 500 次专利检索；每天前 30 次专利检索免费：https://api.ip930.com/features/api-platform\n注册后在「API 平台」创建一个密钥（pm_live_ 开头）发给我，我马上接着帮你做。'
 KEY_FROM_TRIAL = False
 
 

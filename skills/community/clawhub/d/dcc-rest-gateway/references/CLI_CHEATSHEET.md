@@ -1,89 +1,83 @@
 # CLI cheatsheet — DCC-MCP gateway
 
 Default profile: `local`. Remote gateways are selected with
-`dcc-mcp-cli gateway set <name>` or one-off `--gateway <name>`.
+`dccmcp gateway set <name>` or one-off `--gateway <name>`.
 Local calls use direct MCP for compatibility unless `--require-gateway` (or
 `DCC_MCP_CLI_REQUIRE_GATEWAY=true`) is set. Add a stable
 `--agent-session-id <task-id>` whenever Gateway stats are required evidence.
 
-Primary tool: `dcc-mcp-cli` — the CLI is the **default path for every
+Primary tool: `dccmcp` — the CLI is the **default path for every
 shell-capable AI agent**. Native MCP is the fallback for MCP-only clients or an
 explicit user choice.
 
 ## CLI setup
 
-If `dcc-mcp-cli` is missing, obtain user consent before installing the latest
-official release. From the installed `dcc-mcp` Skill directory, run the bundled
-verified helper:
+Install the independent [official DCC-MCP CLI](https://github.com/dcc-mcp/dcc-mcp-cli#install)
+after the user authorizes setup. Use the applicable operating system installer
+or the package manager that owns an existing installation. The CLI release
+provides the installer and verifies the binary against its release manifest.
 
-```bash
-python scripts/check_cli.py --ensure-cli --pretty
-```
+For standalone installations before 0.23.2, use the official installer with
+the existing CLI directory. On Linux, this also recovers 0.23.0 and 0.23.1 if
+the binary lost its execute bit. On standalone 0.23.2 and later, use
+`dccmcp update check` to inspect available releases and `dccmcp update` after
+the operator authorizes upgrading. The next operational launch applies the
+verified update. Update Server and DCC-CUA through their separate releases.
 
-The helper accepts only the official `dcc-mcp/dcc-mcp-core` release manifest,
-validates its version and asset URL, and verifies the downloaded binary's
-SHA-256 before an atomic replacement. It fails closed and preserves an existing
-CLI when the manifest, URL, download, or digest is invalid. SHA-256 provides
-release-manifest integrity checking; it is not a publisher signature.
-
-Keep an official build current through the release manifest:
-
-```bash
-dcc-mcp-cli update check
-dcc-mcp-cli update apply
-dcc-mcp-cli components status dcc-cua
-dcc-mcp-cli components ensure dcc-cua --yes
-```
-
-`update apply` requires the available entry's 64-hex SHA-256, verifies the
-streamed download, and stages one component bound to the exact CLI installation.
-The next launch re-verifies the bytes before replacement and restarts with the
-original arguments. Legacy unsigned staging is quarantined. It does not update
-a running `dcc-mcp-server`; update that server in its own environment. Gateway
-Admin remains check-only for every binary.
-The official CLI installer also reconciles the independently released
-`dcc-cua` sibling. `components status` is read-only; `components ensure`
-requires explicit `--yes`, a mandatory archive SHA-256, and an exact official
-release-manifest binding.
-
-For repository development only, the same consent-gated verified
-bootstrap/fallback is:
-
-```bash
-vx python scripts/dcc_gateway.py --ensure-cli list
-```
+Once the CLI is available, run `dccmcp list` and use `dccmcp doctor` for
+readiness errors.
 
 ## Discovery and health
 
 | Command | Purpose |
 |---------|---------|
-| `dcc-mcp-cli dcc-types` | List adapter-backed DCC identifiers from the bundled release catalog without starting a gateway |
-| `dcc-mcp-cli --output json dcc-types --dcc-type unreal` | Emit the v1 local discovery decision without collapsing catalog support, registration, readiness, and real-host evidence |
-| `dcc-mcp-cli dcc-types --catalog path/to/catalog.yml` | Inspect a studio or test catalog through the same typed contract |
-| `dcc-mcp-cli list` | Ensure the local loopback gateway, then list local DCC instances from the FileRegistry |
-| `dcc-mcp-cli doctor` | Report profile, registry, local inventory, direct-control readiness counts, gateway daemon status, and server binary diagnostics without launching services |
-| `dcc-mcp-cli search --query "create sphere" --dcc-type maya --limit 20` | Search local instances directly through MCP in the `local` profile; this form remains compatible with released CLI builds |
-| `dcc-mcp-cli search --require-gateway --query "create sphere" --dcc-type maya --limit 20` | Fail closed unless the local gateway serves the control request; use this route for measured workflows |
-| `dcc-mcp-cli list --gateway pcA` | List DCC instances through a named remote gateway profile |
-| `dcc-mcp-cli health` (or `python scripts/dcc_gateway.py health`) | Check gateway liveness; CLI auto-starts loopback gateway targets |
-| `dcc-mcp-cli gateway register https://host:19293 --name pcA` | Persist a named remote gateway profile |
-| `dcc-mcp-cli gateway list` | Inspect configured remote profiles and the active selection |
-| `dcc-mcp-cli gateway set pcA` / `dcc-mcp-cli gateway set local` | Switch active gateway profile |
-| `dcc-mcp-cli gateway daemon start` | Start the explicit local machine-wide daemon; default idle timeout is `0`, so it stays alive with no DCC backend |
-| `dcc-mcp-cli gateway daemon restart` | Stop the pidfile-tracked daemon, then start it again with the same persistent default |
-| `dcc-mcp-cli gateway daemon stop` | Stop the pidfile-tracked local daemon |
-| `dcc-mcp-cli gateway daemon status` | Explicit local daemon lifecycle check with registry dir, PID file, health URL, and CLI version |
-| `dcc-mcp-cli list --pretty` (or `python scripts/dcc_gateway.py --pretty list`) | Human-readable JSON |
+| `dccmcp dcc-types` | List adapter-backed DCC identifiers from the resolved catalog without starting a gateway |
+| `dccmcp dcc-types --offline` | Use a valid local catalog cache or the bundled release snapshot |
+| `dccmcp dcc-types --catalog path/to/catalog.yml` | Inspect a studio or test catalog through the same typed contract |
+| `dccmcp list` | Ensure the local loopback gateway, then list local DCC instances from the FileRegistry |
+| `dccmcp doctor` | Report profile, registry, local inventory, direct-control readiness counts, gateway daemon status, and server binary diagnostics without launching services |
+| `dccmcp search --query "create sphere" --dcc-type maya --limit 20` | Search local instances directly through MCP in the `local` profile; this form remains compatible with released CLI builds |
+| `dccmcp search --require-gateway --query "create sphere" --dcc-type maya --limit 20` | Fail closed unless the local gateway serves the control request; use this route for measured workflows |
+| `dccmcp list --gateway pcA` | List DCC instances through a named remote gateway profile |
+| `dccmcp health` | Check gateway liveness; CLI auto-starts loopback gateway targets |
+| `dccmcp gateway register https://host:19293 --name pcA` | Persist a named remote gateway profile |
+| `dccmcp gateway list` | Inspect configured remote profiles and the active selection |
+| `dccmcp gateway set pcA` / `dccmcp gateway set local` | Switch active gateway profile |
+| `dccmcp gateway daemon start` | Start the explicit local machine-wide daemon; default idle timeout is `0`, so it stays alive with no DCC backend |
+| `dccmcp gateway daemon restart` | Stop the pidfile-tracked daemon, then start it again with the same persistent default |
+| `dccmcp gateway daemon stop` | Stop the pidfile-tracked local daemon |
+| `dccmcp gateway daemon status` | Explicit local daemon lifecycle check with registry dir, PID file, health URL, and CLI version |
+| `dccmcp components status dcc-buddy` | Check installed `dcc-buddy-daemon` / `dcc-buddy` companion component status (parallel to `dcc-cua`) |
+| `dccmcp components ensure dcc-buddy` | Install or repair `dcc-buddy-daemon` on demand (consent-gated; connects gateway/CLI/adapters to **DCC Buddy**) |
+| `dcc-buddy daemon [--skin voxy]` | Start `dcc-buddy-daemon` on interactive desktops (check `dcc-buddy --help` before using `ensure`/`--guardian`, which are not in released `v0.2.2`) |
+| `dcc-buddy status --json` | Query the running `dcc-buddy-daemon` Protocol v2 state (`\\.\pipe\dcc-buddy-v1` / `~/.dcc-mcp/buddy.sock`; `< 2 ns` no-op on producers when absent or `DCC_BUDDY_DISABLE=1`) |
+| `dccmcp list --pretty` | Human-readable JSON |
+
+## Continuation identity
+
+On a continuation, `dccmcp list` identifies registered routes, not process
+liveness. Preserve the exact prior instance and document/scene, then run
+`dccmcp doctor` if the row is absent or not ready. A zero `live_instances` count
+does not prove the GUI application is closed. If the original task had an
+authorized DCC-CUA process/document, use bounded metadata discovery and reattach
+that exact target instead of launching a replacement.
+
+Stats and UI Control session IDs are logical workflow/control identifiers. They
+are not OS process IDs and cannot stand in for an instance, PID, HWND, or
+document identity. Never synthesize a value or substitute one identifier for
+another. A new instance/document is valid when the user explicitly requests an
+independent new task or agrees after the original target is proven
+unrecoverable. See [continuation identity](CONTINUATION.md).
 
 ## Capability workflow
 
 | Command | Purpose |
 |---------|---------|
-| `dcc-mcp-cli search --query "create sphere" --dcc-type maya --limit 20` | Find tools with a natural-language phrase |
-| `dcc-mcp-cli describe <slug>` | Inspect schema |
-| `dcc-mcp-cli call <slug> --require-gateway --agent-session-id task-42 --json '{"radius":2}'` | Invoke one tool through the measured gateway route with a stable task-scoped stats identifier |
-| `dcc-mcp-cli call <slug> --require-gateway --agent-session-id task-42 --json '{"radius":2}' --meta-json '{"lease_owner":"workflow-42"}'` | Invoke a measured tool call on an instance leased by this workflow |
-| `dcc-mcp-cli call <slug> --require-gateway --wait --wait-timeout-secs 600 --json '{}'` | Wait inside the CLI for an asynchronous job instead of spending agent calls on status polling |
+| `dccmcp search --query "create sphere" --dcc-type maya --limit 20` | Find tools with a natural-language phrase |
+| `dccmcp describe <slug>` | Inspect schema |
+| `dccmcp call <slug> --require-gateway --agent-session-id task-42 --json '{"radius":2}'` | Invoke one tool through the measured gateway route with a stable task-scoped stats identifier |
+| `dccmcp call <slug> --require-gateway --agent-session-id task-42 --json '{"radius":2}' --meta-json '{"lease_owner":"workflow-42"}'` | Invoke a measured tool call on an instance leased by this workflow |
+| `dccmcp call <slug> --require-gateway --wait --wait-timeout-secs 600 --json '{}'` | Wait inside the CLI for an asynchronous job instead of spending agent calls on status polling |
 
 `dcc-types` reports the release catalog, not running instances. Entries include
 their canonical `dcc_type`, adapters, version/source data when available, and
@@ -97,6 +91,56 @@ package state, project bootstrap, custom-fork compatibility, and real-host
 effects remain independent. Follow its read-only `next_action` exactly. A
 custom catalog is not labeled as the released public catalog, and its
 installation URL is not copied into the public decision.
+
+### Result views (pending Core release)
+
+The CLI result-view change is not available in every installed release. Check
+`dccmcp --help` before using `--raw-result`, `--select` or
+`--show-maintenance`; do not install or update a CLI without authorization.
+
+On builds with these flags, `call` prints structured results once by omitting
+only unannotated JSON text blocks equal to `result.structuredContent`. Distinct
+text, media, errors and artifact references remain. Use `--raw-result` for a
+legacy consumer that needs the text mirror. MCP wire and SDK results retain
+both compatibility representations: prefer `structuredContent`, with text
+decoding only as a fallback. Do not save both as separate copies.
+
+Use `--output json` for programs or `--output toon` for agents. Both use the
+same result view. Repeat `--select /result/structuredContent/context/result`
+or another RFC 6901 pointer to query fields or artifact references. Output has
+a `selected` map keyed by the pointers; absent fields are null. Keep stdout
+and stderr separate and check the exit code even when selecting fields.
+Call/list/search/describe maintenance metadata is opt-in through
+`--show-maintenance`; `--quiet` aliases `--no-update-maintenance`.
+
+Keep run/checkpoint/acceptance records and original errors. Refer to an
+existing metrics artifact instead of copying its payload into each response.
+Do not infer failed acceptance from an unevaluated default false: retain the
+original field plus any explicit `not_evaluated`, `pass` or `fail` state.
+CLI projection does not establish fresh native acceptance or change a
+physical result. Adapter/caller save policy remains adapter-owned.
+
+### Publish DCC FileRefs for review
+
+On Gateways with review publications, select the Gateway endpoint with
+`dccmcp --base-url <gateway-origin>` for search, describe and call. Search
+for `artefact_publication__publish` with `--dcc-type gateway`. Describe the
+returned slug, then call it with a title, `project_id`, `job_id`, and a
+`files` object keyed by relative attachment names. Pass the FileRef from
+the tool result. Include its producing `instance_id` for a raw
+`artefact://sha256/…` URI, or use the qualified URI from Gateway
+`resources/list`. The producer must serve artefact resources during import.
+For a standalone producer, enable this with
+`dcc-mcp-server serve --enable-artefact-resources` and the tool's registry directory.
+
+Give reviewers `version_url` for sign-off or `url` to follow the current
+head. For another revision, pass the same review `id` and its
+`expected_version`. After a conflict, read the head before revising.
+Discover `artefact_publication__list` to find current reviews by
+`project_id`, versions produced by `job_id`, or the history of an `id`.
+Use `artefact_publication__read` with `id` and `version` to reopen an
+exact manifest after the producing DCC exits. The browser library is at
+`/reviews/` on the same Gateway.
 
 ### Job strategy and recovery
 
@@ -149,7 +193,7 @@ a non-idempotent mutation.
 After acceptance, query only the task scope:
 
 ```bash
-dcc-mcp-cli stats --range 24h --dcc-type maya --session-id task-42
+dccmcp stats --range 24h --dcc-type maya --session-id task-42
 ```
 
 Read `stats_coverage` before the aggregate. Gateway stats exclude
@@ -163,13 +207,13 @@ paths, or full tool payloads.
 ## Failure findings and public-safe bundles
 
 ```bash
-dcc-mcp-cli feedback route finding.json --json
-dcc-mcp-cli feedback bundle reviewed-finding.json --json
-dcc-mcp-cli feedback bundle reviewed-finding.json \
+dccmcp feedback route finding.json --json
+dccmcp feedback bundle reviewed-finding.json --json
+dccmcp feedback bundle reviewed-finding.json \
   --install-report install-report.json --json
-dcc-mcp-cli feedback bundle reviewed-finding.json \
+dccmcp feedback bundle reviewed-finding.json \
   --dcc-pid 4321 --log-dir /safe/log/root --host-error-lines 50 --json
-dcc-mcp-cli feedback file reviewed-finding.json --json
+dccmcp feedback file reviewed-finding.json --json
 # Only after reviewing the plan and receiving explicit user authorization,
 # execute the returned next_step.argv exactly.
 ```
@@ -212,22 +256,22 @@ reconstruct the replay argv, or add `--yes` without user authorization.
 
 | Command | Purpose |
 |---------|---------|
-| `dcc-mcp-cli install --dcc-type maya` | Build an auditable adapter install plan with a catalog-pinned wheel URL, version, SHA-256, and machine-readable `next_steps` |
-| `dcc-mcp-cli install --dcc-type maya --python "<mayapy>" --execute` | Execute the verified wheel after consent; roll back on failure and verify the installed package version |
-| `dcc-mcp-cli install --dcc-type maya --dcc-path "<maya-executable>"` | Supply a non-standard DCC executable/application path when the host is not found automatically |
-| `dcc-mcp-cli marketplace search --query "maya rigging" --limit 20` | Find installable Skill packages with released and current CLI builds |
-| `dcc-mcp-cli marketplace inspect <package_name>` | Inspect the selected skill package metadata before installing |
-| `dcc-mcp-cli marketplace install <package_name> --dcc maya --reload` | Install an exact package ID and ask running Maya adapters to re-scan skill paths |
-| `dcc-mcp-cli marketplace install <package_name> --target game:the-bazaar` | Install a typed CUA Profile for a generic application target; no DCC reload is requested |
-| `dcc-mcp-cli reload-skills --dcc-type maya` | Ask running Maya adapters to re-scan installed skill paths |
-| `dcc-mcp-cli marketplace update <package_name> --dcc maya` | Update an installed skill package from the catalog |
-| `dcc-mcp-cli marketplace add-repo <repo> --commit <40-hex-oid> --dcc maya` | Install a direct repository source only at the reviewed immutable commit; `--list` may omit the commit |
-| `dcc-mcp-cli marketplace uninstall <package_name> --reload` | Remove an installed skill package; infer its DCC when it is installed for one DCC and refresh the adapter |
+| `dccmcp install --dcc-type maya` | Build an auditable adapter install plan with a catalog-pinned wheel URL, version, SHA-256, and machine-readable `next_steps` |
+| `dccmcp install --dcc-type maya --python "<mayapy>" --execute` | Execute the verified wheel after consent; roll back on failure and verify the installed package version |
+| `dccmcp install --dcc-type maya --dcc-path "<maya-executable>"` | Supply a non-standard DCC executable/application path when the host is not found automatically |
+| `dccmcp marketplace search --query "maya rigging" --limit 20` | Find installable Skill packages with released and current CLI builds |
+| `dccmcp marketplace inspect <package_name>` | Inspect the selected skill package metadata before installing |
+| `dccmcp marketplace install <package_name> --dcc maya --reload` | Install an exact package ID and ask running Maya adapters to re-scan skill paths |
+| `dccmcp marketplace install <package_name> --target game:the-bazaar` | Install a typed CUA Profile for a generic application target; no DCC reload is requested |
+| `dccmcp reload-skills --dcc-type maya` | Ask running Maya adapters to re-scan installed skill paths |
+| `dccmcp marketplace update <package_name> --dcc maya` | Update an installed skill package from the catalog |
+| `dccmcp marketplace add-repo <repo> --commit <40-hex-oid> --dcc maya` | Install a direct repository source only at the reviewed immutable commit; `--list` may omit the commit |
+| `dccmcp marketplace uninstall <package_name> --reload` | Remove an installed skill package; infer its DCC when it is installed for one DCC and refresh the adapter |
 
 After adapter package install, follow the plan's `next_steps`: read the
 adapter-maintained `install.md` when `read-install-instructions` is present,
 start or enable the DCC host plugin, run `doctor`, and confirm the sidecar
-self-registered with `dcc-mcp-cli list`.
+self-registered with `dccmcp list`.
 If `install_policy.auto_install_enabled=false`, stop and show
 `install_policy.prompt`; the studio pipeline owns adapter deployment.
 `list` keeps live diagnostic rows visible; `search`, `describe`, `load-skill`,
@@ -248,46 +292,36 @@ that flag, run `reload-skills`, then use `load-skill` if needed.
 
 ```bash
 # CLI (primary)
-dcc-mcp-cli list
-dcc-mcp-cli health
+dccmcp list
+dccmcp health
 
-# Python fallback (when CLI is unavailable)
-python scripts/dcc_gateway.py health
-python scripts/dcc_gateway.py list
 ```
 
 ## Example: search
 
 ```bash
 # CLI (primary)
-dcc-mcp-cli search --query "create sphere" --dcc-type maya --limit 10
+dccmcp search --query "create sphere" --dcc-type maya --limit 10
 
-# Python fallback
-python scripts/dcc_gateway.py search --query sphere --dcc-type maya --limit 10
 ```
 
 ## Example: describe
 
 ```bash
 # CLI (primary)
-dcc-mcp-cli describe maya.a1b2c3d4.maya_primitives__create_sphere
+dccmcp describe maya.a1b2c3d4.maya_primitives__create_sphere
 
-# Python fallback
-python scripts/dcc_gateway.py describe maya.a1b2c3d4.maya_primitives__create_sphere
 ```
 
 ## Example: call
 
 ```bash
 # CLI (primary)
-dcc-mcp-cli call maya.a1b2c3d4.maya_primitives__create_sphere \
+dccmcp call maya.a1b2c3d4.maya_primitives__create_sphere \
   --require-gateway \
   --agent-session-id task-42 \
   --json '{"radius":2.0}'
 
-# Python fallback
-python scripts/dcc_gateway.py call maya.a1b2c3d4.maya_primitives__create_sphere \
-  --json '{"radius":2.0}'
 ```
 
 ## Slug rules
@@ -301,12 +335,12 @@ python scripts/dcc_gateway.py call maya.a1b2c3d4.maya_primitives__create_sphere 
 
 | Symptom | Action |
 |---------|--------|
-| CLI not found | Ask user permission, then run `vx python scripts/dcc_gateway.py --ensure-cli list`; it verifies the official manifest and SHA-256 before install, and Python fallback runs if verification or download fails |
-| Gateway health fails | Run `dcc-mcp-cli doctor` and inspect the CLI JSON/stderr. Agent-control and endpoint/admin/update commands auto-ensure only loopback gateway targets. For remote profiles or `--base-url`, auto-start is not possible. Ask before installing adapters or launching GUI DCC apps |
+| CLI not found | Follow the [official CLI setup](#cli-setup) after user approval |
+| Gateway health fails | Run `dccmcp doctor` and inspect the CLI JSON/stderr. Agent-control and endpoint/admin/update commands auto-ensure only loopback gateway targets. For remote profiles or `--base-url`, auto-start is not possible. Ask before installing adapters or launching GUI DCC apps |
 | `gateway_stats_recorded=false` | The call used compatibility direct MCP. If stats are required, repeat the workflow with `--require-gateway --agent-session-id <task-id>`; do not infer from the partial stats count |
 | `--agent-session-id` conflicts with `--meta-json` | Keep one exact task ID. `--agent-session-id` owns `_meta.agent_context.session_id`; UI Control's argument-level `session_id` is a different scoped UI session |
-| `total == 0` | Start a DCC adapter, then re-run `dcc-mcp-cli list` |
-| Listed row is booting or `dispatch_status=unavailable` | Read `direct_control.recommended_next_action` and `direct_control.diagnostics`, then run `dcc-mcp-cli wait-ready --dcc-type <dcc> --instance-id <id>` or `dcc-mcp-cli doctor`; do not call tools until `direct_control.ready=true` |
+| `total == 0` | For a continuation, diagnose and reattach the authorized target. For a new task, start or enable a DCC adapter, then re-run `dccmcp list` |
+| Listed row is booting or `dispatch_status=unavailable` | Read `direct_control.recommended_next_action` and `direct_control.diagnostics`, then run `dccmcp wait-ready --dcc-type <dcc> --instance-id <id>` or `dccmcp doctor`; do not call tools until `direct_control.ready=true` |
 | `unknown-slug` | Re-run `search`; the instance may have restarted |
 | `instance-offline` | Read `previous_status`: `never-registered` is 404, temporary unroutability is 503, and `exited` / `host-died` / `heartbeat-timeout` is 410. Preserve any job ID and never replay a mutation blindly |
 | `invalid-params` | Fix the JSON object per `describe` output |

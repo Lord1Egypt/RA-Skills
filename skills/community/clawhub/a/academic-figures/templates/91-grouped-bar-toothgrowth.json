@@ -1,0 +1,36 @@
+{
+ "_chart_type": "grouped_bar",
+ "_command": "python3 scripts/gen_figure.py -t grouped_bar -d templates/91-grouped-bar-toothgrowth.json -o gb_tooth.pdf --journal lancet --verify",
+ "_note": "数据：R datasets::ToothGrowth（豚鼠维生素 C 剂量-牙胚长度 n=60，真实逐例）：柱=组均值，误差棒=SEM（真实计算 OJ/VC × 三剂量）。",
+ "_insight": "双因素分组均值范式：VC 组 0.5→1mg 涨幅大、2mg 平台=吸收天花板；OJ 略优且 2mg 处两法趋同。误用警示：SEM 误差棒重叠≠无差异（t 检验看均值差/合并方差）；剂量是连续变量此处作分组展示。要点：lancet 预设；significance 标注可选。",
+ "labels": [
+  "0.5 mg/天",
+  "1 mg/天",
+  "2 mg/天"
+ ],
+ "series": {
+  "OJ（橙汁）": [
+   13.23,
+   22.7,
+   26.06
+  ],
+  "VC（抗坏血酸）": [
+   7.98,
+   16.77,
+   26.14
+  ]
+ },
+ "errors": {
+  "OJ（橙汁）": [
+   1.41,
+   1.24,
+   0.84
+  ],
+  "VC（抗坏血酸）": [
+   0.87,
+   0.8,
+   1.52
+  ]
+ },
+ "y_label": "牙长度 (mm)"
+}

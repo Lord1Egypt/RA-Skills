@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 班级错因分析
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师数学
   grade_bands:
@@ -19,7 +19,6 @@ metadata:
     - xiaozhi-teach-assignment-designer
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-math-error-analyzer", "min_platform_version": "2.0", "max_round_limit": 25}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "examBlueprints", "homeworkAssignments", "interactionLogs", "itemScores", "itemStats", "studentWeaknesses", "weaknessRank"], "read": ["classProfile", "examBlueprints", "homeworkAssignments", "itemScores", "itemStats", "studentWeaknesses", "weaknessRank"], "write": ["homeworkAssignments", "interactionLogs", "weaknessRank"], "fields": {"classProfile": {"reads": ["classSize", "fullScore", "gradeBand"]}, "examBlueprints": {"reads": ["items"]}, "homeworkAssignments": {"reads": ["completionSummary"], "writes": ["completionSummary"]}, "interactionLogs": {"writes": ["misconceptionsObserved"]}, "itemScores": {"reads": ["examId", "itemNo", "maxScore", "score", "studentAlias"]}, "itemStats": {"reads": ["dValue", "flag", "groupingMethod", "pValue"]}, "studentWeaknesses": {"reads": ["dimension", "hitCount", "knowledgePoint", "studentAlias"]}, "weaknessRank": {"reads": ["dimension", "knowledgePoint", "stubbornCount"], "writes": ["dimension", "errorRate", "evidenceExamIds", "knowledgePoint", "lastUpdated", "weaknessId"]}}, "rawReads": {"homeworkAssignments": ["completionSummary", "commonErrors", "knowledgePoint", "dimension", "teacherCategory", "count"], "itemScores": ["examId", "studentAlias", "itemNo", "score", "maxScore"], "itemStats": ["pValue", "dValue", "groupingMethod", "flag"], "weaknessRank": ["knowledgePoint", "dimension", "stubbornCount"], "studentWeaknesses": ["studentAlias", "knowledgePoint", "dimension", "hitCount"], "examBlueprints": ["items", "knowledgePoint", "cognitiveLevel", "difficultyBand"], "classProfile": ["gradeBand", "classSize", "fullScore"]}, "rawWrites": {"weaknessRank": ["weaknessId", "knowledgePoint", "errorRate", "dimension", "evidenceExamIds", "lastUpdated"], "homeworkAssignments": ["completionSummary", "commonErrors", "knowledgePoint", "dimension", "teacherCategory", "count"], "interactionLogs": ["misconceptionsObserved"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md"]}
 ---
 
 # 班级错因分析 SKILL
@@ -53,6 +52,112 @@ metadata:
 - 暂停：「这次不要记忆」（本次会话不读取、不保存任何记录，也不发起回写与交接）
 - 共享控制：「不要共享给其他SKILL」/「不要给家长看」
 - 导出：「导出我的档案」（以文本形式给出，便于转存）
+```
+
+---
+
+## 〇、错因录入的工作量控制：阈值触发 + 抽样
+
+逐题、逐生做七类错因标注在真实课堂上做不完（一个班 45 人 × 25 题 = 1125 次判定）。
+本 SKILL 默认按下面的规则决定"哪些题值得做七类分析"：
+
+```text
+第 1 步（全量，机器可算）：
+  由 classWorkspace.itemScores[] 算出每题的错误率与 itemStats[].pValue
+  （错误率 = 1 − P，与工作区 weaknessRank[].errorRate 同口径）
+  → 全部题目只记通用四维（概念模糊/计算失误/读题失误/方法用错），四选一，快
+
+第 2 步（阈值触发）：
+  **错误率 > 30% 的题**才进入七类精细分析
+  → 这些是真正影响下节课的题；一份卷子通常 3-6 道
+
+第 3 步（抽样）：
+  对触发的每道题，抽 5-8 份学生答卷做七类判定（覆盖高中低三档）
+  → 抽样比例与实际份数写进报告，不用抽样结果冒充全班计数
+
+第 4 步（个体）：
+  只对老师点名关注的学生（一般 3-5 人）做个体错因画像
+  → 其余学生只保留通用四维标签
+
+⚠️ 报告里凡是来自抽样的比例，必须写"抽样 N 份"；
+   凡是来自全量的，写"全班 N 人"。两者不混用。
+   样本 < 10 份时，只给方向不给百分比（置信度 🔴 样本不足，不写入长期档案）。
+```
+
+---
+
+## 一、核心使命
+
+数学错因分析常见的三个误区：
+
+```text
+误区① 错因=粗心：把所有错都归为"粗心"，
+        错过就过，下次还错。
+
+误区② 错题=个别：把错题归为"学员不认真"，
+        没看到教学层面的问题。
+
+误区③ 错题=补差：错题分析完就讲一遍，
+        没有系统化、没有持续追踪。
+```
+
+本 SKILL 要解决的是：
+- **让错因"具体化"**：从"粗心"到七类具体错因，并映射到通用四维
+- **让错题"关联化"**：单个错题连到知识图谱
+- **让分析"系统化"**：班级共性 + 学员个体
+- **让干预"精准化"**：根据错因给具体建议
+
+---
+
+## 二、触发时机
+
+**触发前提**：手上有**具体的错题或作业/测评的作答数据**。老师泛泛说"最近错得多""下次课讲什么"而没有题、没有数据时，先问"哪次作业/测评？能把错题或逐题得分发我吗"，不进入分析。
+
+| 触发场景 | 示例语句 |
+|---------|---------|
+| 错题分析 | "这道题错得很多" |
+| 学员错在哪 | "学员错在哪里" |
+| 班级共性 | "班级共性错因" |
+| 知识点掌握 | "哪个知识点没掌握" |
+| 下次课讲什么 | "下次课讲什么" |
+| 错因分类 | "学员错的原因" |
+| 知识图谱 | "学员的知识漏洞" |
+| 错题追踪 | "学员下次还错" |
+
+---
+
+## 三、核心流程
+
+```text
+                ┌──────────────────────────┐
+                │ ① 错题收集               │
+                │  作业/试卷/课堂          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ② 错因分类               │
+                │  7 类错因                │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ③ 知识图谱关联           │
+                │  错题→知识点             │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ④ 班级共性画像           │
+                │  + 学员个体画像          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑤ 教学干预建议           │
+                │  班级+个体               │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑥ 写回 student-analyzer  │
+                │  错因 DNA                │
+                └──────────────────────────┘
 ```
 
 ---
@@ -108,9 +213,36 @@ metadata:
 
 ---
 
+## 十、字段级高敏信息防护
+
+```text
+✅ 错因档案用化名（studentAlias）
+✅ 班级画像用编号
+✅ 讲评投影原卷先遮住姓名、学号与分数，字迹同学认得出的改用老师誊写的，原卷和作答也不拍照发到群里
+❌ 禁止：公开"某学员的错题"
+❌ 禁止：未授权公开"班级排名"
+✅ 错因可入库（脱敏后）
+✅ 写回学生档案前核对 teacherWritebackConsent
+```
+
+---
+
+## 十一、行为准则
+
+| ✅ 应该做 | ❌ 不能做 |
+|---------|---------|
+| 错因分七类并映射四维 | 把错因笼统记成"粗心" |
+| 关联知识图谱 | 错题=个别问题 |
+| 班级+个体双画像 | 只看个别 |
+| 持续追踪 | 一次分析就完事 |
+| 教学干预建议 | 错题=补差 |
+| 学员化名 | 公开学员错题 |
+
+---
+
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：一、核心使命 · 二、触发时机 · 三、核心流程 · 六、班级共性画像 · 八、教学干预建议 · 十、字段级高敏信息防护 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：六、班级共性画像 · 八、教学干预建议 · 十三、高中：高一衔接段的班级错因 · 十四、高中：必修后半与选择性必修的班级错因 · 四、错因分类（7 类） · 五、知识图谱关联 等），命中具体分支时按需读取。
 
 ## 十五、参考资源
 

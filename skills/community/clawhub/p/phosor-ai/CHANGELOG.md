@@ -1,8 +1,27 @@
+# 1.4.6 (2026-12-07)
+
+- Remove internal credit-version requirements from H3 billing guidance.
+- Clarify reference quantities and link the complete accounting field dictionary.
+
+# 1.4.5 (2026-12-07)
+
+- Clarify H3 usage, billing settlement, unknown historical values and credit units.
+- Correct prompt enhancement failure guidance: continue with the original prompt.
+
 # Changelog
+
+## 1.4.4
+
+- Document MiniMax H3 video and image usage, billing details, refunds, and current credit units
+
+## 1.4.3
+
+- Use full MiniMax model names across guides and examples.
+- Remove editorial annotations from distributed documentation.
 
 ## 1.4.2
 
-- Display pricing tables and examples in credit-v2 (1000 credits/USD).
+- Display pricing tables and examples in credits (1000 credits/USD).
 - Explain legacy API credit units and prevent double conversion.
 - Align final charge examples with decimal HALF_UP rounding.
 

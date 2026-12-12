@@ -1,7 +1,6 @@
 ---
 name: garmin-health-analysis-cn
 description: 用自然语言与你的佳明（Garmin）数据对话，专为跑者设计 —— "帮我分析一下上周的比赛数据"、"帮我分析一下最近的身体状况"、"我昨晚睡得怎么样？"。可获取 20 余项健康指标（睡眠阶段、身体电量、心率变异性、最大摄氧量、训练准备度、身体成分、血氧），下载 FIT/GPX 文件进行跑步路线与配速分析，查询任意位置的海拔与配速，并生成可交互的健康仪表盘。从简单的"给我看这周的跑步记录"到深入的"分析我的训练负荷与恢复状况"均可胜任。当用户请求分析跑步或比赛数据时，会自动获取比赛日期前后各 3 天内的全部可获取数据（涵盖跑步记录、健康指标、HRV、身体电量以及其他所有可用数据，确保完整无遗漏），综合分析后生成 HTML 可视化图表，清晰呈现关键指标与趋势。
-version: 1.1.1
 author: Earthaveeman
 metadata: {"clawdbot":{"emoji":"⌚","requires":{"env":["GARMIN_EMAIL","GARMIN_PASSWORD"]},"install":[{"id":"garminconnect","kind":"python","package":"garminconnect","label":"Install garminconnect (pip)"},{"id":"fitparse","kind":"python","package":"fitparse","label":"Install fitparse (pip)"},{"id":"gpxpy","kind":"python","package":"gpxpy","label":"Install gpxpy (pip)"}]}}
 ---
@@ -175,7 +174,7 @@ python3 scripts/garmin_chart.py dashboard --days 90 --output ~/Desktop/garmin-he
 
 ### 统一报告样式（report_style.py）
 
-所有 HTML 报告（含 AI 自行生成的分析页面）**必须统一采用本技能的标准样式**，标准样式定义在 `scripts/report_style.py`，与 `example/` 目录下的比赛分析报告完全一致：
+所有 HTML 报告（含 AI 自行生成的分析页面）**必须统一采用本技能的标准样式**，标准样式定义在 `scripts/report_style.py`：
 
 - **纯内联 SVG 图表**：不使用 Chart.js 或任何 CDN/外部依赖，可离线直接打开；`viewBox` 自适应宽度
 - **设计系统**：蓝色渐变（#0d47a1 → #1a73e8 → #2196f3）大圆角 hero 横幅（装饰圆 + tag 徽章 + 大标题 + 黄色 PR 徽章）、蓝色圆角数字块的编号章节标题（h2）+ 灰色说明文字、白色圆角卡片（card）、统计卡片网格（stat，g4/g3/g2 栅格：12.5px 灰标签 / 23px 蓝色大数值 / 灰色小注）
@@ -190,7 +189,7 @@ from report_style import (C, esc, hms, ms, svg_line_chart, svg_bar_chart,
                           hero, render_page)
 ```
 
-所有页面为中文界面，页脚必须保留免责声明：**"本报告所有数据来自 Garmin Connect 自动记录，分析结果仅供参考，不构成医疗或专业训练建议。"**
+所有页面为中文界面
 
 ## 跑步/比赛数据分析流程
 
@@ -250,7 +249,7 @@ python3 scripts/garmin_data.py summary      --start $START --end $END   # 综合
 **C. 比赛活动文件**（`garmin_activity_files.py`，针对比赛当日那条跑步活动）：
 
 1. 从第 A 步 `activities` 结果中找到比赛当日目标活动的 `activity_id`。
-2. 下载并解析原始文件，获取逐点 GPS、海拔、配速、心率、步频、功率等：
+2. 下载并解析原始文件，获取逐点 GPS、海拔、配速、心率、步频步幅、垂直振幅、垂直振幅比、触地时间、功率等：
 
 ```bash
 python3 scripts/garmin_activity_files.py download --activity-id <ID> --format fit
@@ -265,26 +264,22 @@ python3 scripts/garmin_activity_files.py query --file <下载结果中的文件�
 
 结合 `references/health_analysis.md` 的解读框架，对采集到的全部数据进行综合分析，至少覆盖：
 
-- **比赛当日表现**：配速、心率区间、海拔变化、步频、功率（如有）、分段（lap）表现。
+- **比赛当日表现**：配速、心率区间、海拔变化、步频步幅、垂直振幅（如有）、垂直振幅比（如有）、触地时间（如有）、功率（如有）、分段（lap）表现。
 - **赛前趋势**：身体电量、HRV、静息心率、睡眠、训练准备度——评估进入比赛时的恢复/准备状态。
 - **赛后恢复**：身体电量、HRV、压力、睡眠、静息心率——评估赛后恢复进度与是否出现过度训练信号。
 - **关键转折点**：标注比赛日相对于前后各周的指标突变（如 HRV 骤降、身体电量低谷、静息心率回升）。
-- 结尾务必声明：分析结果仅供参考，不构成医疗建议。
 
 ### 第 5 步：生成 HTML 可视化图表
 
 生成基于 HTML 的可视化图表，清晰呈现关键指标与趋势，便于用户直观理解：
 
-- **方式一（比赛在近期时）**：若比赛日期落在最近 N 天内（`N ≥ 今天 − START`），可直接使用：
-  ```bash
-  python3 scripts/garmin_chart.py dashboard --days <N> --output ~/Desktop/race-analysis.html
-  ```
-- **方式二（通用，比赛为历史日期时）**：由于 `garmin_chart.py` 仅支持 `--days`（最近 N 天），无法精确指定历史日期范围。此时应基于第 3 步已采集的 JSON 数据，**导入 `scripts/report_style.py` 组件自行生成 HTML**（禁止使用 Chart.js 等外部依赖），重点呈现：
+- **方式：基于以上已采集的 JSON 数据，**导入 `scripts/report_style.py` 组件自行生成 HTML**（禁止使用 Chart.js 等外部依赖），重点呈现：
   - 赛前→比赛→赛后 7 天的**身体电量、HRV、静息心率、睡眠评分、压力**趋势折线图；
-  - 比赛当日活动的**配速曲线、心率曲线、海拔剖面**；
+  - 比赛当日活动的**跑步路线图、配速曲线、心率曲线、海拔剖面**；
   - 关键指标统计卡片（赛前 3 天均值 vs 赛后 3 天均值 vs 比赛日值）；
-  - 在图表中**高亮标注比赛日**，便于直观对比前后变化。
-- 生成的 HTML 文件应在默认浏览器中打开，并向用户说明文件保存路径。
+  - 在图表中**高亮标注比赛日**，便于直观对比前后变化；
+  - 在每个指标的下方应有你的专业分析段落。
+- 生成的 HTML 文件应在默认浏览器中打开，并向用户说明文件保存路径（最好保存到当前工作区）。
 
 ## 回答问题
 
@@ -347,7 +342,6 @@ python3 scripts/garmin_activity_files.py query --file <下载结果中的文件�
 1. 获取数据：`python3 scripts/garmin_data.py summary --days N`
 2. 阅读 `references/health_analysis.md` 中的解读框架
 3. 按分析框架执行：现状 → 趋势 → 模式 → 洞察 → 建议
-4. 务必声明：分析结果仅供参考，不构成医疗建议
 
 ## 常见问题排查
 
@@ -373,29 +367,15 @@ python3 scripts/garmin_activity_files.py query --file <下载结果中的文件�
 - 除佳明官方服务器外，不会向任何其他地方发送数据
 - 删除令牌目录（含 `meta.json`）即可随时撤销授权
 
-## 对比：佳明 与 Whoop
-
-| 功能 | 佳明 | Whoop |
-|------|------|-------|
-| **恢复指标** | 身体电量（0-100） | 恢复评分（0-100%） |
-| **心率变异性追踪** | 支持（夜间平均值） | 支持（更详细） |
-| **睡眠阶段** | 浅睡、深睡、快速眼动、清醒 | 浅睡、慢波睡眠、快速眼动、清醒 |
-| **运动记录** | 内置 GPS，多种运动模式 | 训练负荷评分（0-21） |
-| **压力** | 全天压力水平 | 不直接监测 |
-| **接口** | garminconnect 库 | 官方 OAuth |
-| **设备类型** | 手表、运动手环 | 仅腕带式设备 |
-
 ## 参考文档
 
 - `references/api.md` —— 佳明 Connect 接口详细说明
 - `references/health_analysis.md` —— 有科学依据的健康数据解读方法
 - [佳明 Connect](https://connect.garmin.com) —— 官方网页版（中国大陆账户请使用 [connect.garmin.cn](https://connect.garmin.cn)）
 
-## 版本信息
+## 其他信息
 
 - **创建日期**：2026-11-11
 - **作者**：Earthaveeman
-- **版本**：1.1.1（2026-11-24 更新，修复令牌生成与复用的服务器区域不一致问题：登录区域持久化到 `tokens/meta.json`，新增 `GARMIN_IS_CN` 环境变量与令牌失效自动重登）
-- **历史版本**：1.1.0（2026-11-24，新增 `scripts/report_style.py` 统一报告样式模块：纯内联 SVG、无外部依赖，garmin_chart.py 全面改版为比赛分析报告同款样式，SKILL.md 明确所有 HTML 输出的样式规范）；1.0.2（2026-11-16，新增「跑步/比赛数据分析流程」）；1.0.1（2026-11-12，平台通用化与双区域支持说明）；1.0.0（2026-11-11 首次发布，中国大陆适配版）
 - **依赖**：garminconnect、fitparse、gpxpy（Python 库）
 - **许可证**：MIT

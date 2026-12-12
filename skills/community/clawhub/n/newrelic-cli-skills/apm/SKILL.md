@@ -21,7 +21,7 @@ newrelic apm application get --applicationId <APP_ID>
 
 ```bash
 # Top 10 slowest transactions (last 1 hour)
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration), percentile(duration, 95), count(*)
   FROM Transaction
   WHERE appName = 'my-app'
@@ -32,7 +32,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 "
 
 # Transactions over SLA threshold (e.g. > 2 seconds)
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT count(*), average(duration)
   FROM Transaction
   WHERE appName = 'my-app' AND duration > 2
@@ -47,7 +47,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 
 ```bash
 # Slowest DB operations
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration), count(*)
   FROM DatabaseTrace
   WHERE appName = 'my-app'
@@ -58,7 +58,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 "
 
 # DB time as % of total transaction time
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(databaseDuration), average(duration),
          percentage(average(databaseDuration), average(duration)) AS 'DB %'
   FROM Transaction
@@ -73,7 +73,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 
 ```bash
 # Error rate by transaction
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT count(*), percentage(count(*), WHERE error IS true) AS 'Error Rate'
   FROM Transaction
   WHERE appName = 'my-app'
@@ -82,7 +82,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 "
 
 # Recent errors with messages
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT message, count(*)
   FROM TransactionError
   WHERE appName = 'my-app'
@@ -92,7 +92,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 "
 
 # Full error details including stack trace fields
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT timestamp, name, message, error.class
   FROM TransactionError
   WHERE appName = 'my-app'
@@ -107,7 +107,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 
 ```bash
 # Requests per minute + Apdex trend
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT rate(count(*), 1 minute) AS 'RPM', apdex(duration, 0.5) AS 'Apdex'
   FROM Transaction
   WHERE appName = 'my-app'
@@ -125,7 +125,7 @@ newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
 newrelic apm deployment list --applicationId <APP_ID>
 
 # Check if performance changed after a deploy
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID --query "
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" --query "
   SELECT average(duration)
   FROM Transaction
   WHERE appName = 'my-app'

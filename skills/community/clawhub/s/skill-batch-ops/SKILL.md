@@ -2,7 +2,7 @@
 name: skill-batch-ops
 slug: skill-batch-ops
 displayName: Skill Batch Operations
-version: "1.0.7"
+version: "1.0.8"
 description: "Batch operations across many skills (3+): inventory, batch patching, multi-platform publish, version alignment, and per-item verification. Use for stale-skill sweeps, fleet-wide version bumps, or bulk ClawHub / SkillHub / GitHub sync. Trigger keywords: 批量更新 skill, batch publish, 批量补丁, 批量发布, multi-skill sync, version phantom occupation, 版本空占, 429 rate limit, 两周未更新, stale skill sweep, skill 盘点, 批量同步, align versions, bulk publish verify. Companion to skill-audit-publish which handles single-skill governance; includes the platform restriction checklist."
 description_zh: "多 skill 批量运维：盘点 → 批量补丁 → 多平台发布 → 逐项验证。包含平台限制清单（版本空占、skillhub 严格校验、60s 限流、显式传参）。适用于陈旧 skill 盘点、批量版本对齐、三平台批量同步。单 skill 治理走 skill-audit-publish，本 skill 只做批量手术。"
 read_when: "Operating on 3 or more skills at once: stale-skill sweeps, batch frontmatter patches, fleet-wide version alignment, or bulk platform sync."
@@ -61,6 +61,7 @@ Purpose: run the same operation across N skills without repeating known platform
 - Same item fails twice on the same platform: stop touching that item, mark MANUAL, move on.
 - Auth errors: verify the credential source file was actually read and the value actually exported to the subprocess before suspecting the credential itself.
 - Async scan makes one version look unpublished while the rest of the batch is public: keep polling that version by slug for at least 20 minutes; do not bump, resubmit, or rewrite batch metadata mid-run.
+- A target is updated externally after inventory but before publish: freeze the rest of the batch, re-inspect that item and rebuild its staging from the new lead; never bump over an unseen version.
 
 ## Output Format
 

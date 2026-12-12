@@ -1,0 +1,34 @@
+{
+  "name": "agent-command-guard-hardening",
+  "version": "1.0.1",
+  "description": "AgentSkill: harden command interception safely - baseline, three-class matrix, classify without executing, documented bypass surface",
+  "keywords": [
+    "agent-skills",
+    "agents-md",
+    "ai-agents",
+    "claude-code",
+    "command-line",
+    "cursor",
+    "llm",
+    "safety",
+    "security"
+  ],
+  "license": "MIT",
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "MAPPING.md",
+    "references/",
+    "scripts/",
+    "examples/",
+    "benchmarks/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cengcengcai-creator/agent-command-guard-hardening.git"
+  },
+  "homepage": "https://github.com/cengcengcai-creator/agent-command-guard-hardening",
+  "bugs": {
+    "url": "https://github.com/cengcengcai-creator/agent-command-guard-hardening/issues"
+  }
+}

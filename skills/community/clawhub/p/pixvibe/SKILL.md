@@ -194,7 +194,7 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 
 - URL: `/tools/video-compressor?agent={agent}&download={download}`
 - Example: https://pixvibe.ai/tools/video-compressor?agent=claude-code
-- To finish: The video file is uploaded on the page, and compression starts with the Start button. Results download through the page's download button. Batch processing needs the user to sign in.
+- To finish: The video file is uploaded on the page, and compression starts with the Compress button. Results download through the page's download button. Batch processing needs the user to sign in.
 
 ## More
 

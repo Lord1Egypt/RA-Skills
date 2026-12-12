@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -267,7 +268,7 @@
     "material": "(?<![0-9A-Z])((?:石材|瓷砖|木饰面|乳胶漆|壁纸|铝扣板|石膏板)[A-Z0-9_-]{0,8})",
     "node": "(?<![0-9A-Z])((?:JD|XD|SC)\\s*[-_]?\\d{1,4}[A-Za-z]?)"
   },
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,5}",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*[:：]?\\s*mm",

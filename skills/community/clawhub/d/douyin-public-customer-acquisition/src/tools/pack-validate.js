@@ -42,6 +42,8 @@ const syntaxCheckFiles = [
   "src/validate/post.js",
   "src/validate/aweme.js",
   "src/validate/url.js",
+  "src/validate/hot.js",
+  "src/api/hot.js",
   "src/douyin/search-cli.js",
   "src/douyin/user-search-cli.js",
   "src/douyin/post-cli.js",

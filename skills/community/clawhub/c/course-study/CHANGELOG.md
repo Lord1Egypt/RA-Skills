@@ -1,5 +1,16 @@
 # changelog — Version History
 
+## 2026-12-07 — 4.5.1
+
+- 讲义伴读、局部讲解、续写和深化默认档 2 自足慢讲。只有用户明确选择时才使用档 1。作业解析、独立提示、总结和概念追问的入口保持不变。
+- Lecture requests now default to Mode 2. Mode 1 is opt-in.
+
+## 2026-12-07 — 4.5.0
+
+- 三档共用连续讲解示范。用同一对象解释动机、推演、换条件与适用范围，逐页复查末题及跨 Part 承接。保留原题、原法、档位与考试证据边界。
+- 三问与五条用于复查。档 1 只外移冗长机械展开，档 2 必要步骤就地讲，档 3 每问独立验算。提示限制覆盖全部产物。
+- 按关系选图，空间位置用坐标网格，补上无法渲染时的读法。更新开发仓和安装包结构检查。沿用 4.4.1 的隔离渲染。市场版保留课程管理只读验收。
+
 ## 2026-11-29 — 4.4.1 Course folders are data, not executable tools
 
 - Removed course-managed catalog execution from the entry point, layout, completion report and documentation. Only in-scope layout, names and relative links may come from course configuration. Course scripts, notebooks, checkers and hooks are not loaded or delegated. Historical entries below describe superseded behavior, not instructions.

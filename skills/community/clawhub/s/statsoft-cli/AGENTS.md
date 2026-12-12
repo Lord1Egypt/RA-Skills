@@ -2,7 +2,7 @@
 
 ## Overview
 
-`statsoft-cli`: cross-platform CLI integration for statistical software (34+ packages: R, Stata, SAS, SPSS, Python, Bayesian, ML). It auto-detects, configures, and executes historical code assets locked in statistical software (syntax, scripts, projects), wiring them into AI workflows. `SKILL.md` is the entry point; `README.md` (English) and `README_zh-CN.md` (Chinese) are language-specific guides.
+`statsoft-cli`: cross-platform CLI integration for statistical software (40 packages: R, Stata, SAS, SPSS, Python, Bayesian, ML). It auto-detects, configures, and executes historical code assets locked in statistical software (syntax, scripts, projects), wiring them into AI workflows. `SKILL.md` is the entry point; `README.md` (English) and `README_zh-CN.md` (Chinese) are language-specific guides.
 
 ---
 
@@ -30,7 +30,7 @@ This skill is **NOT** a `ct-` skill, but its frontmatter and documentation have 
 ### 2. Config Write Safety (fail-closed)
 
 - Detection scripts are **detect-only by default**. Writing to `config.json` is fail-closed: it requires explicit opt-in — set `STATSOFT_AUTO_WRITE` to `1` (non-interactive / agent) or `STATSOFT_CONFIRM` to `1` plus a TTY "y" answer. Never block an agent.
-- All `config.json` writes go through `scripts/common/write_config.py`: timestamped backup (`config.json.bak.yyyyMMdd_HHMMSS`) + atomic `os.replace`. Canonical targets: skill-root `config.json` and `scripts/windows-only/config.json`.
+- All `config.json` writes go through `scripts/write_config.py`: timestamped backup (`config.json.bak.yyyyMMdd_HHMMSS`) + atomic `os.replace`. Canonical targets: skill-root `config.json` and `scripts/config.json`.
 - GUI-only software (AMOS, GraphPad Prism, JASP, jamovi, Minitab) are detected and given a manual launch guide only; never driven via CLI / headless. Note: `mtb.exe /run` launches the Minitab GUI window (observed title `Minitab - [Untitled]`), so it is not headless-safe.
 
 ### 3. Software / R Package Install
@@ -46,7 +46,7 @@ This skill is **NOT** a `ct-` skill, but its frontmatter and documentation have 
 - Before opening any interactive menu (scan-confirmation, config-mode selection), **triage the user's first message** into Simple / Complex / Vague and **default to the friendliest path**.
 - **Simple** (named tool + action, e.g. "Connect SPSS 26"): detect / act in one pass; **do NOT pop the scan or config menu**.
 - **Complex** (full setup, "not sure what's installed"): present the routing menu and confirm step by step.
-- **Vague** (undecided): enter grill-me clarify mode — ask 1–3 high-value questions per round, branch-by-branch, until the tool is locked. Never dump the full 34-tool list or pick for the user.
+- **Vague** (undecided): enter grill-me clarify mode — ask 1–3 high-value questions per round, branch-by-branch, until the tool is locked. Never dump the full 40-tool list or pick for the user.
 - When in doubt between simple and complex, give a short direct answer + an optional deeper-menu offer rather than forcing a menu.
 
 ### 5. Reuse / Conventions

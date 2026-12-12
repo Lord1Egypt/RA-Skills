@@ -11,6 +11,7 @@
 | `nextrap-cli log fields` | 读取检索字段、运算符与角色名单 |
 | `nextrap-cli log search` | 按明文条件取公共日志样例 |
 | `nextrap-cli log show` | 读取当前权限允许的完整已存储正文 |
+| `nextrap-cli log decrypt-check` | 按日志 ID 和日期检查当前解密资格 |
 | `nextrap-cli log decrypt` | 按后台实时资格尝试解密一条记录 |
 | `nextrap-cli log context` | 读取边界记录之前或之后的相邻请求 |
 | `nextrap-cli log paths` | 统计单条日志关联的路径和请求次数 |
@@ -65,6 +66,18 @@ nextrap-cli log show "$LOG_ID" --date "$LOG_DATE" -o json
 | 全文 | 返回当前权限下完整的已存储请求头和正文，不扣三项情报额度；需要解密的记录仍会被拒绝。完整已存储不代表采集时未截断或未过滤敏感内容。 |
 <!-- slot: 参数 -->
 
+### nextrap-cli log decrypt-check
+
+```bash
+nextrap-cli log decrypt-check "$LOG_ID" --date "$LOG_DATE" -o json
+```
+
+仅检查公共日志。使用所选日志的 `id` 和真实日期（`YYYY-MM-DD`）。同一天最多提交 20 个不同 ID，跨日期分批。检查资格不消耗解密次数，响应只包含日志定位和资格字段。
+
+- `available` 表示当前可申请解密，实际解密时后台会再校验。
+- `unavailable` 按 `reason` 解释。`not_needed` 表示无需解密；用户要看正文时按 `log show` 的读取权限处理。遇到 `quota`、`role`、`policy` 等原因时保留原值。
+- `pending` 表示正在检查，`unknown` 表示资格未确认。汇报当次状态，后续按用户需求复查。
+
 ### nextrap-cli log decrypt
 
 ```bash
@@ -96,6 +109,8 @@ nextrap-cli log context "$LOG_ID" --date "$LOG_DATE" \
 | 隔离 | 同来源 IP、同产品及蜜罐；无蜜罐 ID 的旧记录按目标 IP/监听端口隔离，不拼跨产品上下文。 |
 | 消费 | 有结果时可能扣检索次数和返回条数，空结果不据此推断其他窗口也空。 |
 <!-- slot: 参数 -->
+
+用户要查看边界前半小时且已知边界时间时，使用 `--direction before`，在返回的邻居中按实际时间保留前 30 分钟内的记录。半小时是本地筛选条件，结果仍受接口最多返回 5 条的限制。
 
 ### nextrap-cli log paths
 

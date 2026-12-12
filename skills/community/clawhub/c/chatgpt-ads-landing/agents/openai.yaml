@@ -1,0 +1,5 @@
+interface:
+  display_name: "ChatGPT Ads Landing Page"
+  short_description: "Static-first landing page engine & 26-point verifier for ChatGPT / OpenAI Ads — OAI-AdsBot crawlability, oaiq Pixel, UTM forwarding, and geo routing."
+  icon_small: "assets/icon.svg"
+  icon_large: "assets/icon.svg"

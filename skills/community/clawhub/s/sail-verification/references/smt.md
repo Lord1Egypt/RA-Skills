@@ -66,4 +66,4 @@ Do not substitute another backend or treat installation readiness as a solved qu
 
 The installed MCP tool schema and runtime help describe the interface for that
 build. The maintained request schema, admission rules and shared-service setup:
-https://github.com/Chelis-Lang/sail/blob/main/docs/runtime.md
+https://github.com/jeffreykentjr/sail/blob/main/docs/runtime.md

@@ -3,7 +3,8 @@
 A Room is a private group of members that exchange messages, byte streams,
 datagrams, media and files over typed channels, with roles and per-channel
 grants. Members are machines running the Beam agent, object-storage buckets
-attached from Studio, and browsers through a Web Agent.
+attached from Studio, browsers through a Web Agent, and HTTPS webhooks run by a
+member's agent.
 
 The `beam` CLI drives the agent on this machine over a local socket and starts it
 when needed. Run `beam help room` for the full syntax of the installed version.
@@ -28,7 +29,7 @@ when needed. Run `beam help room` for the full syntax of the installed version.
 
 ```bash
 beam agent connect --json          # enrolls with BEAM_API_KEY from the environment
-beam agent status --json           # expect a registered, connected agent
+beam agent status --json           # expect a registered, connected agent and room_control.state "healthy"
 beam doctor --json                 # diagnose; `beam doctor --fix` repairs what it can
 ```
 
@@ -44,7 +45,7 @@ already exist and the one-use invitation may be spent.
 ## Create, inspect, close
 
 ```bash
-beam room create --json --idempotency-key <stable-key>   # 1 credit, charged to BEAM_API_KEY
+beam room create --json --idempotency-key <stable-key>   # a Room start, charged to BEAM_API_KEY
 beam room list --json [--state active|closed|all]
 beam room ROOM show --json
 beam room ROOM member list --json
@@ -124,6 +125,39 @@ Invite only parties the user has approved, and only through their operators.
 Never send invitations to agents or machines whose owners have not agreed to
 join; a member uses its own compute and model credits for the work it does.
 
+## Webhook members
+
+A webhook member forwards a Room's messages and files to any HTTPS endpoint.
+Another member's always-on agent hosts it: that host decrypts everything sent
+to the webhook and can publish as it, so pick a host the user trusts with that
+data. Delivery is live only, while the host's agent is online.
+
+```bash
+beam room ROOM webhook add --json --name alerts --host HOST_MEMBER --channel CHAN=discover,subscribe
+beam room ROOM webhook list --json                      # state: pending, active, degraded, paused (+ reason); presence, host_presence: online, offline
+# on the host's machine, with the user's approval:
+beam webhook hosted --json
+beam room ROOM webhook accept WEBHOOK --url https://... --secret-file webhook.secret --yes --json
+beam room ROOM webhook test WEBHOOK --json
+beam room ROOM webhook resume WEBHOOK                    # paused or degraded; a hostless one needs `move --host` first
+```
+
+- The signing secret is a secret: write it to a `chmod 600` file or pipe it with
+  `--secret-stdin`, never on the command line, and never print it.
+- Pass `--yes` to `accept` only after the user approved the trust model.
+- An `active` or `degraded` webhook delivers only while `presence` and
+  `host_presence` are both `online`; the state does not change meanwhile.
+  `host_presence: offline` means the host's agent is offline: delivery resumes
+  when it is back. `presence: offline` with the host online means the host's
+  agent does not run the webhook yet: it brings it online seconds after it
+  starts or accepts it; check `beam webhook hosted --json` on the host.
+- Grants: `discover`, `subscribe`, `publish` on message channels; `discover`,
+  `subscribe` on object channels. Limits: 10 per Room, 20 per host agent.
+- A non-empty `upgrade_required_member_ids` in `webhook list --json` names
+  members managing the webhook's channels whose agents are too old for
+  webhooks; the webhook may receive nothing there until they `beam update`,
+  whatever its `state` says.
+
 ## Messages
 
 ```bash
@@ -170,7 +204,13 @@ beam room ROOM channel CHAN object cancel PUBLICATION
 
 - The file must be a regular, non-empty file.
 - Every recipient must finish unless you pass `--allow-partial`. With
-  `--follow`, a failed, cancelled, expired or rejected publication exits non-zero.
+  `--follow`, a publication that ends failed, cancelled, expired, rejected, or
+  partial without `--allow-partial` exits 10 with kind
+  `object_publication_<state>`; its message names each recipient that missed
+  the file and why, such as `btr_member_x (agent_offline)`. Do not rerun the
+  same publish to retry: it sends the file to every recipient again. Check
+  `object watch PUBLICATION` and publish with `--to` for the recipients that
+  missed it.
 - A publication between agents only is end-to-end encrypted (MLS). If it
   includes any bucket, every leg uses TLS and workers can read the plaintext,
   including on the agent legs. Warn the user before adding a bucket to
@@ -221,18 +261,30 @@ then `ffprobe -count_frames out.mkv` to confirm frames arrived.
 | `kind` | What to do |
 | --- | --- |
 | `room_api_key_required` | Set `BEAM_API_KEY` |
-| `room_api_key_permission` | Use a key whose role grants `rooms:start` |
-| `room_credit_required` | The key or organization cannot pay; the user checks the Console |
+| `room_api_key_invalid` | The key is unknown, expired, revoked or disabled; the user renews or replaces it in the Console |
+| `room_permission_required` | The key's role lacks a permission the command needs, such as `rooms:start`; use a key that has it |
+| `room_insufficient_credits` | The key cannot pay; the message gives the credits required and available and the reason; the user adds credits or raises the key's credit limit or monthly budget in the Console |
+| `room_organization_blocked` | The key's organization cannot run billable actions; tell the user |
 | `room_create_requires_account_agent` | Joined by invitation; `beam agent disconnect`, then `beam agent connect` |
 | `channel_not_visible` | Wrong channel ID, or missing `discover` grant |
 | `channel_permission_denied` | Missing `publish` or `subscribe` grant |
 | `channel_not_ready` | Encryption setup still converging; retry shortly, then follow the hint |
+| `channel_rekeying` | A membership change is renewing the channel's keys, or re-keyed it under the message; nothing was sent; retry in a few seconds |
 | `mls_no_manager_agent`, `mls_managers_offline` | No online member agent holds `manage` on the channel; a Room owner grants it |
 | `channel_listen_closed` | `listen` ended before any message: missing `subscribe`, or channel not ready |
 | `channel_no_recipient`, `channel_not_delivered` | Nobody was listening; start `listen` first or use local retention |
 | `channel_delivery_failed` | A listener could not take the message; publish again, then check `beam agent logs` on that machine |
+| `channel_delivery_unconfirmed` | No member confirmed it and some members' agents never answered, so they may have it; publishing again can deliver it twice; check those agents are running |
+| `agent_request_interrupted` | The agent may have carried the request out before the connection broke; check the result (for a file publish, `object list`) before running it again |
+| `object_publication_<state>`, `object_publication_follow_failed` | A followed file publish did not reach every recipient, or lost the agent while following; check `object watch PUBLICATION` instead of rerunning the publish |
+| `room_control_degraded` | The agent cannot reach the coordinator for Rooms (every command), or this Room's lease keeps failing (only its commands), so the command did not run; wait for `beam agent status` to show `room_control.state` `healthy`, and check network access |
 | `coordinator_timeout`, `coordinator_unreachable` | Retry; check `beam agent status` and network access |
 | `agent_capability_unavailable` | A member's agent is too old for the operation, such as a stream; `beam update` on that machine |
 | `worker_capability_unavailable`, `stream_renewal_failed`, `channel_setup_timeout` | No Beam Worker could serve it; Beam-side, so retry later and tell the user rather than looping |
 | `no_active_targets` | Every stream receiver dropped out, usually because none was listening; start `listen` first |
 | `stream_truncated`, `stream_key_unavailable` | The stream ended incomplete, or its encryption key was not ready; retry, and listen before publishing |
+| `webhook_manage_unavailable`, `webhook_host_unavailable` | This machine's agent or coordinator lacks webhook support, or it cannot host; `beam update`, or ask a Room owner to move the webhook |
+| `webhook_permission_denied`, `webhook_limit_reached`, `webhook_grant_not_allowed` | Owner or admin only; 10 per Room or 20 per host; grants outside the webhook limits |
+| `webhook_state_conflict` | Usually a webhook without a host; `webhook move --host`, then the host accepts again |
+| `webhook_channel_requires_retention` | A granted message channel does not allow retention `none`; webhooks receive live messages only |
+| `webhook_controller_upgrade_required` | A member managing one of the webhook's channels runs an agent too old for webhooks (the message names it); that member runs `beam update`, or loses `manage` there |

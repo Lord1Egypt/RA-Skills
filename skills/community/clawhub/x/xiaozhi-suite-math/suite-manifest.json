@@ -1,6 +1,6 @@
 {
   "suiteId": "xiaozhi-suite-math",
-  "version": "3.0.0",
+  "version": "3.0.5",
   "side": "student",
   "entrypoint": "xiaozhi-math-problem-solving-coach",
   "subskills": [

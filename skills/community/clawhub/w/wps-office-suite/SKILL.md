@@ -1,48 +1,11 @@
 ---
 name: wps-office-suite
-displayName: WPS Office 全家桶
-slug: wps-office-suite
-description: WPS Office 全家桶 - 四引擎（WPS/MS Office/LibreOffice/纯Python）智能识别用户已安装软件，纯Python模式支持排序/筛选/图表/公式/统计，含文档模板（代码生成）、最佳实践案例、故障排除大章（20+避坑+15 FAQ+15错误ID 统一索引）、自动重试、硬件自适应、环境自检、Skill更新提醒；v5.1新增：kingdoc云端桥接（白名单探测+配置预检+subprocess上传+差异检查）、条件格式/数据验证跨引擎IO（JSON中间格式保真往返）、会议纪要三段式要素化（待办清单+决策记录+风险异议）+说话人标注（MFCC聚类）；v5.2新增：公文一键排版（GB/T 9704 规则库约束+结构识别套版+红头预留位+联合行文）、批量水印与敏感信息打码（身份证/手机号/银行卡/邮箱双轨识别+黑色矩形覆盖+打码清单）、跨文档知识检索与问答（本地TF-IDF零依赖+跳转+可选zwjh记忆桥接）；删除：与contract-review重复的轻量合同审查模块，改为文档互链引导；v5.2.5修复：MS Office引擎下Excel/PPT创建必然失败（错用Word COM对象），新增get_ms_excel/get_ms_ppt及三槽位统一释放release_ms，MS Office路径透传filepath参数;v5.3.5修复：SKILL.md frontmatter 修复 tags 块序列误混入联系方式行导致标准 YAML 解析失败;v5.4.0新增：留存型功能——定时任务与报告中心（schedule_register 升级为三平台统一调度层 schtasks/cron/launchd，错过策略 skip/run_once，注册表 JSON 可导出导入；新建 report_center.py 报告中心，templates/reports/*.json 参数化模板 + ECharts 单文件 HTML 输出（图表内联、无服务端、双击即开）；report_generator 升级支持 --format html；wps.py CLI 统一埋点 SQLite，自动供 report_center 生成周度使用摘要附在报告末尾；watch.py 职责收窄为纯事件采集）；v5.3.0新增：统一CLI入口 wps（registry.json注册表分发，office --app/--action 与 convert 子命令、--list 一屏列出全部命令，薄路由层不改脚本内部逻辑）、全命令 --json 机器可读输出（固定 ok/error_id/elapsed/data 四字段，对齐 E001-E015，wps_error.py 新增 emit_json 统一出口）、_worker 启动优化（wps_pure 改惰性加载，pywin32/python-docx/openpyxl 经核查已惰性导入，ENGINE_CACHE 进程级单例复用，COM 释放统一走 release_ms 三槽位）、转换三入口合并为 convert（format_converter/md_converter/wps_docx_to_ppt 内部按目标格式路由，旧脚本保留为兼容别名并提示新命令，v6.0.0 移除）；v5.5.0新增：Excel 深度模式与数据准确性承诺——原生透视表构建器 pivot_builder.py（openpyxl OOXML 真 pivotCache/pivotTable，非静态汇总，WPS/MS/纯Python 均可识别，nl2sql「按X汇总Y」直出透视表+clarify 澄清维度/度量）、NL2Formula 黄金集自检（tests/golden_formula.json 50 条基准，run_golden.py 逐条断言，本版准确率 100%）、chart_recommender 接入 llm_bridge 语义层（cn-llm-router 白名单优先，无 Key 降级本地规则，理由中文化+数据特征依据）；合并：excel_analyzer 旧图表建议分支统一为 --action chart 路由（口径单源化）
-version: 5.5.0
-category: 办公协作与生产力工具
-platforms:
-  - windows
-  - macos
-  - linux
-permission:
-  - 文件系统访问
-  - 应用程序控制（WPS / MS Office / LibreOffice / 纯Python）
-dependency:
-  - "Python 3.8+"
-  - "pywin32（Windows COM 模式，可选）"
-  - "python-docx / openpyxl / python-pptx（纯Python模式，可选）"
-  - "WPS Office 2019+ 或 Microsoft Office（可选，增强模式）"
-  - "LibreOffice（可选，跨平台兜底转换）"
-pricing: 免费
-contact: njskills@agent.qq.com
-tags:
-  - WPS
-  - MS-Office
-  - LibreOffice
-  - Office
-  - Word
-  - Excel
-  - PPT
-  - 四引擎
-  - 智能识别
-  - 纯Python
-  - 跨平台
-  - 自动重试
-  - 硬件自适应
-  - 自动化
-  - 办公提效
-  - AI助手
-  - 文档模板
-  - 最佳实践
-  - 避坑指南
+description: WPS Office 全家桶 - 四引擎（WPS/MS Office/LibreOffice/纯Python）智能识别用户已安装软件，纯Python模式支持排序/筛选/图表/公式/统计，含文档模板（代码生成）、最佳实践案例、故障排除大章（20+避坑+15 FAQ+15错误ID 统一索引）、自动重试、硬件自适应、环境自检、Skill更新提醒；v5.1新增：kingdoc云端桥接（白名单探测+配置预检+subprocess上传+差异检查）、条件格式/数据验证跨引擎IO（JSON中间格式保真往返）、会议纪要三段式要素化（待办清单+决策记录+风险异议）+说话人标注（MFCC聚类）；v5.2新增：公文一键排版（GB/T 9704 规则库约束+结构识别套版+红头预留位+联合行文）、批量水印与敏感信息打码（身份证/手机号/银行卡/邮箱双轨识别+黑色矩形覆盖+打码清单）、跨文档知识检索与问答（本地TF-IDF零依赖+跳转+可选zwjh记忆桥接）；删除：与contract-review重复的轻量合同审查模块，改为文档互链引导；v5.2.5修复：MS Office引擎下Excel/PPT创建必然失败（错用Word COM对象），新增get_ms_excel/get_ms_ppt及三槽位统一释放release_ms，MS Office路径透传filepath参数;v5.3.5修复：SKILL.md frontmatter 修复 tags 块序列误混入联系方式行导致标准 YAML 解析失败;v5.4.0新增：留存型功能——定时任务与报告中心（schedule_register 升级为三平台统一调度层 schtasks/cron/launchd，错过策略 skip/run_once，注册表 JSON 可导出导入；新建 report_center.py 报告中心，templates/reports/*.json 参数化模板 + ECharts 单文件 HTML 输出（图表内联、无服务端、双击即开）；report_generator 升级支持 --format html；wps.py CLI 统一埋点 SQLite，自动供 report_center 生成周度使用摘要附在报告末尾；watch.py 职责收窄为纯事件采集）；v5.3.0新增：统一CLI入口 wps（registry.json注册表分发，office --app/--action 与 convert 子命令、--list 一屏列出全部命令，薄路由层不改脚本内部逻辑）、全命令 --json 机器可读输出（固定 ok/error_id/elapsed/data 四字段，对齐 E001-E015，wps_error.py 新增 emit_json 统一出口）、_worker 启动优化（wps_pure 改惰性加载，pywin32/python-docx/openpyxl 经核查已惰性导入，ENGINE_CACHE 进程级单例复用，COM 释放统一走 release_ms 三槽位）、转换三入口合并为 convert（format_converter/md_converter/wps_docx_to_ppt 内部按目标格式路由，旧脚本保留为兼容别名并提示新命令，v6.0.0 移除）；v5.5.0新增：Excel 深度模式与数据准确性承诺——原生透视表构建器 pivot_builder.py（openpyxl OOXML 真 pivotCache/pivotTable，非静态汇总，WPS/MS/纯Python 均可识别，nl2sql「按X汇总Y」直出透视表+clarify 澄清维度/度量）、NL2Formula 黄金集自检（tests/golden_formula.json 50 条基准，run_golden.py 逐条断言，本版准确率 100%）、chart_recommender 接入 llm_bridge 语义层（cn-llm-router 白名单优先，无 Key 降级本地规则，理由中文化+数据特征依据）；合并：excel_analyzer 旧图表建议分支统一为 --action chart 路由（口径单源化）；v5.6.0新增：治理套件——打码 v2（敏感规则外置 YAML 热插拔，身份证/手机号/银行卡/邮箱/自定义正则五类起步，对齐 skill-security-checker 规则包模式，带版本号与更新日期，preview 预览清单确认后才执行，undo 写本地加密 .undo.json 可 100% 还原，watermark 硬编码正则全部迁出只留执行器）、审计留痕（CLI 出口统一打点，记录谁/何时/对哪些文件/什么动作/结果状态，audit_log 独立 SQLite，report-center audit 渲染单文件 HTML，满足政企操作可追溯）、规则版本化与社区 schema 校验（rules-check 查版本，社区提交非法规则拒绝并给中文原因，可审计可回滚可持续更新）
+version: 5.6.0
 ---
 
-# WPS Office 全家桶 v5.5.0 ✅
+
+# WPS Office 全家桶 v5.6.0 ✅
 
 > 🏗️ **四引擎智能识别**：自动检测用户电脑已安装的软件，按 WPS → MS Office → LibreOffice → 纯Python 顺序选择最合适的引擎
 > ✨ **纯Python模式增强 v4.8**：排序、筛选、图表、公式、统计、条件格式、数据验证、合并单元格、命名区域 — 跨平台全部支持
@@ -78,6 +41,7 @@ tags:
 > 🔒 **批量水印与打码 v5.2**：文字/图片水印（平铺/对角线，批量目录）；敏感信息双轨识别（身份证/手机号/银行卡/邮箱）+ 黑色矩形覆盖 + 打码清单
 > 🔍 **跨文档检索 v5.2**：本地 TF-IDF 零依赖索引，跨文档找内容问答，命中返回文件+段落+跳转，可选 embedding 与 zwjh 记忆桥接
 > 🔗 **合同审查改互链 v5.2**：裁撤重复合同审查模块，完整审查请安装 contract-review（互链引导，无代码依赖）
+> 🛡️ **治理套件 v5.6**：打码 v2——YAML 规则包热插拔（五类敏感规则带版本号）+ 打码前预览清单确认 + 本地加密撤销 100% 还原；审计留痕——写操作统一打点，谁/何时/对哪些文件/做了什么/结果状态全程可追溯，单文件 HTML 审计页
 > 📧 **建议反馈**：有更好建议？邮箱：[njskills@agent.qq.com](mailto:njskills@agent.qq.com)
 
 ---
@@ -601,12 +565,14 @@ python scripts/wps --json <任意命令> [参数]                 # 固定四字
 | formula-explain | 公式解释：Excel 公式→自然语言解读 | formula_explainer.py |
 | ppt-generate | PPT 智能生成：多源输入/演讲者备注/动画/配色 | ppt_generator.py |
 | docx-to-ppt | Word→PPT：章节分割→大纲→模板 | wps_docx_to_ppt.py |
-| redact | 敏感信息打码：身份证/手机号/银行卡/邮箱双轨识别 | redact.py |
+| redact | 打码 v2：YAML 规则包外置 + preview 预览清单 + --confirm 确认 + undo 加密撤销 | redact.py |
+| rules-check | 规则包版本审计：查版本/更新日期/规则数，validate 社区规则 schema（中文原因） | redact_rules.py |
+| audit | 审计留痕：查询谁/何时/对哪些文件/什么动作/结果状态（query/summary） | audit_log.py |
 | watermark | 批量水印：文字/图片，平铺/对角线，docx/pptx/图片 | watermark.py |
 | doc-search | 跨文档检索问答：本地 TF-IDF 零依赖 | doc_search.py |
 | template | 文档模板管理：代码生成类模板 | template_manager.py |
 | report | 报告生成：关键点→结构化 Word/HTML | report_generator.py |
-| report-center | 报告中心：周报/月报 ECharts 单文件 HTML，自动附 usage_stats 摘要 | report_center.py |
+| report-center | 报告中心：周报/月报 ECharts 单文件 HTML + v5.6 audit 审计留痕页 | report_center.py |
 | doc-manager | 文档管理：批量整理/重命名/归档 | document_manager.py |
 | doc-translate | 文档翻译：Word/Excel/PPT 多模型降级 | document_translator.py |
 | email-reply | 邮件智能回复：模板+LLM 个性化 | email_reply.py |
@@ -660,6 +626,7 @@ python scripts/wps --json <任意命令> [参数]                 # 固定四字
 
 | 版本 | 日期 | 本次更新 |
 |------|------|---------|
+| v5.6.0 | 2026-12-06 | 增加：治理套件打码 v2——敏感规则外置 references/redact_rules/*.yaml 五类起步（身份证/手机号/银行卡/邮箱/自定义正则，带版本号与更新日期，对齐 skill-security-checker 极简 YAML 热插拔模式零 PyYAML 依赖），redact.py 新增 preview 预览清单（命中条数+脱敏样例+覆盖位置+规则版本）与 --confirm 确认机制（未确认不落盘），undo 写 .undo.json 原值本地 XOR 加密存储并支持 100% 还原；增加：敏感规则版本化与社区校验 redact_rules.py（rules-check 查版本/更新日期/规则数，validate 对社区规则包做 schema 校验，非法规则拒绝并给中文原因，可审计可回滚可持续更新）；增加：审计留痕 audit_log.py（CLI 出口 wps.py 统一打点复用 v5.3 elapsed 计时，独立 SQLite 表记录谁/何时/对哪些文件/什么动作/结果状态），report_center 新增 audit 子命令渲染单文件 HTML 操作清单，满足政企操作可追溯；优化：watermark.py 硬编码敏感正则全部迁出至规则包，脚本只保留执行器，改规则不改代码；验收：5 类规则打码撤销 100% 还原、审计 HTML 覆盖全部写操作命令、schema 校验拒绝非法规则并给中文原因 |
 | v5.5.0 | 2026-11-16 | 增加：原生透视表构建器 scripts/pivot_builder.py（openpyxl OOXML 构建真 pivotCacheDefinition/pivotCacheRecords/pivotTableDefinition 五部件，非静态汇总行，ws.add_pivot 官方 API，重载可识别，WPS/MS Office/纯Python 三引擎结构兼容；大文件缓存上限 10000 行+高基数字段保护）；增加：wps_excel.py pivot-native 命令（--row-field/--value-field/--col-field/--agg/--verify）；优化：nl2sql_engine.py 新增 nl_to_pivot「按X汇总Y」直出原生透视表（数值列数据驱动识别行维度/度量，复用 clarify 参数补全，新增 pivot CLI 子命令）；增加：NL2Formula 黄金集 tests/golden_formula.json（50 条 SUMIFS/VLOOKUP/INDEX-MATCH/动态数组/XLOOKUP/FILTER/SORT 等基准）+ tests/run_golden.py 逐条断言跑分（阈值可配，CI 退出码）；优化：excel_analyzer.py 公式模板库从 14 条扩至 44 条并改最长 pattern 优先匹配，黄金集准确率 100%（50/50，≥85% 目标达标并公示）；优化：chart_recommender.py 新增 recommend_smart 接入 llm_bridge 语义层（cn-llm-router 白名单探测优先，无 Key/无 router 自动降级本地规则，推荐理由中文化+数据特征→图表类型依据，--smart 开关）；合并：excel_analyzer 旧图表建议分支统一委托 chart_recommender --action chart 路由（口径单源化，删除重复能力声明） |
 | v5.4.0 | 2026-10-30 | 增加：留存型功能——定时任务与报告中心；优化：schedule_register 升级为三平台统一调度层 schtasks/cron/launchd，错过策略 skip/run_once，注册表 JSON 可导出导入备份迁移；新建：report_center.py 报告中心，templates/reports/*.json 参数化模板 + ECharts 单文件 HTML 输出（图表内联、无服务端、双击即开）；升级：report_generator 支持 --format html（共享渲染器）；优化：wps.py CLI 统一埋点 SQLite（script/action/duration_ms/success），自动供 report_center 生成周度使用摘要附在报告末尾；优化：watch.py 职责收窄为纯事件采集（轮询+规则匹配+大文件分片），提醒逻辑剥离给调度层 |
 | v5.3.5 | 2026-10-16 | 修复：SKILL.md YAML frontmatter tags 块序列误混入联系方式行（缺 - 前缀，导致标准 YAML 解析失败、元数据层不可用），将该行移出 tags 作为顶层 contact 键，frontmatter 恢复可解析，元数据工具链恢复正常 |

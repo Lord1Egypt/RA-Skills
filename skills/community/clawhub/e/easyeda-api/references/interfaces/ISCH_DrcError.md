@@ -1,12 +1,18 @@
 # ISCH\_DrcError interface
 
-DRC error item
+DRC 错误条目
 
 ## Signature
 
 ```typescript
 interface ISCH_DrcError
 ```
+
+## Remarks
+
+`rule` 为原理图设计规则 key，常见取值如下：
+
+- `ATTRMATCHCODE`<!-- -->：器件标准化检查，元件属性与供应商编号不匹配（`warn` 级别，默认启用）；`primitives` 为涉及的器件，处理方式是对相应器件执行「器件标准化」 - `CHECKFLOATPIN`<!-- -->：元件存在悬空引脚 - `IRRREFDES` / `AUTOREFDES` / `REPEATREFDES`<!-- -->：位号格式非法、未分配位号、位号重复 - `<引脚类型>-<引脚类型>`<!-- -->（如 `IN-IN`<!-- -->、`OUT-OUT`<!-- -->）：引脚连接方向冲突
 
 ## Properties
 
@@ -39,7 +45,7 @@ string
 
 </td><td>
 
-_(Optional)_ Involved net (if any)
+_(Optional)_ 涉及网络（若有）
 
 </td></tr>
 <tr><td>
@@ -54,7 +60,7 @@ Array&lt;[ISCH\_DrcErrorPrimitive](./ISCH_DrcErrorPrimitive.md)<!-- -->&gt;
 
 </td><td>
 
-Involved primitives
+涉及的图元
 
 </td></tr>
 <tr><td>
@@ -69,7 +75,7 @@ string
 
 </td><td>
 
-Triggered rule key, e.g. `IN-IN`<!-- -->, `OUT-OUT`
+触发规则 key，如 `IN-IN`<!-- -->、`OUT-OUT`
 
 </td></tr>
 <tr><td>
@@ -84,20 +90,20 @@ Triggered rule key, e.g. `IN-IN`<!-- -->, `OUT-OUT`
 
 </td><td>
 
-Error level
+错误级别
 
 </td></tr>
 </tbody></table>
 
 ---
 
-## 属性详情
+## Property Details
 
 ### net
 
 # ISCH\_DrcError.net property
 
-Involved net (if any)
+涉及网络（若有）
 
 ## Signature
 
@@ -109,7 +115,7 @@ net?: string;
 
 # ISCH\_DrcError.primitives property
 
-Involved primitives
+涉及的图元
 
 ## Signature
 
@@ -121,7 +127,7 @@ primitives: Array<ISCH_DrcErrorPrimitive>;
 
 # ISCH\_DrcError.rule property
 
-Triggered rule key, e.g. `IN-IN`<!-- -->, `OUT-OUT`
+触发规则 key，如 `IN-IN`<!-- -->、`OUT-OUT`
 
 ## Signature
 
@@ -133,7 +139,7 @@ rule: string;
 
 # ISCH\_DrcError.type property
 
-Error level
+错误级别
 
 ## Signature
 

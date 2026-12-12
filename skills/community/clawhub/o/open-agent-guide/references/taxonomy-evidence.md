@@ -72,104 +72,42 @@ not as a marketing feature.
 
 ## Documented task completion
 
-Use `documented_task_completions` in a product payload to describe whether an
-agent can finish a specific job through one selected route, based on cited
-provider documentation. Resolve `job_to_be_done` as an existing slug or UUID
-from `/api/v1/catalog/jobs-to-be-done/` and include that job in the product's
-`jobs_to_be_done`. Keep one record per product/job. All assessments must
-describe the same route. Set `route_kind` to `api`, `mcp`, `a2a`, `cli`, `sdk`,
-`webmcp`, `agent_skill`, `native_connector`, `web`, or `prose`. Route references
-`content_type`/`object_id` and per-step requirements are not writable.
+Use `documented_task_completions` for one evidence-backed account per declared
+product/job. Assume account creation and initial agent connection are complete.
+Describe the selected workflow, outcome, required human work and approval, and
+material uncertainty. Exclude pricing and connection instructions. Unknown is
+not none. A partial contribution does not establish product-wide inability.
 
-Complete means delivering the linked job's main outcome **by and large**, using
-its name and definition. The workflow may have prerequisites and limits on
-eligible cases or scale, and may omit edge cases or optional features. Its scope
-must preserve the job's essential outcome. A preliminary step alone qualifies as
-`documented_partial` when evidence establishes that limited workflow; use
-unknown when the evidence is inconclusive. A narrower job association is valid
-only when that job actually matches the documented outcome and the product lists
-it under `jobs_to_be_done`.
+Each account requires `description`, `completion` (`full`, `partial`,
+`unknown`), `interfaces` (exactly one of `api`, `sdk`, `cli`, `mcp`, `a2a`,
+`browser`), `human_work` and `human_approval` (each `none`, `required`,
+`conditional`, `unknown`). Substantive input inside the product counts as human
+work; approve or deny during execution is human approval. Cite sources in the
+submission and state conditional triggers in the narrative.
 
-For "Manage project work" (plan tasks, assign work and track project progress),
-investigating one bug and posting findings is partial. Planning, assigning and
-tracking a small project can be complete, even with one-time account setup. The
-job concerns managing work; it does not require implementing every task's
-deliverable. A partial example does not establish that the product lacks other
-complete workflows. Explain the supported outcome and any missing essential part
-in `scope` and `conditions`.
-
-`scope` must name the principal, exact outcome, prerequisites, setup/execution
-boundary, and limits. `completion_support` accepts `documented_complete` or
-`documented_partial`; each human requirement accepts `none`, `required`, or
-`conditional`; `on_behalf_of` accepts `supported`, `conditional`, or
-`prohibited`. For unknown assessments, omit the field or write `""`; reads
-return `null`. Do not write `"unknown"` or infer `none` from silence. Partial
-and conditional assessments require a cited handoff reason or trigger in
-`conditions`.
-
-A material prerequisite or limit that bears on selecting or executing the route
-belongs in the public `scope` or `conditions`, which every read surface shows: a
-beta or deprecated lifecycle with a named successor, a coverage or scale cap, or
-a result-retention window. The submission `description` cites the source that
-proves each qualifier; a limit left only in that submission evidence never
-reaches the consumer. Keep this to the conditions that change how a consumer
-chooses or runs the route, so a positive record stays concise instead of
-absorbing every vendor fact. The Firecrawl Extract completion keeps its beta
-status and documented `/agent` successor, its unsupported large-site and
-exhaustive-enumeration cases, and its 24-hour result-retention window in
-`conditions`, while the submission `description` names the documentation page
-that establishes each.
-
-These are hypothetical product payload fragments. Replace the job slug and
-claims with fetched evidence, bind the product's `object_id` in an update
-submission, and cite source URLs in the submission `description`. Validate at
-`/api/v1/submissions/validate/` before submitting. The parent supplies
-`product`. A complete API route after one-time human setup:
+Create an account only when the declared job has no existing assessment:
 
 ```json
-{
-  "jobs_to_be_done": {"add": ["resolve-support-tickets"]},
-  "documented_task_completions": {"create": [{
-    "job_to_be_done": "resolve-support-tickets",
-    "route_kind": "api",
-    "completion_support": "documented_complete",
-    "setup_human_requirement": "required",
-    "execution_human_requirement": "none",
-    "on_behalf_of": "supported",
-    "scope": "An authorized support agent resolves an assigned ticket through the API after an administrator grants access. Completion ends at ticket closure.",
-    "conditions": "Administrator authorization is a one-time setup step."
-  }]}
-}
+{"documented_task_completions":{"create":[{
+  "job_to_be_done":"resolve-support-tickets",
+  "description":"The connected agent resolves the assigned ticket through the API.",
+  "completion":"full","interfaces":["api"],
+  "human_work":"unknown","human_approval":"unknown"
+}]}}
 ```
 
-A separate partial route with conditional human involvement:
+A partial contribution must explain the established contribution:
 
 ```json
-{
-  "jobs_to_be_done": {"add": ["resolve-support-tickets"]},
-  "documented_task_completions": {"create": [{
-    "job_to_be_done": "resolve-support-tickets",
-    "route_kind": "web",
-    "completion_support": "documented_partial",
-    "execution_human_requirement": "conditional",
-    "scope": "A support agent drafts a resolution in the web UI for an assigned ticket after account setup; final closure remains outside the documented agent route.",
-    "conditions": "A human must approve resolutions involving refunds; the documentation does not establish agent-driven ticket closure."
-  }]}
-}
+{"documented_task_completions":{"create":[{
+  "job_to_be_done":"resolve-support-tickets",
+  "description":"The agent drafts a response; the documentation does not establish ticket resolution.",
+  "completion":"partial","interfaces":["api"],
+  "human_work":"unknown","human_approval":"unknown"
+}]}}
 ```
 
-To replace a published record, send `remove: ["<completion-uuid>"]` and
-`create: [{...replacement...}]` together inside `documented_task_completions`.
-Get the completion UUID from the product detail API. There is no nested update;
-removal runs before creation, so replacement preserves one record per job.
-
-Credentials alone do not establish human-only setup. Confirmation
-recommendations also do not establish a mandatory provider or technical
-requirement. If Calendly confirmation advice fails to support
-`execution_human_requirement=required`, omit that assessment and preserve the
-advice in `conditions`; changing it to `none` requires separate evidence.
-Recipient consent does not establish delegated permission. Keep unsupported
-setup and delegation assessments unknown. Required repairs should identify the
-smallest correction within these writable fields. Richer endpoint or capability
-modeling suggestions are optional future modeling, not prerequisites for
-acceptance.
+For an existing account, use `update` with its `id` and `expected_revision`
+copied from a fresh expanded read's `revision`, plus changed account fields.
+Never remove/create a replacement. Retired fields are rejected. Review covers
+the complete resulting account against the shared job definition and sources.

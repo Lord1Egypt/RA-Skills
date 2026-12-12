@@ -1,6 +1,6 @@
 ---
 name: agentdata
-description: "Crypto risk checks for agents, paid per call in USDC on Base via x402 (from $0.002, no account, no API key): memecoin risk assessments (real-asset liquidity, honeypot, sell tax, holder concentration), lending health of a wallet on Base (Aave v3, Compound v3, Moonwell, Morpho Blue) with always-on alerts, ETH and BTC prices and stablecoin pegs read from Base DEX pools, the x402 payment market measured on-chain, labelled crypto headlines, crypto text classification, the Fear & Greed index, gas prices and Base network activity, signed receipts, records anchored on Base. Every assessment that makes a prediction has a public track record. Use when the user asks about a new token's risk, how close a wallet is to liquidation, crypto headlines, market mood or gas, or wants crypto data an agent can pay for itself."
+description: "Crypto risk checks for agents, paid per call in USDC on Base via x402 (two endpoints also in USDG on Robinhood Chain) (from $0.002, no account, no API key): memecoin risk assessments with a one-line headline (real-asset liquidity, honeypot, sell tax, holder concentration, wash trading, the creator's earlier tokens; on Robinhood Chain also Pons curve tokens), lending health of a wallet on Base (Aave v3, Compound v3, Moonwell, Morpho Blue) with always-on alerts, ETH and BTC prices and stablecoin pegs read from Base DEX pools, the x402 payment market measured on-chain, labelled crypto headlines, crypto text classification, sentiment from three readings, gas prices and Base network activity, signed receipts, records anchored on Base. Every assessment that makes a prediction has a public track record. Use when the user asks about a new token's risk, how close a wallet is to liquidation, crypto headlines, market mood or gas, or wants crypto data an agent can pay for itself."
 homepage: https://agentdata-api.com
 metadata:
   {
@@ -16,7 +16,7 @@ metadata:
 # AgentData
 
 Crypto risk checks at `https://agentdata-api.com`, sold per request through the x402 protocol: an
-endpoint answers `402 Payment Required` with its price, the caller pays in USDC on Base, and the data
+endpoint answers `402 Payment Required` with its price, the caller pays in USDC on Base (the memecoin risk check and sentiment also accept USDG on Robinhood Chain), and the data
 comes back. No account and no API key. Settlement gas is paid by the service, so the buying wallet
 needs USDC only, no ETH.
 
@@ -74,7 +74,7 @@ The user sets this up, not you:
 openclaw mcp add agentdata --command npx --arg=-y --arg agentdata-mcp \
   --env 'AGENTDATA_BUYER_PRIVATE_KEY=${AGENTDATA_BUYER_PRIVATE_KEY}' \
   --env AGENTDATA_SESSION_BUDGET_USDC=0.50 --no-probe
-openclaw mcp probe agentdata     # expect 18 tools
+openclaw mcp probe agentdata     # expect 28 tools
 ```
 
 `--no-probe` is needed: the check that `mcp add` runs before saving passes `${...}` through as text,
@@ -99,19 +99,26 @@ https://agentdata-api.com/llms.txt
 
 | Need | Endpoint | Price |
 | --- | --- | --- |
-| One memecoin on Solana, Base or Robinhood Chain | `/api/memecoin/risk?chain=base&token=<0x…>` | $0.005 |
+| One memecoin on Solana, Base or Robinhood Chain (also Pons tokens still on their curve) | `/api/memecoin/risk?chain=base&token=<0x…>` | $0.005 |
 | Profile of a wallet on Base: type, Basename, activity, holdings, 7-day USDC flows, x402, sanctions, lending | `/api/wallet/profile?address=<0x…>` | $0.010 |
 | How close a wallet is to liquidation on Base (Aave v3, Compound v3, Moonwell, Morpho Blue) | `/api/wallet/risk?address=<0x…>` | $0.005 |
 | ETH and BTC price from Base DEX pools, with 30-minute average | `/api/dex-prices` | $0.002 |
 | USDT, DAI, USDbC peg against USDC on Base | `/api/stablecoin-peg` | $0.002 |
 | Funding and borrowing on GMX v2 perps (Arbitrum), per side, net per year | `/api/perp-funding?asset=ETH` | $0.002 |
+| Positioning on GMX v2 per asset: open interest long/short, long share, change over 1 h / 24 h / 7 d | `/api/perp-positioning?asset=ETH` | $0.003 |
+| Hourly candles of liquid Base pairs (ETH, BTC, LSTs, EURC, AERO, VIRTUAL …) from Uniswap v3 swaps, checked against a second pool | `/api/dex-candles?pair=ETH-USDC` | $0.003 |
+| Gas advice for Base, Ethereum or Arbitrum: send now or wait, fee fields, cost of a transfer or swap | `/api/gas-advice?chain=ethereum` | $0.002 |
+| Liquidations in Base lending (Aave v3, Compound v3, Moonwell, Morpho Blue), per protocol and asset | `/api/liquidations?hours=24` | $0.003 |
+| Balances, account type (wallet, EIP-7702 delegation, contract), a decoded transaction or a token contract on Base, Arbitrum or Robinhood Chain | `/api/chain/balances?chain=base&address=0x…` (also `/account`, `/tx?hash=`, `/token`) | $0.002 |
+| Price of a token on Robinhood Chain (Uniswap v4, v3, v2-style pools): USD price, change 1 h / 24 h, volume, hourly candles | `/api/robinhood/price?token=0x…` | $0.003 |
+| Most traded tokens, risers or fallers on Robinhood Chain (Uniswap v4, v3, v2-style pools) | `/api/robinhood/movers?sort=volume` | $0.003 |
 | The x402 payment market on Base per day (payments, payers, facilitator share) | `/api/x402/market?days=7` | $0.005 |
 | Check an x402 recipient before paying: sanctions lists, wallet or contract, its payment history | `/api/x402/payee?address=<payTo>` | $0.005 |
 | New token launches on Base, found on-chain and assessed (real-asset liquidity from $10,000) | `/api/memecoin/launches?hours=24` | $0.010 |
 | Be woken when a wallet's health falls (`webhook=` or `ntfy=`) | `/api/watch?signal=wallet-health&subject=<0x…>&op=below&threshold=1.3` | $0.010 |
 | Crypto headlines from The Defiant, each labelled (assets, sentiment, relevance) | `/api/news?hours=24` | $0.003 |
 | Label one crypto text (see Privacy) | `/api/grid/classify?text=<up to 1,000 chars>` | $0.005 |
-| Market mood | `/api/sentiment` | $0.002 |
+| Market mood: Fear & Greed, GMX positioning, news tone | `/api/sentiment` | $0.002 |
 | Gas on Base and Ethereum, Solana priority fees | `/api/gas-prices` | $0.002 |
 | Base network activity | `/api/base-activity` | $0.003 |
 

@@ -720,22 +720,29 @@ def gen_pca(data, ax, theme, cjk_fp, **kwargs):
                     ha="center", va="center"))
                 _anchors.append((scores[i, 0], scores[i, 1]))
 
-    # 载荷箭头 top5（|PC1|+|PC2|）
-    loadings = Vt[:2, :].T
-    imp = np.abs(loadings).sum(axis=1)
+    # 载荷箭头 top5（|PC1|+|PC2|）——v8.2.5 AF85：改得分-相关缩放（相关圆双标图惯例）
+    # corr(feature,PCk)=v_kj·s_k/√(n−1)：方向随各 PC 方差拉伸；原版用原始 Vt 方向角，
+    # 强主导 PC1 数据（iris PC1=73%）把近水平相关向量画歪约 45°。各向同性缩放保角度。
+    n_s = max(Xc.shape[0] - 1, 1)
+    corr_load = np.column_stack((Vt[0, :] * S[0], Vt[1, :] * S[1])) / np.sqrt(n_s)
+    imp = np.abs(corr_load).sum(axis=1)
     top_idx = np.argsort(imp)[::-1][:5]
-    scale_l = np.abs(scores[:, :2]).max() * 0.42 / max(imp[top_idx].max(), 1e-12)
     import matplotlib.patches as _mpatches
     _sx = float(np.ptp(scores[:, 0])) or 1.0
     _sy = float(np.ptp(scores[:, 1])) or 1.0
     _ac = theme["colors"][-1]  # v7.9.1 AF33：载荷箭头色入主题（原硬编码琥珀不随 --theme）
-    for idx in top_idx:
-        lx, ly = loadings[idx, 0] * scale_l, loadings[idx, 1] * scale_l
+    scale_l = 0.42 * max(_sx, _sy) / max(np.abs(corr_load[top_idx]).max(), 1e-12)
+    for _li, idx in enumerate(top_idx):
+        lx, ly = corr_load[idx, 0] * scale_l, corr_load[idx, 1] * scale_l
         ax.add_patch(_mpatches.FancyArrowPatch(
-            (0, 0), (lx, ly), arrowstyle="->", mutation_scale=14,
+            (0, 0), (lx, ly), arrowstyle="->", mutation_scale=16,
             color=_ac, lw=1.3, zorder=5, shrinkA=0, shrinkB=0))
+        # 近共线向量（PL/PW 类）标签沿箭头方向逐个错位，锚定箭头端点
+        _off = 0.014 + 0.020 * _li
+        _norm = _m.hypot(lx, ly) or 1.0
         label_texts.append(ax.text(
-            lx + _sx * 0.012, ly + _sy * 0.012, feature_names[idx],
+            lx + lx / _norm * _sx * _off, ly + ly / _norm * _sy * _off,
+            feature_names[idx],
             fontsize=max(6, theme["font_size"] - 2), color=_ac,
             fontproperties=_fp(cjk_fp, feature_names[idx]), zorder=7,
             ha="left", va="bottom"))
@@ -787,7 +794,7 @@ def gen_paired(data, ax, theme, cjk_fp, **kwargs):
         raise ValueError("paired: 含非数值/NaN")
 
     n = len(a)
-    c_a = theme["colors"][0]; c_b = theme["colors"][1 % len(theme["colors"])]
+    c_a = "#1874CD"; c_b = "#D55E00"  # v8.2.4 AF80：前后语义色固定（与 dumbbell 同修——主题色序相反曾致成对图 before/after 语义跨主题互换）
     for i in range(n):
         ax.plot([0, 1], [a[i], b[i]], color="#B9B9B9", lw=1.1, zorder=2,
                 marker="o", markersize=4, markerfacecolor="white",
@@ -826,7 +833,10 @@ def gen_paired(data, ax, theme, cjk_fp, **kwargs):
                     fontsize=max(7, theme["font_size"]), color="#333333", zorder=6)
             ax.set_ylim(top=yi + span * 0.7)
             _warn(f"paired: {name_b} vs {name_a}：{method}，p={p:.4g} → {stars}")
-    ax.set_ylabel("测量值")
+    # v8.2.4 AF83：数据级 y_label 覆盖（默认「测量值」；x 轴是条件名不设 xlabel）
+    _yl = str(data.get("y_label", "") or "测量值")
+    ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                  fontproperties=_fp(cjk_fp, _yl))
     ax.legend(fontsize=theme["font_size"] - 1, loc="best", framealpha=0.9,
               prop=_fp(cjk_fp, name_a + name_b))
     return None
@@ -1293,9 +1303,10 @@ def _gen_venn4(ax, keys, regions, colors, fs, cjk_fp, area_mode):
 
 
 def gen_venn(data, ax, theme, cjk_fp, **kwargs):
-    """韦恩图（2~4 集合；4 集合为椭圆布局，v2.8）。默认等圆/等椭圆示意、区域数字精确；--area 开面积比例
-    （Euler）模式：圆的大小与交集面积按区域计数比例（2 集合解析解，
-    3 集合圆心+半径联合最优拟合）。
+    """韦恩图（2~4 集合；4 集合为椭圆布局，v2.8）。默认等圆/等椭圆示意、区域数字精确；
+    v8.2.9 起 sets 元素列表且集合大小失衡≥2× 时自动按面积比例（Euler）绘制
+    （数据键 equal_circles=true 关回等圆）；--area 强制面积比例模式：圆的大小与交集
+    面积按区域计数比例（2 集合解析解，3 集合圆心+半径联合最优拟合）。
 
     数据两种格式（二选一）:
       {"sets": {"A": [元素...], "B": [...]}} —— 元素列表，自动求交并（2~3 集合）
@@ -1397,6 +1408,20 @@ def gen_venn(data, ax, theme, cjk_fp, **kwargs):
     colors = theme["colors"][:len(keys)]
     fs = theme["font_size"] + 2
     area_mode = bool(kwargs.get("area_mode"))
+    # v8.2.9 AF90（R2 建议）：真实元素列表且集合大小失衡（max/min≥2）时默认按面积
+    # 比例（Euler）绘制——等圆示意会把 316 人与 802 人的集合画得一样大，误导性高于
+    # 示意价值。显式 --area 强制开；数据键 equal_circles=true 或 area=true 显式关闭/开启。
+    if data.get("equal_circles"):
+        area_mode = False
+    elif data.get("area"):
+        area_mode = True
+    elif not area_mode and isinstance(sets, dict) and sets and all(
+            isinstance(v, (list, tuple, set)) for v in sets.values()):
+        _sizes = [len(v) for v in sets.values() if len(v) > 0]
+        if _sizes and max(_sizes) >= 2 * min(_sizes):
+            area_mode = True
+            _warn(f"venn: 集合大小失衡 {max(_sizes) / max(1, min(_sizes)):.1f}×——已按面积比例"
+                  f"（Euler）绘制；如需等圆示意请在数据里加 \"equal_circles\": true")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_aspect("equal"); ax.axis("off")
     if len(keys) == 4:  # v2.8 D1：4 集合走椭圆布局（默认与 --area 皆支持）
         _gen_venn4(ax, keys, regions, colors, fs, cjk_fp, area_mode)
@@ -1440,17 +1465,22 @@ def gen_venn(data, ax, theme, cjk_fp, **kwargs):
             ax.add_patch(mpatches.Circle((cx, cy), r_draw, facecolor=colors[i],
                                          edgecolor="#333333", linewidth=1.4,
                                          alpha=0.42, zorder=2))
-        # 集合名：沿 圆心→图心 反向推到圆外（角度逐个微错开防同心/子集情形相撞）
+        # 集合名：沿 圆心→图心 反向推到圆外（角度逐个微错开防同心/子集情形相撞）；
+        # v8.2.9 AF90：ha/va 随向外方向——锚在圆缘外侧、文本朝外展开，长标签不再
+        # 半截压回圆内与区域计数粘连（103 colon 模板 "…枚" 与 "30" 实撞）
         for i, k in enumerate(keys):
             cx, cy = centers[i]
             r_draw = max(radii[i], 0.012)
             dx, dy = cx - 0.5, cy - 0.5
             norm = _m.hypot(dx, dy) or 1.0
             ang = _m.atan2(dy / norm, dx / norm) + i * 0.25
-            lx = cx + _m.cos(ang) * (r_draw + 0.10)
-            ly = cy + _m.sin(ang) * (r_draw + 0.10)
+            _cos, _sin = _m.cos(ang), _m.sin(ang)
+            lx = cx + _cos * (r_draw + 0.02)
+            ly = cy + _sin * (r_draw + 0.02)
+            ha = "left" if _cos > 0.15 else ("right" if _cos < -0.15 else "center")
+            va = "bottom" if _sin > 0.5 else ("top" if _sin < -0.5 else "center")
             ax.annotate(k, (lx, ly), fontsize=fs, fontweight="bold",
-                        ha="center", va="center",
+                        ha=ha, va=va,
                         fontproperties=_fp(cjk_fp, k), color="#333333", zorder=5)
         # 区域计数：放网格质心（视觉中心即数学中心）
         zero_regions = [r for r, v in regions.items() if v <= 0]
@@ -1490,8 +1520,17 @@ def gen_venn(data, ax, theme, cjk_fp, **kwargs):
                                          edgecolor="#333333", linewidth=1.4,
                                          alpha=0.42, zorder=2))
             lx, ly = label_pos[i]
-            ax.annotate(k, (cx + lx * 1.15, cy + ly * 1.15), fontsize=fs,
-                        fontweight="bold", ha="center", va="center",
+            # v8.2.4 AF78：名称锚点改到圈外缘并沿向外方向延伸（ha 随偏移方向）——
+            # 原居中锚点让长标签向圆心侧滑进区域计数（"血糖升高 (Glu≥140)" 与 10 实撞，
+            # 0.136 轴距对文本宽度脆弱）
+            if lx > 0.05:
+                _nx, _ha = cx + r + 0.015, "left"
+            elif lx < -0.05:
+                _nx, _ha = cx - r - 0.015, "right"
+            else:
+                _nx, _ha = cx + lx * 1.15, "center"
+            ax.annotate(k, (_nx, cy + ly), fontsize=fs,
+                        fontweight="bold", ha=_ha, va="center",
                         fontproperties=_fp(cjk_fp, k), color="#333333", zorder=5)
         for region, cnt in regions.items():
             lx, ly = label_xy[region]
@@ -1500,7 +1539,12 @@ def gen_venn(data, ax, theme, cjk_fp, **kwargs):
                         zorder=6)
     total = sum(regions.values())
     # v4.6：n 消歧义——单写数字易误读为样本量，明示"并集元素总数"
-    if not data.get("title"):
+    _ttl = str(data.get("title", "") or "")
+    if _ttl:
+        # v8.2.4 AF78：自定义标题此前被静默丢弃（只在无 title 时渲染自动标题）——补渲染
+        ax.set_title(_ttl, fontsize=fs + 0.5, fontweight="bold",
+                     fontproperties=_fp(cjk_fp, _ttl))
+    else:
         _has_cjk_txt = any(any("\u4e00" <= ch <= "\u9fff" for ch in str(s)) for s in (sets or {}).keys())
         _vn = f"共 {total} 项（并集元素数）" if _has_cjk_txt else f"n = {total} (union of set elements)"
         ax.set_title(_vn)

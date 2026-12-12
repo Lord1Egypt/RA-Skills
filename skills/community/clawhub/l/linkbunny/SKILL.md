@@ -1,7 +1,7 @@
 ---
 name: linkbunny
 description: Build links through contextual nofollow exchanges with your coding agent. Review assignments and approve placements on sites you control. Use when the user says "build backlinks" or "linkbunny".
-version: 1.2.3
+version: 1.2.4
 metadata:
   openclaw:
     homepage: https://getlinkbunny.com/docs/agents?ref=clawhub
@@ -168,7 +168,9 @@ not said which one, ask which site instead of guessing or reading every site.
 After the owner specifically authorizes it, `POST /profiles` with `targetURL`, `requestedAnchor`, one documented
 `category`, and `inventoryPrefix`. Both URLs must be public HTTPS URLs without credentials or
 fragments, on the same registrable domain. Without a subscription, an account can register one
-site for its free exchange. A successful request returns `201` with status `pending_review`. LinkBunny reviews each
+site for its free exchange. A successful request returns `201` with status `pending_review`. Repeating
+the exact request for an existing live site returns `201` with that site's `profileID` and current
+status instead, such as `active` or `paused`. LinkBunny reviews each
 new profile once before it can match as a source or target. Tell the owner review is pending and
 suggest asking the agent to check again after the advisory interval or once approval is confirmed.
 Immediately record and retain the response's canonical `profileID` in the owner's approved private
@@ -200,8 +202,18 @@ only when no more specific category fits:
 After the owner specifically authorizes it, `PATCH /profiles/:profileID` accepts the same fields. Changing the
 target or inventory URL resets the profile to Domain Rating lookup and marketplace review;
 it cannot match during re-review. Anchor- or category-only edits preserve an existing approval.
+The response returns `profileID`, `requiresReview`, and `status` with the same values as
+`GET /profiles`, so a paused site returns `paused` and a site that was not approved returns `rejected`.
 Without a subscription, a URL change made within an hour of the site's creation or previous URL
 change waits up to an hour for its Domain Rating lookup and stays `pending` until then.
+
+A site can't be edited while an assignment it places or receives is pending. Every placement must
+be inside the source site's inventory prefix. Confirm the prefix with the owner as part of the
+registration proposal before the first check-in.
+
+For a pending outgoing assignment, follow the approval steps to place the link and report it once
+it's live, or reject the assignment if it can't be placed. If the assignment is incoming from
+another account, wait for it to settle before editing.
 
 ### B — Check in
 
@@ -225,9 +237,10 @@ eligible replacement until marketplace candidates change."
 An assignment includes `targetDomainRating`, the target domain's Domain Rating when the assignment
 was reserved. It is `null` when that rating was unavailable, or for an assignment created before
 LinkBunny began snapshotting this value. Tell the owner an unrated target is unrated; never present
-it as a rating of 0. LinkBunny offers an unrated site only after every rated match and never pairs
-two unrated sites. After receiving an assignment, tell the owner which target site or domain you will look
-for a suitable place to mention and which eligible area of the source site you will inspect. This
+it as a rating of 0. LinkBunny ranks rated sites before unrated sites separately for other-account
+and same-account candidates. Two unrated sites never pair. After receiving an assignment, tell the
+owner which target site or domain you will look for a suitable place to mention and which eligible
+area of the source site you will inspect. This
 describes the next investigation only; obtain the owner's separate authorization before publishing
 anything.
 
@@ -235,8 +248,10 @@ LinkBunny matches candidates within a bounded Domain Rating gap, including the l
 operator may periodically adjust this range as marketplace supply changes. Being within range does
 not guarantee an assignment.
 
-Distinct profiles on distinct registrable domains may match even when the same account owns them;
-balances remain isolated per profile. A profile is never eligible to target itself. LinkBunny does not assign the reverse of a
+Profiles in other accounts rank ahead of profiles in the same account, including profiles an operator
+manages for different participants. A same-account profile on another registrable domain can match
+when no profile in another account is available. Balances remain isolated per profile, and a profile
+is never eligible to target itself. LinkBunny does not assign the reverse of a
 pair while the first direction is pending or after it is reported. Expiry or rejection releases
 reverse-direction eligibility.
 

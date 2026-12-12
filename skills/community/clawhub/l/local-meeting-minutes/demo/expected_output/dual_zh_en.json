@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "processing_time_ms": 9200.0,
+    "audio_duration_ms": 27100,
+    "speaker_count": 2,
+    "topic_count": 3,
+    "action_item_count": 2,
+    "model_version": "whisper-large-v3 + qwen2.5-7b-int8",
+    "hardware_backend": "npu",
+    "trace_id": "expected_dual_zh_en_v2",
+    "generated_at": "2026-08-12T13:30:00"
+  },
+  "summary": "本次会议 review 了上周进度并讨论部署计划。后端 API 已就绪可 merge to main，前端仍有几个 bug 需修复。决定周五 deploy 到 production 环境，S1 负责更新 README 和 docs，S2 负责写 release notes 并明天发给大家。",
+  "topics": [
+    {"title": "上周进度 Review", "start_ms": 0, "end_ms": 9200, "index": 0},
+    {"title": "部署计划讨论", "start_ms": 9200, "end_ms": 19100, "index": 1},
+    {"title": "文档与 Release Notes 分工", "start_ms": 19100, "end_ms": 27100, "index": 2}
+  ],
+  "decisions": [
+    {"text": "后端 API 已就绪，可以 merge to main", "topic_index": 0, "source_span": {"start_ms": 5800, "end_ms": 9300, "segment_id": 2}, "status": "confirmed"},
+    {"text": "周五 deploy 到 production 环境", "topic_index": 1, "source_span": {"start_ms": 12900, "end_ms": 16200, "segment_id": 5}, "status": "confirmed"}
+  ],
+  "action_items": [
+    {"text": "更新 README 和 docs", "assignee": "S1", "deadline": "", "topic_index": 2, "source_span": {"start_ms": 16700, "end_ms": 19200, "segment_id": 6}, "status": "pending"},
+    {"text": "写 release notes，明天发给大家", "assignee": "S2", "deadline": "明天", "topic_index": 2, "source_span": {"start_ms": 19600, "end_ms": 22600, "segment_id": 7}, "status": "pending"}
+  ],
+  "transcript": [
+    {"segment_id": 0, "text": "ok let's start the meeting", "start_ms": 0, "end_ms": 2500, "confidence": 0.93, "review": false, "lang": "en", "speaker": "S1"},
+    {"segment_id": 1, "text": "好的，我们先 review 一下上周的 progress", "start_ms": 2800, "end_ms": 5800, "confidence": 0.90, "review": false, "lang": "mixed", "speaker": "S2"},
+    {"segment_id": 2, "text": "the backend API is ready, we can merge to main", "start_ms": 6200, "end_ms": 9700, "confidence": 0.92, "review": false, "lang": "en", "speaker": "S1"},
+    {"segment_id": 3, "text": "前端还有几个 bug 需要 fix，我今天搞定", "start_ms": 10000, "end_ms": 13000, "confidence": 0.88, "review": false, "lang": "mixed", "speaker": "S2"},
+    {"segment_id": 4, "text": "sounds good, let's deploy on Friday", "start_ms": 13400, "end_ms": 16400, "confidence": 0.91, "review": false, "lang": "en", "speaker": "S1"},
+    {"segment_id": 5, "text": "同意，周五 deploy 到 production 环境", "start_ms": 16700, "end_ms": 20200, "confidence": 0.89, "review": false, "lang": "mixed", "speaker": "S2"},
+    {"segment_id": 6, "text": "I will update the README and docs", "start_ms": 20500, "end_ms": 23000, "confidence": 0.92, "review": false, "lang": "en", "speaker": "S1"},
+    {"segment_id": 7, "text": "那我负责写 release notes，明天发给大家", "start_ms": 23400, "end_ms": 26400, "confidence": 0.87, "review": false, "lang": "zh", "speaker": "S2"}
+  ],
+  "speakers": [
+    {"label": "S1", "name": ""},
+    {"label": "S2", "name": ""}
+  ],
+  "warnings": []
+}

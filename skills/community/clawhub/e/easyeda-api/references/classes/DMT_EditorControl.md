@@ -95,6 +95,17 @@ Create Split screen
 </td></tr>
 <tr><td>
 
+[getDocumentReadyState(documentUuidOrTabId)](./DMT_EditorControl.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 获取文档的就绪状态
+
+</td></tr>
+<tr><td>
+
 [getSplitScreenIdByTabId(tabId)](./DMT_EditorControl.md)
 
 </td><td>
@@ -172,6 +183,28 @@ Open document
 </td></tr>
 <tr><td>
 
+[openPcb2DPreview(tabId, splitScreenId)](./DMT_EditorControl.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 打开 PCB 2D 预览页面
+
+</td></tr>
+<tr><td>
+
+[openPcb3DPreview(tabId, splitScreenId)](./DMT_EditorControl.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 打开 PCB 3D 预览页面
+
+</td></tr>
+<tr><td>
+
 [removeIndicatorMarkers(tabId)](./DMT_EditorControl.md)
 
 </td><td>
@@ -190,6 +223,17 @@ Open document
 </td><td>
 
 Tile all documents
+
+</td></tr>
+<tr><td>
+
+[waitForDocumentReady(documentUuidOrTabId, timeoutMs)](./DMT_EditorControl.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 等待文档就绪
 
 </td></tr>
 <tr><td>
@@ -240,7 +284,7 @@ Tile all documents
 
 ---
 
-## 方法详情
+## Method Details
 
 ### activatedocument
 
@@ -464,7 +508,7 @@ Create Split screen
 function createSplitScreen(
 	splitScreenType: EDMT_EditorSplitScreenDirection,
 	tabId: string,
-): Promise<{ sourceSplitScreenId: string; newSplitScreenId: string } | undefined>;
+): Promise<IDMT_CreateSplitScreenResult | undefined>;
 ```
 
 ## Parameters
@@ -512,13 +556,15 @@ Tab ID. This tab will be moved into the new split screen
 
 ## Returns
 
-Promise&lt;{ sourceSplitScreenId: string; newSplitScreenId: string } \| undefined&gt;
+Promise&lt;[IDMT\_CreateSplitScreenResult](../interfaces/IDMT_CreateSplitScreenResult.md) \| undefined&gt;
 
 Split screen ID. `sourceSplitScreenId` represents the source split screen, and `newSplitScreenId` represents the new split screen
 
 ## Remarks
 
 Please make sure the split screen corresponding to [tabId](./DMT_EditorControl.md) has more than two tabs; otherwise the split screen will not be executed and `undefined` will be returned
+
+`splitScreenType` 也接受 [getSplitScreenTree](./DMT_EditorControl.md) 回传的 `column` / `row` 写法，内部统一归一为 `horizontal` / `vertical`
 
 ## Example
 
@@ -559,7 +605,7 @@ Generate indicator markers
 ```typescript
 function generateIndicatorMarkers(
 	markers: Array<IDMT_IndicatorMarkerShape>,
-	color?: { r: number; g: number; b: number; alpha: number },
+	color?: IDMT_IndicatorMarkerColor,
 	lineWidth?: number,
 	zoom?: boolean,
 	tabId?: string,
@@ -600,7 +646,7 @@ color
 
 </td><td>
 
-\{ r: number; g: number; b: number; alpha: number \}
+[IDMT\_IndicatorMarkerColor](../interfaces/IDMT_IndicatorMarkerColor.md)
 
 </td><td>
 
@@ -748,6 +794,80 @@ const image = await eda.dmt_EditorControl.getCurrentRenderedAreaImage(tabId);
 console.log('isBlob:', image instanceof Blob);
 console.log('size:', image.size);
 console.log('mimeType:', image.type);
+```
+
+### getdocumentreadystate
+
+# DMT\_EditorControl.getDocumentReadyState() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+获取文档的就绪状态
+
+## Signature
+
+```typescript
+function getDocumentReadyState(documentUuidOrTabId: string): Promise<EDMT_ProjectReadyState>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+documentUuidOrTabId
+
+</td><td>
+
+string
+
+</td><td>
+
+文档 UUID 或标签页 ID
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;[EDMT\_ProjectReadyState](../enums/EDMT_ProjectReadyState.md)<!-- -->&gt;
+
+指定文档的就绪状态
+
+## Remarks
+
+返回指定文档的就绪阶段（未加载 / 加载中 / 就绪 / 失败），可用于多文档顺序加载的流程编排； 文档未打开、不存在或已关闭时返回 `notLoaded`
+
+输入支持范围与就绪语义同 [waitForDocumentReady](./DMT_EditorControl.md) ADD since EDA v4.1.79
+
+## Example
+
+```javascript
+// 1. 打开一个原理图图页
+const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+const tabId = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
+
+// 2. 轮询就绪状态直到就绪或超时
+const deadline = Date.now() + 60000;
+while (Date.now() < deadline) {
+	const state = await eda.dmt_EditorControl.getDocumentReadyState(tabId);
+	console.log('state:', state);
+	if (state === 'ready')
+		break;
+	await new Promise(r => setTimeout(r, 200));
+}
 ```
 
 ### getsplitscreenidbytabid
@@ -1116,6 +1236,16 @@ Promise&lt;string \| undefined&gt;
 
 Tab ID, if it is `undefined`<!-- -->, then open document failed
 
+## Remarks
+
+打开文档是调用画布 API 的前置条件
+
+网表、DRC、图元遍历、区域查询等接口仅对已打开并激活的文档有效
+
+打开文档后仍需调用 [waitForDocumentReady](./DMT_EditorControl.md) 等待文档就绪
+
+Source 系列接口不要求打开文档，但仍需遵守其异步落盘时序
+
 ## Example
 
 ```javascript
@@ -1229,13 +1359,216 @@ Tab ID, if it is `undefined`<!-- -->, then open document failed
 const results = await eda.lib_Symbol.search('0603');
 console.log('symbol:', results[0].name);
 
-// 2. 打开该符号的编辑画布，返回标签页 ID（'2' = ELIB_LibraryType.SYMBOL）
-const tabId = await eda.dmt_EditorControl.openLibraryDocument(results[0].libraryUuid, '2', results[0].uuid);
+// 2. 打开该符号的编辑画布，返回标签页 ID
+const tabId = await eda.dmt_EditorControl.openLibraryDocument(results[0].libraryUuid, ELIB_LibraryType.SYMBOL, results[0].uuid);
 console.log('tabId:', tabId);
 
 // 3. 看完关闭标签页
 const closed = await eda.dmt_EditorControl.closeDocument(tabId);
 console.log('closed:', closed);
+```
+
+### openpcb2dpreview
+
+# DMT\_EditorControl.openPcb2DPreview() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+打开 PCB 2D 预览页面
+
+## Signature
+
+```typescript
+function openPcb2DPreview(tabId?: string, splitScreenId?: string): Promise<string | undefined>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+tabId
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ PCB 标签页 ID，即 [IDMT\_EditorTabItem.tabId](../interfaces/IDMT_EditorTabItem.md)<!-- -->；不传时取当前激活标签页
+
+</td></tr>
+<tr><td>
+
+splitScreenId
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 分屏 ID，即 [getSplitScreenTree](./DMT_EditorControl.md) 获取到的 [IDMT\_EditorSplitScreenItem.id](../interfaces/IDMT_EditorSplitScreenItem.md)<!-- -->；不传时按前端默认规则处理
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;string \| undefined&gt;
+
+预览标签页 ID；目标文档不是 PCB 时抛错，其余打开失败情形返回 `undefined`
+
+## Exceptions
+
+{<!-- -->SYS\_ApiError<!-- -->} 不传 `tabId` 且当前激活标签页不是 PCB，或传入的 `tabId` 不是 PCB 标签页时，抛出 `code === ESYS_ApiErrorCode.INVALID_PARAM` 的错误
+
+## Remarks
+
+打开 PCB 工程的 2D 预览标签页，用于查看板子的二维渲染结果，不进入可编辑的 PCB 画布
+
+`tabId` 用于定位目标 PCB：不传时取当前激活标签页；传入时按该标签页定位。两种情况都要求目标文档类型为 [PCB](../enums/EDMT_EditorDocumentType.md)<!-- -->，否则抛出错误
+
+预览页与可编辑画布是两类标签页：预览标签页不支持图元读写接口，需要修改板子时请先通过 [openDocument](./DMT_EditorControl.md) 打开可编辑的 PCB 画布
+
+\*\*目标 PCB 已打开预览页时\*\*：若该 PCB 已有对应的 2D 预览标签页打开，本接口不会新建标签页，而是把该预览标签页移动到 `splitScreenId` 指定的分屏并聚焦；此时返回的仍是该已有标签页的 ID
+
+预览标签页的文档类型为 [PCB\_2D\_PREVIEW](../enums/EDMT_EditorDocumentType.md)<!-- -->， 可通过 [waitForDocumentReady](./DMT_EditorControl.md) 等待预览加载完成 ADD since EDA v4.1.117
+
+## Example
+
+```javascript
+// 1. 取当前激活的文档，确认是 PCB 画布（documentType: 3=PCB）
+const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+if (doc?.documentType !== 3) {
+  console.log('说明：当前激活的不是 PCB 画布');
+  return;
+}
+
+// 2. 打开该 PCB 的 2D 预览标签页，返回预览标签页 ID
+const previewTabId = await eda.dmt_EditorControl.openPcb2DPreview(doc.tabId);
+console.log('previewTabId:', previewTabId);
+
+// 3. 等待预览加载完成后，读取预览区域图像
+if (previewTabId) {
+  await eda.dmt_EditorControl.waitForDocumentReady(previewTabId);
+  const image = await eda.dmt_EditorControl.getCurrentRenderedAreaImage(previewTabId);
+  console.log('image:', image);
+}
+```
+
+### openpcb3dpreview
+
+# DMT\_EditorControl.openPcb3DPreview() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+打开 PCB 3D 预览页面
+
+## Signature
+
+```typescript
+function openPcb3DPreview(tabId?: string, splitScreenId?: string): Promise<string | undefined>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+tabId
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ PCB 标签页 ID，即 [IDMT\_EditorTabItem.tabId](../interfaces/IDMT_EditorTabItem.md)<!-- -->；不传时取当前激活标签页
+
+</td></tr>
+<tr><td>
+
+splitScreenId
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 分屏 ID，即 [getSplitScreenTree](./DMT_EditorControl.md) 获取到的 [IDMT\_EditorSplitScreenItem.id](../interfaces/IDMT_EditorSplitScreenItem.md)<!-- -->；不传时按前端默认规则处理
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;string \| undefined&gt;
+
+预览标签页 ID；目标文档不是 PCB 时抛错，其余打开失败情形返回 `undefined`
+
+## Exceptions
+
+{<!-- -->SYS\_ApiError<!-- -->} 不传 `tabId` 且当前激活标签页不是 PCB，或传入的 `tabId` 不是 PCB 标签页时，抛出 `code === ESYS_ApiErrorCode.INVALID_PARAM` 的错误
+
+## Remarks
+
+打开 PCB 工程的 3D 预览标签页，用于查看板子的三维渲染结果，不进入可编辑的 PCB 画布
+
+`tabId` 用于定位目标 PCB：不传时取当前激活标签页；传入时按该标签页定位。两种情况都要求目标文档类型为 [PCB](../enums/EDMT_EditorDocumentType.md)<!-- -->，否则抛出错误
+
+预览页与可编辑画布是两类标签页：预览标签页不支持图元读写接口，需要修改板子时请先通过 [openDocument](./DMT_EditorControl.md) 打开可编辑的 PCB 画布
+
+\*\*目标 PCB 已打开预览页时\*\*：若该 PCB 已有对应的 3D 预览标签页打开，本接口不会新建标签页，而是把该预览标签页移动到 `splitScreenId` 指定的分屏并聚焦；此时返回的仍是该已有标签页的 ID
+
+预览标签页的文档类型为 [PCB\_3D\_PREVIEW](../enums/EDMT_EditorDocumentType.md)<!-- -->， 可通过 [waitForDocumentReady](./DMT_EditorControl.md) 等待预览加载完成； 该方法只等待预览窗口加载完成，不追踪 3D 模型资源的加载进度 ADD since EDA v4.1.117
+
+## Example
+
+```javascript
+// 1. 取当前激活的文档，确认是 PCB 画布（documentType: 3=PCB）
+const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+if (doc?.documentType !== 3) {
+  console.log('说明：当前激活的不是 PCB 画布');
+  return;
+}
+
+// 2. 打开该 PCB 的 3D 预览标签页，返回预览标签页 ID
+const previewTabId = await eda.dmt_EditorControl.openPcb3DPreview(doc.tabId);
+console.log('previewTabId:', previewTabId);
+
+// 3. 等待预览窗口加载完成后再截图；本接口不追踪 3D 模型资源加载进度，
+// 模型尚未渲染完成时 getCurrentRenderedAreaImage 可能返回 undefined，稍后重试即可
+if (previewTabId) {
+  await eda.dmt_EditorControl.waitForDocumentReady(previewTabId);
+  const image = await eda.dmt_EditorControl.getCurrentRenderedAreaImage(previewTabId);
+  console.log('image:', image);
+}
 ```
 
 ### removeindicatormarkers
@@ -1355,6 +1688,91 @@ const merged = await eda.dmt_EditorControl.mergeAllDocumentFromSplitScreen();
 console.log('merged:', merged);
 ```
 
+### waitfordocumentready
+
+# DMT\_EditorControl.waitForDocumentReady() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+等待文档就绪
+
+## Signature
+
+```typescript
+function waitForDocumentReady(documentUuidOrTabId: string, timeoutMs?: number): Promise<boolean>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+documentUuidOrTabId
+
+</td><td>
+
+string
+
+</td><td>
+
+文档 UUID 或标签页 ID
+
+</td></tr>
+<tr><td>
+
+timeoutMs
+
+</td><td>
+
+number
+
+</td><td>
+
+_(Optional)_ 最长等待时间（毫秒），缺省为 60000，必须为正数
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;boolean&gt;
+
+文档是否已在超时前就绪
+
+## Remarks
+
+阻塞等待指定文档可操作（数据加载完成）后再返回，避免在文档未就绪时发起读写导致静默失败或 `create` 挂起； 超过 `timeoutMs` 仍未就绪时返回 `false`
+
+支持：
+
+- 图页文档 UUID：原理图图页、PCB、面板，以及原理图文档 UUID（自动映射到其已打开的图页标签页） - 库文档 UUID：符号、封装、面板库 - 标签页 ID：画布标签页、2D 预览、3D 预览、面板 3D 预览标签页
+
+就绪语义：图页 / 库文档为文档数据加载完成（后台打开的文档在数据加载完成后同样就绪）；预览标签页为预览窗口加载完成（不追踪 3D 模型资源加载进度）； lazy 打开的标签页在激活前不会加载，等待将超时返回 `false`<!-- -->；文档打开失败时将快速返回 `false` ADD since EDA v4.1.79
+
+## Example
+
+```javascript
+// 1. 打开一个 PCB，拿到标签页 ID
+const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+const tabId = await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
+
+// 2. 等待文档就绪（数据加载完成）后再继续操作画布
+const ready = await eda.dmt_EditorControl.waitForDocumentReady(tabId);
+console.log('ready:', ready);
+```
+
 ### zoomto
 
 # DMT\_EditorControl.zoomTo() method
@@ -1371,7 +1789,7 @@ function zoomTo(
 	y?: number,
 	scaleRatio?: number,
 	tabId?: string,
-): Promise<{ left: number; right: number; top: number; bottom: number } | false>;
+): Promise<IDMT_ViewportBounds | false>;
 ```
 
 ## Parameters
@@ -1445,7 +1863,7 @@ _(Optional)_ Tab ID. If not passed in, the canvas with the last input focus will
 
 ## Returns
 
-Promise&lt;{ left: number; right: number; top: number; bottom: number } \| false&gt;
+Promise&lt;[IDMT\_ViewportBounds](../interfaces/IDMT_ViewportBounds.md) \| false&gt;
 
 Region data after zooming. `false` indicates that the canvas does not support the zoom operation or the `tabId` does not exist
 
@@ -1476,9 +1894,7 @@ Zoom to all primitives (fit all)
 ## Signature
 
 ```typescript
-function zoomToAllPrimitives(
-	tabId?: string,
-): Promise<{ left: number; right: number; top: number; bottom: number } | false>;
+function zoomToAllPrimitives(tabId?: string): Promise<IDMT_ViewportBounds | false>;
 ```
 
 ## Parameters
@@ -1513,7 +1929,7 @@ _(Optional)_ Tab ID. If not passed in, the canvas with the last input focus will
 
 ## Returns
 
-Promise&lt;{ left: number; right: number; top: number; bottom: number } \| false&gt;
+Promise&lt;[IDMT\_ViewportBounds](../interfaces/IDMT_ViewportBounds.md) \| false&gt;
 
 Region data after zooming. `false` indicates that the canvas does not support the zoom operation or the `tabId` does not exist
 
@@ -1668,9 +2084,7 @@ Zoom to the selected primitives (fit selection)
 ## Signature
 
 ```typescript
-function zoomToSelectedPrimitives(
-	tabId?: string,
-): Promise<{ left: number; right: number; top: number; bottom: number } | false>;
+function zoomToSelectedPrimitives(tabId?: string): Promise<IDMT_ViewportBounds | false>;
 ```
 
 ## Parameters
@@ -1705,7 +2119,7 @@ _(Optional)_ Tab ID. If not passed in, the canvas with the last input focus will
 
 ## Returns
 
-Promise&lt;{ left: number; right: number; top: number; bottom: number } \| false&gt;
+Promise&lt;[IDMT\_ViewportBounds](../interfaces/IDMT_ViewportBounds.md) \| false&gt;
 
 Region data after zooming. `false` indicates that the canvas does not support the zoom operation or the `tabId` does not exist
 

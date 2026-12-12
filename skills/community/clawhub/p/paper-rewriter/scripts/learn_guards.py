@@ -112,6 +112,9 @@ def main():
                             "vocabulary/ai_freq_vocab/auto_fixes/aggressive_fixes 同名键")
     p_val.add_argument("--template", action="store_true",
                        help="输出 HR3 共享词表最小模板（可直接作 --lexicon 外挂文件）")
+    p_val.add_argument("--allow-list", action="store_true", dest="allow_list",
+                       help="把 file 当豁免清单文本校验（每行一词或 re: 前缀正则；# 注释）——"
+                            "verify --allow-list 同款格式，发布/共享前预检")
 
     p_rm = sub.add_parser("remove", help="删除守卫：remove 术语")
     p_rm.add_argument("term")
@@ -130,7 +133,115 @@ def main():
                        help="只统计将导入的条数，不写库")
     p_t.add_argument("text")
 
+    p_diff = sub.add_parser("diff", help="对比两份守卫/外挂词表（v5.23.0，HR3 配套）："
+                                        "diff A.json B.json——输出新增/删除/变更三段")
+    p_diff.add_argument("a", help="基线词表 JSON")
+    p_diff.add_argument("b", help="对比词表 JSON")
+    p_diff.add_argument("--json", action="store_true", dest="as_json",
+                        help="机器可读（added/removed/changed 三结构）")
+
     args = ap.parse_args()
+
+    # ── diff（v5.23.0，HR3 配套）：两份守卫/外挂词表的术语级对比 ──
+    if args.cmd == "diff":
+        _KEY_SPEC = (("term_guards", "term"), ("vocabulary", "w"), ("ai_freq_vocab", "w"),
+                     ("auto_fixes", "pattern"), ("aggressive_fixes", "pattern"))
+
+        def _load_lex(path):
+            if not os.path.exists(path):
+                print("文件不存在: %s" % path, file=sys.stderr)
+                sys.exit(2)
+            try:
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f)
+            except ValueError as e:
+                print("JSON 不可解析（%s）: %s" % (path, e), file=sys.stderr)
+                sys.exit(2)
+            if not isinstance(d, dict):
+                print("顶层须为 JSON 对象: %s" % path, file=sys.stderr)
+                sys.exit(2)
+            return d
+
+        def _index(items, keyfield):
+            out = {}
+            for it in items or []:
+                if isinstance(it, dict):
+                    k = it.get(keyfield)
+                    if k:
+                        out[str(k)] = it
+                else:
+                    out[str(it)] = {"_raw": it}
+            return out
+
+        da, db = _load_lex(args.a), _load_lex(args.b)
+        added, removed, changed = {}, {}, {}
+        for key, kf in _KEY_SPEC:
+            ia, ib = _index(da.get(key), kf), _index(db.get(key), kf)
+            add = sorted(set(ib) - set(ia))
+            rem = sorted(set(ia) - set(ib))
+            chg = sorted(k for k in set(ia) & set(ib) if ia[k] != ib[k])
+            if add:
+                added[key] = [ib[k] for k in add]
+            if rem:
+                removed[key] = [ia[k] for k in rem]
+            if chg:
+                changed[key] = [{"key": k, "a": ia[k], "b": ib[k]} for k in chg]
+        n_change = sum(len(v) for v in (added, removed, changed))
+        if args.as_json:
+            print(json.dumps({"diff": n_change, "added": added,
+                              "removed": removed, "changed": changed},
+                             ensure_ascii=False, indent=1))
+        else:
+            print("词表对比: A=%s → B=%s" % (args.a, args.b))
+            if not n_change:
+                print("两份词表一致（五键逐条相等）。")
+            for key, kf in _KEY_SPEC:
+                if key in added:
+                    print("+ %s 新增 %d 条: %s" % (key, len(added[key]),
+                          "、".join(str(x.get(kf, x.get("_raw"))) for x in added[key][:12])))
+                if key in removed:
+                    print("- %s 删除 %d 条: %s" % (key, len(removed[key]),
+                          "、".join(str(x.get(kf, x.get("_raw"))) for x in removed[key][:12])))
+                if key in changed:
+                    print("~ %s 变更 %d 条: %s" % (key, len(changed[key]),
+                          "、".join(c["key"] for c in changed[key][:12])))
+        return
+
+    # ── validate --allow-list（v5.26.0）：豁免清单文本预检 ──
+    if args.cmd == "validate" and getattr(args, "allow_list", False):
+        target = args.file or ""
+        if not target:
+            print("错误: validate --allow-list 需要清单路径（validate 清单.txt --allow-list）",
+                  file=sys.stderr)
+            sys.exit(2)
+        if not os.path.exists(target):
+            print("文件不存在: %s" % target, file=sys.stderr)
+            sys.exit(2)
+        problems, n_plain, n_regex = [], 0, 0
+        with open(target, encoding="utf-8") as f:
+            for ln_no, raw in enumerate(f, 1):
+                w = raw.strip()
+                if not w or w.startswith("#"):
+                    continue
+                if len(w) > 120:
+                    problems.append("L%d 行超 120 字符（疑似误粘整句）: %s…" % (ln_no, w[:40]))
+                    continue
+                if w.startswith("re:"):
+                    try:
+                        re.compile(w[3:])
+                        n_regex += 1
+                    except re.error as pe:
+                        problems.append("L%d 坏正则 %r（%s）" % (ln_no, w[3:30], pe))
+                else:
+                    n_plain += 1
+        if problems:
+            print("VALIDATE FAIL（%d 项）:" % len(problems), file=sys.stderr)
+            for pp in problems:
+                print("  -", pp, file=sys.stderr)
+            sys.exit(1)
+        print("VALIDATE OK：豁免清单 %s（纯词 %d 项 / re: 正则 %d 条；"
+              "运行时 verify --allow-list 同款语义）" % (target, n_plain, n_regex))
+        return
 
     # ── validate（v5.21.0，HR3 配套）：守卫/外挂词表 schema 校验 + 共享模板输出 ──
     if args.cmd == "validate":

@@ -26,9 +26,16 @@ include:
 
 The test directory is mounted at `/e2e`. Its npm dependencies are installed before Cypress starts. Use `needs` when the tests require artifacts or a job that prepares their target.
 
-On Kubernetes runners, Cypress jobs default to a 4 GiB build-container memory
-limit. The runner must allow this override. To use a different limit, set
-`KUBERNETES_MEMORY_LIMIT` on the generated job (`review:cypress` by default).
+On Kubernetes runners, the Cypress build container requests one CPU and 6 GiB
+of memory. The limits are two CPU cores and 8 GiB of memory. Allow these
+build-container overrides on the runner. To change them, set the corresponding `KUBERNETES_CPU_*` or `KUBERNETES_MEMORY_*`
+variables on the generated job (`review:cypress` by default).
+
+The default image includes Cypress 16. To use its automatic browser memory
+management, select an installed Chromium-based browser such as `chrome` on
+amd64. This feature does not apply to Firefox. Review the
+[Cypress 16 migration guide](https://docs.cypress.io/app/references/migration-guide)
+before upgrading suites that use removed commands such as `cy.exec()`.
 
 ## Test a public URL
 
@@ -40,7 +47,7 @@ include:
 - component: $CI_SERVER_FQDN/xrow-public/ci-tools/cypress@stable
   inputs:
     path: tests/e2e
-    browser: electron
+    browser: chrome
     environment: gitlab-com
     review-domain: gitlab.com
 ```
@@ -86,7 +93,7 @@ include:
 - component: $CI_SERVER_FQDN/xrow-public/ci-tools/cypress@stable
   inputs:
     path: tests/e2e
-    browser: electron
+    browser: chrome
     services:
       - name: $CI_REGISTRY_IMAGE/test-server:$CI_COMMIT_SHA
         alias: test-server
@@ -117,7 +124,7 @@ For private job images and OCI client credentials, follow the central [registry 
 <tr><td>browser</td><td></td><td>firefox</td><td>string</td></tr>
 <tr><td>environment</td><td></td><td>int</td><td>string</td></tr>
 <tr><td>environment-identifier</td><td>Environment identifier, typically in the format /review-$CI_PIPELINE_IID-$CI_COMMIT_SHORT_SHA</td><td></td><td>string</td></tr>
-<tr><td>image</td><td>Cypress image to use for running the Cypress tests.</td><td>registry.gitlab.com/xrow-public/library/cypress/included:15.21.1</td><td>string</td></tr>
+<tr><td>image</td><td>Cypress image to use for running the Cypress tests.</td><td>registry.gitlab.com/xrow-public/library/cypress/included:16.4.0</td><td>string</td></tr>
 <tr><td>name</td><td></td><td>review:cypress</td><td>string</td></tr>
 <tr><td>needs</td><td>Jobs that the start job depends on.</td><td>[]</td><td>array</td></tr>
 <tr><td>no-proxy</td><td>Comma-separated list of hosts to exclude from proxying.</td><td></td><td>string</td></tr>

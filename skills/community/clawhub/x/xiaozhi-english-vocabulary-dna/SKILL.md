@@ -4,7 +4,7 @@ description: '智能英语词汇DNA与间隔复习系统（小高至高三）。
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 📖 智能词汇DNA系统
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 英语专项
 grade_bands:

@@ -4,7 +4,7 @@ description: '🌍 小智地理导师套件：等值线与气候图四步识读�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🌍 小智地理导师套件
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: student-suite
 grade_bands:

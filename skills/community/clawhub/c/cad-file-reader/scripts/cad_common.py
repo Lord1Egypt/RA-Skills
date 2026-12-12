@@ -17,33 +17,145 @@ def compact(value: Any, limit: int = 240) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
 
-def load_rules(path: Path) -> dict[str, Any]:
-    """加载规则 JSON；若同目录存在 rules/*.json 主题拆分文件则后合并覆盖。
+COMMON_RULES_PATH = Path(__file__).resolve().parents[1] / "packs" / "_common.json"
+_COMMON_CACHE: dict[str, Any] | None = None
 
-    主题文件命名有序，加载后同名 dict 做浅层合并、list/标量直接覆盖，
-    保持单一 rules.json 兼容旧 CLI。
+
+def common_rules() -> dict[str, Any]:
+    """读取 packs/_common.json（跨 pack 公共正则的唯一定义处），进程内缓存。"""
+    global _COMMON_CACHE
+    if _COMMON_CACHE is None:
+        try:
+            _COMMON_CACHE = json.loads(COMMON_RULES_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _COMMON_CACHE = {}
+    return _COMMON_CACHE
+
+
+def common_pattern(key: str) -> str:
+    """取公共正则。缺失就报错，不返回空串——空正则能匹配一切，比报错更危险。"""
+    value = common_rules().get(key)
+    if not value:
+        raise KeyError(f"packs/_common.json 缺 {key}（路径：{COMMON_RULES_PATH}）")
+    return str(value)
+
+
+# 被吞掉的异常统一记账。原来全库 36 处 `except Exception: pass`，
+# 出了问题只能在「结果不对」和「本来就没有」之间猜。现在每处都留痕：
+# 首次出现写一行 stderr，之后只累加计数，避免逐行刷屏。
+SWALLOWED: dict[str, dict[str, Any]] = {}
+
+
+def swallow(where: str, exc: BaseException) -> None:
+    """记录一次「降级而非失败」的异常。调用方随后按原逻辑继续跑。"""
+    key = f"{where}|{type(exc).__name__}"
+    rec = SWALLOWED.get(key)
+    if rec is None:
+        rec = SWALLOWED[key] = {"where": where, "type": type(exc).__name__,
+                                "count": 0, "message": compact(str(exc), 120)}
+        try:
+            sys.stderr.write(f"[降级] {where}：{type(exc).__name__}: {rec['message']}\n")
+        except (OSError, ValueError) as write_exc:
+            # stderr 被关闭或编码不可写：记账照做，只把提示失败写进记录，不再抛
+            rec["message"] = f"{rec['message']}（提示写不出去：{type(write_exc).__name__}）"
+    rec["count"] += 1
+
+
+def swallowed_report() -> list[dict[str, Any]]:
+    """给输出端用：被跳过的位置与次数，按次数降序。"""
+    return sorted((dict(rec) for rec in SWALLOWED.values()),
+                  key=lambda r: (-r["count"], r["where"]))
+
+
+def load_rules(path: Path) -> dict[str, Any]:
+    """加载规则 JSON。
+
+    合并顺序（后者覆盖前者，dict 递归一层、其余直接覆盖）：
+      1. 顶层 ``extends`` 指向的公共规则（可写字符串或列表，支持多级继承）
+      2. 本文件
+      3. 同目录 ``rules/*.json`` 主题拆分文件
+
+    ``extends`` 让「公共正则只有一处定义」这句话在数据里也是真的：
+    pack 里写 ``"extends": "../_common.json"``，改 _common.json 就全 pack 生效，
+    不需要再记「哪个 pack 忘了同步」。以 ``_`` 开头的顶层键视为注释，不参与合并。
     """
     if not path.exists():
         raise FileNotFoundError(f"识图规则不存在：{path}")
-    with path.open("r", encoding="utf-8") as fh:
-        rules = json.load(fh)
+    rules = _load_rules_file(path)
     rules_dir = path.parent / "rules"
     if not rules_dir.is_dir():
         return rules
     for jf in sorted(rules_dir.glob("*.json")):
         try:
-            with jf.open("r", encoding="utf-8") as fh:
-                part = json.load(fh)
+            part = _read_rule_file(jf)
         except (OSError, ValueError):
             continue
-        for key, val in part.items():
-            if isinstance(val, dict) and isinstance(rules.get(key), dict):
-                merged = dict(rules[key])
-                merged.update(val)
-                rules[key] = merged
-            else:
-                rules[key] = val
+        rules = _merge_rules(rules, part)
     return rules
+
+
+_EXTENDS_MAX_DEPTH = 8
+
+
+def _read_rule_file(path: Path) -> dict[str, Any]:
+    with path.open("r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    if not isinstance(data, dict):
+        raise ValueError(f"规则文件须为 JSON 对象：{path}")
+    return data
+
+
+def _merge_rules(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
+    """同名 dict 浅合并一层，list/标量直接覆盖；``_`` 开头的键当注释跳过。"""
+    out = dict(base)
+    for key, val in extra.items():
+        if key.startswith("_"):
+            continue
+        if isinstance(val, dict) and isinstance(out.get(key), dict):
+            merged = dict(out[key])
+            merged.update(val)
+            out[key] = merged
+        else:
+            out[key] = val
+    return out
+
+
+def _extends_targets(raw: Any, here: Path) -> list[Path]:
+    """把 extends 声明解析成文件路径。相对路径依次按「本文件目录 / 上两级 / 上两级+packs」找。"""
+    items = raw if isinstance(raw, list) else [raw]
+    targets: list[Path] = []
+    for item in items:
+        if not isinstance(item, str) or not item.strip():
+            continue
+        cand = Path(item.strip())
+        if cand.is_absolute():
+            targets.append(cand)
+            continue
+        for base in (here.parent, here.parent.parent, here.parent.parent / "packs"):
+            probe = (base / cand).resolve()
+            if probe.is_file():
+                targets.append(probe)
+                break
+        else:
+            # 声明了却找不到，必须报错：静默跳过等于把「继承」变成「没继承」，
+            # 而缺键的下游会退回到各自硬编码的旧正则——正是要消除的分叉。
+            raise FileNotFoundError(f"{here} 的 extends 指向不存在的文件：{item}")
+    return targets
+
+
+def _load_rules_file(path: Path, depth: int = 0, chain: tuple[Path, ...] = ()) -> dict[str, Any]:
+    resolved = path.resolve()
+    if resolved in chain:
+        raise ValueError("规则 extends 循环：" + " → ".join(str(p) for p in chain + (resolved,)))
+    if depth > _EXTENDS_MAX_DEPTH:
+        raise ValueError(f"规则 extends 超过 {_EXTENDS_MAX_DEPTH} 层：{resolved}")
+    data = _read_rule_file(resolved)
+    merged: dict[str, Any] = {}
+    for target in _extends_targets(data.get("extends"), resolved):
+        merged = _merge_rules(merged, _load_rules_file(target, depth + 1, chain + (resolved,)))
+    merged = _merge_rules(merged, data)
+    merged.pop("extends", None)
+    return merged
 
 
 def pattern_hit(value: str, pattern: Any) -> bool:
@@ -72,6 +184,68 @@ def segment_length(seg: list[Any] | tuple[Any, ...]) -> float:
         return 0.0
 
 
+def polyline_area(points: Any, bulges: Any = None, closed: bool = True) -> float | None:
+    """多段线面积（图纸单位²）。支持 LWPOLYLINE 的 bulge 圆弧段。
+
+    纯鞋带公式只认折线：把带 bulge 的圆角、圆弧墙、圆形构件算成内接多边形，
+    面积偏小且偏得没规律。这里对每段的弓形面积做带符号累加：
+
+        θ = 4·atan(bulge)   （圆心角，bulge>0 逆时针）
+        弓形面积 = r²(θ − sin θ) / 2
+
+    有符号累加的好处是不用先判顶点顺逆时针：多边形整体取绝对值即可，
+    内凹的圆弧（bulge<0）会自动扣掉。
+    """
+    if not isinstance(points, (list, tuple)) or len(points) < 2:
+        return None
+    pts: list[tuple[float, float]] = []
+    for point in points:
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            return None
+        try:
+            pts.append((float(point[0]), float(point[1])))
+        except (TypeError, ValueError):
+            return None
+    bl = [0.0] * len(pts)
+    if isinstance(bulges, (list, tuple)):
+        for i, b in enumerate(bulges[: len(pts)]):
+            try:
+                bl[i] = float(b or 0.0)
+            except (TypeError, ValueError):
+                bl[i] = 0.0
+    if closed and len(pts) >= 2 and pts[0] == pts[-1]:
+        # 显式闭合点（首尾同点）去掉，否则会多出一条零长边，弓形重复计算
+        pts.pop()
+        bl = bl[: len(pts)]
+    n = len(pts)
+    if n < 3 and not any(bl):
+        return None
+    pairs = [(i, i + 1) for i in range(n - 1)]
+    if closed:
+        pairs.append((n - 1, 0))
+    double_area = 0.0
+    for i, j in pairs:
+        x1, y1 = pts[i]
+        x2, y2 = pts[j]
+        double_area += x1 * y2 - x2 * y1
+        b = bl[i] if i < len(bl) else 0.0
+        if not b:
+            continue
+        chord = math.hypot(x2 - x1, y2 - y1)
+        if chord <= 0:
+            continue
+        theta = 4.0 * math.atan(b)
+        half = math.sin(theta / 2.0)
+        if abs(half) < 1e-12:
+            continue
+        radius = chord / (2.0 * half)
+        # 符号取 (sinθ − θ) 而非 (θ − sinθ)：鞋带公式算的是弦围成的多边形，
+        # 外凸弧相对弦多出弓形、内凹弧少掉弓形。逆时针多边形（有符号面积为正）里，
+        # 外凸对应 θ<0，此时 sinθ−θ>0，正好是「加上」；内凹 θ>0 则为负。
+        double_area += radius * radius * (math.sin(theta) - theta)
+    return abs(double_area) / 2.0
+
+
 def _psutil_rss_mb() -> int | None:
     """psutil 当前进程 RSS（MB）；不可用时返回 None（Windows 主路径）。"""
     try:
@@ -91,8 +265,8 @@ def peak_rss_mb() -> int:
                 return int(rss / 1048576)
             if sys.platform.startswith("linux"):
                 return int(rss / 1024)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，走 psutil 兜底
+            swallow("peak_rss_mb", exc)
     ps = _psutil_rss_mb()
     return ps if ps is not None else 0
 

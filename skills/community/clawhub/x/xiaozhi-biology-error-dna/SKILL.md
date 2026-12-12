@@ -4,7 +4,7 @@ description: '生物错因DNA六维归因系统（初中会考至高三必修与
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🧬 生物错误DNA
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 生物专项
 grade_bands:

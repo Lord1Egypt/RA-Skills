@@ -17,6 +17,13 @@ Everything below uses the compute API at `https://compute.x402layer.cc`.
 
 ---
 
+## Sizes, prices and paying directly
+
+- Sizes: `small` 2 CPU / 4 GB / 12 GB disk $5 a month, `medium` 4 / 8 / 20 $10, `large` 4 / 16 / 40 $18, `xl` 4 / 32 / 80 $32. Each includes 250 awake hours a month, then $0.01 / $0.02 / $0.04 / $0.06 an hour. Live list: `GET /pods/coding/catalog` -> `sizes`.
+- Create: `POST /pods/coding` with `size` (absent = small) and optional `max_total_usd`. Trial and plan-included are small only. A template copy is its source's size.
+- Pay from credits (default), or directly with no top-up: add `"pay_with": "x402"` and `"network": "base"|"solana"` -> `402` offer -> resend the same body with `X-PAYMENT` / `PAYMENT-SIGNATURE` (x402 v1 or v2), or MPP `Authorization: Payment`. Same for `POST /pods/{id}/coding/keep` and `POST /pods/{id}/coding/extend` (`{"months": 1..12}`).
+- The payment lands in the owner's credits and the sandbox is charged from them at once; a failure after payment leaves the money in credits. `409 settlement_pending` = sent, not confirmed: never pay again. Pay from the signed-in wallet; account sign-ins may pay x402 from any wallet, never MPP.
+
 ## Auth
 
 - **A compute API key** (`x402c_...`) from Settings > API keys, sent as `X-API-Key`. It needs

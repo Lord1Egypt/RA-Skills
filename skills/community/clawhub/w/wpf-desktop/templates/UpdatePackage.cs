@@ -14,7 +14,7 @@ public static class UpdatePackage
     private static string Version(string version)
     {
         version = version.StartsWith('v') ? version[1..] : version;
-        if (!Regex.IsMatch(version, @"^\d+\.\d+\.\d+$")) throw new ArgumentException("Expected a stable version", nameof(version));
+        if (!Regex.IsMatch(version, @"\A(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}\z")) throw new ArgumentException("Expected a stable version", nameof(version));
         return version;
     }
 

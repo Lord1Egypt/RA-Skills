@@ -4,7 +4,7 @@ description: '物理概念直觉与迷思订正器（初中至高三）。用生
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 💡 物理概念直觉器
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 物理专项
 grade_bands:

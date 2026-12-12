@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-medical/1.0.7
+X-Skill-Package: tender-medical/1.0.8
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
@@ -14,7 +14,7 @@ POST `https://mcp-server.zhiliaobiaoxun.com/api_v2/` + 工具名。所有请求�
 ```text
 X-API-Key: 当前已配置的平台Key
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-medical/1.0.7
+X-Skill-Package: tender-medical/1.0.8
 X-Skill-Source: clawhub/bailianai
 Content-Type: application/json
 ```
@@ -144,7 +144,7 @@ Content-Type: application/json
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-medical/1.0.7
+X-Skill-Package: tender-medical/1.0.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

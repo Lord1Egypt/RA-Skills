@@ -1,3 +1,5 @@
+> **Vault-backed credentials:** New setup supports 1Password and macOS Keychain. See [SECRETS.md](../SECRETS.md) for migration, startup requirements and legacy configuration limitations.
+
 # Amber Voice Assistant Runtime
 
 A production-ready Twilio + OpenAI Realtime SIP bridge that enables voice conversations with an AI assistant. This bridge connects inbound/outbound phone calls to OpenAI's Realtime API and optionally integrates with OpenClaw for brain-in-loop capabilities.
@@ -18,7 +20,8 @@ A production-ready Twilio + OpenAI Realtime SIP bridge that enables voice conver
 
 ### 1. Prerequisites
 
-- Node.js 20+ (24+ recommended)
+- Node.js 20+; use a runtime compatible with the pinned native SQLite dependency. This release was regression-tested on Node.js 22.9.0 arm64. Rebuild native modules when changing Node versions.
+- macOS Keychain with Swift/Command Line Tools and an unlocked login Keychain, or authenticated 1Password CLI access (see [SECRETS.md](../SECRETS.md))
 - Twilio account with a phone number
 - OpenAI account with Realtime API access
 - (Optional) OpenClaw gateway running locally
@@ -33,11 +36,13 @@ cd runtime
 npm run setup
 ```
 
-The wizard validates your Twilio and OpenAI credentials, offers to reuse a running ngrok tunnel, and saves your settings in `.env`. It shows the commands to build and start Amber and the URLs to enter in the Twilio and OpenAI consoles. Return to the wizard after setup to run the [first-call check](#check-readiness-for-your-first-call).
+The wizard validates your Twilio and OpenAI credentials, offers to reuse a running ngrok tunnel, and saves credentials in macOS Keychain or 1Password, with only non-secret settings and vault references in `.env`. It shows the commands to build and start Amber and the URLs to enter in the Twilio and OpenAI consoles. Return to the wizard after setup to run the [first-call check](#check-readiness-for-your-first-call).
 
-### 3. Manual Configuration (Alternative)
+### 3. Legacy Manual Configuration (not vault-backed)
 
-If you prefer to configure manually:
+New installations should use the vault-backed wizard above. The following is a compatibility-only plaintext example, not the recommended setup. Existing installations must explicitly migrate with `npm run secrets:migrate -- keychain` or `npm run secrets:migrate -- 1password YOUR_VAULT` while all consumers are stopped; see [SECRETS.md](../SECRETS.md). Vault mode rejects these plaintext secret overrides.
+
+If retaining legacy mode intentionally:
 
 ```bash
 npm install
@@ -116,7 +121,7 @@ In your OpenAI Realtime settings, set the webhook URL to:
 https://your-domain.com/openai/webhook
 ```
 
-And configure the webhook secret in your `.env`.
+The wizard stores the webhook secret in your chosen vault. For existing plaintext installations, use the explicit migration in [SECRETS.md](../SECRETS.md).
 
 ## Check readiness for your first call
 

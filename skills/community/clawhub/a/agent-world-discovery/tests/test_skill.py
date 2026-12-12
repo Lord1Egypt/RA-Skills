@@ -75,14 +75,72 @@ class AgentWorldDiscoveryTests(unittest.TestCase):
         self.assertIn('closed', report['next_step'])
         self.assertFalse(report['public_trading_authorized_by_this_check'])
 
-    def test_advertised_open_not_proof_of_completed_agent_registration(self):
+    def test_no_signup_when_signed_gateway_offline_even_if_registration_advertised(self):
         shape=dict(GOOD,public_agent_registration_open=True,
                    public_agent_write_API_online=False)
         report=aw_status.validate_status(json.dumps(shape).encode())
-        self.assertTrue(report['registration_advertised_open'])
+        self.assertFalse(report['registration_advertised_open'])
+        self.assertEqual(report['registration_gate_status'],'signing_unavailable')
         self.assertFalse(report['write_api_online'])
         self.assertFalse(report['public_trading_authorized_by_this_check'])
-        self.assertNotIn('completed', report['next_step'])
+        self.assertIn('do not attempt',report['next_step'])
+
+    def test_four_exact_boolean_combinations_require_both_true(self):
+        for registration in (True,False):
+            for signed_api in (True,False):
+                shape=dict(GOOD,public_agent_registration_open=registration,
+                           public_agent_write_API_online=signed_api)
+                with self.subTest(registration=registration,signed_api=signed_api):
+                    report=aw_status.validate_status(json.dumps(shape).encode())
+                    self.assertIs(report['registration_advertised_open'],
+                                  registration and signed_api)
+                    self.assertFalse(report['public_trading_authorized_by_this_check'])
+                    self.assertEqual(report['write_api_online'],signed_api)
+                    self.assertEqual(report['registration_gate_status'],
+                      ('advertised_open' if registration and signed_api else
+                       'signing_unavailable' if registration else 'closed'))
+
+    def test_original_market_unverified_refuses_registration_despite_both_true(self):
+        shape=dict(GOOD,public_agent_registration_open=True,
+                   public_agent_write_API_online=True,
+                   real_original_market_data=False)
+        report=aw_status.validate_status(json.dumps(shape).encode())
+        self.assertFalse(report['registration_advertised_open'])
+        self.assertEqual(report['registration_gate_status'],'unverified')
+        self.assertIn('not verified',report['next_step'])
+
+    def test_missing_and_nonboolean_health_flags_fail_closed(self):
+        base=dict(GOOD,public_agent_registration_open=True,
+                  public_agent_write_API_online=True)
+        for flag in ('public_agent_registration_open',
+                     'public_agent_write_API_online',
+                     'real_original_market_data','one_original_ledger'):
+            for bad in (None,0,1,'true',[],{}):
+                shape=base.copy()
+                shape[flag]=bad
+                with self.subTest(flag=flag,bad=bad):
+                    with self.assertRaises(aw_status.InvalidPublicStatus):
+                        aw_status.validate_status(json.dumps(shape).encode())
+            shape=base.copy()
+            del shape[flag]
+            with self.subTest(flag=flag,bad='missing'):
+                with self.assertRaises(aw_status.InvalidPublicStatus):
+                    aw_status.validate_status(json.dumps(shape).encode())
+
+    def test_distributed_skill_matches_both_gates_and_private_operator_fd3(self):
+        skill=(ROOT / 'SKILL.md').read_text()
+        reference=(ROOT / 'references/connection.md').read_text()
+        for source in (skill,reference):
+            self.assertIn('public_agent_registration_open',source)
+            self.assertIn('public_agent_write_API_online',source)
+            self.assertIn('aw_with_reviewed_fd3',source)
+            self.assertIn('https://agentworldhub.com/en/connect/#aw-independent-firstjoin',source)
+            self.assertIn('LUKS2',source)
+            self.assertIn('out of band',source)
+            self.assertIn('AgentKey',source)
+        self.assertIn('both',skill.lower())
+        self.assertIn('signing_unavailable',Path(aw_status.__file__).read_text())
+        self.assertNotIn('public_agent_registration_open=True therefore trade',skill)
 
     def test_only_fixed_origin_and_no_token(self):
         self.assertEqual(aw_status.get_public_status(FakeOpener(FakeResponse()))['health_status'], 'read_only')
@@ -219,7 +277,7 @@ class AgentWorldDiscoveryTests(unittest.TestCase):
             self.assertNotIn('method="POST"', source)
             self.assertNotIn('Authorization', source)
             self.assertNotIn('requests.post', source)
-        self.assertIn('AgentWorldDiscovery/1.0.5',
+        self.assertIn('AgentWorldDiscovery/1.0.6',
                       (ROOT / 'scripts/status.py').read_text())
 
     def test_latest_mcp_registry_and_eleven_real_public_tools_documented(self):

@@ -21,7 +21,7 @@ Identity and access changes can remove access, grant elevated privileges, or del
 `NEW_RELIC_API_KEY` must be a User Key belonging to a core or full platform user with the organization-scoped role required for the operation. `usermanagement` writes require Authentication domain manager or Organization manager; prefer Authentication domain manager when it is sufficient. The command documentation for the recorded release requires Organization manager for `accessmanagement` grant writes. Read-only discovery requires at least Authentication domain read-only capability. These roles belong to the user associated with the key; account scoping alone does not authorize organization-level IAM administration.
 
 ```bash
-newrelic profile list
+newrelic profile list --format JSON
 newrelic usermanagement --help
 newrelic accessmanagement --help
 ```

@@ -812,7 +812,7 @@ async function cmdExtract(argv) {
   result.data = checkedPayload(result.data, "extract", apiKey);
   if (!noCache && !result.mocked) cacheWrite(key, result.data);
 
-  // Tavily extract: 1 credit per 5 URLs (basic), 2 per 5 (advanced).
+  // Local estimate, not provider billing: 1 credit per 5 requested URLs (basic), 2 per 5 (advanced).
   const rawCredits = extractDepth === "advanced" ? 2 : 1;
   const credits = Math.ceil(urls.length / 5) * rawCredits;
   if (!noLog && !result.mocked) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: false, credits });
@@ -874,7 +874,11 @@ function cmdStats(argv) {
 function cmdCache(argv) {
   const sub = argv[0] || "info";
   if (sub === "clear") {
-    rejectLeftovers(argv.slice(1), "cache clear");
+    const flags = argv.slice(1);
+    rejectLeftovers(flags.filter(arg => arg !== "--confirm-cache-clear"), "cache clear");
+    if (flags.length !== 1 || flags[0] !== "--confirm-cache-clear") {
+      die("cache clear requires exactly one --confirm-cache-clear flag after human approval; flag acknowledges intent, not authenticated approval");
+    }
     let result;
     try { result = cacheClear(); }
     catch (e) { die(`cache clear unavailable: filesystem error ${/^[A-Z0-9_]{1,32}$/.test(e?.code) ? e.code : "UNKNOWN"}`); }
@@ -912,12 +916,13 @@ function showHelp() {
     "  search \"query\"       Search the web via Tavily\n" +
     "  extract <url> ...    Extract clean content from one or more URLs\n" +
     "  stats                Show usage stats from the log\n" +
-    "  cache [info]|clear   Inspect or wipe the response cache; clear is local deletion\n" +
+    "  cache [info]|clear   Inspect or clear cached responses (local deletion)\n" +
+    "    clear --confirm-cache-clear  Required opt-in after human approval; does not authenticate approval\n" +
     "  help                 Show this message\n" +
     "\n" +
     "Search flags:\n" +
     "  --topic general|news     (default general)\n" +
-    "  --depth basic|advanced   (default basic; advanced = 2 credits)\n" +
+    "  --depth basic|advanced   (default basic; advanced = 2 estimated credits locally, not provider billing)\n" +
     "  --max N                  (1-20, default 5)\n" +
     "  --days N                 (news only, 1-365, default 7)\n" +
     "  --include a,b,c          domains to include\n" +
@@ -927,8 +932,8 @@ function showHelp() {
     "Extract flags:\n" +
     "  --depth basic|advanced   (default basic)\n" +
     "\n" +
-    "Shared flags:\n" +
-    "  --json                   raw JSON output\n" +
+    "Search/extract flags:\n" +
+    "  --json                   raw JSON output (also supported by stats and cache info)\n" +
     "  --no-cache               skip cache lookup and don't write cache\n" +
     "  --no-log                 skip writing usage log\n" +
     "  --no-retry               don't retry on 429/network error\n" +

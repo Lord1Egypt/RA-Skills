@@ -38,6 +38,7 @@ import re
 import sys
 from pathlib import Path
 
+from cad_common import common_pattern
 from cad_common import elevation_point_cloud as common_elevation_point_cloud
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -357,7 +358,7 @@ def guess_unit(f: dict, texts: list[dict], rules: dict, primary_bbox=None) -> di
     u = rules.get("units") or {}
     evidence = []
     votes = collections.Counter()
-    for pat in u.get("scale_patterns") or []:
+    for pat in (u.get("scale_patterns") or [common_pattern("scale_pattern")]):
         for t in texts:
             txt = str(t.get("text") or "")
             if re.search(pat, txt):

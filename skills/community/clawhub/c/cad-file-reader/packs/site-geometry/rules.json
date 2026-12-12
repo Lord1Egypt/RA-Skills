@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -291,7 +292,7 @@
   "chainage_pattern": "(?<![0-9A-Z])(?:(?:K\\d+\\+\\d+(?:\\.\\d+)?)|(?:桩号)\\s*[-+]?\\s*\\d+(?:\\.\\d+)?)",
   "coordinate_pattern": "(?<![0-9])(?:X\\s*[=:：]\\s*\\d+(?:\\.\\d+)?|Y\\s*[=:：]\\s*\\d+(?:\\.\\d+)?|N\\s*[=:：]\\s*\\d+(?:\\.\\d+)?|E\\s*[=:：]\\s*\\d+(?:\\.\\d+)?)",
   "elevation_pattern": "(?<![0-9])(?:标高\\s*[-+]?\\s*\\d+(?:\\.\\d+)?|[-+]?\\d+\\.\\d{2,3}(?![0-9]))",
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,5}",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*[:：]?\\s*mm",

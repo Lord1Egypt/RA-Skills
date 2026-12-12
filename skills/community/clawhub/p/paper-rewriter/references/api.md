@@ -39,6 +39,8 @@ import hxt_core
 - `text`：str，待扫文本（必填）
 - `lang`：`"zh"|"en"|"mix"|None`——None 时自动检测
 - `profile`：`"academic"`（默认，论文口径）| `"general"`（八股/公文信号 ×0.4）
+> 实现位置（v5.30）：词表加载/缓存/外挂词表合并拆至 `scripts/patterns_loader.py`；`hxt_core.load_patterns/clear_pattern_cache` 为同名薄包装——api 契约不变。
+
 - 返回：`{"score": int 0-100, "level": "低|中|高|极高", "critical_hit": bool,
   "lang": str, "profile": str, "units": float, "sentences": int,
   "categories": {cat: {"label", "count", "weight", "samples", "auto_fixable"}},
@@ -53,7 +55,6 @@ print(r["score"], r["level"], r["categories"].get("zh_jargon", {}).get("count"))
 > detect CLI 追加：`--sentences`（v5.22）时 `--json` 输出另含 `sentence_attrib[]`
 > （逐句 `{i, score, level, top, hits, text}`）——CLI 层扩展，`scan()` 函数契约不变；
 > 句级分数=单句特征命中，与全文分口径不同（密度类信号按句不触发）。
-```
 
 ### hxt_core.scan_chunked(text, lang=None, profile="academic") → dict
 

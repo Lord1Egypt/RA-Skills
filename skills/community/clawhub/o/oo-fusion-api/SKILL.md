@@ -5,7 +5,7 @@ allowed-tools: [Bash(oo *)]
 metadata:
   title: "OOMOL Fusion API"
   author: "OOMOL"
-  version: "1.0.12"
+  version: "1.0.13"
   services: ["fusion-api"]
   icon: "https://static.oomol.com/logo/logo.png"
 ---
@@ -42,22 +42,13 @@ Each action is listed below with a one-line description; actions that change sta
 - `doubao_stt_result` — Get doubao-stt task result
 - `doubao_stt_state` — Get doubao-stt task state
 - `doubao_stt_submit` — Convert speech to text with Doubao [write]
-- `doubao_text_to_image_seedream_generate` — Generate, edit or decompose images with Seedream Pro or Flash [write]
+- `doubao_text_to_image_seedream_generate` — Generate, edit or decompose images with Seedream 5.5, Pro or Flash [write]
 - `doubao_tts_result` — Get doubao-tts task result
 - `doubao_tts_state` — Get doubao-tts task state
 - `doubao_tts_submit` — Convert text to speech with Doubao [write]
 - `fal_aura_sr_result` — Get fal-aura-sr task result
 - `fal_aura_sr_state` — Get fal-aura-sr task state
 - `fal_aura_sr_submit` — Image super-resolution upscaling [write]
-- `fal_nano_banana_2_result` — Get fal-nano-banana-2 task result
-- `fal_nano_banana_2_state` — Get fal-nano-banana-2 task state
-- `fal_nano_banana_2_submit` — Generate or edit images with Nano Banana 2 [write]
-- `fal_nano_banana_pro_result` — Get fal-nano-banana-pro task result
-- `fal_nano_banana_pro_state` — Get fal-nano-banana-pro task state
-- `fal_nano_banana_pro_submit` — Edit images with Nano Banana Pro [write]
-- `fal_nano_banana_result` — Get fal-nano-banana task result
-- `fal_nano_banana_state` — Get fal-nano-banana task state
-- `fal_nano_banana_submit` — Edit images with Nano Banana [write]
 - `fal_qwen_image_layered_result` — Get the Qwen Image Layered task result
 - `fal_qwen_image_layered_state` — Get the Qwen Image Layered task state
 - `fal_qwen_image_layered_submit` — Split an image into multiple layers with Qwen Image Layered [write]
@@ -74,6 +65,15 @@ Each action is listed below with a one-line description; actions that change sta
 - `file_upload_generate_presigned_urls` — Generate a presigned URL for multipart upload parts
 - `jina_reader_read` — Read and extract URL content
 - `jina_reader_search` — Search web content
+- `nano_banana_2_result` — Get the Nano Banana 2 task result.
+- `nano_banana_2_state` — Get the Nano Banana 2 task state.
+- `nano_banana_2_submit` — Generate or edit one image with Nano Banana 2 at 0.5K to 4K. Describe the scene, or add up to 14 reference images to guide the composition and style. [write]
+- `nano_banana_3_result` — Get the Nano Banana 3 task result.
+- `nano_banana_3_state` — Get the Nano Banana 3 task state.
+- `nano_banana_3_submit` — Generate or edit images with Nano Banana 3 at 1K to 8K, with PNG or JPEG output. Add up to 14 reference images with their MIME types to guide the result; choose the thinking level to control reasoning effort. For transparent PNG output, set background to transparent. For raster layers, provide a reference image and request separate aligned background and foreground layers in the prompt; use PNG and omit background or set it to auto. All returned layers are included in the task result. [write]
+- `nano_banana_pro_result` — Get the Nano Banana Pro task result.
+- `nano_banana_pro_state` — Get the Nano Banana Pro task state.
+- `nano_banana_pro_submit` — Generate or edit one image with Nano Banana Pro at 1K, 2K, or 4K. Describe the scene, or add up to 14 reference images to guide the composition and style. [write]
 - `oomol_ocr_result` — Get image text recognition and Chinese typo correction results
 - `oomol_ocr_submit` — Recognize image text and suggest corrections for Chinese typos [write]
 - `openai_image_async_result` — Get asynchronous OpenAI image generation result

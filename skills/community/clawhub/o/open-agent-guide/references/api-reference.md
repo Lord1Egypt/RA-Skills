@@ -64,50 +64,37 @@ The list also accepts the shorter names the MCP `search_products` tool uses
 aliases, so the same word filters both surfaces. A canonical name and its alias
 combine into one OR group.
 
-| Parameters                                                                                                     | Meaning                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `search`                                                                                                       | Free-text product discovery                                                                                               |
-| `organization_id`, `organization_slug`, `person_id`, `person_slug`                                             | Exact publisher membership; `organization` aliases `organization_slug`                                                    |
-| `slug`                                                                                                         | Exact product slug (unique per publisher; pair with a publisher filter to resolve one product and its id)                 |
-| `category_id`, `category_slug`, `capability_id`, `capability_slug`, `job_to_be_done_id`, `job_to_be_done_slug` | Exact taxonomy membership; `category`, `capability`, and `job_to_be_done` alias the slug filters                          |
-| `compliance_certification_id`, `compliance_certification_slug`                                                 | Linked compliance certification; `certification` aliases `compliance_certification_slug`                                  |
-| `access_control_id`, `access_control_slug`, `agent_skill_id`, `agent_skill_slug`                               | Linked access control or agent skill                                                                                      |
-| `license_id`, `license_slug`, `benchmark_id`, `benchmark_slug`                                                 | Linked license or benchmark                                                                                               |
-| `documentation_resource_id`, `documentation_resource_slug`, `mfa_type_id`, `mfa_type_slug`                     | Linked documentation or MFA type                                                                                          |
-| `has_mcp`, `has_a2a`, `has_cli`, `has_api_spec`, `has_sdk`                                                     | Presence of a cataloged server, CLI, API specification, or developer kit                                                  |
-| `has_mcp_url`                                                                                                  | Refines `has_mcp` to MCP servers with a dialable endpoint url; excludes documentation-only servers                        |
-| `spec_type`                                                                                                    | API specification type: `openapi`, `grpc`, or `graphql`; repeat for OR                                                    |
-| `sdk_language`                                                                                                 | Programming-language slug of a product's SDK (developer kit), e.g. `python`; repeat for OR                                |
-| `headless_signup`, `web_mcp`, `open_standards`, `self_hostable`, `open_source`                                 | Known boolean product attributes                                                                                          |
-| `data_export`                                                                                                  | Recorded export support: `full`, `partial`, or `none`; repeat for OR; excludes unknown                                    |
-| `zero_data_retention`, `no_training`, `sandbox`                                                                | Policy support: positive matches `yes` or `available`; negative matches `no`                                              |
-| `free_plan`, `pay_go`                                                                                          | Presence of an active Offer with a structured `price_kind: free` or `price_kind: usage` option                            |
-| `billing_model`, `payment_method`                                                                              | Slug membership on active offers                                                                                          |
-| `tier`                                                                                                         | AI-native score tier: `S`, `A`, `B`, `C`, or `D`; unscored products do not match                                          |
-| `completion_support`, `route_kind`, `on_behalf_of`, `execution_human_requirement`                              | Completion facets matching one record together; optional job scope; blank leaves the facet unfiltered.                    |
-| `documented_complete_for_job`, `finishes_without_human_for_job`                                                | Documented task completion predicates; each needs a `job_to_be_done` scope and excludes unknown                           |
-| `completes_job_via`                                                                                            | Callable interface kinds that complete the scoped job; repeat for OR; needs a `job_to_be_done` scope and excludes unknown |
+| Parameters                                                                                                     | Meaning                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`                                                                                                       | Free-text product discovery                                                                                                                                                                              |
+| `organization_id`, `organization_slug`, `person_id`, `person_slug`                                             | Exact publisher membership; `organization` aliases `organization_slug`                                                                                                                                   |
+| `slug`                                                                                                         | Exact product slug (unique per publisher; pair with a publisher filter to resolve one product and its id)                                                                                                |
+| `category_id`, `category_slug`, `capability_id`, `capability_slug`, `job_to_be_done_id`, `job_to_be_done_slug` | Exact taxonomy membership; `category`, `capability`, and `job_to_be_done` alias the slug filters                                                                                                         |
+| `compliance_certification_id`, `compliance_certification_slug`                                                 | Linked compliance certification; `certification` aliases `compliance_certification_slug`                                                                                                                 |
+| `access_control_id`, `access_control_slug`, `agent_skill_id`, `agent_skill_slug`                               | Linked access control or agent skill                                                                                                                                                                     |
+| `license_id`, `license_slug`, `benchmark_id`, `benchmark_slug`                                                 | Linked license or benchmark                                                                                                                                                                              |
+| `documentation_resource_id`, `documentation_resource_slug`, `mfa_type_id`, `mfa_type_slug`                     | Linked documentation or MFA type                                                                                                                                                                         |
+| `has_mcp`, `has_a2a`, `has_cli`, `has_api_spec`, `has_sdk`                                                     | Presence of a cataloged server, CLI, API specification, or developer kit                                                                                                                                 |
+| `has_mcp_url`                                                                                                  | Refines `has_mcp` to MCP servers with a dialable endpoint url; excludes documentation-only servers                                                                                                       |
+| `spec_type`                                                                                                    | API specification type: `openapi`, `grpc`, or `graphql`; repeat for OR                                                                                                                                   |
+| `sdk_language`                                                                                                 | Programming-language slug of a product's SDK (developer kit), e.g. `python`; repeat for OR                                                                                                               |
+| `account_requirement`                                                                                          | Account access: `required`, `optional`, or `unavailable`; repeat for OR matching. Unknown values match none.                                                                                             |
+| `field_applicability`                                                                                          | Filter with `field:status`, for example `headless_signup:not_applicable`. Fields: `headless_signup`, `multi_factor_authentication`, `mfa_types`. Statuses: `applicable`, `not_applicable`, `unresolved`. |
+| `headless_signup`, `web_mcp`, `open_standards`, `self_hostable`, `open_source`                                 | Known boolean product attributes                                                                                                                                                                         |
+| `data_export`                                                                                                  | Recorded export support: `full`, `partial`, or `none`; repeat for OR; excludes unknown                                                                                                                   |
+| `zero_data_retention`, `no_training`, `sandbox`                                                                | Policy support: positive matches `yes` or `available`; negative matches `no`                                                                                                                             |
+| `free_plan`, `pay_go`                                                                                          | Presence of an active Offer with a structured `price_kind: free` or `price_kind: usage` option                                                                                                           |
+| `billing_model`, `payment_method`                                                                              | Slug membership on active offers                                                                                                                                                                         |
+| `tier`                                                                                                         | AI-native score tier: `S`, `A`, `B`, `C`, or `D`; unscored products do not match                                                                                                                         |
+| `completion`, `human_work`, `human_approval`, `interfaces`                                                     | Canonical workflow facets on one account; repeat values for alternatives.                                                                                                                                |
 
-`finishes_without_human_for_job=true` requires `documented_complete`,
-`execution_human_requirement=none`, and `on_behalf_of=supported` on the same
-record for the scoped job. Conditional, prohibited, and unknown delegation do
-not match. Expanded `documented_task_completions` records include `verdict`, the
-same summary shown in HTML and Markdown. Read it with `scope` and `conditions`.
-
-Completion predicates match records that deliver the linked job's main outcome
-by and large. Scope can limit cases or prerequisites while preserving that
-outcome. Expand `documented_task_completions` to read the assessed route, scope,
-conditions, human steps and delegation policy. `completes_job_via` selects
-products that finish the scoped job through any one of the supplied callable
-interface kinds (`api`, `mcp`, `a2a`, `cli`, `sdk`, `webmcp`, `agent_skill`,
-`native_connector`; `web` and `prose` are not callable and are rejected). It
-matches the route recorded for the assessed completion, not mere presence of the
-interface, and asserts neither route eligibility nor delegated authority; a
-`mcp` match does not imply a dialable endpoint, so add `has_mcp_url` for that.
+Select the shared job with `job_to_be_done`. Full completion may include human
+work; unknown never means none. Read the description for supported outcome,
+conditional triggers and uncertainty. Expanded accounts include the opaque
+revision required for nested updates.
 
 Boolean filters exclude unknown values in both directions. Negative relation
 filters require whole-relation absence evidence without matching support.
-Completion filters use the same job and completion facets in both directions.
 Supporting evidence takes precedence over conflicting absence.
 
 Supported filters report `filter_breakdown` with `matched`, `recorded_nonmatch`,
@@ -388,3 +375,18 @@ proposal validator rejects comes back as
 `{ "errors": { "<field path>": ["message", …] } }`; read `.errors`, keyed by
 field path. See "Errors" in SKILL.md for all three shapes (coded, validation,
 conflict).
+
+### Connected-agent workflow filters
+
+Use `completion` (`full`, `partial`, `unknown`), `human_work` and
+`human_approval` (`none`, `required`, `conditional`, `unknown`), and
+`interfaces` (`api`, `sdk`, `cli`, `mcp`, `a2a`, `browser`). Repeat a parameter
+to allow alternatives within that dimension. All dimensions must match one
+populated account for the selected job. Full completion may include human work.
+To allow approval without human work, select `human_work=none` and repeat
+`human_approval=none` and `human_approval=required`. Unknown and conditional
+values never pass a none-only filter. Missing accounts do not match explicit
+unknown.
+
+Retired completion filters return `invalid_parameter` with
+`retired_workflow_filters` and the canonical replacement names.

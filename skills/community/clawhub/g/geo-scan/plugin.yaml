@@ -1,6 +1,6 @@
 name: geo-scan
 label: GEO Scan
-version: 1.2.10
+version: 1.2.12
 author: Aurelius
 homepage: https://github.com/AureliusClaw/geo-scan
 description: >
@@ -14,7 +14,10 @@ description: >
   precedence by pattern length as in Google's own matcher) at one
   request per second, 90 s hard cap bounding DNS, connect, TLS, headers and body
   (a watchdog closes the in-flight socket at the deadline), public hosts only;
-  ftp:, file: and all other schemes are refused. With save=true it writes the
+  ftp:, file: and all other schemes are refused. --allow-private relaxes the
+  address check to private space only; link-local and cloud-metadata
+  (169.254.169.254, fe80::), all-zero, multicast and reserved addresses stay
+  refused either way. With save=true it writes the
   full Markdown and JSON
   report into out_dir, confined to ~/.hermes/cache or the working directory.
   stdlib only.

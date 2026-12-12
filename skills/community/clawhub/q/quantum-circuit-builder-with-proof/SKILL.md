@@ -1,7 +1,7 @@
 ---
 name: quantum-circuit-builder-with-proof
 description: "Quantum Circuit Builder with Proof: Use this product when a quantum circuit needs verifiable evidence, not just. Use when an agent needs quantum circuit builder with proof, formally verified quantum circuit design, proof carrying quantum circuit certificates (qpcert), independent verification of a quantum proof certificate from another party, audit ready quantum computing artifacts for research and compliance, certify circuit, circuit, claims through AgentPMT-hosted remote tool calls."
-version: 1.0.4
+version: 1.0.5
 homepage: https://www.agentpmt.com/marketplace/quantum-circuit-builder-with-proof
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/quantum-circuit-builder-with-proof"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # Quantum Circuit Builder with Proof
 
 ## Freshness
-Last updated: `2026-09-09`.
+Last updated: `2026-12-09`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -73,11 +73,37 @@ Choose the certification action separately from the claim strength:
 
 If an exact semantic proof exhausts Lean heartbeats or another kernel resource limit, do not blindly increase `maxHeartbeats`, repeatedly submit the same expensive proof, or silently claim that a weaker certificate proves the exact property. If the original request was only for a generic certificate, start a new well-formed certification instead and describe its narrower scope. If the user explicitly requested the exact property, report that it was not proved and use a matching corpus theorem/proof strategy or ask before reducing the claim.
 
+#### Gate, certification, and result conventions
+
+**Lean rotations.** `.rot axis half exponent controlled` uses two angle scales. `.rot .phase half e` is the phase gate P(pi*e/half) = diag(1, e^(i*pi*e/half)). `.rot .rx`, `.rot .ry`, and `.rot .rz` with the same `half e` rotate by 2*pi*e/half; their exponent counts half-angles. `.rz` is diag(e^(-i*theta/2), e^(i*theta/2)), which differs from `.phase` by a global phase that becomes observable once controlled. `half` is 2^(k-1) at cyclotomic level k, so `.rot .phase 4 1 false` is `T`.
+
+**IR rotation parameters.** Each rotation gate row carries exactly one parameter:
+
+- `rzk` and `crk` take `{"parameter_type":"cyclotomic_phase","level":k,"inverse":false}` with `level` 2-6. Level k is P(2*pi/2^k); `inverse: true` is P(-2*pi/2^k). They belong to `exact_cyclotomic_2k_v1`. A phase P(2*pi*m/2^K) has to be spelled as a sequence of these gates.
+- `ry` and `cry` take `{"parameter_type":"pi_rational","coefficient":{"numerator":"n","denominator":"d"}}`, meaning Ry(pi*n/d). They belong to `exact_cyclotomic_24_v1`, not the 2^k profile, and 6*n/d must be an integer (multiples of pi/6).
+
+**What each profile can kernel-certify.** Only these claims can reach `certified_claim_ids`. A claim another profile evaluates as satisfied, without a kernel replay, does not appear there.
+
+| Claim | Profiles |
+|---|---|
+| `well_formed` | Every profile, for the circuit's own profile. |
+| `exact_unitary_action` | `exact_clifford_t_v2` only. |
+| `exact_measurement_action` | `exact_clifford_t_measurement_v1` only. |
+| `signed_stabilizer_transport` | `signed_binary_symplectic_v2` only. |
+| `exact_zero_state_observation` | Every profile except `exact_cyclotomic_2k_v1`; the claim must carry the service's observation plan and distribution digests. |
+| Template claims (GHZ-4, BV-3, Grover, QFT, zero-input teleportation) | The contracted template profiles returned by `instantiate_template`. |
+
+Under `exact_cyclotomic_2k_v1`, certification accepts `rzk`/`crk` only at levels 2-4. Levels 5 and 6 pass intake, `inspect_circuit`, and simulation, but `certify_circuit` rejects them with `cyclotomic_kernel_level_not_contracted`, even for a `well_formed` ledger. For a certified rotation at finer precision, synthesize an exact Clifford+T word and certify it under `exact_clifford_t_v2`, the profile with the strongest kernel claim.
+
+`certify_from_lean` cannot yet carry `.rot` gates: the Lean circuit emitter drops their parameters, and intake rejects the result with `gate_shape_mismatch`. Certify rotation circuits from IR with `certify_circuit`. `execute_locally` and `export_provider_programs` are not affected.
+
+**Count keys.** Count keys put classical bit 0 first, on the left. With the default `terminal_z_all` observation, bit i is qubit i, so `"01"` means qubit 0 measured 0 and qubit 1 measured 1. Qiskit's native order is the reverse.
+
 #### Background tasks and files
 
 Certification, certificate replay, extraction, provider export, and execution always start persisted background tasks. Other service-dependent actions return directly when the service is ready. During a cold start, however, every service-dependent request is retained instead of failing: it returns `status: processing` and a `task_id`, then runs after startup. Call the free `get_task` action with that ID and `wait_seconds: 60`; the call returns sooner when the task changes and remains below the chat tool-call deadline. If it is still processing, repeat the same free long poll. Do not rapidly poll or submit a duplicate paid action. Proof certification commonly takes 3-5 minutes, and larger or more complex proofs can take longer.
 
-While processing, `progress` remains 0 because no trustworthy percentage is available. `get_task` responses keep `action: get_task` and identify the retained operation in `task_action`. `stage: warming_service` means the accepted request is waiting for the proof service. `stage: waiting_on_kernel` means a proof, replay, extraction, export, or execution action is running; `stage: running_action` means a deferred direct action such as inspection is running. `awaiting_resume` or `resuming` means an interrupted MCP worker is being recovered from its saved request; continue polling the same task ID. A changing `date_updated` means the worker is alive. Stages then move through `packaging_result` to `completed`.
+While processing, `progress` remains 0 because no trustworthy percentage is available. `get_task` responses keep `action: get_task` and identify the retained operation in `task_action`. `stage: warming_service` means the accepted request is waiting for the proof service. `stage: waiting_on_kernel` means a proof, replay, extraction, export, or execution action is running; `stage: running_action` means a deferred direct action such as inspection is running. `awaiting_resume` or `resuming` means an interrupted MCP worker is being recovered from its saved request; continue polling the same task ID. A task can return from `waiting_on_kernel` to `warming_service` when every proof service instance is busy; it resends the request once one is free, so keep polling. A changing `date_updated` means the worker is alive. Stages then move through `packaging_result` to `completed`.
 
 On completion, the original action response is in `outputs[0]`. Results larger than 32 KiB are stored intact in File Manager as `outputs[0].result_file`; read that JSON file when needed. Certification always stores the full qpcert as `outputs[0].certificate_file`, even when the rest of the receipt is also moved to a result file. Files and tasks are budget-scoped.
 
@@ -155,7 +181,7 @@ Supported source targets are `qiskit_python`, `cirq_python`, and `braket_python`
 
 ##### `inspect_circuit`
 
-Use for validation, canonical subject-address computation, and optional visual explanation. Required: complete `circuit`. Optional: `claims` to enrich claim-aware visualizations; `include_visualizations`, default false, to return the complete structured visualization pack; `image_format` (`png` or `jpeg`) to render the digest-bound logical `wire_circuit` projection and store it in the current budget's File Manager. `image_format` triggers the needed visualization internally and does not require `include_visualizations: true`.
+Use for validation, canonical subject-address computation, and optional visual explanation. Required: complete `circuit`. Optional: `claims` to enrich claim-aware visualizations; `include_visualizations`, default false, to return the complete structured visualization pack; `image_format` (`png` or `jpeg`) to render the digest-bound logical `wire_circuit` projection and store it in the current budget's File Manager. `image_format` triggers the needed visualization internally and does not require `include_visualizations: true`. Images support up to 16 qubits and 120 operations; circuits longer than 20 operations wrap onto further rows of 20, and the image grows taller.
 
 The circuit must be a complete `heyting.quantum_circuit_ir.v1` object with `circuit_id`, a supported `semantic_profile`, nonempty `qubits`, `classical_bits`, `initial_state`, and ordered `operations`. Gate rows use `kind`, `op_id`, `gate`, `controls`, `targets`, and `parameters`; measurement rows use `basis`, `qubit`, and `classical_bit`; reset rows use `qubit`.
 
@@ -221,7 +247,7 @@ Use when an existing qpcert must be replayed and reduced to its normalized circu
 
 Use to produce checked offline provider programs from Lean source. Required: `lean_source` defining `spec`; unique `export_targets`, one to four of `openqasm3`, `qiskit_python`, `cirq_python`, and `braket_python`. Optional: `resource_class` (`small` or `standard`).
 
-The connector verifies and emits the Lean source, derives the circuit width, resolves current provider target snapshots internally, and invokes the Lean-owned export. This action does not accept a qpcert and does not submit to hardware. Its Lean runs as `trusted_direct_v1` in the shared Cloud Run service container, not an untrusted-code sandbox.
+The connector verifies and emits the Lean source, derives the circuit width, resolves current provider target snapshots internally, and invokes the Lean-owned export. This action does not accept a qpcert and does not submit to hardware. Its Lean runs as `trusted_direct_v1` in the shared Cloud Run service container, not an untrusted-code sandbox. If Lean does not finish within 300 seconds, the task fails with the retryable `PCQ_LEAN_TIMED_OUT`, which is not a rejection of the source; retry the same action.
 
 When `classicalBits := 0`, Lean's default `.auto` observation is `terminal_z_all`. Provider outputs are runnable observation programs, so OpenQASM, Qiskit, and Cirq materialize terminal Z measurements and Braket records the equivalent terminal observation as implicit. The source circuit operations remain unchanged. Compact results report `observation`, `source_operation_count`, and `measurement_injected` so this materialization is explicit.
 
@@ -237,11 +263,28 @@ Use for local simulator observations from Lean-owned construction, routing, and 
 {"action":"execute_locally","resource_class":"small","shots":1024,"lean_source":"import HeytingLean.Quantum.ProofCarrying.CircuitSpec\n\nopen HeytingLean.Quantum.ProofCarrying\n\ndef spec : CircuitSpec where\n  circuitId := \"agent_bell\"\n  semanticProfile := \"unsigned_binary_symplectic_clifford_v1\"\n  qubits := 2\n  classicalBits := 0\n  ops := [.gate .H 0 0, .gate .CX 0 1]\n  claims := []\n  metadataScope := \"agent request\"\n\ntheorem spec_claims : CircuitSpec.ClaimsHold spec := by\n  simp [CircuitSpec.ClaimsHold, spec]\n"}
 ```
 
+###### Which simulator runs
+
+The service picks the simulator. A Lean-generated router takes the first backend in this order that supports every operation in the circuit and the requested observation:
+
+| Order | `backend_id` | Pinned version | Method | Selected when |
+|---|---|---|---|---|
+| 1 | `stim` | stim 1.16.0 | Clifford tableau sampler | Every operation is Clifford: `I`, `H`, `X`, `Y`, `Z`, `S`, `Sdg`, `SX`, `CX`, `CY`, `CZ`, `SWAP`, X/Y/Z-basis measurement, reset, or barrier. Bell, GHZ, and Bernstein-Vazirani circuits run here. |
+| 2 | `qiskit_aer` | qiskit 2.5.0, qiskit-aer 0.17.2 | Statevector, double precision, CPU | The circuit has any non-Clifford operation: `T`, `Tdg`, `CH`, a phase/Rx/Ry/Rz rotation, or a controlled rotation. |
+| 3 | `cirq_qsim` | cirq-core 1.7.0, qsimcirq 0.22.0 | qsim complex64 plus a Cirq complex128 run | Only if Qiskit Aer is unavailable. It supports the same operations as Aer. |
+| 4 | `braket_local` | amazon-braket-sdk 1.124.3, amazon-braket-default-simulator 1.39.6 | Statevector, then seeded sampling | Only if Aer and Cirq/qsim are unavailable. Terminal Z observation only. |
+
+In practice, Clifford circuits run on Stim and everything else runs on Qiskit Aer. The built-in exact reference is not executable on this path. If no backend supports the circuit, the task fails with `leancp_no_eligible_backend`. The completed result reports the backend that ran in `backend_id` and `backend_provenance`; read `result_file` when the result was moved to File Manager. Every run is single-threaded on CPU with fixed seeds, so the same circuit and shot count return the same counts. The simulator process has a 120-second limit.
+
+The service checks only that the counts sum to `shots` and that every outcome has the observation width. It does not compare the counts with the circuit's expected distribution. A completed run shows that the circuit executed, not that it behaves as intended. Before telling the user that a circuit works, compare the returned counts with the outcome the user expects.
+
 #### Task action
 
 ##### `get_task`
 
 Use only with the exact `task_id` returned by an always-background action or a direct action deferred during startup. This action costs zero credits. While processing, set `wait_seconds` to 60 so one call waits for a meaningful task change without reaching the chat tool-call deadline. Repeat only after that long poll returns, and do not create duplicate paid work. The response keeps `action: get_task`; `task_action` identifies the retained operation. `warming_service` is an accepted request waiting for startup, `waiting_on_kernel` is running proof-related work, `running_action` is running a deferred direct action, and `awaiting_resume` or `resuming` is recovering an interrupted worker. `progress` deliberately stays 0 rather than inventing a percentage; a moving `date_updated` heartbeat and the current `stage` show that the worker is alive.
+
+Optional: `compact: true` replaces each completed output with its `result_summary`: status, errors, backend, counts, shots, seeds, and receipt digests, plus any File Manager references. Use it when you need the outcome rather than the full receipt, for example when running many `execute_locally` jobs. To read the full receipt, call `get_task` again without `compact`.
 
 ```json
 {"action":"get_task","task_id":"12345678-1234-1234-1234-123456789012","wait_seconds":60}
@@ -285,7 +328,7 @@ x402 availability: not enabled for this product.
 - `extract_circuit` (action slug: `extract-circuit`): Use after receiving an existing qpcert when the normalized circuit and projections must be recovered by proof replay. The request is accepted as a background task even while the proof service starts; poll free get_task and do not resubmit it. Do not call merely to inspect a certificate just produced in the same flow. Price: `10` credits. Parameters: `certificate_file_id`.
 - `get_corpus_example` (action slug: `get-corpus-example`): Use after search_corpus_examples to retrieve one exact Lean, circuit, claims, qpcert, template, provider-intake, or designer-sample asset. The path is corpus-relative; traversal and absolute paths reject. If the proof service is starting, the request is retained as a background task; poll free get_task and do not resubmit it. Price: `1` credits. Parameters: `example_path`.
 - `get_document` (action slug: `get-document`): Use after search_knowledge to retrieve the complete selected knowledge record and provenance. Do not guess document IDs. If the proof service is starting, the request is retained as a background task; poll free get_task and do not resubmit it. Price: `1` credits. Parameters: `document_id`.
-- `get_task` (action slug: `get-task`): Free polling action for an always-background action or a direct action retained during startup. Use wait_seconds=60 while processing so the server waits for a stage or terminal change while remaining below the chat tool-call deadline. The response keeps action=get_task and reports the retained operation as task_action. warming_service means the accepted request is waiting for proof-service startup; waiting_on_kernel means proof-related work is running; running_action means a deferred direct action is running. While processing, progress remains 0 because no trustworthy percentage is available; a moving date_updated shows worker liveness. Never resubmit a processing paid action; outputs may contain File Manager references. Price: `0` credits. Parameters: `task_id`, `wait_seconds`.
+- `get_task` (action slug: `get-task`): Free polling action for an always-background action or a direct action retained during startup. Use wait_seconds=60 while processing so the server waits for a stage or terminal change while remaining below the chat tool-call deadline. The response keeps action=get_task and reports the retained operation as task_action. warming_service means the accepted request is waiting for proof-service startup; waiting_on_kernel means proof-related work is running; running_action means a deferred direct action is running. While processing, progress remains 0 because no trustworthy percentage is available; a moving date_updated shows worker liveness. Never resubmit a processing paid action; outputs may contain File Manager references. Price: `0` credits. Parameters: `compact`, `task_id`, `wait_seconds`.
 - `import_provider_circuit` (action slug: `import-provider-circuit`): Use to parse bounded hand-authored Qiskit, Cirq, or Braket Python into normalized circuit IR without executing the source. This is parsing and round-trip validation, not proof. Use certify_circuit afterward when certification is required. If the proof service is starting, the request is retained as a background task; poll free get_task and do not resubmit it. Price: `3` credits. Parameters: `circuit_id`, `provider_target`, `qubit_count`, `semantic_profile`, `source`.
 - `inspect_circuit` (action slug: `inspect-circuit`): Use for structural/semantic validation and subject-address computation before certification, or when visual explanations are useful. Validation and visualization are not proof or hardware execution. Set image_format to store a logical wire-circuit PNG or JPEG in the current budget's File Manager for display with AgentPMT's image card. If the proof service is starting, the request is retained as a background task; poll free get_task and do not resubmit it. Price: `3` credits. Parameters: `circuit`, `claims`, `image_format`, `include_visualizations`.
 - `instantiate_template` (action slug: `instantiate-template`): Use to create a normalized circuit from a supported GHZ, Bernstein-Vazirani, teleportation, Grover, or QFT template. This expands a template but does not certify it; pass the resulting circuit and claims to certify_circuit when proof is required. If the proof service is starting, the request is retained as a background task; poll free get_task and do not resubmit it. Price: `2` credits. Parameters: `descriptor`.

@@ -1,14 +1,14 @@
 {
-  "_comment": "填【客户/活动一句话说明】。url 首次部署后回填平台分配的访问地址;sites 为客户提供的带 UTM 落地链接(填【日期】);pixelId 与 Ads Manager 数据源一致。字段说明见 skill references/page-config.md。",
+  "_comment": "TODO[One-line campaign summary]. Backfill url after first deploy; paste client UTM destination URLs into routing.sites; set pixelId from OpenAI Ads Manager. See references/page-config.md.",
   "url": "https://REPLACE_WITH_YOUR_SITE.example.com/",
-  "title": "填【品牌 · 活动名,用于 page_viewed 的 contents.name】",
+  "title": "TODO[Brand · Campaign Name (used for page_viewed contents.name)]",
   "pixelId": "",
-  "contentId": "填【英文小写下划线的内容 ID,如 brand_campaign_2026】",
+  "contentId": "TODO[lowercase_slug_id_e_g_brand_campaign_2026]",
   "routing": {
     "sites": {
-      "US": "https://填【美国站带 UTM 的落地链接】"
+      "US": "https://TODO[us-destination-url-with-utm]"
     },
-    "fallback": "https://填【不在投放国时跳的官网地址】",
+    "fallback": "https://TODO[global-fallback-destination-url]",
     "forwardKeys": [
       "oppref",
       "utm_source",
@@ -26,14 +26,14 @@
     }
   },
   "links": {
-    "_comment": "页脚合规链接:按访客国家改写 href,不带 UTM、不发 Pixel 事件;fallback 为关 JS / 国家不在列表时的地址。用客户官网现成页面。",
+    "_comment": "Footer legal links rewrite by visitor country without UTM or Pixel events; fallback works when JS is off.",
     "privacy": {
-      "US": "https://填【美国站隐私政策】",
-      "fallback": "https://填【默认隐私政策】"
+      "US": "https://TODO[us-privacy-policy-url]",
+      "fallback": "https://TODO[default-privacy-policy-url]"
     }
   },
   "pixelEvents": {
-    "_comment": "与 Ads Manager 数据源 填【数据源名】 的转化事件一一对应;page_viewed 由 build 在 <head> 自动发送。每个事件每次访问只发一次。",
+    "_comment": "Map 1-to-1 with OpenAI Ads Manager data source events; page_viewed fires automatically in <head>.",
     "click": "click_cta",
     "engagement": [
       {

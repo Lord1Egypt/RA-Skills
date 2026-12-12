@@ -2,7 +2,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const safeName = name => typeof name === 'string' && name !== '.' && name !== '..' && /^[A-Za-z0-9._-]+$/.test(name);
@@ -182,6 +181,8 @@ async function main() {
   } else throw new Error('Usage: release-assets.mjs record|verify');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const isMain = import.meta.main ?? (process.argv[1] && fs.existsSync(process.argv[1])
+  && fs.realpathSync(process.argv[1]) === fs.realpathSync(import.meta.filename));
+if (isMain) {
   main().catch(error => { console.error(("release-assets: " + (error.message))); process.exitCode = 1; });
 }

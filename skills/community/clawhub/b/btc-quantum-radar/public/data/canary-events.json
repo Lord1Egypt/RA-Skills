@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "ruleVersion": "v1.0",
+  "source": "mempool.space",
+  "updatedAt": "2026-12-07T13:15:26.642Z",
+  "cursor": {
+    "height": 979160,
+    "blockHash": "0000000000000000000135eadd7146d4e43f5766dcacceb90b13225557b6eaaf",
+    "prevBlockHash": "000000000000000000008c5fd240abd1f8029aff651b650dc5ae1aa5c7d491e1"
+  },
+  "blocksScannedTotal": 3,
+  "watchedOutpointsCount": 41,
+  "events": [],
+  "startHeight": 979158,
+  "checkpoints": [
+    {
+      "height": 979158,
+      "blockHash": "00000000000000000000cfcb600d7a8f157ffa2a4e4ff2142be6a1c077f104ab",
+      "prevBlockHash": "00000000000000000000a0a851779bc7fb124dd4c55220ba0fe4d7d3382e6465"
+    },
+    {
+      "height": 979159,
+      "blockHash": "000000000000000000008c5fd240abd1f8029aff651b650dc5ae1aa5c7d491e1",
+      "prevBlockHash": "00000000000000000000cfcb600d7a8f157ffa2a4e4ff2142be6a1c077f104ab"
+    },
+    {
+      "height": 979160,
+      "blockHash": "0000000000000000000135eadd7146d4e43f5766dcacceb90b13225557b6eaaf",
+      "prevBlockHash": "000000000000000000008c5fd240abd1f8029aff651b650dc5ae1aa5c7d491e1"
+    }
+  ]
+}

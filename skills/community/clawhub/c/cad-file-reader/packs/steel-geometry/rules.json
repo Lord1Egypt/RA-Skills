@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -108,7 +109,7 @@
   "node_pattern": "(?<![A-Z0-9])(?:JD|JN|NODE|DETAIL|节点|详图)\\s*[-_#]?\\s*\\d{1,4}[A-Za-z]?(?![A-Z0-9])",
   "axis_pattern": "(?<![A-Z0-9])(?:[A-Z]{1,3}|[一二三四五六七八九十]+|\\d{1,3})\\s*(?:轴|轴线)(?![A-Z0-9])",
   "elevation_pattern": "(?<![A-Z0-9])(?:标高|EL|ELEV|±)\\s*[-+]?\\d+(?:\\.\\d+)?(?![A-Z0-9])",
-  "scale_pattern": "(?:1\\s*[:：]\\s*\\d{1,4})",
+
   "unit_patterns": {"mm": ["毫米", "MM", "mm"], "m": ["米", "M", "m"]},
   "steel_layer_patterns": ["STEEL", "STL", "钢", "GZ", "GL", "GJ", "XG", "ZC", "LT", "构件", "节点", "螺栓", "焊", "EMBED", "ANCHOR", "PURLIN", "TRUSS", "BRACE", "COLUMN", "BEAM"]
 }

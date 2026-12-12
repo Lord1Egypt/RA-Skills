@@ -4,14 +4,14 @@ display_name: 证券之星投资者互动
 display_name_en: StockStar Investor Relations
 description: >
   查询上市公司投资者互动（董秘问答）与线索挖掘数据，数据来源证券之星（stockstar.com）。
-  支持两类视图：线索挖掘（结构化投资信号、重要性评级、边际变化追踪）和
+  支持两类视图：线索挖掘（结构化投资信号、类别计数、重要性评级、边际变化追踪，可按需附带问答原文）和
   投资者互动原始问答（含标签筛选、语义倾向、回复质量）。
   触发词：投资者互动、董秘问答、董秘、问答、线索、信号、线索挖掘、
   信号挖掘、边际变化、投资线索、公司回复、投资者提问、
   证券之星、stockstar investor
-description_zh: 查询上市公司投资者互动问答与线索挖掘，覆盖A股，支持结构化信号追踪与原始问答浏览。
-description_en: Query listed companies' investor interaction Q&A and signal mining from StockStar, covering A-shares with structured signal tracking and raw Q&A browsing.
-version: 1.0.0
+description_zh: 查询沪深A股上市公司投资者互动问答与线索挖掘，支持结构化信号追踪、类别计数、按需附带问答原文与原始问答浏览。
+description_en: Query listed companies' investor interaction Q&A and signal mining from StockStar, covering Shanghai/Shenzhen A-shares with structured signal tracking, category counts, optional Q&A evidence, and raw Q&A browsing.
+version: 2.0.0
 author: 证券之星 StockStar
 ---
 
@@ -23,6 +23,21 @@ IR=scripts/cli.py
 ```
 
 通过自然语言查询上市公司投资者互动数据（董秘问答）和线索挖掘信号，数据来源证券之星。
+
+## 信息分层（决定用哪个命令）
+
+两类视图是同一份投资者互动数据的两个加工层级，按用户意图选择：
+
+| 用户想知道 | 用哪个视图 | 命令 |
+|-----------|-----------|------|
+| 谁问了什么、公司怎么答的 | 原始问答 | `qa` |
+| 哪些事情在边际变化、有多重要 | 线索挖掘 | `signals` |
+| 正反证据对照与结论（不在本技能内） | 观点对照 | 提示用户可另行安装配套技能 |
+
+**路由规则：**
+- 出现"怎么回复""原话""问答""提问" → `qa`
+- 出现"变化""线索""信号""最近""重要性" → `signals`
+- 出现"多空""辩论""看多""看空""哪边证据硬" → 本技能不含该视图，只做**存在性提示**（可另行安装配套技能），不描述任何结论
 
 ## 适用场景
 
@@ -36,22 +51,24 @@ IR=scripts/cli.py
 ## 核心约束
 
 1. **数据真实性** — 禁止编造问答或信号数据，必须从真实 API/网页返回中提取
-2. **覆盖范围** — 仅支持 A 股（6 位代码，自动补 sh/sz 前缀）
+2. **覆盖范围** — 仅支持沪深 A 股（6 位代码，自动补 sh/sz 前缀；暂不含北交所）
 3. **查询限制** — 单次查询 1 只股票
 4. **请求方式** — 使用 Python 脚本 `scripts/cli.py`（通过 `$PYTHON $IR` 调用），统一加 `--json` 参数
 5. **输出格式** — 脚本输出 JSON，AI 负责组织语言呈现给用户，不直接输出 JSON 原文
-6. **降级策略** — 线索挖掘返回空数据时（如茅台），自动降级提示用户使用 `qa` 命令查看原始问答
+6. **降级策略** — 线索为空时提示用户改用 `qa`；问答为空时明确告知无数据，不得用线索数据补编问答
+7. **视图边界** — 本技能不输出方向判断、评分、目标价或买卖建议
 
 ## 脚本命令
 
 ```bash
-$PYTHON $IR signals <stock_code> --json        # 线索挖掘（主视图）
-$PYTHON $IR qa <stock_code> --json              # 投资者互动原始问答
+$PYTHON $IR signals <stock_code> --json              # 线索挖掘（主视图）
+$PYTHON $IR signals <stock_code> --with-qa --json    # 线索 + 时间线问答原文（体量较大，按需使用）
+$PYTHON $IR qa <stock_code> --json                   # 投资者互动原始问答
 $PYTHON $IR qa <stock_code> --domain 公司治理 --tag 市值管理 --json  # 按领域+标签精确筛选
 $PYTHON $IR qa <stock_code> --domain 公司治理 --json  # 仅按领域筛选
 $PYTHON $IR qa <stock_code> --tag 市值管理 --json     # 仅按标签筛选（自动发现领域）
-$PYTHON $IR tags <stock_code> --json            # 查看可用标签列表
-$PYTHON $IR search <keyword> --json             # 模糊搜索股票
+$PYTHON $IR tags <stock_code> --json                 # 查看可用标签列表
+$PYTHON $IR search <keyword> --json                  # 模糊搜索股票
 ```
 
 ## 工作流
@@ -73,15 +90,17 @@ $PYTHON $IR search <keyword> --json             # 模糊搜索股票
 
 **步骤：**
 1. 调用 `$PYTHON $IR signals <stock_code> --json`
-2. 解析返回 JSON，检查 signals 列表是否为空
-3. 若非空：按重要性排序展示（高→中→低），每个信号包含：
+2. 先用 `categories` 字段说明各类别条数（如：研发管线 1 / 公司治理 3 / 风险信号 1）
+3. 解析 `signals`，按重要性排序展示（高→中→低），每个信号包含：
    - 线索名 + 类别 + 变化类别 + 边际变化总结
-   - 时间线（最近变化点）
-4. 若为空：提示用户该股票暂无结构化信号，建议用 `qa` 查看原始问答
+   - 时间线（由旧到新，最后一条为最新变化点）
+4. 若为空：提示该股票暂无结构化线索，建议用 `qa` 查看原始问答
+5. **用户追问"依据是什么/原话怎么说的"时**，再调用 `signals --with-qa --json` 取时间线内的问答原文，不要重新调用 `qa` 去猜对应关系
 
 **输出要点：**
 ```
 📡 浦发银行 (600000) — 线索挖掘
+类别：研发管线(1) / 公司治理(3) / 风险信号(1)
 
 【高重要性】
 • 浦发转债转股进展（公司治理 / 阶段跃迁）
@@ -161,5 +180,14 @@ $PYTHON $IR search <keyword> --json             # 模糊搜索股票
 | 股票代码不存在 | 提示用户检查股票代码，建议用 search 搜索 |
 | 网络超时 | 提示用户稍后重试 |
 | 无搜索结果 | 提示用户更换关键词 |
-| 线索为空 | 提示该股票暂无结构化信号，建议用 qa 查看原始问答 |
+| 线索为空 | 提示该股票暂无结构化线索，建议用 qa 查看原始问答 |
+| 问答为空 | 明确告知无公开问答数据，不得用线索内容代替 |
 | 标签不存在 | 提示用户检查标签名称，建议用 tags 命令查看可用标签 |
+| 用户要方向判断 | 说明本技能只提供问答与线索，不提供方向判断；如需观点对照可安装配套技能 |
+
+## 数据来源与使用边界
+
+- 数据来源：证券之星（stockstar.com）投资者互动数据
+- 本技能输出为公开披露信息与平台标注的整理结果，仅供信息查阅，请以公司公告与交易所披露原文为准
+- 引用数据时标注来源视图（原始问答 / 线索挖掘）与日期
+

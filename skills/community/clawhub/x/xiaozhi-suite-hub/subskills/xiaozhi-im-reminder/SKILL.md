@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: ⏰ IM智能提醒
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 通用核心
   grade_bands:
@@ -18,7 +18,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": [], "receive": ["reminder_enqueue", "reminder_sync"], "activeTypes": ["reminder_enqueue", "reminder_sync"], "sender": ["xiaozhi-biology-chart-reader", "xiaozhi-biology-concept-network", "xiaozhi-biology-error-dna", "xiaozhi-biology-genetics-coach", "xiaozhi-biology-inquiry-coach", "xiaozhi-bridge-planner", "xiaozhi-chemistry-error-dna", "xiaozhi-chemistry-lab-coach", "xiaozhi-chemistry-micro-visualizer", "xiaozhi-chemistry-notation-coach", "xiaozhi-chemistry-problem-coach", "xiaozhi-chinese-classical-revival", "xiaozhi-chinese-grammar-tracker", "xiaozhi-chinese-material-library", "xiaozhi-chinese-reading-decoder", "xiaozhi-chinese-writing-coach", "xiaozhi-cornell-notes", "xiaozhi-correction-notebook", "xiaozhi-cross-subject-detective", "xiaozhi-english-grammar-coach", "xiaozhi-english-listening-trainer", "xiaozhi-english-reading-decoder", "xiaozhi-english-speaking-coach", "xiaozhi-english-vocabulary-dna", "xiaozhi-english-writing-coach", "xiaozhi-feynman-learning", "xiaozhi-geography-causal-chain", "xiaozhi-geography-map-reader", "xiaozhi-geography-region-builder", "xiaozhi-history-essay-coach", "xiaozhi-history-source-analyzer", "xiaozhi-history-timeline-builder", "xiaozhi-interest-explorer", "xiaozhi-learning-dna", "xiaozhi-learning-plan", "xiaozhi-math-concept-explainer", "xiaozhi-math-error-dna", "xiaozhi-math-gradient-trainer", "xiaozhi-math-problem-solving-coach", "xiaozhi-math-word-problem-coach", "xiaozhi-openbook-coach", "xiaozhi-physics-concept-intuition", "xiaozhi-physics-error-dna", "xiaozhi-physics-lab-coach", "xiaozhi-physics-modeling-coach", "xiaozhi-physics-problem-coach", "xiaozhi-skill-coordinator", "xiaozhi-teach-assignment-designer", "xiaozhi-teach-bio-geo-review-planner", "xiaozhi-teach-biology-lesson-planner", "xiaozhi-teach-chemistry-lab-guide", "xiaozhi-teach-chemistry-lesson-planner", "xiaozhi-teach-chemistry-notation-drill", "xiaozhi-teach-chinese-classical-guide", "xiaozhi-teach-chinese-lesson-planner", "xiaozhi-teach-chinese-reading-guide", "xiaozhi-teach-chinese-writing-guide", "xiaozhi-teach-classroom-coach", "xiaozhi-teach-english-assessment", "xiaozhi-teach-english-lesson-planner", "xiaozhi-teach-english-listening-designer", "xiaozhi-teach-english-speaking-designer", "xiaozhi-teach-exam-designer", "xiaozhi-teach-geography-lesson-planner", "xiaozhi-teach-history-assessment-guide", "xiaozhi-teach-history-lesson-planner", "xiaozhi-teach-homework-tracker", "xiaozhi-teach-lesson-log", "xiaozhi-teach-lesson-planner", "xiaozhi-teach-math-error-analyzer", "xiaozhi-teach-math-exam-designer", "xiaozhi-teach-math-lesson-planner", "xiaozhi-teach-parent-communication", "xiaozhi-teach-physics-experiment-coach", "xiaozhi-teach-physics-lesson-planner", "xiaozhi-teach-physics-problem-guide", "xiaozhi-teach-renewal-report", "xiaozhi-teach-resource-library", "xiaozhi-teach-review-planner", "xiaozhi-teach-schedule-manager", "xiaozhi-teach-solo-dashboard", "xiaozhi-teach-student-analyzer", "xiaozhi-teach-student-intake", "xiaozhi-time-focus-coach", "xiaozhi-weekly-review"], "recipient": ["xiaozhi-im-reminder", "xiaozhi-learning-dna", "xiaozhi-learning-plan"], "reminderType": ["daily_confirmation", "error_review", "exam_day", "exploration_task", "scheduled_task", "spaced_review", "vocab_daily_card", "weekly_review"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "handover-protocol.schema.json", "reminder-enqueue.example.json"]}
 ---
 
 # ⏰ IM智能提醒 SKILL
@@ -97,6 +96,33 @@ metadata:
 - “取消这条提醒”
 - “今天不要提醒”
 - “不要共享给其他SKILL”
+
+---
+
+## 三、触发时机
+
+| 触发场景 | 示例语句 | 处理方式 |
+|---------|---------|---------|
+| 学完新内容后希望巩固 | “我今天学了二次函数顶点公式，明天提醒我复习” | 确认后设置复习提醒 |
+| 明确要求设置提醒 | “帮我明天提醒我复习这个” | 立即确认并设置 |
+
+**不触发**：下表这些“情境”本身不是触发条件——只有学生在该情境里**当轮说“要”**，对应 SKILL 才生成 `reminder_enqueue`，本 SKILL 才接手。
+
+| 情境 | 谁来问、学生答什么才算 |
+|---|---|
+| 错题分析刚结束 | 错题本问“要不要加进复习队列”，学生说“要” |
+| 新建了学习任务 | 学习计划问“要不要放进提醒队列”，学生说“要” |
+| 开始了兴趣探索 / 时间记录 | 对应 SKILL 问，学生说“要” |
+| 学生只是提到“提醒”这个词 | 不激活 |
+| 错题分析完成后 | 错题本分析结束，学生同意提醒 | 确认后设置强化提醒 |
+| 新建学习任务后 | “我这周每天晚饭后背20个词” | 确认后建立任务提醒 |
+| 兴趣探索启动后 | “这周我要完成第3杯咖啡聊天” | 确认后建立探索提醒 |
+| 每日时间记录回访 | “今天我会记录时间花在哪了” | 确认后设置晚间确认提醒 |
+
+明确禁止：
+- 未经同意自动创建提醒
+- 因“长时间未互动”发送闲置唤醒消息
+- 将提醒视为默认常开功能
 
 ---
 
@@ -205,7 +231,7 @@ IM智能提醒
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：三、触发时机 · 四、入队接收规则（reminder_enqueue） · 五、标准复习提醒序列 · 六、场景一：计划任务提醒 · 七、场景二：兴趣探索任务提醒 · 八、场景三：时间销行账每日确认提醒 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、入队接收规则（reminder_enqueue） · 五、标准复习提醒序列 · 六、场景一：计划任务提醒 · 七、场景二：兴趣探索任务提醒 · 八、场景三：时间销行账每日确认提醒 · 十一、每日合并与优先顺序），命中具体分支时按需读取。
 - 关联参考与共享契约：`shared/reminder-enqueue.example.json`
 
 ## 十六、参考资源

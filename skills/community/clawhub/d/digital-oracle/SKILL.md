@@ -1,330 +1,226 @@
 ---
 name: digital-oracle
-version: 1.0.3
-description: "Answer prediction questions using market trading data, not opinions. Use when the user asks probability questions about geopolitics, economics, markets, industries, or any topic where real money is being traded on the outcome. Examples: 'What's the probability of WW3?', 'Will there be a recession?', 'Is AI in a bubble?', 'When will the Russia-Ukraine war end?', 'Is it a good time to buy gold?', 'Will SPY drop 5% this month?', 'Is NVDA options premium overpriced?'. The skill reads prices from prediction markets, commodities, equities, options chains, derivatives, yield curves, and currencies, then cross-validates multiple signals to produce a structured probability report."
+version: 1.2.1
+description: "Read what markets are paying for instead of what commentators are saying. Digital Oracle turns 24 zero-API-key live financial sources into dated, deterministic signal cards: Polymarket and Kalshi odds, fed funds futures, FRED credit spreads and breakevens, the Treasury curve and auctions, NY Fed liquidity, CBOE VIX term structure, CFTC positioning, FINRA short volume, SEC EDGAR insider trades, options chains, Hyperliquid funding, stablecoin flows, H100 GPU spot prices and China A-share fund flow. It then cross-checks where those markets disagree. Use it for any forecast, probability, pricing or positioning question: recession or Fed odds, war and election risk, 'is AI a bubble', 'should I buy gold / NVDA / BTC', single stocks (US, Hong Kong, China A-shares), sectors, crypto, commodities, FX and rates, or 'what is the market pricing for X', in any language."
 metadata: { "openclaw": { "emoji": "📈", "requires": { "bins": ["uv"] } } }
 ---
 
-# digital-oracle
+# Digital Oracle
 
-> Markets are efficient. Price contains all public information. Reading price = reading market consensus.
+> **Don't read news. Read market prices.**
 
-## Methodology
+A headline is an opinion. A price is an opinion somebody paid for. This skill gives you 24 live, keyless sources of what money is doing (odds, spreads, curves, positioning, flows) and a card layer that computes every number in code. You do what code cannot: choose the markets that price the question, find where they disagree, and say what would prove you wrong.
 
-**Answer questions using only market trading data — no news, opinions, or statistical reports as causal evidence.** If something is true, some market has already priced it in.
+**You route.** There is no mandatory first call and no fixed playbook. Read the question, pick the 4–8 signals from the [atlas](#the-24-source-signal-atlas) that price it most directly, fetch them in parallel, then reason. A single stock, an A-share, a long-tail geopolitical question and a macro call need different mixes. The atlas says what each source is good for; the choice is yours.
 
-Five iron rules:
+## Ground rules
 
-1. **Trading data only** — prices, volume, open interest, spreads, premiums. Never cite analyst opinions.
-2. **Explicit reasoning from price to judgment** — explain clearly "why this price answers this question."
-3. **Multi-signal cross-validation** — never conclude from a single signal. At least 3 independent dimensions.
-4. **Label the time horizon of each signal** — options price 3 months, equipment orders price 3 years — don't mix them in the same vote.
-5. **Structured output** — the final report must follow the Step 5 template: layered signal tables → contradiction analysis → probability scenarios → signal consistency assessment. Do not substitute prose for structured reporting.
+1. **Prices over prose.** The call rests on Tier 1–2 evidence (below). News never carries a conclusion.
+2. **Numbers come from code.** Quote cards as printed: value, change, direction, date. No arithmetic by eye.
+3. **Every number carries its date.** Stale is stale and missing is missing. Never fill a gap from memory.
+4. **Independent signals, matched horizons.** At least three that do not derive from each other. A one-week options read does not outvote a two-year curve; they answer different questions.
+5. **Disagreement is the product.** Never majority-vote. Explain why two markets price the same thing differently.
+6. **Be falsifiable.** Every call ships with observable triggers that would break it.
+7. **Answer in the user's language.** 中文提问，就出中文报告。Tickers, series ids and card numbers stay verbatim.
 
-## Workflow
+## Evidence hierarchy
 
-### Step 1: Understand the question
+| Tier | What it is | In this toolkit | Role |
+|------|------------|-----------------|------|
+| **1 · Money on the line** | Prices, odds and flows where being wrong costs money today | Prediction-market odds, futures, options, credit spreads, perp funding, stablecoin mint / burn, GPU spot asks, insider open-market trades, order-size fund flow | Anchors the call |
+| **2 · Structure and positioning** | The shape and ownership of Tier 1 markets | Curve inversion, VIX term structure, CFTC COT / TFF positioning, auction demand, RRP / TGA liquidity, short-sale volume | Explains the anchor: crowding, fragility, who is on the other side |
+| **3 · Slow baselines** | Low-frequency macro levels | World Bank, BIS, GDPNow, Sahm rule | Sets the base rate. Never times anything |
+| **4 · News and web** | Text | Search, articles, filing prose | Verifies facts only: dates, resolution terms, what the catalyst was. A commentator's view is never evidence of probability |
 
-Decompose the user's question into:
-- **Core variable**: What event or trend?
-- **Time window**: Is the user asking about 3 months, 1 year, or 5 years?
-- **Priceability**: Is there real money being traded on this outcome?
+A higher tier beats a lower one, unless the higher one is stale or thin. Then say so and weigh it accordingly.
 
-### Step 2: Select signals
+## Run it
 
-Based on question type, select from the signal menu below. **Don't use just one category — cover at least 3.**
+```bash
+cd <skill-dir>                                            # the folder holding this SKILL.md; the package runs in place
+python3 fetch.py                                          # 22 of 24 providers are pure standard library
+uv run --no-project --with yfinance python3 fetch.py      # adds YahooPriceProvider and YFinanceProvider (options chains)
+python3 -m digital_oracle smoke --only kalshi             # is a source alive from this network?
+```
 
-#### Geopolitical conflict / War risk
-- Polymarket: Search for related event contracts (ceasefire, invasion, regime change, declaration of war)
-- Kalshi: Search for related binary contracts
-- Safe-haven assets: Gold (GC=F), silver (SI=F), Swiss franc (USDCHF=X)
-- Conflict proxies: Crude oil (CL=F), natural gas (NG=F), wheat (ZW=F), defense ETF (ITA), defense stocks
-- Risk ratios: Copper/Gold ratio (risk-off indicator), Gold/Silver ratio
-- CFTC COT: Institutional positioning changes in crude/gold/wheat (which direction is smart money betting)
-- BIS: Central bank policy rate trends in relevant countries
-- FearGreedProvider: CNN Fear & Greed Index (composite of 7 price signals)
-- Web search: VIX, MOVE index, sovereign CDS, war risk premiums, BDI freight rates, high-yield OAS
-- Currencies: Currency pairs of relevant countries (e.g. USDRUB=X, USDCNY=X)
-- Country ETFs: Asset flows in relevant countries (e.g. FXI, EWY)
+All 24 providers are keyless. Keep `--no-project`: without it `uv` treats the skill folder as a project and builds a `.venv` inside it. A script kept elsewhere needs `PYTHONPATH=<skill-dir>`; without `uv`, `pip install yfinance` works. Signatures and return fields: [references/providers.md](references/providers.md). Symbols: [references/symbols.md](references/symbols.md).
 
-#### Economic recession / Macro cycle
-- Treasury: Yield curve shape (10Y-2Y spread, 10Y-3M spread), real rates, breakeven inflation
-- YahooPriceProvider: SPY, copper (HG=F), crude oil (CL=F), price trends
-- Risk ratios: Copper/Gold ratio
-- CFTC COT: Speculative net positions in copper/crude (is managed money bullish or bearish)
-- BIS: Credit-to-GDP gap (credit overheating = late cycle), policy rate directions
-- World Bank: GDP growth rate historical trends, cross-country comparisons
-- Deribit: BTC futures basis (risk appetite proxy)
-- CoinGecko: Crypto total market cap + BTC dominance (risk appetite proxy)
-- FearGreedProvider: CNN Fear & Greed Index (7 price signals composite → 0-100)
-- CMEFedWatchProvider: Market-implied FOMC rate change probabilities from futures
-- Polymarket: Recession-related contracts, central bank rate path
-- Currencies: DXY/dollar strength, emerging market currencies
-- Web search: High-yield bond spread (HY OAS), TED spread, MOVE index, TTF gas, BDI freight rates
+## Signal cards: the default way to fetch
 
-#### Industry cycle / Bubble assessment
-- YahooPriceProvider: Industry leader stock trends, sector ETFs
-- Find the industry's "single-purpose commodity" (e.g. GPU rental price → AI, rebar → construction)
-- Upstream equipment maker orders/stock price (e.g. ASML → semiconductors)
-- Leader company valuation discount (e.g. TSMC vs peers → Taiwan Strait risk pricing)
-- EDGAR: Industry leader insider trading cadence (Form 4) — concentrated selling = bearish signal
-- CFTC COT: Institutional positioning changes in related commodities
-- CoinGecko: For crypto industry, look at BTC/ETH/altcoin market cap distribution
-- Web search: VC funding concentration, leveraged ETF concentration, margin debt levels
-- Deribit: Implied volatility of related crypto assets
-
-#### Asset pricing / Whether to buy
-- YahooPriceProvider: Target asset price trend (daily/weekly/monthly)
-- Relative price changes of correlated assets (divergence between two commodities = structural signal)
-- Treasury: Risk-free rate as valuation anchor
-- YFinance: Options chain (IV, put/call ratio, max pain, Greeks, implied move)
-- EDGAR: Insider selling cadence (heavy Form 4 selling = insiders bearish)
-- CFTC COT: Speculative vs commercial net position divergence for commodity assets
-- CoinGecko: For crypto assets, check market cap, ATH/ATL distance, 24h volatility
-- Deribit: Crypto options chain (implied volatility = market's expected range)
-- Polymarket/Kalshi: Probability pricing of related events
-- FearGreedProvider: CNN Fear & Greed composite score (momentum, breadth, VIX, put/call, junk bond demand, volatility, safe haven)
-- Web search: VIX, corporate bond issuance volume, analyst rating distribution
-
-#### Stock/Options analysis / Crash probability
-- YFinance: Options chain → ATM IV (expected volatility), IV skew (upside/downside fear asymmetry), put/call ratio (bull/bear sentiment), max pain (market maker profit zone), implied move (expected price range), Greeks (delta ≈ ITM probability)
-- YahooPriceProvider: Underlying historical price → realized volatility (compare vs implied volatility to judge options premium)
-- Kalshi: SPY/NASDAQ price range markets → direct probability pricing
-- CFTC COT: S&P 500/VIX futures positioning → institutional direction
-- Defensive rotation: XLY (cyclical) vs XLP (defensive) vs XLU (utilities) relative performance → market defensiveness
-- Treasury: Yield curve shape → recession signal
-- FearGreedProvider: CNN Fear & Greed Index
-- Web search: VIX level, margin debt level, leveraged ETF concentration
-
-**Available trading symbols directory:** See [references/symbols.md](references/symbols.md)
-**Provider API reference:** See [references/providers.md](references/providers.md)
-
-### Step 3: Signal routing
-
-Before fetching data, evaluate each candidate signal from Step 2 against three criteria:
-
-1. **Relevance**: Can this signal actually answer the user's specific question? (e.g., asking about Taiwan → skip CoinGecko)
-2. **Time match**: Does the signal's pricing horizon match the question's time window? (e.g., asking about 3 months → skip World Bank GDP which lags 1-2 years)
-3. **Information increment**: Does this signal provide an independent perspective not already covered by other signals? Avoid redundancy, keep complementary signals.
-
-Only keep signals that pass all three checks. This reduces noise, saves fetch time, and produces cleaner analysis.
-
-### Step 4: Fetch data
-
-Use digital-oracle's Python providers to fetch structured data, calling all sources in parallel with `gather()` (including web search):
+`digital_oracle.signals` holds one factory per signal group. Each returns **signal cards** whose value, data date, 7d / 30d change, direction and staleness are already computed. Pick factories, run them through `gather()`, print the cards.
 
 ```python
-from digital_oracle import (
-    PolymarketProvider, PolymarketEventQuery,
-    KalshiProvider, KalshiMarketQuery,
-    YahooPriceProvider, PriceHistoryQuery,   # requires uv pip install yfinance
-    DeribitProvider, DeribitFuturesCurveQuery,
-    USTreasuryProvider, YieldCurveQuery,
-    WebSearchProvider,
-    CftcCotProvider, CftcCotQuery,
-    CoinGeckoProvider, CoinGeckoPriceQuery,
-    EdgarProvider, EdgarInsiderQuery,
-    BisProvider, BisRateQuery,
-    WorldBankProvider, WorldBankQuery,
-    YFinanceProvider, OptionsChainQuery,      # requires uv pip install yfinance
-    FearGreedProvider,
-    CMEFedWatchProvider,
-    gather,
-)
+from digital_oracle import SignalSources, cards, format_cards_for_prompt, gather
+from digital_oracle import signals as sig
 
-pm = PolymarketProvider()
-kalshi = KalshiProvider()
-yahoo = YahooPriceProvider()  # requires uv pip install yfinance
-deribit = DeribitProvider()
-treasury = USTreasuryProvider()
-web = WebSearchProvider()
-cftc = CftcCotProvider()
-coingecko = CoinGeckoProvider()
-edgar = EdgarProvider(user_email="you@example.com")  # SEC requires email in User-Agent, otherwise 403
-bis = BisProvider()
-wb = WorldBankProvider()
-yf = YFinanceProvider()  # requires uv pip install yfinance
-fear_greed = FearGreedProvider()
-fedwatch = CMEFedWatchProvider()
+picks = {                                   # an example mix for "is NVDA / AI overpriced?": choose your own
+    "nvda":    sig.yahoo_signal("NVDA", "NVIDIA share price"),      # any Yahoo symbol, no yfinance needed
+    "short":   sig.finra_short_signal("NVDA"),
+    "insider": sig.form4_signal("NVDA"),
+    "gpu":     sig.gpu_spot_signal(),
+    "nasdaq":  sig.cftc_tff_signal("NQ"),
+    "vol":     sig.cboe_volatility_signal(indexes=("VIX", "SKEW")),
+    "credit":  sig.fred_signal("BAMLH0A0HYM2"),
+    "odds":    sig.polymarket_signal("AI bubble", max_markets=2),
+    "copper":  sig.yahoo_signal("HG=F", "Copper", card=False),      # card=False: only an input series
+    "gold":    sig.yahoo_signal("GC=F", "Gold", card=False),
+}
+sources = SignalSources()                   # builds each provider once and shares its cache
+result = gather({label: (lambda fn=fn: fn(sources)) for label, fn in picks.items()}, timeout_seconds=75)
 
-result = gather({
-    "pm_events": lambda: pm.list_events(PolymarketEventQuery(slug_contains="...", limit=10)),
-    "yield_curve": lambda: treasury.latest_yield_curve(),
-    "gold": lambda: yahoo.get_history(PriceHistoryQuery(symbol="GC=F", limit=30)),
-    # Institutional positioning
-    "gold_cot": lambda: cftc.list_reports(CftcCotQuery(commodity_name="GOLD", limit=4)),
-    # Crypto market sentiment
-    "crypto": lambda: coingecko.get_prices(CoinGeckoPriceQuery(coin_ids=("bitcoin", "ethereum"))),
-    # Insider trades
-    "insider": lambda: edgar.get_insider_transactions(EdgarInsiderQuery(ticker="AAPL", limit=10)),
-    # Central bank policy rates
-    "rates": lambda: bis.get_policy_rates(BisRateQuery(countries=("US", "CN"), start_year=2023)),
-    # GDP data
-    "gdp": lambda: wb.get_indicator(WorldBankQuery(indicator="NY.GDP.MKTP.CD", countries=("US", "CN"))),
-    # BTC futures term structure (risk appetite proxy)
-    "btc_futures": lambda: deribit.get_futures_term_structure(DeribitFuturesCurveQuery(currency="BTC")),
-    # Kalshi event markets (use event_ticker or series_ticker, not keyword search)
-    "kalshi_fed": lambda: kalshi.list_markets(KalshiMarketQuery(series_ticker="KXFED", limit=10)),
-    # Options chain (with Greeks)
-    "spy_options": lambda: yf.get_chain(OptionsChainQuery(ticker="SPY", expiration="2026-04-17")),
-    # CNN Fear & Greed (composite of 7 price signals)
-    "fear_greed": lambda: fear_greed.get_index(),
-    # CME FedWatch (implied rate probabilities from futures)
-    "fedwatch": lambda: fedwatch.get_probabilities(),
-    # Web search runs in parallel with structured providers
-    "vix": lambda: web.search("VIX index current level"),
-    "hy_spread": lambda: web.search("US high yield bond spread OAS"),
-})
-
-# Partial failures don't affect other results
-curve = result.get("yield_curve")
-vix_info = result.get_or("vix", None)  # WebSearchResult — use .text() to render
-
-# Options data usage
-chain = result.get_or("spy_options", None)
-if chain:
-    print(f"ATM IV: {chain.atm_iv:.1%}, Implied move: {chain.implied_move():.1%}")
-    print(f"Put/Call OI ratio: {chain.put_call_oi_ratio:.2f}")
-    print(f"Max pain: {chain.max_pain()}")
+deck = [card for output in result.results.values() for card in output.cards]
+series = {key: obs for output in result.results.values() for key, obs in output.series.items()}
+ratio = cards.copper_gold_card(series.get("yahoo:HG=F", ()), series.get("yahoo:GC=F", ()))  # derived in code
+print(format_cards_for_prompt(deck + ([ratio] if ratio else [])))
+for label, error in result.errors.items():
+    print(f"UNAVAILABLE {label}: {error}")  # report it; never fill it in
+for output in result.results.values():
+    for note in output.notes:
+        print(f"NOTE {note}")               # caveats, and detail a card cannot hold (a Kalshi strike ladder)
 ```
 
-**All 14 Providers:**
+**Factories:** `yahoo_signal()` · `fred_signal()` · `fed_path_signal()` · `nyfed_liquidity_signal()` · `tga_signal()` · `auction_signal()` · `cboe_volatility_signal()` · `cboe_put_call_signal()` · `cboe_vx_futures_signal()` · `cftc_tff_signal()` · `cftc_cot_signal()` · `finra_short_signal()` · `form4_signal()` · `fear_greed_signal()` · `polymarket_signal()` · `kalshi_signal()` · `hyperliquid_funding_signal()` · `hyperliquid_perp_signal()` · `stablecoin_signal()` · `defi_tvl_signal()` · `gpu_spot_signal()` · `china_macro_signal()`.
 
-| Provider | Data Type | Purpose | Dependency |
-|----------|-----------|---------|------------|
-| PolymarketProvider | Prediction market contracts | Event probability pricing | stdlib |
-| KalshiProvider | Binary contracts | US regulated event contracts | stdlib |
-| YahooPriceProvider | Price history | Stocks/ETFs/FX/Commodities | yfinance |
-| DeribitProvider | Crypto derivatives | Futures term structure, options IV | stdlib |
-| USTreasuryProvider | Treasury yields | Yield curves, inflation expectations | stdlib |
-| WebSearchProvider | Web search | VIX/MOVE/CDS/BDI supplementary data | stdlib |
-| CftcCotProvider | Futures positioning | Institutional direction (smart money) | stdlib |
-| CoinGeckoProvider | Crypto spot | BTC/ETH price, market cap, dominance | stdlib |
-| EdgarProvider | SEC filings | Insider trades Form 4, filing search | stdlib |
-| BisProvider | Central bank data | Policy rates, credit-to-GDP gap | stdlib |
-| WorldBankProvider | Development indicators | GDP, population, trade, macro data | stdlib |
-| YFinanceProvider | US options chains | IV, Greeks, put/call ratio, max pain | yfinance |
-| **FearGreedProvider** | **Market sentiment** | **CNN 7-signal composite → 0-100 score** | **stdlib** |
-| **CMEFedWatchProvider** | **Rate probabilities** | **FOMC rate change implied from futures** | **stdlib** |
+**Derived cards** (`digital_oracle.cards`, pure functions over `output.series`): `curve_2s10s_card()` · `vix_term_structure_card()` · `copper_gold_card()` · `gold_silver_card()` · `hyg_ief_card()` · `cn_us_10y_spread_card()` · `net_liquidity_card()` · `ratio_card()` for any two series.
 
-> 12 out of 14 providers have zero external dependencies and zero API keys. YahooPriceProvider and YFinanceProvider require `pip install yfinance`.
+**No factory for it?** Options chains, A-share fund flow, Deribit, the full Treasury curve, CoinGecko, BIS, World Bank and web search are called on the provider directly. Quote the fields the returned object already computes (`atm_iv`, `implied_move()`, `main_net`, `curve.spread("10Y", "3M")`). When you need a trend, build the card in code:
 
-**WebSearchProvider usage:**
-- `web.search("query")` → returns `WebSearchResult` (search summary) — render with `.text()`
-- `web.fetch_page("url")` → returns `WebPageContent` (page body extraction)
-- Search engine is DuckDuckGo, zero API keys needed
+```python
+from digital_oracle import EastmoneyKlineQuery, EastmoneyProvider, Observation, series_card
 
-**Data not available via structured providers — use web search instead:** VIX, MOVE, CDS spreads, TTF natural gas, BDI freight rates, war risk premiums, high-yield OAS — these need to be fetched from financial web pages. They are still trading data and comply with the methodology.
-
-### Step 5: Data analysis
-
-This is the key to report quality. Don't just summarize data — derive judgment from data.
-
-Four analysis dimensions:
-
-1. **Signal interpretation**: What is each data point saying? Derive meaning from price. Not "gold up 3%" but "the market is pricing in tail risk." e.g., Copper/Gold ratio declining → industrial demand weaker than safe-haven demand → risk-off.
-
-2. **Cross-validation**: Which signals point in the same direction (resonance)? Which signals disagree (divergence)? Divergence itself is a high-value signal. e.g., gold says "disaster" but equities say "fine" → two markets pricing different time windows.
-
-3. **Time alignment**: Group signals by their pricing horizon. Don't mix signals from different time windows in the same vote.
-   - Short-term (3-12mo): Prediction market contracts, VIX/MOVE, price reaction patterns, executive selling
-   - Medium-term (1-3yr): Leader revenue consensus, CapEx plans, VC concentration, leverage concentration
-   - Long-term (3-10yr): Equipment maker orders, irreversible capital allocation, ultra-long infrastructure investment
-   - Short-term bearish + long-term bullish ≠ contradiction, = S-curve inflection
-
-4. **Weight judgment**: Not all signals are equally reliable. Signals backed by real money > surveys. Liquid markets > illiquid markets. Direct pricing > indirect proxies. e.g., Polymarket high-liquidity contract > CDS quotes (slow updates, low liquidity).
-
-**Core principle: Don't vote by majority.** When signals diverge:
-- Check the time dimension first — different signals price different future windows
-- Look for "two things happening at once" — old economy Japanification + new economy boom can coexist
-- Consider "direction right but timing wrong" — long-term bullish but short-term overheated → wait for a pullback
-
-### Step 6: Output report
-
-**Must follow this structure.** You can adjust the number of layers and wording, but the four main sections (data summary, analysis, probability estimates, conclusion) cannot be omitted or merged into prose paragraphs:
-
-```markdown
-# [Question Title]: Multi-Signal Synthesis
-
-## Data Summary
-
-### Layer 1: [Most direct signal source]
-| Signal | Data | What it's saying |
-|--------|------|-----------------|
-(table, one signal per row, third column is reasoning from price to meaning)
-
-### Layer 2: [Secondary signal source]
-(same format)
-
-### Layer N: ...
-(as needed, typically 3-5 layers)
-
-## Analysis
-
-### Resonance signals
-(which signals point in the same direction, and what judgment they form)
-
-### Key divergences
-(A says X, B says Y → explain why + who is more credible)
-
-### Time stratification
-(what do short-term / medium-term / long-term signals each point to)
-
-## Probability Estimates
-| Scenario | Probability | Basis |
-|----------|-------------|-------|
-
-### Most likely path: [one-sentence summary]
-**Core logic chain:** (2-3 paragraphs, reasoning from data to conclusion)
-
-## Conclusion
-
-> [One-sentence summary, preferably including a specific probability estimate]
-
-### Sub-conclusions
-| Dimension | Judgment | Confidence |
-|-----------|----------|------------|
-| Short-term (6-12mo) | ... | High/Medium/Low |
-| Medium-term (1-3yr) | ... | High/Medium/Low |
-| Long-term (3-5yr) | ... | High/Medium/Low |
-| Systemic risk | ... | High/Medium/Low |
-(adjust dimensions to match the question — e.g., replace "systemic risk" with whatever dimension is most relevant)
-
-### Risk factors
-- **Upside risk:** what scenario would make things better than expected
-- **Downside risk:** what scenario would make things worse than expected
-
-### Signals to monitor
-| Signal | Current value | Threshold | Meaning |
-|--------|--------------|-----------|---------|
-| ... | ... | if crosses X | then Y |
-(3-5 concrete signals with specific trigger levels and what they would imply)
-
----
-*Data sources: [list all structured and web data sources]*
-*Fetched at: [date]*
+kline = EastmoneyProvider().get_history(EastmoneyKlineQuery(symbol="600519", limit=60))
+card = series_card("moutai", "Eastmoney", "Kweichow Moutai close",
+                   [Observation(bar.date, bar.close) for bar in kline.bars], "CNY")
+print(card.summary_line)                    # value, as-of date, 7d / 30d change, direction
 ```
 
-## Notes
+**Optional shortcut.** For eight common macro themes (`recession`, `fed_rates`, `gold`, `btc_crypto`, `ai_bubble`, `china_macro`, `us_equities`, `geopolitics`), `snapshot(topic).to_prompt()` returns a ready-made deck (CLI: `python3 -m digital_oracle snapshot <topic> --prompt`).
+It is a convenience when the question matches, never a required first step and never the whole analysis.
 
-- Polymarket `slug_contains` search is fuzzy — filter results by title keywords after fetching
-- YahooPriceProvider uses Yahoo Finance symbols: futures use `=F` suffix (e.g. `GC=F`, `CL=F`, `HG=F`), forex uses `=X` suffix (e.g. `EURUSD=X`), US stocks/ETFs use plain tickers (e.g. `SPY`, `LMT`)
-- YahooPriceProvider requires `yfinance` — install with `uv pip install --target .deps yfinance`
-- European stocks available on Yahoo Finance with exchange suffix (e.g. `RHM.DE` for Rheinmetall, `BA.L` for BAE Systems)
-- Prediction market contracts vary in liquidity — contracts with volume < $100K should be discounted
-- Different signals update at different frequencies: prediction markets real-time, Yahoo Finance daily delayed, Treasury weekly
-- CFTC COT updates Tuesday, published Friday. commodity_name uses uppercase ("GOLD", "CRUDE OIL", "S&P 500")
-- CoinGecko free API has rate limits (~10-30 req/min) — don't pack too many CoinGecko calls in gather
-- EDGAR requires `EdgarProvider(user_email="you@example.com")` — SEC requires email in User-Agent, otherwise 403. First call parses ticker→CIK mapping, slightly slow
-- BIS data updates infrequently (monthly/quarterly) — suitable for long-term trends, not short-term trading
-- World Bank GDP data typically lags 1-2 years — latest year may return `None`
-- YFinance requires `uv pip install yfinance` (auto-installs pandas). After-hours IV may be inaccurate (bid/ask = 0) — use during market hours
-- YFinance `get_chain()` auto-computes Black-Scholes Greeks (pure stdlib `math.erf`, no scipy needed)
-- Absolute value of put delta ≈ probability of that strike being ITM at expiration (rough estimate)
-- Put/Call ratio > 1.5 is typically bearish, but as a contrarian indicator, extreme values (> 3) may signal a bottom
-- Max pain is the strike price maximizing market maker profit — actual expiration price often converges toward max pain
-- Kalshi does NOT support keyword search — use `series_ticker` or `event_ticker` to filter markets. Find tickers by browsing [kalshi.com](https://kalshi.com) or listing markets without filters first. Common series: `KXFED` (Fed rates), `KXINX` (S&P 500 range), `KXGDP` (GDP)
-- Deribit futures method is `get_futures_term_structure()`, not `get_futures_curve()`. Option chain method is `get_option_chain()`
-- FearGreedProvider has no API key requirement. Returns a single composite score (0-100) synthesizing 7 market price signals: stock momentum, breadth, VIX, put/call ratio, junk bond demand, volatility, safe haven demand. Score < 25 = Extreme Fear, > 75 = Extreme Greed
-- CMEFedWatchProvider has no API key requirement. Returns implied rate change probabilities for upcoming FOMC meetings, derived from 30-day Fed Funds futures prices. Note: the CME endpoint may occasionally be unavailable or change format — if it fails, fall back to Kalshi `KXFED` series for rate probabilities
-- When reporting dollar amounts, use `USD` instead of `$` to avoid markdown renderers interpreting `$...$` as LaTeX
+## The 24-Source Signal Atlas
+
+Each row: **what real-money signal it reads · when to reach for it · how fresh it is and how it bites.** T1–T4 is the evidence tier. Entry points are method names; arguments are in [references/providers.md](references/providers.md).
+
+### Event odds
+
+| Source · entry points | Reads | Reach for it when | Cadence · traps |
+|---|---|---|---|
+| **`PolymarketProvider`** · T1<br>`search_events()` `list_events()` `get_price_history()` `get_order_book()` | Real-money odds on named events: wars, elections, recessions, Fed decisions, price targets, tech milestones | An event with a date exists or might exist. Check first for geopolitics, politics and any long-tail "will X happen" | Real-time. Under ~100K USD volume is indicative only. Search results are unfiltered: read the title and end date before quoting. An empty result means no contract, **not** 0%. `yes_probability` is `None` on non-Yes/No markets; read `outcomes` |
+| **`KalshiProvider`** · T1<br>`list_series()` `list_markets()` `list_all_markets()` `get_candlesticks()` `get_order_book()` | CFTC-regulated contracts: `KXFED` (Fed funds after each meeting), `KXRECSSNBER`, `KXCPIYOY`, `KXU3`, `KXGDP`, `KXINX`, `KXWTI`, `KXBTC` | US macro prints, per-meeting Fed odds, index and commodity ranges; the second venue that cross-checks Polymarket | Real-time. No keyword search over markets: find the series with `list_series()` (always pass `category`), then list it. An unknown series returns an empty list, not an error. A book with no orders has `yes_probability` `None`, not 50%. `KXFED` strikes are "upper bound above X%" thresholds: a ladder to read across, not one number. `list_markets()` is one page (`limit` rows, not in date order): use `list_all_markets()` for a whole series. `kalshi_signal()` quotes the nearest open event (the next meeting) and puts its strike ladder in `output.notes`; pass `event_ticker` (e.g. KXFED-27MAR) for a later one |
+
+### Rates, the Fed and dollar liquidity
+
+| Source · entry points | Reads | Reach for it when | Cadence · traps |
+|---|---|---|---|
+| **`FedFundsFuturesProvider`** · T1<br>`get_fed_rate_path()` | Implied policy rate per contract month from CBOT fed funds futures; cuts or hikes priced in 25 bp steps; 7d / 30d repricing | Anything about the Fed: how many cuts, the terminal rate, whether a data release moved the path | Daily settle. **A monthly average rate, not per-meeting odds**: use Kalshi `KXFED` for one meeting. Pass `current_effr` (NY Fed) so moves are measured from today's rate. This replaces FedWatch: CME blocks automated clients, so never call `CMEFedWatchProvider` |
+| **`USTreasuryProvider`** · T2<br>`latest_yield_curve()` `list_yield_curve()` | The full nominal and real (TIPS) curve; any spread between two tenors | Curve shape and inversion, term premium, the real-rate anchor behind any valuation | Daily, after the US close. `date` is `MM/DD/YYYY`. The real curve starts at 5Y. Re-steepening out of an inversion is the late-cycle warning, not the inversion itself |
+| **`FredProvider`** · T1–3<br>`get_series()` `get_many()` | A whitelist of market-priced series: `BAMLH0A0HYM2` (high-yield OAS), `BAMLC0A0CM` (IG OAS), `T10YIE` / `T5YIFR` (inflation expectations), `DFII10` (real yield), `T10Y2Y`, `DGS2` / `DGS10`, `SOFR`, `NFCI`, `MORTGAGE30US`, `WALCL`; baselines `GDPNOW`, `SAHMREALTIME` | Credit stress, inflation expectations, real rates, financial conditions: the backbone of a macro or valuation read | Daily series lag one day. `NFCI`, `WALCL`, `MORTGAGE30US` are weekly; `SAHMREALTIME` is monthly, so it has no 7d change (use `change_vs_previous`). OAS is in percent: 3.60 = 360 bp. `GDPNOW` is dated by quarter start: an old date on a current value. Other ids raise `ValueError` on purpose (CPI and payrolls are statistics, not prices) |
+| **`NyFedProvider`** · T2<br>`get_reference_rates()` `get_reverse_repo()` `get_standing_repo()` `get_rate_history()` | Overnight funding: SOFR / EFFR with percentiles and volume; cash parked at the Fed (ON RRP); banks borrowing from it (SRF) | Liquidity and funding stress, "is QT biting", quarter-end squeezes; the EFFR anchor for the Fed path | Rates print the morning after; facility results the same day. Amounts are dollars, not millions. SRF is normally near zero, so sustained usage is the signal. RRP near zero means the buffer is spent |
+| **`FiscalDataProvider`** · T2<br>`get_tga_balance()` `get_auction_demand()` `list_auctions()` | Treasury cash (TGA) and auction demand: bid-to-cover, high yield, indirect vs dealer share | Dollar liquidity being drained or released; "does the world still want US duration"; debt-ceiling dynamics | TGA lags 1–2 business days. Auctions are events: the latest 10Y can be weeks old and still be the current reading. A rising dealer share is weak demand. A reopening counts under its original term |
+
+### Equities, volatility and positioning
+
+| Source · entry points | Reads | Reach for it when | Cadence · traps |
+|---|---|---|---|
+| **`YahooPriceProvider`** · T1<br>`get_history()` | Daily / weekly / monthly OHLCV for almost anything listed: US stocks and ETFs, `=F` futures, `=X` FX, `^VIX`, `^MOVE`, `DX-Y.NYB`, `BTC-USD`, `0700.HK`, `600519.SS`, `RHM.DE` | Any single name, sector ETF, commodity or currency; relative strength between two assets; realized volatility to set against implied | Needs `yfinance`. During market hours the last bar is the session in progress. FX and indices report zero volume. For a dated price card without `yfinance`, use `yahoo_signal()` |
+| **`YFinanceProvider`** · T1<br>`get_expirations()` `get_chain()` | A US options chain with Greeks: ATM IV, `implied_move()`, put/call volume and OI ratios, `max_pain()`, per-strike delta | The best probability source for one US stock or ETF: the expected range into earnings or an event, crash odds (the absolute put delta approximates the chance of finishing below that strike), whether premium is rich (IV vs realized) | Needs `yfinance`. `get_expirations()` returns an object, not a list: the dates are its `.expirations` tuple. The default expiry is the nearest, often 0DTE with no Greeks: pick one 2–6 weeks out, or the first one after the event. Before the US open Yahoo sends bid 0 / ask 0: `atm_iv` and `implied_move()` are then `None` and `quote_warning` says why. Report options as unavailable and retry in regular hours; never quote an IV from an unquoted chain |
+| **`CboeProvider`** · T1–2<br>`get_vix_term_structure()` `get_put_call_ratios()` `get_vx_futures()` `get_index_history()` | Index-option fear pricing: the VIX family (`VIX9D` to `VIX1Y`), `SKEW`, `VVIX`, the VIX / VIX3M ratio, equity put/call, the VX futures curve | US equity risk, crash-hedging demand, "is this a panic or a drift" | End-of-day: today's files fill in after the close. Backwardation (VIX above VIX3M) is acute stress and rare. Put/call is a one-day reading with no trend. Check `source`: index history can fall back to Yahoo |
+| **`CftcCotProvider`** · T2<br>`list_reports()` `get_financial_positioning()` | Who holds the futures. COT: managed money vs producers in physical commodities. TFF: asset managers vs leveraged funds in `ES`, `NQ`, `ZN`, `ZT`, `DX`, `6J`, `6E`, `VX`, `BTC` | Crowding and squeeze risk; whether a move is owned by fast money or real money | **Weekly: positions as of Tuesday, released Friday.** A card is 3–10 days old by design, so never read it as today's flow. `list_reports()` covers physical commodities only and is empty for index, rate and FX futures: use `get_financial_positioning()`. About 5 s per call |
+| **`FinraProvider`** · T2<br>`get_short_volume()` `get_short_volume_history()` `get_many()` | The share of a US ticker's off-exchange volume that was sold short, per day | Single-stock pressure: is selling aggressive relative to the name's own recent sessions | **Daily short-sale volume, not short interest** (the outstanding position, published twice a month, is not here). 40–50% is ordinary market-making. Compare a ticker only with its own history. Posts in the US evening |
+| **`EdgarProvider`** · T1<br>`get_form4_trades()` `get_insider_transactions()` `search_filings()` | Insiders' own money: open-market buys and sales in dollars and the 10b5-1 share; filing cadence; full-text filing search | Any US-listed company: a conviction check against the price. Filing search verifies a fact | Trades are filed within two business days. Most sales are scheduled (10b5-1) and say little; an open-market **buy** is the rare, strong signal. The window is the last N filings, not a period: check `filings_failed`. `get_insider_transactions()` gives cadence only, no direction |
+| **`FearGreedProvider`** · T2<br>`get_index()` | CNN's composite of seven price gauges (momentum, breadth, put/call, junk-bond demand, VIX, safe haven), 0–100 | A one-line sentiment read; contrarian only at the extremes (below 25, above 75) | Daily. It is built from signals you may already hold (VIX, put/call, junk bonds): never count it as independent confirmation |
+
+### Crypto and compute
+
+| Source · entry points | Reads | Reach for it when | Cadence · traps |
+|---|---|---|---|
+| **`HyperliquidProvider`** · T1<br>`get_predicted_fundings()` `get_asset()` `get_assets()` `list_assets()` | Perp funding on Binance, Bybit and Hyperliquid side by side; open interest; 24x7 perps on crypto, US stocks and commodities (`NVDA`, `GOLD`) | Crypto leverage and crowding; what a stock or gold is doing over a weekend or overnight, before the cash open | Live quotes with **no history: `trend n/a`**. Compare `annualized_pct` only, since venues fund on different intervals. Stock perps are small: read `open_interest_usd` before trusting the mark |
+| **`DeribitProvider`** · T1<br>`get_futures_term_structure()` `get_option_chain()` `get_order_book()` | BTC / ETH futures basis and option IV by strike | Crypto risk appetite (annualized basis), the expected range, tail pricing | Real-time. BTC and ETH only. `mark_iv` is already in percent (85.2). The default chain is the nearest expiry |
+| **`DefiLlamaProvider`** · T1<br>`get_stablecoin_supply()` `get_chain_tvl()` `list_chains()` | Stablecoin net mint or burn (dollars entering or leaving crypto) and DeFi TVL | Telling real inflows from leverage: is a rally funded by new dollars | Daily. Mint / burn is the clean flow. TVL moves with token prices, so a falling TVL in a falling market is mostly price |
+| **`CoinGeckoProvider`** · T1<br>`get_prices()` `get_global()` `list_markets()` | Spot price, market cap, 24h volume, BTC dominance, rank, distance from the all-time high | The breadth of a crypto move (alt season or BTC only); any token beyond BTC and ETH | Real-time. Takes CoinGecko ids (`bitcoin`), not tickers. Roughly 10–30 calls a minute: one or two per batch |
+| **`GpuSpotProvider`** · T1<br>`get_spot_prices()` `get_vast_quote()` `get_akash_quote()` | Live rental asks for `H100`, `H200`, `A100`, `RTX 4090`, `RTX 5090` on Vast.ai and Akash: the spot price of AI compute | AI-bubble and capex questions, GPU supply and demand, NVDA and neocloud theses: is compute scarce or glutted | **A thin spot market with no history: `trend n/a`.** It is a level, never a trend. Always report `n` beside the price; `is_thin` (n below 10) is indicative only. Hyperscaler contract pricing is not in it. The two venues are different products, so expect a gap |
+
+### China
+
+| Source · entry points | Reads | Reach for it when | Cadence · traps |
+|---|---|---|---|
+| **`EastmoneyProvider`** · T1<br>`get_quote()` `get_fund_flow()` `list_sector_fund_flow()` `get_history()` | A-share quotes and valuation; **order-size fund flow** (institutional `main_net` vs retail); industry and concept boards ranked by institutional inflow | Any mainland stock, ETF or sector: "is big money buying X", "which sector is money rotating into" | Pass the bare 6-digit code. Fund flow posts **after the close**: intraday you are reading yesterday. No prediction market and no US-style options chain covers A-shares, so a probability must be derived and labelled as derived. Amounts are CNY |
+| **`ChinaMacroProvider`** · T1–2<br>`get_snapshot()` `get_bond_yields()` `get_cny_fixing()` `get_cnh_spread()` `get_futures()` `get_margin_balance()` `get_stock_connect()` | China's own pricing: CGB 10Y / 1Y yields, the PBoC fixing, the CNH−CNY spread, iron ore and rebar, margin balance, Stock Connect | China growth and deflation, the yuan, property and steel demand, retail leverage, capital-flow pressure | **Northbound Stock Connect is no longer disclosed: `northbound_net_cny` is `None`. That is "not published", not zero and not "no inflow".** Southbound is live. ChinaMoney serves about one month of yields, so `delta_30d` can be `None`. Futures are live quotes (`trend n/a`). `get_snapshot()` returns partial data: read `errors` |
+
+### Slow baselines and verification
+
+| Source · entry points | Reads | Reach for it when | Cadence · traps |
+|---|---|---|---|
+| **`BisProvider`** · T3<br>`get_policy_rates()` `get_credit_to_gdp()` | Central-bank policy rates across countries; the credit-to-GDP gap | The cross-country rate regime; the base rate for "is this a credit bubble" | Monthly / quarterly. It returns the **gap** (deviation from trend), not the ratio. The euro area is `XM` |
+| **`WorldBankProvider`** · T3<br>`get_indicator()` | Annual GDP, growth, inflation, trade and population by country | Structural context and cross-country scale for long-horizon questions | Annual, lagging one to two years; the latest year is often `None`. Never a timing signal |
+| **`WebSearchProvider`** · T4<br>`search()` `fetch_page()` | Text. Also the only route to priced data with no feed here: sovereign CDS, freight rates, war-risk premia | Verifying a date, a contract's resolution terms, or what a catalyst was; fetching a quoted market level and citing it | Searches are spaced about 2 s apart. A level found on the web needs its source and date. An article's opinion is never evidence |
+
+## Composing a read
+
+Compositions to adapt, not checklists. Drop what the question does not need; add what it does.
+
+- **US single stock** ("NVDA 还能买吗"): price card · options chain (implied move, put delta) · Form 4 · FINRA short volume · sector ETF for relative strength · the physical price behind the story (GPU spot for NVDA, crude positioning for an oil major) · the weekend perp when the cash market is shut.
+- **A-share or sector** ("主力在买宁德时代吗"): Eastmoney quote, fund flow and sector flow · a Yahoo `.SS` / `.SZ` price card · margin balance and CGB yield · FXI and the CNH−CNY spread for the offshore view. The probability is derived, never quoted.
+- **Hong Kong name**: Yahoo `.HK` card · southbound Stock Connect · CNH−CNY spread · options on the US-listed ADR or closest peer.
+- **Macro odds** ("recession next year?"): the contract on both venues · curve · high-yield OAS · the Fed path · copper/gold · TFF positioning.
+- **Crypto**: spot · cross-venue funding · stablecoin mint · Deribit basis and IV · CME bitcoin positioning · price-target contracts.
+- **Long-tail or cross-domain** ("会打台海吗", "will this merger close"): search both prediction venues with two or three phrasings · name the assets that would move if it were true (a defence ETF, TSM, the yuan, oil, the target's share price against the offer) and check whether they have moved · use the web only for terms and dates. If nothing prices it, say exactly that and give the nearest proxies.
+
+## Data honesty
+
+| On the card or result | It means | You must |
+|---|---|---|
+| `as of YYYY-MM-DD` | The data date from the source, not the fetch time | Carry it into the evidence table. Yesterday's close is not "today" |
+| `rising` / `falling` / `flat` | The 7d change (30d when there is no 7d) after a noise band | Use the word as printed. `flat` is not "edging up". For the longer trend quote the 30d number itself |
+| `[STALE]` | Older than the source's normal cadence: the feed stalled | Flag it (⚠️) in the table, down-weight it, never present it as the current reading, never let it carry the call alone |
+| `trend n/a` | The source has no history (GPU asks, perp marks, funding, put/call, China futures) | Report the level only. No trend words and no inferred direction |
+| `UNAVAILABLE`, `result.errors`, a raised `ProviderError` | The signal did not arrive | Say it is missing and what it would have shown. Retry once or substitute a named source. **Never fill the gap with a remembered or estimated number** |
+| `None`, or an empty list | Not published, or nothing matched | Treat it as unknown, never as zero. No contract is not a 0% probability |
+
+- **No arithmetic by eye.** A change, average, ratio or volatility that no card carries is computed in code (`series_card()`, `ratio_card()`, the object's own properties) and quoted from the output. Never derive it from a column of observations.
+- **Memory is not data.** A price you did not fetch in this session is a price you do not know.
+- **Thin is a fact, so report it:** volume, open interest and `n` belong next to the number they qualify.
+- Write money as `USD 1.2B`, not with a dollar sign: paired dollar signs render as LaTeX in many clients.
+
+## Cross-market divergence
+
+The most valuable sentence in a report is *"market A says X, market B says Y, and here is why."* Look for it on purpose:
+
+| Set against each other | What a gap tells you |
+|---|---|
+| Event odds ↔ rates and credit (recession contract vs `T10Y2Y`, high-yield OAS, cuts priced) | A thin contract chasing headlines, or a slow bond market. Depth wins; credit usually leads equities |
+| Kalshi `KXFED` ↔ fed funds futures | One thing priced on two venues: a gap means one is thin or stale. Say which |
+| Equity volatility ↔ credit (VIX and its term structure vs OAS, HYG/IEF) | Vol up with calm credit is a positioning scare. Credit widening under a low VIX is complacency: trust credit |
+| Fast money ↔ real money (TFF leveraged funds vs asset managers) | A crowded leveraged side facing real money is squeeze fuel |
+| Price ↔ insiders ↔ shorts (a stock vs Form 4, FINRA short volume, options) | A falling price with open-market insider buying is a different story from one with heavy unscheduled selling |
+| Narrative ↔ physical price (AI equities vs H100 spot; stimulus headlines vs iron ore and CGB yields) | The commodity nobody can spin is the check on the story |
+| Leverage ↔ inflows (funding and open interest vs stablecoin net mint) | A rally on funding without mint is leverage, and fragile |
+| Onshore ↔ offshore (CNH−CNY, A-share fund flow vs FXI and Hong Kong) | Locals and foreigners are pricing different risks |
+| Gold ↔ real yields | Gold rising with real yields is a buyer who ignores carry: central banks, or fear |
+| Cash close ↔ 24x7 perp | A weekend gap is news the cash market has not priced yet. Check open interest first |
+
+Resolve a gap in this order: **same thing?** (resolution terms, horizon) → **same date?** (`as_of`) → **depth?** (volume, open interest, `n`) → **who trades it?** (hedgers, speculators, insiders) → if both still stand, they are describing one regime from two sides, so name it. Never average two markets and never count votes.
+
+## The report
+
+Write it in the user's language. Scale it to the question: a quick question gets a tight version, but these five parts are never dropped or merged into prose.
+
+1. **Bottom line.** The call in one or two sentences, with a number and a horizon: an implied probability, a range, or "priced at X". Say whether the number is *quoted* (a contract trades it) or *derived* (inferred from options, spreads or positioning), and give a derived number as a range, not a point.
+2. **Evidence table.** One row per signal, strongest tier first; readings copied from the cards. (The rows below only show the format.)
+
+   | Signal | Reading | As of | Fresh | Tier | What it prices |
+   |---|---|---|---|---|---|
+   | High-yield OAS | 3.60%, 7d +0.09pp, rising | 2026-12-08 | ✅ | 1 | Credit stress building from a tight base |
+   | S&P 500 futures, leveraged funds net | −248,360 contracts, falling | 2026-12-01 | ✅ weekly | 2 | Fast money adding to shorts |
+   | H100 spot, Vast.ai median | USD 3.25 per GPU-hour, n=19 | 2026-12-09 | ✅ live, trend n/a | 1 | A level only: thin market |
+
+3. **Key divergences.** Where the signals disagree, which one you believe, and why.
+4. **Falsification triggers.** At least three observable conditions, each tied to a signal you can re-fetch here, and at least one that would flip the call.
+
+   | Watch | Now | Trigger | If it hits |
+   |---|---|---|---|
+   | High-yield OAS | 3.60% | above 5.00% | Credit confirms the slowdown: recession odds reprice higher |
+
+5. **Gaps and caveats.** Unavailable signals, stale cards, thin markets, anything you could not check. One line each, then the sources used and the fetch date.
+
+**Probability discipline.** A liquid contract that prices the question is the anchor: move away from it only for a stated reason from another tier. With no contract (single stocks, A-shares, most long-tail questions), derive a range from the options-implied move, positioning and spreads, and show the derivation in one line. If the market does not price the question at all, that is the answer: say so and give the nearest proxies. Report what is priced and where you would be wrong; do not issue buy or sell instructions as certainties.

@@ -22,7 +22,7 @@ node "<skill-dir>\scripts\tavily-pro.mjs" extract https://example.com/ https://w
 node "<skill-dir>\scripts\tavily-pro.mjs" stats
 node "<skill-dir>\scripts\tavily-pro.mjs" cache info
 node "<skill-dir>\scripts\tavily-pro.mjs" cache      # defaults to cache info
-node "<skill-dir>\scripts\tavily-pro.mjs" cache clear # local deletion - requires explicit approval
+node "<skill-dir>\scripts\tavily-pro.mjs" cache clear --confirm-cache-clear # local deletion - requires explicit approval
 node "<skill-dir>\scripts\tavily-pro.mjs" help
 ```
 
@@ -31,7 +31,7 @@ node "<skill-dir>\scripts\tavily-pro.mjs" help
 | Flag | Values | Default | Purpose |
 |---|---|---|---|
 | `--topic` | `general` / `news` | `general` | `news` biases to fresh articles |
-| `--depth` | `basic` / `advanced` | `basic` | `advanced` = 2 credits |
+| `--depth` | `basic` / `advanced` | `basic` | `advanced` = 2 estimated credits locally, not provider billing |
 | `--max` | 1-20 | `5` | Results to return |
 | `--days` | 1–365 | `7` news only | Age window |
 | `--include` | comma list | none | Domains to include |
@@ -40,13 +40,13 @@ node "<skill-dir>\scripts\tavily-pro.mjs" help
 | `--json` | flag | off | Raw JSON output |
 | `--no-cache` | flag | off | Skip cache |
 | `--no-log` | flag | off | Skip usage log |
-| `--no-retry` | flag | off | No backoff on 429 |
+| `--no-retry` | flag | off | Disable 429, network-error and timeout retries |
 | `--ttl` | seconds | 24h general, 1h news | Override cache TTL |
 | `--timeout-ms` | integer 1-120000 | 30000 | Per-attempt network timeout |
 
 ## Extract flags
 
-Wraps Tavily's `/extract` endpoint. Takes one or more public HTTP(S) URLs. The CLI requires raw conventional `http://` or `https://` URLs with a host, rejects malformed/non-HTTP(S)/raw-backslash/credential-bearing URL arguments, and refuses localhost (including trailing-dot form), loopback, unspecified IPv4/IPv6, link-local, RFC1918/private-address URLs, and private/local IPv4-mapped IPv6 forms before sending anything to Tavily. Credential-bearing and local/private URL errors are sanitized and do not echo the supplied URL.
+Wraps Tavily's `/extract` endpoint. Takes one or more public HTTP(S) URLs. The CLI requires raw conventional `http://` or `https://` URLs with a host, rejects malformed/non-HTTP(S)/raw-backslash/credential-bearing URL arguments, and refuses localhost (including trailing-dot form), loopback, unspecified IPv4/IPv6, link-local, RFC1918/private-address URLs, and private/local IPv4-mapped IPv6 forms before sending anything to Tavily. Credential-bearing and local/private URL errors are sanitized and do not echo the supplied URL. Do not submit internal URLs or URLs containing tokens or other secrets, even if the best-effort guard accepts them.
 
 ```powershell
 node "<skill-dir>/scripts/tavily-pro.mjs" extract https://example.com
@@ -66,16 +66,16 @@ node "<skill-dir>/scripts/tavily-pro.mjs" stats --days 7
 node "<skill-dir>/scripts/tavily-pro.mjs" stats --json
 ```
 
-Output includes total calls, searches vs extracts, cache hit rate, errors, estimated credits used, and estimated credits avoided by cache. The JSON `credits_used` value is a local estimate, not provider billing. Parse JSON from stdout only; stderr may contain environment-key warnings.
+Output includes total calls, searches vs extracts, errors, estimated credits used, and estimated credits avoided by cache. Human-readable output also includes cache hit rate; JSON supplies `cache_hits` and `total_calls` for calculating it. The JSON `credits_used` value is a local estimate, not provider billing. Parse JSON from stdout only; stderr may contain environment-key warnings or `MOCK TRANSPORT ACTIVE`. Inspect stderr for that marker before treating stdout JSON as provider evidence.
 
 ## Cache
 
 ```powershell
 node "<skill-dir>/scripts/tavily-pro.mjs" cache info
-node "<skill-dir>/scripts/tavily-pro.mjs" cache clear # local deletion - requires explicit approval
+node "<skill-dir>/scripts/tavily-pro.mjs" cache clear --confirm-cache-clear # local deletion - requires explicit approval
 ```
 
-`cache` with no subcommand defaults to `cache info`. Routine cache reads/writes and usage-log reads/writes perform persistent-state containment checks and refuse detected symlink-indirected directories/files, including dangling final-file symlinks, instead of following them outside `~/.openclaw/cache/tavily-search-pro-native-node/`. Final-file writes use exclusive creation and no-follow opening where supported; these checks do not fully prevent hostile concurrent parent-directory replacement. Hardlinks are not detected: a same-user hardlink to a hash-named cache entry can cause a cache write to overwrite a file outside the cache. `cache clear` accepts no extra arguments, requires explicit approval from the human requester/operator as a procedure (the CLI has no confirmation prompt), rejects symlink-indirected cache paths, deletes only expected hash-named regular cached response JSON files under the skill-specific cache directory, skips non-cache entries, and does not delete `usage.log`. It reports partial deletion failures with the number already deleted instead of returning a false zero. Stats and cache info report inaccessible local state as an error, not an empty/zero summary. Cache info skips irrelevant names but refuses unsafe or uninspectable hash-named entries without returning a partial summary.
+`cache` with no subcommand defaults to `cache info`. Inspection may create local state, even when `cache info` later rejects malformed arguments. Routine cache reads/writes and usage-log reads/writes perform persistent-state containment checks and refuse detected symlink-indirected directories/files, including dangling final-file symlinks, instead of following them outside `~/.openclaw/cache/tavily-search-pro-native-node/`. Final-file writes use exclusive creation and no-follow opening where supported; these checks do not fully prevent hostile concurrent parent-directory replacement. Hardlinks are not detected: a same-user hardlink to a hash-named cache entry can cause a cache write to overwrite a file outside the cache. A same-user hardlink to `usage.log` can likewise cause plaintext usage entries to be appended to a file outside the state directory. `cache clear` requires exactly one `--confirm-cache-clear` flag and accepts no other arguments. Missing, duplicate, or malformed opt-in is refused before cache access/deletion. Obtain explicit approval from the human requester/operator first; this is a separate procedure. The flag acknowledges operator intent but does not verify identity or authenticate external human approval, and the CLI has no confirmation prompt. With valid opt-in it rejects symlink-indirected cache paths, deletes only expected hash-named regular cached response JSON files under the skill-specific cache directory, skips non-cache entries, and does not delete `usage.log`. It reports partial deletion failures with the number already deleted instead of returning a false zero. Stats and cache info report inaccessible local state as an error, not an empty/zero summary. Cache info skips irrelevant names but refuses unsafe or uninspectable hash-named entries without returning a partial summary. Cache clear preflights hash-named entries and aborts without deletion if any is unsafe or uninspectable.
 
 Cached provider responses remain plaintext until deleted, and `usage.log` is not automatically pruned. Responses are cached under `~/.openclaw/cache/tavily-search-pro-native-node/cache/` keyed by a SHA-256-derived hash of request body + kind. Request-body-affecting options such as topic, depth, max results, include/exclude domains, raw-content, URL list, and extract depth create different cache entries; output/control flags such as `--json`, `--ttl`, `--no-log`, and `--no-retry` do not. Cache entries are not API-account-scoped; if multiple Tavily accounts share the same OS user/home directory, they may share cached results for identical requests. Use separate profiles or `--no-cache` when account isolation matters.
 
@@ -96,6 +96,8 @@ Network errors and per-attempt timeouts also retry. Other HTTP errors surface im
 Retries may incur additional provider credits that local usage estimates do not capture. After HTTP 401 or 432, or exhausted retries, stop and report; do not loop. Set a call/credit ceiling before a larger research run.
 
 ## Usage log
+
+Unavailable local state does not necessarily stop a paid request: cache/log writes are best-effort, so a Tavily request may succeed without a usage entry. Local stats are not a complete billing or audit ledger.
 
 Search and extract calls with logging enabled append one JSON line to:
 
@@ -136,20 +138,25 @@ A malformed 2xx JSON response is recorded as an attempted error with zero **esti
 
 ## Publish/update checks
 
-Before publishing or updating, resolve `<skill-dir>` to this skill directory. Use Node 18+ for the CLI; the self-test requires Node 18.18+ or 20.6+ for `--import`. Run `stats` under a fresh isolated temporary home because inspection may create state:
+Before publishing or updating, resolve `<skill-dir>` to this skill directory. Use Node 18+ for the CLI; the self-test requires Node 18.18+ or 20.6+ for `--import`. The isolated self-test below exercises `stats` and `cache info`; no separate state-inspection command is needed for these checks. Inspection may create persistent local state, so keep it out of the normal home.
+
+Do not copy `stats` or `cache info` into a normal-home shell for these checks: they may create persistent state. Use `scripts/self-test.mjs` for the isolated checks; it creates a temporary home, exercises both commands with no provider calls, and removes its fixture state. The copyable commands below omit standalone state-inspection calls.
 
 ```text
 node --check "<skill-dir>/scripts/tavily-pro.mjs"
 node "<skill-dir>/scripts/tavily-pro.mjs" help
-node "<skill-dir>/scripts/tavily-pro.mjs" stats --json
 node "<skill-dir>/scripts/self-test.mjs"
 ```
 
-Also run a no-key smoke test with a temporary home directory to verify credential errors without spending credits. The offline mock transport is active only when both `TAVILY_PRO_SELFTEST=1` and `TAVILY_PRO_MOCK_JSON` are set; it prints `MOCK TRANSPORT ACTIVE` to stderr when used. Cache reads precede mock transport: use a fresh isolated home for every mock probe, never populated normal state; add `--no-log --no-cache` as defense in depth. These fixtures are not live Tavily results; do not set self-test hooks for normal research use.
+The isolated self-test also checks no-key search failure without spending credits; no separate no-key smoke command is required for these checks. The offline mock transport is active only when both `TAVILY_PRO_SELFTEST=1` and `TAVILY_PRO_MOCK_JSON` are set; it prints `MOCK TRANSPORT ACTIVE` to stderr when used. Cache reads precede mock transport: use a fresh isolated home for every mock probe, never populated normal state; add `--no-log --no-cache` as defense in depth. These fixtures are not live Tavily results; do not set self-test hooks for normal research use.
 
 ### Safe argv and output handling
 
+The command examples above are fixed literals, not an exemption for interpolating dynamic input. Dynamic search queries and extract URLs require the argv-safe invocation below; stop if only shell-string execution is available.
+
 Use Node `spawn` or `execFile` with `shell: false`, one complete query argument and one argument per URL; never interpolate untrusted text into a shell command. If only shell-string execution is available, stop rather than send the query or URL. The parser recognizes flags anywhere, including after positionals, and has no end-of-options sentinel. If a whole query is an option token (for example `--json`) or conflicts with this parser, stop rather than silently changing the intended request.
+
+Check the exact double-hyphen privacy flags before an approved sensitive call: in `search`, mistyped `-no-log` or `-no-cache` is treated as query text, not a flag, so normal logging and caching remain enabled. In `extract`, those mistyped tokens fail URL validation. Use `--no-log --no-cache`; argv-safe invocation does not correct misspelled flags.
 
 Repeated `--include`/`--exclude` replace earlier lists; empty/comma-only lists remove that filter. Inspect intended scope before sending; domain filters are not a security boundary. Search `--days` accepts 1–365 (sent only for news); stats lookback is separate.
 

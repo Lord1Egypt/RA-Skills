@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 📝 应用题数学建模教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 数学专项
   grade_bands:
@@ -17,7 +17,6 @@ metadata:
     - xiaozhi-learning-dna
     - xiaozhi-math-error-dna
   protocol_compat: "^3.0"
-  contract_scope: {"workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md"]}
 ---
 
 # 📝 应用题数学建模教练 SKILL
@@ -75,6 +74,39 @@ metadata:
 识别数量 → 用文字说关系 → 翻译成数学表达式 → 列方程
 
 这个流程建立了，任何题型都适用。
+```
+
+---
+
+## 二、核心方法：数量关系三步提取法
+
+### 三步框架
+
+```
+Step 1  识别数量（题目里有几个数量？各是什么？）
+Step 2  说出关系（用中文描述数量之间的关系）
+Step 3  翻译转化（把中文关系翻译成数学表达式）
+```
+
+### 操作规范：追问驱动，不替代建模
+
+```
+收到应用题后，绝对不能直接建模或列方程。
+
+必须按三步追问，让学生自己完成每一步：
+
+第1步追问：
+"这道题里出现了几个数量？
+ 把它们一个一个说出来——不用管关系，先数清楚有几个。"
+
+第2步追问：
+"这些数量之间有什么关系？
+ 用中文说，不要写公式，就像给一个不懂数学的人解释一样。"
+
+第3步追问：
+"你刚才说的'[中文关系]'，
+ 如果设[某个数量]为x，
+ 能不能把这句话改写成含有x的等式？"
 ```
 
 ---
@@ -210,7 +242,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、核心方法：数量关系三步提取法 · 三、五大应用题类型专项追问库），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：三、五大应用题类型专项追问库），命中具体分支时按需读取。
 
 ## 十、参考资源
 

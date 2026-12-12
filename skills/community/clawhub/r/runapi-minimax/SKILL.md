@@ -17,7 +17,7 @@ metadata:
 
 # MiniMax on RunAPI
 
-Use OpenAI-compatible Chat Completions at `https://runapi.ai/v1` as the primary protocol. Use the separate Hailuo skill for video generation.
+Use OpenAI-compatible Chat Completions at `https://runapi.ai/v1` as the primary protocol. Use the separate Hailuo or MiniMax H3 skills for video and image generation.
 
 ## Primary protocol recipe
 
@@ -54,7 +54,7 @@ error and stop without changing model or protocol.
 
 ## Compatibility protocols
 
-Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Anthropic Messages or Gemini contents.
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires OpenAI Responses, Anthropic Messages, or Gemini contents.
 
 ## Supported models
 

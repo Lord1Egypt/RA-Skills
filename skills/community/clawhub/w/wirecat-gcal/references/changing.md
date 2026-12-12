@@ -4,8 +4,10 @@ Make a change only when the owner asked for it. The rules in [SKILL.md](../SKILL
 
 - `events create <calendar>`, `events update event:<id>`, `events delete event:<id>`,
   `events move event:<id> --to-calendar <id>` and `events respond event:<id> accepted|tentative|declined` change Google
-  Calendar. They need a profile signed in with `session start --grant write`; without it they fail with
-  `permission_error`. Ask the owner to sign in again.
+  Calendar. A sign-in asks for write by default; a profile signed in with `--access read` fails them with
+  `permission_error`, and WireCat's write switches (`config set writes`, `writes.all`) can refuse them too. The
+  error ends with `to fix: <command>` or `to turn them on: <command>`: show that line to the owner word for word.
+  Never run it yourself.
 - Create, update, move and respond run without a question by default; a delete asks, and over MCP runs.
 - With attendees other than the owner, pass `notify: false` (`--no-notify`) unless the owner asked you to mail them.
   `events.notify` is denied by default; do not ask to loosen it on your own.
@@ -20,7 +22,7 @@ Make a change only when the owner asked for it. The rules in [SKILL.md](../SKILL
 ## Google Meet links
 
 `events create … --conference google-meet` gives the new event a Google Meet link (its `join_url`);
-`events update event:<id> --conference google-meet` adds one to an event that has none. Both need `--grant write`.
+`events update event:<id> --conference google-meet` adds one to an event that has none. Both need a sign-in without `--access read`.
 Meet rooms without an event are in [meet.md](meet.md).
 
 ## Quick add, import, repeating events

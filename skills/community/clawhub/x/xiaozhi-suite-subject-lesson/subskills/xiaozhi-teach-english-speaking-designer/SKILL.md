@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 英语口语活动设计
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师英语
   grade_bands:
@@ -20,7 +20,6 @@ metadata:
     - xiaozhi-teach-classroom-coach
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-english-speaking-designer", "min_platform_version": "2.0", "max_round_limit": 20}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "examBlueprints", "interactionLogs", "itemScores", "lessonPlans", "studentTiers", "weaknessRank"], "read": ["classProfile", "interactionLogs", "itemScores", "lessonPlans", "studentTiers"], "write": ["examBlueprints", "interactionLogs", "lessonPlans", "weaknessRank"], "fields": {"examBlueprints": {"writes": ["items"]}, "interactionLogs": {"writes": ["participationNote"]}, "lessonPlans": {"reads": ["segments"], "writes": ["segments"]}, "weaknessRank": {"writes": ["dimension", "errorRate", "evidenceExamIds", "knowledgePoint", "lastUpdated", "weaknessId"]}}, "rawReads": {"classProfile": [], "lessonPlans": ["segments"], "interactionLogs": [], "itemScores": [], "studentTiers": []}, "rawWrites": {"lessonPlans": ["segments", "tierVariants"], "examBlueprints": ["items", "itemType"], "interactionLogs": ["participationNote"], "weaknessRank": ["weaknessId", "knowledgePoint", "errorRate", "dimension", "evidenceExamIds", "lastUpdated"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md"]}
 ---
 
 # 英语口语活动设计 SKILL
@@ -85,6 +84,62 @@ metadata:
 - **让口语"有情境"**：在真实/模拟情境中练习
 - **让口语"有梯度"**：从"控制"到"自由"
 - **让口语"有反馈"**：纠错不是打断，而是引导
+
+---
+
+## 二、触发时机
+
+| 触发场景 | 示例语句 |
+|---------|---------|
+| 口语课设计 | "口语课怎么上" |
+| 学员不敢开口 | "学员不敢开口" |
+| 口语活动 | "口语活动怎么设计" |
+| 对话练习 | "对话练习怎么设计" |
+| 口语任务 | "口语任务怎么设计" |
+| 发音纠正 | "发音怎么纠正" |
+| 口语评估 | "口语怎么打分" |
+| 学员口语弱 | "学员口语弱" |
+
+---
+
+## 三、核心流程
+
+```text
+                ┌──────────────────────────┐
+                │ ① 口语目标               │
+                │  流利/准确/得体          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ② 输入准备               │
+                │  听力/词汇/情境          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ③ 任务型活动             │
+                │  信息差/角色/辩论        │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ④ 输出练习               │
+                │  独白/对话/讨论          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑤ 反馈与纠正             │
+                │  重述式/同伴纠错         │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑥ 口语能力档案           │
+                │  → 学员档案              │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑦ 写回 student-analyzer  │
+                │  口语能力维度            │
+                └──────────────────────────┘
+```
 
 ---
 
@@ -162,6 +217,19 @@ metadata:
 
 ---
 
+## 十二、行为准则
+
+| ✅ 应该做 | ❌ 不能做 |
+|---------|---------|
+| 任务型活动 | 口语=背诵 |
+| 真实/模拟情境 | 口语=读课文 |
+| 重述式纠正 | 直接说"错" |
+| 学员敢说 > 准确（基础层） | 因为怕错就不让学员开口 |
+| 口语能力档案累积 | 学员不积累 |
+| 学员化名 | 公开批评学员口语 |
+
+---
+
 ## 十三、与其他 SKILL 的协同清单
 
 ```text
@@ -199,7 +267,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、触发时机 · 三、核心流程 · 四、口语目标（三维） · 五、输入准备 · 六、任务型活动 · 七、输出练习 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、口语目标（三维） · 五、输入准备 · 六、任务型活动 · 七、输出练习 · 八、反馈与纠正 · 九、口语能力档案），命中具体分支时按需读取。
 - 关联参考与共享契约：`shared/vocab.md`
 
 ## 十五、参考资源

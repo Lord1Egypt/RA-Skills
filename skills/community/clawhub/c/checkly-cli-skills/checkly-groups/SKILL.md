@@ -1,9 +1,12 @@
 ---
 name: checkly-groups
 description: Organize checks with CheckGroups for shared configuration, settings inheritance, and logical organization. Use when managing multiple related checks, setting group-level defaults, or organizing monitoring by service/team. Triggers on check group, organize checks, shared configuration, group settings.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly groups
+
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
 
 Organize checks with shared configuration.
 
@@ -42,6 +45,17 @@ new ApiCheck('status-check', {
   },
 })
 ```
+
+## Reference an existing group
+
+```typescript
+import { CheckGroupV2 } from 'checkly/constructs'
+
+// Existing numeric group ID; use this reference as a check's group property.
+export const existingGroup = CheckGroupV2.fromId(123)
+```
+
+A reference links the existing group without managing its definition; legacy `CheckGroupV1.fromId()` produces the same reference. For tests of checks using either factory, CLI **10.7.1+** preserves the run-job `group: null`; no group stays `undefined`, while a declared group sends an object. The scheduling error `checkRunJobs[0].group.name is required` can indicate an older project CLI turned the reference into `{}`. Keep the reference rather than creating a replacement group; see `checkly-test`, `references/group-references.md`, for payload guidance.
 
 ## Suite grouping and defaults
 

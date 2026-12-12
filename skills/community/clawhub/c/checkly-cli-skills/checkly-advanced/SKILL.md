@@ -1,9 +1,12 @@
 ---
 name: checkly-advanced
 description: Advanced Checkly CLI features including retry strategies, reporters, GitHub Check re-runs, environment variables, bundling, and custom patterns. Use when implementing complex retry logic, customizing test output, configuring opt-in GitHub Check re-run integration, managing secrets, or troubleshooting advanced scenarios. Triggers on retry strategy, reporter, GitHub Check re-run, Re-run button, repository_dispatch, environment variables, bundling, advanced configuration.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly advanced
+
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
 
 Advanced Checkly CLI features and patterns.
 
@@ -69,13 +72,13 @@ With CLI **10.6.0+**, Playwright Node versions/ranges are sent to Checkly after 
 ### List reporter (default outside CI and agent mode)
 
 ```bash
-npx checkly test --reporter=list
+checkly test --reporter=list
 ```
 
 ### Dot reporter (compact)
 
 ```bash
-npx checkly test --reporter=dot
+checkly test --reporter=dot
 ```
 
 ### JSON reporter
@@ -83,13 +86,13 @@ npx checkly test --reporter=dot
 Parse `./checkly-json-report.json`, or the path in `CHECKLY_REPORTER_JSON_OUTPUT`, rather than piping stdout into a JSON parser.
 
 ```bash
-npx checkly test --reporter=json
+checkly test --reporter=json
 ```
 
 ### GitHub Markdown reporter
 
 ```bash
-npx checkly test --reporter=github
+checkly test --reporter=github
 ```
 
 Writes a Markdown summary to `./checkly-github-report.md`, or the path in
@@ -101,7 +104,7 @@ With CLI **10.5.0+**, when a session supplies a `Link` column, a run-error row w
 ### CI reporter
 
 ```bash
-npx checkly test --reporter=ci
+checkly test --reporter=ci
 ```
 
 ## GitHub Check re-runs
@@ -161,13 +164,13 @@ new ApiCheck('check', {
 
 ```bash
 # Verify runtime dependencies
-npx checkly test --verify-runtime-dependencies
+checkly test --verify-runtime-dependencies
 
 # Show verbose output
-npx checkly test --verbose
+checkly test --verbose
 
 # Validate without running
-npx checkly validate
+checkly validate
 ```
 
 ## Custom patterns

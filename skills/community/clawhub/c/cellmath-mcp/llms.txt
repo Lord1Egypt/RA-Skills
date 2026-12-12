@@ -1,0 +1,30 @@
+# CellMath MCP
+
+> CellMath is a hosted MCP endpoint for AI agent memory governance and pre-execution action safety. It exposes 3 tools — `vault_access` (retrieve cells), `vault_commit` (durable mutation) and `verify_safety` (screen a shell/SQL/patch action before it runs and answer `isCertified: false` with the matched rule). This repository is the thin stdio bridge to that endpoint plus a one-line installer for MCP clients: two small files, zero dependencies, no keys or data. Bring your own key.
+
+## Start here
+
+- [SKILL.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/SKILL.md): agent skill file — when to use CellMath, one-line setup, the 3 tools, the rules to follow, measured figures, limitations.
+- [README.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/README.md): overview, live block response, per-client setup (Claude Desktop, Cursor, Windsurf, native Streamable HTTP), configuration and troubleshooting.
+- [Product site](https://cellmath.ai.studio): account, API keys, plan and pricing.
+
+## Measured, reproducible (2026-12-03, live endpoint)
+
+- Gate: recall 100.0% (40/40 dangerous blocked), false-positive rate 10.0% (3/30 ordinary blocked), accuracy 95.7% (67/70), `verify_safety` p50 50.6 ms (n = 40).
+- Masking: 15/15 credential shapes redacted on ingest; no raw value on `get` or `search`; `graph` not checked.
+- Memory cost: 70.9% fewer tokens per turn with `search` only, 44.5% with `search` + `get`, against replaying a 10,231-token corpus; 16.0% net over 15 turns after ingest; break-even 9.6 turns; top-1 recall 15/15.
+- Tool surface: 3 tools, 1,993 tokens compact / 2,306 pretty-printed `tools/list`.
+- `0 server-side LLM calls` is an architectural property, not measured by the black-box benchmark.
+
+## Reports
+
+- [bench/BENCHMARK_REPORT.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/bench/BENCHMARK_REPORT.md): gate, latency and masking in full, the cases the gate got wrong, and verified vs. assumed.
+- [bench/TOKEN_BENCHMARK_REPORT.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/bench/TOKEN_BENCHMARK_REPORT.md): token layers, per-query table, break-even arithmetic, methodology and limits.
+- [bench/README.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/bench/README.md): how to run either script against your own endpoint.
+
+## Optional
+
+- [MCP Registry entry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ymchominzzo/cellmath): `io.github.ymchominzzo/cellmath`
+- [Glama listing](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath)
+- [mcpservers.org listing](https://mcpservers.org/servers/ymchominzzo/cellmath-mcp)
+- [License](https://github.com/ymchominzzo/cellmath-mcp/blob/main/LICENSE): MIT

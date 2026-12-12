@@ -1,0 +1,137 @@
+{
+  "schema": "modelpilot-workflow-v1",
+  "profile": "reader",
+  "baseline": {
+    "engine": "ollama",
+    "endpoint": "http://127.0.0.1:11434",
+    "model": "demo:latest"
+  },
+  "candidate": {
+    "engine": "omlx",
+    "endpoint": "http://127.0.0.1:8010",
+    "model": "demo-mlx"
+  },
+  "thinking_required": "off",
+  "synthetic_only": true,
+  "example_only": true,
+  "rollback": {
+    "baseline_available": true,
+    "restore_config_checked": true
+  },
+  "rounds": [
+    {
+      "session": "1",
+      "baseline": {
+        "engine": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "demo:latest",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "structured": {
+            "object": {
+              "id": "sample-17",
+              "source_ids": [
+                "fict-a",
+                "fict-b"
+              ],
+              "status": "review"
+            }
+          },
+          "failure_stage": {
+            "object": {
+              "status": "failed",
+              "stage": "parse",
+              "published": false
+            }
+          }
+        }
+      },
+      "candidate": {
+        "engine": "omlx",
+        "endpoint": "http://127.0.0.1:8010",
+        "model": "demo-mlx",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "structured": {
+            "object": {
+              "id": "sample-17",
+              "source_ids": [
+                "fict-a",
+                "fict-b"
+              ],
+              "status": "review"
+            }
+          },
+          "failure_stage": {
+            "object": {
+              "status": "failed",
+              "stage": "parse",
+              "published": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "session": "2",
+      "baseline": {
+        "engine": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "demo:latest",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "structured": {
+            "object": {
+              "id": "sample-17",
+              "source_ids": [
+                "fict-a",
+                "fict-b"
+              ],
+              "status": "review"
+            }
+          },
+          "failure_stage": {
+            "object": {
+              "status": "failed",
+              "stage": "parse",
+              "published": false
+            }
+          }
+        }
+      },
+      "candidate": {
+        "engine": "omlx",
+        "endpoint": "http://127.0.0.1:8010",
+        "model": "demo-mlx",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "structured": {
+            "object": {
+              "id": "sample-17",
+              "source_ids": [
+                "fict-a",
+                "fict-b"
+              ],
+              "status": "review"
+            }
+          },
+          "failure_stage": {
+            "object": {
+              "status": "failed",
+              "stage": "parse",
+              "published": false
+            }
+          }
+        }
+      }
+    }
+  ]
+}

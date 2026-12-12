@@ -1,7 +1,7 @@
 ---
 name: "qubrics-email-for-ai-agents"
 description: "Use when an AI agent needs to send one outbound email through Qubrics with human approval, including a status notification or delegated agent send. Trigger when preparing the exact message for approval, executing an approved send, or reconciling an uncertain retry. Use only for a single-message workflow; bulk and batch sends are outside its scope."
-version: "2.0.8"
+version: "2.0.18"
 metadata:
   openclaw:
     skillKey: "qubrics-email-for-ai-agents"
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: "QUBRICS_ACCESS_TOKEN"
         required: false
-        description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
+        description: "Optional externally managed OAuth access token for CLI HTTP requests. The CLI does not refresh it."
       - name: "QUBRICS_API_KEY"
         required: false
         description: "Optional Qubrics API key or scoped agent token used by CLI, SDK, HTTP, or MCP examples."

@@ -19,7 +19,7 @@ Each redirect has a `status`:
 | `waiting` | The old page is still live, so the redirect does not fire | Re-create it with `"switch_off_source": true` (switches the old page off; confirm with the user) |
 | `broken` | The new address does not work | Point it at a live page |
 
-Before you pick a new target, check the target answers: `curl -sS -o /dev/null -w "%{http_code}" -A "FreshStoreAgentSkill/1.0" "$FRESHSTORE_SITE_URL/categories/new-home"`.
+The create call answers with the redirect's `status`. `broken` means the new address does not work, so point it at a live page. `waiting` says nothing about the new address yet: the site checks it once the old page is switched off.
 
 ## Create one
 

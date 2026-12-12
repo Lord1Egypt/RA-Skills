@@ -29,15 +29,15 @@ support. Do not claim a minimum supported release until one is published.
 
 If support cannot be established, report "This CLI has not been confirmed to
 support the requested read-only command", keep runtime observations unknown,
-and provide the [official releases](https://github.com/dcc-mcp/dcc-mcp-core/releases)
-and [official source](https://github.com/dcc-mcp/dcc-mcp-core). Stop without invoking the
+and provide the [official CLI releases](https://github.com/dcc-mcp/dcc-mcp-cli/releases)
+and [official CLI source](https://github.com/dcc-mcp/dcc-mcp-cli). Stop without invoking the
 command, automatically upgrading, or retrying another installed binary. If an
 already verified safe candidate rejects the subcommand, report it as unsupported
 and return to metadata inspection rather than treating it as an update check.
 
 ```bash
-dcc-mcp-cli --output json update inspect
-dcc-mcp-cli --output json update inspect --offline
+dccmcp --output json update inspect
+dccmcp --output json update inspect --offline
 ```
 
 ## Keep Version Observations Separate
@@ -45,7 +45,7 @@ dcc-mcp-cli --output json update inspect --offline
 - The executing CLI version identifies the selected binary, not every copy on
   PATH and not the version of a running gateway or DCC adapter.
 - A package manager's installed version is a receipt. It can differ from the
-  binary after self-update; preserve the source and the discrepancy.
+  binary when another installation takes precedence on PATH. Record both sources.
 - Bundled Core identifies the code shipped in the selected build. An adapter's
   declared minimum Core requirement is not its bundled or loaded Core version.
 - A runtime version requires evidence from that concrete running process.
@@ -82,8 +82,8 @@ a rollback command when the installation owner provides no verified path.
 Use the read-only official catalog and Marketplace providers:
 
 ```bash
-dcc-mcp-cli --output json update discover --query "animation" --limit 20
-dcc-mcp-cli --output json update discover --offline --provider official_install_catalog
+dccmcp --output json update discover --query "animation" --limit 20
+dccmcp --output json update discover --offline --provider official_install_catalog
 ```
 
 The provider-qualified results include application targets, package metadata,
@@ -107,8 +107,8 @@ workflow when the selected CLI's entry point is safe. Preview explicitly chosen
 files with the inspection-capable binary:
 
 ```bash
-dcc-mcp-cli --output json feedback bundle reviewed-finding.json
-dcc-mcp-cli --output json feedback file reviewed-finding.json
+dccmcp --output json feedback bundle reviewed-finding.json
+dccmcp --output json feedback file reviewed-finding.json
 ```
 
 The bundle v2 is a minimal diagnostic summary, not a publishable Finding v1.

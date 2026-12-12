@@ -64,6 +64,9 @@ class FakeGraph:
     seen: list[Seen] = field(default_factory=list)
     # What `Preference-Applied` says on id-bearing replies: the id family Graph granted.
     preference_applied: str | None = APPLIED
+    # Whether a `$batch` sub-response carries it too (P-A4). False: a Graph that honours
+    # the preference on lone requests but leaves the header off sub-responses.
+    batch_preference_applied: bool = True
     # (predicate, seconds): replies to matching requests are held this long.
     delays: list[tuple[Callable[[Seen], bool], float]] = field(default_factory=list)
 
@@ -116,6 +119,8 @@ class FakeGraph:
             in_batch=True,
         )
         status, payload, headers = self._dispatch(seen)
+        if not self.batch_preference_applied:
+            headers = {k: v for k, v in headers.items() if k != "Preference-Applied"}
         return {"id": sub["id"], "status": status, "headers": headers, "body": payload}
 
     def _dispatch(self, seen: Seen) -> tuple[int, Any, dict]:
@@ -364,6 +369,10 @@ def _paged(items: list[dict], seen: Seen, path: str, size: int | None = None) ->
 
 _TIME_CLAUSE = re.compile(r"^(receivedDateTime|sentDateTime) (ge|gt|le|lt) (\S+)$")
 _FLAGGED = "flag/flagStatus eq 'flagged'"
+# find's listing (1.36.1): one property equal to a string or a bool.
+_EQ_CLAUSE = re.compile(
+    r"^(inferenceClassification|hasAttachments|isDraft) eq (?:'([^']*)'|(true|false))$"
+)
 # Well-known folder names, and the parentFolderId the rows here carry for each.
 WELL_KNOWN = {
     "inbox": "inbox-id",
@@ -397,7 +406,23 @@ def filtered(rows: list[dict], text: str | None) -> list[dict]:
             rows = [r for r in rows if keep(r)]
         elif clause == _FLAGGED:
             rows = [r for r in rows if (r.get("flag") or {}).get("flagStatus") == "flagged"]
+        elif (equal := _EQ_CLAUSE.match(clause)) is not None:
+            name, text, flag = equal.groups()
+            if text is not None:
+                rows = [r for r in rows if r.get(name) == text]
+            else:
+                rows = [r for r in rows if bool(r.get(name)) is (flag == "true")]
+        elif (sender := _FILTER_FROM.fullmatch(clause)) is not None:
+            address = sender.group(1).replace("''", "'").casefold()
+            rows = [r for r in rows if _people_text(r, ("from",)).split(" ")[0] == address]
     return rows
+
+
+def counted(body: dict, seen: Seen, rows: list[dict], supported: bool = True) -> dict:
+    """``body`` with ``@odata.count`` when the request asked for it (``$count=true``)."""
+    if supported and seen.params.get("$count") == "true":
+        body["@odata.count"] = len(rows)
+    return body
 
 
 def ordered(rows: list[dict], seen: Seen, default: str = "receivedDateTime") -> list[dict]:
@@ -431,6 +456,8 @@ class Mailbox:
     cast_select_supported: bool = True
     # Whether translateExchangeIds answers (live round 1: it does).
     translate_supported: bool = True
+    # P-F1: whether a list answers `$count=true` with `@odata.count`.
+    count_supported: bool = True
 
     def install(self, fake: FakeGraph) -> FakeGraph:
         on = fake.on
@@ -505,7 +532,8 @@ class Mailbox:
         descending = "desc" in (seen.params.get("$orderby") or "desc")
         hits.sort(key=lambda r: r.get("receivedDateTime") or "", reverse=descending)
         top = int(seen.params.get("$top") or 10)
-        return page([_select(r, seen, self.headers_on_lists) for r in hits[:top]])
+        body = page([_select(r, seen, self.headers_on_lists) for r in hits[:top]])
+        return counted(body, seen, hits, self.count_supported)
 
     def _named(self, row: dict) -> dict:
         """The row with its non-inline attachments' names, for KQL `attachment:`."""
@@ -531,7 +559,7 @@ class Mailbox:
                 _select(r, seen, self.headers_on_lists)
                 for r in ordered(filtered(rows, seen.filter), seen)
             ]
-            return _paged(hits, seen, path, 10)
+            return counted(_paged(hits, seen, path, 10), seen, hits, self.count_supported)
         hits = [r for r in rows if not seen.search or kql_matches(seen.search, self._named(r))]
         chosen = hits[: int(seen.params.get("$top") or 10)]
         shown = [_select(r, seen, self.headers_on_lists) for r in chosen]

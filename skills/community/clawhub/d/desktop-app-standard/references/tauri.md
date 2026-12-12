@@ -13,18 +13,15 @@
 
 ## 安全与体验
 
+- 按窗口或 webview 分配 capabilities，为 shell、opener、文件和网络插件限定命令及路径或 URL 范围。保持 CSP，在 Rust command 边界规范化路径，校验输入和权限。
+- 新接原生能力时，同时接入 Rust 插件初始化、JS 绑定和对应窗口的 capability，再从调用该能力的入口走通一次。修改深链、托盘、快捷键或窗口恢复时，选择相应的系统入口复测。
+
 ### 从较早的 Tauri 2 升到 2.12
 
 - Tauri 2.12 起停止官方 Windows 7 支持，Rust 最低版本升到 1.90。升级前验收最旧承诺的 Windows 版本；同步更新 `rust-toolchain.toml`、CI 与缓存，取应用所有 crate 的实际最低要求。Tauri 的 MSRV 通常随 `stable - 3` 政策在 minor 或 major 更新。[Tauri 2.12 公告](https://v2.tauri.app/blog/tauri-2.12/)
 - 需要定位或通知等浏览器权限时，可用 `WebviewWindowBuilder::on_permission_request` 按权限类型和窗口控制，测试目标 WebView 上允许、拒绝和默认处理。Rust command 和插件仍按 capability 授权。[权限回调](https://v2.tauri.app/blog/tauri-2.12/#permission-request-handler)
 - 支持异步释放的 JS `Resource` 可用 `await using` 关闭句柄。先按最低 WebView 验证输出语法和 `Symbol.asyncDispose`，必要时保留 `try/finally` 中显式 `close()`。[Resource 变更](https://v2.tauri.app/blog/tauri-2.12/#explicit-resource-management-for-resource)
 - 从 2.12 线移除仅用于透明或全屏的 `macOSPrivateAPI` 前，先核对 JavaScript API 与 Rust 的已选小版本，测试实际应用包，并保留其他功能所需配置。[API 变更记录](https://v2.tauri.app/release/%40tauri-apps/api/all-versions/)
-
-- 按窗口/webview 最小化 capabilities、命令权限、路径/URL scope；检查 shell/opener/fs/http 等插件。
-- 在 Rust command 边界校验输入、路径规范化和权限；不把“前端是本地文件”当作可信输入保证。
-- 不通过 wildcard capability、关闭 CSP 或直接开放任意 shell 绕过集成问题。
-- 对新原生能力检查插件初始化、JS 绑定、capability 三者；只升级包而不授权或初始化会出现运行时失败。
-- 核验协议/深链、拖放、菜单/托盘、快捷键、多屏状态恢复和应用退出；基于使用场景选择新官方 API 替代手写实现。
 
 ## 自定义标题栏
 
@@ -33,11 +30,10 @@
 
 ## Windows 应用图标与任务栏
 
-按[实际安装版验收与标识对照](electron.md#windows-图标排查与验收)核对 Windows 通用项。Tauri 另查三处：
+按[Windows 安装版图标](verification-performance.md#windows-安装版图标)检查实际入口。Tauri 还需注意两处实现差异。
 
-- **核对安装产物。** 确认增量构建会随源图标重建 EXE 资源。单独核对 NSIS 的安装器、卸载器和快捷方式图标。同版本覆盖安装时，Tauri 的 NSIS 打包可能把 EXE 的安装类型标记从 `UNK` 改为 `NSS`。比较其余字节再判断实际运行的构建。
-- **核对任务栏实际画面。** 用新版 NSIS 原地覆盖，从原开始菜单快捷方式启动，查看任务栏按钮。安装版 EXE 提取出的图标、`WM_GETICON` 和标题栏均可作为分层证据。任务栏按钮仍旧时，在隔离配置里用同一 EXE、同一路径和图标，仅切换原 AppUserModelID 与临时标识，比较画面。
-- **仅在标识对照支持时迁移。** 单独迁移 Windows 任务栏标识，保留 Tauri `identifier`。进程在创建窗口前设置新标识，NSIS 同步更新应用快捷方式的标识和图标路径。原地升级后核对安装位置、卸载注册、配置、更新链及已有固定项，再从原快捷方式目视确认。[Microsoft 应用标识说明](https://learn.microsoft.com/en-us/windows/win32/shell/appids)
+- 替换图标后，确认增量构建更新了相应的 EXE 或 NSIS 资源。同版本覆盖时，NSIS 可能把 EXE 的安装类型标记从 `UNK` 改为 `NSS`。摘要不一致时先定位字节差异，只有已知标记的改变可按该机制解释。
+- 迁移任务栏标识时保留 Tauri `identifier`，在创建窗口前设置 Windows 标识，并同步 NSIS 快捷方式的标识和图标路径。
 
 ## 自动更新
 

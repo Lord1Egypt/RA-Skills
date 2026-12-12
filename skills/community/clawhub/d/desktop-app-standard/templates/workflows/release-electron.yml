@@ -38,8 +38,10 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: node .github/scripts/release-version.mjs apply electron
       - run: npm ci                     # Yarn 1: yarn install --frozen-lockfile · Yarn 4: corepack enable + yarn install --immutable
-      # Copy delivery-checks.mjs to .github/scripts; select the actual effective builder config.
-      - run: node .github/scripts/delivery-checks.mjs --installer electron-builder.yml
+      # Run from the app root to pick up its optional .desktop-policy.json.
+      # For a policy stored elsewhere, append --policy <path>.
+      - name: Check the effective Windows installer language
+        run: node .github/scripts/delivery-checks.mjs --installer electron-builder.yml
       - name: Verify installed Electron release majors
         run: |
           npm ls --depth=0 --json > "$RUNNER_TEMP/npm-tree.json"

@@ -12,7 +12,7 @@ This document defines the CSV column format for batch shipment processing.
 
 ## Required Columns
 
-Every row must have non-empty values for all required columns. Rows missing required values should be skipped and reported to the user.
+Every row must have non-empty values for all required columns, except `sender_state` / `recipient_state` when that address's country is not US, CA or AU, and the sender email and phone cases noted in their rows. Rows missing required values should be skipped and reported to the user.
 
 | Column | Description | Example |
 |---|---|---|
@@ -23,8 +23,8 @@ Every row must have non-empty values for all required columns. Rows missing requ
 | `sender_state` | Sender state/province | `CA` |
 | `sender_zip` | Sender postal code | `94103` |
 | `sender_country` | Sender country (ISO 3166-1 alpha-2) | `US` |
-| `sender_email` | Sender email (column required; value may be empty for domestic rows but must be non-empty for international) | `jane@example.com` |
-| `sender_phone` | Sender phone (column required; value may be empty for domestic rows but must be non-empty for international) | `+1-555-123-4567` |
+| `sender_email` | Sender email (required for USPS labels, domestic or international, and for all international rows) | `jane@example.com` |
+| `sender_phone` | Sender phone (required for USPS labels, where it must have 8 to 15 digits, for FedEx, and for all international rows) | `+1-555-123-4567` |
 | `recipient_name` | Recipient full name | `John Doe` |
 | `recipient_street1` | Recipient street address | `456 Oak Ave` |
 | `recipient_city` | Recipient city | `Portland` |
@@ -47,7 +47,7 @@ When these columns are absent or empty for a row, omit the corresponding fields 
 | Column | Description | Example |
 |---|---|---|
 | `recipient_email` | Recipient email address | `john@example.com` |
-| `recipient_phone` | Recipient phone number | `+1-555-987-6543` |
+| `recipient_phone` | Recipient phone number (required by FedEx; international shipments need it on the recipient too, so ask for it on international rows) | `+1-555-987-6543` |
 | `sender_street2` | Sender address line 2 (apt, suite) | `Suite 200` |
 | `recipient_street2` | Recipient address line 2 (apt, suite) | `Apt 4B` |
 | `package_description` | Item description (used for customs) | `Cotton t-shirts` |
@@ -69,7 +69,7 @@ ORD-003,Jane Smith,731 Market St,San Francisco,CA,94103,US,jane@example.com,+1-5
 Notes about the sample:
 - Row 1 (ORD-001): Domestic US shipment with minimal optional fields.
 - Row 2 (ORD-002): Domestic US shipment with recipient email and declared value.
-- Row 3 (ORD-003): International shipment (US to FR). The `state` field is empty for Paris, which is acceptable for countries that do not use state/province. This row triggers customs declaration creation.
+- Row 3 (ORD-003): International shipment (US to FR). `recipient_state` is empty because France does not use states. The API requires state only for US, CA and AU addresses (UPS also needs a province for some countries, such as Ireland), and the Row Validation rule accepts an empty `recipient_state` for other countries. The hosted MCP address schema still lists `state` as a required key, so keep the key with an empty value instead of dropping it. This row needs an inline customs declaration.
 
 ---
 
@@ -82,7 +82,7 @@ Notes about the sample:
 
 ### Row Validation
 - Skip empty rows silently.
-- For each row, check that all required columns have non-empty values.
+- For each row, check that all required columns have non-empty values, with two exceptions: `sender_state` or `recipient_state` may be empty when the matching country (`sender_country` or `recipient_country`) is not US, CA or AU, and `sender_email` / `sender_phone` may be empty only where their column notes allow it (a domestic row whose carrier does not need them).
 - Collect invalid rows (with row number and the specific missing/invalid fields) and report them to the user before proceeding.
 - Do not include invalid rows in the batch.
 

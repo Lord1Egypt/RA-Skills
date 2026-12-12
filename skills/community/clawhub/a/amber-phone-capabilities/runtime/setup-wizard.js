@@ -11,6 +11,10 @@ import { dirname, resolve } from 'node:path';
 import { runFirstCallCheck } from './first-call-check.js';
 import { writePrivateFile } from './write-private-file.js';
 import modelConfig from './realtime-models.cjs';
+import { Writable } from 'node:stream';
+import { randomBytes } from 'node:crypto';
+import secrets from './secrets.cjs';
+import vaultConfig from './vault-config.cjs';
 
 const { DEFAULT_REALTIME_MODEL, REALTIME_MODELS, normalizeRealtimeModel } = modelConfig;
 
@@ -36,9 +40,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const envPath   = resolve(__dirname, '.env');
 
 let rl;
+let muteInput = false;
+const terminalOutput = new Writable({ write(chunk, encoding, callback) { if (!muteInput) stdout.write(chunk, encoding); callback(); } });
 const ask = async (prompt, defaultVal) => {
   const suffix = defaultVal !== undefined ? ` ${c.dim}(${defaultVal})${c.reset}` : '';
-  const answer = (await rl.question(`  ${prompt}${suffix}: `)).trim();
+  const isSecret = /Auth Token|API Key|Webhook Secret|Gateway Token/i.test(prompt);
+  if (isSecret) stdout.write(`  ${prompt}: `);
+  muteInput = isSecret;
+  let answer;
+  try { answer = (await rl.question(isSecret ? '' : `  ${prompt}${suffix}: `)).trim(); }
+  finally { muteInput = false; if (isSecret) stdout.write('\n'); }
   return answer || (defaultVal ?? '');
 };
 
@@ -186,7 +197,7 @@ Static reference files:
 
 // ── Main ─────────────────────────────────────────────────────────────
 async function main() {
-  rl = createInterface({ input: stdin, output: stdout });
+  rl = createInterface({ input: stdin, output: terminalOutput, terminal: Boolean(stdin.isTTY) });
 
   console.log(`
 ${c.bold}${c.cyan}╔══════════════════════════════════════════════╗
@@ -195,7 +206,7 @@ ${c.bold}${c.cyan}╔═══════════════════�
 `);
   info('This wizard will walk you through configuration and generate a .env file.');
   warn('Amber is a sensitive communications system: calls may be handled by AI providers and logged locally.');
-  warn('Secrets and operator contact details entered here are written to runtime/.env; keep that file private and out of published packages.');
+  warn('Vault mode stores credentials in your selected manager; runtime/.env keeps non-secret settings and operator contact details. Legacy mode writes credentials there too. Keep local configuration private.');
   info('Credential validation calls only the relevant provider APIs over HTTPS (Twilio/OpenAI) and does not send secrets to Amber or ClawHub.');
   info('Press Enter to accept defaults shown in parentheses.\n');
 
@@ -363,8 +374,12 @@ ${c.bold}${c.cyan}╔═══════════════════�
   }
 
   // ── Generate .env ──────────────────────────────────────────────────
-  head('Generating .env');
-  warn('Writing secrets, phone numbers, and optional operator identity fields to runtime/.env. Protect this file and rotate credentials if it is exposed.');
+  head('Credential storage');
+  info('Secrets will be saved in your vault, with non-secret configuration in .env.');
+  const backend = (await ask('Vault backend: keychain or 1password', process.platform === 'darwin' ? 'keychain' : '1password')).toLowerCase();
+  const vaultName = backend === '1password' ? await ask('1Password vault name or ID') : undefined;
+  cfg.BRIDGE_API_TOKEN = randomBytes(32).toString('hex');
+  if (existsSync(resolve(__dirname, 'secrets.json')) || existsSync(envPath)) throw new Error('Existing installation: use migrate-secrets.js instead of replacing its configuration.');
 
   if (existsSync(envPath)) {
     warn(`Existing .env will be replaced without creating a plaintext backup. Rotate credentials if any prior backup was exposed.`);
@@ -427,8 +442,10 @@ ${c.bold}${c.cyan}╔═══════════════════�
   }
 
   lines.push('');
-  writePrivateFile(envPath, lines.join('\n'));
-  ok(`.env written to ${envPath}`);
+  const references = vaultConfig.createReferences(cfg, backend, vaultName);
+  const nonsecretLines = lines.filter(line => !secrets.SECRET_NAMES.some(name => line.startsWith(name + '=')));
+  vaultConfig.persist(__dirname, nonsecretLines.join('\n'), references);
+  ok('Vault credentials verified; non-secret .env and reference file saved.');
 
   let hermesInstall = null;
   if (cfg.AMBER_AGENT_PLATFORM === 'hermes') {

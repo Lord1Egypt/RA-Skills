@@ -1,0 +1,13 @@
+interface:
+  display_name: "Lupinha"
+  short_description: "Qual produto comprar no Brasil, com preço de hoje e histórico"
+  icon_large: "./assets/logo.png"
+  brand_color: "#0A7A52"
+  default_prompt: "Use a Lupinha pra escolher o produto, com o preço, a loja, a data e o link da página na Lupinha."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "lupinha"
+      description: "Conector da Lupinha: busca de produtos no Brasil, só leitura"
+      transport: "streamable_http"
+      url: "https://lupinha.com.br/mcp/conectar"

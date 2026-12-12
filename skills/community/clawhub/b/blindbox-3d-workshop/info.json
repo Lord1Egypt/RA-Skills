@@ -1,0 +1,38 @@
+{
+  "name": "blindbox-3d-workshop",
+  "display_name": "本地3D虚拟盲盒工坊",
+  "version": "0.1.0",
+  "description": "全本地 3D 虚拟盲盒生成 Skill：随机基因引擎抽卡 -> Hunyuan3D-2mini 生成 3D 角色模型（GLB）-> Kokoro-82M (OpenVINO) 合成角色自我介绍语音 -> Three.js 开箱展示页。零云端 API、零密钥、数据不出本机，断网可用。",
+  "author": "blindbox-3d-workshop contributors",
+  "license": "Apache-2.0",
+  "tags": ["AI PC", "OpenVINO", "3D generation", "TTS", "blindbox", "Hunyuan3D", "Kokoro"],
+  "runtime": {
+    "os": "Windows",
+    "python": ">=3.10",
+    "entry": "run.ps1",
+    "architecture": "client-server",
+    "transport": "windows-named-pipe"
+  },
+  "models": [
+    {
+      "name": "Hunyuan3D-2mini",
+      "params": "0.6B",
+      "framework": "PyTorch (FlashVDM)",
+      "role": "文生3D / 图生3D，输出 GLB"
+    },
+    {
+      "name": "Kokoro-82M v1.1-zh",
+      "params": "82M",
+      "framework": "OpenVINO Runtime (ONNX)",
+      "role": "角色自我介绍语音合成"
+    },
+    {
+      "name": "U2Netp",
+      "params": "<5MB",
+      "framework": "OpenVINO Runtime (ONNX)",
+      "role": "草图模式主体分割预处理"
+    }
+  ],
+  "local_only": true,
+  "setup_command": "run.ps1 -Command setup"
+}

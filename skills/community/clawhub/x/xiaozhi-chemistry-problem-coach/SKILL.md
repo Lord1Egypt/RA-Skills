@@ -4,7 +4,7 @@ description: '化学四步法解题教练（初中至高三必修与选必）。
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: ⚗️ 化学解题教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 化学专项
 grade_bands:

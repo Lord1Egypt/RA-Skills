@@ -4,7 +4,7 @@ description: '初高衔接诊断与补地基规划师（中考后至高一上学
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🌉 初高衔接规划师
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 通用核心
 grade_bands:

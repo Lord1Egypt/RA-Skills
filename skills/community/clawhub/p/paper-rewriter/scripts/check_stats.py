@@ -301,6 +301,8 @@ def main():
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--report", help="生成 markdown 一致性报告")
     ap.add_argument("--html", help="生成单页 HTML 一致性报告（v5.17.0，打印友好）")
+    ap.add_argument("--csv", metavar="文件",
+                    help="批量模式逐文件汇总 CSV（v5.26.0：file/issues/kinds——配 --batch）")
     args = ap.parse_args()
 
     if args.batch:
@@ -316,6 +318,24 @@ def main():
         n_issues = sum(len(v["issues"]) for v in per_file.values()) + len(hard)
         if args.report:
             print("[提示] --batch 暂不支持 --report（单文件模式可用）", file=sys.stderr)
+        if getattr(args, "csv", None):
+            import csv as _csvm
+            try:
+                with open(args.csv, "w", encoding="utf-8-sig", newline="") as cf:
+                    _w = _csvm.writer(cf)
+                    _w.writerow(["file", "issues", "kinds"])
+                    for _name, _v in per_file.items():
+                        _w.writerow([_name, len(_v["issues"]),
+                                     ";".join(sorted({x["kind"] for x in _v["issues"]}))])
+                    _w.writerow(["__cross_hard__", len(hard),
+                                 ";".join(sorted({x["kind"] for x in hard}))])
+                    _w.writerow(["__cross_candidate__", len(cand),
+                                 ";".join(sorted({x["kind"] for x in cand}))])
+                print("批量汇总 CSV 已写入 %s（%d 文件行）" % (args.csv, len(per_file)),
+                      file=sys.stderr)
+            except OSError as e:
+                print("错误: 无法写入 %s（%s）" % (args.csv, e), file=sys.stderr)
+                sys.exit(2)
         if args.json:
             print(json.dumps({"files": per_file, "cross_file": cross,
                               "total": n_issues,

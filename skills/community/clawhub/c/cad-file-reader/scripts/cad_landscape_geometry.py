@@ -19,7 +19,7 @@ from collections import Counter, deque
 from pathlib import Path
 from typing import Any
 
-from cad_common import compact, load_rules, match_rule
+from cad_common import compact, load_rules, match_rule, swallow
 from cad_contract import contractize_payload
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1334,8 +1334,8 @@ def _dxf_hatch_boundary_points(path, max_deg=10.0):
                 x, y = float(v[0]), float(v[1])
                 if math.isfinite(x) and math.isfinite(y):
                     pts.append((x, y))
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("_dxf_hatch_boundary_points", exc)
         if len(pts) >= 3 and pts[0] != pts[-1]:
             pts.append(pts[0])
         return pts

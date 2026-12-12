@@ -1,0 +1,15 @@
+{
+  "tool": "qoder",
+  "call_index": 8,
+  "timestamp": "2026-08-12T12:46:03",
+  "trace_id": "1ef70cafab694bd5",
+  "status": "success",
+  "duration_s": 0.111,
+  "resp_status": "success",
+  "error_code": "",
+  "warnings": [
+    "ASR 模型加载失败，降级为空逐字稿：ERR_ASR_MODEL_LOAD: Failed to load ASR model",
+    "分离模型不可用，降级为单说话人模式",
+    "ERR_EMPTY_TRANSCRIPT: No transcript segments"
+  ]
+}

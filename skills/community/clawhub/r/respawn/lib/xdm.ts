@@ -13,6 +13,7 @@ import type { ethers } from 'ethers'
 import type { NetworkId } from './network.js'
 import { tokenSymbol, isMainnet } from './network.js'
 import { AUTO_EVM_DOMAIN_ID } from './evm.js'
+import { assertConfirmed, type ConfirmedTransaction } from './confirm.js'
 
 export interface FundEvmResult {
   success: boolean
@@ -30,7 +31,8 @@ export interface FundEvmResult {
  * Transfer tokens from the consensus layer to an EVM address on Auto-EVM.
  *
  * Uses the Autonomys transporter (XDM) to bridge tokens across domains.
- * The sender signs a consensus-layer extrinsic that credits the EVM address.
+ * The sender signs a consensus-layer extrinsic that credits the EVM address,
+ * and only for the transfer the user confirmed with --confirm.
  */
 export async function fundEvm(
   api: ApiPromise,
@@ -38,7 +40,11 @@ export async function fundEvm(
   evmAddress: string,
   amount: string,
   network: NetworkId,
+  confirmed: ConfirmedTransaction,
 ): Promise<FundEvmResult> {
+  const from = formatAddress(sender.address)
+  assertConfirmed(confirmed, { command: 'fund-evm', network, from, to: evmAddress, amount })
+
   const shannons = ai3ToShannons(amount)
 
   const tx = transporterTransfer(
@@ -54,7 +60,7 @@ export async function fundEvm(
     success: !!(result.txHash && result.blockHash),
     txHash: result.txHash,
     blockHash: result.blockHash,
-    from: formatAddress(sender.address),
+    from,
     toEvmAddress: evmAddress,
     amount,
     network,
@@ -87,14 +93,18 @@ export interface WithdrawResult {
  *
  * Uses the transporter precompile at 0x0800 on Auto-EVM.
  * The sender signs an EVM transaction that debits the EVM address
- * and credits the consensus address.
+ * and credits the consensus address, and only for the transfer the user
+ * confirmed with --confirm.
  */
 export async function withdrawToConsensus(
   signer: ethers.Wallet,
   consensusAddress: string,
   amount: string,
   network: NetworkId,
+  confirmed: ConfirmedTransaction,
 ): Promise<WithdrawResult> {
+  assertConfirmed(confirmed, { command: 'withdraw', network, from: signer.address, to: consensusAddress, amount })
+
   // Convert human-readable amount (AI3) to wei (1 AI3 = 10^18 wei, same as Shannon)
   const amountWei = BigInt(ai3ToShannons(amount).toString())
 

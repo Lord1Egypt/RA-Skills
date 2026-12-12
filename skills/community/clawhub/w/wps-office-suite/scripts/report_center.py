@@ -148,9 +148,9 @@ class UsageStatsReader:
 
 
 class ReportCenter:
-    """报告中心 v5.4.0"""
+    """报告中心 v5.6.0"""
 
-    VERSION = "v5.4.0"
+    VERSION = "v5.6.0"
 
     def __init__(self):
         self.stats_reader = UsageStatsReader()
@@ -221,6 +221,103 @@ class ReportCenter:
 
     def list_templates(self) -> Dict[str, Any]:
         return {"ok": True, "templates": {k: v.get("title", k) for k, v in self.templates.items()}, "version": self.VERSION}
+
+    def generate_audit(self, output: str, days: int = 7, limit: int = 200) -> Dict[str, Any]:
+        """v5.6.0：审计留痕页——谁/何时/对哪些文件/执行什么动作/结果状态。"""
+        if not output:
+            return {"ok": False, "error": "必须指定 --output 输出路径（.html）"}
+        try:
+            from audit_log import query, summary
+            records = query(limit=limit, since_days=days)
+            stats = summary(since_days=days)
+            html = self._render_audit_html(records, stats, days)
+            out_path = safe_path(output)
+            out_path.write_text(html, encoding="utf-8")
+            return {
+                "ok": True, "path": str(out_path), "format": "html",
+                "records": len(records),
+                "stats_summary": f"最近 {days} 天 {stats['total']} 次写操作，成功率 {stats['success_rate']}%",
+                "version": "5.6.0",
+            }
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def _render_audit_html(self, records: List[Dict], stats: Dict, days: int) -> str:
+        rows = ""
+        for r in records:
+            files = r.get("files", [])
+            files_str = "、".join(Path(f).name for f in files) if files else "—"
+            if len(files_str) > 60:
+                files_str = files_str[:57] + "..."
+            status = r.get("status", "")
+            status_cls = "ok" if status == "成功" else "fail"
+            rows += (
+                "<tr><td>" + str(r.get("timestamp", ""))[:19] + "</td>"
+                "<td>" + str(r.get("actor", "")) + "</td>"
+                "<td>" + str(r.get("action_label") or r.get("action", "")) + "</td>"
+                "<td>" + files_str + "</td>"
+                "<td class='" + status_cls + "'>" + status + "</td>"
+                "<td>" + str(r.get("duration_ms", 0)) + "ms</td></tr>"
+            )
+        if not rows:
+            rows = "<tr><td colspan='6' style='color:#999'>该周期暂无写操作记录</td></tr>"
+
+        action_rows = ""
+        for act, cnt in list(stats.get("by_action", {}).items())[:10]:
+            action_rows += "<tr><td>" + str(act) + "</td><td>" + str(cnt) + "</td></tr>"
+        if not action_rows:
+            action_rows = "<tr><td colspan='2' style='color:#999'>暂无数据</td></tr>"
+
+        now = datetime.now().strftime("%Y-%m-%d %H:%M")
+        title = "操作审计留痕 · 最近 " + str(days) + " 天"
+        html = '''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>''' + title + '''</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; color: #333; padding: 24px; }
+.container { max-width: 1080px; margin: 0 auto; }
+.header { text-align: center; padding: 24px 0; }
+.header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+.header p { color: #666; margin-top: 8px; font-size: 13px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 12px; padding: 18px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.stat-card .value { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+.stat-card .label { font-size: 12px; color: #666; margin-top: 4px; }
+.section { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.section h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: #1a1a1a; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #eee; }
+th { background: #f8f9fa; font-weight: 500; }
+td.ok { color: #2b8a3e; }
+td.fail { color: #c92a2a; }
+.footer { text-align: center; padding: 20px 0; color: #999; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header"><h1>''' + title + '''</h1><p>谁 · 何时 · 对哪些文件 · 执行什么动作 · 结果状态</p></div>
+<div class="stats-grid">
+<div class="stat-card"><div class="value">''' + str(stats.get("total", 0)) + '''</div><div class="label">写操作次数</div></div>
+<div class="stat-card"><div class="value">''' + str(stats.get("success_rate", 0)) + '''%</div><div class="label">成功率</div></div>
+<div class="stat-card"><div class="value">''' + str(stats.get("files_touched", 0)) + '''</div><div class="label">涉及文件数</div></div>
+<div class="stat-card"><div class="value">''' + str(stats.get("failed", 0)) + '''</div><div class="label">失败次数</div></div>
+</div>
+<div class="section"><h2>操作清单</h2><table>
+<tr><th>时间</th><th>操作者</th><th>动作</th><th>文件</th><th>状态</th><th>耗时</th></tr>
+''' + rows + '''
+</table></div>
+<div class="section"><h2>动作分布</h2><table>
+<tr><th>动作</th><th>次数</th></tr>
+''' + action_rows + '''
+</table></div>
+<div class="footer">WPS Office 全家桶 v5.6.0 治理套件 · 审计留痕 · ''' + now + '''</div>
+</div>
+</body>
+</html>'''
+        return html
 
     def _render_html(self, template: Dict, stats: Dict, report_type: str) -> str:
         """渲染 ECharts 单文件 HTML"""
@@ -382,6 +479,11 @@ def main():
 
     sub.add_parser("list", help="列出可用报告类型")
 
+    p_audit = sub.add_parser("audit", help="v5.6.0：审计留痕页（谁/何时/对哪些文件/什么动作/状态）")
+    p_audit.add_argument("--output", required=True, help="输出 .html 路径")
+    p_audit.add_argument("--days", type=int, default=7, help="统计最近 N 天（默认 7）")
+    p_audit.add_argument("--limit", type=int, default=200, help="最多记录条数（默认 200）")
+
     args = parser.parse_args()
     center = ReportCenter()
 
@@ -397,6 +499,8 @@ def main():
             result = center.generate("monthly", args.output)
     elif args.command == "list":
         result = center.list_templates()
+    elif args.command == "audit":
+        result = center.generate_audit(args.output, args.days, args.limit)
     else:
         result = {"ok": False, "error": "未知命令"}
 

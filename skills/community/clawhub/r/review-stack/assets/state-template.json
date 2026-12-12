@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "session_id": "",
+  "review_dir": "",
+  "repo_root": "",
+  "head_sha": "",
+  "base": "origin/main",
+  "merge_base": "",
+  "mode": "audit",
+  "current_loop": 0,
+  "max_loops": 6,
+  "started_at": null,
+  "last_updated_at": null,
+  "loops": [],
+  "canonical_findings": [],
+  "resolved_findings": [],
+  "manual_review": [],
+  "deterministic_checks": [],
+  "stop_reason": ""
+}

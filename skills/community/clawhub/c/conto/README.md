@@ -1,13 +1,8 @@
 # Conto Policy Skill for OpenClaw
 
-Conto is a buyer-side control layer. Integrate it in the agent owner's runtime or payment tools;
-the owner or budget holder sets policy before the agent pays. Merchants do not install Conto.
-See [buyer-side control](https://conto.finance/docs/guides/buyer-side-control) for the authorization
-and execution boundary.
-
 ## Why Conto?
 
-Your AI agent has a wallet, but wallets only give you flat spending limits. Conto adds the policy layer that's missing, so every payment is checked before it leaves the wallet, with full audit trails in a dashboard. It covers per-transaction caps, daily/weekly/monthly budgets, category restrictions (block gambling, allow only API providers), counterparty blocklists, business hours enforcement, velocity rate limiting, approval workflows for high-value transactions, geographic/OFAC compliance, and x402 API payment controls, with 40+ rule types in all.
+Your AI agent has a wallet, but wallets only give you flat spending limits. Conto adds a policy layer to the connected skill flow, so payments routed through it are checked before that flow sends them, with audit trails in a dashboard. An external signer that can send outside this path can bypass the check. Conto covers per-transaction caps, daily/weekly/monthly budgets, category restrictions (block gambling, allow only API providers), counterparty blocklists, business hours enforcement, velocity rate limiting, approval workflows for high-value transactions, geographic/OFAC compliance, and x402 API payment controls, with 40+ rule types in all.
 
 Conto supports managed wallets and external wallets on EVM networks and Solana.
 
@@ -15,7 +10,9 @@ Conto supports managed wallets and external wallets on EVM networks and Solana.
 
 ### 1. Sign up and install
 
-Create an account at [conto.finance](https://conto.finance).
+Create an account at [conto.finance](https://conto.finance). To try the skill without an account,
+create a temporary [sandbox](https://conto.finance/docs/quickstart/agent-sandbox) instead. The
+skill's Choose How to Start section covers each starting point.
 
 Then install the skill:
 
@@ -57,13 +54,13 @@ Use the returned address in the next step.
 
 Sign in to the [Conto dashboard](https://conto.finance):
 
-1. **Connect your agent**: Agents > Connect Agent > name it, set type to CUSTOM, status ACTIVE
-2. **Register your wallet**: Wallets > Add Wallet > paste the wallet address from step 2 and set custody mode to EXTERNAL when your agent holds the keys
-3. **Link wallet to agent**: Agents > your agent > Wallets tab > link the wallet, set spend limits ($200/tx, $1000/day)
-4. **Generate an SDK key**: Agents > your agent > SDK Keys > Generate New Key
+1. **Connect your agent**: **Agents > Connect agent**, then give it a name and a purpose
+2. **Register your wallet**: **Wallets > Import watch-only**, then paste the wallet address from step 2. Imported wallets use EXTERNAL custody
+3. **Link wallet to agent**: **Agents >** your agent **> Funding > Link wallet** ($200/tx, $1000/day)
+4. **Generate an SDK key**: **Agents >** your agent **> Connect > Generate SDK key**
    - Select **Admin** key type (lets the agent create and manage policies)
    - Select **Standard** for payment approval only
-   - Copy the key immediately, it's only shown once
+   - Copy the key immediately. It is shown once
 
 ### 4. Configure OpenClaw
 
@@ -90,10 +87,10 @@ Replace the placeholder with your SDK key.
 
 ### Telegram / Discord / WhatsApp
 
-Your agent is already running in chat. Just type:
+Your agent is already running in chat. Type:
 
 ```
-/conto list my policies
+/conto check if a 10 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 for API credits is allowed
 ```
 
 Or mention policies/payments naturally, and the skill activates automatically:
@@ -107,7 +104,7 @@ Create a spending policy that limits each transaction to 200 pathUSD
 Pass your message with `--agent` and `-m`:
 
 ```bash
-openclaw agent --agent main -m "/conto list my policies"
+openclaw agent --agent main -m "/conto check if a 10 pathUSD payment to 0x742d35Cc6634C0532925a3b844Bc9e7595f2e3a1 for API credits is allowed"
 ```
 
 The `--agent main` tells OpenClaw which agent to use. The `-m` flag passes your message. `/conto` explicitly triggers the skill, but you can also just describe what you want and OpenClaw will match it.
@@ -231,7 +228,7 @@ must explicitly approve or deny the specific payment in the active conversation.
 After running tests, check the [Conto dashboard](https://conto.finance):
 
 - **Transactions**: confirmed payments with tx hashes and Tempo explorer links
-- **Alerts**: denied payment attempts with customer-facing explanations
+- **Inbox > Alerts**: denied payment attempts with customer-facing explanations
 - **Agents > your agent**: spend tracking (daily/weekly/monthly used)
 
 For approved payments on Tempo testnet, the explorer link is:
@@ -293,4 +290,4 @@ Conto evaluates 40+ policy rules
 - [ClawHub: Conto Skill](https://clawhub.ai/kwattana/conto)
 - [Conto SDK Docs](https://conto.finance/docs)
 - [Policy Documentation](https://conto.finance/docs/policies)
-- [Conto GitHub](https://github.com/kwattana/conto)
+- [Agent skill docs](https://conto.finance/docs/sdk/skills)

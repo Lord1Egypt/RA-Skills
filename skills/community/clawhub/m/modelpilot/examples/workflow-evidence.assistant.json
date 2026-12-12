@@ -1,0 +1,109 @@
+{
+  "schema": "modelpilot-workflow-v1",
+  "profile": "assistant",
+  "baseline": {
+    "engine": "ollama",
+    "endpoint": "http://127.0.0.1:11434",
+    "model": "demo:latest"
+  },
+  "candidate": {
+    "engine": "omlx",
+    "endpoint": "http://127.0.0.1:8010",
+    "model": "demo-mlx"
+  },
+  "thinking_required": "off",
+  "synthetic_only": true,
+  "example_only": true,
+  "rollback": {
+    "baseline_available": true,
+    "restore_config_checked": true
+  },
+  "rounds": [
+    {
+      "session": "1",
+      "baseline": {
+        "engine": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "demo:latest",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "multi_turn": {
+            "reply": "pilot-demo-47"
+          },
+          "tool_round_trip": {
+            "name": "lookup_fixture",
+            "arguments": {
+              "id": "pilot-demo-47"
+            },
+            "final_reply": "fixture-blue"
+          }
+        }
+      },
+      "candidate": {
+        "engine": "omlx",
+        "endpoint": "http://127.0.0.1:8010",
+        "model": "demo-mlx",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "multi_turn": {
+            "reply": "pilot-demo-47"
+          },
+          "tool_round_trip": {
+            "name": "lookup_fixture",
+            "arguments": {
+              "id": "pilot-demo-47"
+            },
+            "final_reply": "fixture-blue"
+          }
+        }
+      }
+    },
+    {
+      "session": "2",
+      "baseline": {
+        "engine": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "model": "demo:latest",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "multi_turn": {
+            "reply": "pilot-demo-47"
+          },
+          "tool_round_trip": {
+            "name": "lookup_fixture",
+            "arguments": {
+              "id": "pilot-demo-47"
+            },
+            "final_reply": "fixture-blue"
+          }
+        }
+      },
+      "candidate": {
+        "engine": "omlx",
+        "endpoint": "http://127.0.0.1:8010",
+        "model": "demo-mlx",
+        "provenance": "runtime_observed",
+        "thinking": "off",
+        "cloud_fallback": false,
+        "checks": {
+          "multi_turn": {
+            "reply": "pilot-demo-47"
+          },
+          "tool_round_trip": {
+            "name": "lookup_fixture",
+            "arguments": {
+              "id": "pilot-demo-47"
+            },
+            "final_reply": "fixture-blue"
+          }
+        }
+      }
+    }
+  ]
+}

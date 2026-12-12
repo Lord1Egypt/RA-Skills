@@ -4,7 +4,7 @@ description: '语文写作素材积累与检索库（小高至高三）。支持
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 📚 语文素材库
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 语文专项
 grade_bands:
@@ -169,7 +169,7 @@ summary: '语文写作素材积累与检索库（小高至高三）。'
 ```json
 {
   "sessionId": "sess-chinese-mat-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "subject_profile_writeback",
   "sender": "xiaozhi-chinese-material-library",
   "recipient": "xiaozhi-learning-dna",

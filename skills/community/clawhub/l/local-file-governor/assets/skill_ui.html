@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileGovernor - 本地 AI 文件治理面板</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: #f5f7fa; padding: 20px; color: #333; }
+        .container { max-width: 960px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 24px; border-radius: 12px; margin-bottom: 20px; }
+        .header h1 { font-size: 24px; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card h2 { font-size: 18px; color: #333; margin-bottom: 12px; border-left: 4px solid #667eea; padding-left: 12px; }
+        .disk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+        .disk-item { background: #f8f9fc; padding: 16px; border-radius: 8px; }
+        .disk-item .drive { font-weight: bold; font-size: 16px; color: #333; }
+        .disk-item .space { color: #666; font-size: 13px; margin-top: 4px; }
+        .progress-bar { height: 6px; background: #e0e0e0; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .fill-safe { background: #667eea; }
+        .fill-warning { background: #f39c12; }
+        .fill-danger { background: #e74c3c; }
+        .btn { display: inline-block; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; margin-right: 8px; margin-bottom: 8px; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-secondary { background: #ecf0f1; color: #333; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; margin: 2px; }
+        .status-safe { background: #d4edda; color: #155724; }
+        .status-warning { background: #fff3cd; color: #856404; }
+        .status-info { background: #d1ecf1; color: #0c5460; }
+        .file-list { max-height: 400px; overflow-y: auto; }
+        .file-item { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        .file-item:hover { background: #f8f9fc; }
+        .file-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-item .meta { color: #888; font-size: 12px; margin-left: 12px; min-width: 100px; text-align: right; }
+        .security-notice { background: #e8f5e9; border: 1px solid #a5d6a7; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+        .security-notice h3 { color: #2e7d32; margin-bottom: 8px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .summary-item { text-align: center; padding: 16px; background: #f8f9fc; border-radius: 8px; }
+        .summary-item .number { font-size: 28px; font-weight: bold; color: #667eea; }
+        .summary-item .label { font-size: 12px; color: #888; margin-top: 4px; }
+        .category-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .category-tag { padding: 6px 14px; background: linear-gradient(135deg, #667eea22, #764ba222); border: 1px solid #667eea44; border-radius: 20px; font-size: 13px; }
+        .category-tag .count { font-weight: bold; color: #667eea; }
+        .log-entry { padding: 8px 12px; font-family: monospace; font-size: 12px; border-left: 3px solid #667eea; margin-bottom: 4px; background: #f8f9fc; border-radius: 0 4px 4px 0; }
+        .log-entry.error { border-left-color: #e74c3c; }
+        .log-entry.success { border-left-color: #27ae60; }
+        .hidden { display: none; }
+        #resultPanel { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+        .search-box input { flex: 1; padding: 10px 16px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; outline: none; }
+        .search-box input:focus { border-color: #667eea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>FileGovernor - 本地 AI 文件治理</h1>
+            <p>100% 本地离线运行 | 系统目录物理隔离 | 所有操作可撤销 | Intel OpenVINO 加速</p>
+        </div>
+
+        <div class="security-notice">
+            <h3>安全防护状态</h3>
+            <p>
+                <span class="status-badge status-safe">&#x2713; 系统目录已隔离</span>
+                <span class="status-badge status-safe">&#x2713; 不读取注册表</span>
+                <span class="status-badge status-safe">&#x2713; 操作可撤销(7天)</span>
+                <span class="status-badge status-safe">&#x2713; 文件占用跳过</span>
+                <span class="status-badge status-info" id="indexStatus">索引: 未初始化</span>
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>操作面板</h2>
+            <button class="btn btn-primary" onclick="executeCommand('init')">初始化扫描</button>
+            <button class="btn btn-primary" onclick="executeCommand('clean')">垃圾清理</button>
+            <button class="btn btn-primary" onclick="executeCommand('archive')">AI 智能归档</button>
+            <button class="btn btn-danger" onclick="executeCommand('undo')">撤销上次操作</button>
+            <button class="btn btn-secondary" onclick="executeCommand('status')">查看状态</button>
+            <div class="search-box" style="margin-top:12px;">
+                <input type="text" id="searchInput" placeholder="输入关键词搜索文件..." onkeypress="if(event.key==='Enter')executeSearch()">
+                <button class="btn btn-primary" onclick="executeSearch()">检索</button>
+            </div>
+        </div>
+
+        <!-- 结果面板 -->
+        <div id="resultPanel" class="hidden">
+            <div class="card" id="summaryCard">
+                <h2 id="resultTitle">扫描结果</h2>
+                <div class="summary-grid" id="summaryGrid"></div>
+            </div>
+
+            <div class="card" id="categoryCard" class="hidden">
+                <h2>分类详情</h2>
+                <div class="category-list" id="categoryList"></div>
+            </div>
+
+            <div class="card" id="fileListCard">
+                <h2 id="fileListTitle">文件列表</h2>
+                <div style="margin-bottom:12px;">
+                    <button class="btn btn-success" id="executeBtn" onclick="confirmExecute()">确认执行</button>
+                    <button class="btn btn-secondary" onclick="cancelOperation()">取消</button>
+                </div>
+                <div class="file-list" id="fileList"></div>
+            </div>
+        </div>
+
+        <!-- 日志 -->
+        <div class="card">
+            <h2>操作日志</h2>
+            <div id="operationLog">
+                <div class="log-entry">系统就绪，等待操作指令...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        let currentData = null;
+        let currentCommand = null;
+        let lastBatchId = null;
+
+        function addLog(msg, type = '') {
+            const log = document.getElementById('operationLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry ' + type;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            log.prepend(entry);
+        }
+
+        function executeCommand(cmd) {
+            currentCommand = cmd;
+            addLog(`执行命令: ${cmd}`, 'success');
+
+            // 模拟 Agent 调用 CLI（实际使用时通过 subprocess 调用）
+            // 这里展示 Demo 数据
+            const demoData = getDemoData(cmd);
+            if (demoData) {
+                renderResult(demoData);
+            }
+        }
+
+        function executeSearch() {
+            const query = document.getElementById('searchInput').value;
+            if (!query) return;
+            addLog(`搜索: "${query}"`, 'success');
+            currentCommand = 'search';
+            renderResult({
+                status: 'search_complete',
+                count: 3,
+                results: [
+                    {path: 'D:\\归档库\\财务报表\\Q3报告.docx', name: 'Q3报告.docx', score: 0.87, match_reason: '语义相似度匹配'},
+                    {path: 'C:\\Users\\Desktop\\财务汇总.xlsx', name: '财务汇总.xlsx', score: 0.72, match_reason: '元数据匹配'},
+                    {path: 'D:\\归档库\\产品PRD\\财务模块需求.docx', name: '财务模块需求.docx', score: 0.65, match_reason: '语义相似度匹配'}
+                ]
+            });
+        }
+
+        function getDemoData(cmd) {
+            if (cmd === 'clean') {
+                return {
+                    status: 'scan_complete', total_count: 26545, total_size_mb: 589.12,
+                    files: [
+                        {path: 'C:\\Users\\Desktop\\temp.tmp', name: 'temp.tmp', size_kb: 12.5, source: '桌面', category: '临时文件'},
+                        {path: 'C:\\Users\\Downloads\\installer.exe', name: 'installer.exe', size_kb: 39546, source: '下载目录', category: '安装包残留'},
+                        {path: 'C:\\Users\\AppData\\cache.bak', name: 'cache.bak', size_kb: 8.2, source: '缓存', category: '临时文件'},
+                        {path: 'D:\\BaiduNetdisk\\debug.log', name: 'debug.log', size_kb: 69.8, source: '缓存', category: '临时文件'},
+                        {path: 'E:\\Project\\__pycache__\\main.pyc', name: 'main.cpython-314.pyc', size_kb: 4.7, source: '缓存', category: '缓存文件'}
+                    ]
+                };
+            }
+            if (cmd === 'archive') {
+                return {
+                    status: 'analyzed', doc_count: 342, image_count: 89, duplicate_groups: 15,
+                    categories: {'财务报表': 45, '产品PRD': 32, '会议纪要': 28, '合同协议': 18, '市场文案': 56, '等保资料': 12},
+                    sample_files: {'财务报表': ['Q3报告.docx', '预算表.xlsx', '年度审计.pdf']}
+                };
+            }
+            if (cmd === 'init') {
+                document.getElementById('indexStatus').textContent = '索引: 已构建 (12450 files)';
+                document.getElementById('indexStatus').className = 'status-badge status-safe';
+                addLog('初始化完成: 3个分区, 索引12450个文件', 'success');
+                return null;
+            }
+            if (cmd === 'undo') {
+                addLog(`撤销操作: 批次 ${lastBatchId || 'none'}`, 'success');
+                return null;
+            }
+            if (cmd === 'status') {
+                addLog('系统状态: 运行正常 | 索引: 12450文件 | 隔离仓: 589MB', '');
+                return null;
+            }
+            return null;
+        }
+
+        function renderResult(data) {
+            currentData = data;
+            const panel = document.getElementById('resultPanel');
+            panel.classList.remove('hidden');
+
+            const grid = document.getElementById('summaryGrid');
+            const catList = document.getElementById('categoryList');
+            const fileList = document.getElementById('fileList');
+            const title = document.getElementById('resultTitle');
+
+            grid.innerHTML = '';
+            catList.innerHTML = '';
+            fileList.innerHTML = '';
+
+            if (data.status === 'scan_complete') {
+                title.textContent = '垃圾扫描结果';
+                grid.innerHTML = `
+                    <div class="summary-item"><div class="number">${data.total_count}</div><div class="label">垃圾文件数</div></div>
+                    <div class="summary-item"><div class="number">${data.total_size_mb.toFixed(1)}</div><div class="label">可清理 (MB)</div></div>
+                    <div class="summary-item"><div class="number">${data.files.length}</div><div class="label">展示条目</div></div>
+                `;
+                document.getElementById('fileListTitle').textContent = `垃圾文件列表 (前${data.files.length}条)`;
+                data.files.forEach(f => {
+                    fileList.innerHTML += `<div class="file-item">
+                        <span class="name" title="${f.path}">[${f.source}] ${f.name}</span>
+                        <span class="meta">${f.size_kb > 1024 ? (f.size_kb/1024).toFixed(1)+'MB' : f.size_kb+'KB'} | ${f.category}</span>
+                    </div>`;
+                });
+                document.getElementById('executeBtn').style.display = '';
+            }
+            else if (data.status === 'analyzed') {
+                title.textContent = 'AI 归档分析结果';
+                grid.innerHTML = `
+                    <div class="summary-item"><div class="number">${data.doc_count}</div><div class="label">文档数</div></div>
+                    <div class="summary-item"><div class="number">${data.image_count}</div><div class="label">图片数</div></div>
+                    <div class="summary-item"><div class="number">${data.duplicate_groups}</div><div class="label">重复组</div></div>
+                `;
+                if (data.categories) {
+                    Object.entries(data.categories).forEach(([cat, count]) => {
+                        catList.innerHTML += `<span class="category-tag">${cat} <span class="count">${count}</span></span>`;
+                    });
+                }
+                document.getElementById('fileListTitle').textContent = '归档计划';
+                Object.entries(data.categories || {}).forEach(([cat, count]) => {
+                    fileList.innerHTML += `<div class="file-item">
+                        <span class="name">${cat}</span>
+                        <span class="meta">${count} 个文档</span>
+                    </div>`;
+                });
+                document.getElementById('executeBtn').style.display = '';
+            }
+            else if (data.status === 'search_complete') {
+                title.textContent = '检索结果';
+                grid.innerHTML = `<div class="summary-item"><div class="number">${data.count}</div><div class="label">匹配文件</div></div>`;
+                document.getElementById('fileListTitle').textContent = '匹配文件列表';
+                (data.results || []).forEach(r => {
+                    fileList.innerHTML += `<div class="file-item">
+                        <span class="name" title="${r.path}">${r.name}</span>
+                        <span class="meta">相似度 ${(r.score*100).toFixed(0)}% | ${r.match_reason}</span>
+                    </div>`;
+                });
+                document.getElementById('executeBtn').style.display = 'none';
+            }
+        }
+
+        function confirmExecute() {
+            if (!currentData) return;
+            const batchId = `${currentCommand}_${Date.now()}`;
+            lastBatchId = batchId;
+            addLog(`确认执行 ${currentCommand}, 批次: ${batchId}`, 'success');
+            document.getElementById('resultPanel').classList.add('hidden');
+            currentData = null;
+        }
+
+        function cancelOperation() {
+            addLog('用户取消操作', '');
+            document.getElementById('resultPanel').classList.add('hidden');
+            currentData = null;
+        }
+
+        // 初始化：接受外部 JSON 数据注入（Agent 接口）
+        window.FileGovernor = {
+            setData: function(jsonData) {
+                renderResult(JSON.parse(typeof jsonData === 'string' ? jsonData : JSON.stringify(jsonData)));
+            },
+            getCommand: function() { return currentCommand; },
+            getLastBatch: function() { return lastBatchId; }
+        };
+    </script>
+</body>
+</html>

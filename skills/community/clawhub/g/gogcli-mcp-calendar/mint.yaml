@@ -12,7 +12,7 @@ examples:
     note: "Reads Meet call history and participants."
 command:
   # This package publishes a single bin; naming it keeps the install
-  # unambiguous alongside its nine sibling packages.
+  # unambiguous alongside its twenty-two sibling packages.
   bin: gogcli-mcp-calendar
 env:
   - name: GOG_CLIENT_ID
@@ -95,10 +95,10 @@ dependencies:
   # then fails on the first call. This tag must track
   # packages/gogcli-mcp/src/runner.ts's MIN_GOG_VERSION (the floor the tools
   # assume). See CLAUDE.md "Required gog version" — bumping the floor means
-  # bumping these ten pins, and the pin stored on each mcp-host registration.
+  # bumping these twenty-three pins, and the pin stored on each mcp-host registration.
   - kind: github-release
     repo: openclaw/gogcli
-    tag: v0.48.0
+    tag: v0.48.2
     asset: "gogcli_*_linux_amd64.tar.gz"
     bin: [gog]
 state:

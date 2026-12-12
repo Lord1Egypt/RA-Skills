@@ -41714,12 +41714,6 @@ var NATIVE_COINS = Object.freeze({
   "137:POL": { chainId: "137", symbol: "POL", decimals: 18 },
   "900:SOL": { chainId: "900", symbol: "SOL", decimals: 9 }
 });
-var NATIVE_MAX_USD = 12750;
-var POL_MAX_USD = 3500;
-function nativeMaxUsdFor(symbol) {
-  return String(symbol || "").trim().toUpperCase() === "POL" ? POL_MAX_USD : NATIVE_MAX_USD;
-}
-var NATIVE_MIN_USD_FALLBACK = Object.freeze({ "1:ETH": 1 });
 var DECIMALS = {
   "1:USDC": 6,
   "1:USDT": 6,
@@ -41860,60 +41854,39 @@ function isNativeTokenAddress(tokenAddress) {
   if (tokenAddress === null || tokenAddress === void 0) return true;
   return NATIVE_TOKEN_ADDRESSES.has(String(tokenAddress).trim().toLowerCase());
 }
-function nativeMinUsdFor(chainId, tokenSymbol, quoteNativeMinUsd) {
+function quotedUsdFor(chainId, tokenSymbol, table) {
   const cid = String(chainId).trim();
   const sym = String(tokenSymbol || "").trim().toUpperCase();
-  const fromQuote = quoteNativeMinUsd?.[cid]?.[sym];
-  const n = Number(fromQuote);
-  if (fromQuote !== void 0 && fromQuote !== null && Number.isFinite(n) && n > 0) return n;
-  return NATIVE_MIN_USD_FALLBACK[`${cid}:${sym}`] ?? null;
+  const raw = table && typeof table === "object" ? table?.[cid]?.[sym] : void 0;
+  const n = Number(raw);
+  return raw !== void 0 && raw !== null && raw !== "" && Number.isFinite(n) && n > 0 ? n : null;
 }
-function nativeOfferFor({ chainId, tokenSymbol, supportedSources, nativeMinUsd, callerPaysUsd }) {
+function nativeMinUsdFor(chainId, tokenSymbol, quoteNativeMinUsd) {
+  return quotedUsdFor(chainId, tokenSymbol, quoteNativeMinUsd);
+}
+function nativeMaxUsdFor(chainId, tokenSymbol, quoteNativeMaxUsd) {
+  return quotedUsdFor(chainId, tokenSymbol, quoteNativeMaxUsd);
+}
+function nativeOfferFor({ chainId, tokenSymbol, supportedSources, nativeMinUsd, nativeMaxUsd }) {
   const cid = String(chainId).trim();
   const sym = String(tokenSymbol || "").trim().toUpperCase();
   const label = `${sym} on ${chainName(cid)}`;
-  const minUsd = nativeMinUsdFor(cid, sym, nativeMinUsd);
   if (!isNativeSource(cid, sym)) {
-    return { ok: false, code: "NOT_NATIVE", reason: `${label} is not a native coin.`, minUsd: null };
+    return { ok: false, code: "NOT_NATIVE", reason: `${label} is not a native coin.`, minUsd: null, maxUsd: null };
   }
+  const minUsd = nativeMinUsdFor(cid, sym, nativeMinUsd);
+  const maxUsd = nativeMaxUsdFor(cid, sym, nativeMaxUsd);
   const list2 = supportedSources && typeof supportedSources === "object" ? supportedSources[cid] : null;
   if (!Array.isArray(list2) || !list2.map((t) => String(t).toUpperCase()).includes(sym)) {
     return {
       ok: false,
       code: "NATIVE_NOT_OFFERED",
       reason: `${label} is not offered for this invoice. Pay with USDC or USDT instead.`,
-      minUsd
+      minUsd,
+      maxUsd
     };
   }
-  const usd = Number(callerPaysUsd);
-  if (!Number.isFinite(usd) || usd <= 0) {
-    return {
-      ok: false,
-      code: "NATIVE_AMOUNT_UNKNOWN",
-      reason: `The quote carries no USD amount, so ${label} cannot be checked against the native limits. Pay with USDC or USDT instead.`,
-      minUsd
-    };
-  }
-  {
-    const maxUsd = nativeMaxUsdFor(sym);
-    if (usd > maxUsd) {
-      return {
-        ok: false,
-        code: "NATIVE_AMOUNT_TOO_HIGH",
-        reason: `This invoice is too large for ${sym} ($${usd} including the service fee); ${sym === "POL" ? `POL takes invoices up to $${POL_MAX_USD.toLocaleString("en-US")}` : "ETH, BNB and SOL take OpenRouter invoices of up to 10,000 credits"}. Pay with USDC or USDT instead.`,
-        minUsd
-      };
-    }
-    if (minUsd !== null && usd < minUsd) {
-      return {
-        ok: false,
-        code: "NATIVE_AMOUNT_TOO_LOW",
-        reason: `${label} needs an invoice of at least $${minUsd}; this one is $${usd}. Pay with another coin.`,
-        minUsd
-      };
-    }
-  }
-  return { ok: true, code: null, reason: null, minUsd };
+  return { ok: true, code: null, reason: null, minUsd, maxUsd };
 }
 
 // scripts/src/lib/zec.mjs
@@ -41921,8 +41894,6 @@ var ZEC_CHAIN_ID = "9133";
 var ZEC_SYMBOL = "ZEC";
 var ZEC_SOURCE_META_KEY = "ZEC@9133";
 var ZEC_BETA_PARAM = "zec,zec_shielded";
-var ZEC_SHIELDED_MAX_USD = 1200;
-var ZEC_MIN_USD = 5;
 var ZEC_TWO_CONF_FROM_USD = 110;
 var ZEC_PAYIN_STATES = /* @__PURE__ */ new Set(["awaiting", "seen", "confirming", "eligible", "expired", "reorged"]);
 var UA_RE = /^u1[02-9ac-hj-np-z]{100,400}$/;
@@ -41957,31 +41928,8 @@ function zecShieldedOfferFor({ supportedSources, sourceMeta, callerPaysUsd }) {
     };
   }
   const usd = Number(callerPaysUsd);
-  if (!Number.isFinite(usd) || usd <= 0) {
-    return {
-      ok: false,
-      code: "ZEC_AMOUNT_UNKNOWN",
-      reason: "The quote carries no USD amount, so the shielded ZEC limits cannot be checked. Pay with USDC or USDT instead.",
-      requiredConfirmations: null
-    };
-  }
-  if (usd > ZEC_SHIELDED_MAX_USD) {
-    return {
-      ok: false,
-      code: "ZEC_AMOUNT_TOO_HIGH",
-      reason: `Shielded ZEC is limited to $${ZEC_SHIELDED_MAX_USD} per payment during the beta; this invoice is $${usd}. Pay with USDC or USDT instead.`,
-      requiredConfirmations: null
-    };
-  }
-  if (usd < ZEC_MIN_USD) {
-    return {
-      ok: false,
-      code: "ZEC_AMOUNT_TOO_LOW",
-      reason: `ZEC payments need an invoice of at least $${ZEC_MIN_USD}; this one is $${usd}. Pay with another coin.`,
-      requiredConfirmations: null
-    };
-  }
-  return { ok: true, code: null, reason: null, requiredConfirmations: zecRequiredConfirmations(usd) };
+  const known = Number.isFinite(usd) && usd > 0;
+  return { ok: true, code: null, reason: null, requiredConfirmations: known ? zecRequiredConfirmations(usd) : null };
 }
 function zecStatusOf(source) {
   const z = source?.zec;
@@ -42066,8 +42014,7 @@ function zecDepositWarnings({ requiredConfirmations }) {
     "Pay from a shielded balance, in ONE transaction, exactly the amount shown. The price is locked only until the time shown; after that, do not send, start a new order.",
     "Underpayments are not refunded automatically: a short payment is held for support, not credited.",
     `Scan the payment URI (QR content) with a shielded wallet such as Zashi; it carries the address, the amount and the order memo. Do not edit any of them.`,
-    `The merchant is paid after ${requiredConfirmations ?? 1} confirmation${requiredConfirmations === 2 ? "s" : ""} (about 75 seconds each).`,
-    `Beta: up to $${ZEC_SHIELDED_MAX_USD} per payment.`
+    `The merchant is paid after ${requiredConfirmations ?? 1} confirmation${requiredConfirmations === 2 ? "s" : ""} (about 75 seconds each).`
   ];
 }
 
@@ -42601,12 +42548,16 @@ COINS (--with)
   native coins: eth-ethereum  eth-base  eth-arbitrum  bnb-bnb (or bnb)
                 sol-solana (or sol)  pol-polygon (or pol)
   shielded ZEC: --with zec --shielded   (prints the address, amount and payment
-                URI to scan with a shielded wallet; never sends; limits apply)
+                URI to scan with a shielded wallet; never sends; the service
+                sets the per-payment limits)
   or give them raw:  --chain 900 --token USDT
 
 NATIVE COINS
-  Offered only when the invoice's quote lists the coin, and only for invoices
-  up to 10,000 OpenRouter credits (about $10,500; POL: up to $3,500; native ETH on Ethereum: $1 minimum). The order is exact-out:
+  Offered only when the invoice's quote lists the coin. Per-order limits are
+  set by the service, which refuses an invoice outside them before anything is
+  created; the CLI shows its message. At the time of writing:
+  up to 10,000 OpenRouter credits (about $10,500; POL: up to $3,500; native
+  ETH on Ethereum: $1 minimum). The order is exact-out:
   send exactly the coin amount shown. Its price is locked only until the time
   shown (about an hour); after that do not send, start a new order. The coin
   amount includes an FX spread on top of the service fee, and your wallet also
@@ -55400,7 +55351,7 @@ function displayPath(p) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
-  if (true) return "0.1.37";
+  if (true) return "0.1.38";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -56249,6 +56200,111 @@ function classifyStatus({
   );
 }
 
+// scripts/src/lib/router-refusal.mjs
+var REFUSAL_GUIDANCE = "The service refused this request; nothing was created or paid by it. Follow the message above.";
+var EXISTING_ORDER_GUIDANCE = "The service refused this request. Check the existing order before paying again.";
+var PLAIN_STATUSES = /* @__PURE__ */ new Set([400, 403, 422]);
+var ORDER_KEYS = /* @__PURE__ */ new Set([
+  "rozopaymentid",
+  "rozo_payment_id",
+  "paymentid",
+  "payment_id",
+  "intentid",
+  "intent_id",
+  "orderid",
+  "order_id",
+  "existingorder",
+  "existing_order",
+  "existing",
+  "order",
+  "payment",
+  "status",
+  "orderstatus",
+  "paymentstatus",
+  "payment_status",
+  "deposit",
+  "depositaddress",
+  "receiveraddress",
+  "txhash",
+  "tx_hash",
+  "amountreceived",
+  "confirmedat",
+  "moneydetected",
+  "paid",
+  "funded",
+  "retryable",
+  "confirmed",
+  "paymentlink"
+]);
+var INPUT_ECHO_KEYS = /* @__PURE__ */ new Set(["normalized_input", "link_id_detected"]);
+function mentionsOrder(value, depth = 0) {
+  if (!value || typeof value !== "object" || depth > 6) return false;
+  if (Array.isArray(value)) return value.some((v) => mentionsOrder(v, depth + 1));
+  for (const [k, v] of Object.entries(value)) {
+    const key = k.toLowerCase();
+    if (INPUT_ECHO_KEYS.has(key)) continue;
+    if (ORDER_KEYS.has(key) && v !== null && v !== void 0 && v !== false && v !== "") return true;
+    if (mentionsOrder(v, depth + 1)) return true;
+  }
+  return false;
+}
+function orderIdOf(body) {
+  if (!body || typeof body !== "object") return null;
+  for (const src of [body, body.existing, body.existingOrder, body.error]) {
+    const id = src && typeof src === "object" ? src.rozoPaymentId ?? src.rozo_payment_id : null;
+    if (typeof id === "string" && id) return id;
+  }
+  return null;
+}
+function hintOf(body) {
+  const raw = body?.hint ?? (body?.error && typeof body.error === "object" ? body.error.hint : void 0);
+  return typeof raw === "string" && raw.trim() && raw.length <= 200 ? raw.trim() : null;
+}
+function routerRefusalOf(err) {
+  const status = err?.details?.httpStatus;
+  if (!Number.isInteger(status) || status < 400 || status > 499 || status === 429) return null;
+  const body = err.details?.body ?? null;
+  const parsed = body !== null && typeof body === "object";
+  return {
+    httpStatus: status,
+    code: err.code,
+    message: err.message,
+    hint: parsed ? hintOf(body) : null,
+    body,
+    // Unparsable body: we cannot see what it says, so it is not plain.
+    plain: PLAIN_STATUSES.has(status) && parsed && !mentionsOrder(body),
+    rozoPaymentId: parsed ? orderIdOf(body) : null
+  };
+}
+function refusalPayload(refusal, { step: step2, linkId = null, advice = null } = {}) {
+  const base = {
+    success: false,
+    step: step2,
+    error: {
+      code: refusal.code,
+      message: refusal.message,
+      ...refusal.hint ? { hint: refusal.hint } : {},
+      httpStatus: refusal.httpStatus,
+      details: { body: refusal.body }
+    },
+    refusedBy: "service",
+    linkId
+  };
+  if (refusal.plain) {
+    return {
+      ...base,
+      nothingCreated: true,
+      nothingPaid: true,
+      guidance: advice ? `${REFUSAL_GUIDANCE} ${advice}` : REFUSAL_GUIDANCE
+    };
+  }
+  return {
+    ...base,
+    ...refusal.rozoPaymentId ? { rozoPaymentId: refusal.rozoPaymentId } : {},
+    guidance: EXISTING_ORDER_GUIDANCE + (refusal.rozoPaymentId ? ` Run: rozo-checkout status ${refusal.rozoPaymentId}` : "") + (advice ? ` ${advice}` : "")
+  };
+}
+
 // scripts/src/quote.mjs
 function derivePayable(snapshot2, now) {
   const cb = snapshot2.coinbase;
@@ -56313,11 +56369,18 @@ async function main(argv) {
     chosenSource = { chainId, tokenSymbol };
   }
   const now = Date.now();
-  const quote = await quoteInvoice({
-    url: String(url),
-    beta: ZEC_BETA_PARAM,
-    utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0
-  });
+  let quote;
+  try {
+    quote = await quoteInvoice({
+      url: String(url),
+      beta: ZEC_BETA_PARAM,
+      utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0
+    });
+  } catch (err) {
+    const refusal = routerRefusalOf(err);
+    if (!refusal) throw err;
+    emit(refusalPayload(refusal, { step: "quote", linkId }), EXIT_ERROR);
+  }
   const snapshot2 = snapshotFromQuote(quote);
   const payability = derivePayable(snapshot2, now);
   const nativeOffered = Object.values(NATIVE_COINS).map((c2) => ({
@@ -56329,9 +56392,15 @@ async function main(argv) {
       tokenSymbol: c2.symbol,
       supportedSources: quote?.supportedSources,
       nativeMinUsd: quote?.nativeMinUsd,
-      callerPaysUsd: snapshot2.callerPays ?? snapshot2.original
+      nativeMaxUsd: quote?.nativeMaxUsd
     })
-  })).filter((c2) => c2.offer.ok).map((c2) => ({ chainId: c2.chainId, tokenSymbol: c2.tokenSymbol, chain: c2.chain, minUsd: c2.offer.minUsd }));
+  })).filter((c2) => c2.offer.ok).map((c2) => ({
+    chainId: c2.chainId,
+    tokenSymbol: c2.tokenSymbol,
+    chain: c2.chain,
+    minUsd: c2.offer.minUsd,
+    maxUsd: c2.offer.maxUsd
+  }));
   const zecOffer = zecShieldedOfferFor({
     supportedSources: quote?.supportedSources,
     sourceMeta: quote?.sourceMeta,
@@ -56342,15 +56411,14 @@ async function main(argv) {
     code: zecOffer.code,
     reason: zecOffer.reason,
     requiredConfirmations: zecOffer.requiredConfirmations,
-    maxUsd: ZEC_SHIELDED_MAX_USD,
-    note: "ZEC (Beta) is paid from a shielded wallet, exact amount in one transaction; the CLI shows the address, amount and payment URI and never sends. Underpayments are not refunded automatically."
+    note: "ZEC (Beta) is paid from a shielded wallet, exact amount in one transaction; the CLI shows the address, amount and payment URI and never sends. Underpayments are not refunded automatically. Per-order limits are set by the service, which refuses an order outside them before anything is created."
   };
   const zecRequested = chosenSource && isZecSource(chosenSource.chainId, chosenSource.tokenSymbol) ? zecOffer : null;
   const nativeRequested = chosenSource && isNativeSource(chosenSource.chainId, chosenSource.tokenSymbol) ? nativeOfferFor({
     ...chosenSource,
     supportedSources: quote?.supportedSources,
     nativeMinUsd: quote?.nativeMinUsd,
-    callerPaysUsd: snapshot2.callerPays ?? snapshot2.original
+    nativeMaxUsd: quote?.nativeMaxUsd
   }) : null;
   const pricing = checkQuotePricing(snapshot2);
   const payload = {
@@ -56379,7 +56447,7 @@ async function main(argv) {
     routerSupportedSources: quote?.supportedSources && typeof quote.supportedSources === "object" ? quote.supportedSources : null,
     nativeOffered,
     zecShielded,
-    nativeNote: "Native coins are exact-out: the coin amount is fixed at order creation and its price is locked only until quoteExpiresAt. ETH, BNB and SOL: OpenRouter invoices of up to 10,000 credits (about $10,500); POL: up to $3,500; native ETH on Ethereum needs $1.",
+    nativeNote: "Native coins are exact-out: the coin amount is fixed at order creation and its price is locked only until quoteExpiresAt. Per-order limits are set by the service: minUsd / maxUsd above are its current figures, for information; an order outside them is refused by the service before anything is created, and the CLI shows that answer.",
     quoteReceipt: quote?.quoteReceipt ?? null,
     quoteReceiptTtlSeconds: 60,
     quoteReceiptNote: "Short-lived (~60s). create-order.js takes its own fresh quote; do not carry this over.",
@@ -56465,7 +56533,14 @@ async function main2(argv) {
   }
   const { linkId: parsedLinkId } = extractLinkId(String(url));
   const utmSource = typeof args["utm-source"] === "string" ? args["utm-source"] : void 0;
-  const quote = await quoteInvoice({ url: String(url), beta, utmSource });
+  let quote;
+  try {
+    quote = await quoteInvoice({ url: String(url), beta, utmSource });
+  } catch (err) {
+    const refusal = routerRefusalOf(err);
+    if (!refusal) throw err;
+    emit(refusalPayload(refusal, { step: "quote", linkId: parsedLinkId }), EXIT_ERROR);
+  }
   const snapshot2 = snapshotFromQuote(quote);
   const quoteReceipt = quote?.quoteReceipt ?? null;
   const quotedPricing = checkQuotePricing(snapshot2);
@@ -56488,7 +56563,7 @@ async function main2(argv) {
       tokenSymbol,
       supportedSources: quote?.supportedSources,
       nativeMinUsd: quote?.nativeMinUsd,
-      callerPaysUsd: snapshot2.callerPays ?? snapshot2.original
+      nativeMaxUsd: quote?.nativeMaxUsd
     });
     if (!offer.ok) {
       emit(
@@ -56523,14 +56598,21 @@ async function main2(argv) {
       );
     }
   }
-  const created = await createInvoice({
-    url: String(url),
-    source: requested,
-    quoteReceipt,
-    beta,
-    utmSource,
-    email
-  });
+  let created;
+  try {
+    created = await createInvoice({
+      url: String(url),
+      source: requested,
+      quoteReceipt,
+      beta,
+      utmSource,
+      email
+    });
+  } catch (err) {
+    const refusal = routerRefusalOf(err);
+    if (!refusal) throw err;
+    emit(refusalPayload(refusal, { step: "create-invoice", linkId: snapshot2.linkId ?? parsedLinkId }), EXIT_ERROR);
+  }
   if (!created?.rozoPaymentId) {
     throw new SkillError("CREATE_FAILED", "create-invoice returned no rozoPaymentId.", {
       response: created
@@ -57093,7 +57175,16 @@ async function main3(argv) {
     });
   } catch (err) {
     const existing = duplicateInvoicePaymentId(err);
-    if (!existing) throw explainRouterError(err);
+    if (!existing) {
+      const refusal = routerRefusalOf(err);
+      if (refusal) {
+        emit(
+          refusalPayload(refusal, { step: "create-invoice", advice: BITREFILL_ROUTER_HINTS[refusal.code] ?? null }),
+          EXIT_ERROR
+        );
+      }
+      throw explainRouterError(err);
+    }
     rozoPaymentId = assertRozoPaymentId(existing);
     resumed = true;
   }
@@ -59861,7 +59952,6 @@ var NON_TOPUP_PRESETS = /* @__PURE__ */ new Set([
   "sol-solana"
 ]);
 var TOPUP_STABLE_ONLY = "x402 top ups accept USDC and USDT only. Holding a native coin or sats? Use them to top up OpenRouter with: rozo-checkout pay <openrouter-payment-link> --with btc-lightning (sats), or https://checkout.rozo.ai (native coins).";
-var TOPUP_MIN_USD = 5;
 function resolveTopupPreset(value) {
   const key = String(value ?? "").trim().toLowerCase();
   if (NON_TOPUP_PRESETS.has(key) || /^(eth|bnb|sol|pol|matic|xlm|btc|sats)-/.test(key)) {
@@ -59993,8 +60083,8 @@ async function runTopup({ amountUsd, coin }, { fetchImpl, blacklist } = {}) {
   if (!/^\d+(\.\d{1,2})?$/.test(String(amountUsd ?? "").trim()) || !Number.isFinite(usd)) {
     throw new SkillError("BAD_VALUE", `"${amountUsd}" is not a USD amount like 20 or 20.50.`);
   }
-  if (usd < TOPUP_MIN_USD) {
-    throw new SkillError("BAD_VALUE", `Minimum topup is $${TOPUP_MIN_USD}.`);
+  if (!(usd > 0)) {
+    throw new SkillError("BAD_VALUE", "The topup amount must be more than $0.");
   }
   const preset = resolveTopupPreset(coin);
   let found = readAgentKey();
@@ -60932,6 +61022,7 @@ var REPORT_CODES = /* @__PURE__ */ new Set([
   "ENV_FILE_PERMISSIONS",
   "EXPIRED",
   "EXPIRY_UNPARSABLE",
+  "FUNDER_TIER_REFUSED",
   "GAS_CHECK_UNAVAILABLE",
   "HTTP_BAD_JSON",
   "HTTP_TIMEOUT",
@@ -61469,7 +61560,9 @@ function printJson(payload) {
 function printError(payload) {
   const e = payload?.error || {};
   out(`${red("\u2717")} ${bold(e.code || "ERROR")}`);
+  if (payload?.refusedBy === "service") out(`  ${dim(`The service answered (HTTP ${e.httpStatus ?? "4xx"}):`)}`);
   if (e.message) out(`  ${e.message}`);
+  if (e.hint) out(`  ${dim(`hint: ${e.hint}`)}`);
   if (payload?.guidance) out(`  ${yellow(payload.guidance)}`);
 }
 function printSupport() {

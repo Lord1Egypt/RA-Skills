@@ -1,0 +1,13 @@
+# 敏感信息规则包 · 邮箱
+name: email
+display_name: 邮箱
+version: 1.0.0
+updated: 2026-12-06
+category: pii
+severity: medium
+source: static
+priority: 20
+description: 电子邮箱地址
+patterns:
+  - '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+suggestion: 邮箱属于联系方式，打码前请核对预览清单

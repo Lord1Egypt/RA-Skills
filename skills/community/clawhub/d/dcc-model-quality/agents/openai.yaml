@@ -1,0 +1,4 @@
+interface:
+  display_name: "DCC Model Quality"
+  short_description: "Refine and audit editable cross-DCC models and UVs"
+  default_prompt: "Use $dcc-model-quality to inspect editable shape, construction, shading, and UVs, apply native DCC refinements, and verify the portable UV audit plus the reopened deliverable."

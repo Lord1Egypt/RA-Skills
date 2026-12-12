@@ -4,7 +4,7 @@ description: '🏫 校内教学与教研总台套件：跨科教务总台：承�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🏫 校内教学与教研总台套件
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: teacher-suite
 grade_bands:

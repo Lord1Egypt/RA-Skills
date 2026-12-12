@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
 
     key = os.environ.get("LINKDIGEST_API_KEY", "").strip()
     if not key:
-        ld.log(f"需要 LINKDIGEST_API_KEY：在 {ld.KEYS_URL} 创建（注册送 10 积分，不用卡），然后 export LINKDIGEST_API_KEY=ld_live_...")
+        ld.log(f"需要 LINKDIGEST_API_KEY：在 {ld.KEYS_URL} 创建（注册送 5 积分，不用卡），然后 export LINKDIGEST_API_KEY=ld_live_...")
         return ld.EXIT_USAGE
     links = list(args.links)
     if args.file:

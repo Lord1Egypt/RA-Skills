@@ -2,7 +2,7 @@
 slug: tcms-writer
 displayName: Tcms Writer
 name: tcms-writer
-version: "1.3.5"
+version: "1.3.6"
 not_for:
   - Social posts, short content, or channel adaptation (use an adaptation skill)
   - Neutral third-party industry research (use a deep-dive pipeline skill)
@@ -234,6 +234,7 @@ Path: same directory, filename with `-review` suffix
 | Article over 3500 words | give compression suggestions |
 | Core message not derivable from knowledge base | stop and ask the user to supply the key value point; never invent one |
 | Source material contains an unresolved [needs confirmation] marker | Hold the affected paragraph and surface the marker in the pre-review checklist; never publish a paragraph with the marker removed by hand |
+| The citation table is complete but a cited URL cannot be opened during pre-review | Mark the affected claims unverified and hold them; table completeness alone is not evidence of source access |
 
 ---
 

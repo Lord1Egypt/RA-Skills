@@ -4,7 +4,7 @@ description: '历史时空线索与纪年对照构建器（初中至高三）。
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🧭 时空线索构建器
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 历史专项
 grade_bands:

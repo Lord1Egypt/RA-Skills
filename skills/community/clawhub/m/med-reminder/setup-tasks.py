@@ -29,7 +29,7 @@ Usage:
     python setup-tasks.py --tick-minutes 1
     python setup-tasks.py --scheduler systemd  # Linux only
     python setup-tasks.py --clear              # remove this state's tick + legacy jobs
-    python setup-tasks.py --purge-unknown      # Windows: also delete unrecognized tasks
+    python setup-tasks.py --purge "N1,N2"      # Windows: delete exactly these unrecognized tasks
     python setup-tasks.py --dry-run
 """
 
@@ -437,31 +437,45 @@ def is_legacy_task(name: str) -> bool:
 def is_tick_task(name: str) -> bool:
     return bool(_TICK_TASK_RE.match(name))
 
+def _purge_set(purge_names) -> set:
+    """Explicitly named purge targets (issue #32): a string is split on
+    commas, whitespace is trimmed, empty entries drop out."""
+    if isinstance(purge_names, str):
+        purge_names = purge_names.split(",")
+    return {n for n in (s.strip() for s in purge_names) if n}
+
+
 def remove_legacy_windows(h: str, run=_run, dry_run: bool = False,
-                          purge_unknown: bool = False) -> int:
+                          purge_names=()) -> int:
     """
     Delete pre-PR3 per-dose tasks in \\MedReminder\\. Every state's tick is
     protected (own tick, other states' registries, and any name that parses
     as a tick), so multi-state installs never lose each other's tick. Tasks
-    that are neither protected nor provably legacy are reported as
-    UNRECOGNIZED and left alone unless purge_unknown is set. Returns the
-    number of legacy tasks that could NOT be removed (0 = clean, -1 = the
-    folder could not be enumerated).
+    that are neither protected nor provably legacy are UNRECOGNIZED and are
+    never deleted implicitly (issue #32): only names passed explicitly in
+    purge_names are removed, and anything else unrecognized is listed with
+    the exact --purge invocation that would delete it. Returns the number
+    of requested removals that failed (0 = clean, -1 = the folder could not
+    be enumerated).
     """
+    requested = _purge_set(purge_names)
     names = list_medreminder_tasks(run)
     if names is None:
         print("  WARNING: could not enumerate \\" + TASK_FOLDER + "\\ — legacy tasks left as-is.")
         return -1
     keep = {tick_task_full_name(h)} | _other_registered_windows_tasks(h)
     remaining = 0
+    unrecognized = []
     for name in names:
         if name in keep or is_tick_task(name):
             continue
         if not is_legacy_task(name):
-            if not purge_unknown:
+            if name not in requested:
+                unrecognized.append(name)
                 print(f"  UNRECOGNIZED (untouched): {name}")
                 continue
-            print(f"  UNRECOGNIZED (purging): {name}")
+            print(f"  UNRECOGNIZED (named purge): {name}")
+        requested.discard(name)
         if dry_run:
             print(f"  [DRY RUN] schtasks /delete /tn {name} /f")
             continue
@@ -471,6 +485,16 @@ def remove_legacy_windows(h: str, run=_run, dry_run: bool = False,
         else:
             print(f"  WARNING: could not remove {name}: {(r.stderr or '').strip()}")
             remaining += 1
+    for want in sorted(requested):
+        if is_tick_task(want) or want in keep:
+            print(f"  REFUSED (protected tick): {want}")
+        else:
+            print(f"  NOT FOUND: {want}")
+        remaining += 1
+    if unrecognized:
+        print(f"  {len(unrecognized)} unrecognized task(s) left untouched — "
+              f'to delete exactly these, re-run with --purge "'
+              + ",".join(unrecognized) + '"')
     if not dry_run:
         LEGACY_REGISTRY_FILE.unlink(missing_ok=True)   # stale pre-PR3 registry
     return remaining
@@ -582,7 +606,7 @@ def verify_systemd(h: str, run=_run) -> bool:
 # ── Register-verify-remove + clear (issue #1 §5) ──────────────────────────────
 
 def migrate(h: str, state_path, tick_minutes: int, scheduler_hint: str = "cron",
-            run=_run, dry_run: bool = False, purge_unknown: bool = False) -> int:
+            run=_run, dry_run: bool = False, purge_names=()) -> int:
     """
     Register the tick, query it back, and only then remove legacy jobs.
     Any registration/verification failure leaves the legacy jobs in place,
@@ -635,7 +659,7 @@ def migrate(h: str, state_path, tick_minutes: int, scheduler_hint: str = "cron",
         return 1
 
     if is_windows:
-        outstanding = remove_legacy_windows(h, run, purge_unknown=purge_unknown)
+        outstanding = remove_legacy_windows(h, run, purge_names=purge_names)
     else:
         # legacy jobs were crontab per-dose entries on every Unix flavor
         outstanding = remove_legacy_cron(h, state_path, run)
@@ -678,18 +702,30 @@ def _other_registered_windows_tasks(h: str) -> set:
             out.add(entry["task"])
     return out
 
-def clear(h: str, state_path, run=_run, dry_run: bool = False) -> int:
+def clear(h: str, state_path, run=_run, dry_run: bool = False,
+          purge_names=()) -> int:
     """Remove this state's tick and every legacy job. Other state files'
-    ticks (found via their registries or by tick-<hash> name) are left alone."""
+    ticks (found via their registries or by tick-<hash> name) are left
+    alone. Unrecognized tasks are never deleted implicitly (issue #32):
+    only names passed explicitly in purge_names are removed, and anything
+    else unrecognized is listed with the exact --purge invocation."""
     if sys.platform == "win32":
         names = list_medreminder_tasks(run)
         if names is not None:
             protected = _other_registered_windows_tasks(h)
+            requested = _purge_set(purge_names)
+            unrecognized = []
             for name in names:
                 # any other state's tick is protected even without a registry
                 if name in protected or (is_tick_task(name)
                                          and name != tick_task_full_name(h)):
                     continue
+                if not (name == tick_task_full_name(h) or is_legacy_task(name)
+                        or name in requested):
+                    unrecognized.append(name)
+                    print(f"  UNRECOGNIZED (untouched): {name}")
+                    continue
+                requested.discard(name)
                 if dry_run:
                     print(f"  [DRY RUN] schtasks /delete /tn {name} /f")
                     continue
@@ -697,6 +733,15 @@ def clear(h: str, state_path, run=_run, dry_run: bool = False) -> int:
                     print(f"  Removed: {name}")
                 else:
                     print(f"  WARNING: could not remove {name}")
+            for want in sorted(requested):
+                if is_tick_task(want) or want in protected:
+                    print(f"  REFUSED (protected tick): {want}")
+                else:
+                    print(f"  NOT FOUND: {want}")
+            if unrecognized:
+                print(f"  {len(unrecognized)} unrecognized task(s) left untouched — "
+                      f'to delete exactly these, re-run with --purge "'
+                      + ",".join(unrecognized) + '"')
     else:
         lines = read_crontab(run)
         if lines is None:
@@ -742,9 +787,11 @@ def main() -> int:
                         help="Show what would be registered without making changes")
     parser.add_argument("--clear", action="store_true",
                         help="Remove this state's tick and all legacy jobs, then exit")
-    parser.add_argument("--purge-unknown", action="store_true",
-                        help="Windows: also delete unrecognized tasks in \\MedReminder\\ "
-                             "during migration (default: report and leave them)")
+    parser.add_argument("--purge", metavar="NAMES", default="",
+                        help="Windows: delete exactly these tasks (comma-separated "
+                             "full names, as listed UNRECOGNIZED). Protected "
+                             "ticks are refused; unrecognized tasks are never "
+                             "deleted without being named here (issue #32)")
     args = parser.parse_args()
 
     if not 1 <= args.tick_minutes <= 59:
@@ -757,10 +804,13 @@ def main() -> int:
 
     h = state_hash(STATE_FILE)
 
+    purge_names = [n for n in (s.strip() for s in (args.purge or "").split(","))
+                   if n]
     if args.clear:
-        return clear(h, STATE_FILE, dry_run=args.dry_run)
+        return clear(h, STATE_FILE, dry_run=args.dry_run,
+                     purge_names=purge_names)
     return migrate(h, STATE_FILE, args.tick_minutes, args.scheduler,
-                   dry_run=args.dry_run, purge_unknown=args.purge_unknown)
+                   dry_run=args.dry_run, purge_names=purge_names)
 
 
 if __name__ == "__main__":

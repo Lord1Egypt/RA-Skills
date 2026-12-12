@@ -1,0 +1,17 @@
+---
+description: Hardfence Demo Workspace Engineering Rules
+globs: ["src/**/*.ts", "src/**/*.py"]
+alwaysApply: true
+---
+
+# Team Engineering Rules
+
+- Forbid raw `fetch()` calls in application code; use `apiClient.request()` instead.
+- 禁止使用 `axios`，统一使用内置 `apiClient` 客户端。
+- Never use `console.log` in production source files; use `logger.info()` instead.
+- Must not call `eval()` anywhere in the codebase.
+
+```ts
+// Example: preferred pattern (fenced examples are ignored by rule_compiler)
+const res = await apiClient.request("/v1/sync");
+```

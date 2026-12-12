@@ -452,14 +452,16 @@ def infer_capacity_gb(item):
 def infer_memory_capacity_gb(item):
     """Infer memory kit total capacity from model text before trusting noisy fields."""
     text = _upper(item).replace("×", "X")
-    total_match = re.search(r"(?<!\d)(\d{1,3})\s*G(?:B)?\s*(?:\(|DDR|D[45]|$)", text)
-    if total_match:
-        total = int(total_match.group(1))
-        if 4 <= total <= 256:
-            return total
+    # Prefer explicit per-stick * count notation (e.g. 24Gx2 -> 48GB) over
+    # potentially mistyped headline totals such as "64GB(24Gx2)".
     kit_match = re.search(r"(?<!\d)(\d{1,3})\s*G(?:B)?\s*[X*]\s*(\d)(?!\d)", text)
     if kit_match:
         total = int(kit_match.group(1)) * int(kit_match.group(2))
+        if 4 <= total <= 256:
+            return total
+    total_match = re.search(r"(?<!\d)(\d{1,3})\s*G(?:B)?\s*(?:\(|DDR|D[45]|$)", text)
+    if total_match:
+        total = int(total_match.group(1))
         if 4 <= total <= 256:
             return total
     return item.get("capacity_gb")

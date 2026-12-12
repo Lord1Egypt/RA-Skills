@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
 Easy Search - No-API-key web search with single-engine and multi-engine modes.
-Version 1.4.1 - query intent parsing, relevance re-ranking, parallel aggregation,
-real vertical results, plus all v1.3.0 capabilities.
+Version 1.4.3 - strict aggregate exit code, localized output labels, intitle ranking,
+network-only proxy hints, plus all v1.4.2 capabilities (language-aware auto selection,
+hard operator filters, clean snippets, query intent parsing, relevance re-ranking,
+parallel aggregation, real vertical results).
 
 Features:
 - Zero third-party dependency by default; ddgs / requests are optional enhancements
@@ -12,7 +14,7 @@ Features:
 - 18 engine entries (7 mainland-direct + 10 global + 1 calculator) and 9 vertical sites
 - URL normalization removes tracking params; relevance scoring ranks authoritative,
   query-matching and multi-source hits first (not just engine rank)
-- Query intent: site:/filetype:/exact-phrase/-exclude feed into ranking
+- Query intent: site:/filetype:/intitle:/exact-phrase/-exclude feed into ranking
 - Parallel aggregation (4 workers) with per-engine isolation; link-only fallback
 - Real results from GitHub and Stack Overflow verticals (no key, best effort)
 - Link-only mode (--links): no network request, always produces clickable search URLs
@@ -73,7 +75,7 @@ except ImportError:
 # Configuration
 # ============================================================================
 
-VERSION = "1.4.1"
+VERSION = "1.4.3"
 
 USER_AGENTS = [
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -184,14 +186,16 @@ LOW_QUALITY_HINTS = ("spam", "farm", "clickbait", "landing", "promo-page", "ad-n
 def parse_query_intent(query: str) -> Dict:
     """把操作符解析成排序信号。
 
-    site: / filetype: / "精确短语" / -排除词 不再只是原样传给引擎，
-    也会本地参与打分：site 限定域名加权，排除词降权，精确短语强加权。
+    site: / filetype: / intitle: / "精确短语" / -排除词 不再只是原样传给引擎，
+    也会本地参与打分：site 限定域名加权，intitle 命中标题强加权，排除词降权，
+    精确短语强加权。
     """
     raw = query or ""
     text = raw
     sites: List[str] = []
     phrases: List[str] = []
     excluded: List[str] = []
+    intitles: List[str] = []
     filetype = None
 
     def _site(m):
@@ -201,6 +205,10 @@ def parse_query_intent(query: str) -> Dict:
     def _filetype(m):
         nonlocal filetype
         filetype = m.group(1).strip().lower()
+        return " "
+
+    def _intitle(m):
+        intitles.append(m.group(1).strip().lower())
         return " "
 
     def _phrase(m):
@@ -213,6 +221,7 @@ def parse_query_intent(query: str) -> Dict:
 
     text = re.sub(r"\bsite:([^\s]+)", _site, text, flags=re.I)
     text = re.sub(r"\bfiletype:([^\s]+)", _filetype, text, flags=re.I)
+    text = re.sub(r"\bintitle:([^\s]+)", _intitle, text, flags=re.I)
     text = re.sub(r'"([^"]+)"', _phrase, text)
     text = re.sub(r"(?<!\w)-([^\s]+)", _exclude, text)
 
@@ -233,6 +242,7 @@ def parse_query_intent(query: str) -> Dict:
         "phrases": phrases,
         "sites": sites,
         "filetype": filetype,
+        "intitles": intitles,
         "excluded": excluded,
     }
 
@@ -240,7 +250,7 @@ def parse_query_intent(query: str) -> Dict:
 def relevance_score(intent: Dict, item: Dict) -> float:
     """给单条结果打相关性分。分高了不一定对，但分低了一定不优先。"""
     if not intent or not any(intent.get(k) for k in
-                             ("keywords", "phrases", "sites", "excluded", "filetype")):
+                             ("keywords", "phrases", "sites", "excluded", "filetype", "intitles")):
         return 0.0
 
     title = (item.get("title") or "").lower()
@@ -265,14 +275,24 @@ def relevance_score(intent: Dict, item: Dict) -> float:
         elif p in snippet:
             score += 3.0
 
+    for term in intent.get("intitles", []):
+        if term in title:
+            score += 6.0
+        elif term in snippet:
+            score += 1.0
+
     if intent["sites"]:
         if any(site in host for site in intent["sites"]):
             score += 12.0
         else:
             score -= 6.0  # site: 限定下，非目标域名明显降权
 
-    if intent["filetype"] and not url.lower().endswith("." + intent["filetype"]):
-        score -= 1.0
+    if intent["filetype"]:
+        path = urllib.parse.urlparse(url).path.lower()
+        if path.endswith("." + intent["filetype"]):
+            score += 2.0
+        else:
+            score -= 1.0
 
     if any(host == h or host.endswith("." + h) for h in AUTHORITATIVE_HOSTS):
         score += 2.5
@@ -293,7 +313,102 @@ def rank_by_relevance(items: List[Dict], intent: Dict) -> List[Dict]:
     return [x[2] for x in scored]
 
 
-def engine_score(engine: str, region: str = "auto") -> int:
+def query_without_site_operator(query: str) -> str:
+    """Strip site: and -exclude operators before querying a vertical API."""
+    text = re.sub(r'\bsite:\S+', ' ', query or '', flags=re.I)
+    text = re.sub(r'(?<!\w)-[^\s]+', ' ', text)
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def _host_of(url: str) -> str:
+    try:
+        return urllib.parse.urlparse(url).netloc.lower().replace("www.", "")
+    except ValueError:
+        return ""
+
+
+_SERP_HOST_RE = re.compile(
+    r'(?:^|\.)(?:baidu|bing|google|sogou|so|360kan|yahoo|qwant|ecosia|brave|yandex)\.(?:com|cn|net|org)$'
+)
+_LOGIN_NAV_RE = re.compile(r'log in|sign in|remembered accounts|welcome to|download|登录|首页', re.I)
+
+
+def is_low_quality_result(item: Dict) -> bool:
+    """Drop search-result pages and bare homepages that parsers often mistake
+    for organic hits. These were the main source of irrelevant Bing results.
+    """
+    url = item.get("url") or ""
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except ValueError:
+        return False
+    host = parsed.netloc.lower().replace("www.", "")
+    path = parsed.path.rstrip("/")
+    query = parsed.query.lower()
+    if _SERP_HOST_RE.search(host) and (
+        path in ("/s", "/search", "/web")
+        or re.match(r'^(q|wd|query|keyword)=', query)
+    ):
+        return True
+    # A bare domain root with login/navigation copy is not an answer to a
+    # specific query (e.g. bing returning chatgpt.com for "GPT-5 features").
+    if not path and _LOGIN_NAV_RE.search(
+        (item.get("title") or "") + " " + (item.get("snippet") or "")
+    ):
+        return True
+    return False
+
+
+def apply_intent_filters(items: List[Dict], intent: Optional[Dict]) -> List[Dict]:
+    """Apply explicit operators as real constraints, not just ranking hints."""
+    sites = [s.lower() for s in (intent or {}).get("sites") or []]
+    excluded = [x.lower() for x in (intent or {}).get("excluded") or []]
+    filetype = ((intent or {}).get("filetype") or "").lower()
+    out = []
+    for item in items:
+        url = item.get("url") or ""
+        title = (item.get("title") or "").lower()
+        snippet = (item.get("snippet") or "").lower()
+        host = _host_of(url)
+        if sites and not any(s in host for s in sites):
+            continue
+        if filetype and not urllib.parse.urlparse(url).path.lower().endswith("." + filetype):
+            continue
+        if excluded and any(x in title or x in snippet for x in excluded):
+            continue
+        if is_low_quality_result(item):
+            continue
+        out.append(item)
+    return out
+
+
+def language_bonus(engine: str, lang: Optional[str]) -> int:
+    """Prefer engines that actually index the query's language by default."""
+    if not lang:
+        return 0
+    if lang == "zh":
+        return {
+            # Sogou is deliberately lower: its captcha rate makes it a poor
+            # default even though its parsing works when it does respond.
+            "baidu": 110, "so360": 90, "bing-cn": 55, "sogou": 30,
+            "weixin": 45, "shenma": 40, "bing-int": -10,
+            "bing": -25, "duckduckgo": -20, "startpage": -20, "brave": -20,
+            "google": -20, "google-hk": -20, "ecosia": -20, "yahoo": -20,
+            "qwant": -20,
+        }.get(engine, 0)
+    return {
+        "bing": 45, "bing-int": 40, "duckduckgo": 35, "startpage": 30,
+        "brave": 25, "google": 25, "google-hk": 20, "ecosia": 20, "yahoo": 15,
+        "baidu": -35, "sogou": -35, "so360": -35, "weixin": -35, "shenma": -35,
+    }.get(engine, 0)
+
+
+def engine_score(engine: str, region: str = "auto", lang: Optional[str] = None) -> int:
+    """Static priority, plus an explicit region bonus or language-aware bonus."""
+    score = ENGINE_PRIORITY.get(engine, 0)
+    if region != "auto":
+        return score + REGION_BONUS.get(region, {}).get(engine, 0)
+    return score + language_bonus(engine, lang)
     """Static priority plus region bonus."""
     if region == "auto":
         return ENGINE_PRIORITY.get(engine, 0)
@@ -321,6 +436,20 @@ def current_lang(query: Optional[str] = None) -> str:
 def T(zh: str, en: str, query: Optional[str] = None) -> str:
     """Pick the user-facing string by language."""
     return zh if current_lang(query) == "zh" else en
+
+
+# Proxy advice is only meaningful for genuine transport failures. Anti-bot
+# blocks, captchas, empty parses and operator filtering must not suggest a proxy.
+_NETWORK_ERROR_RE = re.compile(
+    r"timeout|timed[ -]?out|connect(?:ion)?|unreachable|refused|dns|ssl|"
+    r"network|socket|tunnel|errno|urlerror|remote end closed|"
+    r"name or service not known|name resolution", re.I)
+
+
+def is_network_error(error: Optional[str]) -> bool:
+    """True only when the failure text indicates a network/transport problem."""
+    return bool(error) and bool(_NETWORK_ERROR_RE.search(str(error)))
+
 
 # Time filter URL parameters
 TIME_FILTERS = {
@@ -621,6 +750,34 @@ def clean_html(text: str) -> str:
     return text
 
 
+# Page-embedded JSON that leaks into snippets from Baidu/360 result blocks.
+# Example: "...将加快推动人工智 "}],"clamp":2}],"isSingleLine":false..."
+_JSON_RESIDUE_RE = re.compile(
+    r'\s*["\'\}\]]+\s*,\s*["\']?[A-Za-z_][A-Za-z0-9_]*["\']?\s*:'
+)
+_TRAILING_JSON_RE = re.compile(
+    r'\s*["\'\}\]]+\s*[,]?\s*(?:"[A-Za-z_][A-Za-z0-9_]*"\s*:\s*)?[A-Za-z_][A-Za-z0-9_]*\s*[:=]?\s*["\'\}\]]*\s*$'
+)
+
+
+def clean_snippet(text: str) -> str:
+    """Remove embedded page-state JSON and template noise from a snippet.
+
+    Search engines increasingly embed pre-rendered JSON inside the visible
+    result block. Letting that through pollutes both the human-readable output
+    and the local relevance score.
+    """
+    if not text:
+        return ""
+    text = clean_html(text)
+    m = _JSON_RESIDUE_RE.search(text)
+    if m:
+        text = text[:m.start()]
+    text = _TRAILING_JSON_RE.sub('', text)
+    text = re.sub(r'\s+', ' ', text).strip(' \t\r\n"\'')
+    return text.strip()
+
+
 # ============================================================================
 # Per-engine HTML extractors (rewritten 2026-11 against live page structures)
 # ============================================================================
@@ -754,7 +911,7 @@ def merge_results(per_engine: List[Tuple[str, List[Dict]]], limit: int,
                     "url": item.get("url", ""),
                     "engines": [engine_id],
                     "best_rank": rank,
-                    "snippet": item.get("snippet", ""),
+                    "snippet": clean_snippet(item.get("snippet", "")),
                 }
                 order.append(key)
             else:
@@ -763,11 +920,11 @@ def merge_results(per_engine: List[Tuple[str, List[Dict]]], limit: int,
                     entry["engines"].append(engine_id)
                 entry["best_rank"] = min(entry["best_rank"], rank)
                 if not entry["snippet"] and item.get("snippet"):
-                    entry["snippet"] = item["snippet"]
+                    entry["snippet"] = clean_snippet(item["snippet"])
     items = [merged[k] for k in order]
-    if query:
-        intent = parse_query_intent(query)
-
+    intent = parse_query_intent(query) if query else None
+    items = apply_intent_filters(items, intent)
+    if intent:
         def final_score(x: Dict) -> float:
             score = relevance_score(intent, x)
             score += 3.0 * (len(x["engines"]) - 1)        # 多源交叉验证
@@ -789,7 +946,7 @@ def _text_window_snippet(html: str, pos: int, span: int = 1600, limit: int = 200
     cut = re.search(r"<[a-zA-Z!/]", text)
     if cut:
         text = text[: cut.start()]
-    return text[:limit]
+    return clean_snippet(text[:limit])
 
 
 def _extract_bing(page: str) -> List[Dict]:
@@ -803,7 +960,7 @@ def _extract_bing(page: str) -> List[Dict]:
             continue
         sm = re.search(r'<p class="b_lineclamp[^"]*"[^>]*>(.*?)</p>', block, re.S)
         out.append({"title": clean_html(m.group(2)), "url": url,
-                    "snippet": clean_html(sm.group(1)) if sm else ""})
+                    "snippet": clean_snippet(sm.group(1)) if sm else ""})
     return out
 
 
@@ -839,7 +996,7 @@ def _extract_so360(page: str) -> List[Dict]:
             continue
         sm = re.search(r'<p class="res-desc[^"]*"[^>]*>(.*?)</p>', block, re.S)
         out.append({"title": title, "url": url,
-                    "snippet": clean_html(sm.group(1)) if sm else ""})
+                    "snippet": clean_snippet(sm.group(1)) if sm else ""})
     return out
 
 
@@ -874,7 +1031,7 @@ def _extract_baidu(page: str) -> List[Dict]:
         if not url.startswith("http") or re.search(r"https?://[\w.-]*baidu\.com", url):
             continue
         am = re.search(r'<span class="content-right[^"]*"[^>]*>(.*?)</span>', block, re.S)
-        snippet = clean_html(am.group(1))[:200] if am else _text_window_snippet(block, m.end(), span=1200)
+        snippet = clean_snippet(am.group(1))[:200] if am else _text_window_snippet(block, m.end(), span=1200)
         out.append({"title": title, "url": url, "snippet": snippet})
     return out
 
@@ -1053,7 +1210,7 @@ def extract_snippet(html: str, engine: str) -> str:
     for pattern in config.get("snippet_patterns", []):
         match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
         if match:
-            return clean_html(match.group(1))
+            return clean_snippet(match.group(1))
 
     return ""
 
@@ -1327,11 +1484,14 @@ def check_engine_health(engine: str, timeout: int = 10) -> Tuple[bool, float, st
     return False, response_time, f"html_error: {error}"[:50] if error else "no results"
 
 
-def get_best_available_engine(timeout: int = 10, force_refresh: bool = False, region: str = "auto") -> Tuple[str, Dict]:
+def get_best_available_engine(timeout: int = 10, force_refresh: bool = False,
+                              region: str = "auto", lang: Optional[str] = None) -> Tuple[str, Dict]:
     """
     Find the best available search engine.
-    All engines are probed in parallel (cached for 5 minutes); only healthy ones are ranked,
-    by static priority plus the region bonus. Returns (best_engine, health_status).
+    All engines are probed in parallel (cached for 5 minutes); only healthy ones are ranked.
+    With no explicit region, engine preference follows the query language so a Chinese
+    query does not get handed to Bing and an English query does not get handed to Sogou.
+    Returns (best_engine, health_status).
     """
     import threading
 
@@ -1369,7 +1529,7 @@ def get_best_available_engine(timeout: int = 10, force_refresh: bool = False, re
     best_score = -1
     for engine, status in health_status.items():
         if status["healthy"]:
-            score = engine_score(engine, region)
+            score = engine_score(engine, region, lang)
             if score > best_score:
                 best_score = score
                 best_engine = engine
@@ -1413,10 +1573,11 @@ def search(
     """
     original_engine = engine
     max_results = max(1, min(max_results, MAX_RESULTS))  # hard cap, no pagination
+    lang = current_lang(query)
 
     # Auto-select best engine
     if engine == "auto":
-        engine, health = get_best_available_engine(timeout=timeout // 2, region=region)
+        engine, health = get_best_available_engine(timeout=timeout // 2, region=region, lang=lang)
         print(T(f"[自动选择引擎：{engine}]", f"[Auto-selected engine: {engine}]", query), file=sys.stderr)
 
     # Check cache
@@ -1451,7 +1612,7 @@ def search(
         # Order by priority (plus region bonus when a region is set)
         fallback_order = sorted(
             HEALTH_CHECK_ENGINES,
-            key=lambda x: engine_score(x, region),
+            key=lambda x: engine_score(x, region, lang),
             reverse=True
         )
 
@@ -1470,40 +1631,51 @@ def search(
                 print(T(f"[切换到：{engine}]", f"[Fallback to: {engine}]", query), file=sys.stderr)
                 break
 
-    # Explicit operators (site:/"phrase"/-exclude) must also steer single-engine results,
-    # not just the aggregate path. Plain queries keep the engine's own ranking.
+    # Explicit operators are hard constraints in single-engine mode as well.
+    raw_count = len(results)
+    intent = parse_query_intent(query)
     if results:
-        intent = parse_query_intent(query)
-        if intent["sites"] or intent["excluded"] or intent["phrases"]:
+        results = apply_intent_filters(results, intent)
+        if (intent["sites"] or intent["excluded"] or intent["phrases"]
+                or intent["filetype"] or intent["intitles"]):
             results = rank_by_relevance(results, intent)
 
-    # Build result
+    filtered_out = bool(raw_count and not results)
     result = {
         "query": query,
         "engine": engine,
         "method": method,
         "results": results[:max_results],
-        "total": len(results[:max_results])
+        "total": len(results[:max_results]),
+        "result_count": len(results[:max_results]),
     }
 
     if time_filter:
         result["time_filter"] = time_filter
 
     if not results:
-        result["error"] = error or T("没有找到结果", "No results found", query)
+        if filtered_out:
+            result["error"] = T(
+                "按 site:/filetype:/排除词 过滤后没有匹配结果；可改用 --vertical github、--links，或放宽限定条件。",
+                "No result satisfies the site:/filetype:/exclude constraints; try --vertical github, --links, or relax the operator.",
+                query)
+        else:
+            result["error"] = error or T("没有找到结果", "No results found", query)
         result["engine"] = original_engine if original_engine != "auto" else engine
 
-        # Add network diagnostic hints
-        if not get_proxy_url():
-            result["hint"] = T(
-                "未配置代理。若搜索持续失败，请设置 ALL_PROXY 环境变量，或用 --region cn 优先国内引擎。",
-                "No proxy configured. If search keeps failing, set ALL_PROXY, or use --region cn to prefer engines reachable from mainland China.",
-                query)
-        elif "timeout" in str(error).lower() or "connection" in str(error).lower():
-            result["hint"] = T(
-                "检测到网络问题，请检查代理设置（ALL_PROXY）。",
-                "Network issue detected. Check your proxy settings (ALL_PROXY).",
-                query)
+        # Proxy advice is shown only for real network failures, never for
+        # operator filtering, captchas or page-parse misses.
+        if is_network_error(error):
+            if not get_proxy_url():
+                result["hint"] = T(
+                    "未配置代理。若搜索持续失败，请设置 ALL_PROXY 环境变量，或用 --region cn 优先国内引擎。",
+                    "No proxy configured. If search keeps failing, set ALL_PROXY, or use --region cn to prefer engines reachable from mainland China.",
+                    query)
+            else:
+                result["hint"] = T(
+                    "检测到网络问题，请检查代理设置（ALL_PROXY）。",
+                    "Network issue detected. Check your proxy settings (ALL_PROXY).",
+                    query)
 
     # Save to cache
     if use_cache and results:
@@ -1577,9 +1749,19 @@ def search_multiple(
     聚合延迟从「各引擎耗时之和」降到「最慢引擎耗时」。
     delay 参数保留给 parallel=False 的串行兼容场景。
     """
+    # A site: constraint on a vertical site is best answered by that site's
+    # public API rather than by a general engine that ignores the operator.
+    intent = parse_query_intent(query)
+    auto_verticals = []
+    for site, eid in (("github.com", "github"), ("stackoverflow.com", "stackoverflow")):
+        if any(site in s for s in intent["sites"]) and eid not in engine_ids:
+            auto_verticals.append(eid)
+    if auto_verticals:
+        engine_ids = list(engine_ids) + auto_verticals
+
     def _fetch_one(eid: str):
         if eid in VERTICAL_ENGINES:
-            items, err = search_vertical(eid, query, max_results, timeout)
+            items, err = search_vertical(eid, query_without_site_operator(query), max_results, timeout)
             if items:
                 return eid, items, None
             return eid, [], f"{err or '无结果'}（已降级为搜索链接）"
@@ -1613,16 +1795,24 @@ def search_multiple(
             ok.append(eid)
             per_engine.append((eid, items))
 
+    raw_merged = merge_results(per_engine, max_results, None)
     merged = merge_results(per_engine, max_results, query)
-    return {
+    hint = None
+    if raw_merged and not merged:
+        hint = T(
+            "结果被 site:/filetype:/排除词 全部过滤；可改用 --vertical github、--links，或放宽限定条件。",
+            "All results were removed by site:/filetype:/exclude; try --vertical github, --links, or relax the operator.",
+            query)
+    out = {
         "query": query,
         "mode": "aggregate",
         "engines": engine_ids,
         "engines_ok": ok,
         "engines_failed": failed,
         "parallel": use_parallel,
-        "intent": parse_query_intent(query),
+        "intent": intent,
         "result_count": len(merged),
+        "total": len(merged),
         "results": [
             {"rank": i, "title": r["title"], "url": r["url"],
              "engines": r["engines"], "snippet": r.get("snippet", "")}
@@ -1631,6 +1821,18 @@ def search_multiple(
         "search_links": build_search_links(engine_ids, query, time_filter, max_results),
         "searched_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
+    if hint:
+        out["hint"] = hint
+    # Every engine failed and nothing was returned: this is an engine failure,
+    # so surface a top-level error (and therefore exit code 1). As long as at
+    # least one result survives, aggregation still exits 0.
+    if not ok and not merged:
+        out["error"] = T(
+            "所有引擎均失败且无结果；请检查网络/代理，或改用 --links 手动打开搜索链接。",
+            "All engines failed and returned no results; check network/proxy, or use --links to open search URLs manually.",
+            query,
+        )
+    return out
 
 
 # ============================================================================
@@ -1638,55 +1840,63 @@ def search_multiple(
 # ============================================================================
 
 def format_markdown(results: Dict) -> str:
-    lines = [f"## Search Results: {results.get('query', 'Unknown')}", ""]
+    q = results.get("query")
+    lines = [f"## {T('搜索结果', 'Search Results', q)}: {q or 'Unknown'}", ""]
 
     if "error" in results:
-        lines.append(f"**Error**: {results['error']}")
+        lines.append(f"**{T('错误', 'Error', q)}**: {results['error']}")
         if "hint" in results:
             lines.append("")
-            lines.append(f"**Hint**: {results['hint']}")
+            lines.append(f"**{T('提示', 'Hint', q)}**: {results['hint']}")
         links = results.get("search_links") or {}
         if links:
             lines.append("")
-            lines.append("## 搜索链接（点击查看完整结果）")
+            lines.append("## " + T(
+                "搜索链接（点击查看完整结果）", "Search links (open to see full results)", q))
             for eid, url in links.items():
                 lines.append(f"- [{eid}]({url})")
         return "\n".join(lines)
 
     if results.get("mode") == "aggregate":
-        lines.append(f"Mode: **aggregate** ｜ 成功引擎：{', '.join(results.get('engines_ok', [])) or '无'}")
+        lines.append(
+            f"{T('模式', 'Mode', q)}: **aggregate** ｜ "
+            f"{T('成功引擎', 'Engines OK', q)}: "
+            f"{', '.join(results.get('engines_ok', [])) or T('无', 'none', q)}"
+        )
         failed = results.get("engines_failed", [])
         if failed:
-            lines.append("失败引擎：" + "; ".join(
+            lines.append(T("失败引擎", "Failed engines", q) + ": " + "; ".join(
                 f"{x['engine']} ({x.get('reason', 'unknown')})" for x in failed))
     else:
-        lines.append(f"Engine: **{str(results.get('engine', 'Unknown')).upper()}**")
+        lines.append(f"{T('引擎', 'Engine', q)}: **{str(results.get('engine', 'Unknown')).upper()}**")
     if results.get("method"):
-        lines.append(f"Method: _{results['method']}_")
+        lines.append(f"{T('方法', 'Method', q)}: _{results['method']}_")
     if results.get("time_filter"):
-        lines.append(f"Time: _{results['time_filter']}_")
+        lines.append(f"{T('时间', 'Time', q)}: _{results['time_filter']}_")
     lines.append("")
 
     for i, item in enumerate(results.get("results", []), 1):
-        title = item.get("title", "No title")
+        title = item.get("title") or T("无标题", "No title", q)
         url = item.get("url", "#")
         snippet = item.get("snippet", "")
 
         lines.append(f"{i}. [{title}]({url})")
         if item.get("engines"):
-            lines.append(f"   - 来源：{', '.join(item['engines'])}")
+            lines.append(f"   - {T('来源', 'Sources', q)}: {', '.join(item['engines'])}")
         if snippet:
             snippet_text = snippet[:200] + "..." if len(snippet) > 200 else snippet
             lines.append(f"   > {snippet_text}")
         lines.append("")
 
     if results.get("cached"):
-        lines.append("_(from cache)_")
+        lines.append(f"_({T('来自缓存', 'from cache', q)})_")
 
     links = results.get("search_links") or {}
     if links:
-        lines.append("## 搜索链接（点击在浏览器查看完整结果）")
-        lines.append("| 引擎 | 链接 |")
+        lines.append("## " + T(
+            "搜索链接（点击在浏览器查看完整结果）",
+            "Search links (open in browser for full results)", q))
+        lines.append(f"| {T('引擎', 'Engine', q)} | {T('链接', 'Link', q)} |")
         lines.append("|---|---|")
         for eid, url in links.items():
             lines.append(f"| {eid} | {url} |")
@@ -1717,21 +1927,22 @@ def format_csv(results: Dict) -> str:
 
 
 def format_simple(results: Dict) -> str:
-    """Simple format for quick reading."""
+    """Simple format for quick reading; labels follow EASYSEARCH_LANG."""
+    q = results.get("query")
     lines = []
     for i, item in enumerate(results.get("results", []), 1):
-        title = item.get("title", "No title")
+        title = item.get("title") or T("无标题", "No title", q)
         url = item.get("url", "#")
         lines.append(f"{i}. {title}")
         lines.append(f"   {url}")
         if item.get("engines"):
-            lines.append(f"   来源：{', '.join(item['engines'])}")
+            lines.append(f"   {T('来源', 'Sources', q)}: {', '.join(item['engines'])}")
         if item.get("snippet"):
             lines.append(f"   {item['snippet'][:100]}...")
         lines.append("")
     links = results.get("search_links") or {}
     if links:
-        lines.append("搜索链接：")
+        lines.append(T("搜索链接", "Search links", q) + ":")
         for eid, url in links.items():
             lines.append(f"  {eid}: {url}")
     return "\n".join(lines)

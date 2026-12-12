@@ -5,7 +5,7 @@ description: >-
   with native packaging and optional updates. 将 Next.js 静态导出迁移到 Tauri 2。
 
 metadata:
-  version: "1.1.25"
+  version: "1.1.26"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/nextjs-to-tauri
     emoji: "🦀"
@@ -30,7 +30,7 @@ Wrap a **static-exportable** Next.js 16 (App Router) app in a thin Tauri 2 nativ
 
 - **Static-export gate:** Confirm the desktop routes work from `output: "export"`. Keep build-time Server Components and static GET handlers. Request-time rendering, API handlers that need a running Next.js server, or Server Actions require a separate server design. Place desktop hooks inside a client component. [Static-export support](https://nextjs.org/docs/app/guides/static-exports#supported-features)
 - **Authorization & read-only mode:** Read-only assessments stop at blockers and proposed checks without writing files. Migration tasks authorize necessary local edits (`next.config.*`, `package.json`, `src-tauri/`, desktop frontend boundary, icons, `.gitignore`, workflows) while preserving unrelated web behavior; do not ask approval before every file write. Signing secrets, OS code signing, and public release actions require explicit user scope.
-- **Release-policy boundary:** The bundled workflow builds and verifies a GitHub **draft** for manual publication (`desktop-app-standard` defaults to direct auto-publication). Preserve the user's requested release policy rather than mixing the two workflows.
+- **Release policy:** For the first Tauri shell, preserve the project's release policy. The [bundled tag workflow](release-workflow.md#workflow-responsibilities) prepares a verified draft for manual publication. Use `desktop-app-standard` for subsequent maintenance of an existing shell.
 - **Package manager:** Commands and `tauri-build.yml` assume Yarn Classic. For npm or pnpm, substitute lockfile install/run commands (`npm ci` / `pnpm install --frozen-lockfile`, `npm exec --no -- tauri` / `pnpm tauri`) and update `setup-node`'s `cache:` (`cache: yarn` fails without `yarn.lock`).
 
 ## Procedure
@@ -76,13 +76,13 @@ Wrap a **static-exportable** Next.js 16 (App Router) app in a thin Tauri 2 nativ
 
 5. **Integrate the selected frontend features:** The [client component](frontend-integration.md#mount-point--one-client-component-inside-your-providers) handles external links. Add the update hook only for apps that support updates (it downloads before asking to install), and add the locale hook only when the app remembers language choices. Mount each hook under the providers it actually uses. For locale-prefixed routes, switch via soft navigation and guard the startup redirect across layout remounts (gotcha #11).
 
-6. **Wire single-source versioning & release CI:** Add `src-tauri/update-version.cjs` and `"update-version"` script from [tauri-files.md](tauri-files.md#update-versioncjs), then install both workflow templates and helper scripts per [release-workflow.md](release-workflow.md).
+6. **Wire single-source versioning & release CI:** Add `src-tauri/update-version.cjs` and the [version script](tauri-files.md#update-versioncjs). If the task includes release CI, use the [workflow and helper inventory](release-workflow.md) for the chosen distribution. The stock tag verifier expects signed updater assets. Follow the [no-updater checklist](tauri-files.md#optional-updater-keep-the-layers-consistent) when distributing just the application packages.
    - **Tag as single version source:** On tag push, the template runs `npm pkg set version="${GITHUB_REF_NAME#v}"` before `update-version` so installers, embedded version, and `tagName: v__VERSION__` stay identical (never point `tagName` at `github.ref_name`, gotcha #13). If skipping injection, pushed tag must exactly equal `package.json` version.
    - **Platform signing:** Updater signing and Windows/macOS code signing/notarization are separate; report any unsigned/unverified target rather than assuming the template covers it.
 
 7. **Configure updater signing keys (only if updater is enabled):** Follow [Updater signing keys](tauri-files.md#updater-signing-keys). Never commit private keys or overwrite an existing key (`-f`).
 
-8. **Verify static export & native build:** Run `yarn build:tauri` and verify `out/<default-locale>/index.html` (or `out/index.html` for single-locale apps). If Rust and platform libraries are installed locally, build and exercise startup, tray, locale persistence, and updater; otherwise run CI and explicitly report unverified native checks.
+8. **Verify static export & native build:** Run `yarn build:tauri` and verify the configured launch route (such as `out/<default-locale>/index.html` or `out/index.html`). Build with local Rust and platform libraries or use an available CI artifact. Exercise startup and the features included in this build, such as tray, locale persistence or updates. Record platform checks that still need a device.
 
 ## Verification & Delivery
 

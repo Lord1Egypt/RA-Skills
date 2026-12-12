@@ -1,309 +1,309 @@
-# 参考资料索引 (References Index)
+# References Index
 
-本文件汇总了增强本 skill 时所引用的全部外部技术资料。供读者进一步阅读和溯源。
+This file collects all external technical sources cited while building this skill, for further reading and provenance.
 
-> **维护说明**：本文件由 `references/` 目录下的所有文档共享。引用时使用相对路径 `references/<file>.md`。
+> **Maintenance note**: This file is shared by all documents under `references/`. Cite with the relative path `references/<file>.md`.
 
 ---
 
-## 1. 经典官方文档 (Official Documentation)
+## 1. Official Documentation
 
-### 1.1 kernel.org 官方 kdump 文档
+### 1.1 kernel.org official kdump documentation
 
 - **[Documentation for Kdump - The kexec-based Crash Dumping Solution](https://docs.kernel.org/admin-guide/kdump/kdump.html)**
-  - 文件：`references/kdump-setup-guide.md`（整理后引用）
-  - 原始缓存：`.firecrawl/kdump-official.md`
-  - 内容：完整 kdump 端到端手册，含 i386/x86_64、ppc64、arm、arm64 四个架构的 dump-capture kernel 配置、crashkernel 三种语法、kexec 加载、sysrq 触发、GDB macros
+  - File: `references/kdump-setup-guide.md` (cited in condensed form)
+  - Raw cache: `.firecrawl/kdump-official.md`
+  - Content: end-to-end kdump manual, including dump-capture kernel configuration for i386/x86_64, ppc64, arm, and arm64; the three crashkernel syntaxes; kexec loading; sysrq triggering; GDB macros
 
 - **[crashkernel memory reservation on arm64](https://docs.kernel.org/arch/arm64/kdump.html)**
-  - 作者：Baoquan He (Red Hat)
-  - 原始缓存：`.firecrawl/kdump-arm64-official.md`
-  - 内容：ARM64 专属 kdump 内存预留规范，解释 low/high memory 划分（ARM64 上 low memory 上限 RPi4 为 1G，其他多为 4G）
+  - Author: Baoquan He (Red Hat)
+  - Raw cache: `.firecrawl/kdump-arm64-official.md`
+  - Content: ARM64-specific kdump memory reservation spec; explains the low/high memory split (on ARM64 the low memory limit is 1G on RPi4 and mostly 4G elsewhere)
 
 - **[VMCOREINFO - The Linux Kernel Documentation](https://docs.kernel.org/admin-guide/kdump/vmcoreinfo.html)**
-  - 原始缓存：`.firecrawl/x86-kaslr.md`
-  - 内容：VMCOREINFO 字段规范；`KERNELOFFSET` 可见于 x86_64 与 ARM64 等架构，并非 x86_64 专属。ARM64 的 `VA_BITS` 是构建最大位宽；运行时位宽需结合 TCR_EL1.T1SZ，实际导出键可为 `NUMBER(TCR_EL1_T1SZ)`。
+  - Raw cache: `.firecrawl/x86-kaslr.md`
+  - Content: VMCOREINFO field specification; `KERNELOFFSET` appears on x86_64, ARM64, and other architectures, and is not x86_64-specific. ARM64 `VA_BITS` is the build-time maximum width; the runtime width must be checked together with TCR_EL1.T1SZ, and the key actually exported may be `NUMBER(TCR_EL1_T1SZ)`.
 
 - **[Crash Utility Whitepaper](https://crash-utility.github.io/crash_whitepaper.html)**
-  - 原始缓存：本会话期间 WebFetch 抓取
-  - 内容：crash utility 设计白皮书，涵盖所有核心命令
+  - Raw cache: fetched with WebFetch during this session
+  - Content: crash utility design whitepaper, covering all core commands
 
-### 1.2 Oracle Linux kdump 文档
+### 1.2 Oracle Linux kdump documentation
 
 - **[Kdump Memory Reservation - Oracle Linux 9](https://docs.oracle.com/en/operating-systems/oracle-linux/9/boot/kdump-memory_reservation.html)**
-  - 原始缓存：`.firecrawl/x86-search-3.md`
-  - 内容：crashkernel 三种语法的清晰解释（`size`/`size@offset`/`size,high+size,low`），kdumpctl estimate 用法
+  - Raw cache: `.firecrawl/x86-search-3.md`
+  - Content: clear explanation of the three crashkernel syntaxes (`size`/`size@offset`/`size,high+size,low`), and `kdumpctl estimate` usage
 
-### 1.3 证据优先诊断与现代调试工具
+### 1.3 Evidence-first diagnosis and modern debugging tools
 
-以下资料用于 `references/evidence-first-workflow.md` 和更新后的
-`references/debug-tools-guide.md`。本轮通过 Firecrawl 检索并抓取，以当前
-kernel.org 文档为主：
+These sources support `references/evidence-first-workflow.md` and the updated
+`references/debug-tools-guide.md`. They were searched and fetched with Firecrawl
+this round, mostly from current kernel.org documentation:
 
 - **[Bug hunting](https://docs.kernel.org/admin-guide/bug-hunting.html)**
-  - Oops 保存路径、`decode_stacktrace.sh`、GDB 定位和 kdump 证据采集
+  - Oops save paths, `decode_stacktrace.sh`, GDB-based location, and kdump evidence collection
 - **[Tainted kernels](https://docs.kernel.org/admin-guide/tainted-kernels.html)**
-  - taint 的持久语义、`kernel-chktaint` 以及各位标志的诊断意义
+  - Persistent semantics of taint, `kernel-chktaint`, and the diagnostic meaning of each flag bit
 - **[Ramoops oops/panic logger](https://docs.kernel.org/admin-guide/ramoops.html)**
-  - kdump 失败或机器直接复位时，通过持久 RAM 保存 panic/oops 的方案
+  - Saving panic/oops in persistent RAM when kdump fails or the machine resets immediately
 - **[Magic SysRq](https://docs.kernel.org/admin-guide/sysrq.html)**
-  - `l/w/d/m` 现场采集与 `c` 主动触发 crashdump 的官方语义
+  - Official semantics of `l/w/d/m` live collection and `c` for deliberately triggering a crashdump
 - **[Softlockup and hardlockup detectors](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)**
-  - soft/hard lockup 的不同检测机制、阈值和 panic 控制
+  - Different detection mechanisms, thresholds, and panic controls for soft/hard lockup
 - **[KASAN](https://docs.kernel.org/dev-tools/kasan.html)**
-  - Generic、ARM64 SW_TAGS/HW_TAGS 三种模式、当前启动参数及 KUnit 测试接口；旧版测试模块名不能直接套用于现代内核。
+  - Generic, ARM64 SW_TAGS/HW_TAGS modes, current boot parameters, and the KUnit test interface; old test module names cannot be applied directly to modern kernels.
 - **[KFENCE](https://docs.kernel.org/dev-tools/kfence.html)**
-  - 面向生产环境的低开销采样式 OOB/UAF/invalid-free 检测
+  - Low-overhead sampling-based OOB/UAF/invalid-free detection suitable for production
 - **[KCSAN](https://docs.kernel.org/dev-tools/kcsan.html)**
-  - 基于 watchpoint sampling 的数据竞争检测和 unknown-origin 限制
+  - Data-race detection based on watchpoint sampling, and the unknown-origin limitation
 - **[Kmemleak](https://docs.kernel.org/dev-tools/kmemleak.html)**
-  - 扫描算法、clear/scan 用法与 false positive/negative 限制；配置项如 `CONFIG_DEBUG_KMEMLEAK_MEM_POOL_SIZE` 须以匹配版本核对，不照搬旧 `EARLY_LOG_SIZE`。
+  - Scanning algorithm, clear/scan usage, and false positive/negative limits; config options such as `CONFIG_DEBUG_KMEMLEAK_MEM_POOL_SIZE` must be checked against the matching version, not copied from the old `EARLY_LOG_SIZE`.
 - **[Lockdep design](https://docs.kernel.org/locking/lockdep-design.html)**
-  - lock class、dependency chain、观测范围和故障排查
+  - Lock classes, dependency chains, observation scope, and troubleshooting
 - **[GDB kernel debugging helpers](https://docs.kernel.org/dev-tools/gdb-kernel-debugging.html)**
-  - `vmlinux-gdb.py` 与内核 GDB helper 的官方用法
+  - Official usage of `vmlinux-gdb.py` and the kernel GDB helpers
 - **[Verifying bugs and bisecting regressions](https://docs.kernel.org/admin-guide/verify-bugs-and-bisect-regressions.html)**
-  - good/bad endpoint 验证、同配置复现和上游回归二分流程
+  - Good/bad endpoint verification, same-config reproduction, and the upstream regression bisection workflow
 - **[drgn User Guide](https://drgn.readthedocs.io/en/latest/user_guide.html)**
-  - 对 live kernel/vmcore 进行可重复 Python 结构遍历和 stack trace 分析
+  - Repeatable Python structure traversal and stack trace analysis of a live kernel/vmcore
 - **[RHEL 10: Analyzing a core dump](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/managing_monitoring_and_updating_the_kernel/analyzing-a-core-dump)**
-  - 发行版 debuginfo、partial dump 和 `vmcore-dmesg.txt` 的工程实践
+  - Distribution debuginfo, partial dumps, and engineering practice around `vmcore-dmesg.txt`
 
-### 1.4 发行版 kdump 管理
+### 1.4 Distribution kdump management
 
 - **[Debian `kdump-config(8)`](https://manpages.debian.org/testing/kdump-tools/kdump-config.8.en.html)**
-  - `kdump-tools`、`/etc/default/kdump-tools`，以及 `test/show/status` 的准确语义
+  - `kdump-tools`, `/etc/default/kdump-tools`, and the exact semantics of `test/show/status`
 - **[RHEL 10: Installing kdump](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/managing_monitoring_and_updating_the_kernel/installing-kdump)**
-  - `kexec-tools`/`kdump-utils`/`makedumpfile` 包、`/etc/kdump.conf` 和服务管理
+  - `kexec-tools`/`kdump-utils`/`makedumpfile` packages, `/etc/kdump.conf`, and service management
 - **[RHEL 10: Supported kdump configurations and targets](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/managing_monitoring_and_updating_the_kernel/supported-kdump-configurations-and-targets)**
-  - 当前支持的目标与 `failure_action` 等配置；旧版 `default` 指令或动作不能作为跨版本模板。
+  - Currently supported targets and settings such as `failure_action`; the old `default` directive or action cannot serve as a cross-version template.
 - **[SLES 15 SP7: Kexec and Kdump](https://documentation.suse.com/sles/15-SP7/html/SLES-all/cha-tuning-kexec.html)**
-  - `yast2-kdump`、`/etc/sysconfig/kdump`、`kdump.service`、`KDUMP_SAVEDIR` 与 debuginfo
+  - `yast2-kdump`, `/etc/sysconfig/kdump`, `kdump.service`, `KDUMP_SAVEDIR`, and debuginfo
 
 ---
 
-### 1.5 定点取证新打法（2026-10-30，Exa 检索与一手资料核对）
+### 1.5 New targeted-evidence techniques (2026-10-30, Exa search and primary-source verification)
 
-以下补充用于 `debug-tools-guide.md` §8 和 `evidence-first-workflow.md`
-§5.2.1；已有 KASAN/KFENCE/KCSAN、SLUB、基础 ftrace 和二分不计为新增方法。
+These additions support `references/debug-tools-guide.md` §8 and `references/evidence-first-workflow.md`
+§5.2.1; existing KASAN/KFENCE/KCSAN, SLUB, basic ftrace, and bisection do not count as new methods.
 
-- **[KMSAN](https://docs.kernel.org/dev-tools/kmsan.html)**：未初始化值的 use/store/origin 链、字节范围、平台与插桩限制。
-- **[DMA API, Part III: Debugging drivers' use of the DMA-API](https://docs.kernel.org/core-api/dma-api.html)**：`dma-api` 控制与计数、映射/解映射约束，含 scatter-gather 的原始 `nents` 规则。
-- **[x86 IOMMU Support](https://docs.kernel.org/arch/x86/iommu.html)**：按设备、地址与原因核对 IOMMU fault；不把架构格式推广到其他平台。
-- **[Fault injection infrastructure](https://docs.kernel.org/fault-injection/fault-injection.html)**：`fail-nth` 单线程单 syscall 用法、优先级、能力特定排除项，以及上游 C harness。
-- **[Event tracing: triggers](https://docs.kernel.org/trace/events.html)**：`traceoff:1` / `snapshot:1`、条件、计数与移除语法。
-- **[ftrace](https://docs.kernel.org/trace/ftrace.html)**：私有 instance、同步 clock、每 CPU 环形缓冲与 snapshot 语义；先设置过滤再启用，`trace_pipe` 会消费记录。
-- **[Kprobe-based Event Tracing](https://docs.kernel.org/trace/kprobetrace.html)**：`CONFIG_KPROBE_EVENTS`、追加创建与定点删除事件；对 `kprobe_events` 使用 `>` 会截断现有定义，不能用于共享状态的无差别清理。
-- **[RCU stall warnings](https://docs.kernel.org/RCU/stallwarn.html)**：同轮 GP 的 CPU/task、softirq 进度与稳定栈比较，以及 GP kthread 饥饿。
+- **[KMSAN](https://docs.kernel.org/dev-tools/kmsan.html)**: use/store/origin chains of uninitialized values, byte ranges, platform and instrumentation limits.
+- **[DMA API, Part III: Debugging drivers' use of the DMA-API](https://docs.kernel.org/core-api/dma-api.html)**: `dma-api` controls and counters, map/unmap constraints, including the original `nents` rule for scatter-gather.
+- **[x86 IOMMU Support](https://docs.kernel.org/arch/x86/iommu.html)**: check IOMMU faults by device, address, and reason; do not generalize the architecture's format to other platforms.
+- **[Fault injection infrastructure](https://docs.kernel.org/fault-injection/fault-injection.html)**: single-thread, single-syscall `fail-nth` usage, priority, capability-specific exclusions, and the upstream C harness.
+- **[Event tracing: triggers](https://docs.kernel.org/trace/events.html)**: `traceoff:1` / `snapshot:1`, conditions, counts, and removal syntax.
+- **[ftrace](https://docs.kernel.org/trace/ftrace.html)**: private instances, synchronized clocks, per-CPU ring buffers, and snapshot semantics; set filters before enabling, and note that `trace_pipe` consumes records.
+- **[Kprobe-based Event Tracing](https://docs.kernel.org/trace/kprobetrace.html)**: `CONFIG_KPROBE_EVENTS`, append-style creation and targeted event removal; using `>` on `kprobe_events` truncates existing definitions, so it must not be used for indiscriminate cleanup of shared state.
+- **[RCU stall warnings](https://docs.kernel.org/RCU/stallwarn.html)**: comparing CPUs/tasks, softirq progress, and stable stacks within the same GP, and GP kthread starvation.
 
-这些是来源核对后的操作方案；本轮未执行活系统插桩、故障注入或内核复现。
+These are operating procedures verified against sources; no live-system instrumentation, fault injection, or kernel reproduction was performed this round.
 
-### 1.6 ARM64 异常指针与符号判读（2026-11-10 核对）
+### 1.6 ARM64 exception pointers and symbol interpretation (verified 2026-11-10)
 
-以下一手资料用于 `case-studies.md` Case 16 与异常指针候选验证约束：
+These primary sources support `references/case-studies.md` Case 16 and the constraints for validating exception-pointer candidates:
 
-- **[crash sym help](https://crash-utility.github.io/help_pages/sym.html)**：地址查询可返回符号加偏移；结果不单独证明对象身份、类型或边界，须结合精确匹配构建的符号、结构体布局和内存内容验证。
-- **[Pointer authentication in AArch64 Linux](https://docs.kernel.org/arch/arm64/pointer-authentication.html)**：PAC 所占高位随虚拟地址宽度和 tagging 配置变化，指令与数据指针的掩码可能不同；文中调试 regset 的 TTBR0 掩码不能用于 TTBR1 内核地址。
-- **[Tagged virtual addresses in AArch64 Linux](https://docs.kernel.org/arch/arm64/tagged-pointers.html)**：TBI 忽略的 top byte 为 bits 63:56；不能把 bit 52 差异解释为普通 top-byte tag，也不能据此擅自清位修复指针。
-- 复用 §1.1 的 **VMCOREINFO** 官方资料：结合 `KERNELPACMASK`、`TCR_EL1.T1SZ` 等转储元数据核对内核 PAC 与地址宽度，保留原始指针并把规范化候选与原值分开记录。
+- **[crash sym help](https://crash-utility.github.io/help_pages/sym.html)**: an address lookup may return symbol plus offset; the result alone does not prove object identity, type, or bounds, and must be validated against an exactly matching build's symbols, structure layouts, and memory contents.
+- **[Pointer authentication in AArch64 Linux](https://docs.kernel.org/arch/arm64/pointer-authentication.html)**: the high bits occupied by the PAC vary with virtual address width and tagging configuration, and instruction and data pointer masks may differ; the TTBR0 mask of the debug regset described there must not be used for TTBR1 kernel addresses.
+- **[Tagged virtual addresses in AArch64 Linux](https://docs.kernel.org/arch/arm64/tagged-pointers.html)**: the top byte ignored by TBI is bits 63:56; a bit 52 difference must not be interpreted as an ordinary top-byte tag, and bits must not be cleared on that basis to repair a pointer.
+- Reuse the **VMCOREINFO** official source from §1.1: check kernel PAC and address width against dump metadata such as `KERNELPACMASK` and `TCR_EL1.T1SZ`, keep the raw pointer, and record the normalized candidate separately from the original value.
 
-### 1.7 工具语义与构建相关约束（2026-11-10 核对）
+### 1.7 Tool semantics and build-related constraints (verified 2026-11-10)
 
-- **[crash manual](https://github.com/crash-utility/crash/blob/master/crash.8)**：原始 RAM 使用 `MEMORY-IMAGE@ADDRESS`，`-S` 选择 `/boot/System.map`，`--no_kallsyms` 控制模块 kallsyms，而非跳过转储完整性检查。
-- **[crash 启动选项解析](https://github.com/crash-utility/crash/blob/master/main.c)**、**[ARM64 参数解析](https://github.com/crash-utility/crash/blob/master/arm64.c)**、**[符号重定位](https://github.com/crash-utility/crash/blob/master/symbols.c)**：当前源码支持 ARM64 `--kaslr`；ARM64 `-m` 参数中没有 `kaslr`。源码比未同步架构列表的手册更精确，实际使用仍须核对工具版本与厂商差异。
-- **[crash sys help](https://crash-utility.github.io/help_pages/sys.html)**：`sys -i` 是 DMI 字符串，`sys -t` 是 taint 信息；不能分别当成 VMCOREINFO 和 panic 时间，也没有通用的 `sys -n` NMI 查询。
-- **[crash bt help](https://crash-utility.github.io/help_pages/bt.html)**、**[crash search help](https://crash-utility.github.io/help_pages/search.html)**：前者展示栈帧数据，后者查找指定值；本 skill 据此要求再结合 ABI、实际反汇编与对象生命周期验证，不能把栈值当成必然完整的入参，也不能把地址命中当成锁 owner 的证明。
-- **[crash ps help](https://crash-utility.github.io/help_pages/ps.html)**、**[crash kmem help](https://crash-utility.github.io/help_pages/kmem.html)**：任务表 RSS 与 cache 表 OBJSIZE/ALLOCATED/TOTAL 等列的含义；解析前核对格式与版本，不能把 `ps -G` 解释为内存排序。
-- **[APT search 实现](https://github.com/Debian/apt/blob/main/apt-private/private-search.cc)**：`apt-cache search` 的扩展正则使用 `|` 表示候选分支；不能照搬 basic grep 的 `\|` 写法。
-- **[makedumpfile manual](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.8.in)**、**[格式检查源码](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.c)**：`-f` 强制覆盖，不是信息检查；ELF 输出不支持其逐页压缩，且 `-E` 不能把已有 kdump-compressed 输入转换为 ELF。
-- **[ARM64 memory.h](https://github.com/torvalds/linux/blob/master/arch/arm64/include/asm/memory.h)**、**[内存初始化](https://github.com/torvalds/linux/blob/master/arch/arm64/mm/init.c)**、**[VMCOREINFO 导出](https://github.com/torvalds/linux/blob/master/arch/arm64/kernel/vmcore_info.c)**：区分构建最大 VA 位宽与运行时位宽、镜像与线性映射；`PHYS_OFFSET` 可经对齐和布局调整，不能直接取首段 RAM 地址，`kimage_voffset` 也不能仅由 VA 位宽推定。
-- **[kernel sysctl: kptr_restrict](https://docs.kernel.org/admin-guide/sysctl/kernel.html#kptr-restrict)**：内核地址可因访问限制显示为零；这不证明 KASLR 关闭。
-- **[Linux preempt.h](https://github.com/torvalds/linux/blob/master/include/linux/preempt.h)**：`preempt_count` 的上下文 mask 与 helper 定义随版本/配置核对，不能把 `0x100` 无条件解释成 hard IRQ 上下文，也不能把 tasklet 当成可睡眠线程。
-- **[Linux v6.12 poison.h](https://github.com/torvalds/linux/blob/v6.12/include/linux/poison.h)**：`POISON_FREE`、`POISON_INUSE` 与带架构 delta 的 `LIST_POISON1/2` 是不同模式；匹配源码中的模式值只构成线索，不能单独证明 UAF。
-- **[SLAB debugfs files](https://docs.kernel.org/admin-guide/mm/slab.html#debugfs-files)**：`alloc_traces` 与 `free_traces` 的生命周期语义；**[page_owner_sort.c](https://github.com/torvalds/linux/blob/master/tools/mm/page_owner_sort.c)**：输入与输出参数；**[slab.h](https://github.com/torvalds/linux/blob/master/include/linux/slab.h)**：`kmalloc` slab 阈值依赖 `PAGE_SIZE`，不能固定为所有系统的 8 KiB。
-- **[GNU Coreutils: shred](https://www.gnu.org/software/coreutils/manual/html_node/shred-invocation.html)**：SSD 磨损均衡、快照及文件系统/存储层副本可保留数据；逐文件覆盖不能保证 vmcore 已从所有副本安全清除。
-- **[Claude Code: Skills](https://code.claude.com/docs/en/skills)**：个人 skill 位于 `~/.claude/skills/<名称>/SKILL.md`，可随目录携带支持文件；官方文档未提供 `claude skill install` 命令，安装本 skill 应保留完整运行时目录。
+- **[crash manual](https://github.com/crash-utility/crash/blob/master/crash.8)**: raw RAM uses `MEMORY-IMAGE@ADDRESS`, `-S` selects `/boot/System.map`, and `--no_kallsyms` controls module kallsyms rather than skipping the dump integrity check.
+- **[crash startup option parsing](https://github.com/crash-utility/crash/blob/master/main.c)**, **[ARM64 argument parsing](https://github.com/crash-utility/crash/blob/master/arm64.c)**, **[symbol relocation](https://github.com/crash-utility/crash/blob/master/symbols.c)**: current source supports ARM64 `--kaslr`; the ARM64 `-m` arguments do not include `kaslr`. The source is more precise than the manual, whose architecture list is not synchronized; actual use still requires checking tool version and vendor differences.
+- **[crash sys help](https://crash-utility.github.io/help_pages/sys.html)**: `sys -i` is the DMI strings and `sys -t` is taint information; neither is VMCOREINFO or the panic time, and there is no general `sys -n` NMI query.
+- **[crash bt help](https://crash-utility.github.io/help_pages/bt.html)**, **[crash search help](https://crash-utility.github.io/help_pages/search.html)**: the former shows stack frame data, the latter searches for a given value; this skill therefore requires further validation against the ABI, actual disassembly, and object lifetime, and does not treat stack values as necessarily complete arguments, nor an address hit as proof of a lock owner.
+- **[crash ps help](https://crash-utility.github.io/help_pages/ps.html)**, **[crash kmem help](https://crash-utility.github.io/help_pages/kmem.html)**: meaning of the RSS column in the task table and the OBJSIZE/ALLOCATED/TOTAL columns in the cache table; check format and version before parsing, and do not interpret `ps -G` as a memory sort.
+- **[APT search implementation](https://github.com/Debian/apt/blob/main/apt-private/private-search.cc)**: `apt-cache search` extended regex uses `|` for alternation; the basic-grep `\|` form must not be copied.
+- **[makedumpfile manual](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.8.in)**, **[format-check source](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.c)**: `-f` forces overwrite and is not an information check; ELF output does not support its per-page compression, and `-E` cannot convert an existing kdump-compressed input to ELF.
+- **[ARM64 memory.h](https://github.com/torvalds/linux/blob/master/arch/arm64/include/asm/memory.h)**, **[memory initialization](https://github.com/torvalds/linux/blob/master/arch/arm64/mm/init.c)**, **[VMCOREINFO export](https://github.com/torvalds/linux/blob/master/arch/arm64/kernel/vmcore_info.c)**: distinguish build-time maximum VA width from runtime width, and image from linear mapping; `PHYS_OFFSET` can be adjusted for alignment and layout and must not be taken directly from the first RAM segment address, and `kimage_voffset` must not be inferred from VA width alone.
+- **[kernel sysctl: kptr_restrict](https://docs.kernel.org/admin-guide/sysctl/kernel.html#kptr-restrict)**: kernel addresses may print as zero because of access restrictions; this does not prove KASLR is disabled.
+- **[Linux preempt.h](https://github.com/torvalds/linux/blob/master/include/linux/preempt.h)**: `preempt_count` context masks and helper definitions must be checked per version/config; `0x100` must not be unconditionally read as hard IRQ context, and a tasklet is not a sleepable thread.
+- **[Linux v6.12 poison.h](https://github.com/torvalds/linux/blob/v6.12/include/linux/poison.h)**: `POISON_FREE`, `POISON_INUSE`, and `LIST_POISON1/2` with an architecture delta are distinct patterns; a match with a pattern value in the source is only a lead and cannot by itself prove UAF.
+- **[SLAB debugfs files](https://docs.kernel.org/admin-guide/mm/slab.html#debugfs-files)**: lifecycle semantics of `alloc_traces` and `free_traces`; **[page_owner_sort.c](https://github.com/torvalds/linux/blob/master/tools/mm/page_owner_sort.c)**: input and output arguments; **[slab.h](https://github.com/torvalds/linux/blob/master/include/linux/slab.h)**: the `kmalloc` slab threshold depends on `PAGE_SIZE` and cannot be fixed at 8 KiB for all systems.
+- **[GNU Coreutils: shred](https://www.gnu.org/software/coreutils/manual/html_node/shred-invocation.html)**: SSD wear leveling, snapshots, and filesystem/storage-layer copies can retain data; per-file overwriting does not guarantee the vmcore has been securely erased from all copies.
+- **[Claude Code: Skills](https://code.claude.com/docs/en/skills)**: personal skills live at `~/.claude/skills/<name>/SKILL.md` and can carry supporting files with the directory; the official docs provide no `claude skill install` command, so installing this skill should preserve the full runtime directory.
 
 ---
 
-## 2. 经典技术文章 (Articles)
+## 2. Articles
 
-### 2.1 IBM developerWorks（中国站，已迁移）
+### 2.1 IBM developerWorks (China site, migrated)
 
-原始 URL（`developerworks/cn/linux/l-cn-kdumpN/`）已 403/404。镜像及内容转述来源：
+The original URLs (`developerworks/cn/linux/l-cn-kdumpN/`) return 403/404. Mirrors and paraphrase sources:
 
-- **[深入探索 Kdump - 阿里云开发者社区](https://developer.aliyun.com/article/683880)**（原 IBM l-cn-kdump1 镜像）
-  - 内容：kexec 系统调用、crashkernel 配置、kexec-tools 工具链、捕获内核启动流程
+- **[深入探索 Kdump - 阿里云开发者社区 (Aliyun Developer Community)](https://developer.aliyun.com/article/683880)** (mirror of the original IBM l-cn-kdump1)
+  - Content: kexec system call, crashkernel configuration, kexec-tools toolchain, capture kernel boot flow
 
-- **[kdump实现原理 - CSDN](https://blog.csdn.net/faxiang1230/article/details/103782317)**（原 IBM l-cn-kdump1/2 镜像）
-  - 内容：kexec_file_load 与 kexec_load 对比，purgatory 机制
+- **[kdump实现原理 - CSDN (kdump implementation principles)](https://blog.csdn.net/faxiang1230/article/details/103782317)** (mirror of the original IBM l-cn-kdump1/2)
+  - Content: kexec_file_load vs kexec_load comparison, purgatory mechanism
 
-- **[Linux内核调试：kdump、vmcore、crash、kernel-debuginfo - 博客园](https://www.cnblogs.com/sky-heaven/p/10415953.html)**（原 IBM dump 分析镜像）
-  - 内容：完整 crash 工具使用流程，crash 命令与 gdb 集成
+- **[Linux内核调试：kdump、vmcore、crash、kernel-debuginfo - 博客园 (cnblogs)](https://www.cnblogs.com/sky-heaven/p/10415953.html)** (mirror of the original IBM dump analysis)
+  - Content: full crash tool workflow, crash command and gdb integration
 
-- **[使用 Crash 工具分析 Linux dump 文件 - CSDN](https://blog.csdn.net/zjy900507/article/details/80653249)**
-  - 内容：crash 内部命令实战，结构体分析
+- **[使用 Crash 工具分析 Linux dump 文件 - CSDN (Analyzing Linux dump files with crash)](https://blog.csdn.net/zjy900507/article/details/80653249)**
+  - Content: hands-on crash internal commands, structure analysis
 
-- **[kdump机制和crash常见使用 - 博客园](https://www.cnblogs.com/muahao/p/9884175.html)**
-  - 内容：kdump 端到端配置 + crash 命令实战，结构体成员访问
+- **[kdump机制和crash常见使用 - 博客园 (kdump mechanism and common crash usage)](https://www.cnblogs.com/muahao/p/9884175.html)**
+  - Content: end-to-end kdump configuration plus hands-on crash commands, structure member access
 
-### 2.2 微信公众号：Kernel panic 实验室（Herbert）
+### 2.2 WeChat Official Accounts: Kernel panic 实验室 (Kernel Panic Lab) (Herbert)
 
-> **特别说明**：以下 8 篇文章来自一线内核工程师 Herbert 的「Kernel panic 实验室」公众号和「Linux 内核之旅」公众号。所有内容均为实战经验总结，具有很高的参考价值。
+> **Special note**: The following 8 articles come from the "Kernel panic 实验室" and "Linux 内核之旅" official accounts of Herbert, a front-line kernel engineer. All content is a summary of hands-on experience and is highly valuable as reference.
 
-- **[内核调试工具（一）-Kdump](https://mp.weixin.qq.com/s/Nd2Ral3IyqfV0Aa-ZkEanQ)**
-  - 作者：zhangskd（Linux 内核之旅）
-  - 原始缓存：`.firecrawl/wechat-1.md`
-  - 内容：kexec 双内核原理、crashkernel 配置、kdump.conf、sysrq 触发、capture kernel 加载
+- **[内核调试工具（一）-Kdump (Kernel debugging tools part 1: Kdump)](https://mp.weixin.qq.com/s/Nd2Ral3IyqfV0Aa-ZkEanQ)**
+  - Author: zhangskd (Linux 内核之旅)
+  - Raw cache: `.firecrawl/wechat-1.md`
+  - Content: kexec dual-kernel principle, crashkernel configuration, kdump.conf, sysrq triggering, capture kernel loading
 
-- **[Slub use after free 问题讨论](https://mp.weixin.qq.com/s/SmFNmwoz4lr6F7zBi0VQqA)**
-  - 作者：Herbert（Kernel panic 实验室）
-  - 原始缓存：`.firecrawl/wechat-2.md`
-  - 内容：SLUB UAF 两种场景（简单 UAF / 错位 UAF），slub_debug 强化方案
+- **[Slub use after free 问题讨论 (Slub use-after-free discussion)](https://mp.weixin.qq.com/s/SmFNmwoz4lr6F7zBi0VQqA)**
+  - Author: Herbert (Kernel panic 实验室)
+  - Raw cache: `.firecrawl/wechat-2.md`
+  - Content: two SLUB UAF scenarios (simple UAF / misaligned UAF), slub_debug hardening approach
 
-- **[Crash 分析中关键地址参数的含义](https://mp.weixin.qq.com/s/UPI8j-GacIPFStX_dbNP9Q)**
-  - 作者：Herbert
-  - 原始缓存：`.firecrawl/wechat-3.md`
-  - 内容：**ARM64 专用** vabits_actual/phys_offset/kaslr_offset/kimage_voffset 完整推导
+- **[Crash 分析中关键地址参数的含义 (Meaning of key address parameters in crash analysis)](https://mp.weixin.qq.com/s/UPI8j-GacIPFStX_dbNP9Q)**
+  - Author: Herbert
+  - Raw cache: `.firecrawl/wechat-3.md`
+  - Content: **ARM64-specific** full derivation of vabits_actual/phys_offset/kaslr_offset/kimage_voffset
 
-- **[Kernel driver 内存泄露问题排查指南](https://mp.weixin.qq.com/s/RER260p6MN5NmymYdyKn0g)**
-  - 作者：Herbert
-  - 原始缓存：`.firecrawl/wechat-4.md`
-  - 内容：meminfo/slabinfo/buddyinfo 三板斧、slub_debug、page_owner、kmemleak 全流程
+- **[Kernel driver 内存泄露问题排查指南 (Kernel driver memory leak troubleshooting guide)](https://mp.weixin.qq.com/s/RER260p6MN5NmymYdyKn0g)**
+  - Author: Herbert
+  - Raw cache: `.firecrawl/wechat-4.md`
+  - Content: the meminfo/slabinfo/buddyinfo trio, slub_debug, page_owner, and the full kmemleak workflow
 
-- **[内核维测之 slub_debug 用法参考](https://mp.weixin.qq.com/s/Chciyg7QHsMeWF3dNwQyBg)**
-  - 作者：Herbert
-  - 原始缓存：`.firecrawl/wechat-5.md`
-  - 内容：slub_debug 完整 f/z/p/u/t 详解，CONFIG_SLUB_DEBUG_ON 行为
+- **[内核维测之 slub_debug 用法参考 (Kernel diagnostics: slub_debug usage reference)](https://mp.weixin.qq.com/s/Chciyg7QHsMeWF3dNwQyBg)**
+  - Author: Herbert
+  - Raw cache: `.firecrawl/wechat-5.md`
+  - Content: full explanation of slub_debug f/z/p/u/t, behavior of CONFIG_SLUB_DEBUG_ON
 
-- **[Kernel Panic 案例分享之 icache 中的指令跳变](https://mp.weixin.qq.com/s/giO2VvD3zM7VkzH3QIc94Q)**
-  - 作者：Herbert
-  - 原始缓存：`.firecrawl/wechat-6.md`
-  - 内容：cachedump 排查 DDR vs icache 机器码不一致，ARM64 实测案例
+- **[Kernel Panic 案例分享之 icache 中的指令跳变 (Kernel panic case: instruction change in icache)](https://mp.weixin.qq.com/s/giO2VvD3zM7VkzH3QIc94Q)**
+  - Author: Herbert
+  - Raw cache: `.firecrawl/wechat-6.md`
+  - Content: cachedump investigation of DDR vs icache machine-code mismatch, measured ARM64 case
 
-- **[Kernel panic 实战之读写锁推导](https://mp.weixin.qq.com/s/szDQ9wOJDwcWo2AStiikPw)**
-  - 作者：Herbert
-  - 原始缓存：`.firecrawl/wechat-7.md`
-  - 内容：从栈回溯推导 x19→rwsem 地址，FP/x29 与 SP 关系，ARM64 调用约定
+- **[Kernel panic 实战之读写锁推导 (Kernel panic in practice: deriving a read-write lock)](https://mp.weixin.qq.com/s/szDQ9wOJDwcWo2AStiikPw)**
+  - Author: Herbert
+  - Raw cache: `.firecrawl/wechat-7.md`
+  - Content: deriving the x19→rwsem address from the backtrace, relation between FP/x29 and SP, ARM64 calling convention
 
-- **[Kernel panic之如何通过汇编定位mutex lock指针](https://mp.weixin.qq.com/s/HueZ8rFiOeZ1cwZK1XPHww)**
-  - 作者：Herbert
-  - 原始缓存：`.firecrawl/weixin-HueZ8rFiOeZ1cwZK1XPHww.md`
-  - 内容：通过 `adrp/add` 或栈中保存的 x19 恢复 mutex 地址，清除 `owner.counter` 低 3 位后定位持锁 task
+- **[Kernel panic之如何通过汇编定位mutex lock指针 (Kernel panic: locating the mutex lock pointer via assembly)](https://mp.weixin.qq.com/s/HueZ8rFiOeZ1cwZK1XPHww)**
+  - Author: Herbert
+  - Raw cache: `.firecrawl/weixin-HueZ8rFiOeZ1cwZK1XPHww.md`
+  - Content: recover the mutex address via `adrp/add` or the x19 saved on the stack, then clear the low 3 bits of `owner.counter` to locate the lock-holding task
 
-### 2.3 crash-utility 邮件列表
+### 2.3 crash-utility mailing list
 
 - **[Re: [Crash-utility] x86_64: Function parameters from stack frames](https://lists.crash-utility.osci.io/archives/list/devel@lists.crash-utility.osci.io/message/WVR6XCWCIU26EAYIRPGAGE635AIJSEKT/)**
-  - 作者：Alexandr Terekhov, Dave Anderson (crash utility 维护者)
-  - 日期：2013-07-31
-  - 原始缓存：`.firecrawl/x86-frame-mailing.md`
-  - 内容：x86_64 栈帧在 crash 中的实际行为，RDI/RSI/RDX 参数展示
+  - Authors: Alexandr Terekhov, Dave Anderson (crash utility maintainer)
+  - Date: 2013-07-31
+  - Raw cache: `.firecrawl/x86-frame-mailing.md`
+  - Content: actual behavior of x86_64 stack frames in crash, RDI/RSI/RDX argument display
 
-### 2.4 其他技术问答
+### 2.4 Other technical Q&A
 
 - **[About interrupt context, atomic context and process context](https://stackoverflow.com/questions/22317043/about-interrupt-context-atomic-context-and-process-context-in-linux-kernel)**
-  - 原始缓存：`.firecrawl/x86-irq.md`
-  - 内容：in_interrupt() 与 preempt_count 原理
+  - Raw cache: `.firecrawl/x86-irq.md`
+  - Content: principles of in_interrupt() and preempt_count
 
 - **[What is the purpose of the RBP register in x86_64 assembler?](https://stackoverflow.com/questions/41912684/what-is-the-purpose-of-the-rbp-register-in-x86_64-assembler)**
-  - 原始缓存：`.firecrawl/x86-search-2.md`
-  - 内容：x86_64 帧指针原理
+  - Raw cache: `.firecrawl/x86-search-2.md`
+  - Content: x86_64 frame pointer principles
 
 ---
 
-## 3. 实战案例 (Real Cases)
+## 3. Real Cases
 
-### 3.1 x86_64 案例
+### 3.1 x86_64 cases
 
 - **[Red Hat Solutions 7017534 - Kernel panic with NULL pointer dereference](https://access.redhat.com/solutions/7017534)**
-  - 原始缓存：`.firecrawl/x86-null-ptr.md`
-  - 内容：bdevname+0x1a RIP NULL 指针 dereference 完整分析
+  - Raw cache: `.firecrawl/x86-null-ptr.md`
+  - Content: full analysis of a NULL pointer dereference at RIP bdevname+0x1a
 
 - **[NVIDIA Developer Forum - BUG: unable to handle kernel paging request](https://forums.developer.nvidia.com/t/bug-unable-to-handle-kernel-paging-request-at-0000000000002b20/174591)**
-  - 原始缓存：`.firecrawl/x86-oops.md`
-  - 内容：GPU 服务器内核分页请求失败案例
+  - Raw cache: `.firecrawl/x86-oops.md`
+  - Content: kernel paging request failure on a GPU server
 
 ### 3.2 crash-utility GitHub
 
 - **[crash-utility/crash GitHub](https://github.com/crash-utility/crash)**
-  - 原始缓存：`.firecrawl/x86-search-1.md`
-  - 内容：crash utility 官方仓库、help 页面索引
+  - Raw cache: `.firecrawl/x86-search-1.md`
+  - Content: official crash utility repository, help page index
 
-### 3.3 新增证据链案例与诊断约束（2026-10-08 核对）
+### 3.3 New evidence-chain cases and diagnostic constraints (verified 2026-10-08)
 
 - **[Cloudflare: The tale of a single register value](https://blog.cloudflare.com/the-tale-of-a-single-register-value/)**
-  - 原作者 Jakub Sitnicki，2021-11-03；Case 13：Oops 寄存器差值、sk_buff 布局、GRO 路径和修复后验证。
-  - 文中实验补充的信息应与原始 Oops 分开记录；不能把特定构建的偏移用于其他内核。
+  - Original author Jakub Sitnicki, 2021-11-03; Case 13: Oops register difference, sk_buff layout, GRO path, and post-fix verification.
+  - Information added by experiments in the article should be recorded separately from the original Oops; build-specific offsets must not be applied to other kernels.
 - **[Red Hat Solution 6407811: slab failures under memory pressure](https://access.redhat.com/solutions/6407811)**
-  - Case 14：InfiniBand 分配失败、slab poison、分配/释放记录和 kobject 清理路径的证据链。
+  - Case 14: evidence chain of InfiniBand allocation failure, slab poison, allocation/free records, and the kobject cleanup path.
 - **[Red Hat Solution 2973771: filesystem writeback/reclaim deadlock](https://access.redhat.com/solutions/2973771)**
-  - Case 15：从栈恢复 page，经 mapping 定位 inode，结合 I/O 提交顺序证明循环等待。
+  - Case 15: recover the page from the stack, locate the inode through the mapping, and prove the circular wait using I/O submission order.
 - **[Guillaume Tucker: Split Kernel #1 – kthread use-after-free](https://gtucker.io/posts/2026-06-23-splitk-no1/)**
-  - 原报告者的二分、维护者讨论与修复测试记录；用于区分暴露问题的布局变更和缺陷起源。
+  - The original reporter's bisection, maintainer discussion, and fix-testing record; used to distinguish a layout change that exposes the problem from the origin of the defect.
 - **[Alice Goldfuss: Debugging a Hardware Panic](https://blog.alicegoldfuss.com/debugging-hardware-panic/)**
-  - 原作者的 vmcore、NMI 与 ESM/PCIe 事件排查；用于提醒被中断函数不自动等于根因。
-  - 原文记录了硬件更换申请，未提供更换后长期验证；不采用其早期 intel_idle 归因。
+  - The original author's investigation of vmcore, NMI, and ESM/PCIe events; used as a reminder that the interrupted function is not automatically the root cause.
+  - The original records a hardware replacement request but gives no long-term verification after replacement; its early intel_idle attribution is not adopted.
 - **[Linux kernel: Using RCU's CPU Stall Detector](https://docs.kernel.org/RCU/stallwarn.html)**
-  - 官方说明慢速 console 和高开销 tracing 可促成 stall；用于采集开销约束。
+  - Officially states that slow consoles and high-overhead tracing can contribute to stalls; used for collection-overhead constraints.
 
-以上为来源核对与分析方法转述，不代表在本项目中执行过故障复现。涉及生产
-主机的原文操作不继承授权；保留离线 wrapper、精确授权和人工崩溃测试边界。
+The above are source verification and paraphrases of analysis methods; they do not mean fault reproduction was performed in this project. Operations on production
+hosts in the originals do not inherit authorization; the offline wrapper, exact authorization, and manual crash-test boundaries are preserved.
 
-### 3.4 ARM64 单 bit 指针候选案例（2026-11-10 核对）
+### 3.4 ARM64 single-bit pointer candidate case (verified 2026-11-10)
 
-- **[从一段 Kernel 日志，判断 DDR Bit Flip 特征](https://mp.weixin.qq.com/s/HkV9H8FkyRkYW2s0_W6q0w)**
-  - 作者：一杯linux；公众号：Linux调酒师；发布日期：2026-11-10。
-  - Case 16：转述原作者从 ARM64 ESR、故障指令、寄存器与 KASLR 信息推导异常指针，并以单 bit 差异提出 `generic_file_vm_ops` 候选的证据链。
-  - 原文的符号查询结果须按 §1.6 的语义解释；区分操作表地址、回调槽地址与槽内的函数指针值，偏移须以精确匹配的构建验证。候选命中和单 bit 模式不证明原始指针或 DRAM 故障。
-  - 本项目未获得原始转储或精确匹配的 `vmlinux`；这是署名已发表案例的方法转述与算术核对，不是独立复现、内存对象验证或硬件根因确认。
+- **[从一段 Kernel 日志，判断 DDR Bit Flip 特征 (Judging DDR bit-flip signatures from a kernel log)](https://mp.weixin.qq.com/s/HkV9H8FkyRkYW2s0_W6q0w)**
+  - Author: 一杯linux; official account: Linux调酒师; published 2026-11-10.
+  - Case 16: paraphrases the original author's evidence chain, which derives the exception pointer from ARM64 ESR, the faulting instruction, registers, and KASLR information, and proposes a `generic_file_vm_ops` candidate based on a single-bit difference.
+  - Symbol lookup results in the original must be interpreted per the semantics in §1.6; distinguish the ops table address, the callback slot address, and the function pointer value inside the slot, and validate offsets against an exactly matching build. A candidate hit and a single-bit pattern do not prove the original pointer or a DRAM fault.
+  - This project did not obtain the original dump or an exactly matching `vmlinux`; this is a method paraphrase and arithmetic check of an attributed published case, not an independent reproduction, memory-object validation, or hardware root-cause confirmation.
 
 ---
 
-## 4. 关键架构对比 (Architecture Comparison)
+## 4. Key Architecture Comparison
 
-下表整理 ARM64 与 x86_64 在 kdump/crash 分析中的关键差异，所有字段交叉引用本文档各节。
+The table below lists the key differences between ARM64 and x86_64 in kdump/crash analysis; all fields cross-reference sections of this document.
 
-| 维度 | x86_64 | ARM64 | 主要资料 |
+| Dimension | x86_64 | ARM64 | Primary source |
 |------|--------|-------|---------|
-| crashkernel 推荐语法 | `crashkernel=256M` / `crashkernel=512M-2G:64M,2G-:128M` | `crashkernel=Y[@X]` (X 需 2MiB 对齐) | [§1.1 kernel.org kdump] |
-| dump-capture kernel 镜像 | bzImage / vmlinuz（可重定位） | vmlinux / Image | [§1.1] |
-| 启动参数 | `1 irqpoll nr_cpus=1 reset_devices` | `1 nr_cpus=1 reset_devices` | [§1.1] |
-| KASLR 字段 | `KERNELOFFSET`（VMCOREINFO） | 也可有 `KERNELOFFSET`；人工恢复用经版本核对的 `--kaslr`，不是 `-m kaslr` | [§1.1 VMCOREINFO / §1.7] |
-| 物理地址转换 | 分别核对镜像与直接映射 | 镜像用 `kimage_voffset`，线性映射另核对 `PHYS_OFFSET` 等 | [§1.1 / §1.7] |
-| 调用约定 | RDI/RSI/RDX/RCX/R8/R9 | X0-X7 | [§1.1 / §2.3] |
-| 帧指针 | RBP（常被 -fomit-frame-pointer 优化） | FP (x29) 显式保存 | [§2.4 StackOverflow] |
-| low memory 上限 | 4G（IA32 兼容） | RPi4=1G，其他多为 4G | [§1.1] |
-| 部分架构相关 VMCOREINFO 字段 | `phys_base`、`KERNEL_IMAGE_SIZE`；`X86_PAE` 属于 x86_32 | `VA_BITS`、`kimage_voffset`、`PHYS_OFFSET`、`KERNELPACMASK`、`TCR_EL1_T1SZ` | [§1.1 VMCOREINFO] |
-| 不同用途的掩码 | `sme_mask`（AMD 内存加密） | `KERNELPACMASK`（指针认证，不是内存加密） | [§1.1] |
+| Recommended crashkernel syntax | `crashkernel=256M` / `crashkernel=512M-2G:64M,2G-:128M` | `crashkernel=Y[@X]` (X must be 2MiB aligned) | [§1.1 kernel.org kdump] |
+| dump-capture kernel image | bzImage / vmlinuz (relocatable) | vmlinux / Image | [§1.1] |
+| Boot parameters | `1 irqpoll nr_cpus=1 reset_devices` | `1 nr_cpus=1 reset_devices` | [§1.1] |
+| KASLR field | `KERNELOFFSET` (VMCOREINFO) | `KERNELOFFSET` may also be present; manual recovery uses a version-checked `--kaslr`, not `-m kaslr` | [§1.1 VMCOREINFO / §1.7] |
+| Physical address translation | check image and direct map separately | image uses `kimage_voffset`; linear map additionally checks `PHYS_OFFSET` etc. | [§1.1 / §1.7] |
+| Calling convention | RDI/RSI/RDX/RCX/R8/R9 | X0-X7 | [§1.1 / §2.3] |
+| Frame pointer | RBP (often optimized away by -fomit-frame-pointer) | FP (x29) saved explicitly | [§2.4 StackOverflow] |
+| low memory limit | 4G (IA32 compatibility) | RPi4=1G, mostly 4G elsewhere | [§1.1] |
+| Some architecture-specific VMCOREINFO fields | `phys_base`, `KERNEL_IMAGE_SIZE`; `X86_PAE` belongs to x86_32 | `VA_BITS`, `kimage_voffset`, `PHYS_OFFSET`, `KERNELPACMASK`, `TCR_EL1_T1SZ` | [§1.1 VMCOREINFO] |
+| Masks for different purposes | `sme_mask` (AMD memory encryption) | `KERNELPACMASK` (pointer authentication, not memory encryption) | [§1.1] |
 
 ---
 
-## 5. 历史引用统计
+## 5. Historical Citation Statistics
 
-以下保留历史统计快照，不随后续新增来源更新；
-完整来源以各节链接为准，避免把历史数量误读为当前总数。
+The following is a historical snapshot and is not updated as new sources are added;
+the links in each section are authoritative for the full source list, to avoid misreading historical counts as the current total.
 
-| 类别 | 数量 | 状态 |
+| Category | Count | Status |
 |------|------|------|
-| 官方文档（kernel.org / Debian / SUSE / Oracle / Red Hat） | 20 | ✅ 已抓取 |
-| 上游工具文档（crash / drgn） | 2 | ✅ 已抓取 |
-| 经典 IBM/技术博客镜像 | 5 | ✅ 关键内容已转述 |
-| 微信公众号实战 | 8 | ✅ 全部抓取（8 篇 Kernel panic 实验室 + Linux 内核之旅） |
-| crash-utility 邮件列表 | 1 | ✅ 已抓取 |
-| 技术问答（StackOverflow） | 2 | ✅ 已抓取 |
-| 实战案例（Red Hat / NVIDIA） | 2 | ✅ 已抓取 |
-| **合计** | **40** | |
+| Official documentation (kernel.org / Debian / SUSE / Oracle / Red Hat) | 20 | ✅ Fetched |
+| Upstream tool documentation (crash / drgn) | 2 | ✅ Fetched |
+| Classic IBM/technical blog mirrors | 5 | ✅ Key content paraphrased |
+| WeChat official account hands-on articles | 8 | ✅ All fetched (8 articles from Kernel panic 实验室 + Linux 内核之旅) |
+| crash-utility mailing list | 1 | ✅ Fetched |
+| Technical Q&A (StackOverflow) | 2 | ✅ Fetched |
+| Real cases (Red Hat / NVIDIA) | 2 | ✅ Fetched |
+| **Total** | **40** | |
 
 ---
 
-## 6. 致谢
+## 6. Acknowledgments
 
-特别感谢以下贡献者：
+Special thanks to the following contributors:
 
-- **Herbert**（Kernel panic 实验室公众号）— 提供了 7 篇高价值的 ARM64 内核调试实战文章
-- **zhangskd**（Linux 内核之旅公众号）— 提供了 kdump 系列文章
-- **Dave Anderson**、**Alexandr Terekhov** 等 crash-utility 维护者 — 维护了高质量的 crash 工具和邮件列表
-- **Baoquan He**（Red Hat）— 编写了官方 ARM64 kdump 文档
+- **Herbert** (Kernel panic 实验室 official account) — provided 7 high-value ARM64 kernel debugging articles
+- **zhangskd** (Linux 内核之旅 official account) — provided the kdump article series
+- **Dave Anderson**, **Alexandr Terekhov**, and other crash-utility maintainers — maintain the high-quality crash tool and mailing list
+- **Baoquan He** (Red Hat) — wrote the official ARM64 kdump documentation
 
 ## Offline wrapper security references (v1.4.4)
 
@@ -320,3 +320,27 @@ These shaped `references/parallel-analysis.md`. Field names and limits change; v
 - [Antigravity skills](https://antigravity.google/docs/skills/): skill locations and the shared 20,000-token customization budget.
 - [OpenClaw sub-agents](https://github.com/openclaw/openclaw/blob/main/docs/tools/subagents.md): `sessions_spawn`, `context: "fork"`, spawn-depth and tool restrictions.
 - [ClawHub skill format](https://github.com/openclaw/clawhub/blob/main/docs/skill-format.md): `metadata.openclaw` keys and bundle limits.
+
+## x86_64 architecture references (verified 2026-12-06)
+
+These shaped `references/arch/x86_64.md`; the ESR entry also backs the decode in `references/arch/arm64.md`. Kernel-version-dependent claims are hedged in those files.
+
+- [VMCOREINFO](https://docs.kernel.org/admin-guide/kdump/vmcoreinfo.html): `KERNELOFFSET` (x86_64-specific; zero when KASLR is disabled), `KERNEL_IMAGE_SIZE`, `sme_mask`.
+- [x86_64 memory map](https://docs.kernel.org/arch/x86/x86_64/mm.html): direct-map, vmalloc, and vmemmap layout by paging mode.
+- [x86 kernel stacks](https://docs.kernel.org/arch/x86/kernel-stacks.html): IST stacks for #DF, NMI, #DB, and #MC.
+- [`cpu_entry_area.h`](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/cpu_entry_area.h): per-CPU exception stacks, including the #VC stack under `CONFIG_AMD_MEM_ENCRYPT`.
+- [`page_64_types.h`](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/page_64_types.h): `THREAD_SIZE` (16 KiB, doubled with KASAN) and exception-stack sizes.
+- [ORC unwinder](https://docs.kernel.org/arch/x86/orc-unwinder.html): why `rbp` is not a frame pointer on ORC builds.
+- [Bug hunting](https://docs.kernel.org/admin-guide/bug-hunting.html): reading Oops output.
+- [`trap_pf.h`](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/trap_pf.h): page-fault error-code bits (`X86_PF_*`).
+- [`poison.h`](https://github.com/torvalds/linux/blob/master/include/linux/poison.h) and the `ILLEGAL_POINTER_VALUE` entries in the [x86](https://github.com/torvalds/linux/blob/master/arch/x86/Kconfig) and [arm64](https://github.com/torvalds/linux/blob/master/arch/arm64/Kconfig) Kconfig files: list-poison values are `0x100`/`0x122` plus `POISON_POINTER_DELTA`, which defaults to `0xdead000000000000` on x86_64 and arm64.
+- [Extracting kernel stack function arguments from x86-64 crash dumps (Oracle)](https://blogs.oracle.com/linux/extracting-kernel-stack-function-arguments-from-linux-x86-64-kernel-crash-dumps): the caller/callee disassembly method behind §6.
+- [crash-utility list: x86_64 function parameters from stack frames](https://lists.crash-utility.osci.io/archives/list/devel@lists.crash-utility.osci.io/message/WVR6XCWCIU26EAYIRPGAGE635AIJSEKT/): why `bt -f` data does not recreate arguments.
+- [Red Hat solution 7017534](https://access.redhat.com/solutions/7017534): example of an x86_64 NULL-dereference Oops header.
+- [`esr.h`](https://github.com/torvalds/linux/blob/master/arch/arm64/include/asm/esr.h): ARM64 `ESR_EL1` exception-class and fault-status constants.
+
+## Core crash utility resources
+
+- [Crash Utility Whitepaper](https://crash-utility.github.io/crash_whitepaper.html)
+- [Crash Utility Documentation](https://crash-utility.github.io/)
+- [Crash Help Pages](https://crash-utility.github.io/help_pages/)

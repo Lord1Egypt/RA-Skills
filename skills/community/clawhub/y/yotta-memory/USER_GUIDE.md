@@ -188,6 +188,7 @@ yotta-memory backup drill [<备份ID>] --recovery-key <钥匙>
 
 - `yotta-memory doctor`：只读检查根目录、密钥库、公共索引、`agents.json`、最近备份与规模
   （条数 / 单目录文件数 / 索引体积 / 冷启动耗时）；严重异常 exit 非零并锁定破坏性写入。
+- `yotta-memory doctor --quick`：只查版本 / 库位置 / 身份 / 密钥四项，输出单行结论；严重项 exit 2。
 - `doctor --json` 顶层含 `schemaVersion` / `encryption` / `migration_required`；规模明细在 `checks.scale`。
 - `doctor --runtime` 检查 CLI / current / `runtime.json` / MCP 配置 / 运行中 server / 技能副本 / 身份模式漂移。
 - `doctor --baseline [--against <库路径>]`：恢复 / 迁移后跑六类只读探针，缺失项列清单并 exit 2。
@@ -356,7 +357,7 @@ OpenCode `$XDG_CONFIG_HOME/opencode`、通用 `~/.<agent_id>`），文件名固�
 | `profile` / `distill` / `explain <文件>` | 画像 / 蒸馏 / 效用解释 |
 | `forget <文件>` / `archive [--dry-run]` | 回收区 / 归档 |
 | `maintain [...]` / `consolidate [...]` | 自组织 / 周期摘要 |
-| `doctor [--json] [--runtime] [--baseline]` | 体检 |
+| `doctor [--json] [--quick] [--runtime] [--baseline]` | 体检（`--quick` 四项单行） |
 | `backup volumes/setup/status/create/list/doctor/restore/drill` | 备份与恢复 |
 | `scan [--gate N] [--quarantine --yes]` | 记忆库安全扫描 |
 | `view` / `serve [--stdio]` / `lan enable` / `token new` | 查看平台 / MCP / 自启 / token |

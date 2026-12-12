@@ -1,0 +1,72 @@
+{
+ "_chart_type": "rcs",
+ "_command": "python3 scripts/gen_figure.py -t rcs -d templates/95-rcs-pbc-bili.json -o rcs_bili.pdf --journal nejm --verify",
+ "_note": "数据：R survival::pbc（n=418 完整病例，死亡终点）。真实 Cox PH 拟合：log 胆红素自然立方样条（patsy cr df=3，statsmodels PHReg），HR=网格点 vs 中位参照（delta 法 95%CI）。",
+ "_insight": "非线性剂量反应 RCS 范式：胆红素-死亡风险单调爬升且高段加速=真实非线性。误用警示：样条节点数须报告（本例 df=3）；曲线两端数据稀疏 CI 宽（97 分位外勿解读）；HR 参照=中位是惯例可换临床切点。要点：nejm 预设；log_y+ref 线引擎自动。",
+ "points": [
+  {
+   "value": -0.693,
+   "est": 0.277,
+   "ci_lo": 0.187,
+   "ci_hi": 0.41
+  },
+  {
+   "value": -0.511,
+   "est": 0.35,
+   "ci_lo": 0.256,
+   "ci_hi": 0.479
+  },
+  {
+   "value": -0.105,
+   "est": 0.585,
+   "ci_lo": 0.502,
+   "ci_hi": 0.681
+  },
+  {
+   "value": 0.182,
+   "est": 0.831,
+   "ci_lo": 0.791,
+   "ci_hi": 0.874
+  },
+  {
+   "value": 0.336,
+   "est": 1.0,
+   "ci_lo": 1.0,
+   "ci_hi": 1.0
+  },
+  {
+   "value": 0.47,
+   "est": 1.17,
+   "ci_lo": 1.124,
+   "ci_hi": 1.217
+  },
+  {
+   "value": 1.099,
+   "est": 2.345,
+   "ci_lo": 1.958,
+   "ci_hi": 2.807
+  },
+  {
+   "value": 1.504,
+   "est": 3.504,
+   "ci_lo": 2.782,
+   "ci_hi": 4.412
+  },
+  {
+   "value": 2.083,
+   "est": 5.766,
+   "ci_lo": 4.339,
+   "ci_hi": 7.662
+  },
+  {
+   "value": 2.812,
+   "est": 9.74,
+   "ci_lo": 6.133,
+   "ci_hi": 15.47
+  }
+ ],
+ "ref": 0.336,
+ "log_y": true,
+ "x_label": "log 胆红素 (ln mg/dL)",
+ "y_label": "死亡风险 HR（vs 中位）"
+}

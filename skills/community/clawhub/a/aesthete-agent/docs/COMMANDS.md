@@ -341,7 +341,7 @@ options:
 
 ```
 usage: palette_forge.py narrate [-h] [--palette PALETTE] [--theme THEME]
-                                [--name NAME] [--dark] [--out OUT]
+                                [--name NAME] [--dark] [--golden] [--out OUT]
 
 options:
   -h, --help         show this help message and exit
@@ -349,6 +349,7 @@ options:
   --theme THEME      主题包名(与 --palette 二选一)
   --name NAME        板名(写入标题)
   --dark             按暗底推导角色
+  --golden           0.36:追加黄金默认值段(双语七维默认+本板实测对照)
   --out OUT          输出 md 路径
 ```
 

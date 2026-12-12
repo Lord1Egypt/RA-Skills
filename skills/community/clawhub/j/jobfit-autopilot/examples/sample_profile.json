@@ -1,0 +1,27 @@
+{
+  "profile_version": "sample-v1",
+  "privacy": {"contains_real_personal_data": false},
+  "education": [
+    {"degree": "本科", "major": "软件工程", "graduation_year": 2027}
+  ],
+  "skills": ["Python", "SQL", "Git", "Docker"],
+  "programming": {"languages": ["Python"], "level": "能够完成课程与项目开发"},
+  "ai_capabilities": ["Prompt 设计", "RAG 原型", "工具调用基础", "本地模型实验"],
+  "projects": [
+    {
+      "name": "匿名知识库问答原型",
+      "facts": ["实现文档切分与检索", "接入检索增强生成流程", "记录评测结果"],
+      "evidence": ["课程项目代码", "项目说明文档"]
+    },
+    {
+      "name": "匿名业务流程自动化工具",
+      "facts": ["使用 Python 处理结构化数据", "实现人工复核步骤"],
+      "evidence": ["项目说明文档"]
+    }
+  ],
+  "target_directions": ["AI应用", "Agent应用", "AI解决方案"],
+  "resumes": {
+    "A": {"focus": ["AI 应用实现", "Agent 工作流", "Python 项目"]},
+    "B": {"focus": ["场景分析", "方案表达", "交付协作"]}
+  }
+}

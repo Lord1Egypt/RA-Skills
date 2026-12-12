@@ -1,0 +1,8 @@
+# How catalogs and Codex show this skill: name, one-line description, icon.
+# ClawHub drops short_description when it is longer than 300 characters.
+interface:
+  display_name: "watchreel"
+  short_description: "Watch a video from a link or a file and answer from facts: the transcript, the text on screen, key frames, cuts and pace. It runs on your computer and needs no API keys."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.png"
+  brand_color: "#CCFC27"

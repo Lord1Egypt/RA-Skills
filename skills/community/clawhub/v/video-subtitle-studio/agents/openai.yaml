@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video Subtitle Studio"
+  short_description: "Create eleven subtitle styles from one video transcript."
+  default_prompt: "Use $video-subtitle-studio to compare Keyword Highlight and Word Spotlight on the same excerpt."

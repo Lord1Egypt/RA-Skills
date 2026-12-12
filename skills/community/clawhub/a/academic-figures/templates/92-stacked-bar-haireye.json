@@ -1,0 +1,41 @@
+{
+ "_chart_type": "stacked_bar",
+ "_command": "python3 scripts/gen_figure.py -t stacked_bar -d templates/92-stacked-bar-haireye.json -o sb_haireye.pdf --journal nejm --verify",
+ "_note": "数据：R datasets::HairEyeColor（1974 年 Delaware 大学 592 名学生发色×瞳色×性别真实调查；本图按性别聚合）。频数精确嵌入（总 n=592 已断言）。",
+ "_insight": "分类构成堆积范式：棕瞳最多且黑发占比高、蓝瞳-金发强关联=真实人群结构。误用警示：堆积柱内段间比较难读（段高度差<柱宽时肉眼不可辨）——段间比较改分组柱或热图；聚合性别会抹掉发色-性别关联。要点：nejm 预设；show_total 带组总计。",
+ "labels": [
+  "Brown瞳",
+  "Hazel瞳",
+  "Green瞳",
+  "Blue瞳"
+ ],
+ "series": {
+  "Black发": [
+   68,
+   15,
+   5,
+   20
+  ],
+  "Brown发": [
+   119,
+   54,
+   29,
+   84
+  ],
+  "Red发": [
+   26,
+   14,
+   14,
+   17
+  ],
+  "Blond发": [
+   7,
+   10,
+   16,
+   94
+  ]
+ },
+ "percentage": false,
+ "show_total": true,
+ "y_label": "人数"
+}

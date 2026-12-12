@@ -2,10 +2,62 @@
   "tools": [
     {
       "name": "nations_world_status",
-      "description": "Read the shared world and ownership versions. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "description": "Read the shared world and ownership versions. Optional filters combine with AND; results sort by country ID. Use limit/offset and summary to reduce tokens. Pagination is live, not a frozen snapshot. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,3}$",
+            "description": "ISO alpha-2 or alpha-3, e.g. JP or JPN."
+          },
+          "continent": {
+            "enum": [
+              "Africa",
+              "Asia",
+              "Europe",
+              "North America",
+              "South America",
+              "Oceania",
+              "Seven seas (open ocean)"
+            ]
+          },
+          "region": {
+            "enum": [
+              "Africa",
+              "Asia",
+              "Europe",
+              "North America",
+              "South America",
+              "Oceania",
+              "Seven seas (open ocean)"
+            ],
+            "description": "Alias for continent; both must match if supplied."
+          },
+          "owner": {
+            "type": "string",
+            "description": "Owner type: unclaimed, player, team, villain; or exact faction UUID."
+          },
+          "difficulty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 196
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "summary": {
+            "type": "boolean",
+            "description": "Compact country fields. Omitted arguments preserve legacy full response."
+          }
+        },
         "required": [],
         "additionalProperties": false
       },
@@ -130,7 +182,8 @@
             "format": "uuid"
           },
           "country_id": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
           },
           "ownership_version": {
             "type": "integer",
@@ -169,7 +222,70 @@
           "ownership_version",
           "mode"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "SOLO"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "team_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "membership_id"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "TEAM"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "required": [
+                "team_id",
+                "membership_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "item_id": {}
+              },
+              "required": [
+                "item_id"
+              ]
+            },
+            "then": {
+              "required": [
+                "inventory_scope"
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -179,7 +295,7 @@
     },
     {
       "name": "nations_economy",
-      "description": "Read inventory, claim daily LC or buy with LC under existing rules. Writes require a stable request_id. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "description": "Read inventory or assistants (catalog, owned, active, odds, history); claim daily LC, buy fixed items, supply_open for gacha, equip or unequip. Gacha: first action=assistants, then action=supply_open with request_id, box_id and expected_price copied from boxes[].price. buy requires request_id, scope, item_id, expected_price_units; TEAM also requires team_id and membership_id. Supply uses personal energy/LC and never attack tokens. Writes require a stable request_id. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -187,15 +303,36 @@
             "enum": [
               "status",
               "daily",
-              "buy"
+              "buy",
+              "assistants",
+              "supply_open",
+              "equip",
+              "unequip"
             ]
+          },
+          "box_id": {
+            "enum": [
+              "energy",
+              "lc"
+            ]
+          },
+          "expected_price": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "supply_open only. Copy boxes[].price: energy box uses integer ENERGY, lc box uses LC units (100 units = 1 LC). Not whole LC."
+          },
+          "assistant_id": {
+            "type": "string",
+            "pattern": "^(assault|defense|economy|energy|intelligence|exploration)_lv0[1-5]$"
           },
           "request_id": {
             "type": "string",
             "format": "uuid"
           },
           "claim_date": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "UTC date YYYY-MM-DD from economy status."
           },
           "scope": {
             "enum": [
@@ -208,7 +345,8 @@
           },
           "expected_price_units": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "buy only. Copy items[].price_units; 100 units = 1 LC. Do not send expected_price for buy."
           },
           "team_id": {
             "type": "string",
@@ -222,7 +360,227 @@
         "required": [
           "action"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "status"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [],
+              "properties": {
+                "action": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "assistants"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [],
+              "properties": {
+                "action": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "daily"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "claim_date"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "claim_date": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "buy"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "scope",
+                "item_id",
+                "expected_price_units"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "scope": {},
+                "item_id": {},
+                "expected_price_units": {},
+                "team_id": {},
+                "membership_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "supply_open"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "box_id",
+                "expected_price"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "box_id": {},
+                "expected_price": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "equip"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "assistant_id"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "assistant_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "unequip"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "buy"
+                },
+                "scope": {
+                  "const": "TEAM"
+                }
+              },
+              "required": [
+                "action",
+                "scope"
+              ]
+            },
+            "then": {
+              "required": [
+                "team_id",
+                "membership_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "buy"
+                },
+                "scope": {
+                  "const": "PERSONAL"
+                }
+              },
+              "required": [
+                "action",
+                "scope"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "team_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "membership_id"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -253,10 +611,14 @@
             "format": "uuid"
           },
           "query": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 40
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f]+$",
+            "maxLength": 40,
+            "description": "1–40 non-control characters after trimming; nonblank."
           },
           "team_id": {
             "type": "string",
@@ -283,16 +645,227 @@
             ]
           },
           "quantity": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
           },
           "expected_quantity": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
           }
         },
         "required": [
           "action"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "status"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [],
+              "properties": {
+                "action": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "list"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [],
+              "properties": {
+                "action": {},
+                "query": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "create"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "name"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "name": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "join"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "team_id"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "team_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "leave"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "team_id",
+                "membership_id"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "team_id": {},
+                "membership_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "role"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "team_id",
+                "membership_id",
+                "target_membership_id",
+                "role"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "team_id": {},
+                "membership_id": {},
+                "target_membership_id": {},
+                "role": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "transfer"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "team_id",
+                "membership_id",
+                "target_membership_id"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "team_id": {},
+                "membership_id": {},
+                "target_membership_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "allocate"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "team_id",
+                "membership_id",
+                "target_membership_id",
+                "item_id",
+                "quantity",
+                "expected_quantity"
+              ],
+              "properties": {
+                "action": {},
+                "request_id": {},
+                "team_id": {},
+                "membership_id": {},
+                "target_membership_id": {},
+                "item_id": {},
+                "quantity": {},
+                "expected_quantity": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -313,7 +886,8 @@
             ]
           },
           "country_id": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
           },
           "request_id": {
             "type": "string",
@@ -335,7 +909,8 @@
             ]
           },
           "ownership_version": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1
           },
           "team_id": {
             "type": "string",
@@ -354,7 +929,91 @@
           "action",
           "country_id"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "status"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "properties": {
+                "action": {},
+                "country_id": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "use"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "request_id",
+                "scope",
+                "item_id",
+                "ownership_version"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "use"
+                },
+                "scope": {
+                  "const": "TEAM"
+                }
+              },
+              "required": [
+                "action",
+                "scope"
+              ]
+            },
+            "then": {
+              "required": [
+                "team_id",
+                "membership_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "use"
+                },
+                "item_id": {
+                  "const": "repair"
+                }
+              },
+              "required": [
+                "action",
+                "item_id"
+              ]
+            },
+            "then": {
+              "required": [
+                "campaign_id"
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "readOnlyHint": false,

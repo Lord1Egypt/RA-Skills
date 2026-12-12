@@ -32,6 +32,8 @@ except ImportError:
 TASK_NAME = "receipt-compliance-cert-reminder"
 DEFAULT_WARN_DAYS = (30, 7)
 DEFAULT_CSV_PATH = Path.home() / ".workbuddy" / "output" / "cert_calendar.csv"
+SOCIAL_BASE_RULES_PATH = Path(__file__).resolve().parent.parent / "references" / "social_base_rules.yaml"
+SOCIAL_BASE_CSV_PATH = Path.home() / ".workbuddy" / "output" / "social_base_reminder.csv"
 
 
 def _parse_date(s: Optional[str]) -> Optional[date]:
@@ -140,6 +142,105 @@ class CertCalendar:
                     f"  [{label}] {i['invoice_number']} {i['seller_name'] or ''} "
                     f"{i['total'] or 0:.2f} 元 到期 {i['deadline']} {flag}")
         return "\n".join(lines)
+
+    # ---------- 社保调基提醒（v4.6.0 新增）----------
+
+    def scan_social_base(self, today: Optional[date] = None,
+                         rules_path: Optional[str] = None) -> Dict[str, Any]:
+        """
+        社保基数年度调基提醒。
+
+        按 references/social_base_rules.yaml 配置的调基月，模拟/真实日期触发：
+        - 距调基月 <= urgent_days 天：urgent
+        - 距调基月 <= notice_days 天：notice
+        - 调基月后 <= warn_days_after 天仍提醒（防错过）
+        支持传入模拟日期以便验收"准时触发"。
+        """
+        try:
+            from yaml_lite import load_yaml
+            rules = load_yaml(rules_path or str(SOCIAL_BASE_RULES_PATH))
+        except ImportError:
+            rules = {}
+        if not rules:
+            return {"scan_date": (today or date.today()).isoformat(),
+                    "reminders": [], "summary": {"urgent": 0, "notice": 0},
+                    "note": "社保调基规则包缺失，跳过提醒"}
+
+        today = today or date.today()
+        default = rules.get("default", {}) or {}
+        cities = rules.get("cities", {}) or {}
+        levels = rules.get("levels", {}) or {}
+        urgent_days = int(levels.get("urgent_days", 7))
+        notice_days = int(levels.get("notice_days", 30))
+        warn_after = int(default.get("warn_days_after", 15))
+        template = rules.get("reminder_template",
+                             "【社保调基提醒】{city} 请于 {month} 月核对更新社保基数")
+
+        reminders: List[Dict[str, Any]] = []
+        for code, cfg in cities.items():
+            cfg = cfg or {}
+            month = int(cfg.get("adjustment_month", default.get("adjustment_month", 7)))
+            # 调基日本年度锚点（当月 1 号）
+            anchor = date(today.year, month, 1)
+            days_to = (anchor - today).days
+            fired = False
+            level = None
+            if 0 <= days_to <= notice_days:
+                fired = True
+                level = "urgent" if days_to <= urgent_days else "notice"
+            elif days_to < 0 and -days_to <= warn_after:
+                fired = True
+                level = "notice"
+            if not fired:
+                continue
+            city_name = cfg.get("note", code)
+            reminders.append({
+                "city": code,
+                "city_note": city_name,
+                "adjustment_month": month,
+                "days_to_adjustment": days_to,
+                "level": level,
+                "message": template.format(city=city_name, month=month),
+                "action": "核对并更新 payroll_tax_rules.yaml 中 social_insurance_bases",
+            })
+
+        reminders.sort(key=lambda x: x["days_to_adjustment"])
+        return {
+            "scan_date": today.isoformat(),
+            "reminders": reminders,
+            "summary": {
+                "urgent": sum(1 for r in reminders if r["level"] == "urgent"),
+                "notice": sum(1 for r in reminders if r["level"] == "notice"),
+            },
+        }
+
+    def export_social_base_csv(self, output_path: Optional[str] = None,
+                               today: Optional[date] = None) -> str:
+        """导出社保调基提醒 CSV 供日历软件二次提醒"""
+        out = Path(output_path) if output_path else SOCIAL_BASE_CSV_PATH
+        out.parent.mkdir(parents=True, exist_ok=True)
+        result = self.scan_social_base(today)
+        rows = []
+        for r in result["reminders"]:
+            rows.append({
+                "Subject": f"社保调基提醒：{r['city_note']}",
+                "Start Date": date(today.year if today else date.today().year,
+                                   r["adjustment_month"], 1).isoformat(),
+                "All Day Event": "True",
+                "Description": r["message"] + "；" + r["action"],
+                "Category": "社保调基",
+            })
+        if not rows:
+            rows.append({
+                "Subject": "当前无社保调基提醒",
+                "Start Date": (today or date.today()).isoformat(),
+                "All Day Event": "True", "Description": "扫描结果为空", "Category": "社保调基",
+            })
+        with open(out, "w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+        return str(out)
 
     # ---------- 导出 ----------
 
@@ -266,10 +367,31 @@ def main():
     parser.add_argument("--register", action="store_true", help="注册每日扫描计划任务")
     parser.add_argument("--unregister", action="store_true", help="取消计划任务")
     parser.add_argument("--status", action="store_true", help="查询计划任务状态")
+    parser.add_argument("--social-base", action="store_true", help="扫描社保调基提醒（v4.6.0）")
+    parser.add_argument("--today", help="模拟扫描日期 YYYY-MM-DD（验收/预演用）")
+    parser.add_argument("--social-csv", nargs="?", const="", help="导出社保调基提醒 CSV")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出")
     args = parser.parse_args()
 
+    sim_date = _parse_date(args.today) if args.today else None
     cal = CertCalendar(db_path=args.db)
+
+    if args.social_base or args.social_csv is not None:
+        result = cal.scan_social_base(sim_date)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            lines = [f"社保调基扫描 · {result['scan_date']}"]
+            s = result["summary"]
+            lines.append(f"  紧急 {s['urgent']} 条 | 提醒 {s['notice']} 条")
+            for r in result["reminders"]:
+                lines.append(f"  [{r['level']}] {r['message']}（距调基月 {r['days_to_adjustment']} 天）")
+            if not result["reminders"]:
+                lines.append("  当前无社保调基提醒")
+            print("\n".join(lines))
+        if args.social_csv is not None:
+            path = cal.export_social_base_csv(args.social_csv or None, sim_date)
+            print(f"社保调基 CSV 已导出：{path}")
 
     if args.ensure_deadlines:
         n = cal.ensure_deadlines(args.window_days)
@@ -290,7 +412,8 @@ def main():
 
     if args.scan or args.export_csv is not None or not any(
             [args.ensure_deadlines, args.set_deadline, args.register,
-             args.unregister, args.status]):
+             args.unregister, args.status, args.social_base,
+             args.social_csv is not None]):
         result = cal.scan()
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))

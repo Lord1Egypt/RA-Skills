@@ -154,8 +154,8 @@ def main():
     mz = re.search(r"功能状态（v([\d.]+)）", zh)
     me = re.search(r"Feature status \(v([\d.]+)\)", en)
     cur = hxt_core.__version__
-    # 双形态自适应（v5.15.0，HXT 评测实锤修复）：
-    # ① SH 打包形态：SKILL.md = SKILL_ZH.md 内容副本（cp 复制，双语=平台机制）
+    # 双形态自适应（v5.15.0，镜像安装形态实测修复）：
+    # ① 发布打包形态：SKILL.md = SKILL_ZH.md 内容副本（cp 复制，双语=平台机制）
     #    → SKILL.md 无 EN Feature status 属预期，只验 ZH 行（两文件一致已隐含）；
     # ② 真双语形态（仓库/HXT EN 主文档）：SKILL.md 含 EN 行 → 双行都验。
     if en == zh:

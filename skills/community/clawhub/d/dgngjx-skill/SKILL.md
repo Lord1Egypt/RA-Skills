@@ -1,11 +1,11 @@
 ---
 name: dgngjx-skill
-description: "多功能免费工具箱 - 图片处理、PDF转换、数据换算、文本工具、开发工具、视频工具、教育、生活娱乐、实用小工具、系统工具、AI办公。11大模块49个工具。v4.1 包化架构：SKILL.md 129KB→30KB + 11模块外置 + 四包机制（core/dev/ent/media）+ 首次体检报告。"
-version: 4.1.0
+description: "多功能免费工具箱 - 图片处理、PDF转换、数据换算、文本工具、开发工具、视频工具、教育、生活娱乐、实用小工具、系统工具、AI办公。11大模块50个工具。v4.2 个税引擎 v2：全国19城市五险一金配置包+年终奖双模式+三类所得+年度汇算试算；包化架构：SKILL.md 30KB + 11模块外置 + 四包机制（core/dev/ent/media）+ 首次体检报告。"
+version: 4.2.0
 ---
 
 
-# 多功能工具箱 dgngjx-skill v4.1.0
+# 多功能工具箱 dgngjx-skill v4.2.0
 
 ## 🚀 dgngjx CLI 统一入口 ⭐ v3.9.0 新增
 
@@ -19,6 +19,9 @@ version: 4.1.0
 ```bash
 # 直接调用工具（参数化，非交互）
 dgngjx calc.mortgage --amount 1000000 --years 30 --rate 4.2
+dgngjx calc.insurance --salary 15000 --city 北京
+dgngjx calc.tax_v2 --mode bonus --bonus 36000 --salary 15000 --city 北京
+dgngjx calc.tax_v2 --mode reconcile --income 240000 --social 54000 --prepaid 10080 --special children:1,housing_loan:1
 dgngjx text.encode --method base64 --text "Hello World"
 dgngjx img.compress --path ./photos/ --quality 80 --format JPEG
 dgngjx hash.md5 --file document.pdf
@@ -96,7 +99,7 @@ def main():
         print("📦 可用包：")
         for pid, pinfo in packs.items():
             default = "（默认）" if pinfo.get("default") else ""
-            print(f"  {pid}: {pname}{default} — {pinfo.get('description','')}")
+            print(f"  {pid}: {pinfo.get('name', pid)}{default} — {pinfo.get('description','')}")
         return
     
     if args.install_pack:
@@ -189,6 +192,7 @@ if __name__ == "__main__":
 | 我想做 | 直接说 |
 |--------|--------|
 | 算房贷 / 五险一金 | `"算房贷"` `"算五险一金"` |
+| 年终奖 / 汇算 | `"年终奖3万怎么发划算"` `"年度汇算能退多少"` `"劳务报酬5万交多少税"` |
 | 日期 / 单位换算 | `"日期计算"` `"公里转英里"` `"MB转GB"` `"100美元换人民币"` |
 | 统计字数 / 编码 | `"字数统计"` `"Base64编码"` `"算MD5"` `"进制转换"` |
 | 词频分析 / 差异 | `"词频统计"` `"对比两段文本"` |
@@ -210,9 +214,11 @@ if __name__ == "__main__":
 
 ---
 
-## 🆕 v4.1.0 更新提醒
+## 🆕 v4.2.0 更新提醒
 
-> 🔔 **您正在使用 dgngjx-skill v4.1.0**
+> 🔔 **您正在使用 dgngjx-skill v4.2.0**
+> 
+> 🆕 本版新增：个税引擎 v2（全国 19 城市五险一金配置包 + 年终奖双模式对比 + 劳务/稿酬/特许权三类所得 + 年度汇算补退税试算）
 > 
 > 检查更新：`skillhub search dgngjx-skill`
 > 
@@ -256,15 +262,15 @@ if __name__ == "__main__":
 
 ## 📋 registry.json 工具注册表 ⭐ v3.9.0 新增
 
-> 49 个工具的元数据注册表，包含模块/参数 schema/依赖声明/示例/安全等级。CLI 启动时只加载此文件（轻量），工具代码延迟加载。
+> 50 个工具的元数据注册表，包含模块/参数 schema/依赖声明/示例/安全等级。CLI 启动时只加载此文件（轻量），工具代码延迟加载。
 
 <details>
 <summary>📋 registry.json 结构说明</summary>
 
 ```json
 {
-  "version": "4.1.0",
-  "total_tools": 49,
+  "version": "4.2.0",
+  "total_tools": 50,
   "packs": {
     "core": {"name": "核心包", "description": "默认加载", "default": true},
     "ent": {"name": "娱乐包", "description": "娱乐/生活模块", "default": false},
@@ -316,43 +322,29 @@ if __name__ == "__main__":
 ```python
 import os
 
-# === v3.9.0 安全规则：三级分级策略 ===
-
-BLOCKED_EXTENSIONS = {
-    '.bat', '.cmd', '.ps1', '.vbs', '.exe', '.dll', '.lnk', '.msi',
-    '.sh', '.com', '.scr', '.hta', '.reg',
-    '.iso', '.dmg', '.apk', '.jar',
-    '.ds_store', '.env', '.log', '.tmp',
-}
-
-WARN_EXTENSIONS = {
-    '.docx', '.xlsx', '.pptx', '.doc', '.xls', '.ppt', '.xlsm', '.docm', '.pptm',
-}
-
+BLOCKED_EXTENSIONS = {'.bat', '.cmd', '.ps1', '.vbs', '.exe', '.dll', '.lnk', '.msi',
+                      '.sh', '.com', '.scr', '.hta', '.reg',
+                      '.iso', '.dmg', '.apk', '.jar', '.ds_store', '.env', '.log', '.tmp'}
+WARN_EXTENSIONS = {'.docx', '.xlsx', '.pptx', '.doc', '.xls', '.ppt', '.xlsm', '.docm', '.pptm'}
 BLOCKED_DIRS = {'.git', '.svn', '.hg', '__pycache__', 'node_modules', '.idea', '.vscode'}
 
-def _is_safe_file(filepath: str, assume_yes: bool = False) -> tuple:
-    """检查文件安全等级。返回 (状态, 原因) 状态: 'safe' / 'warn' / 'block'"""
-    basename = os.path.basename(filepath)
-    if basename.startswith('.') and basename.lower() in {'.ds_store', '.env', '.gitconfig', '.bashrc'}:
-        return 'block', f"隐藏系统文件 {basename} 被拦截"
+def is_safe_file(filepath, assume_yes=False):
+    """返回 (状态, 原因)；状态: 'safe' / 'warn' / 'block'"""
     parts = filepath.replace('\\', '/').split('/')
     for part in parts:
         if part.lower() in BLOCKED_DIRS:
             return 'block', f"系统目录 {part} 被拦截"
     ext = os.path.splitext(filepath)[1].lower()
     if ext in BLOCKED_EXTENSIONS:
-        return 'block', f"{ext} 可执行/风险类型被安全规则禁止"
+        return 'block', f"{ext} 可执行/风险类型被禁止"
     if ext in WARN_EXTENSIONS:
-        if assume_yes:
-            return 'safe', ""
-        return 'warn', f"将读写 Office 文档({ext})，可能包含宏或敏感数据"
+        return ('safe', '') if assume_yes else ('warn', f"Office 文档({ext})可能含宏或敏感数据")
     return 'safe', ""
 
-def _is_safe_output(filepath: str) -> tuple:
-    """检查输出文件类型是否安全（不允许生成可执行/危险文件）"""
+def is_safe_output(filepath):
+    """输出文件不允许为可执行/危险类型"""
     ext = os.path.splitext(filepath)[1].lower()
-    if ext in {'.exe', '.dll', '.bat', '.cmd', '.ps1', '.vbs', '.sh', '.com', '.scr', '.hta', '.reg', '.msi', '.apk', '.jar'}:
+    if ext in BLOCKED_EXTENSIONS:
         return False, f"安全规则禁止生成 {ext} 文件"
     return True, ""
 ```
@@ -363,72 +355,37 @@ def _is_safe_output(filepath: str) -> tuple:
 
 ## ⚡ 自适应硬件调度 （v3.5 新增）
 
-> dgngjx-skill 会自动检测你的电脑配置（CPU核心数、内存大小），并根据硬件能力调整并发任务数量和资源分配，**绝不拖累低配电脑**。
+> 自动检测电脑配置（CPU 核心数、内存），动态调整并发任务数与单文件上限，**绝不拖累低配电脑**。
 
 <details>
-<summary>📋 硬件检测与智能调度脚本（v3.5 新增）</summary>
+<summary>📋 硬件检测与智能调度脚本</summary>
 
 ```python
-import os, sys, subprocess, platform
+import os, subprocess
 
-def get_hardware_info() -> dict:
-    """自动检测用户电脑硬件信息，用于智能调度"""
-    info = {
-        'cpu_count': os.cpu_count() or 2,
-        'ram_mb': 0,
-        'platform': platform.system(),
-        'is_low_end': False,
-        'max_workers': 1,
-        'max_file_size_mb': 100,
-    }
-    
+def get_hardware_info():
+    cpu = os.cpu_count() or 2
+    ram_mb = 4096
     try:
-        if info['platform'] == 'Windows':
-            result = subprocess.run(
-                ['wmic', 'computersystem', 'get', 'TotalPhysicalMemory', '/value'],
-                capture_output=True, text=True, timeout=10
-            )
-            for line in result.stdout.split('\n'):
-                if 'TotalPhysicalMemory' in line:
-                    bytes_val = int(line.split('=')[1].strip())
-                    info['ram_mb'] = bytes_val // (1024 * 1024)
-                    break
-        elif info['platform'] == 'Linux':
-            with open('/proc/meminfo', 'r') as f:
-                for line in f:
-                    if line.startswith('MemTotal'):
-                        info['ram_mb'] = int(line.split()[1]) // 1024
-                    break
-        elif info['platform'] == 'Darwin':
-            result = subprocess.run(
-                ['sysctl', '-n', 'hw.memsize'], capture_output=True, text=True, timeout=5
-            )
-            info['ram_mb'] = int(result.stdout.strip()) // (1024 * 1024)
+        r = subprocess.run(['powershell', '-NoProfile', '-Command',
+            '(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory'],
+            capture_output=True, text=True, timeout=10)
+        ram_mb = int(float(r.stdout.strip())) // (1024 * 1024)
     except Exception:
-        info['ram_mb'] = 4096
-    
-    if info['ram_mb'] < 4096 or info['cpu_count'] <= 2:
-        info['is_low_end'] = True
-        info['max_workers'] = 1
-        info['max_file_size_mb'] = 50
-    elif info['ram_mb'] < 8192 or info['cpu_count'] <= 4:
-        info['max_workers'] = 2
-        info['max_file_size_mb'] = 200
-    else:
-        info['max_workers'] = min(info['cpu_count'], 4)
-        info['max_file_size_mb'] = 500
-    
-    return info
+        pass
+    if ram_mb < 4096 or cpu <= 2:
+        return cpu, ram_mb, 1, 50, True      # 低配：单任务
+    if ram_mb < 8192 or cpu <= 4:
+        return cpu, ram_mb, 2, 200, False    # 中配：双任务
+    return cpu, ram_mb, min(cpu, 4), 500, False
 
-_HW = get_hardware_info()
-print(f"🖥️ 系统检测: {_HW['cpu_count']}核 | {_HW['ram_mb']}MB RAM | {_HW['platform']}")
-if _HW['is_low_end']:
-    print("⚡ 已启用低配模式：单任务运行，小文件优先，绝不卡顿")
-else:
-    print(f"⚡ 已启用标准模式：最多 {_HW['max_workers']} 并发，文件上限 {_HW['max_file_size_mb']}MB")
+cpu, ram, workers, max_mb, low = get_hardware_info()
+print(f"🖥️ {cpu}核 | {ram}MB RAM | 并发 {workers} | 文件上限 {max_mb}MB"
+      + ("（低配模式）" if low else ""))
 ```
 
 </details>
+
 
 **调度策略一览：**
 
@@ -547,108 +504,29 @@ dgngjx --list-packs
 | 模块 10：系统工具 | `references/modules/sys.md` |
 | 模块 11：AI办公 | `references/modules/ai.md` |
 
+### 数据与引擎文件（v4.2.0）
+
+| 文件 | 作用 |
+|------|------|
+| `tax_policy.py` | 个税政策口径常量（7级累进/年终奖月度表/三类所得折算/专项附加扣除） |
+| `tax_loader.py` | 全国城市包加载 + 极简 YAML 解析 + schema 校验（零第三方依赖） |
+| `tax_engine_v2.py` | 个税计算引擎（五险一金/工资预扣/年终奖双模式/三类所得/年度汇算） |
+| `references/tax_data/index.yaml` | 城市包索引（19 城，版本号 2026.01） |
+| `references/tax_data/schema.yaml` | 城市包 schema 与校验规则 R001-R006 |
+| `references/tax_data/cities/*.yaml` | 19 个城市配置包（基数上下限 + 公积金比例 + 来源） |
+
+> 调用方式：先 `sys.path.insert(0, SKILL_ROOT)`（SKILL_ROOT = 本 SKILL.md 所在目录），再 `from tax_engine_v2 import ...`。
+> 新增城市：复制 `cities/hefei.yaml` 模板填写并登记到 `index.yaml`，跑 `python tax_loader.py` 全量校验（0 失败）后提交（贡献咨询 njskills@agent.qq.com）。
+
 ---
 
 ## 🏥 首次运行体检报告（v4.1.0 新增）
 
 > 首次运行时自动检测环境，输出就绪率和缺失依赖一键安装命令。
+> 代码位于本 skill 根目录 `health_check.py`，运行 `dgngjx --health` 触发（CLI 会调用该文件）。
 
-<details>
-<summary>📋 体检报告代码</summary>
-
-```python
-#!/usr/bin/env python3
-"""dgngjx-skill 首次运行体检报告 v4.1.0"""
-import sys, subprocess, os, json, platform
-
-HEALTH_FILE = os.path.join(os.path.expanduser("~"), ".workbuddy", "dgngjx_health.json")
-
-def check_python():
-    v = sys.version_info
-    ok = v >= (3, 8)
-    return {"name": "Python", "status": "ok" if ok else "warn",
-            "version": f"{v.major}.{v.minor}.{v.micro}", "required": "≥ 3.8",
-            "fix": None if ok else "请升级 Python 到 3.8+"}
-
-def check_module(pkg_name, import_name=None):
-    import_name = import_name or pkg_name
-    try:
-        __import__(import_name)
-        return {"name": pkg_name, "status": "ok", "version": "", "required": "", "fix": None}
-    except ImportError:
-        return {"name": pkg_name, "status": "missing", "version": "", "required": "", "fix": f"pip install {pkg_name}"}
-
-def check_ffmpeg():
-    try:
-        r = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, timeout=5)
-        if r.returncode == 0:
-            return {"name": "FFmpeg", "status": "ok", "version": r.stdout.split(chr(10))[0][:50], "required": "", "fix": None}
-    except: pass
-    return {"name": "FFmpeg", "status": "missing", "version": "", "required": "视频转换/编辑", "fix": "winget install ffmpeg"}
-
-def check_network():
-    try:
-        import urllib.request
-        req = urllib.request.Request("https://api.github.com", headers={"User-Agent":"dgngjx/4.1"})
-        urllib.request.urlopen(req, timeout=5)
-        return {"name": "网络连接", "status": "ok", "version": "", "required": "", "fix": None}
-    except Exception as e:
-        return {"name": "网络连接", "status": "warn", "version": "", "required": "汇率/知识查询", "fix": f"网络受限: {type(e).__name__}"}
-
-def run_health_check(force=False):
-    if not force and os.path.exists(HEALTH_FILE):
-        try:
-            with open(HEALTH_FILE, encoding="utf-8") as f:
-                prev = json.load(f)
-            if prev.get("skipped", False):
-                return None
-        except: pass
-
-    checks = [
-        check_python(),
-        check_module("Pillow", "PIL"),
-        check_module("PyPDF2"),
-        check_module("rembg"),
-        check_module("jieba"),
-        check_ffmpeg(),
-        check_network(),
-    ]
-
-    ok_count = sum(1 for c in checks if c["status"] == "ok")
-    missing = [c for c in checks if c["status"] == "missing"]
-
-    print("=" * 50)
-    print("  🏥 dgngjx-skill 首次运行体检报告")
-    print("=" * 50)
-    for c in checks:
-        icon = "✅" if c["status"] == "ok" else ("⚠️" if c["status"] == "warn" else "❌")
-        ver = f" ({c['version']})" if c["version"] else ""
-        print(f"  {icon} {c['name']}{ver}")
-    print(f"  就绪率: {ok_count}/{len(checks)} ({ok_count*100//len(checks)}%)")
-    if missing:
-        print("  📦 缺失依赖（一键安装）：")
-        cmds = []
-        for c in missing:
-            if c["fix"]:
-                print(f"    • {c['name']}: {c['fix']}")
-                if "pip install" in c["fix"]:
-                    cmds.append(c["fix"].replace("pip install ", ""))
-        if cmds:
-            print(f"  快速安装: pip install {' '.join(cmds)}")
-    print("=" * 50)
-
-    os.makedirs(os.path.dirname(HEALTH_FILE), exist_ok=True)
-    with open(HEALTH_FILE, "w", encoding="utf-8") as f:
-        json.dump({"checked": True, "skipped": False, "ok_count": ok_count, "total": len(checks)}, f)
-    return checks
-
-if __name__ == "__main__":
-    force = "--force" in sys.argv
-    run_health_check(force=force)
-```
-
-</details>
-
+**检测项**：Python ≥3.8 ｜ Pillow ｜ PyPDF2 ｜ rembg ｜ jieba ｜ FFmpeg ｜ 网络连接
+**输出**：就绪率 + 缺失依赖一键安装命令；结果写入 `~/.workbuddy/dgngjx_health.json`，重复运行自动跳过（`--force` 强制重跑）。
 ---
 
 ## 功能模块
@@ -657,7 +535,7 @@ if __name__ == "__main__":
 
 | 模块 | 名称 | 包 | 文件 |
 |------|------|:--:|------|
-| 1 | 数据换算 | core | [calc.md](references/modules/calc.md) |
+| 1 | 数据换算 | core | [calc.md](references/modules/calc.md)（含个税引擎 v2） |
 | 2 | 文本工具 | core | [text.md](references/modules/text.md) |
 | 3 | 教育工具 | core | [edu.md](references/modules/edu.md) |
 | 4 | 生活娱乐 | ent | [life.md](references/modules/life.md) |
@@ -723,26 +601,14 @@ v3.5.0 起已根据你的硬件自动调度，低配机会自动降为小文件�
 ### Q5: 批量重命名风险？
 必须先预览，确认输入 `YES` 才执行。可执行文件会自动跳过。
 
-### Q6: MD转HTML支持复杂语法吗？
-支持标题、列表、代码块、引用、粗体、行内代码。复杂表格建议用 pandoc。
-
-### Q7: 汇率查询需要联网吗？
-默认无需联网（内置 30+ 种常见货币缓存）。输入联网模式可获取实时汇率，联网失败自动降级到缓存。
-
 ### Q8: 历史记录存在哪里？
 保存在 `~/.workbuddy/dgngjx_history.json`，保留最近 200 条。可随时搜索或清空。
-
-### Q9: 会议纪要需要安装 whisper 吗？
-不需要。默认使用模式 C（手动粘贴文本）即可零依赖运行。需要自动化 ASR 时再安装 whisper 或配置 Paraformer API。
-
-### Q10: 周报是自动记录的吗？
-是的。使用工具后，系统自动记录到 `~/.workbuddy/dgngjx_history.json`。周报生成时自动汇总本周期记录。
 
 ### Q11: dgngjx CLI 怎么用？
 安装 skill 后，可直接用 `dgngjx 模块.工具 --参数` 调用。例如 `dgngjx calc.mortgage --amount 1000000 --years 30 --rate 4.2`。无参数启动进入交互向导。加 `--json` 输出机器可解析 JSON，加 `--yes` 或设置 `DGNGJX_ASSUME_YES=1` 跳过非危险确认点。
 
 ### Q12: registry.json 是什么？
-49 个工具的元数据注册表，包含模块归属、参数 schema、依赖声明和安全等级。CLI 启动时只加载此文件（轻量），工具代码延迟加载。
+50 个工具的元数据注册表，包含模块归属、参数 schema、依赖声明和安全等级。CLI 启动时只加载此文件（轻量），工具代码延迟加载。
 
 ### Q13: v4.1.0 的四包机制怎么用？
 默认加载 `core` 核心包（37 个零依赖工具）。需要图片/PDF/视频功能时，运行 `dgngjx --install-pack media` 安装媒体包。需要娱乐功能时，运行 `dgngjx --install-pack ent` 安装娱乐包。运行 `dgngjx --list-packs` 查看所有可用包。
@@ -755,10 +621,11 @@ v3.5.0 起已根据你的硬件自动调度，低配机会自动降为小文件�
 |------|:----:|:--------:|
 | ✅ 零依赖即可运行 | 37 | ✅ |
 | 📦 需确认安装后运行 | 12 | ❌（有引导+在线替代） |
-| **总计** | **49** | **76%** |
+| **总计** | **50** | **74%** |
 
 ## 更新日志
 
+| v4.2.0 | 2026-09-17 | 增加：个税引擎 v2（全国 19 城市五险一金配置包，数据与引擎分离，同省兜底）；增加：年终奖单独计税/并入综合所得双模式对比（含临界点提示）；增加：劳务报酬/稿酬/特许权使用费三类所得计算；增加：年度汇算补退税试算（含政策文号与免责声明）；优化：城市包 schema 校验 R001-R006；优化：main 文档压缩至 30KB 内 |
 | v4.1.0 | 2026-09-17 | 增加：包化架构（SKILL.md 129KB→30KB + 11模块外置 references/modules/*.md）；增加：四包机制（core/ent/media/ai，CLI --install-pack/--list-packs）；增加：首次运行体检报告（Python/Pillow/PyPDF2/rembg/jieba/ffmpeg/网络/磁盘）；迁移：娱乐模块（笑话/壁纸/BMI/番茄钟）移至 ent 可选包；优化：registry.json 独立文件 + pack 字段；增加：个税五险全国化（tax_2026.yaml 数据包，13城市查表+7级分段累进引擎）；增加：汇率缓存时效治理（72h TTL + 陈旧标注 + 警示横幅）；增加：独立个税计算器（模块1.2.1） |
 | v3.9.0 | 2026-08-24 | 增加：统一 CLI 入口（argparse 子命令 + registry.json 注册表 + 49 工具参数化）；拆分：编码/哈希拆分为 encode + hash 独立工具；合并：图片五功能合并为 img 统一入口（compress/convert/removebg/idphoto/repair）；优化：安全规则分级重构（🔴 硬拦截 / 🟡 警告+确认 / 🟢 自由读写）；增加：无人值守支持（DGNGJX_ASSUME_YES 环境变量 + --yes + --json 输出） |
 | v3.8.0 | 2026-08-17 | 增加：会议纪要生成器（模块11.1 ASR三级降级链）；增加：周报/月报自动生成（模块10.6）；优化：系统资源监控（模块10.1 wmic→PowerShell CIM） |
@@ -766,10 +633,7 @@ v3.5.0 起已根据你的硬件自动调度，低配机会自动降为小文件�
 | v3.6.0 | 2026-07-07 | 增加：文件哈希/UUID/时间戳/IP工具；扩展：单位换算8→28种；扩展：编码新增MD5/SHA+进制互转 |
 | v3.5.0 | 2026-07-14 | 增加：硬件调度/安全过滤/系统监控/批量重命名/MD转HTML/更新提醒 |
 | v3.0.0 | 2026-07-13 | 增加：jieba分词/视频编辑/路径修复/FFmpeg脚本/模块9 |
-| v2.5.0 | 2026-07-12 | 增加：HTTP语法修复；扩充坑表格 |
-| v2.2.0 | 2026-07-11 | 修复：多个bug |
-| v2.1.0 | 2026-07-10 | 修复：单位换算float崩溃+壁纸urllib缺失 |
-| v2.0.0 | 2026-07-09 | 增加：国内联网优化；大文件性能增强 |
+| v2.0.0 | 2026-07-09 | 增加：国内联网优化/HTTP语法修复/大文件性能增强；修复：单位换算float崩溃、壁纸urllib缺失等多个bug |
 | v1.0.0 | 2026-07-02 | 初始版本，8大模块29个工具 |
 
 ## 一键安装后可用功能
@@ -789,6 +653,6 @@ v3.5.0 起已根据你的硬件自动调度，低配机会自动降为小文件�
 - **联系邮箱**：njskills@agent.qq.com
 - **许可证**：MIT
 - **支持平台**：Windows / macOS / Linux
-- **当前版本**：v4.1.0
+- **当前版本**：v4.2.0
 - **检查更新**：`skillhub search dgngjx-skill`
 - **升级命令**：`clawhub update dgngjx-skill`

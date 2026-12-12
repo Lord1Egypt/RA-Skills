@@ -99,6 +99,13 @@ exposure and ambient. Check the floor is still readable in the screenshot —
   with the marker-arg screenshot: `timeout N <godot> --path . --xr-mode off
   `--style N --preview` → vision-check the PNG (geometry present, no
   white-out/blank, alt objects at the right heights).
+- Batch the verification, but only after a completed import: run ONE
+  `--headless --import` first and let it finish (concurrent runs race the
+  `.godot/imported` cache), then the per-style captures are independent →
+  run them as same-turn parallel batches and batch the PNG vision-checks
+  together. Likewise batch the independent post-run checks of one run
+  (error-grep, self-test-grep, orphan `tasklist` count, PNG existence) in a
+  single parallel turn — N captures + N checks collapse to ~2 turns.
 - **When the screenshot can't verify an alignment** (one part occludes the
   other — e.g. canopies hiding branch tips), verify it geometrically instead:
   a headless Blender script imports both GLBs (after

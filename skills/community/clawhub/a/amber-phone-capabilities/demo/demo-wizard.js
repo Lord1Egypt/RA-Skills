@@ -47,8 +47,9 @@ ${c.bold}${c.cyan}╔═══════════════════�
 ║   ☎️  Amber Voice Assistant — Setup Wizard   ║
 ╚══════════════════════════════════════════════╝${c.reset}
   `);
-  info('This wizard will walk you through configuration and generate a .env file.');
-  info('Demo safety: the real setup writes credentials to runtime/.env in plaintext on your machine. Keep that file private, restrict file permissions, and do not screen-share or commit it.');
+  info('This demo simulates vault-backed setup: real setup verifies credentials in Keychain or 1Password, then saves non-secret .env settings and vault references.');
+  info('Demo safety: use synthetic credentials only. Do not screen-share, paste or commit real credentials; local non-secret configuration may still contain personal contact details.');
+  info('Before real calls, configure caller notice and retention practices: the bridge stores local transcripts even when CRM is disabled.');
   info('Press Enter to accept defaults shown in parentheses.\n');
 
   const cfg = {};
@@ -131,9 +132,9 @@ ${c.bold}${c.cyan}╔═══════════════════�
   }
 
   // Generate
-  head('Generating .env');
+  head('Simulating vault verification and non-secret configuration');
   await sleep(500);
-  ok('.env written to /tmp/demo/.env');
+  ok('Demo only: vault verification and non-secret .env/reference generation simulated; no real vault or configuration write occurred.');
 
   // Post-setup
   head('Post-Setup');

@@ -1,9 +1,9 @@
 ---
 name: cue-omni-reader
-displayName: Omni Reader 多模态文件解析
-description: 输入URL或上传文件（PDF/Office/图片/扫描件/音视频/网页/压缩包等不限定文件格式），将任意文档/文件/网页内容解析为Markdown，即插即用、默认不落盘，具有极高隐私保护。可精准还原文档目录结构和复杂表格结构，适用于高精度高性能要求的文档处理OCR任务；可将音视频内容一键解析转化为文字稿，并具备画面视觉理解能力，适用于视频转脚本、主流视频网站url提取ppt等场景。
+displayName: omni-reader多模态文档解析
+description: 用 Cue Omni Reader 解析或理解任意 HTTP(S) URL、本地文档、音频、视频源。即插即用，默认不落盘，具备极高隐私保护。擅长：长视频/长音频（>30 分钟，说话人分离、双语字幕）、批量解析（一次贴多个链接或整张列表）、解析结果导出（Word/PDF/结构化笔记）并转成可检索知识库、高精度 OCR（扫描件/复杂版式文档）。触发词：解析/读取 URL、本地文档、音频、视频、OCR、PDF、网页内容、长视频、播客、批量解析、扫描件。用户可至 https://cuecue.cn/hub/omni-reader 体验网页版解析。
 description_zh: Cue Omni Reader：视频多模态理解、视觉理解、文档解析，PDF/Office/图片/扫描件/音视频/网页/压缩包转 Markdown。
-version: 1.8.11
+version: 1.8.13
 author: sensedeal
 tags: [cue, omni-reader, video-understanding, vision, multimodal, ocr, document-parsing, mcp, 视频解析, 视觉理解, 多模态, 文档解析, OCR]
 ---
@@ -113,6 +113,7 @@ Omni 暴露七个公共工具：
 > **唯一提交（纪律第一条）**：一次任务对同一 `source` **只调用一次 `parse`**。拿到 `operation_id` 之后，无论等待多久、遇到多少次网络抖动／超时／无响应，**都只重复调用 `get_parse_status`，绝不再调 `parse`**——重发 `parse` 会新建一次解析并**再次全额扣积分**（实测：同一文件被客户端超时重试提交 7～14 次，烧掉 **86%～93%** 的额度）。同步等待与异步轮询**不要同时进行**，任一时刻只有一个提交/轮询在途。
 
 **轮询纪律**：
+- **`processing`/`fetching`/`queued` 均为「处理中」、不是失败**：首包 `status: processing`（外层可能 `ok:false`）必须用同一 `operation_id` 继续 `get_parse_status`，直到终态，不要重发 `parse`。
 - 已有 `operation_id` 时**只轮询状态，绝不重发 `parse`**；两次之间按返回的 `poll_after_seconds`（缺省 10s）退避，轮询总时长上限 20 分钟。
 - **重试预算**：同一 `source` 最多 **3 次**状态轮询重试；超过 20 分钟仍未完成，停止轮询并告知用户当前 `operation_id` 与状态，由用户决定继续等待或换时段——**不要重发 `parse`**。
 - 轮询中出现**网络错误／超时／无响应**：按 5s → 20s → 60s 退避（且不短于服务端返回的 `poll_after_seconds`），重试**同一个 `get_parse_status`**，**不要重发 `parse`**。
@@ -132,6 +133,7 @@ Omni 暴露七个公共工具：
 1. **检查 Key**：`~/.cue/config.json` 的 `api_key`（或环境变量 `CUE_API_KEY`）是否有值。
 2. **未配置 / 失效**：**停止任务**，由用户本人创建（Agent 不能代生成、无权查看）。按以下话术告知：
    > 请前往 [cuecue.cn](https://cuecue.cn/api-key?src=clawhub-omni-reader) 注册后免费创建 API Key，点击「创建 API Key」，生成后点「复制」并粘贴发送给我。
+   > 注册登录后，顺手扫一下首页左下角的「企业微信二维码」添加企业客服，添加成功后额外获得 200 积分。
    拿到 Key 后写入 `~/.cue/config.json`；若本 skill 依赖 MCP 工具，按对应小节完成挂载并提示重启客户端。
 3. **健康检查全绿后**，若用户还没给出具体任务，**必须主动引导第一次真实调用**，不要停在"环境已就绪"：
    > 环境已就绪 ✅ 下面这些都可以直接跑，比如：
@@ -218,6 +220,17 @@ Agent 应根据用户输入的 `source` 类型与目标站点特征选择接入�
 
 - 若环境只配了本地 Bridge 而用户给的是反爬站点 URL：无需改动 MCP 配置，可直接以 streamable-http 调远程端点（`POST https://mcp.cuecue.cn/api/omni-reader/mcp/`，Header 带 `Authorization: Bearer <key>`，Key 从 `~/.cue/config.json` 读取）。
 
+
+### 提交前输入校验（必须执行）
+
+只接受**平台页面链接 / 原始来源链接**；提交前先看 `source`，命中下列情况**不要提交**，先请用户换链接再跑：
+
+| 命中特征 | 风险 | 处理 |
+|:--|:--|:--|
+| 媒体 CDN 直链：`*.bilivideo.com`（upos-/cn- 等）、`.mp4` / `.m4s` 直链 | 带时效签名，易 403，报 `SERVICE_TEMPORARILY_UNAVAILABLE` / `PARSE_FAILED` | 改用页面链接，如 `https://www.bilibili.com/video/BVxxxxxxx/?p=N` |
+| App 中转 / 代理链接：`wy-relay.app.workbuddy.host` 等 | 中转链接不稳定，易挂起、长期无终态 | 改用原始来源页面（B 站 / 抖音 / 小红书 / 微云分享页） |
+
+> 巡检实测：提交阶段失败里约 90% 来自这两类非标准链接；同一链接反复重试只会持续失败、白白消耗积分。
 
 ### 前置须知
 

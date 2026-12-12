@@ -3,24 +3,22 @@
 Apply while writing, not only after an audit. Identify the reader, concrete question
 or scene purpose, available material, and evidenced voice before drafting.
 
-- Give each paragraph a job: evidence, explanation, action, response, qualification,
-  or consequence. Advance it; do not restate the same point with synonyms.
-- Lead with actual information and equal stance. Cut ceremonial intros,
-  preachy mentor lectures ('我们要深刻认识到'), and empty recaps.
-- Track repeated rhetorical moves, not just words. Keep useful corrections; avoid
-  automatic threes, slogans, grand compound labels, and reasoning bleed ('究其原因', '深层逻辑').
-- Let the thought set sentence and paragraph length. Avoid uniform blocks and
-  fragment chains without imposing length quotas or banning normal punctuation.
-- Details must clarify, support, identify voice, or change interpretation. Avoid
-  decorative weather, gestures, melodrama (gasps, shrinking pupils, smirks), and
-  pseudo-literary flourishes ('底色/注脚'). Direct emotional labels are valid.
-- Preserve facts, uncertainty, meaningful roughness, motifs, and speaker identity.
-  Never invent memories, quotations, statistics, sources, or personal product tests.
-  Narrow a factual answer or identify missing material instead of filling the gap.
-- Use target-language information order, idiom, address, and register. Preserve
-  evidenced dialect and code-switching; do not import English rhetoric or fake local color.
-- Stop when the purpose is fulfilled. Avoid unearned lessons, scenic dissolves,
-  promises, and repeated conclusions; keep an informative genre-appropriate ending.
+- Give each paragraph a distinct job; advance it rather than restating it.
+- Lead with information and equal stance. Cut ceremonial intros, preachy lectures
+  ('我们要深刻认识到'), and empty recaps.
+- Track repeated moves, not just words. Avoid automatic threes, slogans, grand labels,
+  and reasoning bleed ('究其原因', '深层逻辑').
+- Let thought set sentence/paragraph length; avoid uniform blocks and fragment chains
+  without length quotas.
+- Keep details functional; avoid decorative weather, stock melodrama (gasps, shrinking
+  pupils, smirks), and pseudo-literary flourishes ('底色/注脚').
+- Keep spoken dialogue conversational, not essay-symmetrical: avoid stiff zero-particle
+  binary cuts ('我不是A。我自己B') and customer-service lines; vary cadence naturally.
+- Preserve facts, uncertainty, motifs, and speaker voice; never invent memories,
+  quotes, statistics, sources, or tests. Narrow claims when evidence is missing.
+- Use target-language order, idiom, and evidenced dialect; skip English calques and
+  fake local color.
+- Stop when the point lands; avoid unearned lessons, scenic dissolves, or repeated conclusions.
 
 Silently check repetition, unsupported details, voice loss, and closure. Make the
 smallest useful repair; keep the original when benefit is unclear. Return prose,

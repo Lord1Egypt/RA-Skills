@@ -4,6 +4,7 @@ import type { ApiPromise } from '@polkadot/api'
 import type { KeyringPair } from '@polkadot/keyring/types'
 import { type NetworkId, tokenSymbol, isMainnet } from './network.js'
 import { normalizeAddress } from './address.js'
+import { assertConfirmed, type ConfirmedTransaction } from './confirm.js'
 
 export interface TransferResult {
   success: boolean
@@ -17,14 +18,19 @@ export interface TransferResult {
   warning?: string
 }
 
+/** Signs and sends a transfer, but only the one the user confirmed with --confirm. */
 export async function transferTokens(
   api: ApiPromise,
   sender: KeyringPair,
   to: string,
   amount: string,
   network: NetworkId,
+  confirmed: ConfirmedTransaction,
 ): Promise<TransferResult> {
+  const from = formatAddress(sender.address)
   const normalizedTo = normalizeAddress(to)
+  assertConfirmed(confirmed, { command: 'transfer', network, from, to: normalizedTo, amount })
+
   const shannons = ai3ToShannons(amount)
   const tx = transfer(api, normalizedTo, shannons)
 
@@ -40,7 +46,7 @@ export async function transferTokens(
     success: !!(result.txHash && result.blockHash),
     txHash: result.txHash,
     blockHash: result.blockHash,
-    from: formatAddress(sender.address),
+    from,
     to: normalizedTo,
     amount,
     network,

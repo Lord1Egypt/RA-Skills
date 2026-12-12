@@ -84,6 +84,17 @@ Description
 </td></tr>
 <tr><td>
 
+[checkDetailed(options)](./PCB_Drc.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 执行 DRC 检查并返回展平明细
+
+</td></tr>
+<tr><td>
+
 [createDifferentialPair(differentialPairName, positiveNet, negativeNet)](./PCB_Drc.md)
 
 </td><td>
@@ -267,6 +278,17 @@ Get Current design rule configuration name
 </td><td>
 
 **_(BETA)_** Get the name of the default design rule configuration for new PCBs
+
+</td></tr>
+<tr><td>
+
+[getDrcResult()](./PCB_Drc.md)
+
+</td><td>
+
+</td><td>
+
+**_(BETA)_** 读取最近一次 DRC 结果（不触发重新检查）
 
 </td></tr>
 <tr><td>
@@ -537,7 +559,7 @@ Get Specify design rule configuration
 
 ---
 
-## 方法详情
+## Method Details
 
 ### addnettoequallengthnetgroup
 
@@ -854,6 +876,10 @@ Promise&lt;boolean&gt;
 
 Whether the DRC check passed
 
+## Remarks
+
+`includeVerboseError=true` 时返回 \*\*分组树\*\*，顶层数组长度是错误 \*\*类别数\*\* 而非错误总数； `includeVerboseError=false` 直接返回门禁布尔值（非交互执行方式：`check(strict, false, false)`<!-- -->）
+
 ## Example
 
 ```javascript
@@ -948,6 +974,60 @@ Whether to include detailed error information in the return value. If it is `tru
 Promise&lt;Array&lt;any&gt;&gt;
 
 Detailed results of the DRC check
+
+### checkdetailed
+
+# PCB\_Drc.checkDetailed() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+执行 DRC 检查并返回展平明细
+
+## Signature
+
+```typescript
+function checkDetailed(options?: IPCB_DrcCheckDetailedOptions): Promise<IPCB_DrcResult>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+options
+
+</td><td>
+
+[IPCB\_DrcCheckDetailedOptions](../interfaces/IPCB_DrcCheckDetailedOptions.md)
+
+</td><td>
+
+_(Optional)_ 检查参数
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;[IPCB\_DrcResult](../interfaces/IPCB_DrcResult.md)<!-- -->&gt;
+
+DRC 结果
+
+## Remarks
+
+结果可能不完整：存在检查失败的规则时，将以 `INCOMPLETE_RESULT` 错误抛出，不得视为检查通过 ADD since EDA v4.1.93
 
 ### createdifferentialpair
 
@@ -1217,6 +1297,12 @@ Net class color
 Promise&lt;boolean&gt;
 
 Whether the operation is successful
+
+## Remarks
+
+网络加入网络类时，网络类条目上的规则引用若为 `default`<!-- -->，网络自身已设置的显式规则会保留， 不会被重置为 `default`<!-- -->；网络类确实配置了规则时，才会以类规则覆盖成员网络的规则
+
+需要类级规则时，请在创建后按 `{@link PCB_Drc.getNetRules}` 返回的结构，对类条目\*\*和\*\*其每个 `sub` 条目分别设置规则字段并调用 [PCB\_Drc.overwriteNetRules()](./PCB_Drc.md)<!-- -->，最后重新读取核对
 
 ## Example
 
@@ -1894,6 +1980,32 @@ Promise&lt;string \| undefined&gt;
 
 Default design rule configuration name of; `undefined` indicates that the retrieval failed
 
+### getdrcresult
+
+# PCB\_Drc.getDrcResult() method
+
+> This API is provided as a beta preview for developers and may change based on feedback that we receive. Do not use this API in a production environment.
+
+读取最近一次 DRC 结果（不触发重新检查）
+
+## Signature
+
+```typescript
+function getDrcResult(): Promise<IPCB_DrcResult>;
+```
+
+## Returns
+
+Promise&lt;[IPCB\_DrcResult](../interfaces/IPCB_DrcResult.md)<!-- -->&gt;
+
+DRC 结果
+
+## Remarks
+
+不重新执行 DRC，仅返回最近一次检查的结果
+
+尚未执行过检查时 `state` 为 `notChecked` ADD since EDA v4.1.93
+
 ### getnetbynetrules
 
 # PCB\_Drc.getNetByNetRules() method
@@ -1933,6 +2045,16 @@ function getNetRules(): Promise<Array<Record<string, any>>>;
 Promise&lt;Array&lt;Record&lt;string, any&gt;&gt;&gt;
 
 All net rules of the current PCB
+
+## Remarks
+
+返回数组的元素分两类，二者的规则字段取值都是\*\*规则配置中的规则名\*\*（字符串）， `null` 表示未设置，`default` 表示使用默认规则：
+
+- `{ type: 'netClass', name, sub: Array<网络条目>, ...规则字段 }`<!-- -->：网络类条目，`sub` 为其成员网络； 成员网络\*\*不会\*\*再出现在数组顶层，只能从 `sub` 中读取 - `{ type: 'net', name, ...规则字段 }`<!-- -->：未归入任何网络类的网络
+
+类条目与其 `sub` 条目各自保存一套规则字段，二者可能不同。写回时需同时设置类条目与其 `sub` 条目， 否则只改一处会在其他入口（如新建网络类、增删成员）触发同步后被覆盖。规则字段包括 `Safe Spacing`<!-- -->、`Track`<!-- -->、`Via Size`<!-- -->、`Copper Zone`<!-- -->、`Plane Zone`<!-- -->、`Blind/Buried Via`<!-- -->、 `Net Length Range`<!-- -->、`Solder Mask Expansion`<!-- -->、`Paste Mask Expansion` 等
+
+规则名不做存在性校验：写入不存在的规则名同样会成功，读回得到悬空引用。写入前请先用 [PCB\_Drc.getCurrentRuleConfiguration()](./PCB_Drc.md) 核对目标分类下确实存在该规则名
 
 ### getpadpairgroupminwirelength
 
@@ -2759,6 +2881,8 @@ Overwrite whether it is successful
 ## Remarks
 
 It will overwrite all net rules of the current PCB. Please note the risk of data loss
+
+数组结构须与 [PCB\_Drc.getNetRules()](./PCB_Drc.md) 的返回值一致：网络类条目与其 `sub` 条目各自保存一套规则字段 该接口不对规则名做存在性校验，写入不存在的规则名也会返回成功，因此写回前应先核对规则配置
 
 ## Example
 

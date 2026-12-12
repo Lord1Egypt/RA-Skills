@@ -4,7 +4,7 @@ description: "Systematically discover, verify, score, and validate high-frequenc
 description_zh: "高频痛点与Agent机会雷达"
 description_en: "Pain and agent opportunity radar"
 agent_created: true
-version: "1.0.3"
+version: "1.0.4"
 ---
 
 # Pain opportunity radar
@@ -182,6 +182,7 @@ Interview questions must focus on the most recent actual task. Hypothetical inte
 | High-value direction has high liability | Route to partner/expert validation and narrow the prototype to low-risk evidence work |
 | Users cannot show recent artifacts | Exclude them from validation and recruit task owners |
 | A cluster contains only one source | Label it as single-source evidence in the CSV and keep it out of high-confidence rankings |
+| The same user reposts the same task on several platforms | Deduplicate by author and task identity before counting sources; cross-posts are corroboration of one case, not independent demand |
 
 ## Verification
 

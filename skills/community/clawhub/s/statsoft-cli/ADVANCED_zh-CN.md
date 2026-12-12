@@ -8,10 +8,10 @@
 
 | 软件 | Windows 脚本 | 跨平台脚本 | 验证 |
 |---|---|---|---|
-| SPSS Statistics | `scripts/windows-only/SPSS/setup_spss.ps1` | — | `stats.com -production silent -nologo "exit.spj"` |
-| R | `scripts/windows-only/statsoft-r.ps1` | `scripts/cross-platform/R/setup_r.sh` | `Rscript --version` |
-| Stata | — | `scripts/cross-platform/Stata/setup_stata.sh` | `stata-mp -b do "exit"` |
-| SAS | `scripts/windows-only/statsoft-sas.ps1` | `scripts/cross-platform/SAS/setup_sas.sh` | `sas -version` |
+| SPSS Statistics | `scripts/wo-SPSS-setup_spss.ps1` | — | `stats.com -production silent -nologo "exit.spj"` |
+| R | `scripts/statsoft-r.ps1` | `scripts/cp-R-setup_r.sh` | `Rscript --version` |
+| Stata | — | `scripts/cp-Stata-setup_stata.sh` | `stata-mp -b do "exit"` |
+| SAS | `scripts/statsoft-sas.ps1` | `scripts/cp-SAS-setup_sas.sh` | `sas -version` |
 
 （全部扩展软件包的完整路由表 — 详见 `ADDITIONAL_SOFTWARE.md`。）
 

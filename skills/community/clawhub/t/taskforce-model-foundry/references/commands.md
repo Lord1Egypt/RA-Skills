@@ -18,8 +18,8 @@ publicly available; a staged placeholder is not an operational release.
 ```bash
 npm view taskforce-model-foundry versions --json
 # Only after verifying the chosen version is an operational public release
-# (0.5.0 was current when this reference was updated):
-npm install taskforce-model-foundry@0.5.0
+# (0.6.0 was current when this reference was updated):
+npm install taskforce-model-foundry@0.6.0
 ./node_modules/.bin/tmf --version
 ```
 

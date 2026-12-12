@@ -2,6 +2,26 @@
 
 Full historical changelog for `tavily-search-pro-native-node`. SKILL.md intentionally keeps only the two latest version entries inline.
 
+- `1.0.57`: Align both publish-check lead-ins with the existing isolated self-test and identify its existing no-key coverage; remove contradictory requests for separate inspection/smoke commands. Documentation only; production and self-test script bytes unchanged, no new functionality.
+
+- `1.0.56`: Precisely scope the single-hyphen typo warning to search query parsing and note extract URL refusal. Documentation clarification within the approved privacy-flag guidance; production and self-test scripts unchanged, no new functionality.
+
+- `1.0.55`: Warn about mistyped single-hyphen privacy switches, align compact retry guidance with existing network-error/timeout retries, and remove normal-home state-inspection commands from copyable check blocks in favor of the existing isolated self-test. Documentation only; production and self-test script bytes unchanged, no new functionality.
+
+- `1.0.54`: Align local source version wording and add a consistency assertion; disclose best-effort state writes and usage-log hardlink limits. Docs/tests only; production CLI bytes unchanged, no new functionality.
+
+- `1.0.53`: Correct help flag grouping and stats output documentation; disclose platform-dependent directory metadata visibility; use literal test environment names and normalize historical changelog ordering. No production behavior or functionality changes.
+
+- `1.0.52`: Deny unexpected fetch in every self-test subprocess independently of credential/mock validation, while retaining explicit offline fixture transports. Clarify invocation, mock evidence, local version, URL/cache guard limits, retry estimates and Unicode guidance. No production CLI behavior changes.
+
+- `1.0.51`: Qualify possible scanner warnings as findings requiring source review, not clearance; describe cache credit savings as local estimates rather than provider billing. Wording only; no functionality changes.
+
+- `1.0.50`: Intercept transport independently in both invalid-key self-tests and require zero fetch calls while retaining validation-error assertions. Test isolation only; production behavior unchanged.
+
+- `1.0.49`: Correct existing-public posture wording; disclose cache-info state creation and sensitive-URL limits; label credit figures as local estimates. Wording only; no functionality changes.
+
+- `1.0.48`: Require exactly one cache-clear-only `--confirm-cache-clear` opt-in before cache access/deletion; preserve separate human approval procedure, clarify flag limits, and add offline refusal/preservation regressions.
+
 - `1.0.47`: Clarify human approval, safe argv, Node requirements, isolated checks, plaintext state, retry stop rules, estimate/JSON output, and hardlink limits; reject search help flags before key loading or transport and add no-spend regressions.
 
 - `1.0.46`: Clarify mock/cache, path disclosure, approval, local extract estimates and output limits; add isolated partial-clear and honest self-test totals. Runtime changes are version/help text only.

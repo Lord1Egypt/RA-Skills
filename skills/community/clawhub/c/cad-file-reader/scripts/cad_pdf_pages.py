@@ -33,6 +33,14 @@ import re
 import sys
 from pathlib import Path
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 VENDOR = SKILL_DIR / "vendor"
 for p in (str(VENDOR), str(SKILL_DIR / "scripts")):
@@ -181,8 +189,8 @@ def scan_pdf(path: Path, backend, kind: str, dpi: int, render: bool, out_dir: Pa
         pages.append(row)
     try:
         doc.close()
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("scan_pdf", exc)
     return {"pdf": str(path), "pages": pages}
 
 

@@ -1,0 +1,23 @@
+# 上海社保公积金配置包
+# 数据来源：
+
+code: "shanghai"
+name: "上海"
+province: "上海"
+province_name: "上海"
+source: "上海2025年度社保基数公告"
+updated: "2026-01-01"
+
+# 社保缴费基数上下限（元/月）
+bases:
+  pension: { lower: 7310, upper: 36549 }
+  medical: { lower: 7310, upper: 36549 }
+  unemployed: { lower: 7310, upper: 36549 }
+  injury: { lower: 7310, upper: 36549 }
+  maternity: { lower: 7310, upper: 36549 }
+  housing_fund: { lower: 2590, upper: 36549 }
+
+# 缴费比例（个人 / 单位；未列项走 index.yaml 的 default_rates）
+rates:
+  personal: { housing_fund: 0.07 }
+  company:  { housing_fund: 0.07 }

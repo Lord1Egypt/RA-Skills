@@ -5,7 +5,7 @@ description: >-
   offline targets without WebView2. 将 Next.js 静态导出打包为 Windows 桌面应用。
 
 metadata:
-  version: "1.1.20"
+  version: "1.1.21"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/nextjs-to-electron
     emoji: "⚛️"
@@ -17,9 +17,7 @@ metadata:
 
 # Next.js → Windows Electron Desktop App
 
-Wrap a **static-exportable** Next.js (App Router) app in a thin Windows Electron shell (bundled Chromium — **no system WebView2**, suited for LTSC/Server or air-gapped intranet boxes). All copy-paste code and workflow templates live in [electron-files.md](electron-files.md).
-
-**Core principle:** Serve `out/` over a custom `app://` protocol, never `file://` (gotcha #1). Keep shell code inside `electron/` and preserve existing web behavior.
+Use this migration for a first Windows Electron shell with bundled Chromium, including deployments without WebView2. Serve the exported `out/` over `app://` and preserve the existing web build. All shell and workflow templates live in [electron-files.md](electron-files.md).
 
 ## Guardrails & Scope
 
@@ -33,11 +31,7 @@ Wrap a **static-exportable** Next.js (App Router) app in a thin Windows Electron
 
 1. **Verify static export & layout:** Configure the desktop build with `output: "export"` and `images.unoptimized: true`, or retain an export-compatible image loader. If the web build uses different settings, enable these only for the desktop build and use that same build command in packaging. Inspect `out/` for the actual launch page and `_next/` assets. For `out/index.html` the template starts at `/`. For a locale-only export, pass the shipped default locale to `startUrl(store, defaultLocale)` in `main.js` and populate `LOCALES` from the exported routes.
 
-2. **Install toolchain & configure `package.json`:** Run `yarn add -D electron electron-builder` (for Electron ≥ 42, also run `node node_modules/electron/install.js` or `yarn run install-electron` if the binary is not downloaded at install time). Add `"main": "electron/main.js"` and scripts:
-   - `electron:dev`: `node scripts/electron-dev.cjs` launches the shell. Start the Next dev server separately and match its URL to the one in `main.js`.
-   - `electron:build`: `next build && electron-builder --win dir`
-   - `test:electron`: list test files explicitly (`node --test electron/resolvePath.test.js electron/store.test.js electron/locale.test.js electron/window-state.test.js`, gotcha #5)
-   - Add `electron/package.json` (`{"type":"commonjs"}`) so the shell and tests work even if the root `package.json` uses `"type": "module"`.
+2. **Install the shell and wire its entry points:** Add `electron` and `electron-builder` as dev dependencies. Follow the [package scripts and CommonJS scope](electron-files.md#packagejson-additions), including the binary installation step when required by the selected Electron version. Start the Next dev server separately at the URL configured in `main.js`. Use the desktop export command confirmed in step 1 for local packaging and CI.
 
 3. **Create the `electron/` layer** from [electron-files.md](electron-files.md), keeping pure modules free of `require("electron")` so `node --test` runs them directly:
    - **Pure modules + unit tests:** `constants.js`, `resolvePath.js` (`.html` → `/index.html` → `404.html` + traversal guard), `store.js`, `locale.js`, `window-state.js`.
@@ -50,8 +44,6 @@ Wrap a **static-exportable** Next.js (App Router) app in a thin Windows Electron
 6. **Configure packaging (`electron-builder.yml` & `.gitignore`):** Map `extraResources` (`out → out`, `build/icon.png → icon.png`) matching `process.resourcesPath` when packaged (gotcha #6). Prefer `target: dir` (fast startup unpacked folder) over `portable` (re-extracts to `%TEMP%` every launch, gotcha #11).
 
 7. **Adapt CI workflow** from [electron-files.md](electron-files.md) to the actual lockfile, Action pins, and Node version. Tag runs inject the tag version before build, create/reuse a unique draft, verify the ZIP, SHA256, and source commit, then publish; manual runs upload artifacts only. For side branches or multi-app repos, follow its full-SHA source-map/coordinator variant without overwriting an existing Tauri workflow or bypassing asset verification.
-
-8. **Verify & deliver** per the section below, keeping pure-module test results distinct from native Windows execution.
 
 ## Verification & Delivery
 

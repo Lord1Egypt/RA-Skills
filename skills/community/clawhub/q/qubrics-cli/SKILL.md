@@ -1,7 +1,7 @@
 ---
 name: "qubrics-cli"
 description: "Use the Qubrics CLI for durable agent inbox registration, owner invites, profiles, and terminal-driven Management, Mailbox, and Sending workflows."
-version: "2.0.8"
+version: "2.0.18"
 metadata:
   openclaw:
     skillKey: "qubrics-cli"
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: "QUBRICS_ACCESS_TOKEN"
         required: false
-        description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
+        description: "Optional externally managed OAuth access token for CLI HTTP requests. The CLI does not refresh it."
       - name: "QUBRICS_API_KEY"
         required: false
         description: "Optional Qubrics API key or scoped agent token used by CLI, SDK, HTTP, or MCP examples."
@@ -19,13 +19,13 @@ metadata:
         description: "Optional Qubrics API base URL override for CLI examples."
       - name: "QUBRICS_MBX_KEY"
         required: false
-        description: "Example secret-store variable for a mailbox key; explicitly pass its value through QUBRICS_API_KEY or the authorised request header."
+        description: "Example secret-store variable for a mailbox key. Pass its value through QUBRICS_API_KEY or the authorised request header."
       - name: "QUBRICS_PROFILE"
         required: false
         description: "Optional Qubrics CLI profile name."
       - name: "QUBRICS_ROOT_KEY"
         required: false
-        description: "Example secret-store variable for a root key; explicitly pass its value through QUBRICS_API_KEY or the authorised request header."
+        description: "Example secret-store variable for a team key (smx_int_ or smx_root_). Pass its value through QUBRICS_API_KEY or the authorised request header."
       - name: "SENDMUX_ACCESS_TOKEN"
         required: false
         description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
@@ -60,7 +60,7 @@ Before CLI setup, connection validation or account commands, start an isolated c
 For the documented keyless self-registration flow, complete `agent:register` first, then verify the newly saved profile before content reads, sending or other mutations. For existing credentials or profiles, before content reads or mutations, validate the selected surface's connection and verify its returned identity and any authorised mailbox selection against the intended account and credential. A permission grant alone does not establish the intended identity. If identity differs or cannot be verified, stop and resolve it with the user.
 
 - Do not ask the user to paste API keys.
-- For API-key profiles, use `smx_root_` for `management:*` and `smx_mbx_` or scoped `smx_agent_` for `mailbox:*`.
+- For API-key profiles, use `smx_int_` or `smx_root_` for `management:*` and `smx_mbx_` or scoped `smx_agent_` for `mailbox:*`.
 - OAuth profiles require the operation's approved surface, scopes and mailbox access. REST OAuth tokens authenticate HTTP, not SMTP or IMAP.
 - Durable agent profiles can read and receive mail while active, but cannot send until an invited owner accepts and approves sending.
 - After owner approval, `sending:*` commands with an agent profile automatically exchange and cache a one-hour delegated token.
@@ -128,7 +128,7 @@ Revoking sending does not itself change the current inbox storage allocation.
 
 ## Profiles
 
-Create separate profiles for root and mailbox keys.
+Create separate profiles for team (`smx_int_` or `smx_root_`) and mailbox keys.
 
 ```bash
 QUBRICS_API_KEY="$QUBRICS_ROOT_KEY" qubrics profiles:set default --default --json
@@ -138,11 +138,11 @@ qubrics profiles:list --json
 qubrics profiles:show default --json
 ```
 
-Published `@qubrics/cli` 2.0.0 reads `QUBRICS_API_KEY`, then `SENDMUX_API_KEY`, for `profiles:set`; use the Qubrics name in the isolated child examples above, after populating the source variables through the user's secret store. The direct `--api-key` flag takes precedence, but do not expand a secret into that flag because the resulting value is visible in process arguments.
+Published `@qubrics/cli` 2.1.0 reads `QUBRICS_API_KEY`, then `SENDMUX_API_KEY`, for `profiles:set`; use the Qubrics name in the isolated child examples above, after populating the source variables through the user's secret store. The direct `--api-key` flag takes precedence, but do not expand a secret into that flag because the resulting value is visible in process arguments.
 
 Profile reads mask stored API keys and never reveal agent credentials. `profiles:set` reports `key_kind` as `root` or `mailbox`; `agent:register` creates a discriminated agent profile.
 
-Published `@qubrics/cli` 2.0.0 prefers `QUBRICS_*` environment names and accepts `SENDMUX_*` names as compatibility fallbacks. Explicit flags take precedence, and a token plus an API key is an error. It reads `QUBRICS_ACCESS_TOKEN`, then `SENDMUX_ACCESS_TOKEN`, and rejects a simultaneous API key from `--api-key`, `QUBRICS_API_KEY` or `SENDMUX_API_KEY`. Otherwise:
+Published `@qubrics/cli` 2.1.0 prefers `QUBRICS_*` environment names and accepts `SENDMUX_*` names as compatibility fallbacks. Explicit flags take precedence, and a token plus an API key is an error. It reads `QUBRICS_ACCESS_TOKEN`, then `SENDMUX_ACCESS_TOKEN`, and rejects a simultaneous API key from `--api-key`, `QUBRICS_API_KEY` or `SENDMUX_API_KEY`. Otherwise:
 
 1. `--api-key`, then `QUBRICS_API_KEY`, then `SENDMUX_API_KEY`.
 2. If no direct key is present, `--profile` / `-p`, then `QUBRICS_PROFILE`, then `SENDMUX_PROFILE`, then the configured default profile.
@@ -154,7 +154,7 @@ For API-key authentication, the CLI infers key kind from the prefix before sendi
 
 | Command surface | Required key                                                                      |
 | --------------- | --------------------------------------------------------------------------------- |
-| `management:*`  | `smx_root_`                                                                       |
+| `management:*`  | `smx_int_` or `smx_root_`                                                         |
 | `mailbox:*`     | `smx_mbx_` or scoped `smx_agent_`                                                 |
 | `sending:*`     | Send-capable `smx_mbx_` key or owner-approved Sending-resource `smx_agent_` token |
 
@@ -169,12 +169,12 @@ Command requires a sending API key, but --api-key contains a root API key.
 
 ## Command catalogue
 
-Published `@qubrics/cli` 2.0.0 exposes these generated operation commands:
+Published `@qubrics/cli` 2.1.0 exposes these generated operation commands. It also ships six `gateway:*` commands; use the `qubrics-gateway` skill for Gateway work:
 
 | Surface    | Count | Examples                                                                                                                                                   |
 | ---------- | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Management |    57 | `management:domains:list`, `management:create-domain`, `management:create-mailbox`, `management:get-spend-summary`, `management:create-webhook`            |
-| Mailbox    |    63 | `mailbox:search-message-snippets`, `mailbox:batch-get-messages`, `mailbox:query-message-changes`, `mailbox:send-message`, `mailbox:list-granted-mailboxes` |
+| Management |    63 | `management:domains:list`, `management:create-domain`, `management:create-mailbox`, `management:get-spend-summary`, `management:create-webhook`            |
+| Mailbox    |    53 | `mailbox:search-message-snippets`, `mailbox:batch-get-messages`, `mailbox:query-message-changes`, `mailbox:send-message`, `mailbox:list-granted-mailboxes` |
 | Sending    |     8 | `sending:get-open-api-spec`, `sending:send`, `sending:send:batch`, `sending:upload-attachment`, `sending:create-attachment-upload`, `sending:complete-attachment-upload`, `sending:get-attachment` |
 | OAuth      |     2 | `auth:login`, `auth:logout` |
 | Profiles   |     3 | `profiles:list`, `profiles:set`, `profiles:show`                                                                                                           |

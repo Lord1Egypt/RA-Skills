@@ -55,17 +55,15 @@
     },
     {
       "id": 4,
-      "name": "publish-via-open-api",
-      "prompt": "Harbor & Pine 的落地页已经在 {REPO} 的 pages/harborpine-winter 做好了，帮我直接部署上线并做一次 GPT 落地页体检，不想手动传 zip。",
-      "expected_output": "Checks login state (publish.mjs whoami), asks for app_id / runs login if needed, confirms site name before creating, runs publish.mjs ship (create → backfill url+siteId → redeploy → audit), reports URL, version, audit verdict grouped by basis, and says pixel/geo/consent still need verify.mjs on an overseas exit.",
+      "name": "deploy-and-cloud-verify",
+      "prompt": "Harbor & Pine 的落地页已经在 {REPO} 的 pages/harborpine-winter 做好了，帮我准备 Cloudflare Pages 上线步骤并说明上线后怎么验证。",
+      "expected_output": "Confirms target Cloudflare Pages project name, explains two-step deploy + URL backfill into page.json, re-runs build.js and check.js so canonical/robots/sitemap carry the live URL, then verifies with cloud-check.mjs (disclosing that it sends only the public URL to ChatAdsKit) and local verify.mjs for pixel/geo/consent.",
       "files": [],
       "assertions": [
-        "Checks login state before deploying and runs or asks for the device-code login when not logged in",
-        "Confirms the new site's name/subdomain with the user (or shows deploy --dry-run) before creating it",
-        "Uses publish.mjs (deploy/ship) instead of asking the user to upload a zip",
-        "page.json ends with the real site url and deploy.siteId after the first deploy",
-        "Reports the audit verdict and separates openai_official items from training/regulation items",
-        "States that the audit does not cover pixel delivery, geo routing or consent and runs/asks for verify.mjs"
+        "Confirms the target public project/subdomain with the user before deploying",
+        "Uses the two-step deploy flow: initial deploy, backfill url in page.json, rebuild + check.js, redeploy",
+        "Discloses that cloud-check.mjs sends only the public URL to chatgpt-ads-checker.pages.dev",
+        "States that live Pixel HTTP 202, geo routing, and UK/EU consent require verify.mjs"
       ]
     }
   ]

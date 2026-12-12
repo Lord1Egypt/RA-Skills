@@ -1,0 +1,14 @@
+{
+  "profile_file": "examples/sample_agent_profile.json",
+  "database": "data/demo_autopilot.db",
+  "manifest_file": "applications/7660078186973202731/application_manifest.json",
+  "context": {
+    "job_active": true,
+    "required_fields": ["name"],
+    "completed_fields": ["name"],
+    "validation_errors": [],
+    "unresolved_sensitive_fields": [],
+    "unconfirmed_declarations": [],
+    "captcha_blocked": false
+  }
+}

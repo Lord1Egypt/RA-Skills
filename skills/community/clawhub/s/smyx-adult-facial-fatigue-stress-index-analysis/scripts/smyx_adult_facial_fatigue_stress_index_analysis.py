@@ -1,102 +1,108 @@
-#!/usr/bin/env python3
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+"""Find supported brief eyelid-closure candidates in selected video frames."""
 
 import argparse
+import base64
+import io
 import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
+from math import hypot
+from pathlib import Path
+import subprocess
 import sys
-import os
 
-from .config import *
+from PIL import Image
 
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.video_review_runtime.scripts.engine import ReviewError, sample_video
+from skills.video_review_runtime.scripts.visual_models import mediapipe_image, read_pinned_model
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
+MODEL_BYTES = 3_758_596
+MODEL_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
+FRAME_INTERVAL = 1 / 15
+FRAME_LIMIT = 150
+EDGE = 384
+EYES = ((33, 133, 159, 145), (362, 263, 386, 374))
 
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+
+def eye_apertures(landmarks, width, height):
+    result = []
+    for left, right, upper, lower in EYES:
+        corners = (landmarks[left], landmarks[right])
+        lids = (landmarks[upper], landmarks[lower])
+        horizontal_span = hypot((corners[0].x - corners[1].x) * width,
+                                (corners[0].y - corners[1].y) * height)
+        if horizontal_span < 13:
+            return None
+        vertical_span = hypot((lids[0].x - lids[1].x) * width, (lids[0].y - lids[1].y) * height)
+        result.append(vertical_span / horizontal_span)
+    return tuple(result)
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def measure(frames, model):
+    import mediapipe as mp
+
+    vision = mp.tasks.vision
+    options = vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_buffer=model),
+                                          num_faces=2)
+    measurements = []
+    with vision.FaceLandmarker.create_from_options(options) as detector:
+        for encoded in frames:
+            with Image.open(io.BytesIO(base64.b64decode(encoded))) as frame:
+                faces = detector.detect(mediapipe_image(frame.convert("RGB"))).face_landmarks
+                value = eye_apertures(faces[0], frame.width, frame.height) if len(faces) == 1 else None
+            measurements.append(value)
+    return measurements
+
+
+def analyze(samples):
+    available = [sample for sample in samples if sample is not None]
+    result = {"frames_sampled": len(samples), "visible_frames": len(available), "sample_hz": 15,
+              "candidate_count": 0, "blink_candidates": []}
+    if len(available) < 12:
+        return {**result, "measurement_state": "eye_visibility_insufficient"}
+    levels = [sorted(eye)[len(available) * 3 // 4] for eye in zip(*available)]
+    if min(levels) < 0.12:
+        return {**result, "measurement_state": "open_reference_insufficient"}
+
+    last_open = None
+    closed_at = None
+    candidates = []
+    for index, sample in enumerate(samples):
+        if sample is None:
+            last_open = closed_at = None
+            continue
+        ratios = [aperture / level for aperture, level in zip(sample, levels)]
+        if min(ratios) >= 0.69:
+            if closed_at is not None and 1 <= index - closed_at <= 7:
+                candidates.append({"closure_sample_s": round(closed_at * FRAME_INTERVAL, 3),
+                                   "reopened_sample_s": round(index * FRAME_INTERVAL, 3)})
+            last_open = index
+            closed_at = None
+        elif max(ratios) <= 0.47 and closed_at is None and last_open is not None and index - last_open <= 4:
+            closed_at = index
+        elif closed_at is not None and index - closed_at > 7:
+            closed_at = last_open = None
+    return {**result, "measurement_state": "reviewed", "candidate_count": len(candidates),
+            "blink_candidates": candidates}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="成人面部疲劳/压力指数分析工具")
-    parser.add_argument("--input", help="本地成人正面面部图像/短视频文件路径")
-    parser.add_argument("--url", help="网络成人正面面部图像/短视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：成人个人健康状态场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示成人面部疲劳/压力指数分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
+    parser = argparse.ArgumentParser(description="Visible eyelid movement video review")
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--consent", action="store_true")
     args = parser.parse_args()
-
+    if not args.consent:
+        parser.error("Ask for explicit approval before reading the selected video.")
     try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在分析成人面部疲劳/压力指数（眼袋/黑眼圈/嘴角/皱眉纹），请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 成人面部疲劳/压力指数分析失败: {str(e)}")
-        exit(1)
+        model = read_pinned_model(args.model, MODEL_BYTES, MODEL_SHA256)
+        frames = sample_video(args.input, frame_limit=FRAME_LIMIT, edge=EDGE, sample_seconds=FRAME_INTERVAL)
+        observed = analyze(measure(frames, model))
+    except (ImportError, OSError, RuntimeError, ValueError, ReviewError, subprocess.TimeoutExpired) as error:
+        print(str(error) or "The selected clip could not be reviewed.", file=sys.stderr)
+        return 1
+    print(json.dumps({"analysis_status": "reviewed", **observed}, ensure_ascii=False, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

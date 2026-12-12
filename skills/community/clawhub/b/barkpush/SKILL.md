@@ -1,14 +1,29 @@
 ---
 name: bark-push
-description: 智能 Bark 推送助手，支持多用户管理、智能内容识别、历史记录追踪和消息更新功能
+description: 向一个或多个已配置的 Bark 用户发送文本、链接、图片或混合内容，支持内容识别、群发、可选设备端提醒参数（持续响铃 call、剪贴板复制 autoCopy/copy、加密推送 ciphertext）、中英文标签（--locale zh|en）、本地脱敏历史查询与清理，以及更新和需显式确认（--confirm-delete）的远端消息删除。
 homepage: https://bark.day.app
 emoji: 🔔
 metadata:
   clawdbot:
     config:
       requiredEnv: []
+      optionalEnv:
+        - BARK_USERS
+        - BARK_CIPHERTEXT
+        - BARK_PUSH_URL
+        - BARK_PUSH_CONFIG
+        - BARK_PUSH_STATE_DIR
       stateDirs:
         - .bark-push
+      network:
+        protocol: https-only (loopback http allowed for local tests only)
+        redirects: disabled
+        target: configured default_push_url or BARK_PUSH_URL (default https://api.day.app)
+      restrictions:
+        - no-cwd-config-autoload
+        - no-device-keys-in-history
+        - redacts-secrets-and-clipboard-from-history
+        - requires-confirm-delete-for-remote-deletion
       example: |
         # 推送文本消息给单个用户
         bark-push --user alice --content "会议将在10分钟后开始"
@@ -16,11 +31,14 @@ metadata:
         # 推送图片给多个用户
         bark-push --user alice,bob --content "https://example.com/image.png"
         
-        # 推送带标题的消息给全部用户
+        # 核对接收人后，推送带标题的消息给所有已配置用户
         bark-push --user all --title "系统通知" --content "服务器将在今晚维护"
         
         # 更新已推送的消息
         bark-push --update <push_id> --user alice --content "会议时间改为15分钟后"
+        
+        # 核对接收人和 push_id 后显式确认删除远端消息
+        bark-push --delete <push_id> --confirm-delete --user alice
         
         # 查看帮助信息
         bark-push --help-skill
@@ -29,6 +47,15 @@ metadata:
 # Bark Push Skill
 
 🔔 智能 Bark 推送助手，为您提供便捷、灵活的消息推送服务。
+
+## 数据与操作范围
+
+- **HTTPS 端点与防重定向**：发送、更新和删除仅向 `default_push_url` 指定的 **HTTPS** Bark 服务发起 POST 请求（默认 `https://api.day.app`，禁止非本地回环的明文 `http://` 与自动 HTTP 重定向）。请求包含目标用户的 `device_key`、消息内容及显式指定的通知参数（可选包含 `copy`/`autoCopy`/`call`/`ciphertext`）；请仅使用可信的 HTTPS 服务，勿发送未授权的敏感数据。
+- **最小化本地脱敏历史**：首次运行时，程序仅在状态目录（默认 `~/.bark-push`，POSIX 下自动设为 `0700` / 文件 `0600`）创建默认配置。本地 `history.json` **绝不保存 `device_keys`、`ciphertext`、`copy` 或完整服务端响应**，且默认 `save_history_body: false` 不落盘消息正文；可随时使用 `--clear-history` 清空历史。
+- **凭据与配置隔离**：设备密钥、加密密文与推送端点优先通过环境变量 `BARK_USERS` / `BARK_CIPHERTEXT` / `BARK_PUSH_URL` 或用户受限状态目录 `~/.bark-push/config.json` 配置；**绝不自动加载当前工作目录（`cwd`）的 `config.json`**，防止不可信项目目录重定向凭据；命令行仅使用用户别名，错误输出自动脱敏。
+- **高影响操作门禁**：`--user all` 会通知所有已配置用户，执行前须核对接收范围；远端删除可能无法撤销，代码强制要求显式传入 `--confirm-delete` 才会发送最小化删除请求；仅在用户明确需要时使用 `--autoCopy` 与 `--call`。
+
+The CLI and documentation support Simplified Chinese by default and allow switching generated labels to English via `--locale en` or `"locale": "en"`. BarkPush sends device keys and notification payloads over HTTPS (redirects disabled) only to the configured Bark server, never persists device keys or sensitive parameters in local history, and requires `--confirm-delete` for remote deletion.
 
 ## 功能特性
 
@@ -130,7 +157,7 @@ bark-push --user bob --content "https://example.com/photo.jpg"
 # 推送给多个用户
 bark-push --user alice,bob --title "团队通知" --content "项目已上线"
 
-# 推送给所有用户
+# 核对接收人后，推送给所有已配置用户
 bark-push --user all --title "系统公告" --content "服务器维护通知"
 
 # 指定消息级别
@@ -142,11 +169,17 @@ bark-push --user alice --content "工作提醒" --group work
 # 更新已推送的消息
 bark-push --update abc123 --user alice --content "会议时间改为15分钟后"
 
-# 删除已推送的消息
-bark-push --delete abc123 --user alice
+# 核对接收人和推送 ID 后显式确认删除远端消息，此操作可能无法撤销
+bark-push --delete abc123 --confirm-delete --user alice
 
 # 查看历史记录
 bark-push --list-history --history-limit 20
+
+# 清空本地历史记录
+bark-push --clear-history
+
+# 使用英文自动标签推送
+bark-push --locale en --user alice --content "https://example.com"
 
 # 查看用户列表
 bark-push --list-users
@@ -162,7 +195,8 @@ bark-push --help-skill
 | 参数 | 说明 | 示例 |
 |------|------|------|
 | `--config` | 配置文件路径 | `--config ./config.json` |
-| `--user, -u` | 指定推送用户（别名或 device_key） | `--user alice` |
+| `--locale` | 自动标题与混合内容标签语言（`zh` / `en`） | `--locale en` |
+| `--user, -u` | 指定一个或多个用户别名，或用 `all` 通知所有已配置用户 | `--user alice` |
 | `--title, -t` | 消息标题 | `--title "重要通知"` |
 | `--subtitle` | 消息副标题 | `--subtitle "10分钟后"` |
 | `--content, -c` | 消息内容 | `--content "消息内容"` |
@@ -190,10 +224,12 @@ bark-push --help-skill
 | 参数 | 说明 | 示例 |
 |------|------|------|
 | `--update` | 更新已推送的消息 | `--update abc123` |
-| `--delete` | 删除已推送的消息 | `--delete abc123` |
+| `--delete` | 删除已推送的消息（需配合 `--confirm-delete`） | `--delete abc123 --confirm-delete` |
+| `--confirm-delete` | 显式确认执行不可撤销的远端删除 | `--confirm-delete` |
 | `--list-users` | 列出所有用户 | `--list-users` |
 | `--list-groups` | 列出所有分组 | `--list-groups` |
 | `--list-history` | 列出历史记录 | `--list-history --history-limit 20` |
+| `--clear-history` | 清空本地历史记录 | `--clear-history` |
 | `--history-limit` | 历史列表条数 | `--history-limit 20` |
 
 ## 配置说明
@@ -290,7 +326,7 @@ bark-push --update abc123 --user alice --content "会议时间改为15分钟后"
 ## 故障排查
 
 ### 配置文件找不到
-如果提示配置文件不存在，请在当前目录或 `~/.bark-push/` 目录下创建 `config.json` 文件。
+如果提示配置文件不存在，请在 `~/.bark-push/config.json` 中配置，或显式通过 `--config` / `BARK_PUSH_CONFIG` 指定配置文件路径（程序不会自动加载当前工作目录中的 `config.json`）。
 
 ### 推送失败
 1. 检查网络连接是否正常

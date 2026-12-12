@@ -11,9 +11,9 @@ import re
 from .audio import SOUND_WORDS
 from .capabilities import stage_lines, untested_lines
 from .constants import CLOSING_QUOTES, LINE_PAUSE_S
-from .sound import event_text
+from .sound import apart_text, event_text
 from .util import mmss
-from .voice import word_mark
+from .voice import sound_note, word_mark
 
 PLACEHOLDERS = ("shots", "lines", "captions", "graphics", "sound")
 PAUSES_LISTED = 8  # past this many pauses under the voice, the sound table gives their floors' range, not each one
@@ -196,9 +196,12 @@ def shots_md(idx, A):
 
 # ----------------------------------------------------------------------------- spoken lines
 def pauses_in(ws):
-    """The pauses between a line's words, LINE_PAUSE_S or longer, as start–end."""
+    """The pauses between a line's words, LINE_PAUSE_S or longer, as start–end, an edge the sound did not settle on the
+    voice marked '~'."""
     return [
-        f"{a['end']:.2f}–{b['start']:.2f}" for a, b in zip(ws, ws[1:]) if b["start"] - a["end"] >= LINE_PAUSE_S - 1e-9
+        f"{word_mark(a, 'end')}{a['end']:.2f}–{word_mark(b, 'start')}{b['start']:.2f}"
+        for a, b in zip(ws, ws[1:])
+        if b["start"] - a["end"] >= LINE_PAUSE_S - 1e-9
     ]
 
 
@@ -216,7 +219,7 @@ def lines_md(idx, A):
         L += ([""] if L else []) + ["No spoken lines."]
     if vsegs:
         L += [""] if L else []
-        L += lines_table(vsegs)
+        L += lines_table(vsegs, idx)
     music = A["_local"].get("dropped_as_music") or []
     if music:
         words = idx.get("_words") or []
@@ -232,12 +235,15 @@ def lines_md(idx, A):
     return L
 
 
-def lines_table(vsegs):
-    """The spoken lines: their times, speaker, mode, rate, pauses and words, then each line word by word."""
+def lines_table(vsegs, idx=None):
+    """The spoken lines: their times, speaker, mode, rate, pauses and words, then each line word by word (idx: the
+    scan's index, whose voice record and sound measures give a '~' edge what the sound gives it)."""
+    vr, words, au = (idx or {}).get("voice"), (idx or {}).get("_words") or [], (idx or {}).get("audio")
     L = []
     L += [
-        "Times to 0.01 s, measured on the voice (~ = the speech recognizer's time, where the sound did not settle the "
-        "edge: no quiet between two words, or a sound under or touching the voice; read = the analysis's own, read on "
+        "Times to 0.01 s, measured on the voice (~ = not settled on the voice: the speech recognizer's time, where the "
+        "sound did not settle the edge, with no quiet between two words or a sound under or touching the voice; or the "
+        "time of a sound a quiet of 0.2 s or more parts from the rest of its word; read = the analysis's own, read on "
         "frames). Rate over each line's words, counted on the line as it reads.",
         "",
         "| Line | Time | Speaker | Mode | Rate | Pauses | Words |",
@@ -261,11 +267,24 @@ def lines_table(vsegs):
             f"{MODE_WORDS.get(v.get('mode'), 'not given')} | {rate} | {', '.join(pauses_in(ws)) or 'none'} | "
             f"“{cell(v['text'])}” |"
         )
-    L += ["", "Word by word, as the speech recognizer heard them (start times; ~ = the recognizer's):"]
+    L += [
+        "",
+        "Word by word, as the speech recognizer heard them (start times; ~ = not settled on the voice: the "
+        "recognizer's time, followed by the time the sound gives it where only a sound under the voice kept it "
+        "(where a sound stays up, the voice can lie further in than that time); where that time falls on a rise or "
+        "band peak the scan lists with no word under it, what it falls on follows (the voice's own start or another "
+        "sound); or the time of a sound a quiet of 0.2 s or more parts from the rest of the word, followed by every "
+        "sound the word holds):",
+    ]
     for v in vsegs:
         ws = v.get("_words") or []
         L.append(
-            f"- {v['id']}: " + " · ".join(f"{w['word'].strip()} {word_mark(w, 'start')}{w['start']:.2f}" for w in ws)
+            f"- {v['id']}: "
+            + " · ".join(
+                f"{w['word'].strip()} {word_mark(w, 'start')}{w['start']:.2f}"
+                + sound_note(vr, words, w, "start", audio=au)
+                for w in ws
+            )
         )
     return L
 
@@ -282,7 +301,13 @@ def style_words(e):
         return show(p[k]) + tag
 
     ms = e["_measured_style"]
-    none = "none" if ms.get("states_measured") else "not measured"  # measured with none, or not measured at all
+    # states measured, but no value agreed on by half of them or more (a 1-2 px outline, a box behind captions that
+    # follow each other with no gap can fail to separate from the picture), or not measured at all
+    none = "not found" if ms.get("states_measured") else "not measured"
+
+    def edge(k):  # an outline or a box: its value; none read by the analysis (`null` in the readings); or as above
+        return val(k) if k in p else "none (read)" if src.get("params." + k) == "seen" else none
+
     fill = (
         val("color")
         if "color" in p
@@ -296,8 +321,8 @@ def style_words(e):
         f"y {val('position_y_ratio')}"
         + (f", x {val('position_x_ratio')}" if "position_x_ratio" in p else "")
         + f", size {val('approximate_size', lambda s: s.replace('_', ' '))}, fill {fill}, "
-        f"outline {val('outline_color') if 'outline_color' in p else none}, "
-        f"box {val('box_color') if 'box_color' in p else none}, "
+        f"outline {edge('outline_color')}, box {edge('box_color')}, "
+        + (f"shadow {ms['shadow_color']}, " if ms.get("shadow_color") else "")
         + (
             f"at most {p['cue_max_words']} word{'s' * (p['cue_max_words'] != 1)} at a time"
             + {"seen": " (read)"}.get(src.get("params.cue_max_words"), "")
@@ -405,8 +430,17 @@ def sound_md(idx, A):
     uv = au.get("under_voice") or {}
     if uv.get("pauses") is not None and "speech_db" in uv:
         fl = [f for _, _, f, _ in uv["pauses"]]
+        reach = []
         if len(fl) > PAUSES_LISTED:  # the range and the median; every pause is in riffsheet.json
             floors = f"from {min(fl):.0f} to {max(fl):.0f} dB, median {sorted(fl)[len(fl) // 2]:.0f} dB"
+            # and, last on the line, where each kind lies, from its earliest pause to its latest: the verdict covers
+            # only their time
+            kinds = (("continues", "stay up"), ("silent", "fall to near silence"), ("between", "stay in between"))
+            for kind, what in kinds:
+                ps = [(a, b) for a, b, _, k in uv["pauses"] if k == kind]
+                if ps:
+                    at = f"from {min(a for a, _ in ps):.2f} to {max(b for _, b in ps):.2f} s"
+                    reach.append(f"{'the pauses that' if not reach else 'those that'} {what} lie {at}")
         else:
             floors = ", ".join(f"{a:.2f}–{b:.2f} s {f:.0f} dB" for a, b, f, _ in uv["pauses"]) or "none"
         bq = au.get("bands_in_quiet")
@@ -430,7 +464,8 @@ def sound_md(idx, A):
         L.append(
             f"- Speech: median {uv['speech_db']:.0f} dB. Under the voice: {UNDER_WORDS[uv['verdict']]} ("
             f"{uv.get('continues', 0)} of {len(uv['pauses'])} pauses stay within 20 dB of the speech, "
-            f"{uv.get('silent', 0)} fall to near silence); the quietest 20 ms of each pause: {floors}{together}{held}."
+            f"{uv.get('silent', 0)} fall to near silence{apart_text(uv['pauses'])}); the quietest 20 ms of each pause: "
+            f"{floors}{together}{held}" + ("; " + ", ".join(reach) if reach else "") + "."
         )
     elif heard:
         L.append("- Under the voice: not measured (no pause between the words to measure it in).")
@@ -438,7 +473,15 @@ def sound_md(idx, A):
         nw = ", ".join(f"{a:.2f}–{b:.2f} s {k}" for a, b, k in au["no_word"]) or "none"
         L.append(f"- Sound no word holds (a breath, a hum, a click, an effect, or words the transcript lacks): {nw}.")
     ev = au.get("events_no_word") or []
-    what = "Rises and drops with no word under them" if heard else "Rises and drops (the words are not known)"
+    # set against the spoken lines' words only (build.events_no_word): said so where other words were left out
+    lined = sum(len(v.get("_words") or []) for v in A["audio"]["voice_segments"])
+    what = (
+        "Rises and drops (the words are not known)"
+        if not heard
+        else "Rises and drops with no word of a spoken line under them"
+        if lined < len(idx.get("_words") or [])
+        else "Rises and drops with no word under them"
+    )
     L.append(f"- {what}: " + (", ".join(event_text(e) for e in ev) or "none") + ".")
     p = au.get("pulse")
     if p is not None:

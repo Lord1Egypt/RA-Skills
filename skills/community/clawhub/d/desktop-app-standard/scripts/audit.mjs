@@ -2,7 +2,7 @@
 // Read-only fact collector for Tauri / Electron apps.
 // Reads project files and upstream metadata. Only --out writes a report.
 import fs from 'node:fs';
-import { deliveryFindings } from './delivery-checks.mjs';
+import { deliveryFindings, installerLanguage } from './delivery-checks.mjs';
 import path from 'node:path';
 import { TOOL_VERSION, exact, compare, stableMax, walk, read, cargoPackages, workflowHints, usageHints, requestJson, releaseHistory,
   LOCKFILES, parseYarnLock, parsePnpmLock, parseBunLock, resolveFromLock, electronSupportedMajors, nodeSupportFacts, classifyNotes,
@@ -51,7 +51,7 @@ const incomplete = msg => { report.collectionComplete = false; if (msg) report.w
 // ---------------- scan ----------------
 let scan;
 try { scan = walk(root); } catch (e) { die(`无法读取项目目录: ${e.message.split('\n')[0]}`); }
-report.scan = { fileCount: scan.files.length, limited: scan.limited, skipped: scan.skipped, excluded: scan.excluded, ciMethod: 'comment-stripped line heuristics, not a YAML parser' };
+report.scan = { fileCount: scan.files.length, limited: scan.limited, skipped: scan.skipped, excluded: scan.excluded, ciMethod: 'line heuristics; YAML job dependencies and steps for winget publication order' };
 if (scan.limited) incomplete('扫描命中文件/深度上限，请按应用子目录分别运行。');
 // A skipped directory is an unscanned subtree: symlinks are skipped to avoid loops,
 // and an unreadable directory cannot be enumerated. Either way "complete" would be a
@@ -195,10 +195,14 @@ for (const app of applications) {
 }
 const electronMajor = (() => { const v = report.inventory.find(x => x.name === 'electron' && x.resolved)?.resolved; return v ? Number(v.split('.')[0]) : null; })();
 let platforms = ['windows', 'macos', 'linux'];
+let language = installerLanguage();
+let declaredLanguage = {};
 const policyNotes = [], acceptedRules = new Map();
 const osOf = list => [...new Set(list.map(p => String(p).split('-')[0].replace(/^win$/, 'windows').replace(/^mac$|^darwin$/, 'macos')))];
 if (scan.files.includes('.desktop-policy.json')) {
   const pol = parseJson('.desktop-policy.json');
+  try { language = installerLanguage(pol); } catch (error) { die(error.message); }
+  declaredLanguage = pol?.installerLanguage ?? {};
   // House style is the default; only a documented deviation (reason + revisitWhen) narrows it.
   const dev = Array.isArray(pol?.deviations) ? pol.deviations.find(d => d?.rule === 'platforms' && Array.isArray(d.value)) : null;
   const documented = d => [d.reason, d.revisitWhen].every(v => typeof v === 'string' && v.trim().length > 0);
@@ -226,7 +230,8 @@ if (scan.files.includes('.desktop-policy.json')) {
 const workflowFiles = scan.files.filter(f => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
 const actionsLock = scan.files.includes('.github/workflows/actions.lock');
 for (const file of workflowFiles) report.actions.push(...workflowHints(file, text(file) ?? '', actionsLock).actions);
-const ctx = defaultContext({ isTauri, hasElectron, hasElectronUpdater: has('electron-updater'), usesTauriUpdater, tauriCreateUpdaterArtifacts,
+const ctx = defaultContext({ workflowSources: new Map(workflowFiles.map(file => [file, text(file)])),
+  isTauri, hasElectron, hasElectronUpdater: has('electron-updater'), usesTauriUpdater, tauriCreateUpdaterArtifacts,
   tauriBothWindowsBundles, electronMajor, lockfiles: lockfileKinds, packageManager: report.packageManager ?? (yarnFlavor ? `yarn (${yarnFlavor})` : null), yarnFlavor, enginesNode, platforms });
 const trapError = ({ file, id, error }) => incomplete(`${file}: 陷阱 ${id} 执行失败（${error?.message ?? error}）；该检查未完成`);
 const applicationRuleIds = new Set(['tauri-updater-manifest', 'updater-json-prefer-nsis', 'electron-updater-manifest',
@@ -277,9 +282,14 @@ if (isTauri || hasElectron || dotnet) {
   }
 }
 report.ciFindings.push(...policyNotes);
-report.ciFindings.push(...deliveryFindings(scan.files
-  .filter(file => /\.cs$|\.iss$|(?:release|publish)[^/]*\.(?:[cm]?js|ps1)$|(?:^|\/)package\.json$|electron-builder\.(?:json5?|ya?ml)$/.test(file))
-  .map(file => ({file, text: text(file) ?? ''}))));
+const delivery = deliveryFindings(scan.files
+  .filter(file => /\.cs$|\.iss$|(?:release|publish)[^/]*\.(?:[cm]?js|ps1)$|(?:^|\/)package\.json$|electron-builder\.(?:json5?|ya?ml)$|(?:^|\/)(?:tauri(?:\.windows)?\.conf\.json5?|Tauri(?:\.windows)?\.toml)$/.test(file))
+  .map(file => ({file, text: text(file) ?? ''})), language);
+report.ciFindings.push(...delivery);
+for (const finding of delivery) {
+  if (finding.id === 'installer-config-unverified' && finding.file.endsWith('.json'))
+    incomplete(finding.file + ': ' + finding.detail);
+}
 
 // ---------------- Node toolchain pins ----------------
 const nodePins = [], nodePinSeen = new Set();
@@ -450,6 +460,8 @@ if (auditFrameworks) {
   for (const item of report.inventory) item.targetMajor = targetMajors[item.ecosystem]?.[item.name] ?? null;
 }
 
+const pluginNames = inventory => new Set(inventory.map(item =>
+  /^(?:tauri-plugin-|@tauri-apps\/plugin-)([\w-]+)$/.exec(item.name)?.[1]).filter(Boolean));
 if (!offline && auditFrameworks) {
   const knownVersions = new Map();
   for (const key of [...new Set(report.inventory.map(x => `${x.ecosystem}:${x.name}`))]) {
@@ -520,23 +532,9 @@ if (!offline && auditFrameworks) {
     for (const rel of history.releases.filter(r => (!floor || compare(r.version, floor) > 0) && (!target || compare(r.version, target) <= 0))) pushChange(fw.name, rel);
   });
   // Official Tauri plugins: JS and Rust halves must move together; changelog lives in plugins-workspace (branch v2).
-  const plugins = new Set(report.inventory.map(x => /^(?:tauri-plugin-|@tauri-apps\/plugin-)([\w-]+)$/.exec(x.name)?.[1]).filter(Boolean));
-  for (const p of plugins) await collect(`plugin:${p}`, async () => {
+  for (const p of pluginNames(report.inventory)) await collect(`plugin:${p}`, async () => {
     const rustName = `tauri-plugin-${p}`, jsName = `@tauri-apps/plugin-${p}`;
     const local = lowest(rustName) ?? lowest(jsName), target = targetOf(rustName) ?? targetOf(jsName);
-    for (const app of multiApplication ? applications : [{directory: null, inventory: report.inventory}]) {
-      const rust = app.inventory.filter(x => x.name === rustName), js = app.inventory.filter(x => x.name === jsName);
-      if (!rust.length && !js.length) continue;
-      if (multiApplication && new Set(rust.map(item => item.resolved)).size > 1) {
-        incomplete(`${app.directory}: 插件 ${p} 的 Cargo 锁文件含多个版本，无法确认直接依赖；用 cargo metadata 核验`); continue;
-      }
-      const location = multiApplication ? {application: app.directory} : {};
-      const pairOk = rust.length && js.length ? rust.every(r => js.every(j => r.resolved && r.resolved === j.resolved)) : null;
-      report.compatibility.push({ ...location, rule: 'official-plugin-exact-pair', plugin: p, status: pairOk === false ? 'mismatch' : pairOk ? 'ok' : 'one-side-only',
-        rust: rust.map(x => ({ version: x.resolved, file: x.manifest })), js: js.map(x => ({ version: x.resolved, file: x.manifest })), source: 'https://v2.tauri.app/develop/updating-dependencies' });
-      if (pairOk === false) report.frameworkFindings.push({ ...location, id: 'tauri-plugin-skew', severity: 'P0', confidence: 'confirmed', file: rust[0].manifest,
-        detail: `插件 ${p} 的 Rust(${rust.map(x => x.resolved).join('/')}) 与 JS(${js.map(x => x.resolved).join('/')}) 版本不一致；不会在构建时失败，而是运行时缺命令/行为错位。`, fix: '同一提交中把两侧升级到同一完整版本。' });
-    }
     if (!local || !target || compare(local, target) >= 0) return;
     const url = `https://api.github.com/repos/tauri-apps/plugins-workspace/contents/plugins/${p}/CHANGELOG.md?ref=v2`;
     const md = await get(url, { raw: true, allow404: true });
@@ -555,23 +553,56 @@ if (!offline && auditFrameworks) {
     for (const rel of history.releases.filter(r => compare(r.version, floor) > 0 && compare(r.version, target) <= 0)) pushChange(pkg, rel);
   });
 }
-// Tauri API/core minor pairing (offline-safe).
-for (const app of multiApplication ? applications : [{directory: null, inventory: report.inventory}]) {
-  const tauriCore = app.inventory.filter(x => x.name === 'tauri' && x.ecosystem === 'cargo'), tauriApi = app.inventory.filter(x => x.name === '@tauri-apps/api');
-  if (auditFrameworks && tauriCore.length && tauriApi.length) {
-    if (multiApplication && new Set(tauriCore.map(item => item.resolved)).size > 1) {
-      incomplete(`${app.directory}: Tauri core 的 Cargo 锁文件含多个版本，无法确认直接依赖；用 cargo metadata 核验`); continue;
-    }
+// Both compatibility checks use only the local lockfiles, including in offline mode.
+function pairedVersions(rust, js, versionKey) {
+  if (!rust.length || !js.length) return 'one-side-only';
+  const versions = items => new Set(items.map(item => item.resolved));
+  const rustVersions = versions(rust), jsVersions = versions(js);
+  if (rustVersions.size !== 1 || jsVersions.size !== 1 || !rust[0].resolved || !js[0].resolved) {
+    incomplete(`${rust[0].manifest} / ${js[0].manifest}: ${rust[0].name} 与 ${js[0].name} 的解析版本缺失或有多个候选，需核对应用的依赖树。`);
+    return 'unknown';
+  }
+  return versionKey(rust[0].resolved) === versionKey(js[0].resolved) ? 'ok' : 'mismatch';
+}
+if (auditFrameworks) {
+  const source = 'https://v2.tauri.app/develop/updating-dependencies';
+  for (const app of multiApplication ? applications : [{directory: null, inventory: report.inventory}]) {
     const location = multiApplication ? {application: app.directory} : {};
-    const mm = v => v?.split('.').slice(0, 2).join('.');
-    const ok = tauriCore.every(c => tauriApi.every(a => c.resolved && a.resolved && mm(c.resolved) === mm(a.resolved)));
-    report.compatibility.push({ ...location, rule: 'tauri-api-same-minor', status: ok ? 'ok' : 'review', rust: tauriCore.map(x => x.resolved), js: tauriApi.map(x => x.resolved), source: 'https://v2.tauri.app/develop/updating-dependencies',
-      note: 'CLI/build/macros 独立发版，不要求全部版本号相等。' });
-    if (!ok) report.frameworkFindings.push({ ...location, id: 'tauri-api-core-minor-skew', severity: 'P1', confidence: 'heuristic', file: tauriApi[0].manifest,
-      detail: `@tauri-apps/api(${tauriApi.map(x => x.resolved).join('/')}) 与 tauri(${tauriCore.map(x => x.resolved).join('/')}) 的 major.minor 不一致（monorepo 请逐应用配对）。`, fix: '把二者调整到同一 major.minor。' });
+    for (const plugin of pluginNames(app.inventory)) {
+      const rust = app.inventory.filter(item => item.name === `tauri-plugin-${plugin}`);
+      const js = app.inventory.filter(item => item.name === `@tauri-apps/plugin-${plugin}`);
+      const status = pairedVersions(rust, js, version => version);
+      const records = items => items.map(item => ({version: item.resolved, file: item.manifest}));
+      report.compatibility.push({...location, rule: 'official-plugin-exact-pair', plugin, status, rust: records(rust), js: records(js), source});
+      if (status === 'mismatch') report.frameworkFindings.push({...location, id: 'tauri-plugin-skew', severity: 'P0', confidence: 'confirmed', file: rust[0].manifest,
+        detail: `插件 ${plugin} 的 Rust（${rust[0].resolved}）与 JS（${js[0].resolved}）解析版本不同。`, fix: '核对消费方并在同一提交中对齐两侧的完整版本。'});
+    }
+
+    const rust = app.inventory.filter(item => item.ecosystem === 'cargo' && item.name === 'tauri');
+    const js = app.inventory.filter(item => item.name === '@tauri-apps/api');
+    if (!rust.length || !js.length) continue;
+    const status = pairedVersions(rust, js, version => version.split('.').slice(0, 2).join('.'));
+    report.compatibility.push({...location, rule: 'tauri-api-same-minor', status: status === 'mismatch' ? 'review' : status,
+      rust: rust.map(item => item.resolved), js: js.map(item => item.resolved), source, note: 'CLI/build/macros 独立发版。'});
+    if (status === 'mismatch') report.frameworkFindings.push({...location, id: 'tauri-api-core-minor-skew', severity: 'P1', confidence: 'heuristic', file: js[0].manifest,
+      detail: `@tauri-apps/api（${js[0].resolved}）与 tauri（${rust[0].resolved}）的 major.minor 不一致。`, fix: '核对应用实际使用的 JS／Rust 组合，并对齐 major.minor。'});
   }
 }
-// Action pins: latest release and major gap. House style pins major tags, so suggestedPin is `@v<latest major>`.
+const tagPrefix = tag => tag.replace(/\d+(?:\.\d+){0,2}$/, '');
+// Keep the project's pin format. Only suggest refs backed by the collected release and tags.
+function releasePin(current, immutable, latestTag, target, tags) {
+  const version = v => [v.major, v.minor ?? 0, v.patch ?? 0].join('.');
+  if (compare(version(current), version(target)) > 0) return null;
+  const releaseSha = tags.find(tag => tag.name === latestTag)?.commit.sha;
+  if (immutable) return /^[0-9a-f]{40}$/i.test(releaseSha ?? '') ? releaseSha : null;
+  const parts = [target.major];
+  if (current.minor !== null) parts.push(target.minor);
+  if (current.patch !== null) parts.push(target.patch);
+  if (parts.includes(null)) return null;
+  const candidate = tagPrefix(latestTag) + parts.join('.');
+  if (candidate === latestTag) return latestTag;
+  return releaseSha && tags.some(tag => tag.name === candidate && tag.commit.sha === releaseSha) ? candidate : null;
+}
 if (!offline) for (const repository of [...new Set(report.actions.map(a => a.repository))]) await collect(`action:${repository}`, async () => {
   const latest = await get(`https://api.github.com/repos/${repository}/releases/latest`, { allow404: true });
   const tags = await get(`https://api.github.com/repos/${repository}/tags?per_page=100`);
@@ -579,19 +610,23 @@ if (!offline) for (const repository of [...new Set(report.actions.map(a => a.rep
   const majorTags = tags.filter(t => /^v\d+$/.test(t.name)).map(t => Number(t.name.slice(1)));
   const latestMajor = latestVer?.major ?? (majorTags.length ? Math.max(...majorTags) : null);
   for (const a of report.actions.filter(x => x.repository === repository)) {
-    const shaTags = a.immutableReference ? tags.filter(t => t.commit.sha === a.ref).map(t => t.name) : [];
+    const shaTags = a.immutableReference ? tags.filter(t => t.commit.sha.toLowerCase() === a.ref.toLowerCase()).map(t => t.name) : [];
     // dtolnay/rust-toolchain@stable / @1.89.0 names a Rust toolchain, not an action version.
     const toolchainRef = repository === 'dtolnay/rust-toolchain' && /^(stable|beta|nightly|\d+\.\d+(\.\d+)?)$/.test(a.ref);
-    const cur = toolchainRef ? null : a.immutableReference ? refVersion(shaTags.find(n => /\d+\.\d+\.\d+$/.test(n)) ?? shaTags[0] ?? '') : refVersion(a.ref);
+    const versionTags = shaTags.filter(name => refVersion(name));
+    const matchingTags = latestVer ? versionTags.filter(name => tagPrefix(name) === tagPrefix(latestTag)) : versionTags;
+    const currentTag = a.immutableReference ? matchingTags.find(name => refVersion(name).patch !== null) ?? matchingTags[0] ?? versionTags[0] : a.ref;
+    const cur = toolchainRef ? null : refVersion(currentTag);
+    const sameSeries = cur && tagPrefix(currentTag) === (latestVer ? tagPrefix(latestTag) : 'v');
+    let nextRef = toolchainRef ? a.ref : null;
+    if (sameSeries && latestVer) nextRef = releasePin(cur, a.immutableReference, latestTag, latestVer, tags);
     Object.assign(a, { latestReleaseTag: latestTag, latestMajor, currentRefTags: shaTags, currentMajor: cur?.major ?? null, toolchainRef,
-      writeCapable: WRITE_CAPABLE_ACTIONS.has(repository), suggestedPin: toolchainRef ? `${a.action}@${a.ref}` : latestMajor !== null ? `${a.action}@v${latestMajor}` : null, tagListingTruncated: tags.length === 100 });
-    if (cur && latestMajor !== null && cur.major < latestMajor) report.ciFindings.push({ id: 'action-major-behind', severity: 'P1', confidence: 'confirmed', file: a.file, line: a.line,
-      detail: `${a.action}@${a.ref} 落后：当前 major ${cur.major}，最新 release ${latestTag}。\`@v${cur.major}\` 永远不会自动升到新 major。`, fix: `阅读该 Action 的 release notes 后单独升到大版本标签 \`@v${latestMajor}\`（house style：钉大版本标签，不钉 SHA）。` });
-    // house style 钉的就是大版本标签，所以只读 Action 的可移动 ref 不是问题。
-    // 能写产物的那几个是另一类风险：被接管时受影响的正是用户下载到的东西。
-    // 符合 house style，所以是 notice（不计入 P0/P1/P2），只为让人单独看一眼。
+      writeCapable: WRITE_CAPABLE_ACTIONS.has(repository), suggestedPin: nextRef ? `${a.action}@${nextRef}` : null, tagListingTruncated: tags.length === 100 });
+    if (sameSeries && latestMajor !== null && cur.major < latestMajor) report.ciFindings.push({ id: 'action-major-behind', severity: 'P1', confidence: latestVer ? 'confirmed' : 'heuristic', file: a.file, line: a.line,
+      detail: `${a.action}@${a.ref} 当前 major ${cur.major}。${latestVer ? `最新 release 为 ${latestTag}。` : `已采集的标签中有 v${latestMajor}，稳定发布版本待核实。`}`,
+      fix: nextRef ? `阅读迁移说明后更新到 ${a.action}@${nextRef}。` : '核对稳定 release、对应标签及提交，沿用项目的锁定方式更新。' });
     if (!a.immutableReference && a.writeCapable) report.ciFindings.push({ id: 'action-moving-ref', severity: 'notice', confidence: 'confirmed', file: a.file, line: a.line,
-      detail: `${a.action}@${a.ref} 是可移动 ref，而这个 Action 能创建/上传用户安装的产物或证明——被接管时受影响的正是用户下载到的东西。`, fix: `符合 house style（大版本标签），无需动作；要收紧就钉精确版本${latestTag ? `（\`@${latestTag}\`）` : ''}，不钉 SHA。` });
+      detail: `${a.action}@${a.ref} 是可移动 ref，这个 Action 能创建或上传发行产物或证明。`, fix: '按项目策略核对引用和写入权限。要求不可变引用时，使用已核实的 release 提交 SHA。' });
     else if (a.immutableReference && !shaTags.length) report.warnings.push(`${a.file}:${a.line} ${a.action} 钉的 SHA 未在前 100 个 tag 中找到对应版本（当前版本未知，不等于最新）。`);
   }
 });
@@ -639,7 +674,16 @@ if (baselinePath) {
   report.baseline = { path: baselinePath, reviewedAt: baseline.reviewedAt, note: '仅标记已审阅 release；风险、兼容性与 CI 仍完整展示。' };
 }
 report.warnings = [...new Set(report.warnings)];
-for (const f of [...report.ciFindings, ...report.frameworkFindings]) { const acc = acceptedRules.get(f.id); if (acc) f.accepted = acc; }
+for (const f of [...report.ciFindings, ...report.frameworkFindings]) {
+  const acc = acceptedRules.get(f.id);
+  if (!acc) continue;
+  if (f.id === 'installer-ui-language') {
+    const key = /\.iss$/i.test(f.file) ? 'innoMessagesFile'
+      : /(?:^|\/)(?:tauri|Tauri)(?:\.windows)?\.(?:conf\.|toml$)/.test(f.file) ? 'tauri' : 'electron';
+    if (Object.hasOwn(declaredLanguage, key)) continue;
+  }
+  f.accepted = acc;
+}
 const order = { P0: 0, P1: 1, P2: 2, notice: 3 };
 report.ciFindings.sort((a, b) => order[a.severity] - order[b.severity] || String(a.file).localeCompare(String(b.file)) || (a.line ?? 0) - (b.line ?? 0));
 report.summary = {
@@ -673,7 +717,7 @@ else {
       L.push(`- Node 工具链: ${pins} · ${support}`);
     }
     const fw = report.frameworkFindings.filter(f => !f.accepted);
-    L.push('', '## 框架 P0/P1（已确认）', ...(fw.length ? fw.map(f => `- [${f.severity}] ${f.id} · ${f.file}: ${f.detail} → ${f.fix}`) : ['- 无']));
+    L.push('', '## 框架发现', ...(fw.length ? fw.map(f => `- [${f.severity} / ${f.confidence}] ${f.id} · ${f.file}: ${f.detail} → ${f.fix}`) : ['- 无']));
     const s = report.summary.framework;
     L.push('', `## 上游变更候选（未审阅）: P0候选 ${s['P0-candidate']} · P1候选 ${s['P1-candidate']} · P2候选 ${s['P2-candidate']} · 未分类 ${s.unclassified}`);
     for (const c of report.changes.filter(c => !c.reviewed && c.suggestedPriority === 'P0-candidate').slice(0, 20))

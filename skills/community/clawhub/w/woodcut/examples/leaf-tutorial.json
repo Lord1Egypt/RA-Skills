@@ -1,0 +1,667 @@
+{
+  "schema_version": "1.0.0",
+  "id": "woodcut-leaf-001",
+  "slug": "leaf",
+  "locale": "zh-CN",
+  "title": "一片叶子的浅浮雕",
+  "summary": "从一块椴木开始，用轮廓止口、分层清底和浅刻细节，完成一件自然的叶片浮雕。",
+  "tags": [
+    "植物",
+    "浅浮雕",
+    "初学者"
+  ],
+  "request": {
+    "input": "我想刻一片叶子",
+    "subject": "叶片",
+    "constraints": [],
+    "assumptions": [
+      "成人初学者",
+      "手工浅浮雕，不做立体圆雕或木版印刷",
+      "120 × 160 × 15 mm 椴木，木纹沿长边",
+      "图解为教学设计，未做真实试刻",
+      "分级设计：L1，宽面浅倒圆与有限识别线",
+      "设计深度：120 × 160 × 15 mm 椴木，背景 2 mm，完整底板至少 13 mm；须同批废木试刀后调整，不是通用安全值",
+      "预计用时：仅主动操作，不包含饰面产品规定的重涂、干燥或固化等待"
+    ]
+  },
+  "craft": {
+    "technique": "low-relief",
+    "difficulty": "beginner",
+    "estimated_minutes": 169,
+    "wood": "无节疤、无裂缝椴木",
+    "board_mm": {
+      "width": 120,
+      "height": 160,
+      "thickness": 15
+    }
+  },
+  "design": {
+    "pose": "单叶向右上倾斜，叶柄与叶片连接",
+    "composition": "居中构图，四周至少保留 8 mm 外框",
+    "grain_axis": "vertical",
+    "view_box": [
+      0,
+      0,
+      120,
+      160
+    ],
+    "silhouette_path": "M57 142 L58 123 Q12 109 24 63 Q31 29 77 14 Q102 48 94 77 Q89 111 64 124 L64 145 Z",
+    "detail_paths": [
+      "M61 123 Q54 76 77 22",
+      "M59 105 L34 85 M59 105 L84 88",
+      "M60 85 L35 64 M60 85 L85 67",
+      "M65 64 L47 44 M65 64 L84 48"
+    ],
+    "regions": [
+      {
+        "id": "subject",
+        "name": "主体原面高点保留区（内部转面另见分区）",
+        "action": "retain",
+        "path": "M57 142 L58 123 Q12 109 24 63 Q31 29 77 14 Q102 48 94 77 Q89 111 64 124 L64 145 Z",
+        "target_depth_mm": 0
+      },
+      {
+        "id": "background",
+        "name": "主体外背景（不含 8 mm 边框）",
+        "action": "remove",
+        "path": "M8 8 H112 V152 H8 Z M57 142 L58 123 Q12 109 24 63 Q31 29 77 14 Q102 48 94 77 Q89 111 64 124 L64 145 Z",
+        "target_depth_mm": 2
+      },
+      {
+        "id": "detail",
+        "name": "结构浅线（局部入刀不超过 0.3 mm；此深度为原面以下最大线底）",
+        "action": "detail",
+        "path": "M61 123 Q54 76 77 22 M59 105 L34 85 M59 105 L84 88 M60 85 L35 64 M60 85 L85 67 M65 64 L47 44 M65 64 L84 48",
+        "target_depth_mm": 0.3
+      }
+    ],
+    "template_asset_id": "template",
+    "print": {
+      "paper": "A4",
+      "scale_percent": 100,
+      "calibration_mm": 20
+    }
+  },
+  "materials": [
+    {
+      "id": "board",
+      "name": "椴木板",
+      "specification": "120 × 160 × 15 mm，纹理沿长边，无节疤裂纹"
+    },
+    {
+      "id": "carbon",
+      "name": "复写纸与打印纸",
+      "specification": "A4 模板按实际大小打印"
+    },
+    {
+      "id": "finish",
+      "name": "木器饰面与同批试片（可选）",
+      "specification": "可保留原木；选适合用途的产品，试片合格后薄涂，干燥固化与油布处置依产品说明"
+    }
+  ],
+  "tools": [
+    {
+      "id": "clamp",
+      "name": "带软垫夹具",
+      "specification": "至少 2 个，固定于稳定工作台"
+    },
+    {
+      "id": "pencil",
+      "name": "铅笔",
+      "specification": "HB，描轮廓及区域标记"
+    },
+    {
+      "id": "vtool",
+      "name": "V 形雕刻刀",
+      "specification": "约 2–3 mm 小 V 形刀，锋利刃口"
+    },
+    {
+      "id": "gouge",
+      "name": "圆口雕刻刀",
+      "specification": "约 6 mm，小幅薄削"
+    },
+    {
+      "id": "brush",
+      "name": "软毛刷",
+      "specification": "清理木屑"
+    },
+    {
+      "id": "sandpaper",
+      "name": "细砂纸",
+      "specification": "320 目，局部去毛刺"
+    },
+    {
+      "id": "ruler",
+      "name": "短直尺与深度尺",
+      "specification": "跨在未削原面量深，刻度能辨 0.5 mm；不得拿刀尖估深"
+    },
+    {
+      "id": "flat",
+      "name": "窄平口雕刻刀",
+      "specification": "约 3 mm，斜向切削清角，勿作撬杠"
+    },
+    {
+      "id": "cloth",
+      "name": "无绒擦布",
+      "specification": "饰面薄擦；用后按产品说明防自燃处置"
+    }
+  ],
+  "safety": [
+    "成人使用锋利工具；未成年人须由熟悉木刻的成人现场指导。",
+    "始终夹紧工件，刀路避开身体，双手置于刃口后方；防割手套不能代替正确夹持。",
+    "小口薄削，遇到阻力或撕裂立即停刀，检查刃口和木纹，勿加力硬推。",
+    "清理和打磨粉尘时保持通风并佩戴适用的防尘防护。"
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "role": "cover",
+      "path": "leaf-cover.svg",
+      "format": "svg",
+      "width": 640,
+      "height": 640,
+      "alt": "一片叶子的浅浮雕的几何成品示意，非实物照片",
+      "source": "由本教程的同一份 SVG 几何数据绘制",
+      "status": "ready"
+    },
+    {
+      "id": "template",
+      "role": "template",
+      "path": "leaf-template.svg",
+      "format": "svg",
+      "width": 210,
+      "height": 297,
+      "alt": "A4 实际大小模板，含 20 mm 校准线",
+      "source": "本教程原创路径，单位毫米",
+      "status": "ready"
+    },
+    {
+      "id": "step-01",
+      "role": "step",
+      "path": "leaf-step-01.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：固定板材，废木验证下刀方向，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-02",
+      "role": "step",
+      "path": "leaf-step-02.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：校准转印，画出深度与连接，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-03",
+      "role": "step",
+      "path": "leaf-step-03.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：分段刻外轮廓浅止口，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-04",
+      "role": "step",
+      "path": "leaf-step-04.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：宽区分层粗清，留下边界余量，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-05",
+      "role": "step",
+      "path": "leaf-step-05.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：逐轮降背景，量深后停刀，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-06",
+      "role": "step",
+      "path": "leaf-step-06.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：轻修外棱，保住主体宽高面，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-07",
+      "role": "step",
+      "path": "leaf-step-07.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：浅刻识别线，保留大块木面，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "step-08",
+      "role": "step",
+      "path": "leaf-step-08.svg",
+      "format": "svg",
+      "width": 1100,
+      "height": 650,
+      "alt": "一片叶子的浅浮雕：顺纹清毛刺，薄涂后复查，同一几何的前后状态示意，非实刻照片",
+      "source": "同一主体与分层几何绘制；状态示意不模拟真实刀路或木材物性",
+      "status": "ready"
+    },
+    {
+      "id": "social-preview",
+      "role": "preview",
+      "path": "leaf-cover.png",
+      "format": "png",
+      "width": 640,
+      "height": 640,
+      "alt": "一片叶子的浅浮雕的几何成品示意，非实物照片",
+      "source": "由同源 SVG 渲染的 PNG 分享预览",
+      "status": "ready"
+    }
+  ],
+  "states": [
+    {
+      "id": "s0",
+      "description": "原始完整木板，未去料",
+      "stage": 0,
+      "completed_region_ids": [],
+      "background_depth_mm": 0
+    },
+    {
+      "id": "s1",
+      "description": "固定板材，废木验证下刀方向后的工件状态",
+      "stage": 1,
+      "completed_region_ids": [],
+      "background_depth_mm": 0
+    },
+    {
+      "id": "s2",
+      "description": "校准转印，画出深度与连接后的工件状态",
+      "stage": 2,
+      "completed_region_ids": [],
+      "background_depth_mm": 0
+    },
+    {
+      "id": "s3",
+      "description": "分段刻外轮廓浅止口后的工件状态",
+      "stage": 3,
+      "completed_region_ids": [],
+      "background_depth_mm": 0
+    },
+    {
+      "id": "s4",
+      "description": "宽区分层粗清，留下边界余量后的工件状态",
+      "stage": 4,
+      "completed_region_ids": [],
+      "background_depth_mm": 1
+    },
+    {
+      "id": "s5",
+      "description": "逐轮降背景，量深后停刀后的工件状态",
+      "stage": 5,
+      "completed_region_ids": [],
+      "background_depth_mm": 2
+    },
+    {
+      "id": "s6",
+      "description": "轻修外棱，保住主体宽高面后的工件状态",
+      "stage": 6,
+      "completed_region_ids": [
+        "background"
+      ],
+      "background_depth_mm": 2
+    },
+    {
+      "id": "s7",
+      "description": "浅刻识别线，保留大块木面后的工件状态",
+      "stage": 7,
+      "completed_region_ids": [
+        "background",
+        "detail"
+      ],
+      "background_depth_mm": 2
+    },
+    {
+      "id": "s8",
+      "description": "顺纹清毛刺，薄涂后复查后的工件状态",
+      "stage": 8,
+      "completed_region_ids": [
+        "background",
+        "detail",
+        "subject"
+      ],
+      "background_depth_mm": 2
+    }
+  ],
+  "steps": [
+    {
+      "title": "固定板材，废木验证下刀方向",
+      "goal": "确认固定、木纹与设计深度适合本块椴木",
+      "instructions": [
+        "选用 120 × 160 × 15 mm 无裂椴木，长边木纹竖放。用软垫夹具固定在稳定工作台，手推四角确认不滑；夹具不得遮挡图案和支撑面。",
+        "从同批废木宽面试作短薄削，逐层试到背景设计深度 2 mm；有起毛就换向试削，出现裂纹或连接不稳就先调整设计。这里只试废木，正式板面保持原厚；检查刃口能以小力剥出薄屑。"
+      ],
+      "tool_ids": [
+        "clamp",
+        "gouge",
+        "ruler"
+      ],
+      "depth_mm": null,
+      "duration_minutes": 12,
+      "checkpoints": [
+        "四角推不动，刀和夹具不相撞。",
+        "已量过试削深度；2 mm 是本设计试刀目标，不是所有木材的通用安全值。"
+      ],
+      "common_mistakes": [
+        "未试木纹就把方向箭头当作保证，或用手握板代替夹持。"
+      ],
+      "region_ids": [
+        "background"
+      ],
+      "safety_notes": [
+        "收好不用的刀具；废木也必须夹持，手不放在刃口前方。"
+      ],
+      "grain_direction": "试削确认；正式板材此步不下刀。",
+      "id": "step-01",
+      "order": 1,
+      "before_state_id": "s0",
+      "after_state_id": "s1",
+      "image_ids": [
+        "step-01"
+      ]
+    },
+    {
+      "title": "校准转印，画出深度与连接",
+      "goal": "分清保留高面、背景和薄弱连接",
+      "instructions": [
+        "A4 模板按 100% 打印，尺量 20 mm 校准线后转印；浅浮雕不镜像。先画外轮廓，再轻描内部结构；在主体外背景画去料斜线，外框至少保留 8 mm。",
+        "标出背景 2 mm、原面高点 0 mm、边缘浅倒圆 0.5 mm；把叶尖、中脉高面和叶柄连接圈成保护区，不作通孔或倒扣。对照模板逐处核对后再下刀。"
+      ],
+      "tool_ids": [
+        "pencil",
+        "ruler"
+      ],
+      "depth_mm": null,
+      "duration_minutes": 15,
+      "checkpoints": [
+        "校准线实测 20 mm，轮廓闭合且未镜像。",
+        "叶尖、中脉高面和叶柄连接已圈出；每块去料区有深度标记。"
+      ],
+      "common_mistakes": [
+        "只描装饰线而漏标深度、保护连接或打印比例。"
+      ],
+      "region_ids": [
+        "subject"
+      ],
+      "safety_notes": [
+        "描图时刀具盖好；转动板材前先移开刀具。"
+      ],
+      "grain_direction": "描图不下刀；用铅笔标出实木纹方向。",
+      "id": "step-02",
+      "order": 2,
+      "before_state_id": "s1",
+      "after_state_id": "s2",
+      "image_ids": [
+        "step-02"
+      ]
+    },
+    {
+      "title": "分段刻外轮廓浅止口",
+      "goal": "先建立约 0.5 mm 外侧边界，不切内部纹样",
+      "instructions": [
+        "从叶片两侧宽背景邻接的平缓轮廓起刀，在描线背景侧每次走约 3–5 mm，分轮刻到约 0.5 mm 深；此时不刻内部装饰线。",
+        "接近凹角或叶尖、中脉高面和叶柄连接前退刀，转板夹紧后从另一侧短切接近。保留主体原面，检查止口连续、边角无崩裂，再开始清背景；后续随背景下降分轮补深，不能一次切到终深。"
+      ],
+      "tool_ids": [
+        "vtool",
+        "clamp"
+      ],
+      "depth_mm": 0.5,
+      "duration_minutes": 18,
+      "checkpoints": [
+        "平缓轮廓已形成约 0.5 mm 浅止口，内纹尚未刻。",
+        "凹角无裂片，主体描线内侧未误挖。"
+      ],
+      "common_mistakes": [
+        "一次压到最终背景深度，或围着尖角连续硬转刀。"
+      ],
+      "region_ids": [
+        "background"
+      ],
+      "safety_notes": [
+        "夹紧后才下刀，双手在刃口后方；每次换向先退刀，刀路避开身体。"
+      ],
+      "grain_direction": "先在同批废木沿竖向木纹试削；图示不预判顺逆纹。起毛或阻力增大就停刀，退刀、转板、重新夹紧，再反向薄削。",
+      "id": "step-03",
+      "order": 3,
+      "before_state_id": "s2",
+      "after_state_id": "s3",
+      "image_ids": [
+        "step-03"
+      ]
+    },
+    {
+      "title": "宽区分层粗清，留下边界余量",
+      "goal": "从宽背景开始建立约 1 mm 粗底",
+      "instructions": [
+        "从叶片左上方宽空白开始，换向后清右侧；叶柄两旁各留约 2 mm 待修带。从已试定的顺纹方向以圆口刀短行程薄削，每刀约 0.2–0.4 mm，不撬木片。",
+        "先上后下分区轮换，已清的宽背景以原面为基准量到约 1 mm 即停；靠主体的待修带保持，不追着凹角挖深。用短直尺跨在原面检查各宽区，无异常裂口再继续。"
+      ],
+      "tool_ids": [
+        "gouge",
+        "clamp",
+        "ruler"
+      ],
+      "depth_mm": 1,
+      "duration_minutes": 25,
+      "checkpoints": [
+        "宽背景粗底约 1 mm，轮廓边仍有约 2 mm 待修带。",
+        "叶尖、中脉高面和叶柄连接完整，无撬裂。"
+      ],
+      "common_mistakes": [
+        "用刀尖撬去厚木片，或为追平局部而挖深坑。"
+      ],
+      "region_ids": [
+        "background"
+      ],
+      "safety_notes": [
+        "夹紧后才下刀，双手在刃口后方；每次换向先退刀，刀路避开身体。"
+      ],
+      "grain_direction": "先在同批废木沿竖向木纹试削；图示不预判顺逆纹。起毛或阻力增大就停刀，退刀、转板、重新夹紧，再反向薄削。",
+      "id": "step-04",
+      "order": 4,
+      "before_state_id": "s3",
+      "after_state_id": "s4",
+      "image_ids": [
+        "step-04"
+      ]
+    },
+    {
+      "title": "逐轮降背景，量深后停刀",
+      "goal": "将宽背景降到设计 2 mm，保留完整底板",
+      "instructions": [
+        "从上一步已清的宽区重新起刀，每轮薄削并补刻外侧止口；先把全板宽背景统一到相同高度，再逐轮接近 2 mm，不在一个角落一次挖足。",
+        "最后一轮用窄平口刀短削近轮廓的待修带，刀刃朝止口接近、在止口内侧停住，不越入主体；凹角尚紧时宁留微小余量到修界步。用跨在原面的短尺量深，背景达到约 2 mm 即停止，最薄底板保留至少 13 mm。"
+      ],
+      "tool_ids": [
+        "gouge",
+        "flat",
+        "vtool",
+        "ruler",
+        "clamp"
+      ],
+      "depth_mm": 2,
+      "duration_minutes": 30,
+      "checkpoints": [
+        "宽背景最大约 2 mm；底板至少 13 mm，外框未降低。",
+        "背景基本接平，凹角留少量余量且无贯通孔。"
+      ],
+      "common_mistakes": [
+        "把 0.2–0.4 mm 每刀薄削量误当最终深度，或一直追挖深坑。"
+      ],
+      "region_ids": [
+        "background"
+      ],
+      "safety_notes": [
+        "夹紧后才下刀，双手在刃口后方；每次换向先退刀，刀路避开身体。"
+      ],
+      "grain_direction": "先在同批废木沿竖向木纹试削；图示不预判顺逆纹。起毛或阻力增大就停刀，退刀、转板、重新夹紧，再反向薄削。",
+      "id": "step-05",
+      "order": 5,
+      "before_state_id": "s4",
+      "after_state_id": "s5",
+      "image_ids": [
+        "step-05"
+      ]
+    },
+    {
+      "title": "轻修外棱，保住主体宽高面",
+      "goal": "用浅倒圆获得体积，并收净背景边界",
+      "instructions": [
+        "先从宽背景短削掉止口旁残留的小棱，接近轮廓即停；背景保持 2 mm，不能从主体底下掏挖。",
+        "从叶缘内约 3 mm 的宽面向叶缘轻削，叶缘最多降低 0.5 mm；中脉保持原面，叶尖和叶柄只去锐棱。每次去料薄于 0.2 mm，一段完成便用侧光查看；棱角变缓且保护连接未变细就停，不追求深圆雕。"
+      ],
+      "tool_ids": [
+        "flat",
+        "gouge",
+        "clamp"
+      ],
+      "depth_mm": 0.5,
+      "duration_minutes": 22,
+      "checkpoints": [
+        "边缘降低不超过约 0.5 mm，主体中央仍保留原面。",
+        "叶尖、中脉高面和叶柄连接未被削窄，背景仍约 2 mm。"
+      ],
+      "common_mistakes": [
+        "将边缘一直削到主体中心，或在连接下方挖倒扣。"
+      ],
+      "region_ids": [
+        "subject"
+      ],
+      "safety_notes": [
+        "夹紧后才下刀，双手在刃口后方；每次换向先退刀，刀路避开身体。"
+      ],
+      "grain_direction": "先在同批废木沿竖向木纹试削；图示不预判顺逆纹。起毛或阻力增大就停刀，退刀、转板、重新夹紧，再反向薄削。",
+      "id": "step-06",
+      "order": 6,
+      "before_state_id": "s5",
+      "after_state_id": "s6",
+      "image_ids": [
+        "step-06"
+      ]
+    },
+    {
+      "title": "浅刻识别线，保留大块木面",
+      "goal": "以有限浅线说明主体，不刻成碎片",
+      "instructions": [
+        "从叶柄上方的中脉宽段起刀，分段向叶尖走，在尖端前约 4 mm 提刀；侧脉从中脉外侧向叶缘走，在叶缘前约 3 mm 收刀，不在叶柄刻槽。",
+        "先在废木确认窄 V 槽宽度；正式面局部入刀约 0.2–0.3 mm，每条分段走，交点前提前提刀。不清楚的线先用铅笔补看，达到可辨认便停，不反复压深。"
+      ],
+      "tool_ids": [
+        "vtool",
+        "clamp"
+      ],
+      "depth_mm": 0.3,
+      "duration_minutes": 22,
+      "checkpoints": [
+        "线刻最大约 0.3 mm，宽高面连续。",
+        "叶尖、中脉高面和叶柄连接不被长槽切断，轮廓仍一眼可辨。"
+      ],
+      "common_mistakes": [
+        "反复压深眼鼻或叶脉，形成深洞和狭窄薄片。"
+      ],
+      "region_ids": [
+        "detail"
+      ],
+      "safety_notes": [
+        "夹紧后才下刀，双手在刃口后方；每次换向先退刀，刀路避开身体。"
+      ],
+      "grain_direction": "先在同批废木沿竖向木纹试削；图示不预判顺逆纹。起毛或阻力增大就停刀，退刀、转板、重新夹紧，再反向薄削。",
+      "id": "step-07",
+      "order": 7,
+      "before_state_id": "s6",
+      "after_state_id": "s7",
+      "image_ids": [
+        "step-07"
+      ]
+    },
+    {
+      "title": "顺纹清毛刺，薄涂后复查",
+      "goal": "保留清晰刀面，清尘后验证表面与连接",
+      "instructions": [
+        "从宽背景开始刷净木屑，沿实木纹方向处理毛刺；仅在无刻线宽面用 320 目砂纸垫小平块轻磨，接近刻线、高棱与连接前停。不磨圆层次边界，细槽只用软刷清理。",
+        "先把全部刀具盖好收离，再用指腹轻触宽面确认无勾手毛刺，不用手指探深槽。刷走或吸走粉尘，不用嘴吹；复量背景与底板，连接无裂纹或松动才可进入涂饰。",
+        "本练习可保留原木。若选用木器饰面，先在同批废木测试颜色和起毛，确认产品适用于用途后薄涂并擦去槽中积液；通风、重涂、干燥和固化依产品说明，不指定通用等待时长。"
+      ],
+      "tool_ids": [
+        "brush",
+        "sandpaper",
+        "ruler",
+        "cloth"
+      ],
+      "depth_mm": null,
+      "duration_minutes": 25,
+      "checkpoints": [
+        "宽面无勾手毛刺，高棱与刻线未磨平。",
+        "底板至少 13 mm，无松动裂片。涂饰试片合格，槽中无积液；未固化前不搬入使用。"
+      ],
+      "common_mistakes": [
+        "来回跨纹刮磨，磨掉高点，或在未收刀前用手摸检。"
+      ],
+      "region_ids": [
+        "subject",
+        "background"
+      ],
+      "safety_notes": [
+        "刷扫与打磨时通风并佩戴适用防尘防护；刀具收妥才触摸板面，油布按产品防自燃说明处置。"
+      ],
+      "grain_direction": "刮修与局部轻磨顺实木纹；逆纹起毛先停下换向。",
+      "id": "step-08",
+      "order": 8,
+      "before_state_id": "s7",
+      "after_state_id": "s8",
+      "image_ids": [
+        "step-08"
+      ]
+    }
+  ],
+  "quality": {
+    "status": "ready",
+    "schema_validation": "passed",
+    "visual_review": "passed",
+    "physical_trial": "not_tested",
+    "physical_trial_record": null,
+    "limitations": [
+      "图解展示理想化状态，不模拟木材崩裂、刀具受力或真实刀路。",
+      "未经实物试刻；深度与预计用时是教学设计参数，需要废木试刀调整。",
+      "分级升级：新版几何与步骤待渲染审核；状态图不模拟实际刀路、崩裂或刀具受力；未经真实试刻。",
+      "深度与用时：背景 2 mm、底板至少 13 mm 是本设计目标，须同批废木验证；用时不含产品干燥固化等待。"
+    ],
+    "missing_items": []
+  },
+  "provenance": {
+    "method": "保留原案例题材与轮廓的原创分级教学设计；确定性分层几何状态图，非真实试刻记录",
+    "created_at": "2026-12-02T00:00:00+00:00",
+    "sources": [
+      "dongbaz/aboutus.htm：传统手工与现代创作结合的内容定位",
+      "https://www.flexcut.com/tool-tips/selecting-your-tools/"
+    ],
+    "license": "本项目原创教学文本与 SVG，CC BY 4.0；历史东巴人素材不包含在此许可中。"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "active_domain_id": "dom-python",
+  "active_goal_id": "goal-demo-a17-recursion",
+  "active_learner_id": "usr-demo-a17",
+  "created_at": "2026-09-03T11:16:49Z",
+  "last_session_id": "ses-demo-a17-20260826t063000z",
+  "reconstruction_status": "synthetic_demo",
+  "route_binding_chain_anchor": "7160f5fd53dbe0b805d38575da7237cfb7596fd52a62690542f3216b3585a20e",
+  "route_binding_chain_head": "fb848b5b5a4b03aaed118b5e9e7268c20fe7141280d1c28689b436d819845655",
+  "route_binding_chain_length": 6,
+  "route_trust_level": "trusted_seed_source",
+  "schema": "uc-demo/0.2",
+  "seed_source": "assets/demo-seed.json",
+  "seed_version": "0.1.2",
+  "title": "理解成本 Demo：Python 递归",
+  "updated_at": "2026-09-03T11:16:49Z",
+  "vault_id": "vault-demo-python-recursion"
+}

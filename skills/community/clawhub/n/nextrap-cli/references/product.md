@@ -1,7 +1,7 @@
-# 按名称查产品目录
+# 产品目录、详情和趋势
 <!-- reference-type: command -->
 
-> **范围**：按名称查产品候选。需要正式 Nextrap CLI v1.0.1 或更新版本，并已配置该环境的 API Key。
+> **范围**：按名称查产品候选，按产品 ID 查详情或公共请求量趋势。目录检索需要正式 Nextrap CLI v1.0.1 或更新版本，并已配置该环境的 API Key。各子命令以当前 CLI 的帮助为准。
 <!-- slot: 范围 -->
 
 ## 执行一次目录检索
@@ -35,3 +35,15 @@ nextrap-cli product info "$PRODUCT_ID" -o json
 ```
 
 `data` 包含 `id`、`product_name`、`product_name_en`、`createtime` 和 `is_public`。英文名称可能为空。产品 ID 保持字符串。
+
+## nextrap-cli product trend
+
+使用用户指定或 `product search` 返回的产品 ID，保留十进制字符串。同名候选需要先确定要查哪个 ID。
+
+```bash
+nextrap-cli product trend "$PRODUCT_ID" --start "$START" --end "$END" -o json
+```
+
+`--start` 与 `--end` 一起提供，格式为 `YYYY-MM-DD`。两者都省略时默认请求最近一个月。仅支持公共数据。报告中把 `meta.requested_start` 和 `meta.requested_end` 写为请求范围，服务端可按权限缩小实际范围。
+
+`data[].name` 是服务端返回的时间桶标签，`value` 是该桶的请求数，`total` 是返回的桶数。按原标签汇报。响应缺少某个时间桶时保留缺口。空列表表示本次查询没有返回趋势数据。

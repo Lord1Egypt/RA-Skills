@@ -43,7 +43,7 @@ Mitigation: Avoid storing real API keys in config.json or shell startup files; p
 **Other Properties Related to Output:** [Outputs may include financial analysis and trading workflow guidance; trading decisions require explicit manual confirmation.] <br>
 
 ## Skill Version(s): <br>
-1.1.0 (source: server release metadata and SKILL.md frontmatter) <br>
+1.3.1 (source: server release metadata and SKILL.md frontmatter) <br>
 
 ## Ethical Considerations: <br>
 Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>

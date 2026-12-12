@@ -23,8 +23,9 @@ cp "$SKILL_DIR/icon.example.html"       icon.html        # transparent icon
 
 `$SKILL_DIR` is this skill's own directory — wherever your agent installed it.
 
-Upload a social preview (PNG, JPG or GIF under 1 MB) in the repository’s **Settings →
-Social preview**. Keep the project name and headline legible at thumbnail size.
+If the user requests setting the finished image on GitHub, use the repository’s
+**Settings → Social preview**. GitHub accepts PNG, JPG or GIF under 1 MB. Keep
+the project name and headline legible at thumbnail size.
 [GitHub Docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview)
 
 For other platforms, set the CSS size to the requested dimensions and adjust the layout to fit.

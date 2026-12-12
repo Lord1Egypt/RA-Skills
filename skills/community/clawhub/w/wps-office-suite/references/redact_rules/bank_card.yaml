@@ -1,0 +1,13 @@
+# 敏感信息规则包 · 银行卡号
+name: bank_card
+display_name: 银行卡号
+version: 1.0.0
+updated: 2026-12-06
+category: finance
+severity: high
+source: static
+priority: 40
+description: 银行卡号（16-19位数字，允许空格或连字符分隔）
+patterns:
+  - '(?<!\d)(?:\d[ -]?){15,18}\d(?!\d)'
+suggestion: 银行卡号属于金融敏感信息，打码前请核对预览清单

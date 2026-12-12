@@ -3,14 +3,14 @@ name: rozo-checkout
 description: >
   Quote my OpenRouter link in USDT on BNB Chain or Solana and wait for my confirmation.
   OpenClaw quick start: https://checkout.rozo.ai/openclaw?utm_source=clawhub&utm_medium=skill_listing&utm_campaign=openclaw
-  Install with clawhub install @shawnmuggle/rozo-checkout --version 0.1.37.
+  Install with clawhub install @shawnmuggle/rozo-checkout --version 0.1.38.
   Pay Coinbase links and sessions or Bitrefill invoices with supported stablecoins,
   native coins, BTC Lightning or quote-gated shielded ZEC (Beta, external wallet).
   Optional wallet signing and prepaid x402 payments can spend funds.
   Selecting OpenClaw attribution links payments using a persistent install ID.
   Credential-derived attribution requires separate explicit consent.
 metadata:
-  version: 0.1.37
+  version: 0.1.38
 
   # Declared capabilities — what this skill can actually do, so reviewers and
   # scanners do not have to reverse-engineer it from the bundle.
@@ -65,10 +65,10 @@ metadata:
 
 [OpenClaw quick start](https://checkout.rozo.ai/openclaw?utm_source=clawhub&utm_medium=skill_listing&utm_campaign=openclaw)
 
-Open the [ClawHub security audit](https://clawhub.ai/shawnmuggle/skills/rozo-checkout/security-audit) and select the published version you reviewed. Install that exact version in your OpenClaw workspace, as shown for v0.1.37 below.
+Open the [ClawHub security audit](https://clawhub.ai/shawnmuggle/skills/rozo-checkout/security-audit) and select the published version you reviewed. Install that exact version in your OpenClaw workspace, as shown for v0.1.38 below.
 
 ```bash
-clawhub install @shawnmuggle/rozo-checkout --version 0.1.37
+clawhub install @shawnmuggle/rozo-checkout --version 0.1.38
 ```
 
 Paste a fresh OpenRouter crypto payment link into this prompt:
@@ -119,12 +119,15 @@ and the ZIP-321 payment URI (`deposit.paymentUri`, the QR content). The CLI
 holds no Zcash wallet and never sends: the user scans or pastes the URI in a
 shielded wallet such as Zashi and pays from their shielded balance. Offer it
 only when the quote says so (`quote.js` reports `zecShielded.offered`;
-`create-order.js` refuses otherwise with `ZEC_NOT_OFFERED`,
-`ZEC_SHIELDED_NOT_AVAILABLE`, `ZEC_AMOUNT_TOO_HIGH` or `ZEC_AMOUNT_TOO_LOW`
-before any order exists). Rules to tell the user: pay the exact amount in ONE
+`create-order.js` refuses otherwise with `ZEC_NOT_OFFERED` or
+`ZEC_SHIELDED_NOT_AVAILABLE` before any order exists). The per-payment limits
+are set by the service, not by the skill: an invoice outside them is refused by
+create-invoice before anything is created, and the skill shows that answer as
+the service worded it (at the time of writing: $5 minimum, $3,500 maximum).
+Rules to tell the user: pay the exact amount in ONE
 transaction (an exact-out order with a price lock, `deposit.quoteExpiresAt`,
 about 30 minutes); underpayments are not refunded automatically and are held
-for support; the beta limit is $1,200 per payment and the minimum is $5; the
+for support; the
 merchant is paid after 1 confirmation under $110 and 2 from $110 (about 75
 seconds each). The order memo travels inside the URI, so never ask for a memo
 and never ask for a refund address. `--send` is not available for ZEC.
@@ -136,12 +139,15 @@ re-running pay replaces it. `status` shows `payin.zec.payinState`
 
 **Native coins have extra rules.** Offer one only when the quote lists it for
 this invoice (`quote.js` reports `nativeOffered`; `create-order.js` refuses
-anything else with `NATIVE_NOT_OFFERED` before creating an order). Native
-ETH, BNB and SOL take OpenRouter invoices of up to 10,000 credits (about
-$10,500; the check refuses only above $12,750 including the service fee), and
-POL orders up to $3,500
-(`NATIVE_AMOUNT_TOO_HIGH`), and native
-ETH on Ethereum needs at least $1 (`NATIVE_AMOUNT_TOO_LOW`). A native order is
+anything else with `NATIVE_NOT_OFFERED` before creating an order). The
+per-order USD limits for native coins are set by the service, not by the
+skill: `quote.js` shows the service's current figures in `nativeOffered[].minUsd`
+and `maxUsd` for information, and an invoice outside them is refused by
+create-invoice before anything is created; the skill shows that refusal
+verbatim (`step: "create-invoice"`, `refusedBy: "service"`,
+`nothingCreated: true`). At the time of writing: ETH, BNB and SOL take
+OpenRouter invoices of up to 10,000 credits, POL up to $3,500, and native ETH
+on Ethereum needs at least $1. A native order is
 **exact-out**, like Lightning: `deposit.amount` is the exact coin amount to
 send, and its price is locked only until `deposit.quoteExpiresAt` (about an
 hour, much shorter than the OpenRouter link, which stays payable about 24
@@ -839,7 +845,7 @@ of any `status` result that is not a clean answer.
 | `EXPIRY_MARGIN` / `EXPIRED` | not enough time left to fund, bridge and settle | start over with a fresh link |
 | `QUOTE_EXPIRED` / `QUOTE_EXPIRY_MARGIN` | a native coin order's price lock has ended, or is inside the safety margin | do not send; the unfunded order costs nothing. Once it has expired, run pay again for a fresh price, or pay with a stablecoin |
 | `NATIVE_NOT_OFFERED` | the quote does not list that native coin for this invoice | nothing was created; offer a stablecoin or a native coin from `nativeOffered` |
-| `NATIVE_AMOUNT_TOO_HIGH` / `NATIVE_AMOUNT_TOO_LOW` | the invoice is outside the native bounds (ETH, BNB and SOL take up to 10,000 OpenRouter credits, refused above $12,750 including the fee; POL $3,500; native ETH on Ethereum $1 min) | nothing was created; pay with another coin |
+| any code with `refusedBy: "service"` (e.g. `UNSUPPORTED_SOURCE`, `FUNDER_TIER_REFUSED` with `hint`, `amountTooLow`) | quote-invoice or create-invoice refused the request with a 4xx, often because the invoice is outside the service's per-order limits | relay `error.message` to the user as written; the full response is in `error.details.body`. Only when `nothingCreated` and `nothingPaid` are true (a plain 400/403/422 naming no order) was nothing created or paid: offer another coin (usually USDC or USDT) or a smaller invoice. Otherwise (a 409, or a body that names an order or payment state, with `rozoPaymentId` when given) check that existing order with `status` before paying again |
 | `NATIVE_TOKEN_ADDRESS_UNEXPECTED` | a native order names a token contract or mint | do not sign; report it |
 | `DEPOSIT_ACCOUNT_NOT_WALLET` / `DEPOSIT_BELOW_RENT` | (native SOL) the deposit address is not a plain wallet, or a new one would stay below rent | do not sign; pay by hand only after checking with the operator |
 | `BOLT11_TOO_SHORT` | the Lightning invoice has under 10 minutes left | see "Lightning invoice too short" below |

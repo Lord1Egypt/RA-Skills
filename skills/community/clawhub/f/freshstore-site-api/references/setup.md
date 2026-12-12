@@ -12,14 +12,14 @@ The user does this in their site's admin, not you:
 
 Keys are per site. There is no account-level key, and the API cannot create keys.
 
-Store the key outside the project, for example in the shell:
+The user stores the key themselves, outside the project, for example in their own terminal before starting the agent:
 
 ```bash
 export FRESHSTORE_SITE_URL="https://example.com"
-export FRESHSTORE_API_KEY="paste-key-here"
+export FRESHSTORE_API_KEY="..."   # the user pastes the key here, in their terminal, never in the chat
 ```
 
-If the user keeps it in a `.env` file, make sure that file is in `.gitignore` before you write to it.
+The key value stays with the user. The agent does not request it, write it to a file or print it; it only checks that the variable is set. If the user keeps it in a `.env` file, they edit that file themselves; check that the file is listed in `.gitignore` and tell them if it is not.
 
 ## Base URL
 

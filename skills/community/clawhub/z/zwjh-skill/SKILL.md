@@ -1,7 +1,7 @@
 ---
 name: zwjh-skill
 description: "统一记忆底座：长期记忆 + 知识图谱 + 自动沉淀 + 检索。让 AI「记得你」，跨会话持久记忆、实体/关系图谱、语义与时间线检索、记忆健康度审计、本地备份（可接百度网盘）。纯本地、零密钥、按硬件自适应，不拖累电脑。并保留 v1.7 的根因分析/预测性维护/进化报告。"
-version: 2.6.0
+version: 2.7.0
 ---
 
 
@@ -479,6 +479,55 @@ if not result["ok"] and result["error"] == "WRITE_CONFLICT":
 
 ---
 
+### 模块 24：记忆时间机器（版本化与撤销）
+
+**做了什么**：把「记住更多」升级为「记错可撤」——每次写入都留快照，任何记忆都能回到过去的状态。
+
+- **版本链**：`memories.version_chain` 指针 + `versions` 快照表（同库 SQLite，零新依赖）
+- **四类写入全留痕**：deposit / 修改 / 冲突消解 / 遗忘 全部追加快照（版本号 + 时间戳 + 操作来源 actor）
+- **不可变历史**：回滚生成新版本（op=rollback），旧快照永久只读可访问，不覆盖
+- **as-of 查询**：`python scripts/cli.py as-of "关键词" --as-of 2026-12-01` 查「上周三它记住了什么」
+- **一键回滚**：`python scripts/cli.py rollback <memory_id> <version>` 回到任意版本
+- **版本链查看**：`python scripts/cli.py history <memory_id>` 列出完整快照链
+- **性能**：`idx_ver_mem_ver` / `idx_ver_ts` 索引，1 万条规模查询 ≤200ms
+
+**示例**：
+```bash
+# 查 2026-12-01 那天关于「张三」的记忆
+python scripts/cli.py as-of 张三 --as-of 2026-12-01
+# 回滚记忆 #12 到 v2（生成 vN+1，历史不丢）
+python scripts/cli.py rollback 12 2
+```
+
+---
+
+### 模块 25：冲突消解决策可追溯
+
+**做了什么**：从「新值覆盖旧值」的黑盒升级为可审计的决策链。
+
+- **决策审计表**：`conflict_decisions`（冲突ID / 实体 / 谓词 / 旧值 / 新值 / 最终值 / 策略 / actor / 证据原文 / 时间）
+- **证据原文**：每条决策记录旧值来源事实 ID、生效时间、置信度、语义相似度
+- **决策链查看**：`python scripts/cli.py decisions --expand` 展开证据原文
+- **关联版本**：决策可关联 `versions.id`，与版本链交叉审计
+
+---
+
+### 模块 26：记忆 diff 报告
+
+**做了什么**：任意两个时间点之间的增 / 改 / 删一眼定位，也是团队模式的前置对账能力。
+
+- **区间扫描**：按 `versions.ts` 索引扫描，同一记忆取区间内最后状态归类
+- **HTML 单文件**：内联 CSS 零外部依赖，落盘到 `~/.workbuddy/memory/zwjh_store/output/`（不进 skill 仓库）
+- **按实体过滤**：`--entity 实体名` 只看某实体的变迁
+- **三类清单**：新增 / 修改 / 遗忘，附证据原文
+
+**示例**：
+```bash
+python scripts/cli.py diff --from 2026-12-01 --to 2026-12-06 --entity 张三
+```
+
+---
+
 ### 模块 10：知识图谱可视化（Web 界面）
 
 **做了什么**：在浏览器中直观探索实体关系网络，从"黑盒存储"变为"可视化探索"。
@@ -547,6 +596,7 @@ python scripts/cli.py demo
 
 ## 更新日志
 
+| v2.7.0 | 2026-12-06 | 新增：记忆条目版本化（version_chain + versions 快照表，deposit/修改/冲突消解/遗忘四类写入全留痕）；新增 as-of 查询与一键回滚（追加新版本不覆盖历史）；新增记忆 diff 报告（任意两时间点增/改/删 HTML 单文件，按实体过滤）；新增冲突消解决策审计链（conflict_decisions 表，谁/何时/基于什么证据覆盖旧值）；新增 time_machine.py / diff_report.py；新增 as-of/history/rollback/diff/decisions 五个 CLI 子命令；优化 forget 走 forget_with_snapshot 进版本链；修复 conflict_resolver 枚举比较错误 |
 | v2.6.0 | 2026-09-19 | 新增：MCP 工具扩建至 7 个（graph_query / timeline / forget / export_stream + mcp_version 协商）；新增记忆访问权限分级（HMAC-SHA256 manifest + 命名空间隔离，未声明默认 public 只读）；新增多进程并发写入门禁（SQLite 事务 + version 字段乐观锁 + WRITE_CONFLICT 错误码）；新增 forget / export-stream / graph-query / access-key CLI 子命令；新增 graph.py BFS 最短路径；新增 memory_access.py 权限模块；新增 memories 表 version/namespace 字段 + memories_archive 表 |
 | v2.5.0 | 2026-08-24 | 新增：本地 embedding 层（ONNX BGE 语义向量 + TF-IDF 回退，模型外部放置 + SHA256 校验）；新增混合检索（语义/关键词/时间三路召回 RRF 融合排序）；新增检索解释（返回结果附命中理由分项）；新增存量记忆一键重建索引（后台分批不阻塞）；新增 embedder.py / rebuild_index.py；优化 retrieval.py 升级为 hybrid_search |
 | v2.4.0 | 2026-08-17 | 新增：跨 skill 记忆总线（MCP 服务器，暴露 query/deposit/health 为 MCP Tool，零依赖）；新增自动归档策略（冷热分层 + 时间衰减热度分，autopilot 自动触发）；新增任务状态 Web 面板（定时任务/健康度/归档统计可视化）；新增 mcp_server.py / archive.py；新增 CLI archive / mcp 命令 |

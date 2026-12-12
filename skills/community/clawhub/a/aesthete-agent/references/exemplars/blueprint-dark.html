@@ -113,6 +113,12 @@ summary{cursor:pointer;font-weight:700;font-size:15px}
 .lightzone .tier{background:var(--card);border-color:var(--line)}
 .lightzone .tier .price{color:var(--night)}
 @media (max-width:900px){.bento{grid-template-columns:1fr 1fr}.cell.main{grid-column:span 2}}
+@supports (container-type: inline-size){
+  /* 0.35 断点戏剧:窄容器=工程文档式堆叠(主角格先行) */
+  @container (max-width: 720px){
+    .bento{grid-template-columns:1fr} .cell.main{grid-column:span 1;grid-row:span 1}
+  }
+}
 </style></head><body>
 <div class="frame">
 <div class="wrap"><nav class="top">

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Gainflow"
+  short_description: "Live web data for agents through the Gainflow API: read pages and PDFs as Markdown, search the web, map, crawl and batch sites, watch pages for changes, and look up brand logos, colors, DESIGN.md and KYB/MCC. Also reads the account's credit balance and usage."
+  icon_small: "./assets/gainflow-mark-512.png"
+  icon_large: "./assets/gainflow-mark-512.png"

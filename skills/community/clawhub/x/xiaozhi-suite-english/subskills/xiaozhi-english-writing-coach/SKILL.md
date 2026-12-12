@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: ✍️ 英语写作进化教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 英语专项
   grade_bands:
@@ -18,7 +18,6 @@ metadata:
     - xiaozhi-learning-dna
     - xiaozhi-english-grammar-coach
   protocol_compat: "^3.0"
-  contract_scope: {"workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "english-error-dimension-table.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "english-error-dimension-table.md"]}
 ---
 
 # ✍️ 英语写作进化教练 SKILL

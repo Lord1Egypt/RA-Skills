@@ -6,10 +6,10 @@ DO NOT:
 - discard a working session
 - switch to a fresh browser after a challenge (you lose the identity/session that would get you through)
 - treat challenge detection as successful scraping (a challenge page is not content)
-- assume CAPTCHA handling exists without checking runtime capability
+- assume CAPTCHA handling exists — check runtime capability first
 - reintroduce a Python/stealth sidecar (challenge handling is native)
 - restore the obsolete stealth architecture
-- claim a bypass succeeded without verification (verify the target content)
+- claim a bypass succeeded — verify the target content first
 - extract challenge/login/consent pages as target content
 - create sequential loops when `webrain_batch`/`webrain_crawl` exist
 - re-run a failing browser call more than once without changing state: name the
@@ -35,3 +35,8 @@ DO NOT:
   0.2-2.4 s, `found: 0` everywhere) — anchor on the repeated card instead
 - blame `concurrency` for a slow batch before reading `ms_total` vs the real page
   time: wait timeouts look exactly like a slow site
+
+**These are guardrails, not a licence for autonomy.** Anything destructive,
+financial, account-changing or privacy-affecting — optional cookie consent,
+proxy routing, exporting/importing authenticated state — requires explicit human
+confirmation before you act.

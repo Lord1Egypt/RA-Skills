@@ -4,7 +4,7 @@
 
 import { ethers } from 'ethers'
 import type { NetworkId } from './network.js'
-import { tokenSymbol } from './network.js'
+import { evmFundingHint, tokenSymbol } from './network.js'
 
 export interface EvmBalanceResult {
   evmAddress: string
@@ -21,6 +21,7 @@ export async function queryEvmBalance(
   provider: ethers.Provider,
   evmAddress: string,
   network: NetworkId,
+  walletName?: string,
 ): Promise<EvmBalanceResult> {
   const balanceWei = await provider.getBalance(evmAddress)
   const result: EvmBalanceResult = {
@@ -31,7 +32,7 @@ export async function queryEvmBalance(
   }
 
   if (balanceWei === 0n) {
-    result.hint = `No EVM balance. To fund this address, run: fund-evm --from <wallet> --amount 1 --network ${network}`
+    result.hint = `No EVM balance. ${evmFundingHint(network, evmAddress, walletName)}`
   }
 
   return result

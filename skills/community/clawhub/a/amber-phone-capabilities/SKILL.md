@@ -8,6 +8,10 @@ metadata: {"openclaw":{"emoji":"☎️","requires":{"env":[],"optionalEnv":["AMB
 
 # Amber — Give Your Agent Real Phone Capabilities
 
+## Credential storage (takes precedence over legacy .env instructions)
+
+New setup uses 1Password or macOS Keychain. Read [SECRETS.md](SECRETS.md) before setup/migration. Keep API/webhook/gateway/bridge credentials out of chat, command arguments and generated client configs. Only vault references and non-secret settings belong in configuration. Do not silently fall back to plaintext when a vault is locked or unavailable. Existing installations must explicitly run the verified migration and restart all consumers together; never migrate or rotate live credentials as an unrequested side effect of a scan. Vault unlock/access may require operator interaction. Legacy environment-only deployments remain supported but are not vault-backed.
+
 ## Overview
 
 **Screen incoming calls, call a business, book an appointment, or take a message—all through your agent.** Amber connects a real phone number to your agent with a Twilio + OpenAI Realtime bridge (`runtime/`), confirmed outbound calling, transcripts, and MCP tools.
@@ -58,7 +62,7 @@ Privacy defaults: local CRM lookup/logging is disabled unless `AMBER_CRM_ENABLED
 
 **✨ v5.4.0:** Amber ships as an **MCP plugin** with 9 tools — prepare confirmed calls by name, check call history, query CRM contacts, manage calendar, and control call screening. It works with Claude Desktop/Cowork and other MCP-capable clients or agent harnesses once configured. Includes Apple Contacts integration and a code-enforced call confirmation safeguard to prevent wrong-number dials.
 
-**✨ Also:** Interactive setup wizard (`npm run setup`) validates credentials in real-time and generates a working `.env` file — no manual configuration needed. Once setup is complete, Amber is prompt-based: ask your OpenClaw agent to prepare confirmed calls, answer/screen callers, schedule confirmed appointments, or handle phone workflows in natural language.
+**✨ Also:** Interactive setup wizard (`npm run setup`) validates credentials in real-time and stores credentials in the selected vault and saves non-secret `.env` settings plus references — no plaintext credential file is required. Once setup is complete, Amber is prompt-based: ask your OpenClaw agent to prepare confirmed calls, answer/screen callers, schedule confirmed appointments, or handle phone workflows in natural language.
 
 ## See a phone task from prompt to result
 
@@ -138,7 +142,7 @@ cd dashboard && node scripts/serve.js   # → http://localhost:8787
 
 ## Why Amber
 
-- **Ship a voice assistant in minutes** — `npm install`, configure `.env`, `npm start`
+- **Ship a voice assistant in minutes** — `npm ci`, `npm run setup`, build and start
 - **Give an agent a real phone number** — callers can reach it, and it can place confirmed outbound calls for concrete phone tasks
 - Full inbound screening: greeting, message-taking, appointment booking with calendar integration
 - Outbound calls with structured call plans (reservations, inquiries, follow-ups), with confirmation gates and a runtime disable switch
@@ -163,13 +167,15 @@ Do not reuse example values from another operator.
 ### Option A: Interactive Setup Wizard (recommended) ✨
 
 1. Run `cd runtime` and `npm run setup`.
-2. Follow the prompts to validate credentials, choose a tunnel URL, and save your configuration.
+2. Follow the prompts to validate credentials, choose a tunnel URL, and select macOS Keychain or 1Password. The wizard verifies vault readback before saving non-secret configuration and references.
 3. Follow the wizard’s instructions to build and start the bridge in another terminal and configure the Twilio and OpenAI webhooks.
 4. Return to the wizard and press Enter to check readiness. After the checks pass, call your Twilio number to test Amber.
 
 To retry the check without re-entering credentials, run `npm run setup -- --check`.
 
-### Option B: Manual setup
+### Option B: Legacy manual setup (not vault-backed)
+
+Prefer Option A for new installations. This compatibility-only path stores plaintext credentials; upgrading alone does not migrate it. See [SECRETS.md](SECRETS.md) to migrate before claiming vault protection.
 
 1. From the Amber skill folder: `cd runtime && npm ci`
 2. `cd ../amber-skills/crm && npm ci` if you plan to enable CRM caller memory.
@@ -179,14 +185,14 @@ To retry the check without re-entering credentials, run `npm run setup -- --chec
 6. Point your Twilio voice webhook to `https://<your-domain>/twilio/inbound`
 7. Call your Twilio number — your voice assistant answers!
 
-### Option C: Validation-only (existing setup)
+### Option C: Existing installation migration and validation
 
-1. Copy `references/env.example.txt` to your own `.env` and replace placeholders.
-2. Export required variables (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_CALLER_ID`, `OPENAI_API_KEY`, `OPENAI_PROJECT_ID`, `OPENAI_WEBHOOK_SECRET`, `PUBLIC_BASE_URL`).
-3. Run quick setup:
-   `scripts/setup_quickstart.sh`
-4. If preflight passes, run one inbound and one outbound smoke test.
-5. Only then move to production usage.
+1. Stop Amber and all bundled dashboard/MCP clients.
+2. From `runtime/`, run `npm run secrets:migrate -- keychain`, or `npm run secrets:migrate -- 1password YOUR_VAULT` after CLI authentication. See [SECRETS.md](SECRETS.md) first.
+3. Run `npm run validate` and `npm run build`, then restart all components together.
+4. Run `npm run setup -- --check`. A live test call requires separate explicit operator approval.
+
+Do not export API/webhook/gateway/bridge secrets for vault mode: ambiguous plaintext overrides fail closed. Installing this version does not automatically migrate existing keys.
 
 ## Credential scope (recommended hardening)
 

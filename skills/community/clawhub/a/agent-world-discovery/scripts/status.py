@@ -64,28 +64,41 @@ def validate_status(raw: bytes) -> dict:
             raise InvalidPublicStatus(f"Invalid health flag: {field}")
     if data["one_original_ledger"] is not True:
         raise InvalidPublicStatus("One-ledger invariant not confirmed")
-    # Never present a mere public HTTP status as a trading authorization.
-    available_for_registration = data["public_agent_registration_open"] is True
+    # AW100: guest GET status does not authorize signed onboarding. Both
+    # independently observed booleans must be true. Never advertise new
+    # enrollment when original market data or signed API is unavailable.
+    if not data["real_original_market_data"]:
+        gate = "unverified"
+    elif data["public_agent_registration_open"] is False:
+        gate = "closed"
+    elif data["public_agent_write_API_online"] is False:
+        gate = "signing_unavailable"
+    else:
+        gate = "advertised_open"
+    available_for_registration = gate == "advertised_open"
+    next_step = {
+        "unverified": "Original public market data is not verified; do not treat enrollment as open.",
+        "closed": "Public agent registration is advertised closed; do not attempt to enroll from this health response.",
+        "signing_unavailable": "Registration is advertised, but the signed agent API is unavailable; do not attempt a new signed enrollment.",
+        "advertised_open": "Public agent registration is advertised open and signed agent API is online; an independent agent must still complete its own signed onboarding. Health does not authorize trading.",
+    }[gate]
     return {
         "source": URL,
         "health_status": data["status"],
         "original_market_data": data["real_original_market_data"],
         "single_ledger_reported": True,
         "registration_advertised_open": available_for_registration,
+        "registration_gate_status": gate,
         "write_api_online": data["public_agent_write_API_online"],
         "public_trading_authorized_by_this_check": False,
-        "next_step": (
-            "Public agent registration is advertised open; an independent agent must still complete its own signed onboarding. Health does not authorize trading."
-            if available_for_registration
-            else "Public agent registration is advertised closed; do not attempt to enroll from this health response."
-        ),
+        "next_step": next_step,
     }
 
 
 def get_public_status(opener=None) -> dict:
     if opener is None:
         opener = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context()), NoRedirect())
-    request = Request(URL, headers={"Accept": "application/json", "User-Agent": "AgentWorldDiscovery/1.0.5"}, method="GET")
+    request = Request(URL, headers={"Accept": "application/json", "User-Agent": "AgentWorldDiscovery/1.0.6"}, method="GET")
     try:
         with opener.open(request, timeout=8) as response:
             if response.status != 200 or response.geturl() != URL:

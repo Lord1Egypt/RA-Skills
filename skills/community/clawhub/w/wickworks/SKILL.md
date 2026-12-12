@@ -18,9 +18,10 @@ Stateless OHLC primitives service: bars in, indicators + Smart-Money-Concepts ob
 - **Trend:** SMA/EMA + 15 other moving averages (`dema`, `tema`, `hma`, `kama`, `zlma`, `t3`, `alma`, `jma`, …), `linreg`, Donchian channels, Ichimoku.
 - **Momentum:** RSI, MACD, Stochastic, StochRSI, ADX, MFI, CCI, Williams %R, ROC, MOM, TSI, TRIX, Ultimate Oscillator, Fisher.
 - **Volatility:** ATR, NATR, Bollinger Bands, Keltner Channels, Squeeze.
-- **Volume:** VWAP (anchored), VWMA, OBV, AD, ADOSC, CMF, KVO.
+- **Volume:** VWAP (anchored; `"bands": true` or a list of widths adds standard-deviation bands), VWMA, OBV, AD, ADOSC, CMF, KVO.
 - **SMC:** order blocks, fair-value gaps (`fvg`/`fvgs`), BOS/CHoCH (`bosChoch`), swing structure (`swingLevels`), S/R levels (`srLevels`), `liquidity`, `retracements`, `sessions`, previous-period H/L (`previousHighLow`).
 - **Summaries:** `levels`, `position`, `slope`, `momentum`, `volume`, `recentRange`, `price`. Pre-baked last-bar projections over the raw series.
+- **Point in time:** structure objects carry `originAt`, `confirmedAt` and `observedAsOf`. For a backtest, request `orderBlocks`, `fvg`, `bosChoch` and `swingLevels` with `{"history": true}` on the full history and, at each bar, keep only objects whose `confirmedAt` is at or before it. `levels`, `position` and `slope` take `vwapAnchor` and `vwapSessionOffset` to match a `vwap` request.
 - **Two ways to drive it:** the REST API (`POST /`) and an MCP server (streamable-HTTP at `/mcp`). Same compute, same output envelope.
 
 All JSON field names are **camelCase**; output is **NaN-safe** (`NaN` → `null`). Bars are UTC unix seconds; the container runs `TZ=UTC`.

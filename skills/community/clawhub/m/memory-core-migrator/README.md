@@ -29,8 +29,8 @@ OpenClaw Memory Migrator supplies that control plane:
 - versioned, inspectable JSONL interchange records;
 - source-aware count, ID, hash, and duplicate audits;
 - memory-core Markdown rendering without rewriting `MEMORY.md`;
-- run-bound approval tokens for production actions;
-- resumable phase state and rollback evidence;
+- run-bound approval tokens for local output writes;
+- persistent run state and a manual rollback checklist;
 - a reproducible recall benchmark workflow;
 - no direct writes to OpenClaw SQLite internals.
 
@@ -49,45 +49,41 @@ Important: memory-lancedb-pro v1.1.0-beta.10 `export` is capped at 1,000
 records. The operator workflow must compare every scoped export with fresh
 stats and paginate `list --offset` when required.
 
-## Try with fixtures first
+## Try the bundled sample first
 
-Requires Node.js 22+. There are no runtime dependencies. This path uses
-synthetic fixtures only. Do not substitute a live export here.
+From the installed or unpacked Skill directory, run the same command in
+PowerShell, macOS, or Linux:
 
-```bash
-node bin/openclaw-memory-migrator.js --help
-mkdir -p canonical reports staged-memory/imports
-node bin/openclaw-memory-migrator.js preflight \
-  --input test/fixtures/lancedb-pro.json \
-  --output canonical/memory-records.jsonl
-node bin/openclaw-memory-migrator.js normalize --dry-run \
-  --adapter lancedb-pro \
-  --input test/fixtures/lancedb-pro.json \
-  --output canonical/memory-records.jsonl
-# Optional smoke audit against the source fixture (no write):
-node bin/openclaw-memory-migrator.js audit --dry-run \
-  --adapter lancedb-pro \
-  --input test/fixtures/lancedb-pro.json
-node bin/openclaw-memory-migrator.js render --dry-run \
-  --adapter lancedb-pro \
-  --input test/fixtures/lancedb-pro.json \
-  --output staged-memory/imports/lancedb-pro
+```text
+node examples/quickstart.js
 ```
 
-Install from ClawHub after the fixture dry-run succeeds:
+Requires Node.js 22+, but no running OpenClaw, network connection, or real
+export. The script runs `preflight`, `normalize`, `audit`, and `render` using
+the [bundled synthetic export](examples/lancedb-pro.json). Expect two normalized
+and audited records, previews for `2026-01-02.md` and `durable.md`, and
+`"writes": "none"`. No migration artifacts are kept.
 
-```bash
-openclaw skills install memory-core-migrator
-openclaw skills info memory-core-migrator --json
-# Then run the CLI from the reported skill directory:
-node <skill-dir>/bin/openclaw-memory-migrator.js --help
-```
-
-ClawHub slug `memory-core-migrator` and repo/Skill id `openclaw-memory-migrator`
-refer to the same toolkit. Then file counts, not memory, through the
-[dry-run Issue Form](https://github.com/airbing11/openclaw-memory-migrator/issues/new?template=dry-run-report.yml).
+Starting with 1.0.8, the [GitHub release](https://github.com/airbing11/openclaw-memory-migrator/releases/latest),
+[ClawHub listing](https://clawhub.ai/skills/memory-core-migrator),
+[SkillHub listing](https://skillhub.cloud.tencent.com/skills/user_2eb03758/openclaw-memory-migrator),
+and `node bin/openclaw-memory-migrator.js --version` use the same version
+number. GitHub tags add a `v` prefix. Use these channels to check whether a
+third-party mirror is up to date. On ClawHub the install slug is
+`memory-core-migrator`; the package name is `openclaw-memory-migrator`.
+Use `openclaw skills install memory-core-migrator` to install from ClawHub,
+then `openclaw skills info memory-core-migrator --json` to locate the Skill directory.
 
 ## Quick start with your own export
+
+Choose the route before exporting:
+
+- **LanceDB Pro:** follow the scoped export and reconciliation recipe below.
+- **QMD upgrade without changing the source Markdown:** use the installed
+  OpenClaw's [official QMD migration guidance](https://docs.openclaw.ai/concepts/memory-builtin#migrating-from-qmd).
+  There is no need to re-import the same Markdown through this tool.
+- **Existing Markdown to transform:** use the `markdown` adapter on explicit
+  file copies. This tool never rewrites an existing root `MEMORY.md`.
 
 ```bash
 node bin/openclaw-memory-migrator.js --help
@@ -135,8 +131,8 @@ See [`references/operations.md`](references/operations.md) and
 
 ## Repository status
 
-This project is an early release candidate. Use synthetic fixtures or a copied
-export first. Production cutover remains operator-reviewed.
+Use synthetic fixtures or a copied export first. Production cutover remains
+operator-reviewed.
 
 ## Evidence, not promises
 
@@ -150,15 +146,14 @@ guarantee for other installations.
 
 ## Feedback
 
-This RC is looking for anonymized dry-run counts from supported sources, not
+We are looking for anonymized dry-run counts from supported sources, not
 raw memory. Use the Issue Forms:
 
 - [Anonymized dry-run report](https://github.com/airbing11/openclaw-memory-migrator/issues/new?template=dry-run-report.yml)
 - [Compatibility bug](https://github.com/airbing11/openclaw-memory-migrator/issues/new?template=compatibility-bug.yml)
 
 Do not attach exports, JSONL, screenshots, hostnames, or memory text. See
-[`docs/community-launch-plan.md`](docs/community-launch-plan.md) for the
-privacy redlines.
+the [operator recipes](docs/recipes.md#privacy-redline) for privacy redlines.
 
 ## Development
 
@@ -169,6 +164,6 @@ npm run check
 
 ## License
 
-The GitHub source repository is MIT licensed; see [`LICENSE`](LICENSE).
+The GitHub source repository is MIT licensed; see [LICENSE](https://github.com/airbing11/openclaw-memory-migrator/blob/main/LICENSE).
 The Skill copy distributed through ClawHub is MIT-0 under ClawHub's publishing
 terms.

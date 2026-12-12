@@ -19,7 +19,9 @@ scripts/ 下有 60+ 个薄转发 .sh，每个只有一行 ``exec python3 run_cad
 - **纯 ASCII + CRLF**：Windows 控制台默认代码页 cp936，混入 UTF-8 中文注释会让
   首行注释被吞、甚至让 ``@echo off`` 之前的 BOM 变成乱码命令。
 - 不依赖 PowerShell / 不依赖 bash；只用 cmd.exe 内置语法。
-- Python 探测顺序 ``py -3`` → ``python`` → ``python3``，全部失败时给出明确提示
+- Python 探测顺序 ``python`` → ``py -3`` → ``python3``；优先 ``python``
+  以与 ``scripts/setup.py`` 安装 vendor 时使用的解释器一致，避免不同 Python
+  小版本之间加载到不匹配的原生扩展；全部失败时给出明确提示
   并 exit 3（与 run_cad.py 的 vendor 缺失码区分开）。
 - 路径一律加引号，容忍 ``C:\\Program Files\\...`` 与中文目录。
 """
@@ -65,11 +67,11 @@ rem Do not edit by hand - edit scripts/{name}.sh, then regenerate.
 setlocal
 set "SCRIPT_DIR=%~dp0"
 set "PYEXE="
-py -3 -c "import sys" >nul 2>nul
-if not errorlevel 1 set "PYEXE=py -3"
+python -c "import sys" >nul 2>nul
+if not errorlevel 1 set "PYEXE=python"
 if not defined PYEXE (
-  python -c "import sys" >nul 2>nul
-  if not errorlevel 1 set "PYEXE=python"
+  py -3 -c "import sys" >nul 2>nul
+  if not errorlevel 1 set "PYEXE=py -3"
 )
 if not defined PYEXE (
   python3 -c "import sys" >nul 2>nul
@@ -98,11 +100,11 @@ _DIRECT = '%PYEXE% "%SCRIPT_DIR%{target}" %*'
 # 少数脚本不是“一行转发”能等价，Windows 上需要另一套动作（pip、跳过 macOS 专属步骤、
 # 或不适用）。这些直接写全文模板，占位 {PY_DETECT} 由探测块替换。
 _PY_DETECT = """set "PYEXE="
-py -3 -c "import sys" >nul 2>nul
-if not errorlevel 1 set "PYEXE=py -3"
+python -c "import sys" >nul 2>nul
+if not errorlevel 1 set "PYEXE=python"
 if not defined PYEXE (
-  python -c "import sys" >nul 2>nul
-  if not errorlevel 1 set "PYEXE=python"
+  py -3 -c "import sys" >nul 2>nul
+  if not errorlevel 1 set "PYEXE=py -3"
 )
 if not defined PYEXE (
   python3 -c "import sys" >nul 2>nul
@@ -138,7 +140,7 @@ if defined VENDOR_OK (
   exit /b 0
 )
 echo [install_vendor] installing ezdwg / ezdxf / fonttools / pyparsing / numpy / typing_extensions ...
-%PYEXE% -m pip install --disable-pip-version-check --no-input --target "%VENDOR%" "ezdwg==0.12.6" "ezdxf==1.4.4" fonttools pyparsing numpy typing_extensions
+%PYEXE% -m pip install --disable-pip-version-check --no-input --target "%VENDOR%" "ezdwg==0.17.3" "ezdxf==1.4.4" fonttools pyparsing numpy typing_extensions
 if errorlevel 1 (
   echo [install_vendor] pip failed. Check network / 64-bit Python 3.9+ / pip upgrade. 1^>^&2
   exit /b 1

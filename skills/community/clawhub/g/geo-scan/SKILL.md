@@ -1,7 +1,7 @@
 ---
 name: geo-scan
-description: Audit the answer-engine readiness (ChatGPT, Perplexity, Claude, Gemini, AI Overviews) of one public website URL and produce a prioritised fix list. Use when someone gives a public site or page URL and asks whether AI engines can crawl, cite or quote it, or wants its robots.txt / snippet-permission / schema check or quotability score. Private, intranet and loopback hosts are refused by default; the only override is the --allow-private flag typed explicitly on the command line, which widens the http(s) address check to private ranges, prints a warning and records public_only=false in the report - never passed by the Hermes plugin, and ftp, file and all other URL schemes stay refused even with it. Not for - JS-rendered SPAs, SEO keyword research, writing content to beat competitors. English and German quotability scoring. No API key, no account, Python stdlib only.
-version: 1.2.10
+description: Audit the answer-engine readiness (ChatGPT, Perplexity, Claude, Gemini, AI Overviews) of one public website URL and produce a prioritised fix list. Use when someone gives a public site or page URL and asks whether AI engines can crawl, cite or quote it, or wants its robots.txt / snippet-permission / schema check or quotability score. Private, intranet and loopback hosts are refused by default; the only override is the --allow-private flag typed explicitly on the command line, which widens the http(s) address check to private ranges, prints a warning and records public_only=false in the report - never passed by the Hermes plugin, and ftp, file and all other URL schemes stay refused even with it - as do link-local and cloud-metadata (169.254.169.254, fe80::), all-zero, multicast and reserved addresses, which are refused whichever way the flag sits. Not for - JS-rendered SPAs, SEO keyword research, writing content to beat competitors. English and German quotability scoring. No API key, no account, Python stdlib only.
+version: 1.2.12
 license: MIT
 permissions:
   - network
@@ -80,7 +80,7 @@ geo-scan is a read-only HTTP(S) client pointed at one public host. What enforces
 | robots.txt | RFC 9309 matching in `Robots`: `*` wildcards, `$` end anchors, rule precedence by the rule's pattern length — the behaviour of Google's own matcher, so `Disallow: /private` outranks `Allow: /*` — with `Allow` winning ties, most-specific `User-agent` record, `Crawl-delay` honoured. `Sitemap:` lines are read but only fetched if same-host http(s) |
 | scope | stays on the audited host (`www.`/apex), redirects re-checked |
 | report paths | `--json`/`--md` resolve inside `--out-dir` (inside the working directory); absolute names, `..` escapes and symlinks refused — every component of the unresolved path is checked for a symlink, and the write itself opens with `O_NOFOLLOW`, so a link planted between check and open cannot redirect or truncate another file (1.2.10, registry SDI-4); the plugin's `out_dir` must sit under `~/.hermes/cache` or cwd |
-| bypass | `--allow-private` only, typed on the command line, never an environment variable; it widens **http(s) addresses** to private ranges and nothing else — ftp:, file: and every other scheme stay refused. It prints a warning and records `public_only: false` in the report. The Hermes plugin never passes it |
+| bypass | `--allow-private` only, typed on the command line, never an environment variable; it widens **http(s) addresses** to private ranges and nothing else — ftp:, file: and every other scheme stay refused. Link-local and cloud-metadata (`169.254.169.254`, `fe80::`), all-zero, multicast and reserved addresses **stay refused even with it** (1.2.12; before that the flag permitted them). It prints a warning and records `public_only: false` in the report. The Hermes plugin never passes it |
 
 Refused hosts exit 2 with the refused address in the message.
 
@@ -122,6 +122,6 @@ hand to a client — it is the part that can be re-checked.
 - It is a single automated sample with no human review. Use the same `--pages` value for
   before/after comparisons.
 - Sent with `User-Agent: geo-scan/<version>` — the running version, currently
-  `geo-scan/1.2.10 (+https://github.com/AureliusClaw/geo-scan; answer-engine readiness audit)` —
+  `geo-scan/1.2.12 (+https://github.com/AureliusClaw/geo-scan; answer-engine readiness audit)` —
   so a site owner can find this run in their own logs. They can opt out with
   `User-agent: geo-scan` / `Disallow: /`.

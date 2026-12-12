@@ -17,6 +17,14 @@ import time
 from pathlib import Path
 from typing import Any
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 # v3：图层名解码失败时改用 "#句柄" 作为图层身份（旧版会把整张图层表解成空串并落空图层）。
 # 不升版本会让旧缓存把「空图层」结果原样复用，修复等于白做。
 # v4：vendor 里的 ezdwg 由 0.12.6 升到 0.17.2——旧版对部分 DWG 会把图层名整表解成空串
@@ -339,8 +347,8 @@ def load_cached_scan(
     finally:
         try:
             conn.close()
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+            swallow("load_cached_scan", exc)
 
 
 def _should_cache(notes: list[str]) -> bool:

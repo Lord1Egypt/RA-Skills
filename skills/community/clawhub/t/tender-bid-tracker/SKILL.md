@@ -2,12 +2,12 @@
 name: tender-bid-tracker
 description: 追踪具体招投标项目进度：从项目标题、公告链接或ID查询招标、中标与合同等阶段标讯，梳理变更、候选人和最终结果，核实关键日期、采购方及来源。适用于项目时间线查询和多阶段记录核对；不自动持续监控，不替代标书编写或完整投标决策。基于知了标讯API，需平台Key及积分。
 slug: tender-bid-tracker
-version: 1.0.0
+version: 1.0.1
 displayName: 招投标项目追踪｜招标中标标讯进度查询
 summary: 追踪具体招投标项目进度：从项目标题、公告链接或ID查询招标、中标与合同等阶段标讯，梳理变更、候选人和最终结果，核实关键日期、采购方及来源。适用于项目时间线查询和多阶段记录核对；不自动持续监控，不替代标书编写或完整投标决策。基于知了标讯API，需平台Key及积分。
 homepage: https://ai.zhiliaobiaoxun.com/
 tags: [latest]
-metadata: { "openclaw": {"requires": {"env":["ZLBX_API_KEY"]},"primaryEnv": "ZLBX_API_KEY"}}
+metadata: { "openclaw": {"primaryEnv": "ZLBX_API_KEY"}}
 ---
 # 招投标项目追踪｜招标中标标讯进度查询
 
@@ -32,7 +32,7 @@ metadata: { "openclaw": {"requires": {"env":["ZLBX_API_KEY"]},"primaryEnv": "ZLB
 ```text
 X-API-Key: 实际API Key值
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-bid-tracker/1.0.0
+X-Skill-Package: tender-bid-tracker/1.0.1
 X-Skill-Source: clawhub/bailianai
 Content-Type: application/json
 ```
@@ -103,7 +103,7 @@ Content-Type: application/json
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-bid-tracker/1.0.0
+X-Skill-Package: tender-bid-tracker/1.0.1
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

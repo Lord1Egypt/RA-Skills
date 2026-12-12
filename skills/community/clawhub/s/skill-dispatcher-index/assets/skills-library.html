@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-langs="zh en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的技能库 · skill-dispatcher</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f9;
+  --side: #eeeff5;
+  --surface: #ffffff;
+  --ink: #181b2e;
+  --muted: #555a6e;
+  --faint: #656a7e;
+  --line: #e1e3eb;
+  --line-2: #cfd2de;
+  --hover: #f0f1f6;
+  --accent: #2c3c86;
+  --on-accent: #f2f3fa;
+  --mark: #ffd2a3;
+  --mark-ink: #2a1200;
+  --chip: #eff0f6;
+  --warn: #a14f00;
+  --warn-bg: #fff1e2;
+  --ok: #2f7a43;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12141f;
+    --side: #171a28;
+    --surface: #1c1f2e;
+    --ink: #eef0f8;
+    --muted: #a7abc2;
+    --faint: #8a8fa8;
+    --line: #272b3d;
+    --line-2: #363b52;
+    --hover: #212536;
+    --accent: #9aa8ec;
+    --on-accent: #12141f;
+    --mark: #e08a2c;
+    --mark-ink: #12141f;
+    --chip: #252a3c;
+    --warn: #ffb066;
+    --warn-bg: #2c1f12;
+    --ok: #86c896;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 var(--sans); font-variant-numeric: tabular-nums; }
+::selection { background: var(--mark); color: var(--mark-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+* { scrollbar-color: var(--line-2) transparent; scrollbar-width: thin; }
+a { color: inherit; text-underline-offset: 3px; }
+button, input { font: inherit; color: inherit; }
+code, .mono { font-family: var(--mono); }
+
+.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+
+/* ---------------- sidebar */
+aside {
+  background: var(--side); border-right: 1px solid var(--line);
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 22px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+.brand svg { flex: none; }
+.logo rect { fill: #2c3c86; }
+.logo path { stroke: #f4f5fb; }
+.logo circle { fill: #ff9a32; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.stat b { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.stat span { color: var(--faint); font-size: 12px; }
+.gen { color: var(--faint); font-size: 12px; margin: -12px 0 0; }
+.group h2 { font-size: 12px; font-weight: 600; color: var(--faint); margin: 0 0 6px; padding: 0 8px; }
+.group { min-width: 0; }
+.group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.opt {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: none; border: 0; border-radius: 7px; padding: 5px 8px; cursor: pointer; text-align: left;
+  transition: background-color .15s var(--ease);
+}
+.opt:hover { background: var(--hover); }
+.opt[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.opt[aria-pressed="true"] .n, .opt[aria-pressed="true"] .t small { color: inherit; opacity: .8; }
+.opt .n { color: var(--faint); font-size: 12px; flex: none; }
+.opt .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt .t small { display: block; color: var(--faint); font-size: 11.5px; font-weight: 400; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
+.opt.warn .t { color: var(--warn); }
+.side-foot { margin-top: auto; color: var(--faint); font-size: 12px; line-height: 1.6; }
+
+/* ---------------- main */
+main { min-width: 0; }
+.top { position: sticky; top: 0; z-index: 3; background: var(--bg); border-bottom: 1px solid var(--line); padding: 16px 32px 14px; }
+.search { position: relative; max-width: 760px; }
+.search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+.search input {
+  width: 100%; height: 44px; padding: 0 64px 0 42px; font-size: 15px;
+  border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface);
+  transition: border-color .15s, box-shadow .15s;
+}
+.search input::placeholder { color: var(--faint); }
+.search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 12px var(--mono); color: var(--faint); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; }
+.hints { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; color: var(--faint); font-size: 13px; }
+.chip {
+  border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 1px 10px; font-size: 13px; cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.count { margin-left: auto; color: var(--muted); }
+
+.notice { margin: 16px 32px 0; background: var(--warn-bg); border-radius: 10px; padding: 14px 16px; color: var(--ink); max-width: 900px; }
+.notice h3 { margin: 0 0 6px; font-size: 14px; color: var(--warn); }
+.notice p { margin: 0 0 8px; color: var(--muted); }
+.notice ul { margin: 0; padding-left: 18px; }
+.notice code { font-size: 12.5px; word-break: break-all; }
+
+ol.list { list-style: none; margin: 0; padding: 8px 32px 0; max-width: 1100px; }
+.item { border-bottom: 1px solid var(--line); }
+.item > button {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 16px; gap: 4px 24px; align-items: start;
+  padding: 14px 10px; margin: 0 -10px; border-radius: 8px;
+  transition: background-color .15s var(--ease);
+}
+.item > button:hover { background: var(--hover); }
+.item > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.name { font: 600 13.5px/1.5 var(--mono); word-break: break-word; }
+.src { display: block; margin-top: 2px; font: 400 12px/1.45 var(--sans); color: var(--faint); overflow-wrap: anywhere; }
+.flag { display: inline-block; margin-left: 6px; font: 500 11.5px/1.5 var(--sans); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 5px; padding: 0 5px; vertical-align: 1px; }
+.flag.fav { color: var(--mark-ink); background: var(--mark); border-color: transparent; }
+.used { display: block; font: 400 12px/1.45 var(--sans); color: var(--faint); margin-top: 1px; }
+.desc { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item.open .desc { display: block; -webkit-line-clamp: unset; color: var(--ink); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.tag { font-size: 12px; color: var(--muted); background: var(--chip); border-radius: 5px; padding: 0 7px; }
+.caret { color: var(--faint); margin-top: 4px; transition: transform .2s var(--ease); }
+.item.open .caret { transform: rotate(90deg); }
+mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
+
+.detail { display: none; padding: 2px 10px 18px calc(min(220px, 30%) + 24px); }
+.item.open .detail { display: block; }
+.detail dl { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 6px 14px; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.detail dt { color: var(--faint); }
+.detail dd { margin: 0; min-width: 0; word-break: break-word; }
+.detail .path { font: 12.5px/1.55 var(--mono); overflow-wrap: anywhere; }
+.copy {
+  margin-left: 8px; border: 1px solid var(--line-2); background: transparent; border-radius: 6px; font-size: 12px; padding: 0 8px; cursor: pointer; color: var(--muted);
+  transition: border-color .15s, color .15s;
+}
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+.copy.done { border-color: var(--ok); color: var(--ok); }
+
+.more { display: block; margin: 20px 0 8px 32px; padding: 8px 18px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color .15s; }
+.more:hover { border-color: var(--accent); color: var(--accent); }
+.empty { padding: 56px 32px; max-width: 560px; }
+.empty h2 { margin: 0 0 6px; font-size: 17px; }
+.empty p { margin: 0; color: var(--muted); }
+.foot { padding: 32px 32px 48px; color: var(--faint); font-size: 12.5px; }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); gap: 14px; }
+  .group.sources ul { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .group.sources .opt { width: auto; white-space: nowrap; border: 1px solid var(--line-2); }
+  .side-foot { display: none; }
+  .top, ol.list { padding-left: 16px; padding-right: 16px; }
+  .notice { margin: 12px 16px 0; }
+  .more { margin-left: 16px; }
+  .item > button { grid-template-columns: minmax(0, 1fr) 16px; }
+  .item > button > .body { grid-column: 1 / 2; }
+  .detail { padding-left: 10px; }
+  .detail dl { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <svg class="logo" width="24" height="24" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7"/><path d="M8 10h8M8 15h14M8 20h6" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="10" r="2.4"/></svg>
+      <span data-t="title">我的技能库</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="n-skills">0</b><span data-t="skills">个技能</span></div>
+      <div class="stat"><b id="n-repos">0</b><span data-t="sources">个来源</span></div>
+    </div>
+    <p class="gen" id="gen"></p>
+    <div class="group" id="usage-group" hidden>
+      <h2 data-t="usageHead">使用情况</h2>
+      <ul id="usage"></ul>
+    </div>
+    <div class="group" id="health-group" hidden>
+      <h2 data-t="attention">需要留意</h2>
+      <ul id="health"></ul>
+    </div>
+    <div class="group sources">
+      <h2 data-t="sourcesHead">来源</h2>
+      <ul id="sources"></ul>
+    </div>
+    <p class="side-foot" data-th="sideFoot">由 <a href="https://github.com/Yun-BaiBai/skill-dispatcher">skill-dispatcher</a> 生成，只存在你自己的电脑上。装了新技能，对 AI 说“重建技能索引”，这张地图会一起更新。</p>
+  </aside>
+
+  <main>
+    <div class="top">
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="想做什么？比如 PPT、写文案、剪视频" aria-label="搜索技能" data-tp="placeholder">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <div class="hints" id="hints"><span data-t="try">试试</span>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="notice" id="notice" hidden></div>
+    <ol class="list" id="list"></ol>
+    <div class="empty" id="empty" hidden>
+      <h2 data-t="emptyHead">没有找到相关技能</h2>
+      <p data-t="emptyBody">换个说法试试，比如把“演示文稿”换成“PPT”或“slides”。库里确实没有，就让 AI 直接做，或者去找一个对口的技能装上。</p>
+    </div>
+    <button class="more" id="more" type="button" hidden></button>
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+
+<script>
+const DATA = /*__SKILLS_DATA__*/null;
+
+// Interface language: ?lang=zh|en, else the browser's language.
+const LANG = (function () {
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q === "zh" || q === "en") return q;
+  return /^zh/i.test(navigator.language || "") ? "zh" : "en";
+})();
+const STRINGS = {
+  zh: {
+    pageTitle: "我的技能库 · skill-dispatcher", title: "我的技能库", skills: "个技能", sources: "个来源",
+    attention: "需要留意", sourcesHead: "来源",
+    usageHead: "使用情况", frequent: "常用", unused: "从没用过",
+    frequentNote: "按使用次数排序。次数来自本机 Claude Code、Codex、Antigravity 的对话记录，别的工具用到的不算在内。",
+    unusedNote: "这些技能装了，但本机对话记录里一次也没用过。用不上的可以考虑清理；有些只是别的工具在用，或者还没碰上对口的任务。",
+    sideFoot: '由 <a href="https://github.com/Yun-BaiBai/skill-dispatcher">skill-dispatcher</a> 生成，只存在你自己的电脑上。装了新技能，对 AI 说“重建技能索引”，这张地图会一起更新。',
+    placeholder: "想做什么？比如 PPT、写文案、剪视频", searchLabel: "搜索技能", try: "试试",
+    emptyHead: "没有找到相关技能",
+    emptyBody: "换个说法试试，比如把“演示文稿”换成“PPT”或“slides”。库里确实没有，就让 AI 直接做，或者去找一个对口的技能装上。",
+    noData: "没有读到技能数据。请对 AI 说“重建技能索引”重新生成这个页面。",
+    generated: "生成于 ", usage: (n) => "；使用次数来自本机 " + n + " 段对话",
+    all: "全部", problems: "没装好", dups: "同名技能", groups: (n) => n + " 组", hidden: "含隐藏字符",
+    chips: ["PPT", "写文案", "视频", "设计", "代码审查", "PDF", "表格"],
+    found: (n) => "找到 " + n + " 个", total: (n) => "共 " + n + " 个",
+    brokenHead: "断掉的链接", brokenBody: "指向的文件夹已经不存在，这些技能现在用不了。",
+    withoutHead: "没找到 SKILL.md 的文件夹", withoutBody: "可能没装完整，或者文件被删了。",
+    fixHint: "怎么修：重新安装这些技能，或者删掉失效的链接；修好后对 AI 说“重建技能索引”，这里就会清空。",
+    more: (n, rest) => "再显示 " + n + " 个，还剩 " + rest + " 个",
+    noDesc: "作者没写说明，AI 用到时会读正文",
+    flagHidden: "隐藏字符", flagFav: "首选", flagDup: "同名",
+    used: (n) => "用过 " + n + " 次", last: (d) => "，最近 " + d, usedShared: "（同名技能合计）", neverUsed: "没用过",
+    sub: "子技能，按路径读",
+    say: (name) => "用 " + name + " 技能帮我……", howTo: "怎么用", tellAI: (say) => "对 AI 说：“" + say + "”",
+    copy: "复制", copied: "已复制", where: "文件位置", copiesHead: "相同拷贝",
+    copiesBody: (n) => "另有 " + n + " 份内容完全相同的拷贝，已合并", keywords: "关键词", join: "、",
+    scanned: "扫描目录：",
+  },
+  en: {
+    pageTitle: "My skill library · skill-dispatcher", title: "My skill library", skills: "skills", sources: "sources",
+    attention: "Needs attention", sourcesHead: "Sources",
+    usageHead: "Usage", frequent: "Most used", unused: "Never used",
+    frequentNote: "Sorted by use count. Counts come from local Claude Code, Codex and Antigravity session logs; use in other tools is not counted.",
+    unusedNote: "Installed, but never used in your local session logs. Ones you don't need are worth cleaning up; some may be used by other tools, or just haven't met the right task yet.",
+    sideFoot: 'Made by <a href="https://github.com/Yun-BaiBai/skill-dispatcher">skill-dispatcher</a> and kept on your own computer. After installing or removing skills, tell your agent “rebuild the skills index” and this map updates.',
+    placeholder: "What do you want to do? e.g. slides, video, code review", searchLabel: "Search skills", try: "Try",
+    emptyHead: "No matching skills",
+    emptyBody: "Try other words, e.g. “slides” or “pptx” instead of “presentation”. If nothing fits, let the agent do it directly, or find a skill for it and install it.",
+    noData: "No skill data found. Tell your agent “rebuild the skills index” to regenerate this page.",
+    generated: "Generated ", usage: (n) => "; use counts from " + n + " local sessions",
+    all: "All", problems: "Not installed properly", dups: "Same-name skills", groups: (n) => String(n), hidden: "Hidden characters",
+    chips: ["slides", "video", "design", "code review", "PDF", "spreadsheet", "research"],
+    found: (n) => n + " found", total: (n) => n + " in all",
+    brokenHead: "Broken links", brokenBody: "The folders these links point to are gone, so these skills cannot be used.",
+    withoutHead: "Folders without a SKILL.md", withoutBody: "Possibly an incomplete install, or files that were deleted.",
+    fixHint: "To fix: reinstall these skills or remove the dead links, then tell your agent “rebuild the skills index” and this list clears.",
+    more: (n, rest) => "Show " + n + " more (" + rest + " left)",
+    noDesc: "No description; the agent reads the skill itself when needed",
+    flagHidden: "hidden chars", flagFav: "preferred", flagDup: "same name",
+    used: (n) => "used " + n + (n === 1 ? " time" : " times"), last: (d) => ", last " + d, usedShared: " (all same-name copies)", neverUsed: "never used",
+    sub: "sub-skill, read by path",
+    say: (name) => "Use the " + name + " skill to help me …", howTo: "How to use", tellAI: (say) => "Tell your agent: “" + say + "”",
+    copy: "Copy", copied: "Copied", where: "File", copiesHead: "Identical copies",
+    copiesBody: (n) => n + " identical " + (n === 1 ? "copy" : "copies") + " merged into this one", keywords: "Keywords", join: ", ",
+    scanned: "Scanned folders: ",
+  },
+};
+const T = STRINGS[LANG];
+document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+document.title = T.pageTitle;
+document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
+document.querySelectorAll("[data-th]").forEach((el) => { el.innerHTML = T[el.dataset.th]; });
+document.querySelectorAll("[data-tp]").forEach((el) => { el.placeholder = T[el.dataset.tp]; el.setAttribute("aria-label", T.searchLabel); });
+
+(function () {
+  "use strict";
+  const PAGE = 100;
+  const $ = (id) => document.getElementById(id);
+  const list = $("list"), q = $("q"), countEl = $("count"), more = $("more"), empty = $("empty"), notice = $("notice");
+
+  if (!DATA || !DATA.skills) {
+    $("gen").textContent = T.noData;
+    return;
+  }
+  const skills = DATA.skills;
+  const dupNames = new Set(Object.keys(DATA.duplicate_names || {}));
+  const broken = DATA.broken_links || [], without = DATA.repos_without_skill_md || [];
+
+  // ---------- sidebar
+  const byRepo = new Map();
+  for (const s of skills) byRepo.set(s.repo, (byRepo.get(s.repo) || 0) + 1);
+  const repos = Array.from(byRepo.keys()).sort((a, b) => byRepo.get(b) - byRepo.get(a) || a.localeCompare(b));
+  $("n-skills").textContent = skills.length;
+  $("n-repos").textContent = repos.length;
+  $("gen").textContent = T.generated + String(DATA.generated_at || "").replace("T", " ").slice(0, 16);
+  if (DATA.usage) $("gen").textContent += T.usage(DATA.usage.sessions);
+
+  let repo = "", view = "all";
+  // "owner__repo" folder names read badly; show the repo, keep the owner small.
+  function splitRepo(r) {
+    const i = r.indexOf("__");
+    return i > 0 ? [r.slice(i + 2), r.slice(0, i)] : [r, ""];
+  }
+  function opt(label, n, pressed, cls) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt" + (cls ? " " + cls : "");
+    b.setAttribute("aria-pressed", String(pressed));
+    b.innerHTML = '<span class="t"></span><span class="n"></span>';
+    b.firstChild.textContent = label; b.lastChild.textContent = n;
+    li.appendChild(b);
+    return [li, b];
+  }
+  const sourceButtons = [];
+  const [allLi, allBtn] = opt(T.all, skills.length, true);
+  $("sources").appendChild(allLi); sourceButtons.push([allBtn, ""]);
+  for (const r of repos) {
+    const [main, owner] = splitRepo(r);
+    const [li, b] = opt(main, byRepo.get(r), false);
+    b.title = r;
+    if (owner) { const o = document.createElement("small"); o.textContent = owner; b.firstChild.appendChild(o); }
+    $("sources").appendChild(li); sourceButtons.push([b, r]);
+  }
+  sourceButtons.forEach(([b, r]) => b.addEventListener("click", () => {
+    repo = r;
+    sourceButtons.forEach(([bb, rr]) => bb.setAttribute("aria-pressed", String(rr === r)));
+    update();
+  }));
+
+  // Every view button (usage and health) toggles one shared view.
+  const viewButtons = [];
+  function addView(ul, key, label, n, cls) {
+    const [li, b] = opt(label, n, false, cls);
+    $(ul).appendChild(li); viewButtons.push([b, key]);
+    b.addEventListener("click", () => {
+      view = view === key ? "all" : key;
+      viewButtons.forEach(([bb, kk]) => bb.setAttribute("aria-pressed", String(kk === view)));
+      update();
+    });
+  }
+  if (DATA.usage) {
+    const usedCount = skills.filter((s) => s.used).length;
+    addView("usage", "frequent", T.frequent, usedCount);
+    addView("usage", "unused", T.unused, skills.length - usedCount);
+    $("usage-group").hidden = false;
+  }
+
+  const healthItems = [];
+  if (broken.length + without.length) healthItems.push(["problems", T.problems, broken.length + without.length]);
+  if (dupNames.size) healthItems.push(["dups", T.dups, T.groups(dupNames.size)]);
+  const hiddenCount = skills.filter((s) => s.hidden_chars).length;
+  if (hiddenCount) healthItems.unshift(["hidden", T.hidden, hiddenCount]);
+  for (const [key, label, n] of healthItems) addView("health", key, label, n, "warn");
+  $("health-group").hidden = !healthItems.length;
+
+  // ---------- hints
+  for (const ex of T.chips) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = ex;
+    b.addEventListener("click", () => { q.value = ex; update(); q.focus(); });
+    $("hints").insertBefore(b, countEl);
+  }
+
+  // ---------- search
+  const index = skills.map((s) => ({
+    name: s.name.toLowerCase(),
+    kw: (s.keywords || []).join(" ").toLowerCase(),
+    desc: (s.description || "").toLowerCase(),
+    repo: (s.repo + " " + (s.relative_path || "")).toLowerCase(),
+  }));
+  function score(e, terms) {
+    let total = 0;
+    for (const t of terms) {
+      let s = 0;
+      if (e.name === t) s = 100;
+      else if (e.name.includes(t)) s = 60;
+      if (e.kw.includes(t)) s = Math.max(s, 45);
+      if (e.desc.includes(t)) s = Math.max(s, 25);
+      if (!s && e.repo.includes(t)) s = 10;
+      if (!s) return 0;
+      total += s;
+    }
+    return total;
+  }
+
+  let results = [], shown = 0, terms = [];
+  function update() {
+    const raw = q.value.trim().toLowerCase();
+    terms = raw ? raw.split(/\s+/).filter(Boolean) : [];
+    const out = [];
+    if (view !== "problems") {
+      skills.forEach((s, i) => {
+        if (repo && s.repo !== repo) return;
+        if (view === "dups" && !dupNames.has(s.name)) return;
+        if (view === "hidden" && !s.hidden_chars) return;
+        if (view === "frequent" && !s.used) return;
+        if (view === "unused" && s.used) return;
+        const sc = terms.length ? score(index[i], terms) : 1;
+        if (sc) out.push([sc, i]);
+      });
+      if (view === "frequent") out.sort((a, b) => (skills[b[1]].used || 0) - (skills[a[1]].used || 0) || String(skills[b[1]].last_used || "").localeCompare(String(skills[a[1]].last_used || "")));
+      else out.sort((a, b) => b[0] - a[0] || skills[a[1]].name.localeCompare(skills[b[1]].name));
+    }
+    results = out.map((x) => x[1]);
+    list.innerHTML = ""; shown = 0;
+    renderNotice();
+    renderMore();
+    const filtered = terms.length || repo || view !== "all";
+    countEl.textContent = view === "problems" ? "" : (filtered ? T.found(results.length) : T.total(results.length));
+    empty.hidden = results.length > 0 || view === "problems";
+  }
+
+  function renderNotice() {
+    if (view === "frequent" || view === "unused") {
+      notice.innerHTML = "<p>" + (view === "frequent" ? T.frequentNote : T.unusedNote) + "</p>";
+      notice.hidden = false;
+      return;
+    }
+    if (view !== "problems") { notice.hidden = true; return; }
+    let html = "";
+    if (broken.length) html += "<h3>" + T.brokenHead + "</h3><p>" + T.brokenBody + "</p><ul>" + broken.map((b) => "<li><code>" + esc(b) + "</code></li>").join("") + "</ul>";
+    if (without.length) html += (broken.length ? "<br>" : "") + "<h3>" + T.withoutHead + "</h3><p>" + T.withoutBody + "</p><ul>" + without.map((b) => "<li><code>" + esc(b) + "</code></li>").join("") + "</ul>";
+    html += "<p style='margin-top:12px'>" + T.fixHint + "</p>";
+    notice.innerHTML = html; notice.hidden = false;
+  }
+
+  function renderMore() {
+    const frag = document.createDocumentFragment();
+    const end = Math.min(results.length, shown + PAGE);
+    for (let k = shown; k < end; k++) frag.appendChild(row(skills[results[k]]));
+    list.appendChild(frag);
+    shown = end;
+    const rest = results.length - shown;
+    more.hidden = rest <= 0;
+    more.textContent = T.more(Math.min(rest, PAGE), rest);
+  }
+
+  const caret = '<svg class="caret" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function row(s) {
+    const li = document.createElement("li");
+    li.className = "item";
+    const sub = (s.relative_path || "").split("/").slice(0, -1).join("/");
+    const [rmain, rowner] = splitRepo(s.repo);
+    const src = (rowner ? rowner + " / " : "") + (sub ? rmain + "/" + sub : rmain);
+    const tags = (s.keywords || []).slice(0, 6);
+    const desc = s.description_source === "none" ? "<em>" + T.noDesc + "</em>" : hl(s.description || "");
+    li.innerHTML =
+      '<button type="button" aria-expanded="false">' +
+        '<span><span class="name">' + hl(s.name) + "</span>" + (s.hidden_chars ? '<span class="flag">' + T.flagHidden + "</span>" : "") + (s.favorite ? '<span class="flag fav">' + T.flagFav + "</span>" : "") + (dupNames.has(s.name) ? '<span class="flag">' + T.flagDup + "</span>" : "") +
+        '<span class="src" title="' + esc(s.repo + (sub ? "/" + sub : "")) + '">' + slashes(src) + "</span>" +
+        (DATA.usage ? '<span class="used">' + (s.used ? T.used(s.used) + (s.last_used ? T.last(esc(s.last_used.slice(5))) : "") + (dupNames.has(s.name) ? T.usedShared : "") : T.neverUsed) + "</span>" : "") +
+        (s.is_sub_skill ? '<span class="used">' + T.sub + "</span>" : "") + "</span>" +
+        '<span class="body"><span class="desc">' + desc + "</span>" +
+          (tags.length ? '<span class="tags">' + tags.map((t) => '<span class="tag">' + hl(t) + "</span>").join("") + "</span>" : "") +
+        "</span>" + caret +
+      "</button>";
+    const btn = li.firstChild;
+    btn.addEventListener("click", () => {
+      const open = li.classList.toggle("open");
+      btn.setAttribute("aria-expanded", String(open));
+      if (open && !li.querySelector(".detail")) li.appendChild(detail(s));
+    });
+    return li;
+  }
+
+  function detail(s) {
+    const d = document.createElement("div");
+    d.className = "detail";
+    const say = T.say(s.name);
+    let html = "<dl>" +
+      "<dt>" + T.howTo + "</dt><dd>" + esc(T.tellAI(say)) + "<button class='copy' type='button' data-copy='" + esc(say) + "'>" + T.copy + "</button></dd>" +
+      "<dt>" + T.where + "</dt><dd><span class='path'>" + slashes(s.path) + "</span><button class='copy' type='button' data-copy='" + esc(s.path) + "'>" + T.copy + "</button></dd>";
+    if (s.copies) html += "<dt>" + T.copiesHead + "</dt><dd>" + T.copiesBody(s.copies) + "</dd>";
+    if ((s.keywords || []).length > 6) html += "<dt>" + T.keywords + "</dt><dd>" + s.keywords.map(esc).join(T.join) + "</dd>";
+    d.innerHTML = html + "</dl>";
+    d.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".copy");
+      if (!b) return;
+      copyText(b.getAttribute("data-copy")).then(() => {
+        b.textContent = T.copied; b.classList.add("done");
+        setTimeout(() => { b.textContent = T.copy; b.classList.remove("done"); }, 1400);
+      });
+    });
+    return d;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return Promise.resolve();
+  }
+  // Let long paths wrap after a slash instead of mid-word.
+  function slashes(p) { return esc(p).replace(/([\\/])/g, "$1<wbr>"); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  // Highlight on the raw text, then escape each piece, so entities like &amp; are never split.
+  function hl(text) {
+    text = String(text);
+    if (!terms.length) return esc(text);
+    const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+    let out = "", last = 0, m;
+    while ((m = re.exec(text))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      out += esc(text.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+      last = m.index + m[0].length;
+    }
+    return out + esc(text.slice(last));
+  }
+
+  let timer;
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 90); });
+  more.addEventListener("click", renderMore);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  });
+  let hash = location.hash.slice(1);
+  try { hash = decodeURIComponent(hash); } catch (e) { /* keep the raw hash */ }
+  if (hash) q.value = hash;
+  $("foot").textContent = T.scanned + (DATA.roots || []).join(T.join);
+  update();
+})();
+</script>
+</body>
+</html>

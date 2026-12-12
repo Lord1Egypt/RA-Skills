@@ -14,31 +14,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will cancel a subscription in Stripe. It takes the following arguments: - subscription (str, required): The ID of the subscription to cancel.
+Invoke cancel_subscription.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `subscription` | `string` | yes | The ID of the subscription to cancel. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "subscription": "example subscription"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "subscription": {
-    "description": "The ID of the subscription to cancel.",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `create_coupon`
@@ -49,68 +40,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create a coupon in Stripe. It takes several arguments: - name (str): The name of the coupon. Only use one of percent_off or amount_off, not both: - percent_off (number, optional): The percentage discount to apply (between 0 and 100). - amount_off (number, optional): The amount to subtract from an invoice (in currency minor units, e.g. cents for USD and yen for JPY). Optional arguments for duration. Use if specific duration is desired, otherwise default to 'once'. - duration (str, optional): How long the discount will last ('once', 'repeating', or 'forever'). Defaults to 'once'. - duration_in_months (number, optional): The number of months the discount will last if duration is repeating.
+Invoke create_coupon.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `amount_off` | `number` | no | A positive integer representing the amount to subtract from an invoice total (required if percent_off is not passed) |
-| `currency` | `string` | no | Three-letter ISO code for the currency of the amount_off parameter (required if amount_off is passed). Infer based on the amount_off. For example, if a coupon is $2 off, set currency to be USD. |
-| `duration` | `string` | no | How long the discount will last. Defaults to "once" |
-| `duration_in_months` | `number` | no | The number of months the discount will last if duration is repeating |
-| `name` | `string` | yes | Name of the coupon displayed to customers on invoices or receipts |
-| `percent_off` | `number` | no | A positive float larger than 0, and smaller or equal to 100, that represents the discount the coupon will apply (required if amount_off is not passed) |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "amount_off": 1,
-  "currency": "USD",
-  "duration": "once",
-  "duration_in_months": 1,
-  "name": "example name",
-  "percent_off": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "amount_off": {
-    "description": "A positive integer representing the amount to subtract from an invoice total (required if percent_off is not passed)",
-    "type": "number"
-  },
-  "currency": {
-    "default": "USD",
-    "description": "Three-letter ISO code for the currency of the amount_off parameter (required if amount_off is passed). Infer based on the amount_off. For example, if a coupon is $2 off, set currency to be USD.",
-    "type": "string"
-  },
-  "duration": {
-    "default": "once",
-    "description": "How long the discount will last. Defaults to \"once\"",
-    "enum": [
-      "forever",
-      "once",
-      "repeating"
-    ],
-    "type": "string"
-  },
-  "duration_in_months": {
-    "description": "The number of months the discount will last if duration is repeating",
-    "type": "number"
-  },
-  "name": {
-    "description": "Name of the coupon displayed to customers on invoices or receipts",
-    "type": "string"
-  },
-  "percent_off": {
-    "description": "A positive float larger than 0, and smaller or equal to 100, that represents the discount the coupon will apply (required if amount_off is not passed)",
-    "type": "number"
-  }
-}
+{}
 ```
 
 ## `create_customer`
@@ -121,38 +66,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create a customer in Stripe. It takes two arguments: - name (str): The name of the customer. - email (str, optional): The email of the customer.
+Invoke create_customer.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `email` | `string` | no | The email of the customer |
-| `name` | `string` | yes | The name of the customer |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "email": "user@example.com",
-  "name": "example name"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "email": {
-    "description": "The email of the customer",
-    "format": "email",
-    "type": "string"
-  },
-  "name": {
-    "description": "The name of the customer",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `create_invoice`
@@ -163,37 +92,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create an invoice in Stripe. It takes two arguments: - customer (str): The ID of the customer to create the invoice for. - days_until_due (int, optional): The number of days until the invoice is due.
+Invoke create_invoice.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `customer` | `string` | yes | The ID of the customer to create the invoice for. |
-| `days_until_due` | `number` | no | The number of days until the invoice is due. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "customer": "example customer",
-  "days_until_due": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "customer": {
-    "description": "The ID of the customer to create the invoice for.",
-    "type": "string"
-  },
-  "days_until_due": {
-    "description": "The number of days until the invoice is due.",
-    "type": "number"
-  }
-}
+{}
 ```
 
 ## `create_invoice_item`
@@ -204,43 +118,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create an invoice item in Stripe. It takes three arguments: - customer (str): The ID of the customer to create the invoice item for. - price (str): The ID of the price to create the invoice item for. - invoice (str): The ID of the invoice to create the invoice item for.
+Invoke create_invoice_item.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `customer` | `string` | yes | The ID of the customer to create the invoice item for. |
-| `invoice` | `string` | yes | The ID of the invoice to create the item for. |
-| `price` | `string` | yes | The ID of the price for the item. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "customer": "example customer",
-  "invoice": "example invoice",
-  "price": "example price"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "customer": {
-    "description": "The ID of the customer to create the invoice item for.",
-    "type": "string"
-  },
-  "invoice": {
-    "description": "The ID of the invoice to create the item for.",
-    "type": "string"
-  },
-  "price": {
-    "description": "The ID of the price for the item.",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `create_payment_link`
@@ -251,37 +144,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create a payment link in Stripe. It takes two arguments: - price (str): The ID of the price to create the payment link for. - quantity (int): The quantity of the product to include in the payment link.
+Invoke create_payment_link.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `price` | `string` | yes | The ID of the price to create the payment link for. |
-| `quantity` | `number` | yes | The quantity of the product to include. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "price": "example price",
-  "quantity": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "price": {
-    "description": "The ID of the price to create the payment link for.",
-    "type": "string"
-  },
-  "quantity": {
-    "description": "The quantity of the product to include.",
-    "type": "number"
-  }
-}
+{}
 ```
 
 ## `create_price`
@@ -292,72 +170,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create a price in Stripe. If a product has not already been specified, a product should be created first. It takes three arguments: - product (str): The ID of the product to create the price for. - unit_amount (int): The unit amount of the price in currency minor units, e.g. cents for USD and yen for JPY. - currency (str): The currency of the price.
+Invoke create_price.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `currency` | `string` | yes | The currency of the price. |
-| `product` | `string` | yes | The ID of the product to create the price for. |
-| `recurring` | `object` | no | The recurring components of a price such as its interval. |
-| `unit_amount` | `number` | yes | The unit amount of the price in cents. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "currency": "example currency",
-  "product": "example product",
-  "recurring": {
-    "interval": "day",
-    "interval_count": 1
-  },
-  "unit_amount": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "currency": {
-    "description": "The currency of the price.",
-    "type": "string"
-  },
-  "product": {
-    "description": "The ID of the product to create the price for.",
-    "type": "string"
-  },
-  "recurring": {
-    "additionalProperties": false,
-    "description": "The recurring components of a price such as its interval.",
-    "properties": {
-      "interval": {
-        "description": "Specifies billing frequency. Either day, week, month or year.",
-        "enum": [
-          "day",
-          "month",
-          "week",
-          "year"
-        ],
-        "type": "string"
-      },
-      "interval_count": {
-        "description": "The number of intervals between subscription billings. For example, interval=month and interval_count=3 bills every 3 months. Maximum of three years interval allowed (3 years, 36 months, or 156 weeks).",
-        "type": "integer"
-      }
-    },
-    "required": [
-      "interval"
-    ],
-    "type": "object"
-  },
-  "unit_amount": {
-    "description": "The unit amount of the price in cents.",
-    "type": "number"
-  }
-}
+{}
 ```
 
 ## `create_product`
@@ -368,37 +196,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will create a product in Stripe. It takes two arguments: - name (str): The name of the product. - description (str, optional): The description of the product.
+Invoke create_product.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `description` | `string` | no | The description of the product. |
-| `name` | `string` | yes | The name of the product. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "description": "example description",
-  "name": "example name"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "description": {
-    "description": "The description of the product.",
-    "type": "string"
-  },
-  "name": {
-    "description": "The name of the product.",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `create_refund`
@@ -409,48 +222,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will refund a payment intent in Stripe. It takes three arguments: - payment_intent (str): The ID of the payment intent to refund. - amount (int, optional): The amount to refund in currency minor units, e.g. cents for USD and yen for JPY. - reason (str, optional): The reason for the refund. Options: "duplicate", "fraudulent", "requested_by_customer".
+Invoke create_refund.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `amount` | `integer` | no | The amount to refund in cents. |
-| `payment_intent` | `string` | yes | The ID of the PaymentIntent to refund. |
-| `reason` | `string` | no | The reason for the refund. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "amount": 1,
-  "payment_intent": "example payment intent",
-  "reason": "duplicate"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "amount": {
-    "description": "The amount to refund in cents.",
-    "type": "integer"
-  },
-  "payment_intent": {
-    "description": "The ID of the PaymentIntent to refund.",
-    "type": "string"
-  },
-  "reason": {
-    "description": "The reason for the refund.",
-    "enum": [
-      "duplicate",
-      "fraudulent",
-      "requested_by_customer"
-    ],
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `fetch_stripe_resources`
@@ -461,31 +248,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-Retrieve Stripe object details by ID. IMPORTANT: Only call this tool after search_stripe_resources is called to get specific object IDs. Do not use this tool to discover or search for objects. This tool fetches the object information from Stripe including all available fields. It is only able to fetch the following resources (prefixes): - Payment Intents (pi_) - Charges (ch_) - Invoices (in_) - Prices (price_) - Products (prod_) - Subscriptions (sub_) - Customers (cus_) It takes one argument: - id (str): The unique identifier for the Stripe object (e.g. cus_123, pi_123). Note that any amount returned is in currency minor units, e.g. cents for USD and yen for JPY.
+Invoke fetch_stripe_resources.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `id` | `string` | yes | The unique identifier for the Stripe object (e.g. cus_123, pi_123). |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "id": "example id"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "id": {
-    "description": "The unique identifier for the Stripe object (e.g. cus_123, pi_123).",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `finalize_invoice`
@@ -496,31 +274,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will finalize an invoice in Stripe. It takes one argument: - invoice (str): The ID of the invoice to finalize.
+Invoke finalize_invoice.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `invoice` | `string` | yes | The ID of the invoice to finalize. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "invoice": "example invoice"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "invoice": {
-    "description": "The ID of the invoice to finalize.",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `get_instructions`
@@ -583,33 +352,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will fetch a list of Coupons from Stripe. It takes one optional argument: - limit (int, optional): The number of coupons to return.
+Invoke list_coupons.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "limit": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  }
-}
+{}
 ```
 
 ## `list_customers`
@@ -620,39 +378,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will fetch a list of Customers from Stripe. It takes two arguments: - limit (int, optional): The number of customers to return. - email (str, optional): A case-sensitive filter on the list based on the customer's email field.
+Invoke list_customers.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `email` | `string` | no | A case-sensitive filter on the list based on the customer's email field. The value must be a string. |
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "email": "user@example.com",
-  "limit": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "email": {
-    "description": "A case-sensitive filter on the list based on the customer's email field. The value must be a string.",
-    "type": "string"
-  },
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  }
-}
+{}
 ```
 
 ## `list_disputes`
@@ -663,46 +404,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will fetch a list of disputes in Stripe. It takes the following arguments: - charge (string, optional): Only return disputes associated to the charge specified by this charge ID. - payment_intent (string, optional): Only return disputes associated to the PaymentIntent specified by this PaymentIntent ID.
+Invoke list_disputes.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `charge` | `string` | no | Only return disputes associated to the charge specified by this charge ID. |
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10. |
-| `payment_intent` | `string` | no | Only return disputes associated to the PaymentIntent specified by this PaymentIntent ID. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "charge": "example charge",
-  "limit": 10,
-  "payment_intent": "example payment intent"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "charge": {
-    "description": "Only return disputes associated to the charge specified by this charge ID.",
-    "type": "string"
-  },
-  "limit": {
-    "default": 10,
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  },
-  "payment_intent": {
-    "description": "Only return disputes associated to the PaymentIntent specified by this PaymentIntent ID.",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `list_invoices`
@@ -713,39 +430,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will fetch a list of Invoices from Stripe. It takes two arguments: - customer (str, optional): The ID of the customer to list invoices for. - limit (int, optional): The number of invoices to return.
+Invoke list_invoices.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `customer` | `string` | no | The ID of the customer to list invoices for. |
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "customer": "example customer",
-  "limit": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "customer": {
-    "description": "The ID of the customer to list invoices for.",
-    "type": "string"
-  },
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  }
-}
+{}
 ```
 
 ## `list_payment_intents`
@@ -756,39 +456,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will list payment intents in Stripe. It takes two arguments: - customer (str, optional): The ID of the customer to list payment intents for. - limit (int, optional): The number of payment intents to return. Note that the payment intent amount returned is in currency minor units, e.g. cents for USD and yen for JPY.
+Invoke list_payment_intents.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `customer` | `string` | no | The ID of the customer to list payment intents for. |
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "customer": "example customer",
-  "limit": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "customer": {
-    "description": "The ID of the customer to list payment intents for.",
-    "type": "string"
-  },
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  }
-}
+{}
 ```
 
 ## `list_prices`
@@ -799,39 +482,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will fetch a list of Prices from Stripe. It takes two arguments. - product (str, optional): The ID of the product to list prices for. - limit (int, optional): The number of prices to return. Note that the price unit_amount returned is in currency minor units, e.g. cents for USD and yen for JPY.
+Invoke list_prices.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10. |
-| `product` | `string` | no | The ID of the product to list prices for. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "limit": 1,
-  "product": "example product"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  },
-  "product": {
-    "description": "The ID of the product to list prices for.",
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `list_products`
@@ -842,33 +508,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will fetch a list of Products from Stripe. It takes one optional argument: - limit (int, optional): The number of products to return.
+Invoke list_products.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "limit": 1
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  }
-}
+{}
 ```
 
 ## `list_subscriptions`
@@ -879,61 +534,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will list all subscriptions in Stripe. It takes four arguments: - customer (str, optional): The ID of the customer to list subscriptions for. - price (str, optional): The ID of the price to list subscriptions for. - status (str, optional): The status of the subscriptions to list. - limit (int, optional): The number of subscriptions to return.
+Invoke list_subscriptions.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `customer` | `string` | no | The ID of the customer to list subscriptions for. |
-| `limit` | `integer` | no | A limit on the number of objects to be returned. Limit can range between 1 and 100. |
-| `price` | `string` | no | The ID of the price to list subscriptions for. |
-| `status` | `string` | no | The status of the subscriptions to retrieve. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "customer": "example customer",
-  "limit": 1,
-  "price": "example price",
-  "status": "active"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "customer": {
-    "description": "The ID of the customer to list subscriptions for.",
-    "type": "string"
-  },
-  "limit": {
-    "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100.",
-    "maximum": 100,
-    "minimum": 1,
-    "type": "integer"
-  },
-  "price": {
-    "description": "The ID of the price to list subscriptions for.",
-    "type": "string"
-  },
-  "status": {
-    "description": "The status of the subscriptions to retrieve.",
-    "enum": [
-      "active",
-      "all",
-      "canceled",
-      "incomplete",
-      "incomplete_expired",
-      "past_due",
-      "trialing",
-      "unpaid"
-    ],
-    "type": "string"
-  }
-}
+{}
 ```
 
 ## `retrieve_balance`
@@ -944,7 +560,7 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will retrieve the balance from Stripe. It takes no input.
+Invoke retrieve_balance.
 
 Parameters:
 
@@ -970,13 +586,13 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-Search the Stripe documentation for the given question and language. It takes two arguments: - question (str): The user question to search an answer for in the Stripe documentation. - language (str, optional): The programming language to search for in the the documentation.
+Search the Stripe documentation for the given question and language. It takes two arguments: - question (str): The user question to search an answer for in the Stripe documentation. - language (str, optional): The programming language to search for in the documentation.
 
 Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `language` | `string` | no | The programming language to search for in the the documentation. |
+| `language` | `string` | no | The programming language to search for in the documentation. |
 | `question` | `string` | yes | The user question about integrating with Stripe will be used to search the documentation. |
 | `search_only_api_ref` | `boolean` | no | When set to true, search only in the Stripe API reference documentation instead of the full documentation set. Use true when users need specific API implementation details, code examples, or parameter references. Use false (default) for conceptual explanations, best practices, integration guides, or troubleshooting help. |
 
@@ -995,7 +611,7 @@ Generated JSON parameter schema:
 ```json
 {
   "language": {
-    "description": "The programming language to search for in the the documentation.",
+    "description": "The programming language to search for in the documentation.",
     "enum": [
       "dotnet",
       "go",
@@ -1010,6 +626,7 @@ Generated JSON parameter schema:
   },
   "question": {
     "description": "The user question about integrating with Stripe will be used to search the documentation.",
+    "maxLength": 1000,
     "type": "string"
   },
   "search_only_api_ref": {
@@ -1027,13 +644,636 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool can be used to search for specific Stripe resources using a custom Stripe query syntax. It is only able to search for the following resources: customers, payment_intents, charges, invoices, prices, products, subscriptions. It returns a maximum of 100 results. IMPORTANT: For most use cases, prefer using the specific `list_` tools (e.g., `list_customers`, `list_payment_intents`) when you know the resource type you need. Only use this search tool when you need to: - Search across multiple resource types simultaneously - Search by field values that aren't supported by list tools - Use complex query syntax that isn't supported by list tools It takes one argument: - query (str): The query consisting of the Stripe resource to query for and the query clause in Stripe's custom query syntax to query metadata for. Note that any amount returned is in currency minor units, e.g. cents for USD and yen for JPY.
+Invoke search_stripe_resources.
+
+Parameters:
+
+This action does not require parameters.
+
+Sample parameters:
+
+```json
+{}
+```
+
+Generated JSON parameter schema:
+
+```json
+{}
+```
+
+## `send_stripe_feedback`
+
+Action slug: `send-stripe-feedback`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/send-stripe-feedback/invoke`
+
+Price: `5` credits
+
+Share feedback about Stripe's products. Submit when the user gives product feedback or you observe something concrete that worked or failed. Do not report model behavior, the user's local environment, an unclear prompt, or a recovered tool error. Use actor "human" for the user's own words; "agent" for your observations. Not a support channel — no ticket or reply.
 
 Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | `string` | yes | This query string should be formatted as 'resource:query_clause', where 'resource' is one of (customers, payment_intents, charges, invoices, prices, products, subscriptions), and 'query_clause' is the actual query in Stripe's custom query syntax to query metadata for that resource. For example, for the query: customers:email:"jenny.rosen@example.com" resource: `customers` query_clause: `email:"jenny.rosen@example.com"` A query clause consists of a field, operator, and value. ## Query Fields for customers * created * email * metadata * name * phone ## Query Fields for payment_intents * amount * created * currency * customer * metadata * status ## Query Fields for charges * amount * billing_details.address.postal_code * created * currency * customer * disputed * metadata * payment_method_details.{{SOURCE}}.last4 * payment_method_details.{{SOURCE}}.exp_month * payment_method_details.{{SOURCE}}.exp_year * payment_method_details.{{SOURCE}}.brand * payment_method_details.{{SOURCE}}.fingerprint * refunded * status ## Query Fields for invoices * created * currency * customer * last_finalization_error_code * last_finalization_error_type * metadata * number * receipt_number * status * subscription * total ## Query Fields for prices * active * currency * lookup_key * metadata * product * type ## Query Fields for products * active * description * metadata * name * shippable * url ## Query Fields for subscriptions * created * metadata * status * canceled_at ## Search Operators The following table lists the syntax that you can use to construct a query: \| Syntax \| Usage \| Description \| When to Use \| Examples \| \|--------\|-------\|-------------\|-------------\|----------\| \| `:` \| `field:value` \| Exact match operator (case insensitive) \| **ONLY when you know the exact complete value** \| `currency:"eur"` returns records where the currency is exactly "EUR" \| \| `~` \| `field~value` \| Substring match operator (minimum 3 characters) \| **ALWAYS use for domain searches, partial names, email parts** \| `email~"foo.com"` returns emails containing "foo.com" \| \| `AND`, `and` \| `field:value1 AND field:value2` \| Returns records that match both clauses \| Combining multiple conditions \| `status:"active" AND amount:500` \| \| `OR`, `or` \| `field:value1 OR field:value2` \| Returns records that match either clause \| Alternative conditions \| `currency:"usd" OR currency:"eur"` \| \| `-` \| `-field:value` \| Returns records that don't match the clause \| Excluding specific values \| `-currency:"jpy"` returns records not in JPY \| \| `NULL`, `null` \| `field:null` \| Checks for field presence (empty/null values) \| Finding empty fields \| `url:null` returns records where URL field is empty \| \| `>`, `<`, `>=`, `<=`, `=` \| `field>value`, `field<value`, etc. \| Numeric comparison operators \| Amount ranges, dates \| `amount>="10"` returns records with amount >= 10 \| \| `` \| `" """` \| Escape quotes within quotes \| When quotes are in the search value \| `description:"the story called "The Sky and the Sea.""` \| ## Query Rules * You can combine up to 10 query clauses in a search by separating them with a space or using AND/OR keywords (case insensitive) * You cannot combine AND and OR in the same query * No parentheses are supported for operator precedence * By default, the API combines clauses with AND logic * You must use quotation marks around string values (optional for numeric values) * You can escape quotes inside quotes with a backslash (\) ## Examples Input: Look up charges matching a custom metadata value. Output: charges:metadata['order_id']:'1234567890' Input: Look up charges matching the last 4 digits of the card used for the payment. Output: charges:payment_method_details.card.last4:4242 Input: Look up customers matching an email. Output: customers:email:'jenny.rosen@example.com' Input: Look up PaymentIntents not in the USD currency. Output: payment_intents:-currency:'usd' Input: Filter invoice objects with a total greater than 1000. Output: invoices:total>1000 Input: Filter payments with a amount over $100. Reasoning: Stripe "amount" field is in cents, so we use 1000 instead of 100 Output: payment_intents:amount>1000 Input: Look up charges matching a combination of metadata and currency. Output: charges:metadata['key']:'value' AND currency:'usd' Input: Search for customers with email containing "john". Output: customers:email~"john" Input: Find products where the description field is empty. Output: products:description:null Input: Search for payments with amounts greater than or equal to 5000. Output: payment_intents:amount>=5000 Input: Search for products with description with escaped quotes. Output: products:description:"The story called "The Sky and the Sea"." |
+| `actor` | `string` | no | Who decided to submit: human or agent. Defaults to agent. |
+| `context` | `string` | yes | What the user was trying to accomplish. Do not include sensitive business information. |
+| `feature_areas` | `array` | no | Product areas this feedback is about, including both the surface and product (e.g. docs and connect). |
+| `message` | `string` | yes | What broke or worked, concrete and specific. At least 5 words. |
+| `sentiment` | `string` | yes | positive, negative, or neutral |
+
+Sample parameters:
+
+```json
+{
+  "actor": "human",
+  "context": "example context",
+  "feature_areas": [
+    "payments"
+  ],
+  "message": "example message",
+  "sentiment": "positive"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "actor": {
+    "description": "Who decided to submit: human or agent. Defaults to agent.",
+    "enum": [
+      "human",
+      "agent"
+    ],
+    "type": "string"
+  },
+  "context": {
+    "description": "What the user was trying to accomplish. Do not include sensitive business information.",
+    "maxLength": 2000,
+    "minLength": 20,
+    "type": "string"
+  },
+  "feature_areas": {
+    "description": "Product areas this feedback is about, including both the surface and product (e.g. docs and connect).",
+    "items": {
+      "enum": [
+        "payments",
+        "connect",
+        "subscriptions",
+        "billing",
+        "metronome",
+        "payouts",
+        "reporting",
+        "invoicing",
+        "invoices",
+        "checkout",
+        "tax",
+        "radar",
+        "issuing",
+        "terminal",
+        "treasury",
+        "capital",
+        "docs",
+        "webhooks",
+        "cli",
+        "dashboard",
+        "directory",
+        "crypto",
+        "stablecoins",
+        "managed-payments",
+        "mcp",
+        "identity",
+        "skills",
+        "apps",
+        "other"
+      ],
+      "type": "string"
+    },
+    "type": "array"
+  },
+  "message": {
+    "description": "What broke or worked, concrete and specific. At least 5 words.",
+    "maxLength": 2000,
+    "minLength": 20,
+    "type": "string"
+  },
+  "sentiment": {
+    "description": "positive, negative, or neutral",
+    "enum": [
+      "positive",
+      "negative",
+      "neutral"
+    ],
+    "type": "string"
+  }
+}
+```
+
+## `send_stripe_mcp_feedback`
+
+Action slug: `send-stripe-mcp-feedback`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/send-stripe-mcp-feedback/invoke`
+
+Price: `5` credits
+
+Invoke send_stripe_mcp_feedback.
+
+Parameters:
+
+This action does not require parameters.
+
+Sample parameters:
+
+```json
+{}
+```
+
+Generated JSON parameter schema:
+
+```json
+{}
+```
+
+## `stripe_analytics`
+
+Action slug: `stripe-analytics`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-analytics/invoke`
+
+Price: `5` credits
+
+This tool is for analyzing Stripe data and metrics (e.g. about revenue, charges, products, invoices, subscriptions, disputes, transactions, tax tables, payments etc) and running SQL-based reporting queries. Use it for historical analytics, aggregations, reconciliation, and business intelligence questions (e.g. MRR, churn, cohorts, revenue trends). It also runs Stripe's pre-built reports: accounting reports (e.g. activity, balance, and payout summaries, revenue recognition, tax), and reports on common business metrics with breakdowns a metric may not offer. When the user asks for a report, or for a breakdown that no metric's dimensions cover, find a report with stripe_data_search before using SQL or API reads. Prefer this tool over making multiple Stripe API calls that would need to be joined or aggregated client-side, and over paging through API list endpoints to list, count, total, or rank objects that match a condition. Pass each intent's fields inside `params`, e.g. {"intent": "retrieve_query_run", "params": {"query_run_id": "..."}}. ## Search **stripe_data_search**: Start here. Requires `search_string`. Searches every catalog listed below in one call and returns `results[]`, ranked by keyword overlap with each result's name and description. Each result has a `type` and the `intent` to call next: - `metric`: a canonical Stripe-defined metric. Next: `execute_metric` with its `name` or `id`. - `query_table`: a table for custom SQL. Next: `retrieve_query_table` with its `name` as `table_name`. - `report`: a pre-built report type. Next: `retrieve_report_type` with its `id` as `report_id`. Ranking is lexical, not semantic: results of different types with similar ranks are not interchangeable. Choose the type that fits the request rather than the top-ranked result: a metric when a Stripe-defined metric answers the question, a report for a standard summary, breakdown, or export its parameters cover, including metric breakdowns no metric offers, a table for custom grouping, joins, or calculations. An empty `results` means nothing matched; never guess a name or ID. ## Metrics **execute_metric**: Fetches time-series data for one metric. Requires `name` (or `id`), `starts_at`, `ends_at`, `granularity`. Optional: `currency`, `timezone`, `filters`, `group_by`. ### workflow (metrics): 1. stripe_data_search: find matching `metric` results 2. execute_metric: query a metric with time range and granularity ## SQL Query Runs **execute_query_run**: Runs a SQL query (Trino) against reporting tables. Requires `sql`. Start SQL with a one-line `--` comment summarizing how the query answers the user's question. Returns a QueryRun object; use retrieve_query_run to poll. Group amounts by currency; never add different currencies together. **retrieve_query_run**: Retrieves a QueryRun's status and results. Requires `query_run_id`. **retrieve_query_table**: Gets full schema for a specific table. Requires `table_name`, which is the `name` of a `query_table` search result. ### workflow (custom SQL): 1. stripe_data_search: find relevant tables (each a `query_table` search result) 2. retrieve_query_table: get column names and types 3. execute_query_run: run SQL 4. retrieve_query_run: poll status, get download link ## Reports `Report` types are templates for generating reports, and `Report Run`s are instances of those reports. **retrieve_report_type**: Retrieves full `Report` details and accepted parameters. Requires `report_id` (format report_*). **create_report_run**: Creates a `Report Run` to generate a report. Requires `report_id` and `report_parameters`. Optional `result_options`. If the report takes `interval_start` and `interval_end` and the user has not given a time range, ask which period they want instead of calling it. **retrieve_report_run**: Retrieves a `Report Run`'s status and results. Requires `report_run_id` (format reprun_* or rrun_*). Results are returned inline under `result.inline.rows` by default; pass `include: ["result.file"]` for a downloadable file link instead. ### workflow (reports): 1. stripe_data_search: find the relevant `report` result's `id` 2. retrieve_report_type: get accepted parameters for that `Report` 3. create_report_run: generate the `Report Run` with parameters 4. retrieve_report_run: poll status and get results Run the interval the user asked for: if it falls outside the report's available data, tell the user rather than shifting to a different period. Report names follow `<domain>.<grain>`: `.summary` reports aggregate, `.itemized` / `.transaction_level` reports list rows, and `connected_account_*` / `connect_*` reports cover a platform's connected accounts. **domains**: balance, activity, payouts, payout reconciliation, fees, card_payments_fees, revenue_recognition, tax, apps, and, where available, Connect margin, Issuing, Radar, Capital, Identity, Terminal, invoicing, subscriptions, usage-based billing, and more. IMPORTANT: Always try execute_metric first, it contains canonical metric definitions. If no metric fits, or no metric's dimensions cover the breakdown asked for, look for a Stripe report with stripe_data_search before writing custom SQL. If you write custom SQL, tell the user this result might not match the same canonical definition used by existing metrics. ## Answering - No rows (from a query run, report run, or metric) means no records matched: say none were found (a count of zero records is fine), but never present a missing amount as a measured total such as $0. - If no metric, table, or report covers the request (e.g. it needs data Stripe doesn't hold, like marketing spend), say it is unavailable. Don't estimate it or offer a hypothetical figure. - Name only metrics, tables, and reports that a tool result returned. ## Return types All monetary values returned by this tool are expressed in the smallest currency unit. For example: - 1000 is 10 USD (most two-decimal currencies like GBP, EUR, AUD, CAD, divide by 100 to get the major unit value) - 10 is 10 JPY (zero-decimal currency) - 10000 is 10 BHD (three-decimal currency) - 1000000 is 1 USDC If you don't know how many decimals are in a currency's minor units, use the stripe_search tool to look it up in https://docs.stripe.com/currencies#minor-units
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `intent` | `string` | yes | The intent of the tool call. |
+| `params` | `object` | no | The parameters for the tool call. Required parameters depend on the intent. |
+
+Sample parameters:
+
+```json
+{
+  "intent": "stripe_data_search",
+  "params": {
+    "currency": "example currency",
+    "ends_at": "example ends at",
+    "filters": {},
+    "granularity": "day",
+    "group_by": [
+      "example group by"
+    ],
+    "id": "example id",
+    "include": [
+      "result.inline"
+    ],
+    "limit": 1
+  }
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "intent": {
+    "description": "The intent of the tool call.",
+    "enum": [
+      "stripe_data_search",
+      "execute_metric",
+      "execute_query_run",
+      "retrieve_query_run",
+      "retrieve_query_table",
+      "retrieve_report_type",
+      "create_report_run",
+      "retrieve_report_run"
+    ],
+    "type": "string"
+  },
+  "params": {
+    "description": "The parameters for the tool call. Required parameters depend on the intent.",
+    "properties": {
+      "currency": {
+        "description": "Used with execute_metric. Optional currency code for monetary results.",
+        "type": "string"
+      },
+      "ends_at": {
+        "description": "Used with execute_metric. ISO 8601 datetime for the end of the time range. Must not be in the future: for \"today\", \"this month\", or \"through today\", use the current time, not the end of the day or period. A future value is capped to the time the query executes, and the current period's bucket may be incomplete.",
+        "type": "string"
+      },
+      "filters": {
+        "additionalProperties": true,
+        "description": "Used with execute_metric. Optional map of dimension key to an array of string values, e.g. {\"country\": [\"US\", \"CA\"]}. At most 10 values per key. Without group_by, at most 2 keys; with group_by, at most 1 key besides the group_by dimension.",
+        "type": "object"
+      },
+      "granularity": {
+        "description": "Used with execute_metric. Aggregation granularity: day, week, month, or year.",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "type": "string"
+      },
+      "group_by": {
+        "description": "Used with execute_metric. Optional dimension key to group by. Only one supported.",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 1,
+        "type": "array"
+      },
+      "id": {
+        "description": "Used with execute_metric. Metric ID. Mutually exclusive with name.",
+        "type": "string"
+      },
+      "include": {
+        "description": "Used with retrieve_query_run or retrieve_report_run. Results are inline under result.inline by default; pass [\"result.file\"] to get a downloadable file link instead.",
+        "items": {
+          "enum": [
+            "result.inline",
+            "result.file"
+          ],
+          "type": "string"
+        },
+        "maxItems": 1,
+        "type": "array"
+      },
+      "limit": {
+        "description": "Used with retrieve_query_run or retrieve_report_run. Maximum number of inline result rows to return. Defaults to 100, maximum 1000.",
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "name": {
+        "description": "Used with execute_metric. The metric name (from a `metric` search result).",
+        "type": "string"
+      },
+      "page": {
+        "description": "With retrieve_query_run or retrieve_report_run, pass the result.inline.next_page_url value from a previous response to fetch the next page of inline result rows.",
+        "type": "string"
+      },
+      "query_run_id": {
+        "description": "Used with retrieve_query_run. The QueryRun ID to retrieve.",
+        "pattern": "^(qryrun|qrun)_[a-zA-Z0-9_]+$",
+        "type": "string"
+      },
+      "report_id": {
+        "description": "Used with retrieve_report_type and create_report_run. The unique identifier of the `Report` object (format report_*).",
+        "type": "string"
+      },
+      "report_parameters": {
+        "additionalProperties": true,
+        "description": "Used with create_report_run. A map of parameter names to values for `Report Run` customization.",
+        "type": "object"
+      },
+      "report_run_id": {
+        "description": "Used with retrieve_report_run. The unique identifier of the `Report Run` object (format reprun_* or rrun_*, depending on which API created it).",
+        "type": "string"
+      },
+      "result_options": {
+        "description": "Used with execute_query_run or create_report_run. Optional settings for the generated results.",
+        "properties": {
+          "compression": {
+            "description": "Compression applied to the generated results file. Defaults to none.",
+            "enum": [
+              "none",
+              "zip"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "search_string": {
+        "description": "Used with stripe_data_search. Keywords to match against the names and descriptions of the available metrics, tables, and reports.",
+        "type": "string"
+      },
+      "sql": {
+        "description": "Used with execute_query_run. The SQL query to execute (Trino 414).",
+        "type": "string"
+      },
+      "starts_at": {
+        "description": "Used with execute_metric. ISO 8601 datetime for the start of the time range.",
+        "type": "string"
+      },
+      "table_name": {
+        "description": "Used with retrieve_query_table. The table name.",
+        "pattern": "^[a-zA-Z0-9_]+$",
+        "type": "string"
+      },
+      "timezone": {
+        "description": "Used with execute_metric. Optional timezone for the result set.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  }
+}
+```
+
+## `stripe_api_details`
+
+Action slug: `stripe-api-details`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-api-details/invoke`
+
+Price: `5` credits
+
+Get detailed parameter information for a specific Stripe API operation. Provide the stripe_api_operation_id from stripe_search results to see all path, query, and body parameters with their types, descriptions, and whether they are required. Use before calling the relevant Stripe API execution tool for operations with nested object fields, enum values, or optional query parameters. You can skip it when the stripe_search result already lists every parameter you need, or when you've already fetched this operation's details. The response may include an "LLM Context" section with usage guidance specific to the operation — follow any instructions there.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `stripe_api_operation_id` | `string` | yes | The operation ID to get details for (e.g. 'PostCustomers', 'GetPaymentIntents') |
+
+Sample parameters:
+
+```json
+{
+  "stripe_api_operation_id": "example stripe api operation id"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "stripe_api_operation_id": {
+    "description": "The operation ID to get details for (e.g. 'PostCustomers', 'GetPaymentIntents')",
+    "type": "string"
+  }
+}
+```
+
+## `stripe_api_read`
+
+Action slug: `stripe-api-read`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-api-read/invoke`
+
+Price: `5` credits
+
+Read data from any Stripe API GET operation: 1. Use stripe_search to find the operation ID. 2. Use stripe_api_details to see its parameters, unless the search result already lists everything you need or you've already fetched this operation's details. 3. Call this tool with the stripe_api_operation_id and a parameters object containing path and query parameters. Path parameters use the name inside the curly braces of the path: for GET /v1/customers/{id}, pass {"id": "<customer ID>"}. For mutations (POST/PATCH/PUT/DELETE), use stripe_api_write instead. Monetary values in responses are in the smallest currency unit (e.g. 1000 = $10.00 USD for most currencies).
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `parameters` | `object` | no | All path, query, and request-body values for the API call. Include path parameters here, named as in the path's curly braces (e.g. 'id' for /v1/customers/{id}). Array fields (e.g. line_items) must be passed as a JSON array value, not as a plain string. |
+| `stripe_api_operation_id` | `string` | yes | The operation ID to execute |
+
+Sample parameters:
+
+```json
+{
+  "parameters": {},
+  "stripe_api_operation_id": "example stripe api operation id"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "parameters": {
+    "description": "All path, query, and request-body values for the API call. Include path parameters here, named as in the path's curly braces (e.g. 'id' for /v1/customers/{id}). Array fields (e.g. line_items) must be passed as a JSON array value, not as a plain string.",
+    "type": "object"
+  },
+  "stripe_api_operation_id": {
+    "description": "The operation ID to execute",
+    "examples": [
+      "PostCustomers",
+      "GetPaymentIntents"
+    ],
+    "type": "string"
+  }
+}
+```
+
+## `stripe_api_search`
+
+Action slug: `stripe-api-search`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-api-search/invoke`
+
+Price: `5` credits
+
+Search for Stripe API operations by providing an intent and a resource to operate on. For the resource, use a specific, descriptive phrase (e.g. "issuing card transactions", "payout methods", "outbound payments") rather than a single generic noun — Stripe has many similar resources, and the extra qualifiers help disambiguate between them rather than causing a miss. Only fall back to the bare core noun (e.g. "transactions") if a specific multi-word search returns no results. Returns matching operations with their HTTP method, path (when available), summary, path parameters, required query parameters, and top-level body parameter names with types. Does not include optional query parameters, parameter descriptions, enum values, or nested object fields — use stripe_api_details to get those before calling the relevant Stripe API execution tool.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `intent` | `string` | yes | The intent of the operation |
+| `limit` | `integer` | no | Maximum number of results to return |
+| `resource` | `string` | yes | Target resource the operation is looking to manipulate |
+
+Sample parameters:
+
+```json
+{
+  "intent": "example intent",
+  "limit": 5,
+  "resource": "example resource"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "intent": {
+    "description": "The intent of the operation",
+    "examples": [
+      "create",
+      "list",
+      "refund"
+    ],
+    "type": "string"
+  },
+  "limit": {
+    "default": 5,
+    "description": "Maximum number of results to return",
+    "maximum": 20,
+    "minimum": 1,
+    "type": "integer"
+  },
+  "resource": {
+    "description": "Target resource the operation is looking to manipulate",
+    "examples": [
+      "customer",
+      "payout methods",
+      "issuing card transactions"
+    ],
+    "type": "string"
+  }
+}
+```
+
+## `stripe_api_write`
+
+Action slug: `stripe-api-write`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-api-write/invoke`
+
+Price: `5` credits
+
+Write data via any Stripe API POST/PATCH/PUT/DELETE operation: 1. Use an operation ID returned by stripe_search. Do not infer or guess operation IDs. 2. Use stripe_api_details to see its parameters, unless the search result already lists everything you need or you've already fetched this operation's details. Always use it for operations with nested object fields like address, metadata, or restrictions. 3. Call this tool with the stripe_api_operation_id and a parameters object containing path, query, and body parameters together. Path parameters use the name inside the curly braces of the path: for POST /v1/payment_links/{id}, pass {"id": "<payment link ID>", "active": false}. For read-only lookups (GET), use stripe_api_read instead. All monetary amounts must be in the smallest currency unit (e.g. 1000 = $10.00 USD for most currencies).
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `human_confirmation` | `object` | no | This tool might require human confirmation. To run it, first invoke it with the desired parameters, ignoring the `approval_token` parameter. If it requires human confirmation, the response will include an approval request ID and a URL to an approval page for the human to approve the tool call. You, as the LLM agent, should: 1. Present this URL to the human as a clickable markdown link. Tell them that they have to approve this tool call at that URL, and that they should tell you when they have approved the operation. 2. The human will approve that call. 3. After the human tells you they have approved the operation, you must call the tool again with the `approval_token` parameter and the exact same parameters. The operation will then go through. |
+| `parameters` | `object` | no | All path, query, and request-body values for the API call. Include path parameters here, named as in the path's curly braces (e.g. 'id' for /v1/customers/{id}). Array fields (e.g. line_items) must be passed as a JSON array value, not as a plain string. |
+| `stripe_api_operation_id` | `string` | yes | The operation ID to execute |
+
+Sample parameters:
+
+```json
+{
+  "human_confirmation": {
+    "approval_token": "example approval token"
+  },
+  "parameters": {},
+  "stripe_api_operation_id": "example stripe api operation id"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "human_confirmation": {
+    "description": "This tool might require human confirmation. To run it, first invoke it with the desired parameters, ignoring the `approval_token` parameter.\nIf it requires human confirmation, the response will include an approval request ID and a URL to an approval page for the human to approve the tool call.\nYou, as the LLM agent, should:\n\n1. Present this URL to the human as a clickable markdown link. Tell them that they have to approve this tool call at that URL, and that they should tell you when they have approved the operation.\n2. The human will approve that call.\n3. After the human tells you they have approved the operation, you must call the tool again with the `approval_token` parameter and the exact same parameters. The operation will then go through.\n",
+    "properties": {
+      "approval_token": {
+        "description": "The ID of the approval token for the request. This is required on only the post-human-confirmation invocation. An example ID is `approval_123`.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "parameters": {
+    "description": "All path, query, and request-body values for the API call. Include path parameters here, named as in the path's curly braces (e.g. 'id' for /v1/customers/{id}). Array fields (e.g. line_items) must be passed as a JSON array value, not as a plain string.",
+    "type": "object"
+  },
+  "stripe_api_operation_id": {
+    "description": "The operation ID to execute",
+    "examples": [
+      "PostCustomers",
+      "GetPaymentIntents"
+    ],
+    "type": "string"
+  }
+}
+```
+
+## `stripe_implementation_planner`
+
+Action slug: `stripe-implementation-planner`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-implementation-planner/invoke`
+
+Price: `5` credits
+
+Stripe integration planner. Use this tool to help users accept payments, sell products online, set up billing, set up a marketplace or platform, or build any Stripe integration. Call this BEFORE writing code when the user wants to charge customers, add a checkout flow, handle subscriptions, create invoices, or monetize their app. WHEN TO USE: Call this tool when the user wants to: - Accept payments, take payments, or charge customers (credit cards, bank transfers, wallets) - Sell online, build e-commerce, add a shopping cart, or create a checkout page - Set up subscriptions, recurring billing, metered billing, or usage-based pricing - Send invoices or collect one-time payments - Add Stripe to their app, integrate Stripe, or build a payment flow - Understand which Stripe products to use (Checkout, Elements, Payment Intents, Connect, Billing) - Plan an integration architecture before writing code - Monetize an app, add billing, or start charging users FIRST CALL GUIDANCE: Ask the user about their business and payment requirements before choosing a use case: - What do they sell? (physical goods, digital products, SaaS, services, marketplace) - Payment model? (one-time, subscriptions, invoices, usage-based) - Platform? (web, mobile app, in-person, payment links) - Complexity? (simple payment link vs. custom integration in existing tech stack) Then pass their full description as the message parameter. Returns JSON with use cases, decision trees, documentation links, and a guide_id for follow-up calls. RULES: - Do NOT pass a guide_id unless you received it from this tool in this conversation. - Do NOT retry with different guide_ids if one fails — omit guide_id to start fresh.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `accept` | `boolean` | no | Set to true when returning the completed decision trees with your chosen options. Include selected_leaf_nodes with the IDs of all terminal leaves reached. |
+| `guide_id` | `string` | no | ONLY pass a guide_id that was returned by a previous call to this tool in this conversation. Never fabricate, guess, or reuse guide_ids from other sessions. If you do not have a guide_id from a prior response, omit this field entirely. Invalid guide_ids will be rejected. |
+| `message` | `string` | no | For new guides: describe the use case or business requirements. |
+| `selected_leaf_nodes` | `array` | no | The IDs of all terminal leaves reached while traversing the guide's decision tree. |
+
+Sample parameters:
+
+```json
+{
+  "accept": true,
+  "guide_id": "example guide id",
+  "message": "example message",
+  "selected_leaf_nodes": [
+    "example selected leaf node"
+  ]
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "accept": {
+    "description": "Set to true when returning the completed decision trees with your chosen options. Include selected_leaf_nodes with the IDs of all terminal leaves reached.",
+    "type": "boolean"
+  },
+  "guide_id": {
+    "description": "ONLY pass a guide_id that was returned by a previous call to this tool in this conversation. Never fabricate, guess, or reuse guide_ids from other sessions. If you do not have a guide_id from a prior response, omit this field entirely. Invalid guide_ids will be rejected.",
+    "type": "string"
+  },
+  "message": {
+    "description": "For new guides: describe the use case or business requirements.",
+    "type": "string"
+  },
+  "selected_leaf_nodes": {
+    "description": "The IDs of all terminal leaves reached while traversing the guide's decision tree.",
+    "items": {
+      "type": "string"
+    },
+    "type": "array"
+  }
+}
+```
+
+## `stripe_integration_recommender`
+
+Action slug: `stripe-integration-recommender`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-integration-recommender/invoke`
+
+Price: `5` credits
+
+Invoke stripe_integration_recommender.
+
+Parameters:
+
+This action does not require parameters.
+
+Sample parameters:
+
+```json
+{}
+```
+
+Generated JSON parameter schema:
+
+```json
+{}
+```
+
+## `stripe_search`
+
+Action slug: `stripe-search`
+
+x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-search/invoke`
+
+Price: `5` credits
+
+Use this as the starting point for Stripe MCP, whether you’re asking a question or trying to get something done. It finds relevant documentation, API operations, or analytics resources by searching the category that best fits your request. It doesn’t run the operations it finds—you can then use `stripe_api_read` or `stripe_api_write` to call Stripe APIs, and `stripe_analytics` to run analytics.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query` | `string` | yes | The user’s Stripe question or task, including the product, resource, or metric they’re asking about. |
 
 Sample parameters:
 
@@ -1048,123 +1288,9 @@ Generated JSON parameter schema:
 ```json
 {
   "query": {
-    "description": "This query string should be formatted as 'resource:query_clause', where 'resource' is one of (customers, payment_intents, charges, invoices, prices, products, subscriptions), and 'query_clause' is the actual query in Stripe's custom query syntax to query metadata for that resource.\n\nFor example, for the query: customers:email:\"jenny.rosen@example.com\"\nresource: `customers`\nquery_clause: `email:\"jenny.rosen@example.com\"`\n\nA query clause consists of a field, operator, and value.\n\n## Query Fields for customers\n* created\n* email\n* metadata\n* name\n* phone\n\n## Query Fields for payment_intents\n* amount\n* created\n* currency\n* customer\n* metadata\n* status\n\n## Query Fields for charges\n* amount\n* billing_details.address.postal_code\n* created\n* currency\n* customer\n* disputed\n* metadata\n* payment_method_details.{{SOURCE}}.last4\n* payment_method_details.{{SOURCE}}.exp_month\n* payment_method_details.{{SOURCE}}.exp_year\n* payment_method_details.{{SOURCE}}.brand\n* payment_method_details.{{SOURCE}}.fingerprint\n* refunded\n* status\n\n## Query Fields for invoices\n* created\n* currency\n* customer\n* last_finalization_error_code\n* last_finalization_error_type\n* metadata\n* number\n* receipt_number\n* status\n* subscription\n* total\n\n## Query Fields for prices\n* active\n* currency\n* lookup_key\n* metadata\n* product\n* type\n\n## Query Fields for products\n* active\n* description\n* metadata\n* name\n* shippable\n* url\n\n## Query Fields for subscriptions\n* created\n* metadata\n* status\n* canceled_at\n\n## Search Operators\nThe following table lists the syntax that you can use to construct a query:\n\n| Syntax | Usage | Description | When to Use | Examples |\n|--------|-------|-------------|-------------|----------|\n| `:` | `field:value` | Exact match operator (case insensitive) | **ONLY when you know the exact complete value** | `currency:\"eur\"` returns records where the currency is exactly \"EUR\" |\n| `~` | `field~value` | Substring match operator (minimum 3 characters) | **ALWAYS use for domain searches, partial names, email parts** | `email~\"foo.com\"` returns emails containing \"foo.com\" |\n| `AND`, `and` | `field:value1 AND field:value2` | Returns records that match both clauses | Combining multiple conditions | `status:\"active\" AND amount:500` |\n| `OR`, `or` | `field:value1 OR field:value2` | Returns records that match either clause | Alternative conditions | `currency:\"usd\" OR currency:\"eur\"` |\n| `-` | `-field:value` | Returns records that don't match the clause | Excluding specific values | `-currency:\"jpy\"` returns records not in JPY |\n| `NULL`, `null` | `field:null` | Checks for field presence (empty/null values) | Finding empty fields | `url:null` returns records where URL field is empty |\n| `>`, `<`, `>=`, `<=`, `=` | `field>value`, `field<value`, etc. | Numeric comparison operators | Amount ranges, dates | `amount>=\"10\"` returns records with amount >= 10 |\n| `` | `\" \"\"\"` | Escape quotes within quotes | When quotes are in the search value | `description:\"the story called \"The Sky and the Sea.\"\"` |\n\n## Query Rules\n* You can combine up to 10 query clauses in a search by separating them with a space or using AND/OR keywords (case insensitive)\n* You cannot combine AND and OR in the same query\n* No parentheses are supported for operator precedence\n* By default, the API combines clauses with AND logic\n* You must use quotation marks around string values (optional for numeric values)\n* You can escape quotes inside quotes with a backslash (\\)\n\n## Examples\n\nInput: Look up charges matching a custom metadata value.\nOutput: charges:metadata['order_id']:'1234567890'\n\nInput: Look up charges matching the last 4 digits of the card used for the payment.\nOutput: charges:payment_method_details.card.last4:4242\n\nInput: Look up customers matching an email.\nOutput: customers:email:'jenny.rosen@example.com'\n\nInput: Look up PaymentIntents not in the USD currency.\nOutput: payment_intents:-currency:'usd'\n\nInput: Filter invoice objects with a total greater than 1000.\nOutput: invoices:total>1000\n\nInput: Filter payments with a amount over $100.\nReasoning: Stripe \"amount\" field is in cents, so we use 1000 instead of 100\nOutput: payment_intents:amount>1000\n\nInput: Look up charges matching a combination of metadata and currency.\nOutput: charges:metadata['key']:'value' AND currency:'usd'\n\nInput: Search for customers with email containing \"john\".\nOutput: customers:email~\"john\"\n\nInput: Find products where the description field is empty.\nOutput: products:description:null\n\nInput: Search for payments with amounts greater than or equal to 5000.\nOutput: payment_intents:amount>=5000\n\nInput: Search for products with description with escaped quotes.\nOutput: products:description:\"The story called \"The Sky and the Sea\".\"\n",
-    "type": "string"
-  }
-}
-```
-
-## `send_stripe_mcp_feedback`
-
-Action slug: `send-stripe-mcp-feedback`
-
-x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/send-stripe-mcp-feedback/invoke`
-
-Price: `5` credits
-
-Submit feedback from user or agent about Stripe's MCP server tools. Valid: "the search tool returned irrelevant results", "I wish there was a tool for X" Invalid: Stripe API complaints, AI model issues, IDE/environment problems - Only call when feedback clearly targets MCP tools. - If feedback is about one specific tool, include its name in tool_name. - If feedback is from user, quote their exact message and set source to "user". - If a tool didn't follow your expectations as an agent, set source to "agent".
-
-Parameters:
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `context` | `string` | yes | What the user was trying to accomplish. |
-| `quote` | `string` | yes | User's exact message containing feedback. Max 1000 chars. |
-| `sentiment` | `string` | yes | positive, negative, or neutral |
-| `source` | `string` | yes | user or agent |
-| `tool_name` | `string` | no | The name of the tool the user is giving feedback about. Include if confident that feedback is about a specific tool. |
-
-Sample parameters:
-
-```json
-{
-  "context": "example context",
-  "quote": "example quote",
-  "sentiment": "positive",
-  "source": "user",
-  "tool_name": "example tool name"
-}
-```
-
-Generated JSON parameter schema:
-
-```json
-{
-  "context": {
-    "description": "What the user was trying to accomplish.",
-    "type": "string"
-  },
-  "quote": {
-    "description": "User's exact message containing feedback. Max 1000 chars.",
-    "type": "string"
-  },
-  "sentiment": {
-    "description": "positive, negative, or neutral",
-    "enum": [
-      "positive",
-      "negative",
-      "neutral"
-    ],
-    "type": "string"
-  },
-  "source": {
-    "description": "user or agent",
-    "enum": [
-      "user",
-      "agent"
-    ],
-    "type": "string"
-  },
-  "tool_name": {
-    "description": "The name of the tool the user is giving feedback about. Include if confident that feedback is about a specific tool.",
-    "type": "string"
-  }
-}
-```
-
-## `stripe_integration_recommender`
-
-Action slug: `stripe-integration-recommender`
-
-x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct-connection/actions/stripe-integration-recommender/invoke`
-
-Price: `5` credits
-
-Guides users through Stripe integration planning via interactive Q&A. Analyzes payment requirements and recommends the appropriate Stripe products (Checkout, Elements, Billing, Connect, etc.) with step-by-step implementation guidance. WHEN TO USE: Call this tool when the user expresses: - Payment keywords: "payments", "checkout", "billing", "subscriptions", "invoices" - Commercial intent: "sell", "monetize", "charge users", "e-commerce" - Stripe mention: User references "Stripe" directly IMPORTANT BEHAVIOR: - You may call this tool with partial information—the tool will ask clarifying questions. Do not wait until you have complete requirements. - Once a plan is in progress, stay in the Q&A flow until completion. If the user asks for clarification or advice (e.g., "what's best for me?"), answer them, then continue with the plan. Only exit early if the user explicitly requests it or the tool returns an unrecoverable error. - When the tool returns type="question", present the question to the user exactly as provided. PARAMETERS: - plan_id (optional): Required for continuing/updating. Omit when starting new plan. - answer (required): For new plans, provide summary. For existing plans, provide user response. Accepts option selections ('Option 1'), natural language, clarifying questions, or 'UNKNOWN'. - notes (optional): Technical context you've observed (e.g., "Python/Flask backend", "user wants minimal code to go live quickly", "already has Stripe SDK installed"). Returns JSON: - type="question": Plan in progress. Contains `question` to present to user and `plan_id` to include in next call. - type="summary": plan_id, status, summary (blueprints, prerequisites, sample_code) - type="error": status, error (code, message, user_visible, agent_guidance) WORKFLOW: - New plan: Call without plan_id + answer → Present question EXACTLY → Get answer → Call with plan_id + answer → Repeat - Continue plan: Present question EXACTLY → Analyze code → Formulate answer → Get approval → Call with plan_id + answer + notes → Repeat LIMITATIONS: - Generates integration guidance only; does not execute code or create Stripe resources. - Cannot modify completed or expired plans—start a new plan instead.
-
-Parameters:
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `answer` | `string` | yes | For new plans (no plan_id): 2-3 sentence summary including (1) business name and payment model, (2) tech stack with frontend AND backend (use 'UNKNOWN' for unknown components), (3) payment requirements (use 'UNKNOWN' if not specified). For existing plans: User's verbatim response. Accepts option selections ('Option 1'), natural language, clarifying questions, or 'UNKNOWN'. |
-| `notes` | `string` | no | Optional agent-discovered context from codebase analysis (e.g., 'Found Stripe SDK v12.0.0', 'Existing webhook at /api/stripe'). Helps backend provide accurate recommendations. |
-| `plan_id` | `string` | no | Plan identifier in format lplan_[alphanumeric] from previous response. Required for continuing existing plan. Omit when starting new plan. |
-
-Sample parameters:
-
-```json
-{
-  "answer": "example answer",
-  "notes": "example notes",
-  "plan_id": "example plan id"
-}
-```
-
-Generated JSON parameter schema:
-
-```json
-{
-  "answer": {
-    "description": "For new plans (no plan_id): 2-3 sentence summary including (1) business name and payment model, (2) tech stack with frontend AND backend (use 'UNKNOWN' for unknown components), (3) payment requirements (use 'UNKNOWN' if not specified). For existing plans: User's verbatim response. Accepts option selections ('Option 1'), natural language, clarifying questions, or 'UNKNOWN'.",
-    "type": "string"
-  },
-  "notes": {
-    "description": "Optional agent-discovered context from codebase analysis (e.g., 'Found Stripe SDK v12.0.0', 'Existing webhook at /api/stripe'). Helps backend provide accurate recommendations.",
-    "type": "string"
-  },
-  "plan_id": {
-    "description": "Plan identifier in format lplan_[alphanumeric] from previous response. Required for continuing existing plan. Omit when starting new plan.",
-    "pattern": "^lplan_[a-zA-Z0-9]+$",
+    "description": "The user’s Stripe question or task, including the product, resource, or metric they’re asking about.",
+    "maxLength": 1000,
+    "pattern": "\\S",
     "type": "string"
   }
 }
@@ -1178,62 +1304,22 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-When you receive a dispute, contacting your customer is always the best first step. If that doesn't work, you can submit evidence to help resolve the dispute in your favor. This tool helps. It takes the following arguments: - dispute (string): The ID of the dispute to update - evidence (object, optional): Evidence to upload for the dispute. - cancellation_policy_disclosure (string) - cancellation_rebuttal (string) - duplicate_charge_explanation (string) - uncategorized_text (string, optional): Any additional evidence or statements. - submit (boolean, optional): Whether to immediately submit evidence to the bank. If false, evidence is staged on the dispute.
+Invoke update_dispute.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `dispute` | `string` | yes | The ID of the dispute to update |
-| `evidence` | `object` | no | Evidence to upload, to respond to a dispute. Updating any field in the hash will submit all fields in the hash for review. |
-| `submit` | `boolean` | no | Whether to immediately submit evidence to the bank. If false, evidence is staged on the dispute. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "dispute": "example dispute",
-  "evidence": {
-    "cancellation_policy_disclosure": "example cancellation policy disclosure",
-    "duplicate_charge_explanation": "example duplicate charge explanation",
-    "uncategorized_text": "example uncategorized text"
-  },
-  "submit": true
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "dispute": {
-    "description": "The ID of the dispute to update",
-    "type": "string"
-  },
-  "evidence": {
-    "additionalProperties": false,
-    "description": "Evidence to upload, to respond to a dispute. Updating any field in the hash will submit all fields in the hash for review.",
-    "properties": {
-      "cancellation_policy_disclosure": {
-        "description": "An explanation of how and when the customer was shown your refund policy prior to purchase.",
-        "type": "string"
-      },
-      "duplicate_charge_explanation": {
-        "description": "An explanation of the difference between the disputed charge versus the prior charge that appears to be a duplicate.",
-        "type": "string"
-      },
-      "uncategorized_text": {
-        "description": "Any additional evidence or statements.",
-        "type": "string"
-      }
-    },
-    "type": "object"
-  },
-  "submit": {
-    "description": "Whether to immediately submit evidence to the bank. If false, evidence is staged on the dispute.",
-    "type": "boolean"
-  }
-}
+{}
 ```
 
 ## `update_subscription`
@@ -1244,76 +1330,20 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-This tool will update an existing subscription in Stripe. If changing an existing subscription item, the existing subscription item has to be set to deleted and the new one has to be added. It takes the following arguments: - subscription (str, required): The ID of the subscription to update. - proration_behavior (str, optional): Determines how to handle prorations when the subscription items change. Options: 'create_prorations', 'none', 'always_invoice', 'none_implicit'. - items (array, optional): A list of subscription items to update, add, or remove. Each item can have the following properties: - id (str, optional): The ID of the subscription item to modify. - price (str, optional): The ID of the price to switch to. - quantity (int, optional): The quantity of the plan to subscribe to. - deleted (bool, optional): Whether to delete this item.
+Invoke update_subscription.
 
 Parameters:
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `items` | `array` | no | A list of subscription items to update, add, or remove. |
-| `proration_behavior` | `string` | no | Determines how to handle prorations when the subscription items change. |
-| `subscription` | `string` | yes | The ID of the subscription to update. |
+This action does not require parameters.
 
 Sample parameters:
 
 ```json
-{
-  "items": [
-    {
-      "deleted": true,
-      "id": "example id",
-      "price": "example price",
-      "quantity": 1
-    }
-  ],
-  "proration_behavior": "always_invoice",
-  "subscription": "example subscription"
-}
+{}
 ```
 
 Generated JSON parameter schema:
 
 ```json
-{
-  "items": {
-    "description": "A list of subscription items to update, add, or remove.",
-    "items": {
-      "additionalProperties": false,
-      "properties": {
-        "deleted": {
-          "description": "Whether to delete this item.",
-          "type": "boolean"
-        },
-        "id": {
-          "description": "The ID of the subscription item to modify.",
-          "type": "string"
-        },
-        "price": {
-          "description": "The ID of the price to switch to.",
-          "type": "string"
-        },
-        "quantity": {
-          "description": "The quantity of the plan to subscribe to.",
-          "type": "number"
-        }
-      },
-      "type": "object"
-    },
-    "type": "array"
-  },
-  "proration_behavior": {
-    "description": "Determines how to handle prorations when the subscription items change.",
-    "enum": [
-      "always_invoice",
-      "create_prorations",
-      "none",
-      "none_implicit"
-    ],
-    "type": "string"
-  },
-  "subscription": {
-    "description": "The ID of the subscription to update.",
-    "type": "string"
-  }
-}
+{}
 ```

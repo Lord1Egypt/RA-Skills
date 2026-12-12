@@ -34,6 +34,12 @@ Yarn PnP 等不使用 `node_modules` 的项目沿用包管理器的本地 bin �
 
 在 Electron 45 升级验收中，用已打包应用覆盖 sandbox preload 的失效路径、WebRTC 屏幕共享的允许与拒绝，以及原生模块加载。涉及 ASAR 资源时测普通读取和原生进程依赖真实路径的场景；Electron 45 改善了 ASAR 读取，原生文件仍按实际需求解包。主进程使用 Electron 所带的 Node；安装依赖使用 CI 配置的 Node，两者分别核验。[Electron 45 发布说明](https://www.electronjs.org/blog/electron-45-0) · [Breaking changes](https://www.electronjs.org/docs/latest/breaking-changes)
 
+## 与已安装实例并行验收
+
+已安装实例正在使用时，优先通过候选包已有的启动参数或配置指定独立的 `userData` 目录。应用自带本地服务时，为服务分配空闲的回环端口和独立数据目录，让候选窗口连接该端口。应用会在启动时注册系统协议的，应在测试实例中跳过注册。
+
+从候选包的真实窗口完成一次可辨认的操作。例如，创建一条测试记录，从候选服务读回其标识，再用同一组测试目录重启候选版，确认窗口仍能读到同一条记录。若为隔离实例而修改了打包内容，在验收记录中列明测试副本的改动，结论仅适用于该副本实际走通的路径。
+
 ## 选择打包和更新协议
 
 新应用优先评估 Electron 官方推荐的 Forge。已有发行链沿用原包型、应用标识、签名和客户端更新协议；只有产品需求需要迁移时才变更。[Forge 分发指南](https://www.electronjs.org/docs/latest/tutorial/forge-overview)
@@ -48,16 +54,14 @@ Yarn PnP 等不使用 `node_modules` 的项目沿用包管理器的本地 bin �
 
 ## 自定义标题栏
 
-- 用 `BrowserWindow` 的 `titleBarStyle: 'hidden'` 将标题栏空间交给应用。macOS 保留系统窗口按钮。Windows 和 Linux 可用 `titleBarOverlay` 保留系统控件。按渲染层的 `env(titlebar-area-x)`、`env(titlebar-area-width)` 和 `env(titlebar-area-height)` 留出按钮位置，并给未提供这些值的平台留出相应空间。[Electron 自定义标题栏](https://www.electronjs.org/docs/latest/tutorial/custom-title-bar)
+- 需要将内容延伸到原生标题栏时，可以使用 `titleBarStyle: 'hidden'`。macOS 可保留系统窗口按钮，Windows 和 Linux 可用 `titleBarOverlay` 保留系统控件。启用 overlay 后，用 `env(titlebar-area-x)`、`env(titlebar-area-y)` 定位，用 `env(titlebar-area-width)`、`env(titlebar-area-height)` 取得可放置应用内容的宽高。工具栏和搜索框放在该矩形内。未提供几何值的平台沿用该平台的按钮留位。[Electron 自定义标题栏](https://www.electronjs.org/docs/latest/tutorial/custom-title-bar) · [标题栏环境变量](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/env#parameters)
 - 用 `app-region: drag` 标记实际可拖的空白区域，用 `app-region: no-drag` 让重叠的按钮、输入框和可选择文本恢复指针事件。拖不动时检查空白处实际命中的元素及其生效样式，包括铺满顶栏的容器。[Electron 拖动区域](https://www.electronjs.org/docs/latest/tutorial/custom-window-interactions)
 
 ## Windows 图标排查与验收
 
-- **先核对正在运行的安装版。** 记录安装来源、运行进程的 EXE 路径和构建摘要。同版本覆盖后也要核对摘要，版本号不足以区分产物。分别检查界面资源、托盘和窗口的运行时图标、已安装 EXE 的嵌入图标、快捷方式和任务栏分组、安装向导图标。开发进程可能因单实例锁接管启动，先核对进程路径再判断修复是否生效。
-- **在实际安装路径验收。** 解包、读取 `WM_GETICON` 或回读 `setAppDetails` 设置的属性只能验证各自的数据来源。用实际安装包覆盖受影响版本，从开始菜单快捷方式打开，观察对应任务栏按钮和其他受影响位置。涉及固定图标时也验证固定与取消固定。无法观察任务栏时，请用户确认该按钮，记录尚未目视验收的项目。[Electron 窗口图标与任务栏属性](https://www.electronjs.org/docs/latest/api/browser-window#winsetappdetailsoptions-windows)
-- **任务栏仍显示旧图时，先隔离标识变量。** 核对进程和窗口 AppUserModelID、快捷方式目标及标识、任务栏重新启动图标路径。资源均正确时，在隔离配置里用同一 EXE、同一路径与图标，仅切换原标识和临时标识，观察实际按钮。只有对照支持旧标识关联异常时才考虑迁移。开发态与安装版可使用不同标识，避免共享任务栏分组。[Windows AppUserModelID](https://learn.microsoft.com/en-us/windows/win32/shell/appids)
-- **标识迁移须验证原地升级。** 让新版进程、窗口与保留的快捷方式使用同一 Windows 标识。NSIS 默认由 appId 派生安装 GUID，迁移时用 `nsis.guid` 保留已有值。核对旧登录项和通知仍能工作，检查快捷方式、固定项、安装目录、卸载注册与用户数据。Electron 若保留旧 Windows 登录项值名，读回时按已有条目核对，当前标识的 `openAtLogin` 可能不包含它。[electron-builder NSIS 配置](https://www.electron.build/v26/docs/nsis/#guid-vs-application-name) · [Electron 登录项 API](https://www.electronjs.org/docs/latest/api/app#appgetloginitemsettingsoptions-macos-windows)
-- **安装向导整体模糊时查 DPI。** 如果图标和文字一起模糊，检查安装器 EXE 自身的 DPI manifest 和运行窗口的 DPI。NSIS 可用 `ManifestDPIAware true` 避免系统整体位图放大。改后在默认缩放和受影响缩放下打开向导，检查图标、文字、自定义位图与插件布局。[NSIS ManifestDPIAware](https://nsis.sourceforge.io/Reference/ManifestDPIAware)
+按[Windows 安装版图标](verification-performance.md#windows-安装版图标)选择受影响入口。Electron 可回读窗口图标和 `setAppDetails` 设置的任务栏属性。[Electron 窗口属性](https://www.electronjs.org/docs/latest/api/browser-window#winsetappdetailsoptions-windows)
+
+electron-builder 的 NSIS 安装 GUID 默认从 appId 派生。变更 appId 时用 `nsis.guid` 保留原安装身份。若旧登录项保留原值名，按该条目回读，当前标识的 `openAtLogin` 可能查不到它。[electron-builder NSIS 配置](https://www.electron.build/v26/docs/nsis/#guid-vs-application-name) · [Electron 登录项 API](https://www.electronjs.org/docs/latest/api/app#appgetloginitemsettingsoptions-macos-windows)
 
 ## 自动更新与分发
 
@@ -68,12 +72,11 @@ Yarn PnP 等不使用 `node_modules` 的项目沿用包管理器的本地 bin �
 - Windows 常见 `latest.yml`、macOS `latest-mac.yml`、Linux `latest-linux.yml`；beta 等使用对应 channel。provider 可能有其他布局，不能只 grep 一个文件名断定没有更新。
 - 上传 manifest 指向的全部真实产物和所需 blockmap；核验 `files[].url`/散列/大小、架构、版本和权限。不同架构不要互相覆盖同名清单。
 - 模板处理已公开版本时按 [版本与重跑](release-flow.md#版本与重跑) 发新版本。项目明确允许手工替换已公开资产、仓库允许修改资产且用户已授权时，先校验并保留旧资产以供回退。暂存新安装包、blockmap、更新清单及覆盖全部附件的 `SHA256SUMS`，校验后一并切换正式文件名。回读下载和摘要，记录重建的源码 SHA。同版本通常不会触发更新，应告知已安装用户重新下载并覆盖安装。
-- macOS 打包/更新通常需要 dmg+zip，不是“只有 dmg 即更新完整”。
 - Windows portable exe/zip 不能直接套用 NSIS 安装更新链；要么明确不支持自更新，要么验证实际便携更新实现。
 - 核对 electron-builder 与 electron-updater 各自的 npm dist-tags、版本和 release notes，使用已经发布到源的稳定版本。
 - 检查 provider、updater metadata schema 与已发布旧 updater 的兼容范围；新 builder 生成了新字段不代表旧安装版能读。
 - 不把 PAT/CI token 打包给终端用户。私有更新使用适当的用户认证/代理/受控签名 URL，并验证跨源凭证处理。
-- 大版本升级、签名身份变化、安装路径变化和 schema 迁移都要从 N 安装版实测，不只在开发模式检查更新事件。
+- 签名身份、安装路径或数据格式有变化时，在[旧版升级验证](verification-performance.md#按更新方式验收)中选用受影响的旧版本和数据。
 
 ## 多平台打包（house style）
 

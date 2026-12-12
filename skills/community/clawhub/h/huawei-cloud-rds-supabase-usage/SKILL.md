@@ -27,7 +27,7 @@ Tasks outside the scope of this skill. Inform the user and direct the request to
 
 | Task | Handling |
 |---|---|
-| Installing and configuring the data-plane MCP server | Installation follows the server's own distribution (source repository until the PyPI package is published); this skill only invokes tools that are already registered (see [references/mcp-installation-guide.md](references/mcp-installation-guide.md)) |
+| Installing and configuring the data-plane MCP server | Installation follows the server's own distribution (published PyPI package, run with uvx); this skill only invokes tools that are already registered (see [references/mcp-installation-guide.md](references/mcp-installation-guide.md)) |
 | Cloud resource management (instance provisioning, EIP, SSL, security groups) | Cloud console or management-plane channel |
 | SQL and schema quality rule libraries | General PostgreSQL practice and official documentation |
 
@@ -41,7 +41,7 @@ Typical use cases:
 
 Platform-specific constraints. Verify these before assuming a client-side defect:
 
-- `auth.uid()` is not available. It is a Supabase cloud function that is not included in this platform; use `request.jwt.claims` for identity predicates.
+- `auth.uid()` is available and is the preferred identity predicate in RLS policies (`user_id = auth.uid()`). For authorization claims beyond the user ID, read custom claims from the JWT directly: `request.jwt.claims -> 'app_metadata' ->> 'tenant_id'`; the platform does not ship `auth.jwt()`/`auth.role()` helpers.
 - Edge Functions are not available. Server-side compute and webhook handling use Huawei Cloud FunctionGraph; in-database transformations use PostgreSQL RPC.
 - `ALTER SYSTEM` is not permitted. Instance parameters (pg_stat_statements, pg_cron) are enabled through the RDS parameter template.
 - `public.migrations` is managed by the release process. Never read from or write to it, and never create an imitation of `supabase_migrations`. A structured migration system will be provided in a later MCP release.
@@ -75,7 +75,7 @@ RLS and privileged code (general rules: PostgreSQL row-level security documentat
 
 - Views bypass RLS by default. On PostgreSQL 17, create every view with `security_invoker = true`.
 - UPDATE depends on the SELECT policy: without a SELECT policy, an update silently affects zero rows.
-- Specify policy target roles with the `TO` clause. `TO authenticated` alone verifies identity but grants no row access (BOLA/IDOR); always add an ownership predicate based on `request.jwt.claims` (`auth.uid()` is not available on this platform).
+- Specify policy target roles with the `TO` clause. `TO authenticated` alone verifies identity but grants no row access (BOLA/IDOR); always add an ownership predicate (`user_id = auth.uid()`; for custom authorization claims use `request.jwt.claims -> 'app_metadata' ->> '<claim>'`).
 - UPDATE policies must include both `USING` and `WITH CHECK`; otherwise users can reassign rows to other users.
 - `security definer` functions run with their creator's privileges and bypass RLS on the tables they access. Never use them to work around permission errors; prefer `security invoker`.
 - A `security definer` function in schema `public` is callable by every role by default, because PostgreSQL grants EXECUTE on new functions to PUBLIC. If such a function is required, place it in an unexposed schema, verify the caller's identity inside the function body, revoke EXECUTE, and then run MCP `get_advisors` (type=security).
@@ -90,7 +90,7 @@ Supply chain:
 
 ## Prerequisites
 
-1. Data-plane MCP server `mcp_huaweicloud_rds_supabase` (server version 0.1.0; currently installed from the source repository, PyPI publication pending), registered in the project-level MCP configuration with `HUAWEICLOUD_MCP_RDS_SUPABASE_URL` (gateway address), `HUAWEICLOUD_MCP_RDS_SUPABASE_ANON_KEY`, and `HUAWEICLOUD_MCP_RDS_SUPABASE_SERVICE_ROLE_KEY` (required for SQL execution and user management; bypasses RLS; trusted environments only). `HUAWEICLOUD_MCP_READ_ONLY` defaults to `false` — write operations and the SQL channel work out of the box. Do not set it to `true` when the SQL channel is needed: the server classifies `execute_sql` as a write tool, so the switch blocks every `execute_sql` call, including calls with `read_only=true`. Verify initial onboarding with `get_project_url` and `list_tables`, and constrain individual SQL calls with the per-call `read_only` parameter instead. For installation sources, integration steps, the two-layer read-only model, and connection troubleshooting, see [references/mcp-installation-guide.md](references/mcp-installation-guide.md).
+1. Data-plane MCP server `mcp_huaweicloud_rds_supabase` (installed from the published PyPI package via uvx, using the latest published release), registered in the project-level MCP configuration with `HUAWEICLOUD_MCP_RDS_SUPABASE_URL` (gateway address), `HUAWEICLOUD_MCP_RDS_SUPABASE_ANON_KEY`, and `HUAWEICLOUD_MCP_RDS_SUPABASE_SERVICE_ROLE_KEY` (required for SQL execution and user management; bypasses RLS; trusted environments only). `HUAWEICLOUD_MCP_READ_ONLY` defaults to `false` — write operations and the SQL channel work out of the box. Do not set it to `true` when the SQL channel is needed: the server classifies `execute_sql` as a write tool, so the switch blocks every `execute_sql` call, including calls with `read_only=true`. Verify initial onboarding with `get_project_url` and `list_tables`, and constrain individual SQL calls with the per-call `read_only` parameter instead. For installation, integration steps, the two-layer read-only model, and connection troubleshooting, see [references/mcp-installation-guide.md](references/mcp-installation-guide.md).
 2. Without the MCP server, the development guidance in this skill (client integration, authentication troubleshooting, documentation lookup) remains applicable. Platform queries and SQL execution require the MCP server; inform the user to register it first.
 3. This skill has no KooCLI dependency: its data plane is MCP-only, and cloud resource operations belong to the management plane.
 4. The data plane does not use Huawei Cloud IAM credentials; the skill authenticates with Supabase keys only. For the credential boundary and management-plane permissions, see [references/iam-policies.md](references/iam-policies.md).
@@ -183,4 +183,4 @@ Every fix or change must be followed by a verification query. A change is comple
 ## Notes
 
 - Known limitations: the Storage object backend is not yet available (bucket configuration only); a structured migration system will be provided in a later MCP release, and the five-step manual procedure applies until then.
-- Differences from Supabase cloud: `auth.uid()` is unavailable, Edge Functions are not provided, and the Dashboard does not apply. When reading supabase.com documentation, ignore cloud-specific and Dashboard-specific instructions.
+- Differences from Supabase cloud: Edge Functions are not provided and the Dashboard does not apply. RLS identity helpers such as `auth.uid()` follow the standard-stack behavior, so supabase.com RLS examples apply directly; when reading its documentation, ignore only the cloud-specific and Dashboard-specific instructions.

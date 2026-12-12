@@ -23,7 +23,7 @@ const PLATFORM_EXTENSIONS = new Set(['html', 'htm', 'css', 'js', 'mjs', 'json', 
   'txt', 'xml', 'pdf']);
 const PLATFORM_MAX_BYTES = 50 * 1024 * 1024;
 
-const PLACEHOLDERS = [/REPLACE_WITH_[A-Z]+/, /__PIXEL_ID__/, /example\.com/, /\{\{[^}]*\}\}/, /to be confirmed/i, /\bTBD\b/, /填【/];
+const PLACEHOLDERS = [/REPLACE_WITH_[A-Z]+/, /__PIXEL_ID__/, /example\.com/, /\{\{[^}]*\}\}/, /to be confirmed/i, /\bTBD\b/, /填【/, /TODO\[/];
 const MIN_WORDS = 300;
 const MAX_IMAGE_KB = 800;
 
@@ -121,12 +121,15 @@ function checkPage(slug) {
   check('⑥技术体验', '无占位符(访问地址 / Pixel / 待确认文案)', !hits.length, '命中: ' + [...new Set(hits)].join(', '));
   const pixel = (html.match(/oaiq\("init",\s*\{\s*pixelId:\s*"([^"]*)"/) || [])[1];
   check('⑥技术体验', 'OpenAI Pixel 已安装(oaiq init + pixelId)', !!pixel, 'page.json pixelId 为空');
-  check('⑥技术体验', 'Pixel noscript Image Tag 兜底', /<noscript>[\s\S]*bzr\.openai\.com\/v1\/sdk\/events/i.test(html));
   const lpConfigJson = (html.match(/window\.LP_CONFIG = (\{.*?\});<\/script>/) || [])[1];
   const consentCountries = lpConfigJson ? ((JSON.parse(lpConfigJson).consent || {}).countries || []) : [];
+  const hasNoscriptPixel = /<noscript>[\s\S]*bzr\.openai\.com\/v1\/sdk\/events/i.test(html);
   if (consentCountries.length) {
+    check('⑥技术体验', '含 consent 国家时禁用 noscript Image Tag(防止无 JS 绕过同意)', !hasNoscriptPixel);
     check('⑥技术体验', `consent 国家(${consentCountries.join('/')})在 Pixel init 前关闭 consent`,
       /oaiq\("consent", false\)[\s\S]*oaiq\("init"/.test(html) && /window\.LP_GEO = /.test(html));
+  } else {
+    check('⑥技术体验', 'Pixel noscript Image Tag 兜底', hasNoscriptPixel);
   }
   const legal = [...html.matchAll(/<a\b[^>]*data-link="([\w-]+)"[^>]*>/gi)];
   const badLink = legal.filter((m) => !/href="https:\/\//.test(m[0])).map((m) => m[1]);

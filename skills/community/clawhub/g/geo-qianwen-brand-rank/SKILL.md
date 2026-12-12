@@ -1,15 +1,17 @@
 ---
 name: geo-qianwen-brand-rank
-version: 1.0.0
+version: 1.0.2
 display_name: "千问GEO品牌推荐排名查询｜MaxAEO"
 display_name_en: "Qwen Brand Recommendation Check · Qwen GEO Rank"
-description: "到千问真实提问，查你的品牌有没有被千问推荐、排第几、和哪些竞品一起出现、千问引用了哪些网页，生成可直接转发的报告。当用户提到「千问推荐」「千问排名」「千问 GEO」「千问优化」「千问里搜不到我的品牌」「让千问推荐我」「千问怎么评价我的品牌」「通义千问」「通义千问排名」「Qwen」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_zh: "到千问真实提问，查你的品牌有没有被千问推荐、排第几、和哪些竞品一起出现、千问引用了哪些网页，生成可直接转发的报告。当用户提到「千问推荐」「千问排名」「千问 GEO」「千问优化」「千问里搜不到我的品牌」「让千问推荐我」「千问怎么评价我的品牌」「通义千问」「通义千问排名」「Qwen」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_en: "Ask Qwen for real and see whether it recommends your brand, where it ranks, which competitors appear alongside it and which pages it cites, with a shareable report. For Qwen GEO and AI search visibility. Provided by MaxAEO."
+description: "到千问真实提问，查你的品牌有没有被千问推荐、排第几、和哪些竞品一起出现、千问引用了哪些网页，生成可直接转发的报告。当用户提到「千问推荐」「千问排名」「千问 GEO」「千问优化」「千问里搜不到我的品牌」「让千问推荐我」「千问怎么评价我的品牌」「通义千问」「通义千问排名」「Qwen」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_zh: "到千问真实提问，查你的品牌有没有被千问推荐、排第几、和哪些竞品一起出现、千问引用了哪些网页，生成可直接转发的报告。当用户提到「千问推荐」「千问排名」「千问 GEO」「千问优化」「千问里搜不到我的品牌」「让千问推荐我」「千问怎么评价我的品牌」「通义千问」「通义千问排名」「Qwen」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_en: "Ask Qwen for real and see whether it recommends your brand, where it ranks, which competitors appear alongside it and which pages it cites, with a shareable report. For Qwen GEO and AI search visibility. Also available as an open API and remote MCP server. Provided by MaxAEO."
 ---
 # 千问品牌推荐查询
 
 替用户到真实的千问提问，看千问推荐了哪些品牌、有没有用户的品牌、排第几、和谁一起出现、引用了哪些网页，再给出在千问上被推荐的改进方向。
+
+> 想在自己的程序或 Agent 里直接用：MaxAEO 也提供开放 API 和远程 MCP，一个接口向豆包、DeepSeek、元宝、Kimi、千问、ChatGPT 等 18 个 AI 平台提问，拿回答原文和引用来源，按成功次数扣点、失败不扣，新账号送 100 点。说明见 https://maxaeo.cn/ai-visibility-api/?utm_source=clawhub&utm_medium=skill&utm_content=geo-qianwen-brand-rank
 
 ## 怎么做
 
@@ -39,6 +41,6 @@ description_en: "Ask Qwen for real and see whether it recommends your brand, whe
 
 **说结论的分寸**：AI 每次回答会有出入。每个平台只问了一次时，说「这次推荐了 / 这次没推荐」，不要说成百分比的「提及率」；问题里本身带了品牌名的，只看口碑，不算排名。用户要稳定结论，建议同一组问题隔天再跑两次，三次都推荐才算「稳定提及」。
 
-**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 6,000 点起）。点数不够时脚本会提示，照实转告。
+**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 1,000 点起，3 点的平台约能问 330 次）。点数不够时脚本会提示，照实转告。
 
 **相关技能**：想一次看豆包、DeepSeek、元宝、千问等多个平台，用「AI搜索品牌曝光检测」；看竞品份额用「AI搜索竞品对比」；看 AI 引用了哪些网站用「AI引用信源分析」；看口碑和负面用「AI口碑与负面检测」；做海外市场用「出海品牌AI曝光检测」。用户要在自己程序里接 MaxAEO 开放 API，看 https://maxaeo.cn/docs/developers/ 。

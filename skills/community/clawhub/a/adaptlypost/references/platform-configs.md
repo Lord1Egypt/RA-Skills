@@ -1,6 +1,6 @@
 # Platform-Specific Configs Reference
 
-Platform configs are passed as arrays in both `POST /social-posts` and `POST /social-posts/bulk` request bodies (`googleBusinessConfigs`, `tumblrConfigs` and `wordpressConfigs` included), except `linkedinConfigs`, which only `POST /social-posts` and `PATCH /social-posts/:id` take. Each config object is tied to a specific connection via `connectionId` (or `pageId` for Facebook — set it to the same value you put in the top-level `pageIds` array, i.e. the Facebook account's `id` from `/social-accounts`).
+Platform configs are passed as arrays in both `POST /social-posts` and `POST /social-posts/bulk` request bodies (`googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs` and `redditConfigs` included), except `linkedinConfigs`, which only `POST /social-posts` and `PATCH /social-posts/:id` take. Each config object is tied to a specific connection via `connectionId` (or `pageId` for Facebook — set it to the same value you put in the top-level `pageIds` array, i.e. the Facebook account's `id` from `/social-accounts`).
 
 For bulk scheduling, configs can be set at two levels:
 - **Batch-level** (top-level request body) — applied to all posts as the default
@@ -156,7 +156,8 @@ Needs `contentType: VIDEO`, a `postType` other than `STORY`, and an account whos
 | `textFormatPresetId` | string | no | Facebook's id for a colored text background (digits, 1-20), for example `106018623298955` (solid purple) or `249307305544279` (red to blue gradient) |
 | `imageLayout` | string | no | `GRID` (photo grid) or `CAROUSEL` (swipeable cards, each opening its own link). Default: `GRID` |
 | `carouselCards` | array | no | Up to 5 cards, one per image in the same order as `mediaUrls`: `link` (**required**, http or https URL, max 2048 chars), `title` (max 100 chars), `description` (max 200 chars). Only read when `imageLayout` is `CAROUSEL` |
-| `aiGenerated` | boolean | no | Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every `contentType: VIDEO` post, whatever its `postType`: Facebook publishes every video as a reel, and a video story carries the label too. Photos, carousels and text posts are rejected with a `400`. Omit it or send `false` for no label |
+| `link` | string | no | Destination URL for a link card on a text post (http or https, max 2048 chars). The caption is posted as-is; the card shows the page's Open Graph image, title and description and opens this URL. `TEXT` posts with no media only |
+| `aiGenerated` | boolean | no | Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every `contentType: VIDEO` post, whatever its `postType` (Facebook publishes every video as a reel, and a video story carries the label too), and on `IMAGE` and `CAROUSEL` posts that are not stories. Text posts and photo stories are rejected with a `400`. Omit it or send `false` for no label |
 
 **Content types:**
 
@@ -170,7 +171,9 @@ Needs `contentType: VIDEO`, a `postType` other than `STORY`, and an account whos
 
 **Link carousel:** `imageLayout: CAROUSEL` needs `postType: FEED`, 2 to 5 images, no videos and one `carouselCards` entry per image; anything else returns `400`. Facebook shows a card's image and title only when its link goes to a website the Page owns. Any other link makes the post fail with a message saying so. Posts that leave out `imageLayout` get a photo grid.
 
-**AI info label:** `aiGenerated: true` works on every `VIDEO` post, whatever its `postType`, because Facebook publishes every video as a reel, and a video story carries the label too. A photo, carousel or text post returns `400` with `code: post_validation_failed` and the issue code `FACEBOOK_AI_LABEL_VIDEO_ONLY`. The post reads it back as `facebookAiGenerated`.
+**Link card:** `link` turns a `TEXT` post with no media into a link card for that URL, so the URL does not have to be in the text; UTM parameters are kept. It takes precedence over `textFormatPresetId`: with a link the text background is skipped. A link on a post with media or a non-`TEXT` post returns `400` with the issue code `LINK_CARD_TEXT_ONLY`, and a link to a private or internal address returns `LINK_CARD_NOT_PUBLIC`. Without `link`, the first URL in the text becomes the card. If Facebook refuses the card, the post goes out as plain text with the URL after the caption. The post reads it back as `facebookLink`.
+
+**AI info label:** `aiGenerated: true` works on every `VIDEO` post, whatever its `postType`, because Facebook publishes every video as a reel, and a video story carries the label too. It also works on `IMAGE` and `CAROUSEL` posts that are not stories: the photo or carousel gets the label from an edit sent right after it publishes, retried on its own if Facebook is busy. A text post or a photo story returns `400` with `code: post_validation_failed` and the issue code `FACEBOOK_AI_LABEL_TEXT_OR_PHOTO_STORY`. The post reads it back as `facebookAiGenerated`.
 
 **Media notes:**
 
@@ -261,7 +264,7 @@ Needs `contentType: VIDEO`, a `postType` other than `STORY`, and an account whos
 
 ## LinkedIn — `linkedinConfigs`
 
-Only used for `DOCUMENT` posts: one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) that LinkedIn shows as a swipeable document. Target only `LINKEDIN` and put the single file URL in `mediaUrls`.
+Used for `DOCUMENT` posts, reshares and link cards. A `DOCUMENT` post is one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) that LinkedIn shows as a swipeable document. Target only `LINKEDIN` and put the single file URL in `mediaUrls`.
 
 ```json
 {
@@ -282,6 +285,7 @@ Only used for `DOCUMENT` posts: one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB
 | `connectionId` | string | **yes** | LinkedIn account connection ID |
 | `documentTitle` | string | no | Title shown on the document (max 100 chars). Defaults to the file name; ignored for other content types |
 | `reshareOf` | string | no | Reshare this LinkedIn post from the account, with the post text as the commentary (max 500 chars). Takes a `urn:li:share:` or `urn:li:ugcPost:` URN, such as the `platformPostId` from `/social-posts/:id/results`, or a link of the form `https://www.linkedin.com/feed/update/<urn>`, which is also the link inside a post's Embed code. `urn:li:activity:` links are refused because LinkedIn cannot reshare them through its API. Media on the post is not attached on this account |
+| `link` | string | no | Destination URL for an article card on a text post (http or https, max 2048 chars). The caption is posted as-is; LinkedIn builds the card from the link's Open Graph title, description and image. `TEXT` posts with no media only; ignored when `reshareOf` is set |
 
 ```json
 {
@@ -291,6 +295,17 @@ Only used for `DOCUMENT` posts: one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB
   "linkedinConfigs": [{ "connectionId": "linkedin-connection-id", "reshareOf": "urn:li:share:7212345678901234567" }]
 }
 ```
+
+```json
+{
+  "contentType": "TEXT",
+  "text": "We wrote up how we plan a quarter of content.",
+  "linkedinConnectionIds": ["linkedin-connection-id"],
+  "linkedinConfigs": [{ "connectionId": "linkedin-connection-id", "link": "https://example.com/blog/quarterly-plan?utm_source=linkedin" }]
+}
+```
+
+**Link card:** a `link` on a `TEXT` post with no media shows as an article card, so the URL does not have to be in the text; UTM parameters are kept. A link on a post with media or a non-`TEXT` post returns `400` with the issue code `LINK_CARD_TEXT_ONLY`, and a link to a private or internal address returns `LINK_CARD_NOT_PUBLIC`. Without `link`, the first URL in the text becomes the card. If LinkedIn refuses the card or finds no preview, the post goes out as plain text with the URL after the caption. The post reads it back as `linkedinLink`.
 
 Other LinkedIn text, image and video posts need no config object.
 
@@ -438,6 +453,44 @@ One entry per location in `googleBusinessConnectionIds`. A location without an e
 - No first comments, threads, thumbnails, image shapes or analytics
 - The site (WordPress 5.6 or later, over HTTPS) is connected in the AdaptlyPost app on the Connectors page
 
+## Reddit — `redditConfigs`
+
+```json
+{
+  "platforms": ["REDDIT"],
+  "redditConnectionIds": ["reddit-connection-id"],
+  "redditConfigs": [
+    {
+      "connectionId": "reddit-connection-id",
+      "subreddit": "SideProject",
+      "title": "We shipped dark mode",
+      "flairId": "a1b2c3d4-0000-11ee-8c90-0242ac120002",
+      "link": "https://example.com/blog/dark-mode",
+      "nsfw": false
+    }
+  ]
+}
+```
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connectionId` | string | **yes** | Reddit account `id` from `/social-accounts`, also in `redditConnectionIds` |
+| `subreddit` | string | yes, unless the post is a draft | Subreddit `name` without `r/` (`^[A-Za-z0-9_]{2,21}$`), from `GET /social-accounts/:id/reddit-subreddits`. Missing on a post that is not a draft returns `400` `REDDIT_SUBREDDIT_REQUIRED` |
+| `title` | string | yes, unless the post is a draft | Post title, max 300 chars; the post text becomes the body. Missing on a post that is not a draft returns `400` `REDDIT_TITLE_REQUIRED` |
+| `flairId` | string | no | A flair `id` of the subreddit from the same endpoint. Send one when the subreddit has `isFlairRequired: true`, or Reddit refuses the post |
+| `link` | string | no | A public http or https link sent with the post (max 2048 chars). A private or internal address returns `400` `REDDIT_LINK_NOT_PUBLIC` |
+| `nsfw` | boolean | no | Marks the post NSFW. Default: `false` |
+
+The platform entry reads them back as `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink` and `redditNsfw`.
+
+**Media notes:**
+
+- `contentType` `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images)
+- Text up to 30,000 characters
+- JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB, 4 seconds to 15 minutes long
+- Pick a subreddit whose `allowImages`, `allowVideos` or `allowGalleries` fits the media; a `null` flag means Reddit does not say
+- No first comments, threads or analytics
+
 ## Platforms Without Config Objects
 
 These platforms use only connection ID arrays, plus `twitterConfigs` for an X quote or AI label and `threadsConfigs` for a Threads AI label or topic:
@@ -447,8 +500,9 @@ These platforms use only connection ID arrays, plus `twitterConfigs` for an X qu
 - Uses `twitterConnectionIds` array; `twitterConfigs` only for `quoteOf` and `aiGenerated`
 - Character limit: 280
 - Up to 20 images per post, or one video. Images and a video can't share a post
-- Links in X text are broken by default (`example.com` becomes `example. com`) because X charges over 10 times more for a post with a link. Top-level `twitterKeepLinks: true` keeps them clickable, on AppSumo lifetime deals only, at 20 credits instead of 2
-- Top-level `threadReplies` with `platform: TWITTER` turns the post into a thread of up to 25 replies, 280 characters each (more on X Premium), with up to 4 images per reply. Thread replies are not retried on X, and a lifetime-deal account pays for each reply like any X post
+- Links in X text are broken by default (`example.com` becomes `example. com`) because X charges over 10 times more for a post with a link. Top-level `twitterKeepLinks: true` keeps them clickable on any plan, and each X post or reply that keeps a link costs 20 credits. An X post without a kept link is free, except on AppSumo lifetime deals, where it costs 2 credits
+- Top-level `threadReplies` with `platform: TWITTER` turns the post into a thread of up to 25 replies, 280 characters each (more on X Premium), with up to 4 images per reply. Thread replies are not retried on X, and each reply is billed like any X post
+- Top-level `firstComments` with `platform: TWITTER` posts a reply of up to 280 characters with up to 4 images (`mediaUrls`)
 
 ### Bluesky
 
@@ -476,7 +530,8 @@ These platforms use only connection ID arrays, plus `twitterConfigs` for an X qu
 - Text + images + video supported
 - Carousels: up to 10 images and videos
 - Top-level `threadReplies` with `platform: THREADS` turns the post into a thread of up to 25 replies, 500 characters each, with up to 4 images per reply
-- Top-level `firstComments` with `platform: THREADS` posts a reply of up to 500 characters from the same account; a platform takes a first comment or a thread, not both
+- Top-level `firstComments` with `platform: THREADS` posts a reply of up to 500 characters from the same account, with up to 4 images (`mediaUrls`); a platform takes a first comment or a thread, not both
+- A Threads account connected before 2026-11-28 needs one reconnect before its first comments and thread replies go out
 
 ### LinkedIn
 

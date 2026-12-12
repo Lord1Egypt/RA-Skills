@@ -85,6 +85,8 @@ Shared recipes — use the same JSON with `instagram-standalone` or `instagram-b
 
 | File | Scenario |
 | --- | --- |
+| [x-article.json](./x-article.json) | X Premium article — publish on X at schedule time (`article_status: published`) |
+| [x-article-draft.json](./x-article-draft.json) | Scheduled article → **draft on X** at due time (`article_status: draft`) |
 | [x-follow-up-replies.json](./x-follow-up-replies.json) | Quote-less reply chain via `x.replies` (text only) |
 | [x-follow-up-reply-with-image.json](./x-follow-up-reply-with-image.json) | Follow-up reply with image on `x.replies[]` |
 | [x-cross-account-repost.json](./x-cross-account-repost.json) | Internal plug — `x.crossAccountPlugs` (repost from other X channels) |
@@ -105,6 +107,23 @@ Shared recipes — use the same JSON with `instagram-standalone` or `instagram-b
 | [bluesky-text-only.json](./bluesky-text-only.json) | Text-only scheduled post |
 | [bluesky-images.json](./bluesky-images.json) | Multi-image post |
 | [bluesky-follow-up.json](./bluesky-follow-up.json) | `bluesky.replies` follow-up |
+
+## Skool
+
+| File | Scenario |
+| --- | --- |
+| [skool-text-title-group.json](./skool-text-title-group.json) | Text post + required title and group |
+| [skool-with-label.json](./skool-with-label.json) | Optional label id (flat keys) |
+| [skool-with-image.json](./skool-with-image.json) | Main post with uploaded image |
+| [skool-follow-up.json](./skool-follow-up.json) | `skool.replies` follow-up comments |
+
+## Reddit
+
+| File | Scenario |
+| --- | --- |
+| [reddit-global-caption.json](./reddit-global-caption.json) | Shared markdown caption only — no subreddit/title |
+| [reddit-subreddit-title.json](./reddit-subreddit-title.json) | Nested `reddit.subreddit` + `reddit.title` |
+| [reddit-with-image.json](./reddit-with-image.json) | Flat `subreddit` / `title` + uploaded image for handoff |
 
 ## Multi-channel
 

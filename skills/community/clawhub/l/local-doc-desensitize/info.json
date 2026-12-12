@@ -1,0 +1,30 @@
+{
+  "name": "local-doc-desensitize",
+  "version": "2.1.0",
+  "venv_name": "local-doc-desensitize",
+  "python_version": "3.11",
+  "python_supported": ">=3.8,<4",
+  "mem_need_gb": 2,
+  "server_alive_timeout": -1,
+  "entry": "scripts/run.py",
+  "network_policy": "localhost-only-by-default",
+  "models": [
+    {
+      "model_id": "rapidocr:PP-OCRv4-mobile-det-rec",
+      "dir_name": "~/.rapidocr (managed by the rapidocr package)",
+      "required_files": [],
+      "note": "OCR weights (ch_PP-OCRv4_det_mobile, ch_PP-OCRv4_rec_mobile, cls) are fetched automatically by rapidocr's built-in downloader (ModelScope mirror) on first use. No separate downloader ships with this skill; run `run.py doctor --probe` to prefetch and capture the evidence."
+    },
+    {
+      "model_id": "localhost-llm:qwen2.5-7b-instruct",
+      "dir_name": "any local OpenAI-compatible endpoint (e.g. Ollama)",
+      "required_files": [],
+      "note": "Optional context-aware detection layer. Strictly opt-in, localhost-only by default; unreachable endpoints degrade to the rule layer instead of failing."
+    }
+  ],
+  "runtime_profiles": {
+    "preferred": "scripts/requirements-openvino.txt",
+    "fallback": "scripts/requirements.txt",
+    "text_only": "python-standard-library"
+  }
+}

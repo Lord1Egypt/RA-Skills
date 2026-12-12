@@ -21,8 +21,9 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from mcp.types import TextContent
 
-from outlook_mcp import auth, server, toolsets
+from outlook_mcp import auth, guidance, server, toolsets
 from outlook_mcp.config import Config
 from outlook_mcp.intents import agenda as intent_agenda
 from outlook_mcp.intents import brief as intent_brief
@@ -50,6 +51,41 @@ async def main():
                       "immutable_ids": ids.IMMUTABLE_IDS}))
 asyncio.run(main())
 """
+
+
+def _answer(result) -> dict:
+    """An intent tool's result: one text block of compact JSON (no indent, no spaces
+    after separators), which the SDK passes to the client as it is."""
+    assert isinstance(result, TextContent), type(result)
+    assert result.text == json.dumps(json.loads(result.text), **COMPACT)
+    return json.loads(result.text)
+
+
+COMPACT = {"ensure_ascii": False, "separators": (",", ":")}
+
+
+def test_an_intent_answer_goes_out_as_compact_json(monkeypatch):
+    """The SDK writes a dict result with indent=2, which in the step-6 eval (test 4) made
+    the intent answers 3.71M characters where their compact form is 2.40M. The answer
+    is sent compact, as its size cap already measures it (contracts §1.5)."""
+    answer = {"tool": "outlook_open_loops", "sections": [{"items": [{"id": "x", "é": [1, 2]}]}]}
+
+    async def fake_loops(graph_client, **kwargs):
+        return answer
+
+    monkeypatch.setattr(intent_open_loops, "read_open_loops", fake_loops)
+    monkeypatch.setattr(server, "_get_graph_client", lambda ctx: object())
+    monkeypatch.setattr(auth, "saved_username", lambda: "me@example.com")
+    ctx = SimpleNamespace(
+        request_context=SimpleNamespace(
+            lifespan_context={"config": Config(timezone="UTC"), "auth": None}
+        )
+    )
+    result = asyncio.run(server.outlook_open_loops(ctx))
+    assert _answer(result) == answer
+    assert (
+        result.text == '{"tool":"outlook_open_loops","sections":[{"items":[{"id":"x","é":[1,2]}]}]}'
+    )
 
 
 def _process(selection: str | None) -> dict:
@@ -101,7 +137,13 @@ def test_classic_intents_is_the_default_plus_the_intent_tools(processes):
     assert {k: v for k, v in both["tools"].items() if k not in INTENT_TOOLS} == default["tools"]
     assert both["immutable_ids"] is True
     assert OTHERS_WROTE_RULE in both["instructions"]
-    assert both["instructions"].startswith(default["instructions"])
+    # The default's text, less the classic rules an intent tool replaces under intents
+    # (the delta polling rule: outlook_catch_up's cursor), then the intent rules.
+    kept = default["instructions"]
+    for rule in guidance.SUPERSEDED_UNDER_INTENTS:
+        assert rule in kept
+        kept = kept.replace(rule, "")
+    assert both["instructions"].startswith(kept)
 
 
 def test_intents_alone_is_the_intent_tools_their_core_and_the_account_tools(processes):
@@ -131,10 +173,13 @@ def test_the_advertised_tool(processes):
         "has_file",
         "folder",
         "task_list",
+        "tab",
         "limit",
     }
     assert properties["kind"]["enum"] == list(intent_find.KINDS)
-    assert set(find["inputSchema"]["required"]) == {"kind", "words"}
+    assert properties["tab"]["enum"] == ["focused", "other"]
+    # No words lists mail or rules (1.36.1), so only the kind is required.
+    assert set(find["inputSchema"]["required"]) == {"kind"}
     assert len(find["description"]) <= 450
 
 
@@ -164,7 +209,7 @@ def test_the_tool_passes_the_zone_the_saved_username_and_the_loaded_tools(monkey
     result = asyncio.run(
         server.outlook_find(ctx, kind="event", words="standup", window="today", limit=3)
     )
-    assert result == {"tool": "outlook_find"}
+    assert _answer(result) == {"tool": "outlook_find"}
     assert seen["graph_client"] is graph
     assert seen["zone"] == "America/Los_Angeles"
     assert seen["signed_in"] == "me@example.com"
@@ -233,7 +278,7 @@ def test_the_agenda_passes_the_zone_the_saved_username_and_the_loaded_tools(monk
         request_context=SimpleNamespace(lifespan_context={"config": config, "auth": None})
     )
     result = asyncio.run(server.outlook_agenda(ctx, window="this_week", zone="Asia/Tokyo"))
-    assert result == {"tool": "outlook_agenda"}
+    assert _answer(result) == {"tool": "outlook_agenda"}
     assert seen["graph_client"] is graph
     assert seen["config_zone"] == "America/Los_Angeles"
     assert seen["zone"] == "Asia/Tokyo"
@@ -279,7 +324,7 @@ def test_open_loops_passes_the_zone_the_saved_username_and_the_loaded_tools(monk
         request_context=SimpleNamespace(lifespan_context={"config": config, "auth": None})
     )
     result = asyncio.run(server.outlook_open_loops(ctx, direction="on_them", older_than="3d"))
-    assert result == {"tool": "outlook_open_loops"}
+    assert _answer(result) == {"tool": "outlook_open_loops"}
     assert seen["graph_client"] is graph
     assert seen["zone"] == "America/Los_Angeles"
     assert seen["signed_in"] == "me@example.com"
@@ -325,7 +370,7 @@ def test_catch_up_passes_the_zone_the_saved_username_and_the_loaded_tools(monkey
         request_context=SimpleNamespace(lifespan_context={"config": config, "auth": None})
     )
     result = asyncio.run(server.outlook_catch_up(ctx, cursor="cu1.x", focus="mail"))
-    assert result == {"tool": "outlook_catch_up"}
+    assert _answer(result) == {"tool": "outlook_catch_up"}
     assert seen["graph_client"] is graph
     assert seen["zone"] == "America/Los_Angeles"
     assert seen["signed_in"] == "me@example.com"
@@ -368,7 +413,7 @@ def test_brief_passes_the_zone_the_saved_username_and_the_loaded_tools(monkeypat
         request_context=SimpleNamespace(lifespan_context={"config": config, "auth": None})
     )
     result = asyncio.run(server.outlook_brief(ctx, meeting="standup"))
-    assert result == {"tool": "outlook_brief"}
+    assert _answer(result) == {"tool": "outlook_brief"}
     assert seen["graph_client"] is graph
     assert seen["zone"] == "America/Los_Angeles"
     assert seen["signed_in"] == "me@example.com"

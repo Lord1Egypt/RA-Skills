@@ -1,6 +1,6 @@
 ---
 name: do
-description: Install and drive `do`, the agent-drivable CLI for the do personal todo / life-tracking app. `do` is a thin client over the app's public REST API (`/api/v1`) with per-tenant API-key auth — capture tasks, see what's actionable today, complete/snooze tasks, log habits, and read entities (tasks, habits, notes, contacts, recipes, …). Every destructive verb (delete, rm, remove, revoke, detach, unlink) is refused unless the call passes --allow-destructive, so an autonomous agent can't destroy data by accident. Use when the user wants to manage their todos / life-tracking from a terminal or agent, mentions the `do` CLI, or asks to capture or review tasks and habits.
+description: Install and drive `do`, the agent-drivable CLI for the do personal todo / life-tracking app. `do` is a thin client over the app's public REST API (`/api/v1`) with per-tenant API-key auth — capture tasks, see what's actionable today, complete/snooze tasks, log habits, and create, read and update the app's entities (tasks, habits, notes, contacts, money, the journal, …); it also serves the same API to an agent as MCP tools (`do mcp`). Every destructive verb (delete, rm, remove, revoke, detach, unlink) is refused unless the call passes --allow-destructive, so an autonomous agent can't destroy data by accident. Use when the user wants to manage their todos / life-tracking from a terminal or agent, mentions the `do` CLI, or asks to capture or review tasks and habits.
 homepage: https://github.com/robbeverhelst/do
 metadata:
   openclaw:
@@ -15,8 +15,11 @@ metadata:
 
 `do` is a thin client over the **do** app's public REST API (`/api/v1`). It
 inherits the same per-tenant auth, validation, and row-level-security wall as the
-web app — there is no direct DB access. The v1 surface is the **daily loop**:
-capture, today, complete/snooze a task, log a habit, and read entities. Every
+web app — there is no direct DB access. It starts with the **daily loop**
+(capture, today, complete/snooze a task, log a habit) and covers the rest of the
+app too: full create/read/update over its entities, Areas, People, the week's
+plan, money, the journal and the team, plus `do mcp`, which serves the same
+`/api/v1` surface to an agent as MCP tools. Every
 **destructive verb** (`delete`, `rm`, `remove`, `revoke`, `detach`, `unlink`) is
 refused unless you pass `--allow-destructive`, so it is safe to hand to an
 autonomous agent: see [Destructive verbs](#destructive-verbs-ask-then-pass-the-flag).
@@ -54,7 +57,7 @@ Config resolves in precedence order (first wins):
 
 1. `--api-key` / `--url` flags
 2. `DO_API_KEY` / `DO_API_URL` environment variables  ← the agent / CI path
-3. `~/.config/do/config.json`  ← written by `do login` / `do config set`, for humans
+3. `~/.config/do/config.json` (`$XDG_CONFIG_HOME/do/config.json` when set)  ← written by `do login` / `do config set`, for humans
 
 The hosted instance is **`https://do.robbe.work/api`** — so you only need a key:
 

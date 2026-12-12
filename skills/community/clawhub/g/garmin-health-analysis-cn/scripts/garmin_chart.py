@@ -125,14 +125,14 @@ def build_sleep_sections(sleep_data):
     sc_bars = [(short_date(dates[i]), scores[i],
                 '%s · 评分 %s · 时长 %.1f 小时' % (dates[i], _fmt_or_dash(scores[i]), hours[i]),
                 _score_color(scores[i])) for i in range(n) if scores[i] is not None]
-    left = card(svg_bar_chart(dur_bars, y_fmt=lambda v: '%.1fh',
+    left = card(svg_bar_chart(dur_bars, y_fmt=lambda v: '%.1fh' % v,
                               bar_label_fmt=(lambda v: '%.1f' % v) if show_vals else None,
                               label_every=label_every) +
                chart_cap('每日睡眠时长（小时）· 柱色按评分着色：绿 ≥80 · 黄 60-79 · 红 &lt;60 · 悬停查看详情'),
                '每日睡眠时长')
     right = ''
     if sc_bars:
-        right = card(svg_bar_chart(sc_bars, y_fmt=lambda v: '%.0f',
+        right = card(svg_bar_chart(sc_bars, y_fmt=lambda v: '%.0f' % v,
                                    bar_label_fmt=(lambda v: '%.0f' % v) if show_vals else None,
                                    label_every=label_every) +
                      chart_cap('每日睡眠评分（0-100）· 参考：≥90 优秀 · 80-89 良好 · 60-79 一般 · &lt;60 较差'),
@@ -203,7 +203,7 @@ def build_body_battery_sections(bb_data):
     lo_series = {'data': [(i, v) for i, v in enumerate(lowest) if v is not None],
                  'color': C['blue'], 'width': '1.8', 'dash': True, 'name': '每日最低'}
     line = svg_line_chart([hi_series, lo_series], y_min=0, y_max=100,
-                          x_labels=xlab, y_fmt=lambda v: '%.0f',
+                          x_labels=xlab, y_fmt=lambda v: '%.0f' % v,
                           legend=[('峰值电量', C['orange']), ('最低电量', C['blue'])])
     secs.append(('每日电量趋势', '峰值反映当天恢复到的最高水平，最低值反映消耗后的谷底。',
                  card(line + chart_cap('峰值 ≥75（绿·充分恢复）· 50-74（黄·中等）· 25-49（橙·疲劳）· &lt;25（红·耗尽）'))))
@@ -215,11 +215,11 @@ def build_body_battery_sections(bb_data):
                for i in range(n)]
     hi_bars = [(short_date(dates[i]), highest[i], '%s 峰值 %d' % (dates[i], highest[i]), _level_color(highest[i]))
                for i in range(n)]
-    left = card(svg_bar_chart(ch_bars, y_fmt=lambda v: '%.0f',
+    left = card(svg_bar_chart(ch_bars, y_fmt=lambda v: '%.0f' % v,
                               bar_label_fmt=(lambda v: '+%d' % round(v)) if show_vals else None,
                               label_every=label_every) +
                 chart_cap('每日充电量（睡眠/休息恢复的点数）'), '每日充电量')
-    right = card(svg_bar_chart(hi_bars, y_fmt=lambda v: '%.0f',
+    right = card(svg_bar_chart(hi_bars, y_fmt=lambda v: '%.0f' % v,
                                bar_label_fmt=(lambda v: '%.0f' % v) if show_vals else None,
                                label_every=label_every) +
                  chart_cap('每日峰值电量 · 按恢复水平着色'), '每日峰值电量')
@@ -290,7 +290,7 @@ def build_hrv_sections(hrv_data, hr_data):
 
     # HRV 折线 + 基线带
     series = {'data': list(enumerate(vals)), 'color': C['teal'], 'width': '2.5', 'name': '晨间 HRV'}
-    line = svg_line_chart([series], x_labels=xlabels(dates), y_fmt=lambda v: '%.0f',
+    line = svg_line_chart([series], x_labels=xlabels(dates), y_fmt=lambda v: '%.0f' % v,
                           band=band, band_color=C['blue'],
                           legend=[('晨间 HRV (ms)', C['teal'])] + ([('基线平衡区间', C['blue'])] if band else []))
     secs.append(('HRV 趋势', '蓝色区间为佳明基线平衡范围，落在区间内说明身体状态与近期基线一致。',
@@ -303,7 +303,7 @@ def build_hrv_sections(hrv_data, hr_data):
         rhr_bars = [(short_date(dates[i]), rhr[i], '%s 静息心率 %s bpm' % (dates[i], _fmt_or_dash(rhr[i])),
                      C['red'] if rhr[i] is None or rhr[i] >= 60 else C['orange'])
                     for i in range(n) if rhr[i] is not None]
-        bar = svg_bar_chart(rhr_bars, y_fmt=lambda v: '%.0f',
+        bar = svg_bar_chart(rhr_bars, y_fmt=lambda v: '%.0f' % v,
                             bar_label_fmt=(lambda v: '%.0f' % v) if show_vals else None,
                             label_every=label_every)
         rhr_min = min(rhr_vals)
@@ -369,11 +369,11 @@ def build_activities_sections(activities_data):
                  _type_color(tnames, t)) for t in tnames]
     cal_bars = [(tname_cn(t), types[t]['calories'], '%s：%s kcal' % (tname_cn(t), format(round(types[t]['calories']), ',')),
                  _type_color(tnames, t)) for t in tnames if types[t]['calories'] > 0]
-    left = card(svg_bar_chart(cnt_bars, y_fmt=lambda v: '%.0f', bar_label_fmt=lambda v: '%.0f' % v) +
+    left = card(svg_bar_chart(cnt_bars, y_fmt=lambda v: '%.0f' % v, bar_label_fmt=lambda v: '%.0f' % v) +
                 chart_cap('各类型活动次数'), '活动类型分布')
     right = ''
     if cal_bars:
-        right = card(svg_bar_chart(cal_bars, y_fmt=lambda v: '%.0f', bar_label_fmt=lambda v: format(int(v), ',')) +
+        right = card(svg_bar_chart(cal_bars, y_fmt=lambda v: '%.0f' % v, bar_label_fmt=lambda v: format(int(v), ',')) +
                      chart_cap('各类型卡路里消耗（kcal）'), '卡路里分布')
     secs.append(('类型分布', '按运动类型统计的次数与卡路里。',
                  grid([left, right], 2) if right else left))
@@ -430,7 +430,8 @@ def main():
         print("  - Sleep data", file=sys.stderr)
         result = fetch_sleep(client, args.days)
         sleep_list = result.get("sleep", [])
-        range_str = '%s – %s' % (result.get('start', ''), result.get('end', ''))
+        s, e = result.get('start'), result.get('end')
+        range_str = '%s – %s' % (s, e) if s and e else ''
         sections += build_sleep_sections(sleep_list)
 
     if args.chart in ["body_battery", "dashboard"]:
@@ -494,7 +495,7 @@ def main():
             f.write(html)
             temp_path = f.name
         print(f"✅ Opening chart in browser...", file=sys.stderr)
-        webbrowser.open(f"file://{temp_path}")
+        webbrowser.open(Path(temp_path).as_uri())
 
 
 if __name__ == "__main__":

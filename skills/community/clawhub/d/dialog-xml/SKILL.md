@@ -184,45 +184,66 @@ The same four-step merge runs for each slot. Changing `/sim/gui/colors/*` at run
 - `visible=false` removes layout space entirely, so don't expect a placeholder gap.
 - `key` values containing `<`, `>`, `&` must be XML-escaped; use `keynum` if escaping gets awkward.
 
-## Example: a small weather dialog
+## Example
 
 ```xml
+<?xml version="1.0" encoding="UTF-8"?>
 <PropertyList>
-  <name>weather</name>
-  <width>320</width>
-  <height>180</height>
-  <modal>false</modal>
+  <name>autoearthview</name>
+  <layout>vbox</layout>
+  <resizable>false</resizable>
 
-  <text>
-    <x>10</x>
-    <y>150</y>
-    <label>Visibility (m)</label>
-  </text>
+  <group>
+      <layout>hbox</layout>
 
-  <slider>
-    <x>10</x>
-    <y>120</y>
-    <width>280</width>
-    <property>/environment/visibility-m</property>
-    <min>5</min>
-    <max>50000</max>
-  </slider>
+      <text>
+        <label>AutoEarthView</label>
+      </text>
 
+      <empty>
+        <stretch>1</stretch>
+      </empty>
+
+      <button>
+        <legend>X</legend>
+        <key>Esc</key>
+        <pref-width>20</pref-width>
+        <pref-height>20</pref-height>
+        <binding>
+          <command>dialog-close</command>
+        </binding>
+      </button>
+  </group>
+  <hrule/>
+
+  <group>
+      <layout>hbox</layout>
+      <row>3</row>
+      <col>1</col>
+      <text>
+        <label>Start/stop threshold:</label>
+      </text>
+      <input>
+        <pref-width>150</pref-width>
+        <halign>left</halign>
+        <property>/autoearthview/threshold-altitude</property>
+        <binding>
+          <command>dialog-apply</command>
+        </binding>
+        <live>true</live>
+      </input>
+      <text>
+        <label>ft</label>
+      </text>
+  </group>
   <checkbox>
-    <x>10</x>
-    <y>90</y>
-    <width>12</width>
-    <height>12</height>
-    <property>/autopilot/locks/heading</property>
+    <halign>left</halign>
+    <label>Enabled</label>
+    <property>/autoearthview/enabled</property>
+    <live>true</live>
+    <binding>
+      <command>dialog-apply</command>
+    </binding>
   </checkbox>
-
-  <button>
-    <x>10</x>
-    <y>20</y>
-    <legend>Apply</legend>
-    <binding><command>dialog-apply</command></binding>
-    <binding><command>dialog-close</command></binding>
-    <default>true</default>
-  </button>
 </PropertyList>
 ```

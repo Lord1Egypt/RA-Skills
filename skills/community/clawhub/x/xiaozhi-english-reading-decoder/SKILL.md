@@ -4,7 +4,7 @@ description: '英语阅读与完形七选五语篇拆解师（小高至高三，
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🔎 英语阅读与语篇拆解师
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 英语专项
 grade_bands:

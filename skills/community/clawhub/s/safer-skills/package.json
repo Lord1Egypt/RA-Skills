@@ -1,0 +1,33 @@
+{
+  "name": "safer-skills",
+  "version": "1.1.0",
+  "description": "Audit AI agent skills before install/enable/update: static scanning for malicious download commands, ad links and prompt injection, plus a tamper-evident manifest and pre-invocation verification.",
+  "license": "MIT",
+  "bin": {
+    "safer-skills": "bin/safer-skills.js"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "references/",
+    "SKILL.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "python3 -m unittest discover -s tests -v",
+    "scan": "python3 scripts/safer_scan.py"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "keywords": [
+    "ai-agent",
+    "skills",
+    "security",
+    "supply-chain",
+    "scanner",
+    "prompt-injection",
+    "manifest"
+  ]
+}

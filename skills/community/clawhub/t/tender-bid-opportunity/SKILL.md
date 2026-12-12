@@ -2,12 +2,12 @@
 name: tender-bid-opportunity
 description: 按业务范围筛选招投标商机：查询招标中标标讯、采购意向和拟建项目，核对业务相关性、地区、预算、阶段与关键日期，区分可跟进候选、早期线索和历史参考。适用于已有行业或产品条件的项目初筛；完整投标决策和持续监控使用专用技能。基于知了标讯API，需平台Key及积分。
 slug: tender-bid-opportunity
-version: 1.0.0
+version: 1.0.1
 displayName: 招投标商机筛选｜招标中标与标讯分析
 summary: 按业务范围筛选招投标商机：查询招标中标标讯、采购意向和拟建项目，核对业务相关性、地区、预算、阶段与关键日期，区分可跟进候选、早期线索和历史参考。适用于已有行业或产品条件的项目初筛；完整投标决策和持续监控使用专用技能。基于知了标讯API，需平台Key及积分。
 homepage: https://ai.zhiliaobiaoxun.com/
 tags: [latest]
-metadata: { "openclaw": {"requires": {"env":["ZLBX_API_KEY"]},"primaryEnv": "ZLBX_API_KEY"}}
+metadata: { "openclaw": {"primaryEnv": "ZLBX_API_KEY"}}
 ---
 # 招投标商机筛选｜招标中标与标讯分析
 
@@ -32,7 +32,7 @@ metadata: { "openclaw": {"requires": {"env":["ZLBX_API_KEY"]},"primaryEnv": "ZLB
 ```text
 X-API-Key: 实际API Key值
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-bid-opportunity/1.0.0
+X-Skill-Package: tender-bid-opportunity/1.0.1
 X-Skill-Source: clawhub/bailianai
 Content-Type: application/json
 ```
@@ -103,7 +103,7 @@ Content-Type: application/json
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-bid-opportunity/1.0.0
+X-Skill-Package: tender-bid-opportunity/1.0.1
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

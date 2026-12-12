@@ -21,7 +21,8 @@ try:
 except ImportError:
     yaml = None
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
+SELF_SKILL_NAME = "skill-usefulness-audit"
 
 IGNORED_WALK_DIRS = {
     ".git",
@@ -636,6 +637,7 @@ def collect_local_usage(
 
             session_hits: dict[int, int] = {}
             session_dates: dict[int, date] = {}
+            is_audit_session = False
 
             try:
                 with path.open("r", encoding="utf-8", errors="replace") as handle:
@@ -665,6 +667,18 @@ def collect_local_usage(
                         matched_indices: list[int] = []
                         for text in tool_texts:
                             norm_text = text.replace("\\\\", "/").replace("\\", "/").lower()
+                            if (
+                                f"{SELF_SKILL_NAME}/skill.md" in norm_text
+                                or f"{SELF_SKILL_NAME}/scripts/audit.py" in norm_text
+                                or (
+                                    "scripts/audit.py" in norm_text
+                                    and any(
+                                        tok in norm_text
+                                        for tok in (SELF_SKILL_NAME, "--skills-root", "--no-logs", "--include-builtin")
+                                    )
+                                )
+                            ):
+                                is_audit_session = True
                             if "skill.md" not in norm_text:
                                 continue
                             seen_in_text: set[int] = set()
@@ -674,23 +688,22 @@ def collect_local_usage(
                                     seen_in_text.add(idx)
 
                         for raw_name in explicit_names:
-                            idx = name_to_idx.get(normalize_name(raw_name))
+                            norm_name = normalize_name(raw_name)
+                            if norm_name == SELF_SKILL_NAME:
+                                is_audit_session = True
+                            idx = name_to_idx.get(norm_name)
                             if idx is not None:
                                 matched_indices.append(idx)
 
                         for utext in user_texts:
-                            for m in COMMAND_NAME_RE.finditer(utext):
-                                idx = name_to_idx.get(normalize_name(m.group(1)))
-                                if idx is not None:
-                                    matched_indices.append(idx)
-                            for m in EXPLICIT_INVOKE_RE.finditer(utext):
-                                idx = name_to_idx.get(normalize_name(m.group(1)))
-                                if idx is not None:
-                                    matched_indices.append(idx)
-                            for m in SLASH_INVOKE_RE.finditer(utext):
-                                idx = name_to_idx.get(normalize_name(m.group(1)))
-                                if idx is not None:
-                                    matched_indices.append(idx)
+                            for pattern in (COMMAND_NAME_RE, EXPLICIT_INVOKE_RE, SLASH_INVOKE_RE):
+                                for m in pattern.finditer(utext):
+                                    norm_name = normalize_name(m.group(1))
+                                    if norm_name == SELF_SKILL_NAME:
+                                        is_audit_session = True
+                                    idx = name_to_idx.get(norm_name)
+                                    if idx is not None:
+                                        matched_indices.append(idx)
 
                         for idx in matched_indices:
                             session_hits[idx] = session_hits.get(idx, 0) + 1
@@ -699,6 +712,13 @@ def collect_local_usage(
                                 session_dates[idx] = hit_date
             except OSError:
                 continue
+
+            if is_audit_session:
+                session_hits = {
+                    idx: count
+                    for idx, count in session_hits.items()
+                    if normalize_name(skills[idx].name) == SELF_SKILL_NAME
+                }
 
             for idx, count in session_hits.items():
                 skill = skills[idx]

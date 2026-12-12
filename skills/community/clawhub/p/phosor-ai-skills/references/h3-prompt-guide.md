@@ -1,6 +1,6 @@
-# H3 prompt preparation
+# MiniMax H3 prompt preparation
 
-Read this before authoring or troubleshooting H3 Standard/Turbo prompts. The full customer guide is [H3 prompt guide](https://phosor.ai/docs/minimax-h3-prompt-guide); model IDs and current limits are in [api.md](api.md).
+Read this before authoring or troubleshooting MiniMax H3/Turbo prompts. The full customer guide is [MiniMax H3 prompt guide](https://phosor.ai/docs/minimax-h3-prompt-guide); model IDs and current limits are in [api.md](api.md).
 
 ## Inputs and shot planning
 
@@ -27,10 +27,10 @@ A sign that says "EXIT", a person named "Ada", a "watercolor" style and “never
 
 ## Enhancement and submission
 
-Ordinary H3 prompts are compiled automatically. Users do not need to hand-author the model's three/six sections or `<d>` containers. For review, POST `/api/v1/inference/prompt/enhance` with authentication, prompt, model, duration and matching reference context. It returns text without creating a video job. Check `enhanced`; HTTP 200 alone is insufficient.
+Ordinary MiniMax H3 prompts are compiled automatically. Users do not need to hand-author the model's three/six sections or `<d>` containers. For review, POST `/api/v1/inference/prompt/enhance` with authentication, prompt, model, duration and matching reference context. It returns text without creating a video job. Check `enhanced`; HTTP 200 alone is insufficient.
 
-Submit the original prompt with the same model, duration and reference context. Every H3 video generation submission performs mandatory prompt processing, including structured input; previews and client-provided receipts cannot bypass it. There is no customer opt-out switch. Processing failure stops generation and follows the refund path for deducted credits. Do not claim a preview is a completed or visually verified video. Save the request ID; check history after a submission timeout before making a duplicate paid request.
+Submit the original prompt with the same model, duration and reference context. Every MiniMax H3 video generation submission performs mandatory prompt processing, including structured input; previews and client-provided receipts cannot bypass it. There is no customer opt-out switch. Processing failure stops generation and follows the refund path for deducted credits. Do not claim a preview is a completed or visually verified video. Save the request ID; check history after a submission timeout before making a duplicate paid request.
 
 For failures, retain the original prompt, model, reference mapping, settings, preview result and request ID. Do not log API keys. Request status/result and download successful outputs rather than relying on an expiring result URL as permanent storage.
 
-Use `--avoid-model-limitations` only when the user allows camera/framing adaptation; omitted means faithful mode. It does not disable mandatory prompt processing. Do not pass negative prompts or model sampling controls to H3.
+Use `--avoid-model-limitations` only when the user allows camera/framing adaptation; omitted means faithful mode. It does not disable mandatory prompt processing. Do not pass negative prompts or model sampling controls to MiniMax H3.

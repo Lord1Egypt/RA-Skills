@@ -41,6 +41,10 @@ version: 1.9.53
 
 The component adds `https://raw.githubusercontent.com/DefectDojo/django-DefectDojo/helm-charts` as a temporary Helm repository and pulls its `defectdojo` chart. The chart is still published to the configured OCI target.
 
+Entries in `set-parameters` expand `$VAR` and `${VAR}` from the job environment
+before rendering. Unset variables expand to empty strings. Do not pass secrets
+through these parameters: rendered manifests are saved as job artifacts.
+
 Only images represented by scalar `image:` fields in rendered Kubernetes resources are discovered. Use `value-files` and `set-parameters` to render optional workloads that must be included. Images embedded in command arguments, ConfigMaps, hooks disabled by values, or other free-form strings are not inferred.
 
 Set `dry-run: true` to validate chart rendering and inspect the generated mapping without copying artifacts. Source signatures are removed from workload images by default because many destination registries cannot store them; set `remove-signatures: false` when they must be preserved and the target supports signature attachments.

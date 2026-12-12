@@ -1,6 +1,6 @@
 ---
 name: publish-online
-description: Publish a site, page, report, dashboard, slide deck, document, portfolio or small web app at a ShipStatic link anyone can open, with no account needed and optional built-in password protection. Use when the user asks to publish something, deploy or host a static site or a build folder, put it online, or get a link others can open. Not for HTML the user only wants to see, download or keep as a file.
+description: Upload HTML and get a link to share. Publish a site, page, report, dashboard, slide deck, document, portfolio or small web app at a ShipStatic link anyone can open, with no account needed and optional built-in password protection. Use when the user asks to publish something, upload HTML, deploy or host a static site or a build folder, put it online, or get a link others can open. Not for HTML the user only wants to see, download or keep as a file.
 ---
 
 # Publish online
@@ -52,7 +52,7 @@ something, often with your help, and they want a link they can share.
 - **A built site with nothing to build:** a folder with an `index.html` at the
   top, such as `dist/`, `build/` or `out/`. Publish that folder. If the user
   names a folder, publish that one as it is.
-- **What you publish is a static site:** an `index.html` at the top of the
+- **What you publish is HTML:** an `index.html` at the top of the
   folder, with the files it uses beside it. It's the page visitors see first,
   and a site without one is refused. If a build makes a server app
   instead (no `index.html`), don't publish it: say ShipStatic publishes sites

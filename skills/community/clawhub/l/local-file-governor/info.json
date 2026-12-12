@@ -1,0 +1,13 @@
+{
+    "venv_name": "file-governor",
+    "python_version": "3.9",
+    "mem_need_gb": 2.0,
+    "server_alive_timeout": 600,
+    "models": [
+        {
+            "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            "dir_name": "paraphrase-multilingual-MiniLM-L12-v2",
+            "required_files": ["config.json", "pytorch_model.bin"]
+        }
+    ]
+}

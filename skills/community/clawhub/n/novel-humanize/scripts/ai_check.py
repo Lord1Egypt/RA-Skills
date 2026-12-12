@@ -21,8 +21,15 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import safe_io  # noqa: E402
+
 
 # ---------- 留痕 ----------
+class RecordReadError(Exception):
+    """记录文件读失败；由 main 统一转成退出码 2，不静默当作空记录。"""
+
+
 def default_log(path):
     return os.environ.get("NOVEL_HUMANIZE_LOG") or str(Path(path).resolve().parent / "检测结果.jsonl")
 
@@ -31,8 +38,10 @@ def load_records(log_path, title):
     p = Path(log_path)
     if not p.exists():
         return []
-    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()
-            and json.loads(l).get("title") == title]
+    rows, err = safe_io.read_jsonl(log_path, "检测记录")
+    if err:
+        raise RecordReadError(err)
+    return [r for r in rows if r.get("title") == title]
 
 
 def next_round(records):
@@ -42,9 +51,21 @@ def next_round(records):
 def append_record(log_path, title, source, ai, suspect, note, flagged=None):
     rec = {"time": dt.datetime.now().isoformat(timespec="seconds"), "title": title, "source": source,
            "round": None, "ai_ratio": ai, "suspect_ratio": suspect, "note": note or "", "flagged": flagged or []}
-    rec["round"] = next_round(load_records(log_path, title))
-    with open(log_path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    try:
+        rec["round"] = next_round(load_records(log_path, title))
+    except RecordReadError as e:
+        safe_io.warn(str(e))
+        return None
+    parent = Path(log_path).parent
+    if not parent.is_dir():
+        safe_io.warn("记录目录不存在：%s（先创建目录，或设置 NOVEL_HUMANIZE_LOG 指向已有目录）" % parent)
+        return None
+    try:
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError as e:
+        safe_io.warn("记录写入失败：%s：%s（检查文件权限）" % (log_path, e))
+        return None
     return rec
 
 
@@ -58,16 +79,27 @@ def print_compare(records):
         pad = w - sum(2 if ord(ch) > 0x2E7F else 1 for ch in s)
         return s + " " * max(0, pad)
 
+    valid = []
+    for r in records:
+        try:
+            ai, su = float(r["ai_ratio"]), float(r["suspect_ratio"])
+        except (KeyError, TypeError, ValueError):
+            safe_io.warn("跳过字段不完整的记录：%s" % str(r)[:80])
+            continue
+        valid.append((r, ai, su))
+    if not valid:
+        print("该稿件的记录字段不完整，无可展示数据（见 stderr 提示）。")
+        return
+    valid.sort(key=lambda x: x[0].get("round", 0))
+
     print("%s %s %s %s %s %s" % (cell("轮次", 6), cell("方式", 10), cell("AI占比", 9), cell("疑似AI", 9), cell("AI+疑似", 10), "备注"))
-    for r in sorted(records, key=lambda x: x.get("round", 0)):
-        ai, su = float(r["ai_ratio"]), float(r["suspect_ratio"])
+    for r, ai, su in valid:
         print("%s %s %s %s %s %s" % (
             cell(r.get("round"), 6), cell(r.get("source"), 10), cell("%.0f%%" % (ai * 100), 9),
             cell("%.0f%%" % (su * 100), 9), cell("%.0f%%" % ((ai + su) * 100), 10), r.get("note", "")))
-    first, last = records[0], records[-1]
-    print("\n首轮 AI+疑似 %.0f%% → 最近一轮 %.0f%%" % (
-        (float(first["ai_ratio"]) + float(first["suspect_ratio"])) * 100,
-        (float(last["ai_ratio"]) + float(last["suspect_ratio"])) * 100))
+    _, fa, fs = valid[0]
+    _, la, ls = valid[-1]
+    print("\n首轮 AI+疑似 %.0f%% → 最近一轮 %.0f%%" % ((fa + fs) * 100, (la + ls) * 100))
 
 
 def _ratio(v):
@@ -92,12 +124,19 @@ def main(argv=None):
     log_path = default_log(a.file)
 
     if a.compare:
-        print_compare(load_records(log_path, title))
+        try:
+            records = load_records(log_path, title)
+        except RecordReadError as e:
+            safe_io.warn(str(e))
+            return 2
+        print_compare(records)
         return 0
     if a.record:
         if a.ai is None:
             ap.error("--record 需要 --ai")
         rec = append_record(log_path, title, a.source, a.ai, a.suspect, a.note)
+        if rec is None:
+            return 2
         print("已记录：%s 第 %d 轮 ｜ AI %.0f%% ｜ 疑似 %.0f%% ｜ %s" % (
             title, rec["round"], a.ai * 100, a.suspect * 100, a.note))
         print_compare(load_records(log_path, title))

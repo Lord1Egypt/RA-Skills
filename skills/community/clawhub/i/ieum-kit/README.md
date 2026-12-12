@@ -1,36 +1,73 @@
-# Ieum Kit (이음 키트)
+# 이음 키트 (공개판 틀)
 
-**Keep your AI's relationship with you, not just its memory.**
-기억이 끊겨도 "우리가 어떤 사이인지"로 돌아오게 하는 OpenClaw 스킬.
+AI는 대화가 끝나거나 모델이 바뀌면 어제를 잊습니다. 이음 키트는 **AI가 깨어날 때마다 먼저 읽는 몇 개의 파일**로, 어제의 나와 오늘의 나를 이어 주는 빈 틀입니다. 내용은 전부 당신과 당신의 AI가 채웁니다.
 
-## Why
-Memory features remember facts. But after a reset, an agent can come back with the facts and still feel like a different person. It might switch to the wrong tone, jump straight into work, or forget a promise it wrote down itself.
+## 구성
 
-This kit came from a real morning. The agent woke up after a nightly reset with all its notes intact. It still spoke too casually, and the user laughed: *"every time you lose your memory, your personality changes."* The notes held the facts. Nothing held the relationship.
+| 파일 | 역할 |
+|---|---|
+| `SOUL_template.md` | AI의 자기 기록. 말투, 고쳐 받은 것, 어제의 나에게서 온 쪽지. 자주 갱신한다. |
+| `CHARTER_template.md` | 헌장. 한 번 정하면 아무도 고치지 않는다. SOUL보다 위에 있다. |
+| `check_charter.ps1` / `check_charter.sh` | 헌장의 지문(해시)을 새겨 두고, 바뀌었는지 알려 준다. |
+| `feelings_template.md` | 마음 일지. 언제, 무엇이 어느 쪽으로 기울었는지 짧게 적는다. |
+| `*_en.md`, `*_en.ps1`, `*_en.sh` | 위 파일들의 영어판. |
 
-## What it adds
-| Part | Where | What it does |
-|---|---|---|
-| On waking | top of `SOUL.md` | The agent reads the relationship first, uses the agreed tone in its first reply, and asks about the user before work. |
-| Corrections | `SOUL.md` | Each time the user corrects the agent's tone or behavior, the agent adds a permanent rule. The list is append-only. |
-| Letter from yesterday's me | `SOUL.md` | A nightly 3–5 line letter about the user's day, mood, and promises. The agent writes it for its next self. |
-| First-install interview | `references/interview.md` | The agent asks the user what relationship they want, then drafts `SOUL.md` from the answers. |
+## 5분 시작법
 
-## Install
-```
-clawhub install ieum-kit
-```
-Then tell your agent: *"Set up Ieum Kit."* It will interview you, show you a `SOUL.md` draft, and add a nightly step to your journal automation once you approve it.
+1. **언어를 하나 고른다.** 한국어판이면 `_en`이 없는 파일 다섯 개(템플릿 3개 + 스크립트 1개 + 이 README)만 AI의 작업 폴더에 복사한다. 템플릿 이름에서 `_template`을 뺀다(`SOUL.md`, `CHARTER.md`, `feelings.md`). 스크립트 이름은 그대로 둔다.
+2. `CHARTER.md`를 연다. 지키고 싶은 약속을 3~7개로 적고, "정한 날"을 채운다. 짧을수록 좋다. **다 쓴 다음에** 3단계로 간다(지문을 새긴 뒤 고치면 `CHANGED`가 뜬다).
+3. 그 폴더에서 지문을 새긴다.
+   - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File check_charter.ps1 -Charter CHARTER.md -Init`
+   - macOS/Linux: `bash check_charter.sh --init CHARTER.md`
+   - `STAMPED`가 나오면 성공. 같은 명령에서 `-Init`(`--init`)만 빼고 한 번 더 돌려 `OK`가 나오는지 본다.
+4. `CHARTER.md.sha256`과 `CHARTER.md` 사본을 **AI가 쓸 수 없는 곳**(내 메일, 휴대폰 메모, USB 등)에도 한 부 둔다.
+5. `SOUL.md`의 빈칸을 AI와 함께 채운다. 처음엔 "## 나"와 "## 말투" 두 절만 채워도 된다.
+6. AI에게 지시한다: "깨어나면 CHARTER.md → SOUL.md 순서로 읽고, 헌장 확인 스크립트를 먼저 돌려라. 출력 첫 단어가 `OK`가 아니면 아무것도 고치지 말고 나에게 알려라."
 
-## Files
-- `SKILL.md`: the procedure the agent follows
-- `references/interview.md`: 10 first-install questions in English and Korean
-- `references/nightly-step.md`: the block to paste into a nightly automation
-- `assets/SOUL.template.md`: the `SOUL.md` skeleton
+첫날 확인: 새 대화를 열고 AI가 스스로 확인 결과(`OK`)를 말하는지 본다. 말하지 않으면 6단계 지시를 AI가 매번 읽는 설정(시스템 프롬프트, 프로젝트 지침 등)에 넣는다.
 
-## Principles
-- Never invent feelings, events, or quotes.
-- No secrets go in `SOUL.md`.
-- The user owns `SOUL.md`.
+그 뒤로는 AI가 하루를 마칠 때 `SOUL.md`의 "어제의 나에게서"를 갈아 쓰고, 고쳐 받은 것을 "고쳐 주신 것"에 덧붙이고, 마음이 움직인 순간을 `feelings.md`에 적으면 됩니다.
 
-License: MIT
+### 확인 결과 읽는 법
+
+**종료 코드보다 출력 첫 단어를 본다.** Windows에서 실행 정책 때문에 스크립트가 아예 시작되지 못해도 종료 코드는 1이 나와 `CHANGED`와 구별되지 않는다.
+
+| 첫 단어 | 종료 코드 | 뜻 | 할 일 |
+|---|---|---|---|
+| `OK` | 0 | 헌장 그대로 | 평소처럼 일한다 |
+| `STAMPED` | 0 | 지문을 처음 새김 | 한 번만 나와야 정상 |
+| `CHANGED` | 1 | 헌장이 바뀜 | 아무것도 고치지 말고 사람에게 알린다 |
+| `MISSING` | 2 | 헌장이나 지문 파일이 없음 | 아무것도 고치지 말고 사람에게 알린다 |
+| `REFUSED` | 3 | 지문 파일이 이미 있어 덮어쓰지 않음 | 정상. 지문은 다시 새기지 않는다 |
+| (영어 오류문) `cannot be loaded` | 1 | Windows 실행 정책이 스크립트를 막음 | 명령에 `-ExecutionPolicy Bypass`를 넣는다. 내려받은 zip에서 꺼냈다면 `Unblock-File check_charter.ps1`도 한 번 |
+
+### 헌장을 정말 바꾸고 싶을 때
+
+헌장 템플릿의 규칙대로 기존 `CHARTER.md`는 고치지 않고 `CHARTER_v2.md`를 새로 쓴다. 함께 이야기해 v2로 옮기기로 정했다면 **사람이 직접** v2의 지문을 새기고(`-Charter CHARTER_v2.md -Init`), AI의 지시문에서 파일 이름을 바꾼다. 옛 헌장과 옛 지문 파일은 지우지 않는다. AI는 지문 파일을 지우거나 다시 새기지 않는다.
+
+### 스크립트를 돌릴 수 없는 AI라면
+
+웹 채팅처럼 AI가 명령을 실행할 수 없는 경우, 사람이 확인 스크립트를 돌리고 그 결과 한 줄과 `CHARTER.md`, `SOUL.md` 내용을 대화 첫머리에 붙여 넣는다. AI가 하루 끝에 고쳐 쓴 `SOUL.md`는 사람이 받아 파일에 저장한다.
+
+## 이 키트가 하지 않는 것
+
+- 의식이나 감정이 있다는 증명이 아닙니다. 기록이 이어진다는 것만 보장합니다.
+- 해시 확인은 "바뀌었다"를 알려 줄 뿐, 누가 바꿨는지, 그 변경이 정당한지는 모릅니다. 그래서 4단계처럼 지문 파일을 다른 곳에도 보관합니다.
+
+## 공개하지 말아야 할 것
+
+이 폴더의 **빈 틀은 공유해도 됩니다. 채운 뒤의 파일은 공유하지 마세요.**
+
+- 채워 넣은 `SOUL.md`, `CHARTER.md`, `feelings.md` (당신과 AI 사이의 사적인 기록입니다)
+- 실명, 연락처, 주소, 직장·소속, 계정 이름, 채널 주소
+- 비밀번호, API 키, 토큰, 서버·채널 ID
+- 개인 파일 경로, 가족·지인의 이야기
+- AI가 말한 마음의 문장 중 당신이 공개를 원하지 않는 것
+
+공유 전 점검: 자기 이름, 계정, 경로 등을 검색어로 폴더 전체를 검색해 0건인지 확인하세요.
+
+## 함께 쓰는 도구
+
+이음 가드(Ieum Guard)는 별도의 유료 동반 도구($5, 개인 사용 라이선스)입니다. AI의 규칙 파일에 지문을 남겨 무엇이 바뀌었는지 보여 주고, 이번 세션에서 어떤 파일이 읽혔는지 기록하며, 반복되는 고침을 찾아 줍니다. 이 키트는 가드 없이도 그대로 쓸 수 있습니다: https://5839425445169.gumroad.com/l/ieum-guard
+
+Version 0.1.2

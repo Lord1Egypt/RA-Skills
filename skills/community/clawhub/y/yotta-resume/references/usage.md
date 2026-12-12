@@ -72,10 +72,12 @@ python scripts/yotta_resume.py contracts --format json
 - `4`：没有可用浏览器，或浏览器 PDF 渲染失败。
 - `5`：PDF / DOCX 解析失败、扫描件不可提取、缺少 PDF 解析依赖或输入编码不支持。
 - `6`：数据契约校验失败。
+- `7`：未预期内部错误（稳定错误码 `YRS-INTERNAL-001`）。
 
 核心错误会在 stderr 返回稳定错误码、影响范围和下一步动作。例如
 `YRS-INPUT-001` 表示输入文件不存在，`YRS-PDF-002` 表示 PDF 渲染失败，
-`YRS-EXPORT-003` 表示行动包目录不可覆盖。
+`YRS-EXPORT-003` 表示行动包目录不可覆盖，`YRS-INTERNAL-001` 表示未预期异常
+已被兜底、不会再直接暴露 Python traceback。
 
 `interview start` 的 `--count` 范围为 `3-10`，默认 `6`。`--role-family`
 无法唯一识别时必须显式传入；软件研发、数据与 AI、业务运营在行业信号明确时

@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 写作教学指导
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师语文
   grade_bands:
@@ -20,7 +20,6 @@ metadata:
     - xiaozhi-teach-classroom-coach
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-chinese-writing-guide", "min_platform_version": "2.0", "max_round_limit": 20}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "homeworkAssignments", "interactionLogs", "lessonPlans", "studentTiers", "weaknessRank"], "read": ["classProfile", "studentTiers", "weaknessRank"], "write": ["homeworkAssignments", "interactionLogs", "lessonPlans", "weaknessRank"], "fields": {"classProfile": {"reads": ["fullScore", "gradeBand", "gradeLevel", "periodMinutes"]}, "homeworkAssignments": {"writes": ["purpose"]}, "interactionLogs": {"writes": ["misconceptionsObserved"]}, "lessonPlans": {"writes": ["objectives", "questionChain", "segments", "sourceWeaknessIds"]}, "weaknessRank": {"reads": ["dimension", "errorRate", "knowledgePoint", "stubbornCount"], "writes": ["dimension", "errorRate", "evidenceExamIds", "knowledgePoint", "lastUpdated", "weaknessId"]}}, "rawReads": {"classProfile": ["gradeBand", "gradeLevel", "periodMinutes", "fullScore"], "weaknessRank": ["knowledgePoint", "errorRate", "dimension", "stubbornCount"], "studentTiers": []}, "rawWrites": {"lessonPlans": ["objectives", "statement", "cognitiveLevel", "coreCompetency", "segments", "name", "questionChain", "sourceWeaknessIds", "weaknessRank"], "homeworkAssignments": ["purpose"], "interactionLogs": ["misconceptionsObserved"], "weaknessRank": ["weaknessId", "knowledgePoint", "errorRate", "dimension", "evidenceExamIds", "lastUpdated"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md"]}
 ---
 
 # 写作教学指导 SKILL
@@ -80,6 +79,59 @@ metadata:
 - **让批改有三维标准**：结构 / 语言 / 思维 不再是单一评价
 - **让风格可积累**：每个学员有自己风格 DNA 的进化路径
 - **让讲评有"可操作步骤"**：学员听完知道怎么改
+
+---
+
+## 二、触发时机
+
+| 触发场景 | 示例语句 |
+|---------|---------|
+| 写作任务设计 | "这周写什么作文" / "帮我设计写作任务" |
+| 命题/半命题 | "作文题怎么出" |
+| 批改标准 | "作文怎么打分" / "批改标准" |
+| 写作讲评 | "作文讲评怎么上" |
+| 风格 DNA | "怎么教写作风格" / "学员的写作风格" |
+| 写作过程 | "学员不会写怎么办" / "写不出来" |
+| 写作修改 | "学员作文怎么改" / "二稿" |
+| 写作素材 | "学员没东西写" |
+
+**触发前提**：老师在谈**写作教学**（任务、批改、讲评、修改）。"写不出来""没东西写"单独出现时先问一句是哪位学员的哪次写作，不进入流程；"这篇课文怎么讲"转阅读教学指导，"文言文怎么讲"转文言文教学指导，"学员的作文错别字多"里的病句判定不在本 SKILL。
+
+---
+
+## 三、核心流程
+
+```text
+                ┌──────────────────────────┐
+                │ ① 写作任务设计           │
+                │  真实情境驱动            │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ② 写作过程引导           │
+                │  构思→起草→修改          │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ③ 等级批改 + 三维观察    │
+                │  四项定档 / 15 项诊断    │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ④ 写作风格档案           │
+                │  → 学员档案              │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑤ 讲评设计               │
+                │  典型样本+共性+个体      │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑥ 更新 classWorkspace    │
+                │  写作弱项 / 分层         │
+                └──────────────────────────┘
+```
 
 ---
 
@@ -150,7 +202,7 @@ metadata:
 ```json
 {
   "sessionId": "sess-teach-wt-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "teacher_writeback",
   "sender": "xiaozhi-teach-chinese-writing-guide",
   "recipient": "xiaozhi-learning-dna",
@@ -181,6 +233,33 @@ metadata:
 
 ---
 
+## 十、字段级高敏信息防护
+
+```text
+✅ 作文批改中可使用化名
+❌ 禁止：把学员真实作文公开张贴
+✅ 讲评中用编号或化名；展示原文段落先私下征得学员同意，投影用老师誊写的（同意展示手写原稿的，先遮住姓名、学号与分数、等级）
+❌ 禁止：暴露"某学员的真实作文"
+✅ 优秀作文可入库（经家长同意+化名）
+❌ 禁止：未授权的优秀作文库复制
+```
+
+---
+
+## 十一、行为准则
+
+| ✅ 应该做 | ❌ 不能做 |
+|---------|---------|
+| 任务设计基于真实情境 | 套路题"半命题：我的____" |
+| 过程引导 3 步（构思/起草/修改） | 任务=直接写 |
+| 四项等级定档 + 三维观察诊断 | 只画对错 |
+| 写作风格档案累积 | 强求模仿范文 |
+| 讲评给具体修改建议 | 讲评=念范文 |
+| 学员真实姓名不公开 | 公开批评学员作文 |
+| 优秀作文脱敏入库 | 复制未授权作文库 |
+
+---
+
 ## 十二、与其他 SKILL 的协同清单
 
 ```text
@@ -207,7 +286,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、触发时机 · 三、核心流程 · 四、写作任务设计 · 五、写作过程引导 · 六、作文批改：等级定档 + 三维观察 · 七、写作风格档案 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、写作任务设计 · 五、写作过程引导 · 六、作文批改：等级定档 + 三维观察 · 七、写作风格档案 · 八、写作讲评设计 · 十三、高中：写作任务、数量与批改），命中具体分支时按需读取。
 - 关联参考与共享契约：`shared/ai-item-check.md`、`shared/vocab.md`
 
 ## 十四、参考资源

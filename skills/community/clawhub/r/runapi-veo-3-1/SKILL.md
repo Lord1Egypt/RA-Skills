@@ -1,6 +1,6 @@
 ---
 name: veo-3.1
-description: "Generate and edit video with Veo 3 through RunAPI. Use when the user asks an agent to create, edit, or transform video with Veo 3. Default to the RunAPI CLI for one-off generation; use SDKs only when the user is integrating RunAPI into an app or backend."
+description: "Generate and edit video with Veo 3.1 through RunAPI. Use when the user asks an agent to create, edit, or transform video with Veo 3.1. Default to the RunAPI CLI for one-off generation; use SDKs only when the user is integrating RunAPI into an app or backend."
 documentation: https://runapi.ai/models/veo-3.1.md
 provider_page: https://runapi.ai/providers/google.md
 catalog: https://runapi.ai/models.md

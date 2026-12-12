@@ -1,658 +1,223 @@
 #!/usr/bin/env node
-// youtube-transcript-native-node/scripts/fetch.mjs
-// Fetch a YouTube transcript via yt-dlp — native Node.js, zero npm dependencies.
-// Usage: node fetch.mjs --url <youtube-url> [--lang en] [--timestamps] [--json]
-// Requires Node 18+ and the yt-dlp binary on PATH.
+// Local audio transcription; dependencies are supplied by the caller, never installed here.
+import {spawn} from 'node:child_process';
+import {promises as fs, constants} from 'node:fs';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
 
-// Audit note: this intentionally invokes the trusted yt-dlp binary from PATH
-// with an argv array and no shell, after allowlisting YouTube URL hosts and
-// disabling yt-dlp config/cache/plugin discovery for this invocation.
-import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const SELFTEST_MODE = process.env.YOUTUBE_TRANSCRIPT_SELFTEST === "1";
-const YTDLP_TIMEOUT_MS = SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_TIMEOUT_MS
-  ? Number(process.env.YOUTUBE_TRANSCRIPT_TEST_TIMEOUT_MS)
-  : 120_000;
-const MAX_TRANSCRIPT_CHARS = SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_MAX_CHARS
-  ? Number(process.env.YOUTUBE_TRANSCRIPT_TEST_MAX_CHARS)
-  : 2_000_000;
-const MAX_YTDLP_STDOUT_CHARS = SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_MAX_STDOUT_CHARS
-  ? Number(process.env.YOUTUBE_TRANSCRIPT_TEST_MAX_STDOUT_CHARS)
-  : MAX_TRANSCRIPT_CHARS + 250_000;
-const MAX_YTDLP_STDERR_CHARS = SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_MAX_STDERR_CHARS
-  ? Number(process.env.YOUTUBE_TRANSCRIPT_TEST_MAX_STDERR_CHARS)
-  : 200_000;
-
-function enforceTranscriptSize(text) {
-  if (text.length > MAX_TRANSCRIPT_CHARS) {
-    die(`transcript exceeds max output size (${text.length} chars > ${MAX_TRANSCRIPT_CHARS}). Use a shorter video or add a smaller extraction workflow.`);
+export const LIMITS = Object.freeze({seconds:3600, inputBytes:268435456, textBytes:2000000, logBytes:2000000, taskMs:1800000});
+// Ordinary media only: exclude playlist/manifest demuxers even for local files.
+export function conversionArgs(media){
+  return ['-hide_banner','-nostdin','-v','error','-protocol_whitelist','file,pipe',
+    '-format_whitelist','aac,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav','-i',media,
+    '-t',String(LIMITS.seconds+1),'-map','0:a:0','-vn','-ar','16000','-ac','1','-c:a','pcm_s16le','-f','s16le','audio.pcm'];
+}
+const HELP = `Usage: fetch.mjs (--url URL | --audio ABSOLUTE_FILE) --ffmpeg ABSOLUTE_EXE --model ABSOLUTE_GGML [--yt-dlp ABSOLUTE_EXE] [--lang en] [--device auto|cpu|gpu] [--json] [--check]
+Local video/audio to draft text. No captions, hosted API, installs, or model downloads.
+--url requires trusted yt-dlp. --audio is local-only and does not run yt-dlp.
+Both local media and URL downloads accept AAC, FLAC, Matroska/WebM, QuickTime/MP4, MPEG audio (mp3 demuxer), Ogg and WAV containers only; codec support depends on FFmpeg. No playlists/manifests.
+--check verifies prerequisites only (no audio acquisition or inference).
+Default language en; use auto or a two-letter Whisper language code.
+Default device auto: try GPU, then retry CPU once on inference exit failure or unconfirmed offload; disclose fallback. gpu requires confirmed Vulkan offload.
+Limits: 1 hour audio, 256 MiB source, 2 MB text, 30 minute task budget.
+Choose trusted absolute executables and model files; see the skill dependency table.
+`;
+export function isAllowedYouTubeUrl(raw) {
+  if(typeof raw!=='string'||raw.length>2048||/[\s\x00-\x1f\x7f-\x9f\\$`"';|<>(){}#]/.test(raw))return false;
+  // Canonical single video forms only; never pass arbitrary query material onward.
+  return /^https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(raw)
+    || /^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}$/.test(raw);
+}
+export function paddingBytes(pcmBytes) {
+  if(!Number.isSafeInteger(pcmBytes)||pcmBytes<=0||pcmBytes%2)throw Error('Invalid PCM sample count');
+  const queue=16000*2*30;
+  return (queue-pcmBytes%queue)%queue;
+}
+export function parseArgs(argv){
+  const o={lang:'en',device:'auto'}, valued=new Set(['url','audio','ffmpeg','yt-dlp','model','lang','device']);
+  const seen=new Set();
+  for(let i=0;i<argv.length;i++){
+    const a=argv[i];
+    if(a==='--help'||a==='-h'){o.help=true;continue;}
+    if(!a.startsWith('--'))throw Error('Expected named options');
+    const k=a.slice(2);
+    if(seen.has(k))throw Error('Duplicate option');seen.add(k);
+    if(k==='json'||k==='check'){o[k]=true;continue;}
+    if(!valued.has(k))throw Error('Unknown option (caption flags are no longer supported)');
+    if(!argv[i+1]||argv[i+1].startsWith('--'))throw Error('Missing option value');
+    o[k]=argv[++i];
   }
-  return text;
-}
-
-function die(msg, code = 1) {
-  process.stderr.write(`error: ${msg}\n`);
-  process.exit(code);
-}
-
-function escapeRegExp(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function scrubLocalPaths(text, tempDir = "") {
-  let out = String(text || "");
-  const replacements = [
-    [tempDir, "<tmp>"],
-    [tmpdir(), "<tmp>"],
-    [homedir(), "<home>"],
-  ];
-  for (const [needle, replacement] of replacements) {
-    if (!needle) continue;
-    const trimmed = needle.replace(/[\\/]+$/, "");
-    if (!trimmed || /^[\\/]+$/.test(trimmed)) continue;
-    const slashFlexible = escapeRegExp(trimmed).replace(/(?:\\\\|\/)+/g, "[\\\\/]");
-    out = out.replace(new RegExp(`(?:file:\\/\\/\\/?)?${slashFlexible}(?:[\\\\/][^\\s\"'<>]+)*`, "g"), replacement);
-    out = out.split(needle).join(replacement);
+  if(o.help)return o;
+  if(Boolean(o.url)===Boolean(o.audio))throw Error('Supply exactly one --url or --audio');
+  if(o.url&&!isAllowedYouTubeUrl(o.url))throw Error('Unsupported single-video YouTube URL; use canonical watch?v=ID or youtu.be/ID');
+  if(!['auto','cpu','gpu'].includes(o.device))throw Error('Device must be auto, cpu or gpu');
+  if(!/^(?:auto|[a-z]{2})$/.test(o.lang))throw Error('Language must be auto or a two-letter Whisper code');
+  for(const k of ['ffmpeg','model',...(o.url?['yt-dlp']:[]),...(o.audio?['audio']:[])]){
+    if(!o[k]||!path.isAbsolute(o[k]))throw Error('Missing trusted absolute path: --'+k);
   }
-  return out;
+  return o;
 }
-
-function ytDlpErrorTail(stderr, tempDir = "") {
-  const sanitizedStderr = scrubLocalPaths(stderr, tempDir);
-  return sanitizedStderr.trim().split("\n").slice(-5).join("\n");
-}
-
-function rateLimitHint(stderr) {
-  return /429|too many requests/i.test(stderr || "")
-    ? " YouTube may be rate-limiting this IP; wait before retrying."
-    : "";
-}
-
-function printHelp() {
-  process.stdout.write(
-    "Usage: fetch.mjs --url <youtube-url> [flags]\n" +
-    "\n" +
-    "Required:\n" +
-    "  --url URL         YouTube video URL\n" +
-    "\n" +
-    "Optional:\n" +
-    "  --lang CODE       subtitle language (default: en)\n" +
-    "  --timestamps      keep [hh:mm:ss] prefixes in plain-text or JSON transcript output\n" +
-    "  --json            output JSON with title + transcript + metadata\n" +
-    "  --no-dedup        disable rolling-window dedup for auto-captions\n" +
-    "  -h, --help        show this help\n" +
-    "\n" +
-    "Requires yt-dlp on PATH. Verify using the official yt-dlp project instructions.\n" +
-    "Do not install or update yt-dlp as part of this skill without explicit approval.\n" +
-    "Package-manager examples for an approved install path:\n" +
-    "  Windows:        winget install yt-dlp\n" +
-    "  macOS:          brew install yt-dlp\n"
-  );
-}
-
-// -------- arg parser --------
-
-function isSingleVideoYouTubeUrl(parsed) {
-  const host = parsed.hostname.toLowerCase();
-  const path = parsed.pathname || "/";
-  if (host === "youtu.be") return /^\/[A-Za-z0-9_-]{6,}$/.test(path);
-  if (!["youtube.com", "www.youtube.com", "m.youtube.com"].includes(host)) return false;
-  if (path === "/watch") return Boolean(parsed.searchParams.get("v"));
-  return /^\/(?:shorts|live|embed)\/[A-Za-z0-9_-]{6,}$/.test(path);
-}
-
-export function isAllowedYouTubeUrl(rawUrl) {
-  let parsed;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return false;
+async function regularFile(p,label,max=Infinity){
+  let s;
+  try{s=await fs.stat(p);}catch{throw Error('Missing dependency/input: '+label);}
+  if(!s.isFile()||s.size===0||s.size>max)throw Error('Invalid or oversized dependency/input: '+label);
+  if(process.platform==='win32'&&['ffmpeg','yt-dlp'].includes(label)&&path.extname(p).toLowerCase()!=='.exe')throw Error('Windows executable must be .exe: '+label);
+  if(['ffmpeg','yt-dlp'].includes(label)){
+    try{await fs.access(p,constants.X_OK);}catch{throw Error('Executable not accessible: '+label);}
   }
-  if (parsed.protocol.toLowerCase() !== "https:") return false;
-  if (parsed.username || parsed.password) return false;
-  return isSingleVideoYouTubeUrl(parsed);
 }
-
-function truncateForError(value, max = 240) {
-  const out = String(value || "");
-  return out.length > max ? `${out.slice(0, max - 3)}...` : out;
-}
-
-function redactUrlTailForError(value) {
-  const raw = String(value || "");
-  const queryIndex = raw.indexOf("?");
-  const fragmentIndex = raw.indexOf("#");
-  const tailIndexes = [queryIndex, fragmentIndex].filter(i => i >= 0);
-  if (!tailIndexes.length) return truncateForError(raw);
-
-  const firstTailIndex = Math.min(...tailIndexes);
-  const base = truncateForError(raw.slice(0, firstTailIndex), 180);
-  const hasQuery = queryIndex >= 0;
-  const hasFragment = fragmentIndex >= 0;
-  return `${base}${hasQuery ? "?<redacted-query>" : ""}${hasFragment ? "#<redacted-fragment>" : ""}`;
-}
-
-function redactAuthorityCredentials(prefix, authority, suffix) {
-  const lastAt = authority.lastIndexOf("@");
-  if (lastAt <= 0) return null;
-  return prefix + "<redacted-credentials>@" + authority.slice(lastAt + 1) + suffix;
-}
-
-function redactLeadingCredentialLikeUrl(value) {
-  const raw = String(value || "");
-  const schemeAuthority = raw.match(/^([A-Za-z][A-Za-z0-9+.-]*:\/\/)/);
-  if (schemeAuthority) {
-    const prefix = schemeAuthority[1];
-    const authorityStart = prefix.length;
-    const authorityEnd = [raw.indexOf("/", authorityStart), raw.indexOf("?", authorityStart), raw.indexOf("#", authorityStart)]
-      .filter(i => i >= 0)
-      .reduce((min, i) => Math.min(min, i), raw.length);
-    const redacted = redactAuthorityCredentials(prefix, raw.slice(authorityStart, authorityEnd), raw.slice(authorityEnd));
-    if (redacted) return redacted;
-    return raw;
-  }
-
-  if (raw.startsWith("//")) {
-    const authorityStart = 2;
-    const authorityEnd = [raw.indexOf("/", authorityStart), raw.indexOf("?", authorityStart), raw.indexOf("#", authorityStart)]
-      .filter(i => i >= 0)
-      .reduce((min, i) => Math.min(min, i), raw.length);
-    const redacted = redactAuthorityCredentials("//", raw.slice(authorityStart, authorityEnd), raw.slice(authorityEnd));
-    if (redacted) return redacted;
-    return raw;
-  }
-
-  const firstBoundary = [raw.indexOf("/"), raw.indexOf("?"), raw.indexOf("#")].filter(i => i >= 0).reduce((min, i) => Math.min(min, i), raw.length);
-  const redacted = redactAuthorityCredentials("", raw.slice(0, firstBoundary), raw.slice(firstBoundary));
-  return redacted || raw;
-}
-
-function urlForError(rawUrl) {
-  const raw = String(rawUrl || "");
-  const redactedRaw = redactLeadingCredentialLikeUrl(raw);
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol.toLowerCase() !== "https:") return redactUrlTailForError(redactedRaw);
-    const credentialPrefix = parsed.username || parsed.password ? "<redacted-credentials>@" : "";
-    const base = parsed.protocol + "//" + credentialPrefix + parsed.hostname + (parsed.pathname || "");
-    return redactUrlTailForError(base + (parsed.search ? "?<redacted-query>" : "") + (parsed.hash ? "#<redacted-fragment>" : ""));
-  } catch {
-    // Parse failures can still contain credential-like userinfo before `@` and
-    // secret-looking query/fragment material. Redact those bounded shapes
-    // without trying to repair or normalize the URL.
-  }
-  return redactUrlTailForError(redactedRaw);
-}
-
-export function parseArgs(argv) {
-  const out = {
-    url: "",
-    lang: "en",
-    timestamps: false,
-    json: false,
-    noDedup: false,
-  };
-  const stringFlags = new Set(["--url", "--lang"]);
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--timestamps") { out.timestamps = true; continue; }
-    if (a === "--json") { out.json = true; continue; }
-    if (a === "--no-dedup") { out.noDedup = true; continue; }
-    if (a === "-h" || a === "--help") { printHelp(); process.exit(0); }
-    if (stringFlags.has(a)) {
-      const v = argv[++i];
-      if (v === undefined) die(`flag ${a} needs a value`);
-      switch (a) {
-        case "--url":  out.url  = v.trim(); break;
-        case "--lang": out.lang = v.trim(); break;
-      }
-      continue;
-    }
-    die(`unknown arg: ${a}. Try --help.`);
-  }
-  if (!out.url) die("--url is required. Try --help.");
-  if (!isAllowedYouTubeUrl(out.url)) die(`--url must be an HTTPS single-video YouTube URL on youtube.com/watch, /shorts/, /live/, /embed/, or youtu.be with no URL credentials, got: ${urlForError(out.url)}`);
-  if (!out.lang) die("--lang must not be empty");
-  if (!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/.test(out.lang) || out.lang.toLowerCase() === "all") die("--lang must be a BCP-47-style subtitle language tag such as en, es, or en-US; all/compound wildcard values are not supported");
-  return out;
-}
-
-// -------- yt-dlp invocation --------
-
-let activeYtDlpProc = null;
-let selfTestYtDlpScript = "";
-
-function takeSelfTestFixtureArg(argv) {
-  if (!SELFTEST_MODE) return "";
-  const idx = argv.indexOf("--self-test-fixture");
-  if (idx < 0) return "";
-  const script = argv[idx + 1];
-  if (!script) die("--self-test-fixture needs a value");
-  argv.splice(idx, 2);
-  return script;
-}
-
-function safeChildEnv() {
-  // Do not pass ambient secrets/config variables through to yt-dlp. Keep only
-  // the small OS/runtime allowlist needed for binary resolution and temp IO.
-  const env = {};
-  const pathValue = process.env.PATH ?? process.env.Path;
-  if (pathValue !== undefined) env[process.platform === "win32" ? "Path" : "PATH"] = pathValue;
-  const keep = new Set([
-    "PATHEXT",
-    "SystemRoot", "WINDIR", "windir",
-    "TEMP", "TMP", "TMPDIR",
-    "LANG", "LC_ALL",
-  ]);
-  for (const key of keep) {
-    if (process.env[key] !== undefined) env[key] = process.env[key];
-  }
-  for (const key of ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"]) {
-    env[key] = "";
-  }
-  if (SELFTEST_MODE) {
-    for (const [key, value] of Object.entries(process.env)) {
-      if (key.startsWith("FAKE_YTDLP_")) {
-        env[key] = value;
-      }
-    }
-  }
+function childEnv(work,exe){
+  const env={PATH:[path.dirname(exe),...(process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','System32')]:['/usr/bin','/bin'])].join(path.delimiter),
+    HOME:work,USERPROFILE:work,APPDATA:work,LOCALAPPDATA:work,XDG_CONFIG_HOME:work,XDG_CACHE_HOME:work,TMP:work,TEMP:work,TMPDIR:work};
+  for(const k of ['SystemRoot','WINDIR'])if(process.env[k])env[k]=process.env[k];
   return env;
 }
-
-function runYtDlp(args, opts = {}) {
-  return new Promise((resolve) => {
-    let proc;
-    let timer;
-    let settled = false;
-    let timedOut = false;
-    let capKillTimer;
-    const finish = (result) => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      if (capKillTimer) clearTimeout(capKillTimer);
-      if (activeYtDlpProc === proc) activeYtDlpProc = null;
-      resolve(result);
-    };
-    const killForCaptureCap = () => {
-      try { proc.kill("SIGTERM"); } catch { /* best effort */ }
-      if (!capKillTimer) {
-        capKillTimer = setTimeout(() => { try { if (!settled) proc.kill("SIGKILL"); } catch { /* best effort */ } }, 1500);
-        capKillTimer.unref?.();
-      }
-    };
-    try {
-      const command = selfTestYtDlpScript ? process.execPath : "yt-dlp";
-      const spawnArgs = selfTestYtDlpScript ? [selfTestYtDlpScript, ...args] : args;
-      proc = spawn(command, spawnArgs, { stdio: ["ignore", "pipe", "pipe"], env: safeChildEnv() });
-      activeYtDlpProc = proc;
-    } catch (e) {
-      finish({ code: -1, stdout: "", stderr: String(e && e.message || e), spawnError: true, timedOut: false });
-      return;
+export async function sizeGuard(work){
+  for(const name of await fs.readdir(work)){
+    let s;
+    try{s=await fs.lstat(path.join(work,name));}
+    catch(e){if(e.code==='ENOENT')continue;throw e;}
+    if(s.isSymbolicLink())throw Error('Unexpected temporary symlink');
+    if(name!=='model.bin'&&s.size>LIMITS.inputBytes)throw Error('Temporary media exceeds byte limit');
+    if(name==='transcript.txt'&&s.size>LIMITS.textBytes)throw Error('Transcript exceeds output limit');
+  }
+}
+export async function runChild(exe,args,work,deadline,stage){
+  const ms=Math.min(stage==='acquisition'?300000:LIMITS.taskMs,deadline-Date.now());
+  if(ms<=0)throw Error('Task time budget exhausted');
+  return new Promise((resolve,reject)=>{
+    let cp,done=false,failure=null,out=[],err=[],outN=0,errN=0,timer,guard;
+    function complete(error,code){
+      if(done)return;done=true;clearTimeout(timer);clearInterval(guard);
+      if(error)reject(error);
+      else if(code!==0){const e=Error(stage+' failed (exit '+code+'); no transcript accepted');e.inferenceExitFailure=stage==='transcription';reject(e);}
+      else resolve({stdout:Buffer.concat(out).toString('utf8'),stderr:Buffer.concat(err).toString('utf8')});
     }
-    timer = setTimeout(() => {
-      timedOut = true;
-      try { proc.kill("SIGTERM"); } catch { /* best effort */ }
-      setTimeout(() => { try { if (!settled) proc.kill("SIGKILL"); } catch { /* best effort */ } }, 1500).unref?.();
-    }, opts.timeoutMs || YTDLP_TIMEOUT_MS);
-    timer.unref?.();
-    let stdout = "";
-    let stderr = "";
-    let stdoutTooLarge = false;
-    let stderrTooLarge = false;
-    const appendBounded = (current, chunk, limit, markTooLarge) => {
-      const next = current + chunk.toString("utf8");
-      if (next.length <= limit) return next;
-      markTooLarge();
-      killForCaptureCap();
-      return next.slice(0, limit);
-    };
-    proc.stdout.on("data", (b) => {
-      if (stdoutTooLarge) return;
-      stdout = appendBounded(stdout, b, MAX_YTDLP_STDOUT_CHARS, () => { stdoutTooLarge = true; });
-    });
-    proc.stderr.on("data", (b) => {
-      if (stderrTooLarge) return;
-      stderr = appendBounded(stderr, b, MAX_YTDLP_STDERR_CHARS, () => { stderrTooLarge = true; });
-    });
-    proc.on("error", (e) => {
-      finish({ code: -1, stdout, stderr: stderr + String(e && e.message || e), spawnError: true, timedOut, stdoutTooLarge, stderrTooLarge });
-    });
-    proc.on("close", (code) => {
-      finish({ code: code == null ? -1 : code, stdout, stderr, spawnError: false, timedOut, stdoutTooLarge, stderrTooLarge });
+    function finish(error,code){
+      if(done)return;
+      if(error){
+        if(failure)return;
+        failure=error;clearTimeout(timer);clearInterval(guard);
+        if(!cp){complete(error);return;}
+        cp.kill('SIGKILL');
+        // Wait for close before deleting a child's cwd (Windows holds it open).
+        timer=setTimeout(()=>complete(Error(stage+' termination unconfirmed; temporary cleanup may fail')),5000);
+        return;
+      }
+      complete(failure,code);
+    }
+    try{cp=spawn(exe,args,{cwd:work,env:childEnv(work,exe),shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});}
+    catch{finish(Error(stage+' could not start'));return;}
+    timer=setTimeout(()=>finish(Error(stage+' exceeded time budget')),ms);
+    guard=setInterval(()=>{sizeGuard(work).catch(e=>finish(e));},250);
+    cp.stdout.on('data',b=>{outN+=b.length;if(outN>LIMITS.logBytes)finish(Error(stage+' stdout limit'));else out.push(b);});
+    cp.stderr.on('data',b=>{errN+=b.length;if(errN>LIMITS.logBytes)finish(Error(stage+' stderr limit'));else err.push(b);});
+    cp.on('error',()=>finish(Error(stage+' could not start; check trusted executable and OS security')));
+    cp.on('close',async code=>{
+      // A fast exit can occur between interval checks. Inspect final files before
+      // classifying a nonzero inference exit as eligible for CPU recovery.
+      clearTimeout(timer);clearInterval(guard);
+      let finalFailure=null;
+      try{await sizeGuard(work);}catch(e){finalFailure=e;}
+      complete(failure||finalFailure,code);
     });
   });
 }
-
-// -------- .vtt parser --------
-
-// Strip an inline HTML/VTT tag set like <c>, </c>, <c.colorE5E5E5>, <00:00:01.000>
-function stripInlineTags(s) {
-  return s.replace(/<[^>]+>/g, "");
+// Deliberately narrow to the backend signatures verified in retained Vulkan inference logs.
+// Device discovery and use_gpu flags alone never establish model offload.
+export function classifyDevice(log,requested){
+  if(!['auto','cpu','gpu'].includes(requested))throw Error('Device must be auto, cpu or gpu');
+  if(requested==='cpu')return {requestedDevice:requested,actualDevice:'cpu',backend:'cpu',warnings:[]};
+  const selected=[...log.matchAll(/whisper_backend_init_gpu:\s*using (Vulkan\d+) backend\b/g)].map(m=>m[1]);
+  const allocated=new Set([...log.matchAll(/whisper_model_load:\s*(Vulkan\d+) total size\s*=\s*([\d.]+)\s*MB\b/g)].filter(m=>Number(m[2])>0).map(m=>m[1]));
+  const matched=selected.filter(x=>allocated.has(x));
+  if(matched.length)return {requestedDevice:requested,actualDevice:'gpu',backend:matched[0],warnings:[]};
+  if(requested==='gpu')throw Error('GPU inference not confirmed; no transcript accepted. Use --device cpu or auto explicitly if fallback is acceptable.');
+  const cpu=/whisper_model_load:\s*CPU total size\s*=\s*[\d.]+\s*MB\b/.test(log)&&/whisper_backend_init_gpu:\s*no GPU found\b/.test(log);
+  return {requestedDevice:requested,actualDevice:cpu?'cpu':'unconfirmed',backend:cpu?'cpu':'unconfirmed',
+    warnings:[cpu?'GPU unavailable; CPU fallback used.':'GPU offload unconfirmed; do not treat this transcript as accelerated.']};
 }
-
-// Decode the small set of HTML entities that show up in YouTube captions.
-function decodeEntities(s) {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, "\"")
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
-
-const TIMING_RE = /^((?:\d{2}:)?\d{2}:\d{2})\.\d{3}\s+-->\s+((?:\d{2}:)?\d{2}:\d{2})\.\d{3}/;
-
-function normalizeVttTimestamp(s) {
-  return s.length === 5 ? `00:${s}` : s;
-}
-
-// Parse a .vtt file into an array of cues: { start: "hh:mm:ss", text: "..." }.
-// We deliberately ignore styling, regions, and cue identifiers.
-export function parseVtt(vttText) {
-  const lines = vttText.replace(/\r\n/g, "\n").split("\n");
-  const cues = [];
-  let i = 0;
-
-  // Skip WEBVTT header and any leading metadata block until first blank line.
-  if (lines[i] && lines[i].startsWith("WEBVTT")) {
-    while (i < lines.length && lines[i].trim() !== "") i++;
+// One disclosed CPU recovery within the original deadline. Never retry safety-limit,
+// timeout, execution-policy, filesystem or cleanup failures.
+export async function inferWithFallback(requested,attempt,reset){
+  const mode=requested==='cpu'?'cpu':'gpu';
+  let first;
+  try{
+    first=await attempt(mode);
+    if(requested!=='auto'||first.actualDevice==='gpu')return first;
+  }catch(e){
+    if(requested!=='auto'||e.inferenceExitFailure!==true)throw e;
   }
-
-  while (i < lines.length) {
-    // Skip blank lines between cues.
-    while (i < lines.length && lines[i].trim() === "") i++;
-    if (i >= lines.length) break;
-
-    // Optional cue identifier line (no "-->"). Skip it.
-    if (!TIMING_RE.test(lines[i]) && i + 1 < lines.length && TIMING_RE.test(lines[i + 1])) {
-      i++;
+  await reset();
+  const cpu=await attempt('cpu');
+  return {...cpu,requestedDevice:requested,warnings:[
+    'GPU attempt failed or offload was unconfirmed; retried once with GPU disabled and used CPU.',
+    ...(cpu.warnings||[])
+  ]};
+}
+export async function transcribe(o){
+  const deadline=Date.now()+LIMITS.taskMs;
+  await regularFile(o.ffmpeg,'ffmpeg');
+  await regularFile(o.model,'model',4*1024**3);
+  if(o.url)await regularFile(o['yt-dlp'],'yt-dlp');
+  if(o.audio)await regularFile(o.audio,'audio',LIMITS.inputBytes);
+  const work=await fs.mkdtemp(path.join(tmpdir(),'video-text-'));
+  let result;
+  try{
+    const filterHelp=await runChild(o.ffmpeg,['-hide_banner','-h','filter=whisper'],work,deadline,'dependency probe');
+    if(!/Filter whisper\b/.test(filterHelp.stdout+filterHelp.stderr)||!/destination/.test(filterHelp.stdout+filterHelp.stderr))throw Error('FFmpeg whisper filter missing or incompatible');
+    if(o.url)await runChild(o['yt-dlp'],['--version'],work,deadline,'dependency probe');
+    if(o.check)return {status:'dependencies_available',inferenceTested:false,requestedDevice:o.device||'auto',actualDevice:'not_tested'};
+    // Fixed relative names avoid FFmpeg filter-path escaping/drive-letter injection.
+    await fs.copyFile(o.model,path.join(work,'model.bin'),constants.COPYFILE_EXCL);
+    let media;
+    if(o.url){
+      await runChild(o['yt-dlp'],['--ignore-config','--no-cache-dir','--no-plugin-dirs','--no-playlist','--no-progress',
+        '--no-write-subs','--no-write-auto-subs','--no-write-info-json','--no-write-thumbnail','--no-part',
+        '--max-filesize',String(LIMITS.inputBytes),'--match-filter','!is_live & duration <= '+LIMITS.seconds,
+        '--socket-timeout','30','--retries','1','--fragment-retries','1',
+        '-f','bestaudio','-o','source.%(ext)s','--',o.url],work,deadline,'acquisition');
+      const names=(await fs.readdir(work)).filter(n=>/^source\.[A-Za-z0-9]+$/.test(n));
+      if(names.length!==1)throw Error('Audio acquisition returned no unique source; video may be unavailable or outside limits');
+      media=path.join(work,names[0]);await regularFile(media,'downloaded audio',LIMITS.inputBytes);
+    }else{
+      media=path.join(work,'source.local');
+      await fs.copyFile(o.audio,media,constants.COPYFILE_EXCL);
     }
-
-    const timing = lines[i] && lines[i].match(TIMING_RE);
-    if (!timing) {
-      // Not a timing line — skip until next blank to resync.
-      while (i < lines.length && lines[i].trim() !== "") i++;
-      continue;
-    }
-    const start = normalizeVttTimestamp(timing[1]);
-    i++;
-
-    const textLines = [];
-    while (i < lines.length && lines[i].trim() !== "") {
-      textLines.push(lines[i]);
-      i++;
-    }
-    const text = decodeEntities(stripInlineTags(textLines.join(" "))).replace(/\s+/g, " ").trim();
-    if (text) cues.push({ start, text });
+    // Reject overlong input instead of silently presenting a truncated transcript.
+    await runChild(o.ffmpeg,conversionArgs(media),work,deadline,'audio conversion');
+    const pcm=path.join(work,'audio.pcm'), n=(await fs.stat(pcm)).size;
+    if(n>LIMITS.seconds*32000)throw Error('Audio exceeds one-hour limit; no truncated transcript returned');
+    const pad=paddingBytes(n);
+    if(pad)await fs.appendFile(pcm,Buffer.alloc(pad));
+    const requestedDevice=o.device||'auto';
+    const device=await inferWithFallback(requestedDevice,async mode=>{
+      const inference=await runChild(o.ffmpeg,['-hide_banner','-nostdin','-v',mode==='cpu'?'warning':'debug','-f','s16le','-ar','16000','-ac','1','-i','audio.pcm',
+        '-af','whisper=model=model.bin:language='+o.lang+':queue=30:use_gpu='+(mode==='cpu'?'false':'true')+':destination=transcript.txt:format=text',
+        '-f','null','-'],work,deadline,'transcription');
+      return {...classifyDevice(inference.stderr,mode==='cpu'?'cpu':requestedDevice),requestedDevice};
+    },()=>fs.rm(path.join(work,'transcript.txt'),{force:true}));
+    await sizeGuard(work);
+    let s;try{s=await fs.lstat(path.join(work,'transcript.txt'));}catch{throw Error('Transcription produced no text file');}
+    if(!s.isFile()||s.isSymbolicLink()||s.size>LIMITS.textBytes)throw Error('Invalid or oversized transcript');
+    const text=(await fs.readFile(path.join(work,'transcript.txt'),'utf8')).trim();
+    if(!text)throw Error('Transcription produced no spoken text');
+    result={status:'draft_transcript',method:'local-audio-whisper',source:o.url||'local audio',language:o.lang,
+      audioSeconds:n/32000,paddingSeconds:pad/32000,...device,transcript:text,
+      caveat:'Machine draft; verify names, quotes and silence hallucinations against audio.'};
+  }finally{
+    try{await fs.rm(work,{recursive:true,force:true});}catch{throw Error('Temporary cleanup failed; do not report an unqualified success');}
   }
-
-  // De-duplicate consecutive identical cue text (common with YouTube auto-captions
-  // that repeat a line as it scrolls into the next cue).
-  const dedup = [];
-  for (const cue of cues) {
-    const prev = dedup[dedup.length - 1];
-    if (prev && prev.text === cue.text) continue;
-    dedup.push(cue);
-  }
-  return dedup;
+  return result;
 }
-
-// YouTube auto-captions emit a rolling N-line window where the same phrase
-// appears repeated across overlapping cues (a 3-line scroll is typical). Cue-
-// level dedup above only catches strict consecutive duplicates; this pass walks
-// the full transcript word stream and collapses any consecutive identical N-word
-// phrase (for N from 3 to 15). Multiple passes handle nested/overlapping repeats.
-export function dedupRollingPhrases(text, maxPasses = 6) {
-  let cur = text.replace(/\s+/g, " ").trim();
-  for (let p = 0; p < maxPasses; p++) {
-    const words = cur.split(" ");
-    const out = [];
-    let i = 0;
-    while (i < words.length) {
-      let skip = 0;
-      // Prefer longer matches so we collapse the largest repeated unit first.
-      for (let n = 15; n >= 3; n--) {
-        if (i + 2 * n > words.length) continue;
-        const a = words.slice(i, i + n).join(" ").toLowerCase();
-        const b = words.slice(i + n, i + 2 * n).join(" ").toLowerCase();
-        if (a === b) { skip = n; break; }
-      }
-      if (skip > 0) {
-        for (let k = 0; k < skip; k++) out.push(words[i + k]);
-        i += skip * 2;
-      } else {
-        out.push(words[i]);
-        i++;
-      }
-    }
-    const next = out.join(" ");
-    if (next === cur) break;
-    cur = next;
-  }
-  return cur;
+export async function main(argv=process.argv.slice(2)){
+  const o=parseArgs(argv);if(o.help){process.stdout.write(HELP);return;}
+  const r=await transcribe(o);
+  if(!o.json)for(const warning of r.warnings||[])process.stderr.write('warning: '+warning+'\n');
+  process.stdout.write(o.json?JSON.stringify(r)+'\n':(r.transcript||'Dependencies available; inference not tested.')+'\n');
 }
-
-function normalizeWord(w) {
-  return w.toLowerCase().replace(/^[^\p{L}\p{N}/]+|[^\p{L}\p{N}/%-]+$/gu, "");
-}
-
-function wordsOf(text) {
-  return text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-}
-
-function findTailPrefixOverlap(tailWords, nextWords, maxOverlap = 80, minOverlap = 3) {
-  const max = Math.min(tailWords.length, nextWords.length, maxOverlap);
-  for (let n = max; n >= minOverlap; n--) {
-    let ok = true;
-    for (let i = 0; i < n; i++) {
-      if (normalizeWord(tailWords[tailWords.length - n + i]) !== normalizeWord(nextWords[i])) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) return n;
-  }
-  return 0;
-}
-
-// YouTube auto captions often emit an overlapping scrolling window: cue A has
-// "foo bar", cue B has "foo bar baz qux", cue C has "baz qux next words".
-// For timestamped output, phrase-level dedup is not enough because each cue is
-// separate. This converts cue text into only the newly-introduced words while
-// keeping useful timestamps. Require a 3+ word overlap so ordinary repeated
-// single words at cue boundaries are preserved.
-export function dedupRollingCues(cues) {
-  const out = [];
-  const transcriptWords = [];
-  for (const cue of cues) {
-    const cueWords = wordsOf(cue.text);
-    if (!cueWords.length) continue;
-    const overlap = findTailPrefixOverlap(transcriptWords, cueWords);
-    const freshWords = cueWords.slice(overlap);
-    if (!freshWords.length) continue;
-    const text = freshWords.join(" ").trim();
-    if (!text) continue;
-    const prev = out[out.length - 1];
-    if (prev && normalizeWord(prev.text) === normalizeWord(text)) continue;
-    out.push({ start: cue.start, text });
-    transcriptWords.push(...freshWords);
-    // Bound memory/comparison cost for long videos; only the tail is needed for
-    // rolling-window overlap detection.
-    if (transcriptWords.length > 500) transcriptWords.splice(0, transcriptWords.length - 500);
-  }
-  return out;
-}
-
-// -------- main --------
-
-async function main() {
-  if (SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_THROW_PATH) {
-    throw new Error(`synthetic path failure at ${process.env.YOUTUBE_TRANSCRIPT_TEST_THROW_PATH}`);
-  }
-  const argv = process.argv.slice(2);
-  selfTestYtDlpScript = takeSelfTestFixtureArg(argv);
-  const args = parseArgs(argv);
-
-  // Make a fresh temp dir; ensure cleanup on any exit path.
-  const tempDir = mkdtempSync(join(tmpdir(), "yt-transcript-"));
-  let cleaned = false;
-  const cleanup = () => {
-    if (cleaned) return;
-    cleaned = true;
-    try { rmSync(tempDir, { recursive: true, force: true }); } catch { /* best effort */ }
-  };
-  process.on("exit", cleanup);
-  process.on("SIGINT", () => { try { activeYtDlpProc?.kill("SIGKILL"); } catch { /* best effort */ } cleanup(); process.exit(130); });
-  process.on("SIGTERM", () => { try { activeYtDlpProc?.kill("SIGKILL"); } catch { /* best effort */ } cleanup(); process.exit(143); });
-
-  // Ask yt-dlp for subtitles + JSON metadata, no media download.
-  const outTemplate = join(tempDir, "%(id)s.%(ext)s");
-  const ytArgs = [
-    "--skip-download",
-    "--write-subs",
-    "--write-auto-subs",
-    "--sub-lang", args.lang,
-    "--sub-format", "vtt",
-    "--no-playlist",
-    "--no-warnings",
-    "--ignore-config",
-    "--no-cache-dir",
-    "--no-plugin-dirs",
-    "--print-json",
-    "-o", outTemplate,
-    "--",
-    args.url,
-  ];
-
-  const result = await runYtDlp(ytArgs);
-
-  if (result.spawnError && /ENOENT/i.test(result.stderr)) {
-    die("yt-dlp not found on PATH. Verify PATH/version first; install or update yt-dlp only through an explicitly approved path, then reopen your shell.");
-  }
-  if (result.timedOut) {
-    die(`yt-dlp timed out after ${Math.round(YTDLP_TIMEOUT_MS / 1000)} seconds. Retry later or use a shorter/public video.`);
-  }
-  if (result.stdoutTooLarge) {
-    die(`yt-dlp stdout exceeded max capture size (${MAX_YTDLP_STDOUT_CHARS} chars). Retry with a shorter/public video or a narrower extraction workflow.`);
-  }
-  if (result.stderrTooLarge) {
-    die(`yt-dlp stderr exceeded max diagnostic size (${MAX_YTDLP_STDERR_CHARS} chars). Retry later or use a shorter/public video.`);
-  }
-  // Find any .vtt file in the temp dir. Some yt-dlp versions have returned a
-  // nonzero exit after still writing usable subtitles; prefer parseable captions
-  // over failing hard when the requested caption artifact exists.
-  let vttFiles;
-  try {
-    if (SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_REMOVE_TEMP_BEFORE_READDIR) rmSync(tempDir, { recursive: true, force: true });
-    vttFiles = readdirSync(tempDir).filter(n => n.toLowerCase().endsWith(".vtt"));
-  } catch (e) {
-    die(`could not read temp dir: ${scrubLocalPaths(e.message || e, tempDir)}`);
-  }
-
-  if (result.code !== 0) {
-    const tail = ytDlpErrorTail(result.stderr, tempDir);
-    if (vttFiles.length) {
-      process.stderr.write(`warning: yt-dlp exited with code ${result.code}.${rateLimitHint(result.stderr)} continuing because subtitle file(s) were produced. stderr tail:\n${tail || "(empty)"}\n`);
-    } else {
-      die(`yt-dlp exited with code ${result.code}.${rateLimitHint(result.stderr)} stderr tail:\n${tail || "(empty)"}`);
-    }
-  }
-
-  // Parse the metadata JSON yt-dlp printed on stdout (last line that parses).
-  let meta = null;
-  const stdoutLines = result.stdout.split(/\r?\n/).filter(l => l.trim().length);
-  for (let k = stdoutLines.length - 1; k >= 0; k--) {
-    const line = stdoutLines[k].trim();
-    if (!line.startsWith("{")) continue;
-    try { meta = JSON.parse(line); break; } catch { /* keep looking */ }
-  }
-
-  // Prefer a .vtt file matching the requested lang.
-  if (!vttFiles.length) {
-    die(`no subtitles available for lang=${args.lang}. Try a different --lang or check that the video has captions.`);
-  }
-
-  const langTag = args.lang.toLowerCase();
-  const preferred =
-    vttFiles.find(n => n.toLowerCase().includes(`.${langTag}.vtt`)) ||
-    vttFiles.find(n => n.toLowerCase().includes(`.${langTag}-`)) ||
-    vttFiles[0];
-
-  // Auto-detection: yt-dlp's --print-json output exposes `subtitles` (manual
-  // captions) and `automatic_captions` (YouTube's auto-generated captions) as
-  // separate maps. A track is auto-generated when the requested language is
-  // missing from `subtitles` but present in `automatic_captions`. Fall back to
-  // a filename heuristic only when metadata isn't available.
-  let auto = false;
-  if (meta) {
-    const manual = meta.subtitles && meta.subtitles[args.lang];
-    const autoCap = meta.automatic_captions && meta.automatic_captions[args.lang];
-    const hasManual = Array.isArray(manual) ? manual.length > 0 : !!manual;
-    const hasAuto = Array.isArray(autoCap) ? autoCap.length > 0 : !!autoCap;
-    if (!hasManual && hasAuto) auto = true;
-  } else if (/auto/i.test(preferred)) {
-    auto = true;
-  }
-
-  let vttText;
-  try {
-    if (SELFTEST_MODE && process.env.YOUTUBE_TRANSCRIPT_TEST_REMOVE_VTT_BEFORE_READ) rmSync(join(tempDir, preferred), { force: true });
-    vttText = readFileSync(join(tempDir, preferred), "utf8");
-  } catch (e) {
-    die(`could not read .vtt file: ${scrubLocalPaths(e.message || e, tempDir)}`);
-  }
-
-  const cues = parseVtt(vttText);
-  if (!cues.length) {
-    die(`subtitle file was empty after parsing: ${preferred}`);
-  }
-
-  const title = (meta && (meta.title || meta.fulltitle)) || "";
-
-  // For auto-captions, run rolling dedup. Manual captions don't need it (no
-  // scrolling-window emit). Timestamped output uses cue-level overlap trimming;
-  // non-timestamp output also gets phrase-level dedup. --no-dedup is the user
-  // escape hatch when dedup eats deliberate verbatim repetition.
-  const shouldDedupRolling = auto && !args.noDedup;
-  const outputCues = shouldDedupRolling ? dedupRollingCues(cues) : cues;
-
-  if (args.json) {
-    let transcript;
-    if (args.timestamps) {
-      transcript = outputCues.map(c => `[${c.start}] ${c.text}`).join("\n");
-    } else {
-      transcript = outputCues.map(c => c.text).join(" ");
-      if (shouldDedupRolling) transcript = dedupRollingPhrases(transcript);
-    }
-    const payload = {
-      url: args.url,
-      title,
-      lang: args.lang,
-      auto,
-      timestamps: args.timestamps,
-      transcript: enforceTranscriptSize(transcript),
-    };
-    process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
-    return;
-  }
-
-  // Plain text output.
-  if (args.timestamps) {
-    process.stdout.write(enforceTranscriptSize(outputCues.map(c => `[${c.start}] ${c.text}`).join("\n")) + "\n");
-  } else {
-    let plain = outputCues.map(c => c.text).join(" ");
-    if (shouldDedupRolling) plain = dedupRollingPhrases(plain);
-    process.stdout.write(enforceTranscriptSize(plain) + "\n");
-  }
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main().catch((e) => die(`unexpected error: ${scrubLocalPaths(e && (e.message || e.stack) || e)}`));
+// Loader-owned entry identity avoids filesystem resolution and argv spoofing.
+if(typeof import.meta.main!=='boolean')throw Error('Unsupported Node.js: import.meta.main is required (22.18+ or 24.2+ supported releases)');
+if(import.meta.main){
+  main().catch(e=>{process.stderr.write('error: '+(e.code?'Local filesystem operation failed ('+e.code+')':e.message)+'\n');process.exitCode=1;});
 }

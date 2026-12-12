@@ -2,13 +2,13 @@
 name: wechat-file-organizer
 slug: wechat-file-organizer
 displayName: 微信文件自动归类
-version: 2.3.0
+version: 2.4.1
 category: office-efficiency
 subCategories: [office-automation, office-doc]
 license: MIT
 platforms: [WorkBuddy, Claude Code, Codex]
 allowed-tools: Bash Read Write env
-description: 微信文件自动归类（无头版）——扫描微信接收文件目录，按类型/月份归类、去重、生成报告；支持 JSON 规则自定义归类（按文件名/路径/扩展名）与单文件 HTML 可视化报告（内嵌 CSS+SVG，无外部依赖）。零依赖、默认只读（dry-run）；清理源文件优先移入系统回收站/废纸篓，不提供永久删除选项。扫描逻辑与 GUI 应用 wechat-file-organizer-gui（main.py）同步。
+description: 微信文件自动归类——扫描微信接收文件目录，按类型/月份归类、去重、生成报告；支持 JSON 规则归类与单文件 HTML 可视化报告（内嵌 CSS+SVG）。零依赖、默认只读（dry-run）；仅 --apply 才复制。清理源文件走系统回收站语义且采用 fail-closed：仅当卷能保证回收站恢复时才删除，网络盘/可移动盘一律保留，脚本不调用任何永久删除接口但不保证所有环境可恢复。v2.4.1 自带零依赖本地 Web 管理器（双页签管理已整理/待归类文件、搜索筛选、排序分页、多选批量打开/定位/复制/删除、扫描归类、归类目录自动迁移）。zh/en 中英双语，与 GUI 应用 wechat-file-organizer-gui 共用语言包和扫描逻辑。当用户想「点一点用图形界面管理微信文件」「本地网页管理微信文档」时也加载本 skill。
 type: skill
 ---
 
@@ -31,9 +31,11 @@ type: skill
 
 - **零依赖**：仅用 Python 标准库，无 `pip install`。
 - **安全优先**：默认 `dry-run`（只读，不改动任何源文件）；只有显式加 `--apply` 才复制。
-- **清理走回收站**：`--trash` 通过系统回收站/废纸篓语义删除源文件（Windows `SHFileOperationW` 带 `FOF_ALLOWUNDO`、macOS Finder delete），
-  脚本不调用任何永久删除 API；操作失败会明确报告、不再继续。Linux 无可靠回收站接口则跳过不删。
-  注意：回收站能否最终恢复取决于操作系统与目标卷（如部分网络位置可能不支持回收站），重要文件请先自行备份。
+- **清理走回收站（fail-closed）**：`--trash` 仅对**已成功复制**的源文件尝试移入系统回收站/废纸篓
+  （Windows `SHFileOperationW` + `FOF_ALLOWUNDO`、macOS Finder delete）。删除前逐卷检查：
+  网络路径（UNC）、可移动盘、网络重定向盘、CD-ROM 以及无法判定类型的卷一律**保留原文件**并报告原因；
+  Linux 统一跳过不删。脚本不调用任何永久删除接口，删除失败只计入报告、不静默回退。
+  注意：是否可恢复最终取决于操作系统与卷，本 skill 不对所有环境做无条件可恢复保证；重要文件请先自行备份。
 - **多账号合并扫描**：自动探测本机所有微信文件根目录（新版 `xwechat_files` 与旧版 `WeChat Files` 可并存），
   一次扫齐全部账号，报告与 JSON 标注每个文件属于哪个账号。
 - **多平台**：Windows / macOS / Linux；macOS 自动探测微信沙盒目录（`com.tencent.xinWeChat` 容器）。
@@ -44,6 +46,11 @@ type: skill
   数据新闻（Fathom）风格版式——暖纸底/深墨底双主题自适应、衬线大数字、章节编号与细线分隔，
   内嵌 CSS + 内联 SVG 柱状图，含 6 数字带、类型分布、扩展名排行、月份趋势、重复明细、规则命中、Top N；
   无 CDN、无外部 JS/字体，断网可开。
+- **本地 Web 管理器（v2.4.0+）**：`scripts/wechat_manager.py` 是零依赖单文件本地 Web 应用（仅绑定 `127.0.0.1:8765`），
+  双击 `scripts/启动微信文档管理器.bat` 即用浏览器打开。已整理文件与待归类新文件双页签管理，
+  支持搜索/分类筛选、列排序、分页（默认 30 条）、跨页多选批量打开/定位/复制/删除、扫描归类、
+  自定义归类目录（改路径自动迁移文件，sha256 去重 + 失败回滚）。与无头脚本/GUI 共用同一套
+  zh/en 语言包与 `~/.wechat_file_organizer_config.json` 配置，语言切换三端互通。归类为复制、删除走系统回收站。
 
 ## 如何运行
 
@@ -73,6 +80,9 @@ python scripts/organize.py --apply --rules rules.example.json
 
 # 生成单文件 HTML 可视化报告（可与任意模式组合，不改动源文件）
 python scripts/organize.py --html report.html
+
+# 启动本地 Web 管理器（浏览器打开 http://127.0.0.1:8765/，Windows 可双击 bat）
+python scripts/wechat_manager.py
 python scripts/organize.py --apply --rules rules.example.json --html report.html
 ```
 
@@ -197,7 +207,7 @@ WFO_LANG=en python scripts/organize.py # 或用环境变量
 ## 安全与隐私
 
 - 完全本地运行，**不上网、不读任何凭据、不访问微信账号**。
-- 只读扫描 + 复制输出；`--trash` 清理走系统回收站/废纸篓语义，脚本不调用永久删除 API，失败会报告。
+- 只读扫描 + 复制输出；`--trash` 清理走系统回收站语义且 fail-closed（不支持回收站的卷保留原文件），脚本不调用永久删除接口，是否可恢复取决于操作系统与卷，失败会报告。
   能否从回收站恢复取决于操作系统与目标卷，重要文件请先自行备份。
 - 使用的本地能力：读取环境变量（`WECHAT_FILES_DIR` / `WFO_LANG`）、读写文件与目录、调用系统命令
   （仅 macOS 回收站 `osascript` / Windows `ctypes` 回收站接口）；不联网、不读取微信凭据。已在 frontmatter
@@ -214,8 +224,12 @@ WFO_LANG=en python scripts/organize.py # 或用环境变量
 | 清理源文件移入回收站（可恢复） | ✅ `--trash` | ✅ 界面勾选 |
 | 自定义规则归类（glob/正则/路径） | ✅ `--rules`（v2.2.0+） | ❌（无头版独有） |
 | HTML 可视化报告 | ✅ `--html`（v2.2.0+） | ❌（无头版独有） |
+| 已整理/待归类双页签管理、搜索筛选、排序分页、多选批量、目录迁移 | ✅ `wechat_manager.py`（v2.4.0+） | ✅ 管理页（v1.18.0+） |
 | 图片缩略图预览 / 向导式界面 / 检查更新 | ❌ | ✅（GUI 独有） |
 | 微信加密文件备份（收藏/附件） | ❌ | ✅（GUI 独有） |
+
+> 三端（无头脚本 / GUI / Web 管理器）共用同一份 `scripts/i18n.py` 语言包，中英文文案一致；
+> Web 管理器是本 skill 包自带的本地网页版管理器，与 GUI 的「文档管理」页功能对齐。
 
 > 两边的扫描/归类/回收站逻辑需保持一致；改动时优先同步 `main.py`，再回填本脚本。
 

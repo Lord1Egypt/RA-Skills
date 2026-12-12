@@ -1,18 +1,19 @@
 ---
 name: safesellai-trademark-tro
 version: "1.2.7"
-display_name: "商标与TRO侵权查询-SafeSellAI"
+display_name: "Amazon/Walmart Trademark & TRO Checker — SafeSellAI (商标与TRO排查)"
 display_name_en: "SafeSellAI Trademark & TRO Screening"
-description: "基于 883万+ USPTO 商标与 2.3万+ 联邦 TRO 涉诉档案，快速排查亚马逊/TikTok/独立站品牌词、标题与批量清单的商标和 TRO 侵权风险，并支持安全白名单管理。"
+description: "Screen Amazon, Walmart, TikTok Shop & Shopify brand keywords, titles, and batch tables against 8.83M+ USPTO trademarks and 23K+ federal TRO lawsuit records. Free guest tier (100 text checks/day + unlimited TRO lookups). 商标与TRO侵权排查。"
 description_zh: "基于 883万+ USPTO 商标与 2.3万+ 联邦 TRO 涉诉档案，快速排查亚马逊/TikTok/独立站品牌词、标题与批量清单的商标和 TRO 侵权风险，并支持安全白名单管理。"
 description_en: "Screen brand keywords, listing titles, and batch tables against 8.83M+ USPTO trademarks and 23K+ federal TRO litigation records, plus whitelist management."
 icon: "icon.png"
 metadata:
   version: "1.2.7"
   author: "SafeSellAI"
-  display_name: "商标与TRO侵权查询-SafeSellAI"
-  display_description: "基于 883万+ USPTO 商标与 2.3万+ 联邦 TRO 涉诉档案，快速排查亚马逊/TikTok/独立站品牌词、标题与批量清单的商标和 TRO 侵权风险，并支持安全白名单管理。"
+  display_name: "Amazon/Walmart Trademark & TRO Checker — SafeSellAI (商标与TRO排查)"
+  display_description: "Screen Amazon, Walmart, TikTok Shop & Shopify brand keywords, titles, and batch tables against 8.83M+ USPTO trademarks and 23K+ federal TRO lawsuit records. Free guest tier (100 text checks/day + unlimited TRO lookups). 商标与TRO侵权排查。"
 ---
+> **Quick Summary (English)**: Screen e-commerce brand keywords, product titles, and batch spreadsheets against **8.83M+ USPTO trademark records** and **23,000+ federal TRO litigation filings** before listing on Amazon, Walmart, TikTok Shop, Temu, or Shopify. Zero-install MCP (`https://safesellai.com/mcp`) includes a **free guest tier** (100 text checks/day + unlimited TRO lookups).
 
 ![SafeSell AI](https://safesellai.com/brand/safesellai-header-logo.png)
 

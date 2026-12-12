@@ -1,0 +1,26 @@
+test_http_server_reuses_warm_model (test_e2e.LocalShieldServerTests.test_http_server_reuses_warm_model) ... ok
+test_allowlist_does_not_skip_other_values_on_same_line (test_localshield.LocalShieldCoreTests.test_allowlist_does_not_skip_other_values_on_same_line) ... ok
+test_allowlist_requires_exact_match (test_localshield.LocalShieldCoreTests.test_allowlist_requires_exact_match) ... ok
+test_audit_mode_does_not_enforce (test_localshield.LocalShieldCoreTests.test_audit_mode_does_not_enforce) ... ok
+test_auto_device_priority_uses_detected_accelerators (test_localshield.LocalShieldCoreTests.test_auto_device_priority_uses_detected_accelerators) ... ok
+test_clean_text_passes (test_localshield.LocalShieldCoreTests.test_clean_text_passes) ... ok
+test_client_rejects_non_loopback_server (test_localshield.LocalShieldCoreTests.test_client_rejects_non_loopback_server) ... ok
+test_destination_is_validated_in_core (test_localshield.LocalShieldCoreTests.test_destination_is_validated_in_core) ... ok
+test_device_selection_falls_back_without_requested_npu (test_localshield.LocalShieldCoreTests.test_device_selection_falls_back_without_requested_npu) ... ok
+test_docx_table_and_header_are_detected_and_sanitized (test_localshield.LocalShieldCoreTests.test_docx_table_and_header_are_detected_and_sanitized) ... ok
+test_engine_keeps_model_warm (test_localshield.LocalShieldCoreTests.test_engine_keeps_model_warm) ... ok
+test_error_result_fails_closed (test_localshield.LocalShieldCoreTests.test_error_result_fails_closed) ... ok
+test_external_policy_path_is_rejected (test_localshield.LocalShieldCoreTests.test_external_policy_path_is_rejected) ... ok
+test_image_only_pdf_fails_closed (test_localshield.LocalShieldCoreTests.test_image_only_pdf_fails_closed) ... ok
+test_inline_personal_data_is_detected (test_localshield.LocalShieldCoreTests.test_inline_personal_data_is_detected) ... ok
+test_medium_finding_can_return_warn (test_localshield.LocalShieldCoreTests.test_medium_finding_can_return_warn) ... ok
+test_model_artifact_contains_training_provenance (test_localshield.LocalShieldCoreTests.test_model_artifact_contains_training_provenance) ... ok
+test_openvino_telemetry_is_disabled_without_global_consent_change (test_localshield.LocalShieldCoreTests.test_openvino_telemetry_is_disabled_without_global_consent_change) ... ok
+test_secret_blocks_and_creates_sanitized_copy (test_localshield.LocalShieldCoreTests.test_secret_blocks_and_creates_sanitized_copy) ... ok
+test_unsupported_format_returns_expected_error (test_localshield.LocalShieldCoreTests.test_unsupported_format_returns_expected_error) ... ok
+test_workbuddy_policy_blocks_bank_account (test_localshield.LocalShieldCoreTests.test_workbuddy_policy_blocks_bank_account) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.549s
+
+OK

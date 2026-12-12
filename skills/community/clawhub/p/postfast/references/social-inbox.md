@@ -16,7 +16,7 @@ A comments inbox for the workspace's own published posts, on TikTok, Instagram, 
 
 **Item object:** `id`, `conversationId`, `kind` (`COMMENT`), `direction` (INBOUND | OUTBOUND), `externalItemId` (null on an outbound reply still sending), `parentExternalItemId`, `authorUsername`, `text`, `state` (VISIBLE | HIDDEN | DELETED), `deliveryStatus` (outbound only: PENDING | SENT | FAILED), `authoredByUserId` (null for API-key replies, because keys are workspace-scoped rather than user-scoped), `platformCreatedAt`, `createdAt`, and `canPrivateReply` (Instagram inbound comments only).
 
-**Errors** come back as `{ "statusCode": <number>, "message": "<code>", "error": "<status>" }`, where `message` is usually a stable `inbox.*` code: `inbox.readForbidden`, `inbox.replyForbidden`, `inbox.moderateForbidden`, `inbox.conversationNotFound`, `inbox.itemNotFound`, `inbox.accountNotFound`, `inbox.replyEmpty`, `inbox.replyTooLong`, `inbox.replyNotSupported`, `inbox.replyNotSupportedOnPlatform`, `inbox.replyInProgress`, `inbox.repetitiveReply`, `inbox.replyFailed`, `inbox.replyPaused`, `inbox.rateLimited`, `inbox.privateReplyNotSupported`, `inbox.privateReplyWindowExpired`, `inbox.privateReplyAlreadySent`, `inbox.privateReplyFailed`, `inbox.hideNotSupported`, `inbox.deleteNotSupported`, `inbox.moderationFailed`, `inbox.assigneeNotMember`, `inbox.unsupportedAction`. `inbox.replyPaused`, `inbox.replyFailed`, and `inbox.moderationFailed` add a `description` with the platform's reason. A throttled request returns `{ "statusCode": 429, "message": "Too many requests. Please try again later." }`.
+**Errors** come back as `{ "statusCode": <number>, "message": "<code>", "error": "<status>" }`, where `message` is usually a stable `inbox.*` code: `inbox.readForbidden`, `inbox.replyForbidden`, `inbox.moderateForbidden`, `inbox.conversationNotFound`, `inbox.itemNotFound`, `inbox.accountNotFound`, `inbox.replyEmpty`, `inbox.replyTooLong`, `inbox.replyNotSupported`, `inbox.replyNotSupportedOnPlatform`, `inbox.replyInProgress`, `inbox.repetitiveReply`, `inbox.replyFailed`, `inbox.replyPaused`, `inbox.accountReplyLimit`, `inbox.rateLimited`, `inbox.privateReplyNotSupported`, `inbox.privateReplyWindowExpired`, `inbox.privateReplyAlreadySent`, `inbox.privateReplyFailed`, `inbox.hideNotSupported`, `inbox.deleteNotSupported`, `inbox.moderationFailed`, `inbox.assigneeNotMember`, `inbox.unsupportedAction`. `inbox.replyPaused`, `inbox.replyFailed`, and `inbox.moderationFailed` add a `description` with the platform's reason, and `inbox.accountReplyLimit` (HTTP `429`) one with the account's reply limit and when it can reply again. A request over an endpoint's own throttle returns `{ "statusCode": 429, "message": "Too many requests. Please try again later." }`.
 
 ### GET /social-inbox/conversations
 
@@ -82,9 +82,20 @@ curl -X GET "https://api.postfa.st/social-inbox/unread-count" \
 
 Replies publicly under a comment. Pass the comment item id, not the conversation id.
 
-**Rate Limit:** 7,200 requests per day, 720 per hour, 180 per minute
+**Rate Limit:** 180 requests per minute, no other window
 
 **Path params:** `id` (the comment ITEM UUID, not the conversation id). **Body:** `text` (required, must fit the conversation's `maxReplyLength`), `idempotencyKey` (optional; a retry with the same key will not double-send). **Response 201:** the created OUTBOUND Item, `deliveryStatus` `SENT` on success. A second reply request while one is still in flight returns `inbox.replyInProgress`. Sending the same reply text repeatedly across a workspace returns `inbox.repetitiveReply` (case- and spacing-insensitive, rolling 24-hour window, short courtesy replies exempt); vary the wording rather than retrying identical text.
+
+**Reply limits per social account:** Each connected social account can send 30 public replies a minute, 360 an hour and 3,000 a day, counted across every workspace it is connected to and wherever the reply comes from: this API, the MCP server or the PostFast app. This endpoint itself only stops a workspace at 180 calls a minute. A reply over the account's limit fails with HTTP `429` and `inbox.accountReplyLimit`, and nothing is sent. `Retry-After` gives the seconds until the account can reply again, and `description` names the limit and the time. The workspace's other accounts keep replying. Each window starts at the account's first reply in it, not at midnight. A refused reply never counts toward a longer window, so retrying can't use up the day, but every reply from that account gets the same `429` until `Retry-After` has passed.
+
+```json
+{
+  "statusCode": 429,
+  "message": "inbox.accountReplyLimit",
+  "error": "TOO_MANY_REQUESTS",
+  "description": "This account has reached its limit of 360 replies an hour, counted across every workspace it is connected to. It can reply again after 2026-12-07T19:42:10.000Z."
+}
+```
 
 **Reply pause:** When Facebook or Instagram refuses a reply because it has restricted the account (a spam or abuse block), PostFast pauses replies from that account for 24 hours. The refused reply fails with `inbox.replyPaused`, and so does every further reply from that account until the pause ends, without reaching the platform. PostFast holds them because calls that reach a platform during its block can extend it. `description` carries the platform's own reason and the time the pause ends, as an ISO 8601 UTC timestamp. If you send replies in bulk, stop sending from that account until then: every call fails the same way and still counts against your rate limit. Other accounts are unaffected, and hiding, deleting, and private replies keep working. After the pause, the next reply shows whether the block has lifted; if the account is still restricted, a new 24-hour pause starts. Retrying a reply that already went out, with the same `idempotencyKey`, still returns the stored reply during a pause.
 

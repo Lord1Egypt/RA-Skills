@@ -50,8 +50,21 @@ OpenClaw，也不会退役后端。没有切槽命令。dry-run 证据审阅之�
 2. 确认新旧 dreaming writer 不会同时运行。
 3. 在本 CLI 之外启用 memory-core、停用旧 writer、更改唯一 memory slot，并通过
    已核实的服务所有者重启。
-4. 确认 Gateway 健康、slot 归属、频道和索引构建。
-5. 运行基线。若失败，按回滚清单处理。不要让本 CLI 执行回滚、提升或卸载插件。
+4. 确认 Gateway 健康、slot 归属、频道和各 agent 的索引构建。
+5. 对比切槽前后关键受管文件是否被排除出自动上下文；另行检索预先选定的事实，
+   核对返回路径是否为预期的日记和导入文件。doctor 退出码为 0、索引完成和
+   检索命中是三种不同的证据。
+6. 运行基线。关键检查失败或未验证时，记录阻塞原因，不要标记切槽成功。
+   健康或召回检查失败时，按回滚清单处理。不要让本 CLI 执行回滚、提升或卸载插件。
+
+详见[记忆来源验收](../references/operations.md#memory-provenance-checks)。
+已知被隔离的来源内容先不放入暂存，交由所有者审阅，并在对账中记录排除项。
+不要通过改 Markdown 内容或直接改数据库来修复信任。
+
+对会返回 `stale: true` 的 OpenClaw 版本，过期索引返回空结果表示**尚未验证**，
+不表示文件确实不存在。记录提示，等索引稳定后再查。索引完成也不等于已验证
+embedding 服务。`memory status --index` 可能触发重建，不要用于只读预检。
+详见 [OpenClaw CLI 文档](https://docs.openclaw.ai/cli/memory)。
 
 ## 安全消费机器可读输出
 
@@ -69,7 +82,7 @@ node bin/openclaw-memory-migrator.js audit \
 
 ## 分页捕获受限来源
 
-v0.1 由操作者负责来源分页。读取已安装插件的 `list --help`，固定
+来源分页由操作者负责。读取已安装插件的 `list --help`，固定
 scope/limit/offset，保留每页，并在合并后检查 ID 无遗漏、无重复。本工具不会把
 分页捕获伪称为官方插件导出。
 

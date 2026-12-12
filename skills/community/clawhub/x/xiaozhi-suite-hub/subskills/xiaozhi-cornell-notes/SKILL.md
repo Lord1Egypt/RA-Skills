@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 📝 康奈尔笔记
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 通用核心
   grade_bands:
@@ -17,7 +17,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["extensions"], "write": [], "paths": ["extensions.notes"], "general_extensions": ["notes"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["reminder_enqueue", "subject_profile_writeback"], "receive": [], "activeTypes": ["reminder_enqueue", "subject_profile_writeback"], "sender": ["xiaozhi-cornell-notes"], "recipient": ["xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["extension"], "reminderType": ["spaced_review"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "extensionPatch": ["notes"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "dna-profile.schema.json", "handover-protocol.schema.json"]}
 ---
 
 # 📝 康奈尔笔记 SKILL
@@ -53,6 +52,41 @@ metadata:
 | 初中 / 高中 | 完整三栏 | 全流程 |
 
 学段适用性以 `shared/grade-bands.md` 为准。小学高段简化版的完整写法见 `references/cornell-format-guide.md`。
+
+---
+
+## 一、核心使命
+
+**传统笔记的三大痛点：**
+
+```
+痛点①：记了不看
+  课上记了满满一页，课后从不翻开
+  原因：静态存储，没有"被需要"的时机
+
+痛点②：看了不懂
+  翻开自己的笔记，发现看不懂自己在写什么
+  原因：记录格式混乱，没有自问自答的训练
+
+痛点③：懂了不用
+  复习时懂了，做题时想不起来这个知识点有对应笔记
+  原因：笔记和做题是两个孤立的系统
+```
+
+**这个SKILL的解法：**
+
+```
+拍照上传
+    ↓
+自动提炼：线索问题栏 + 底部总结行
+    ↓
+存入笔记DNA（按学科/课题/日期索引）
+    ↓
+做错题时 → 按需提示："你在[日期]的笔记里记录了这个知识点"
+费曼测试时 → 按需提示："这个概念在你[科目]笔记第X次课里出现过"
+    ↓
+跨学科关联：同一个概念在不同学科出现时，按需标注
+```
 
 ---
 
@@ -207,7 +241,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：一、核心使命 · 四、模块B：笔记DNA系统 · 五、模块C：按需提示机制 · 七、模块E：笔记健康报告 · 八、自问自答训练法（康奈尔核心用法）），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、模块B：笔记DNA系统 · 五、模块C：按需提示机制 · 七、模块E：笔记健康报告 · 八、自问自答训练法（康奈尔核心用法）），命中具体分支时按需读取。
 - 关联参考与共享契约：`shared/dna-profile.schema.json`
 
 ## 十、参考资源

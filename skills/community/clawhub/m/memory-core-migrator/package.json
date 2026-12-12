@@ -1,6 +1,6 @@
 {
   "name": "openclaw-memory-migrator",
-  "version": "0.1.0-rc.5",
+  "version": "1.0.8",
   "description": "Evidence-first memory migration toolkit for OpenClaw",
   "license": "MIT",
   "private": true,
@@ -34,6 +34,7 @@
     "bin",
     "lib",
     "schemas",
+    "examples",
     "docs",
     "SKILL.md",
     "references",

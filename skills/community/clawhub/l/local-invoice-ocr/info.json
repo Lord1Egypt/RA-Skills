@@ -1,0 +1,24 @@
+{
+    "venv_name": "invoice",
+    "python_version": "3.11",
+    "mem_need_gb": 3.5,
+    "server_alive_timeout": 300,
+    "models": [
+        {
+            "model_id": "OpenVINO/Qwen3-1.7B-int4-ov",
+            "dir_name": "Qwen3-1.7B-int4-ov",
+            "required_files": [
+                "config.json",
+                "generation_config.json",
+                "openvino_model.xml",
+                "openvino_model.bin",
+                "openvino_tokenizer.xml",
+                "openvino_tokenizer.bin",
+                "openvino_detokenizer.xml",
+                "openvino_detokenizer.bin",
+                "tokenizer.json",
+                "tokenizer_config.json"
+            ]
+        }
+    ]
+}

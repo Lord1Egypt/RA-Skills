@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "rule_id": "new-energy-site/v1",
   "scope": "新能源场站（储能 / 光伏 / 风电）的总图、竖向与土建基础识图。只输出构件候选与证据，不出量。",

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">外发密盾</title>
+  <desc id="desc">A shield with a document check mark</desc>
+  <path fill="#0f766e" d="M128 20 218 52v66c0 57-36 96-90 118-54-22-90-61-90-118V52l90-32Z"/>
+  <path fill="#ecfeff" d="M128 43 194 67v51c0 42-24 72-66 91-42-19-66-49-66-91V67l66-24Z"/>
+  <path fill="none" stroke="#0f766e" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" d="m91 124 24 24 50-55"/>
+</svg>
+

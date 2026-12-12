@@ -1,6 +1,6 @@
 // Release-path traps: patterns where the build stays green and delivery still fails.
-// Line-oriented heuristics over comment-stripped workflow text. NOT a YAML parser:
-// every finding is confidence "heuristic" and must be confirmed by reading the job.
+// Most rules use line-oriented heuristics; the winget publication check follows parsed YAML.
+import {wingetOrder} from './winget-order.mjs';
 
 /** Strip YAML comments but keep line numbers, so prose like "# gh release create collides" is not a step. */
 export function stripComments(text) {
@@ -59,7 +59,7 @@ export function workflowCoverage(files) {
     pullRequest: workflows.filter(w => /\bpull_request\b/.test(w.text.split(/^jobs:/m)[0])).map(w => w.file),
     release: workflows.filter(w => jobBlocks(w.text).some(job => publishesRelease(job.text))).map(w => w.file),
     delegated: workflows.filter(w => /^\s+uses:\s*(?:\.\/\.github\/workflows\/|[^\s]+\/\.github\/workflows\/)/m.test(w.text) ||
-      jobBlocks(w.text).some(job => /\bnode\s+[^\n]*(?:release|publish)[^\s]*\.m?js\b/.test(job.text) &&
+      jobBlocks(w.text).some(job => /(?:^|\s)(?:node|pwsh|powershell|\.[\\/])\s*[^\n]*(?:release|publish)[^\s]*\.(?:[cm]?js|ps1)\b/.test(job.text) &&
         /contents:\s*write|GH_TOKEN:|GITHUB_TOKEN:/.test(job.text))).map(w => w.file),
     manual: workflows.filter(w => /^\s*DESKTOP_RELEASE_MODE:\s*['"]?manual['"]?\s*$/m.test(w.text)).map(w => w.file),
   };
@@ -67,7 +67,7 @@ export function workflowCoverage(files) {
 
 // Follow literal needs chains, including multiline lists. Dynamic/reusable jobs need review.
 function dependencies(job, jobs, seen = new Set()) {
-  const needs = /^    needs:[ \t]*(.*)(?:\n((?: +-[ \t]+[\w-]+[ \t]*\n?)+))?/m.exec(job.text);
+  const needs = /^    needs:[ \t]*(.*)(?:\n((?: +-[ \t]+['"]?[\w-]+['"]?[ \t]*\n?)+))?/m.exec(job.text);
   const names = (needs?.slice(1).filter(Boolean).join(' ') ?? '').match(/[A-Za-z_][\w-]*/g) ?? [];
   for (const name of names) {
     const parent = jobs.find(j => j.name === name);
@@ -89,7 +89,7 @@ function plannedBranchRelease(text) {
   return publishers.length > 0 && publishers.every(job => {
     const chain = [job, ...dependencies(job, jobs)];
     const tested = chain.some(j => /^(?:tests?|ci|validate|check)$/.test(j.name) ||
-      /\b(?:npm|yarn|pnpm|cargo) (?:run )?test\b/.test(j.text));
+      /\b(?:npm|yarn|pnpm|cargo|dotnet) (?:run )?test\b/.test(j.text));
     const successfulRun = branchTrigger[1] === 'workflow_run' &&
       chain.some(j => /workflow_run\.conclusion\s*==\s*['"]success['"]/.test(j.text));
     return (tested || successfulRun) && chain.some(j =>
@@ -134,7 +134,7 @@ export const TRAPS = [
   { id: 'draft-never-published', severity: 'P0', applies: () => true,
     test: t => { const m = find(/releaseDraft:\s*true|gh release create[^\n]*--draft|draft:\s*true/, t); if (!m) return null;
       if (/^[ \t]*DESKTOP_RELEASE_MODE:[ \t]*['"]?manual['"]?[ \t]*$/m.test(t)) return null;
-      if (/release-state\.mjs publish\b|draft=false|^\s*(?:draft|releaseDraft):\s*false\b/m.test(t)) return null;
+      if (/release-state\.mjs publish\b|publish-release\.ps1[^\n]*-Phase\s+Publish\b|draft=false|^\s*(?:draft|releaseDraft):\s*false\b/m.test(t)) return null;
       return { index: m.index, detail: 'release 以草稿创建，但本工作流中没有公开步骤，updater 无法通过 releases/latest 读取草稿。', fix: '校验草稿后添加自动公开步骤，或记录项目的人工发布约定。' }; } },
   { id: 'release-permissions', severity: 'P0', applies: () => true,
     test: missingReleasePermission },
@@ -265,7 +265,7 @@ export const TRAPS = [
       return { index: m.index, detail: '工作流会创建 release，却没有 tag 触发器，release 步骤可能永远不运行，或在分支推送时意外发布。', fix: '使用 tag 入口，或在可信分支上依赖测试和版本计划后发布。' }; } },
   { id: 'release-without-test-gate', severity: 'P1', applies: () => true,
     test: t => { if (!/^\s*tags:/m.test(t) || !RELEASE_CREATORS.test(t)) return null;
-      if (/needs:\s*\[?[^\n]*\b(test|tests|check|ci|validate|verify)\b/.test(t) || /\b(yarn|npm|pnpm|bun)\s+(run\s+)?(test|lint|typecheck|check)\b|cargo (test|clippy|check)/.test(t)) return null;
+      if (/needs:\s*\[?[^\n]*\b(test|tests|check|ci|validate|verify)\b/.test(t) || /\b(yarn|npm|pnpm|bun)\s+(run\s+)?(test|lint|typecheck|check)\b|cargo (test|clippy|check)|\bdotnet\s+test\b/.test(t)) return null;
       const m = find(/^\s*tags:/m, t); return { index: m.index, detail: 'tag 触发的发布没有在同一工作流中运行测试，也没有 `needs:` 测试 job；只在 main 上跑 CI 时，tag 可能发布从未通过 CI 的提交。', fix: '在发布工作流内加入 validate/test job，build 与 publish `needs:` 它（红树不发布）。' }; } },
   { id: 'version-single-source', severity: 'P1', applies: c => c.isTauri || c.hasElectron,
     test: (t, c) => { const m = find(/^\s*tags:/m, t); if (!m || !RELEASE_CREATORS.test(t)) return null;
@@ -324,9 +324,7 @@ export const TRAPS = [
       return { index: m.index, detail: '发布草稿时未显式设置 latest，也未核对 `releases/latest` 指向预期稳定版。依赖 latest 的 updater 端点可能仍指向旧版本。', fix: '仅在新稳定版高于当前 Latest 时提升，补发旧版与预发布保留原指向，并核验结果。' }; } },
   // ---------- P1: release-wiring gates (job order, event recursion) ----------
   { id: 'winget-before-publish', severity: 'P1', applies: () => true,
-    test: t => { const m = find(/wingetcreate|winget-releaser|komac/i, t); if (!m) return null;
-      if (/needs:\s*\[?[^\n]*\b(publish|verify|release-verify|promote)\b/.test(jobBlock(t, m.index))) return null;
-      return { index: m.index, detail: 'winget 提交步骤没有 `needs:` 已发布并核验的 publish job；草稿未公开、资产缺失或 latest 未切换时，winget PR 会指向不存在或错误的安装包。', fix: '放到发布工作流最后一个 job（`needs: publish`，仅稳定版、先做 WINGET_TOKEN 预检），或用 `gh workflow run` 触发独立 winget 工作流。' }; } },
+    test: (text, _ctx, source = text, workflows = new Map()) => wingetOrder(source, workflows) },
   { id: 'release-event-github-token', severity: 'P1', applies: () => true,
     test: t => { const m = find(/^\s*release:\s*\n\s*types:\s*\[?[^\n]*(published|released)/m, t); if (!m) return null;
       return { index: m.index, detail: '`on: release: published` 不会被 GITHUB_TOKEN 发布的 release 触发（GitHub 防递归规则）。由 CI 发布草稿时，这个工作流会静默不运行。', fix: '改为发布工作流中的后续 job（`needs: publish`），或由 publish job 用 `gh workflow run`（workflow_dispatch 不受该限制，需要 `actions: write`）；只有人工在网页发布时才可依赖 release 事件。' }; } },
@@ -334,6 +332,7 @@ export const TRAPS = [
 
 export function runTraps(files, ctx, onError, rules = TRAPS) {
   const findings = [];
+  const workflows = ctx.workflowSources ?? new Map(files.map(({file, text}) => [file, text]));
   for (const { file, text } of files) {
     const t = stripComments(text);
     for (const trap of rules) {
@@ -341,8 +340,9 @@ export function runTraps(files, ctx, onError, rules = TRAPS) {
       let r = null;
       // A trap that throws has NOT checked anything: report it as an error instead of
       // letting it look like a clean "no finding" (the caller marks the run incomplete).
-      try { r = trap.test(t, ctx); } catch (e) { onError?.({ file, id: trap.id, error: e }); r = null; }
-      if (r) findings.push({ id: trap.id, severity: trap.severity, file, line: lineOf(t, r.index), detail: r.detail, fix: r.fix, confidence: 'heuristic' });
+      try { r = trap.test(t, ctx, text, workflows); } catch (e) { onError?.({ file, id: trap.id, error: e }); r = null; }
+      if (r) findings.push({ id: trap.id, severity: r.severity ?? trap.severity, file, line: r.line ?? lineOf(t, r.index),
+        detail: r.detail, fix: r.fix, confidence: r.confidence ?? 'heuristic' });
     }
   }
   return findings;

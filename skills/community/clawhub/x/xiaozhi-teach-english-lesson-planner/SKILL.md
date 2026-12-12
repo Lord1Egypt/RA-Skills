@@ -4,7 +4,7 @@ description: '英语学习活动观与单元整体教案设计器（小高至高
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 英语教案设计
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 老师英语
 grade_bands:

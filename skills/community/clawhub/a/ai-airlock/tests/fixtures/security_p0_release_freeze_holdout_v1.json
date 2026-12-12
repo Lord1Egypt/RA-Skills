@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "fixture_id": "security_p0_release_freeze_holdout_v1",
+  "description": "Frozen synthetic holdout for independent Release Freeze Security P0 findings. The explicit oracle is not derived from production detectors or benchmark data.",
+  "secret_cases": [
+    {
+      "id": "unicode_escaped_client_secret_log_fragment",
+      "text": "ERROR payment timeout {\"client\\u005fsecret\":\"ordinary-random-value-123456\"}",
+      "value": "ordinary-random-value-123456",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "unicode_escaped_first_key_character_nested_json",
+      "text": "{\"outer\":{\"\\u0063lient_secret\":\"nested-random-value-987654\"}}",
+      "value": "nested-random-value-987654",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "unicode_escaped_api_hyphen",
+      "text": "{\"api\\u002dkey\":\"unicode-api-value-24681357\"}",
+      "value": "unicode-api-value-24681357",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "unicode_escaped_token_letter",
+      "text": "{\"to\\u006ben\":\"unicode-token-value-13579246\"}",
+      "value": "unicode-token-value-13579246",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "unicode_escaped_password_letter",
+      "text": "{\"pass\\u0077ord\":\"unicode-password-value-86421357\"}",
+      "value": "unicode-password-value-86421357",
+      "expected_type": "PASSWORD"
+    },
+    {
+      "id": "aws_secret_access_key_env",
+      "text": "AWS_SECRET_ACCESS_KEY=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789ABCD",
+      "value": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789ABCD",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "camel_api_token",
+      "text": "apiToken=ordinary-api-token-123456",
+      "value": "ordinary-api-token-123456",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "camel_provider_token",
+      "text": "githubToken=ordinary-github-token-123456",
+      "value": "ordinary-github-token-123456",
+      "expected_type": "API_KEY"
+    },
+    {
+      "id": "camel_db_password",
+      "text": "dbPassword=ordinary-db-password-123456",
+      "value": "ordinary-db-password-123456",
+      "expected_type": "PASSWORD"
+    },
+    {
+      "id": "camel_database_password",
+      "text": "databasePassword=ordinary-database-password-123456",
+      "value": "ordinary-database-password-123456",
+      "expected_type": "PASSWORD"
+    },
+    {
+      "id": "encrypted_pkcs8_private_key",
+      "text": "REDACTED-SECRET",
+      "value": "REDACTED-SECRET",
+      "expected_type": "PRIVATE_KEY"
+    }
+  ],
+  "benign_secret_cases": [
+    "{\"client\\\\u005fsecret\":\"ordinary-random-value-123456\"}",
+    "{\"token\\u005fbudget\":\"ordinary-random-value-123456\"}",
+    "{\"password\\u005fpolicy\":\"ordinary-random-value-123456\"}",
+    "{\"client\\u005fsecret_hint\":\"ordinary-random-value-123456\"}",
+    "{\"description\":\"client\\u005fsecret ordinary-random-value-123456\"}",
+    "{\"client\\x5fsecret\":\"ordinary-random-value-123456\"}",
+    "{\"client\\u005fsecret\":\"[API\\u005fKEY_REDACTED]\"}",
+    "AWS_SECRET_ACCESS_KEY_ROTATION_DAYS=90",
+    "apiTokenBudget=4096",
+    "databasePasswordPolicy=required",
+    "REDACTED-SECRET"
+  ]
+}

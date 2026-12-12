@@ -21,7 +21,7 @@ max personal attachments update "Книжный клуб" 204 --text-file ./scan
 `--download` требует `--output-dir`; без них извлечение читает уже скачанные файлы. `list` показывает сохранённые
 пути и состояние текста, а не сам текст.
 
-Файлы: `attachments extract --chat <чат> --from-dir ./files`, в MCP — команда `attachments extract` через `max_write`
+Файлы: `attachments extract --chat <чат> --from-dir ./files`, в MCP — команда `attachments extract` через `max_read`
 (ограниченный обход с `cursor`, без текста в ответе), `messages download <чат> <id> --extract`.
 Из from_dir нельзя читать известные файлы/папки с учётными данными, папки CLI и хранилище;
 output_dir в MCP также их защищает. Обычные скрытые рабочие папки разрешены.

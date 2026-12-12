@@ -1,13 +1,18 @@
 ---
 name: checkly-monitors
 description: Create health and infrastructure monitors including heartbeat, TCP, DNS, ICMP, URL, gRPC, SSL, and traceroute monitors. Use for uptime monitoring, service availability, TLS certificate validation, gRPC health or behavior checks, network path diagnostics, DNS validation, and infrastructure health without browser code. Triggers on heartbeat, TCP monitor, DNS monitor, ICMP monitor, ping monitor, URL monitor, gRPC monitor, SSL monitor, certificate expiry, traceroute, health check, uptime monitoring.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly monitors
 
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
+
 Health and infrastructure checks without browser code execution.
 
 Retired `me-south-1` (Bahrain) is invalid in monitor locations and inherited defaults. Remove or replace it before validation, testing or deployment.
+
+CLI **10.8.0+** warns when monitors set legacy `triggerIncident`, which only works with v2 status pages; the warning does not itself block validation. For v3 automation, use `StatusPageV3AutomationRule` matching check tags and targeting v3 components. Import preserves object-valued triggers, but boolean-only old payloads cannot recover settings. Write-back supports scalar trigger edits; CLI **10.10.0+** also supports changes to a monitor's `group` and to `triggerIncident.service` in an existing object-valued trigger. Whole-trigger additions/removals and removed scalar references remain manual; unsafe references, shared/computed objects and separately reported local conflicts can still be refused. Review every skip and local diff; write-back stops without deployment, and a later deploy requires separate approval. See `checkly-deploy`, `references/reference-writeback.md`, for full scope. [Monitor validation](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/monitor.ts), [generation](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/check-codegen.ts), [reference write-back](https://github.com/checkly/checkly-cli/blob/fa9a7426efad40b94bafc6c5ecb262cf6d2ae419/packages/cli/src/services/write-back/plan.ts).
 
 ## Monitor types
 
@@ -267,7 +272,7 @@ The CLI applies these standard client-side ceilings when the authenticated accou
 | SSL | 30 seconds |
 | Traceroute | 30 seconds |
 
-For accounts with extended limits, the CLI skips the fixed ceiling and lets the Checkly API enforce the account-specific limit. Do not assume the entitlement is present: validate with `npx checkly test` against the target account. Older or self-hosted APIs that do not expose account feature flags keep the standard ceilings.
+For accounts with extended limits, the CLI skips the fixed ceiling and lets the Checkly API enforce the account-specific limit. Do not assume the entitlement is present: validate with `checkly test` against the target account. Older or self-hosted APIs that do not expose account feature flags keep the standard ceilings.
 
 Ordering diagnostics depend on the construct, independently of those ceilings:
 
@@ -283,8 +288,8 @@ Thus only `degradedResponseTime: 8000` on `UrlMonitor`, or only `degradedRespons
 ## Validate and deploy
 
 ```bash
-npx checkly test
-npx checkly deploy
+checkly test
+checkly deploy
 ```
 
 `retryStrategy`, `runParallel`, and higher frequencies are plan-gated for uptime monitors. Confirm the account's `UPTIME_CHECKS_*` entitlements before adding them; omit unavailable properties.

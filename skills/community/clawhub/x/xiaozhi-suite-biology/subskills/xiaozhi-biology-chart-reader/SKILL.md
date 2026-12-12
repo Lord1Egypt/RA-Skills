@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 📊 生物图表与材料题教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 生物专项
   grade_bands:
@@ -16,7 +16,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["basicInfo", "subjectExtensions"], "write": [], "paths": ["basicInfo", "meta", "subjectExtensions.biology.subtypes"], "subject_extensions": ["biology"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["reminder_enqueue", "wrong_answer_handover"], "receive": [], "activeTypes": ["reminder_enqueue", "wrong_answer_handover"], "sender": ["xiaozhi-biology-chart-reader"], "recipient": ["xiaozhi-correction-notebook", "xiaozhi-im-reminder"], "reminderType": ["daily_confirmation", "error_review", "exam_day", "exploration_task", "scheduled_task", "spaced_review", "vocab_daily_card", "weekly_review"], "wrongAnswerSubject": ["biology"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "biology-error-dimension-table.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["biology-error-dimension-table.md", "crisis-referral-protocol.md", "dna-profile.schema.json", "handover-protocol.schema.json"]}
 ---
 
 # 📊 生物图表与材料题教练 SKILL
@@ -96,7 +95,7 @@ metadata:
 | 模块 | 本技能管的图表 | 参考资源 |
 |---|---|---|
 | 必修（合格考、等级考都考） | 酶活性、物质运输速率、光合作用与细胞呼吸（"总光合""净光合"是教材说法）、细胞分裂中染色体与 DNA 的变化、遗传实验的数据表 | `references/biology-hs-charts-required.md`；光合作用与酶活性曲线的入门见 `references/biology-chart-guide.md` 第五节 |
-| 选择性必修（只对选考生物的学生） | 电位变化、血糖与激素含量、生长素浓度与作用效果、种群数量变化（"K 值"是教材说法）、能量流动图与生态金字塔、电泳结果 | 商业版扩展参考（开源基础版已省略） |
+| 选择性必修（只对选考生物的学生） | 电位变化、血糖与激素含量、生长素浓度与作用效果、种群数量变化（"K 值"是教材说法）、能量流动图与生态金字塔、电泳结果 | 本包不带细则，按 `references/biology-chart-guide.md` 第一节的"四看"与所用教材讲 |
 
 读法仍是第三节的先看轴、看点、看线；高中子类型见维度表第八、十一、十二节（`shared/biology-error-dimension-table.md`）。遗传概率的推理转遗传推理教练，实验方案转生物实验探究教练；学生拿自己的检查单来问时不解读、不诊断，提示告诉家长并就医。
 

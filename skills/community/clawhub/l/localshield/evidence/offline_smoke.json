@@ -1,0 +1,9 @@
+{
+  "decision": "BLOCK",
+  "backend": "openvino-linear",
+  "selected_device": "CPU",
+  "reported_network_calls": 0,
+  "non_loopback_attempts": [],
+  "passed": true,
+  "scope": "Application-level socket guard; capture a separate OS network-disabled WorkBuddy demo for final submission."
+}

@@ -66,7 +66,8 @@ def envelope_ok(o):
 
 def check(c):
     """Returns a list of problems (empty = pass)."""
-    args = [c["town"], "--state", c["state"]]
+    # A check with an empty state passes the town the way a person writes it ("Sisters, OR"), with no --state.
+    args = [c["town"], "--state", c["state"]] if c.get("state") else [c["town"]]
     if "radius" in c:
         args += ["--radius", c["radius"]]
     if "limit" in c:

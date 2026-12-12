@@ -4,7 +4,7 @@ description: '📖 小智语文导师套件：现代文与整本书阅读拆解�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 📖 小智语文导师套件
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: student-suite
 grade_bands:

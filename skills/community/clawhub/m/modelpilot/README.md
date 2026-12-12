@@ -1,4 +1,4 @@
-# ModelPilot
+# ModelPilot v1.6.0
 
 ModelPilot is a local-only skill for testing, comparing, promoting, replacing,
 and cleaning up Ollama models.
@@ -29,7 +29,7 @@ modelpilot/
 
 ## Safety Defaults
 
-- Local Ollama only
+- Existing benchmarks run on local Ollama models; experimental oMLX support is metadata-only
 - No cloud model APIs
 - No uploads
 - No model downloads
@@ -57,8 +57,10 @@ python scripts/modelpilot_report.py \
   --output outputs/benchmark_report.md
 ```
 
-The scripts use Python standard library only. The benchmark script calls the local
-`ollama` command and expects the models to already be installed.
+Python 3.10+ and its standard library are sufficient. The benchmark sends each
+fictional prompt to an already installed model through Ollama's local API and
+preserves the existing benchmark report format. It does not invoke `ollama run`
+or auto-pull models. A custom port can be set with `--url`.
 
 ## Replacement Rule
 
@@ -96,3 +98,10 @@ local workflow decisions based on fixed tasks, repeatability, and clean output.
 The report script can detect mechanical issues, but semantic quality still needs a
 human review.
 
+
+
+## Is it ready to replace my current model?
+
+See the [workflow acceptance guide](references/workflow-acceptance.md). The new
+gate separates read-only model discovery from runtime evidence and produces a
+per-workflow verdict and a manual rollback checklist. It does not modify any project.

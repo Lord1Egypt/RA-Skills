@@ -40,6 +40,83 @@ test('CLI reports WPF update caching and release source regressions alongside CI
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
 
+test('audit applies the declared Tauri, Electron and Inno languages and reports drift', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const messagesFile = 'resources\\ChineseSimplified.isl';
+  const pkg = {build: {nsis: {installerLanguages: ['zh_CN'], displayLanguageSelector: false}}};
+  const tauri = {bundle: {targets: ['nsis'], windows: {nsis: {languages: ['SimpChinese'], displayLanguageSelector: false}}}};
+  const inno = `[Setup]\nShowLanguageDialog=no\n[Languages]\nName: "zh"; MessagesFile: "${messagesFile}"\n`;
+  write(root, 'package.json', pkg);
+  write(root, 'src-tauri/tauri.conf.json', tauri);
+  write(root, 'app.iss', inno);
+  const drift = () => {
+    const result = run('audit.mjs', [root, '--ci-only', '--offline', '--json']);
+    assert.equal(result.status, 2, result.stderr);
+    return JSON.parse(result.stdout).ciFindings.filter(f => f.id === 'installer-ui-language' && !f.accepted).map(f => f.file).sort();
+  };
+  assert.deepEqual(drift(), ['app.iss', 'package.json', 'src-tauri/tauri.conf.json']);
+  write(root, '.desktop-policy.json', {installerLanguage: {tauri: 'SimpChinese', electron: 'zh_CN', innoMessagesFile: messagesFile},
+    deviations: [{rule: 'installer-ui-language', reason: 'Legacy waiver', revisitWhen: 'Next release'}]});
+  assert.deepEqual(drift(), []);
+  pkg.build.nsis.installerLanguages = ['en_US'];
+  tauri.bundle.windows.nsis.languages = ['English'];
+  write(root, 'package.json', pkg);
+  write(root, 'src-tauri/tauri.conf.json', tauri);
+  write(root, 'app.iss', inno.replace(messagesFile, 'compiler:Default.isl'));
+  assert.deepEqual(drift(), ['app.iss', 'package.json', 'src-tauri/tauri.conf.json']);
+  write(root, 'app.iss', inno);
+  write(root, 'src-tauri/tauri.conf.json', tauri);
+  write(root, '.desktop-policy.json', {installerLanguage: {electron: 'zh_CN', innoMessagesFile: messagesFile},
+    deviations: [{rule: 'installer-ui-language', reason: 'Legacy waiver', revisitWhen: 'Next release'}]});
+  assert.deepEqual(drift(), ['package.json']);
+});
+
+test('unreadable Windows overlay leaves only that application’s installer language unverified', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const drift = {bundle: {targets: ['nsis'], windows: {nsis: {languages: ['SimpChinese']}}}};
+  write(root, 'one/tauri.conf.json', drift);
+  write(root, 'two/tauri.conf.json', drift);
+  write(root, 'one/tauri.windows.conf.json', '{ // Windows\n "bundle": {"targets": ["msi"]} }');
+  const result = run('audit.mjs', [root, '--ci-only', '--json']);
+  assert.equal(result.status, 2, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.collectionComplete, false);
+  assert.ok(report.warnings.some(w => w.startsWith('one/tauri.windows.conf.json:')));
+  const findings = report.ciFindings.filter(f => f.id.startsWith('installer-'));
+  assert.deepEqual(findings.map(f => [f.id, f.file]).sort(), [
+    ['installer-config-unverified', 'one/tauri.windows.conf.json'], ['installer-ui-language', 'two/tauri.conf.json'],
+  ]);
+});
+
+test('winget audit follows local reusable workflows and reports unresolved calls for review', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const dir = '.github/workflows/';
+  const entry = dir + 'entry.yml';
+  write(root, entry, 'on: workflow_dispatch\njobs:\n  publish:\n    uses: ./.github/workflows/chain.yml\n  winget:\n    needs: publish\n    steps:\n      - run: komac update App --submit\n');
+  write(root, dir + 'chain.yml', 'on: workflow_call\njobs:\n  nested:\n    uses: ./.github/workflows/promote.yml\n');
+  const target = dir + 'promote.yml';
+  const findings = () => {
+    const result = run('audit.mjs', [root, '--ci-only', '--offline', '--json']);
+    return JSON.parse(result.stdout).ciFindings.filter(f => f.file === entry && f.id === 'winget-before-publish');
+  };
+  for (const called of ['owner/other/.github/workflows/publish.yml@main', './.github/workflows/missing.yml', './.github/workflows/chain.yml']) {
+    write(root, target, 'on: workflow_call\njobs:\n  delegate:\n    uses: ' + called + '\n');
+    assert.deepEqual(findings().map(f => [f.severity, f.confidence]), [['notice', 'unknown']], called);
+  }
+  const promote = 'on: workflow_call\njobs:\n  release:\n    steps:\n      - run: gh release edit v1 --draft=false\n';
+  write(root, target, 'jobs: [\n');
+  assert.deepEqual(findings().map(f => [f.severity, f.confidence]), [['notice', 'unknown']]);
+  write(root, target, promote.replace('- run:', '- if: inputs.publish\n        run:'));
+  assert.deepEqual(findings().map(f => [f.severity, f.confidence]), [['notice', 'unknown']]);
+  write(root, target, promote.replace('edit v1 --draft=false', 'create v1 --draft'));
+  assert.deepEqual(findings().map(f => f.severity), ['P1']);
+  write(root, target, promote);
+  assert.deepEqual(findings(), []);
+});
+
 test('multiple Tauri apps keep updater settings, workflow steps and findings separate', () => {
   const root = temp();
   assert.equal(path.dirname(root), path.resolve(os.tmpdir()));
@@ -141,6 +218,41 @@ test('Tauri core and JS API pairing stays within each application', () => {
     assert.equal(report.frameworkFindings.some(finding => finding.id === 'tauri-api-core-minor-skew'), false);
     assert.deepEqual(report.compatibility.filter(pair => pair.rule === 'tauri-api-same-minor').map(pair => [pair.application, pair.status]), [['a', 'ok'], ['z', 'ok']]);
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
+});
+
+test('offline Tauri audit distinguishes version skew from missing and ambiguous lock evidence', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const api = '@tauri-apps/api', plugin = '@tauri-apps/plugin-fs';
+  write(root, 'package.json', {dependencies: {[api]: '^2', [plugin]: '^2'}});
+  write(root, 'src-tauri/tauri.conf.json', {});
+  const crate = (name, version) => `[[package]]\nname = "${name}"\nversion = "${version}"\nsource = "registry+https://index.crates.io/"\n`;
+  const cargo = crate('tauri', '2.3.1') + crate('tauri-plugin-fs', '2.3.1');
+  write(root, 'src-tauri/Cargo.lock', cargo);
+  const audit = () => {
+    const result = run('audit.mjs', [root, '--offline', '--json']);
+    assert.equal(result.status, 2, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  const evidence = report => Object.fromEntries(report.compatibility.map(pair => [pair.rule, pair.status]));
+  const coreRule = 'tauri-api-same-minor', pluginRule = 'official-plugin-exact-pair';
+  const setLock = version => write(root, 'package-lock.json', {packages: {
+    ['node_modules/' + api]: {version}, ['node_modules/' + plugin]: {version},
+  }});
+
+  const unresolved = audit();
+  assert.deepEqual(evidence(unresolved), {[coreRule]: 'unknown', [pluginRule]: 'unknown'});
+  assert.equal(unresolved.frameworkFindings.length, 0);
+  setLock('2.3.2');
+  assert.deepEqual(evidence(audit()), {[coreRule]: 'ok', [pluginRule]: 'mismatch'});
+  setLock('2.4.0');
+  const text = run('audit.mjs', [root, '--offline']).stdout;
+  assert.match(text, /heuristic[^\n]+tauri-api-core-minor-skew/);
+  assert.match(text, /confirmed[^\n]+tauri-plugin-skew/);
+  write(root, 'src-tauri/Cargo.lock', cargo + crate('tauri', '2.4.0') + crate('tauri-plugin-fs', '2.4.0'));
+  const ambiguous = audit();
+  assert.deepEqual(evidence(ambiguous), {[coreRule]: 'unknown', [pluginRule]: 'unknown'});
+  assert.equal(ambiguous.frameworkFindings.length, 0);
 });
 
 test('Electron mac targets and run defaults belong to their own application', () => {
@@ -444,6 +556,39 @@ test('Node toolchain pins are checked against the official schedule (EOL, mainte
     assert.ok(out.warnings.some(w => /离线模式未核验/.test(w)));
   } finally { fs.rmSync(root, { recursive: true }); }
 });
+test('Action upgrade suggestions respect pin precision and the available release evidence', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const oldSha = 'a'.repeat(40), newSha = 'b'.repeat(40);
+  const refs = [oldSha, 'v1.0.2', 'v1.0', 'v1', 'main', 'v8', 'feature42', 'v1.0.2-rc.1', 'other-v1.0.0'];
+  const steps = refs.map(ref => `      - uses: example/tool/run@${ref}`);
+  steps.push('      - uses: example/tags-only@v1', '      - uses: example/exact-only@v1');
+  write(root, '.github/workflows/test.yml', ['jobs:', '  test:', '    steps:', ...steps].join('\n'));
+  const tags = ['v2.1.3', 'v2.1', 'v2', 'v1.0.2', 'v1'].map(name => ({name, commit: {sha: name.startsWith('v2') ? newSha : oldSha}}));
+  write(root, 'responses.mjs', `globalThis.fetch = async url => {
+    const tags = ${JSON.stringify(tags)};
+    if (url.includes('/releases/latest')) {
+      if (url.includes('/tags-only/')) return {ok: false, status: 404};
+      return {ok: true, json: async () => ({tag_name: 'v2.1.3'})};
+    }
+    if (url.includes('/tags?')) return {ok: true, json: async () => url.includes('/exact-only/') ? tags.filter(t => t.name !== 'v2') : tags};
+    throw Error('Unexpected test URL ' + url);
+  };`);
+  const run = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(root, 'responses.mjs')).href,
+    path.join(base, 'scripts/audit.mjs'), root, '--ci-only', '--json'], {encoding: 'utf8'});
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  const report = JSON.parse(run.stdout);
+  const pins = report.actions.filter(a => a.repository === 'example/tool').map(a => a.suggestedPin);
+  assert.deepEqual(pins, [newSha, 'v2.1.3', 'v2.1', 'v2', null, null, null, null, null].map(ref => ref && 'example/tool/run@' + ref));
+  for (const repository of ['example/tags-only', 'example/exact-only']) {
+    assert.equal(report.actions.find(a => a.repository === repository).suggestedPin, null);
+  }
+  const behind = report.ciFindings.filter(f => f.id === 'action-major-behind');
+  assert.equal(behind.length, 6);
+  assert.equal(behind.filter(f => f.confidence === 'heuristic').length, 1);
+  assert.ok(behind.find(f => f.confidence === 'heuristic').detail.includes('example/tags-only'));
+});
+
 test('online end-to-end with synthetic registry/release responses; since-baseline keeps inventory and CI', () => {
   const root = temp(); try {
     write(root, 'package.json', { devDependencies: { electron: '^45.0.0' } });
@@ -457,7 +602,7 @@ test('online end-to-end with synthetic registry/release responses; since-baselin
       else if (u.includes('releases.electronjs.org')) data = [{ version:'45.0.0' }, { version:'45.1.0' }, { version:'46.0.0' }];
       else if (u.includes('/releases/latest')) data = { tag_name: 'v4.0.0' };
       else if (u.includes('/releases?')) data = [{ tag_name:'v45.1.0', prerelease:false, draft:false, body:'## Features\\n- New \\x60app.makeWindow\\x60 feature', html_url:'https://github.com/electron/electron/releases/tag/v45.1.0' }];
-      else if (u.includes('/tags?')) data = [{ name:'v4.0.0', commit:{sha:'b'.repeat(40)} }, { name:'v1', commit:{sha:'a'.repeat(40)} }];
+      else if (u.includes('/tags?')) data = [{ name:'v4.0.0', commit:{sha:'b'.repeat(40)} }, { name:'v4', commit:{sha:'b'.repeat(40)} }, { name:'v1', commit:{sha:'a'.repeat(40)} }];
       else throw Error('Unexpected test URL');
       return {ok:true, status:200, json:async()=>data};
     };`);

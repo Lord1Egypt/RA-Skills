@@ -26,8 +26,10 @@ license: MIT
 
 4. Fix the evaluation policy before training. `eval.gates` replaces the default
    list in full; validate it, and preserve the approved thresholds. A tiny fixture
-   with fixture-specific gates validates plumbing, not business quality. Finish
-   with a recorded baseline, holdout policy, and explicit gate list or defaults.
+   with fixture-specific gates validates plumbing, not business quality. The
+   `demo_*` gates `tmf init` writes are such fixture gates: replace them (doctor
+   warns while they remain). Finish with a recorded baseline, holdout policy, and
+   explicit gate list or defaults.
 
 5. Assign a stable job ID, inspect durable status, then train. Prefer
    `--background` for long local jobs and retain the returned request ID; use

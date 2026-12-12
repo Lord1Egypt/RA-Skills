@@ -4,7 +4,7 @@ description: '数学概念直觉解释器（小高分数比与几何直观、初
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 💡 数学概念解释器
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 数学专项
 grade_bands:

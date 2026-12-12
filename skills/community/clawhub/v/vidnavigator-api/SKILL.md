@@ -1,9 +1,9 @@
 ---
 name: vidnavigator-api
-description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search, TikTok keyword search, profiles and LIVE rooms (found, read, and transcribed in real time), and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
+description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search (YouTube's own results, or ranked by an AI reading of the videos), a YouTube channel's videos, YouTube broadcasts live now and one live with its viewers and chat, TikTok keyword search, profiles and LIVE rooms, YouTube and TikTok lives transcribed in real time, and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
 metadata:
   author: VidNavigator
-  version: "1.4.2"
+  version: "1.7.0"
   openclaw:
     envVars:
       - name: VIDNAVIGATOR_API_KEY
@@ -29,6 +29,8 @@ pip install vidnavigator            # Python 3.8+; add the extra for asyncio: pi
 npm install vidnavigator            # JavaScript and TypeScript
 ```
 
+This skill follows the SDKs' version 4.1.0. Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
+
 ```python
 from vidnavigator import VidNavigatorClient
 client = VidNavigatorClient()  # reads VIDNAVIGATOR_API_KEY
@@ -50,7 +52,12 @@ const vn = new VidNavigatorClient({ apiKey: process.env.VIDNAVIGATOR_API_KEY! })
 | Your own fields out of a video, as JSON | `client.extract_video_data(video_url=..., schema=...)` | `vn.extractVideo({ video_url, schema })` | `POST /extract/async` |
 | The same two, also from what the video shows (text on screen, little or no speech) | add `include_scenes=True` | add `include_scenes: true` | add `"include_scenes": true` |
 | The same from your own uploaded file | `client.extract_file_data(file_id=..., what_to_extract=...)` | `vn.extractFileData({ file_id, what_to_extract })` | `POST /extract/file` |
-| YouTube videos for a query, ranked, with the best moment | `client.search_youtube(query=..., max_results=...)` | `vn.searchYouTube({ query, max_results })` | `POST /youtube/search` |
+| YouTube's own results for a query, without AI, page by page | `client.search_youtube(query=...)` | `vn.searchYouTube({ query })` | `POST /youtube/search` with `"analyze": false` |
+| YouTube videos for a query, ranked by an AI reading of each one, with the best moment | `client.search_youtube(query=..., analyze=True, max_results=...)` | `vn.searchYouTube({ query, analyze: true, max_results })` | `POST /youtube/search` |
+| The videos of a YouTube channel | `client.list_youtube_channel_videos(channel=...)` | `vn.listYouTubeChannelVideos({ channel })` | `POST /youtube/channel` |
+| YouTube broadcasts live now | `client.list_youtube_live(query=...)` | `vn.listYouTubeLive({ query })` | `POST /youtube/live/search` |
+| One YouTube live: is a channel live, its viewers, likes and latest chat messages | `client.get_youtube_live_info(channel=..., include_comments=True)` | `vn.getYouTubeLiveInfo({ channel, include_comments: true })` | `POST /youtube/live/info` |
+| What is said in a YouTube live, as it is said | `client.start_youtube_live_transcription(channel=...)`, then `client.stream_youtube_live_transcription_events(session_id=...)` | `vn.startYouTubeLiveTranscription({ channel })`, then `vn.streamYouTubeLiveTranscriptionEvents({ session_id })` | `POST /youtube/live/transcribe`, `GET /youtube/live/transcribe/events` |
 | TikTok videos for a keyword | `client.search_tiktok(query=..., max_results=...)` | `vn.tiktokSearch({ query, max_results })` | `POST /tiktok/search` |
 | The videos of a TikTok account | `client.scrape_tiktok_profile(profile_url=...)` | `vn.tiktokProfile(profileUrl)` | `POST /tiktok/profile` |
 | TikTok LIVE rooms broadcasting now | `client.search_tiktok_live(query=..., country=...)` | `vn.tiktokLiveSearch({ query, country })` | `POST /tiktok/live/search` |
@@ -61,6 +68,8 @@ const vn = new VidNavigatorClient({ apiKey: process.env.VIDNAVIGATOR_API_KEY! })
 | Your own audio or video file | `client.upload_file(path, wait_for_completion=True)` | `vn.uploadFile({ filePath, wait_for_completion: true })` | `POST /upload/file` |
 | The scenes of your own video file, analyzed once and kept with it | `client.upload_file(path, include_scenes=True)` or `client.watch_file(file_id)` | `vn.uploadFile({ filePath, include_scenes: true })` or `vn.watchFile(file_id)` | `POST /upload/file`, `POST /watch/file` |
 | Credits left | `client.get_usage()` | `vn.getUsage()` | `GET /usage` |
+
+Over HTTP, `POST /youtube/search` without `analyze` is the AI search: send `"analyze": false` for YouTube's own results. The SDKs 4.0.0 do the opposite (see [SDK 4.0.0](#sdk-400)).
 
 There is no separate analysis call: SDK 3.0.0 removed `analyze_video`, `submit_analyze_video` and `analyze_file` (JavaScript `analyzeVideo`, `analyzeFile` and `vn.analyze`), and the API no longer has `/analyze/video` or `/analyze/file`. Summaries and answers to questions come from extraction, as above. When you meet the old calls in existing code, replace them: [Moving from the analyze endpoints](https://docs.vidnavigator.com/guides/analyzing-videos.md).
 
@@ -78,9 +87,56 @@ def read_video(url: str) -> str:
 
 Without `transcript_text`, `transcript` is a list of segments with `text`, `start` and `end` in seconds; the video's details are in `video_info`. A video without captions, on YouTube too, can be transcribed with speech-to-text.
 
+## YouTube search and lists
+
+`search_youtube()` / `vn.searchYouTube()` has two modes:
+
+- **Without AI, the default in the SDKs 4.0.0**: YouTube's own results, as YouTube lists them, up to 100 per call (`max_results`, default 20), with `next_cursor` for the next ones (the query and the filters travel in it; it is `null` when YouTube has no more). Filters: `upload_date` (`hour`, `today`, `week`, `month`, `year`), `type` (`all`, `videos` without Shorts, `shorts` only), `include_shorts`, `length` (`short` under 3 minutes, `medium` 3 to 20, `long` over 20), `features` (`hd`, `4k`, `subtitles`, `creative_commons`...: a video must have them all), `focus` (`relevance`, YouTube's order, or `popularity`, most viewed first) and `country` (the country the search is made from, default `us`).
+- **With `analyze=True` (`analyze: true`)**: the AI search. Each candidate is read and ranked against the query, with a summary and its best moment. `max_results` caps how many are analysed, and so the cost. It takes `start_year`, `end_year`, `duration` (maximum length in seconds), `use_enhanced_search` and `focus` (`relevance`, `recency`, `popularity`, `brevity`).
+
+A parameter of the other mode is refused before anything is sent (Python `ValueError`, JavaScript `VidNavigatorError`).
+
+```python
+page = client.search_youtube(query="street food", upload_date="week", type="videos", max_results=50)
+for video in page.data.results:
+    print(video.title, video.views, video.published_text, video.url)
+if page.data.next_cursor:
+    more = client.search_youtube(cursor=page.data.next_cursor, max_results=50)
+
+ranked = client.search_youtube(query="how mRNA vaccines work", analyze=True, max_results=5)
+
+channel = client.list_youtube_channel_videos(channel="@FRANCE24", sort="popular", max_results=100)
+print(channel.data.channel.title, len(channel.data.videos), channel.data.next_cursor)
+
+live = client.list_youtube_live(query="breaking news", focus="popularity", country="gb")
+for broadcast in live.data.results:
+    print(broadcast.live_viewers, broadcast.title, broadcast.url)
+
+info = client.get_youtube_live_info(channel="@newschannel", include_comments=True)
+print(info.data.live.status, info.data.live.viewers, info.data.live.likes)
+for message in info.data.comments:
+    print(message.author, message.text)
+```
+
+```ts
+const page = await vn.searchYouTube({ query: 'street food', upload_date: 'week', type: 'videos', max_results: 50 });
+const more = page.next_cursor ? await vn.searchYouTube({ cursor: page.next_cursor, max_results: 50 }) : null;
+const ranked = await vn.searchYouTube({ query: 'how mRNA vaccines work', analyze: true, max_results: 5 });
+const { channel, videos, next_cursor } = await vn.listYouTubeChannelVideos({ channel: '@FRANCE24', sort: 'popular' });
+const live = await vn.listYouTubeLive({ query: 'breaking news', focus: 'popularity', country: 'gb' });
+const { live: one, comments, pinned_comment } = await vn.getYouTubeLiveInfo({ channel: '@newschannel', include_comments: true });
+```
+
+- A listed video has `id`, `title`, `url`, `thumbnail`, `description` (the excerpt YouTube shows; search results only), `duration` (seconds), `views` (as YouTube displays them, rounded above 1,000), `live_viewers` (a live broadcast), `published_text` (relative, in English: `3 days ago`), `channel`, `channel_id`, `channel_url`, and the flags `is_short`, `is_live` and `is_upcoming`. Fields that do not apply are left out. `get_transcript` gives the exact date of a video.
+- `list_youtube_channel_videos` (`listYouTubeChannelVideos`) lists a channel's Videos tab, not its Shorts or its Live tab: `latest` (default), `popular` or `oldest` first, up to 300 per call (default 30), with the channel's `id`, `title`, `handle`, `subscriber_count` and `video_count`. `channel` takes the channel's URL, its `@handle` or its `UC...` ID. A channel that does not exist is `NotFoundError` (`channel_not_found`), an address that is not a channel `BadRequestError` (`invalid_channel`).
+- `list_youtube_live` (`listYouTubeLive`) lists the broadcasts live now for a keyword, with `live_viewers`, up to 100 per call, with `focus`, `features`, `country` and a cursor.
+- `get_youtube_live_info` (`getYouTubeLiveInfo`, SDK 4.1.0) reads one live, by exactly one of `video_id`, `url` or `channel` (the live it broadcasts now, or the one it has scheduled): `live` has `status` (`live`, `upcoming`, `ended`), `viewers` (the exact count, while on air), `views` (once ended), `likes`, `date_text`, the channel with `channel_subscribers` and `channel_verified`, and `chat_enabled`. With `include_comments`, `comments` (the latest chat messages, newest first; YouTube keeps about 70, `comments_limit` up to 100) with `author`, `text`, `created_at`, `type` (`text`, `super_chat`, `super_sticker`, `membership`), `amount` and `badges`, and `pinned_comment`. An ended live or a chat that is off has no messages. A video that was never a live, or a channel with no live: `NotFoundError` (`live_not_found`). It costs the same with or without the chat.
+- A cursor works only on the call that made it (`invalid_cursor` otherwise). YouTube can return a video again on a later page.
+- When YouTube does not answer, the call fails with `502 youtube_unavailable`: retry later. A failed call is not charged.
+
 ## Background jobs
 
-Speech-to-text, extraction, tweet analysis and the three TikTok searches run as jobs on VidNavigator's servers. The SDK methods above submit the job, wait and return the result, for media of any length. To run many at once, submit them all first, then collect:
+Speech-to-text, extraction, tweet analysis and the three TikTok searches run as jobs on VidNavigator's servers; the YouTube searches, lists and live info answer directly. The SDK methods above submit the job, wait and return the result, for media of any length. To run many at once, submit them all first, then collect:
 
 ```python
 jobs = [client.submit_transcribe_video(video_url=url) for url in urls]
@@ -128,7 +184,37 @@ for await (const event of vn.streamTikTokLiveTranscriptionEvents({ session_id: s
 - Set `max_duration_minutes` to what the task needs (default 60, a LIVE can last hours), and stop the sessions nobody reads any more: `client.stop_tiktok_live_transcription(session_id)`, `vn.stopTikTokLiveTranscription(session_id)`.
 - The event stream carries every session of the account when no `session_id` is given. It reconnects by itself and resumes where it was cut, so no sentence is lost. Simpler alternatives: poll `client.get_tiktok_live_transcription(session_id, after_seq=...)` (`vn.getTikTokLiveTranscription`), or pass a `webhook_url` when starting.
 - `include_partials=True` adds the sentence being said (`partial` events, which can still change); `include_speakers=True` adds a speaker label to each sentence; `language` is the language spoken, when it is known.
+- Closing your connection does not stop a session, but a session nobody follows for 2 minutes (no event stream open on it, no read, no webhook) stops by itself, with `end_reason` `no_reader`.
 - Guide, with the three ways to read and what ends a session: https://docs.vidnavigator.com/guides/tiktok-live-transcription.md
+
+## A YouTube live in real time
+
+The same session, events and options as on TikTok (SDK 4.0.0), on the YouTube paths. Name the live by exactly one of `video_id` (for example the `id` of a `list_youtube_live` result), `url` (the live's URL, or a channel URL) or `channel` (an `@handle`, a channel URL or a `UC...` ID: the live that channel is broadcasting now).
+
+```python
+started = client.start_youtube_live_transcription(channel="@newschannel", max_duration_minutes=60)
+session_id = started.data.session.id
+for event in client.stream_youtube_live_transcription_events(session_id=session_id):
+    if event.event == "final":
+        print(event.segment.start, event.segment.text)
+    elif event.event == "ended":
+        print(event.data["end_reason"])
+        break
+```
+
+```ts
+const { session } = await vn.startYouTubeLiveTranscription({ channel: '@newschannel', max_duration_minutes: 60 });
+for await (const event of vn.streamYouTubeLiveTranscriptionEvents({ session_id: session.id })) {
+  if (event.event === 'final') console.log(event.data.start, event.data.text);
+}
+```
+
+- The video must be live now: otherwise `LiveEndedError` (`409 live_ended`: the live has ended, has not started, or the video is not a live). A video, or a channel, that does not exist or is not live: `NotFoundError` (`live_not_found`).
+- A live restricted to members or by age cannot be transcribed: the start answers `502 live_unavailable`, as it does when YouTube does not serve a live's sound (then retry later).
+- A final sentence typically arrives five to ten seconds after it was said: YouTube delivers a live's sound in pieces of a few seconds.
+- The limit of lives transcribed at once counts TikTok and YouTube together (`TooManyActiveSessionsError`). The event stream does not: `GET /youtube/live/transcribe/events` carries the YouTube sessions only, and the TikTok calls do not know a YouTube session (`session_not_found`).
+- Read, list and stop with `get_youtube_live_transcription(session_id, after_seq=...)`, `list_youtube_live_transcriptions()` and `stop_youtube_live_transcription(session_id)` (`getYouTubeLiveTranscription`, `listYouTubeLiveTranscriptions`, `stopYouTubeLiveTranscription`). A session nobody follows for 2 minutes stops by itself (`no_reader`), as on TikTok.
+- Guide: https://docs.vidnavigator.com/guides/youtube-live-transcription.md
 
 ## Extraction
 
@@ -170,6 +256,34 @@ resp = client.extract_video_data(
 - With `include_scenes`, values can also come from what the video shows, and the result has `frames_analyzed`; `scenes_error` or `transcript_error` says when one of the two sources was missing. For the scenes themselves, with their times, use `watch`.
 - An invalid schema is refused with `invalid_schema` before anything is billed; a request with neither `schema` nor `what_to_extract` with `missing_parameter`.
 
+## SDK 4.0.0
+
+Python `vidnavigator` 4.0.0 and JavaScript `vidnavigator` 4.0.0 changed two things that break 3.x code:
+
+- **`search_youtube()` / `searchYouTube()` no longer use AI by default.** They return YouTube's own results, the same call as `list_youtube_search()` / `listYouTubeSearch()`, which stay. Code that used them for the AI search passes `analyze=True` / `analyze: true`: same parameters, same result, partial results included. The API does not change (`POST /youtube/search` without `analyze` is still the AI search): the SDKs now send `analyze` with every search.
+
+  ```python
+  # 3.x
+  results = client.search_youtube(query="how to train a neural network", start_year=2023)
+  # 4.0.0
+  results = client.search_youtube(query="how to train a neural network", analyze=True, start_year=2023)
+  ```
+
+- **The deprecated methods are removed.** Replace them when you meet them:
+
+  | Removed | Use instead |
+  |---|---|
+  | `search_videos(...)`, `searchVideos(payload)` | `search_youtube(..., analyze=True)`, `searchYouTube({ ...payload, analyze: true })` |
+  | `get_youtube_transcript(...)`, `getYouTubeTranscript(payload)` | `get_transcript(...)`, `getTranscript(payload)` |
+  | `analyze_file_scenes(file_id)`, `analyzeFileScenes(file_id)` | `watch_file(file_id)`, `watchFile(file_id)` |
+  | `detail` on watch calls | Nothing: leave it out |
+  | Python `RateLimitExceeded`, `JobTimeoutError` | `RateLimitExceededError`, `TaskTimeoutError` |
+  | `ExtractionTokenUsage`, and `prompt_tokens`, `completion_tokens`, `total_tokens` on the usage block | The `usage` block (`UsageBlock`) and its `analysis_tokens` |
+
+4.0.0 also brings [YouTube LIVE transcription](#a-youtube-live-in-real-time), `type`, `length`, `features` and `country` on the YouTube search without AI, and `list_youtube_live()` / `listYouTubeLive()`. Every LIVE session and event carries `platform` (`tiktok` or `youtube`). The full list is under "What's new in 4.0.0" on https://docs.vidnavigator.com/sdks/python.md and https://docs.vidnavigator.com/sdks/javascript.md
+
+4.1.0 adds `get_youtube_live_info()` / `getYouTubeLiveInfo()`: [one YouTube live](#youtube-search-and-lists) with its viewers, likes and channel, and on request its latest chat messages. Nothing else changes.
+
 ## Errors
 
 Every SDK error extends `VidNavigatorError` and carries `status_code` and a machine-readable `error_code`: branch on the code, not on the message.
@@ -180,9 +294,9 @@ Every SDK error extends `VidNavigatorError` and carries `status_code` and a mach
 | 401 | `AuthenticationError` | Missing, invalid or deactivated API key |
 | 402 | `InsufficientCreditsError`, `StorageQuotaExceededError` (both a `PaymentRequiredError`) | Not enough credits (`insufficient_credits`), or the storage of the plan is full (`storage_quota_exceeded`) |
 | 403 | `AccessDeniedError` | The content needs a login or an age check (`content_restricted`); the plan does not include the endpoint (`access_denied`) |
-| 404 | `NotFoundError` | No transcript, no such video or file, unknown or expired `task_id` |
-| 409 | `ScenesNotAvailableError`; `LiveEndedError` | `include_scenes` on an uploaded file whose scenes are not there yet: `scenes_status` says whether to start them or to wait; a LIVE transcription asked on a room that is not on air (`live_ended`) |
-| 429 | `RateLimitExceededError`; `TooManyActiveJobsError`; `TooManyActiveSessionsError` | Too many requests; too many jobs running; too many LIVE rooms transcribed at once for the account (stop one or wait for one to end) |
+| 404 | `NotFoundError` | No transcript, no such video or file, unknown or expired `task_id`, no such YouTube channel (`channel_not_found`), no such live or not live now (`live_not_found`) |
+| 409 | `ScenesNotAvailableError`; `LiveEndedError` | `include_scenes` on an uploaded file whose scenes are not there yet: `scenes_status` says whether to start them or to wait; a LIVE transcription asked on a TikTok room or a YouTube video that is not live now (`live_ended`) |
+| 429 | `RateLimitExceededError`; `TooManyActiveJobsError`; `TooManyActiveSessionsError` | Too many requests; too many jobs running; too many lives transcribed at once for the account, TikTok and YouTube together (stop one or wait for one to end) |
 | 451 | `GeoRestrictedError` | Content not available in the region |
 | 503 | `SystemOverloadError` | Temporary overload (`system_overload`, retry after `retry_after_seconds`), or the service briefly could not authenticate or bill the request (`service_unavailable`, nothing charged): retry |
 
@@ -195,5 +309,5 @@ Waiting for a job that outlasts its timeout raises `TaskTimeoutError`: the job k
 - Test with one short video before a batch, and bound every search with `max_results`.
 - Pass `include_usage=True` to see what a call consumed; what each operation costs: https://docs.vidnavigator.com/api-reference/usage-costs.md
 - Rate limits: https://docs.vidnavigator.com/api-reference/rate-limiting.md. On `429`, wait and retry.
-- TikTok search takes a `country` (default `gb`, `us` not available); TikTok LIVE search takes one too (default `us`).
+- TikTok search takes a `country` (default `ca`, `us` not available); TikTok LIVE search takes one too (default `us`), and so do the YouTube search without AI and the YouTube live search (default `us`).
 - For an agent rather than code, the same operations are served as MCP tools at `https://api.vidnavigator.com/mcp/`: https://docs.vidnavigator.com/mcp-server.md

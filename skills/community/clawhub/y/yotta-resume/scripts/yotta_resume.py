@@ -32,7 +32,7 @@ except Exception:
 
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.2.8"
+VERSION = "0.2.9"
 SCHEMA_VERSION = "1.1"
 JD_LEXICON_VERSION = "2026-11-21.2"
 
@@ -2873,7 +2873,20 @@ def main(argv=None):
     if not getattr(parsed, "func", None):
         parser.print_help()
         return 0
-    return parsed.func(parsed)
+    try:
+        return parsed.func(parsed)
+    except Exception as error:
+        try:
+            print(
+                format_controlled_error(
+                    "YRS-INTERNAL-001",
+                    "未预期异常：{}: {}".format(type(error).__name__, error),
+                ),
+                file=sys.stderr,
+            )
+        except Exception:
+            pass
+        return 7
 
 
 if __name__ == "__main__":

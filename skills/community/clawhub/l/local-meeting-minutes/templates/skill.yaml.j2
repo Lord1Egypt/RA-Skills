@@ -1,0 +1,16 @@
+{# 魔搭 Skills manifest 模板 #}
+{# 变量: name, description, version, entry, author, tags, dependencies #}
+name: {{ name }}
+description: >-
+  {{ description }}
+version: {{ version }}
+entry: {{ entry }}
+author: {{ author }}
+tags:
+{% for tag in tags %}
+  - {{ tag }}
+{% endfor %}
+dependencies:
+{% for dep in dependencies %}
+  - {{ dep }}
+{% endfor %}

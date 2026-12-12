@@ -1,0 +1,14 @@
+NOTICE for dknowc-office-assistant-modelscope
+
+This distribution is declared license_mode = derivative.
+
+Upstream source:
+  URL: https://modelscope.cn/skills/Dknowc/dknowc-office-assistant-modelscope
+  License: MIT
+
+License terms:
+  This work is distributed under MIT. The full license text is available at
+  https://spdx.org/licenses/MIT.html (or the upstream LICENSE file).
+
+Modifications:
+  Rewritten, restructured and extended by the downstream packager.

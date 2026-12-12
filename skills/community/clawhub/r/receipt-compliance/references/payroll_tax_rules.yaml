@@ -1,0 +1,133 @@
+# payroll_tax_rules.yaml - 工资薪金个税累计预扣 + 社保数据包（v4.6.0）
+# 独立维护，结构对齐 dgngjx-skill/references/tax_2026.yaml（meta / social_insurance_bases /
+# insurance_rates / individual_income_tax），便于两包互相导入同步。
+# 说明：本包默认只放高频城市，完整城市表可从 dgngjx 数据包导入：
+#   python scripts/payroll_tax.py import-dgngjx <dgngjx的tax_2026.yaml路径>
+
+meta:
+  version: "2026.01"
+  effective_date: "2026-01-01"
+  description: "工资薪金累计预扣税率表 + 社保公积金基数比例（receipt-compliance 独立维护）"
+  maintained_by: "receipt-compliance"
+
+# 社保缴费基数上下限（元/月），对齐 dgngjx 结构
+social_insurance_bases:
+  beijing:
+    name: "北京"
+    pension:    { lower: 6821, upper: 35283 }
+    medical:    { lower: 6821, upper: 35283 }
+    unemployed: { lower: 6821, upper: 35283 }
+    injury:     { lower: 6821, upper: 35283 }
+    maternity:  { lower: 6821, upper: 35283 }
+    housing_fund: { lower: 2420, upper: 35283 }
+  shanghai:
+    name: "上海"
+    pension:    { lower: 7310, upper: 36549 }
+    medical:    { lower: 7310, upper: 36549 }
+    unemployed: { lower: 7310, upper: 36549 }
+    injury:     { lower: 7310, upper: 36549 }
+    maternity:  { lower: 7310, upper: 36549 }
+    housing_fund: { lower: 2590, upper: 36549 }
+  guangzhou:
+    name: "广州"
+    pension:    { lower: 5284, upper: 26421 }
+    medical:    { lower: 5284, upper: 26421 }
+    unemployed: { lower: 5284, upper: 26421 }
+    injury:     { lower: 5284, upper: 26421 }
+    maternity:  { lower: 5284, upper: 26421 }
+    housing_fund: { lower: 2300, upper: 26421 }
+  shenzhen:
+    name: "深圳"
+    pension:    { lower: 2360, upper: 26421 }
+    medical:    { lower: 5284, upper: 26421 }
+    unemployed: { lower: 2360, upper: 26421 }
+    injury:     { lower: 2360, upper: 26421 }
+    maternity:  { lower: 2360, upper: 26421 }
+    housing_fund: { lower: 2300, upper: 26421 }
+  hangzhou:
+    name: "杭州"
+    pension:    { lower: 4812, upper: 24060 }
+    medical:    { lower: 4812, upper: 24060 }
+    unemployed: { lower: 4812, upper: 24060 }
+    injury:     { lower: 4812, upper: 24060 }
+    maternity:  { lower: 4812, upper: 24060 }
+    housing_fund: { lower: 2280, upper: 24060 }
+  chengdu:
+    name: "成都"
+    pension:    { lower: 4246, upper: 21228 }
+    medical:    { lower: 4246, upper: 21228 }
+    unemployed: { lower: 4246, upper: 21228 }
+    injury:     { lower: 4246, upper: 21228 }
+    maternity:  { lower: 4246, upper: 21228 }
+    housing_fund: { lower: 2100, upper: 21228 }
+  wuhan:
+    name: "武汉"
+    pension:    { lower: 4077, upper: 23826 }
+    medical:    { lower: 4077, upper: 23826 }
+    unemployed: { lower: 4077, upper: 23826 }
+    injury:     { lower: 4077, upper: 23826 }
+    maternity:  { lower: 4077, upper: 23826 }
+    housing_fund: { lower: 2010, upper: 23826 }
+
+# 社保公积金缴费比例（个人 + 单位），对齐 dgngjx 结构
+insurance_rates:
+  default:
+    personal:
+      pension:    0.08
+      medical:    0.02
+      unemployed: 0.005
+      injury:     0.0
+      maternity:  0.0
+      housing_fund: 0.12
+    company:
+      pension:    0.16
+      medical:    0.095
+      unemployed: 0.005
+      injury:     0.004
+      maternity:  0.008
+      housing_fund: 0.12
+  overrides:
+    beijing:
+      personal: { housing_fund: 0.12 }
+      company:  { housing_fund: 0.12 }
+    shanghai:
+      personal: { housing_fund: 0.07 }
+      company:  { housing_fund: 0.07 }
+    guangzhou:
+      personal: { housing_fund: 0.05 }
+      company:  { housing_fund: 0.05 }
+    shenzhen:
+      personal: { housing_fund: 0.05 }
+      company:  { housing_fund: 0.05 }
+    hangzhou:
+      personal: { housing_fund: 0.12 }
+      company:  { housing_fund: 0.12 }
+    chengdu:
+      personal: { housing_fund: 0.06 }
+      company:  { housing_fund: 0.06 }
+    wuhan:
+      personal: { housing_fund: 0.08 }
+      company:  { housing_fund: 0.08 }
+
+# 个税累进税率表（综合所得年度 / 累计预扣预缴通用，7 级超额累进）
+individual_income_tax:
+  annual_threshold: 60000
+  monthly_threshold: 5000
+  brackets:
+    - { limit: 36000,   rate: 0.03, deduction: 0 }
+    - { limit: 144000,  rate: 0.10, deduction: 2520 }
+    - { limit: 300000,  rate: 0.20, deduction: 16920 }
+    - { limit: 420000,  rate: 0.25, deduction: 31920 }
+    - { limit: 660000,  rate: 0.30, deduction: 52920 }
+    - { limit: 960000,  rate: 0.35, deduction: 85920 }
+    - { limit: 999999999, rate: 0.45, deduction: 181920 }
+
+# 专项附加扣除默认值（元/月，可按实际覆盖；0 表示不扣除）
+# 累计预扣时按「累计」口径：每月传入的专项附加扣除会逐月累加。
+special_additional_defaults:
+  child_education: 2000      # 子女教育（每子女）
+  continuing_education: 400  # 继续教育（学历）
+  housing_loan: 1000         # 首套住房贷款利息
+  housing_rent: 1500         # 住房租金（按城市档，取常见值）
+  elderly_support: 3000      # 赡养老人（独生子女）
+  infant_care: 2000          # 3岁以下婴幼儿照护（每婴幼儿）

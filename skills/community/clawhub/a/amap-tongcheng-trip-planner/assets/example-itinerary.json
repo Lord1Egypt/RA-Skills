@@ -1,0 +1,432 @@
+{
+  "title": "杭州 2 日自驾慢游",
+  "city": "杭州",
+  "start_date": "2026-12-10",
+  "pace": "normal",
+  "travelers": {
+    "adults": 2,
+    "children": 0,
+    "elderly": 0,
+    "notes": ""
+  },
+  "base": {
+    "name": "杭州西湖湖滨断桥残雪亚朵酒店",
+    "poi_id": "B0FFIWVY91",
+    "lon": 120.160796,
+    "lat": 30.263346,
+    "address": "凤起路503号(凤起路地铁站E口步行150米)",
+    "price": "¥429/晚起（同程参考价，非所选日期报价）",
+    "note": "湖滨片区，步行到断桥约 20 分钟"
+  },
+  "transport": [
+    {
+      "direction": "去程",
+      "mode": "driving",
+      "label": "上海 → 杭州 自驾",
+      "from": {
+        "name": "上海人民广场",
+        "lon": 121.473701,
+        "lat": 31.230416,
+        "poi_id": "B00157917M"
+      },
+      "to": {
+        "name": "杭州西湖湖滨断桥残雪亚朵酒店",
+        "lon": 120.160796,
+        "lat": 30.263346,
+        "poi_id": "B0FFIWVY91"
+      },
+      "depart": "2026-12-09 18:30",
+      "arrive": "2026-12-09 21:20",
+      "distance_m": 180296,
+      "duration_s": 10323,
+      "toll_yuan": 71,
+      "toll_distance_m": 135514,
+      "toll_roads": [
+        "G60沪昆高速",
+        "S2杭甬高速"
+      ],
+      "source": "高德驾车路线"
+    },
+    {
+      "direction": "返程",
+      "mode": "driving",
+      "label": "杭州 → 上海 自驾",
+      "from": {
+        "name": "中国茶叶博物馆(龙井馆区)",
+        "lon": 120.113539,
+        "lat": 30.219662,
+        "poi_id": "B023B09JN4"
+      },
+      "to": {
+        "name": "上海人民广场",
+        "lon": 121.473701,
+        "lat": 31.230416,
+        "poi_id": "B00157917M"
+      },
+      "depart": "2026-12-11 14:50",
+      "arrive": "2026-12-11 17:55",
+      "distance_m": 190751,
+      "duration_s": 10910,
+      "toll_yuan": 77,
+      "toll_distance_m": 146580,
+      "toll_roads": [
+        "G60沪昆高速",
+        "G15沈海高速",
+        "G50沪渝高速"
+      ],
+      "source": "高德驾车路线"
+    }
+  ],
+  "weather": [
+    {
+      "date": "2026-12-10",
+      "day": "小雨",
+      "night": "多云",
+      "temp": "4~9℃"
+    },
+    {
+      "date": "2026-12-11",
+      "day": "多云",
+      "night": "小雨",
+      "temp": "4~10℃"
+    }
+  ],
+  "alerts": [
+    {
+      "level": "warn",
+      "text": "Day 1 白天小雨、最高 9℃：断桥白堤段是露天步行，带伞并穿防滑鞋；雨大时把断桥压缩到 20 分钟，多留时间给浙江省博物馆。"
+    },
+    {
+      "level": "info",
+      "text": "浙江省博物馆孤山馆区周一闭馆，中国茶叶博物馆龙井馆区周二闭馆，本行程的周四、周五都能进。灵隐飞来峰景区 2025 年 12 月起免费但需提前 1 天实名预约，记得先约。"
+    },
+    {
+      "level": "info",
+      "text": "西湖、灵隐景区周边停车位紧张，节假日常有临时交通管制，建议早出发或停在景区外围停车场。"
+    }
+  ],
+  "days": [
+    {
+      "date": "2026-12-10",
+      "theme": "西湖湖畔 + 清河坊",
+      "area": "北山街 · 孤山 · 南山路 · 河坊街",
+      "items": [
+        {
+          "type": "note",
+          "start": "08:30",
+          "text": "从酒店出发，沿北山街步行去断桥"
+        },
+        {
+          "type": "leg",
+          "mode": "walking",
+          "distance_m": 1212,
+          "duration_s": 1251
+        },
+        {
+          "type": "poi",
+          "start": "08:55",
+          "end": "09:40",
+          "name": "杭州西湖风景名胜区-断桥残雪",
+          "poi_id": "B023B01EE6",
+          "lon": 120.151347,
+          "lat": 30.258151,
+          "rating": "4.9",
+          "open_time": "24小时营业",
+          "address": "北山街 · 白堤东端",
+          "tags": [
+            "户外",
+            "免费"
+          ],
+          "desc": "早上人少，适合拍白堤与保俶塔。从断桥上白堤一路往西走到孤山，就是下一站。",
+          "photo": "http://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70",
+          "cost": "免费（开放式景点）"
+        },
+        {
+          "type": "leg",
+          "mode": "walking",
+          "distance_m": 1242,
+          "duration_s": 1263,
+          "note": "沿白堤步行"
+        },
+        {
+          "type": "poi",
+          "start": "10:05",
+          "end": "11:30",
+          "name": "浙江省博物馆(孤山馆区)",
+          "poi_id": "B023B06XVX",
+          "lon": 120.143778,
+          "lat": 30.251243,
+          "rating": "4.6",
+          "open_time": "09:00-17:00",
+          "opentime2": "周二至周日 09:00-17:00开放 最晚进入16:30； 周一 全天不开放",
+          "address": "孤山路25号",
+          "tags": [
+            "室内",
+            "免费",
+            "需预约"
+          ],
+          "desc": "室内馆，下雨天的主力站。需提前在官方渠道预约。",
+          "photo": "http://store.is.autonavi.com/showpic/9cb883411f7c9ff49fb41d3d695839ce",
+          "cost": "免费（需预约，同程）"
+        },
+        {
+          "type": "leg",
+          "mode": "walking",
+          "distance_m": 1750,
+          "duration_s": 1823,
+          "note": "沿白堤回北山街"
+        },
+        {
+          "type": "meal",
+          "start": "12:05",
+          "end": "13:15",
+          "name": "钱江餐厅",
+          "poi_id": "B0GU4RW6Z3",
+          "lon": 120.148472,
+          "lat": 30.259527,
+          "rating": "4.6",
+          "cost": "¥140",
+          "open_time": "11:00-14:00 16:00-21:00",
+          "address": "北山街32号",
+          "desc": "湖边杭帮菜，午市 14:00 结束。",
+          "alt": "雨大不想走回头路时，可在孤山附近另找一家"
+        },
+        {
+          "type": "leg",
+          "mode": "driving",
+          "distance_m": 7074,
+          "duration_s": 1482,
+          "toll_yuan": 0
+        },
+        {
+          "type": "poi",
+          "start": "13:50",
+          "end": "15:40",
+          "name": "雷峰塔景区",
+          "poi_id": "B023B09LKR",
+          "lon": 120.148849,
+          "lat": 30.230934,
+          "rating": "4.7",
+          "open_time": "08:00-17:30",
+          "opentime2": "11-01至03-15 周一至周日 08:00-17:30 最晚进入17:00",
+          "address": "南山路15号",
+          "desc": "冬季 17:00 停止入场。登塔看西湖全景，塔内有电梯和室内展厅，下雨也能看。",
+          "photo": "http://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754",
+          "cost": "¥40/人（成人票）"
+        },
+        {
+          "type": "leg",
+          "mode": "driving",
+          "distance_m": 4187,
+          "duration_s": 1208,
+          "toll_yuan": 0
+        },
+        {
+          "type": "poi",
+          "start": "16:15",
+          "end": "17:45",
+          "name": "清河坊历史文化特色街区",
+          "poi_id": "B023B07SJZ",
+          "lon": 120.169899,
+          "lat": 30.239827,
+          "rating": "4.7",
+          "open_time": "24小时营业",
+          "address": "河坊街180号",
+          "tags": [
+            "街区",
+            "免费"
+          ],
+          "desc": "河坊街和南宋御街一带，傍晚亮灯后最有气氛，适合逛老字号买伴手礼。",
+          "photo": "http://store.is.autonavi.com/showpic/e7a956f2beba64afa31364a6858dac82",
+          "cost": "免费（开放式街区）"
+        },
+        {
+          "type": "leg",
+          "mode": "walking",
+          "distance_m": 146,
+          "duration_s": 174
+        },
+        {
+          "type": "meal",
+          "start": "17:55",
+          "end": "19:15",
+          "name": "王润兴酒楼",
+          "poi_id": "B0FFGB9XAI",
+          "lon": 120.170794,
+          "lat": 30.240169,
+          "rating": "4.5",
+          "cost": "¥74",
+          "open_time": "09:00-14:00 16:00-21:00",
+          "address": "河坊街101-103号",
+          "desc": "河坊街口的老字号杭帮菜。"
+        },
+        {
+          "type": "leg",
+          "mode": "driving",
+          "distance_m": 3665,
+          "duration_s": 997,
+          "toll_yuan": 0
+        },
+        {
+          "type": "hotel",
+          "start": "19:40",
+          "name": "杭州西湖湖滨断桥残雪亚朵酒店",
+          "poi_id": "B0FFIWVY91",
+          "lon": 120.160796,
+          "lat": 30.263346
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "theme": "灵隐 + 龙井茶乡",
+      "area": "灵隐 · 天竺 · 龙井",
+      "items": [
+        {
+          "type": "note",
+          "start": "08:00",
+          "text": "从酒店开车去灵隐，早到好停车"
+        },
+        {
+          "type": "leg",
+          "mode": "driving",
+          "distance_m": 8805,
+          "duration_s": 1778,
+          "toll_yuan": 0
+        },
+        {
+          "type": "poi",
+          "start": "08:40",
+          "end": "11:10",
+          "name": "灵隐寺",
+          "poi_id": "B023B02842",
+          "lon": 120.101406,
+          "lat": 30.240826,
+          "rating": "4.8",
+          "open_time": "07:30-18:00",
+          "address": "法云弄1号",
+          "tags": [
+            "免费",
+            "需预约"
+          ],
+          "desc": "2025 年 12 月 1 日起飞来峰景区（含灵隐寺、永福寺、韬光寺）免费入园，需至少提前 1 天在支付宝或微信「杭州灵隐飞来峰」小程序实名预约，上午场 7:30–12:00。飞来峰石窟造像在进寺路上，别错过。",
+          "photo": "http://store.is.autonavi.com/showpic/4aa0a6a1b6ee72c9833441f363cbb43a",
+          "cost": "免费（需提前 1 天实名预约）"
+        },
+        {
+          "type": "leg",
+          "mode": "walking",
+          "distance_m": 856,
+          "duration_s": 1044
+        },
+        {
+          "type": "meal",
+          "start": "11:35",
+          "end": "12:45",
+          "name": "天竺人家·杭州土菜(西湖灵隐寺13年老店)",
+          "poi_id": "B0LRAR1BLC",
+          "lon": 120.105727,
+          "lat": 30.239235,
+          "rating": "4.5",
+          "cost": "¥72",
+          "open_time": "10:30-22:00",
+          "address": "西湖街道天竺路14号",
+          "alt": "想吃素斋可选附近永福寺的福泉素斋"
+        },
+        {
+          "type": "leg",
+          "mode": "driving",
+          "distance_m": 5829,
+          "duration_s": 874,
+          "toll_yuan": 0
+        },
+        {
+          "type": "poi",
+          "start": "13:10",
+          "end": "14:40",
+          "name": "中国茶叶博物馆(龙井馆区)",
+          "poi_id": "B023B09JN4",
+          "lon": 120.113539,
+          "lat": 30.219662,
+          "rating": "4.6",
+          "open_time": "09:30-16:00",
+          "opentime2": "周一,周三至周日 09:30-16:00；周二 全天关闭",
+          "address": "满觉陇路翁家山268号",
+          "tags": [
+            "半室内",
+            "茶园"
+          ],
+          "desc": "建在翁家山茶园里，看完展馆可以在茶园步道走一圈，喝杯龙井。",
+          "photo": "http://store.is.autonavi.com/showpic/9eae1941fded2b5843b67d28bfa4bfea",
+          "cost": "免费"
+        },
+        {
+          "type": "note",
+          "start": "14:50",
+          "text": "从茶博直接自驾返沪，见「交通与住宿 · 返程」"
+        }
+      ]
+    }
+  ],
+  "budget": {
+    "currency": "CNY",
+    "per_person": true,
+    "items": [
+      {
+        "item": "餐饮（3 顿正餐）",
+        "amount": 286,
+        "note": "钱江餐厅 140 + 王润兴 74 + 天竺人家 72",
+        "source": "高德人均"
+      },
+      {
+        "item": "景区门票",
+        "amount": 40,
+        "note": "雷峰塔 ¥40；断桥、清河坊、浙博、灵隐飞来峰、茶博免费",
+        "source": "同程、灵隐寺官网公告、网络攻略"
+      },
+      {
+        "item": "住宿 2 晚",
+        "amount": 429,
+        "note": "¥429/晚 × 2 晚，2 人一间按人均分摊；同程参考价，非所选日期报价",
+        "source": "同程"
+      },
+      {
+        "item": "停车费",
+        "amount": null,
+        "note": "未公开（已查：高德停车场详情、网络搜索），景区停车场按时计费，以现场为准",
+        "source": ""
+      }
+    ]
+  },
+  "packing": [
+    "折叠伞、防滑鞋",
+    "保暖外套（最低 4℃）",
+    "身份证（博物馆预约、景区购票）",
+    "充电宝"
+  ],
+  "tips": [
+    "浙江省博物馆需提前预约，雷峰塔冬季 17:00 停止入场。",
+    "高速费按高德推荐路线计算；选择「不走高速」可省去过路费，但单程多约 2 小时。"
+  ],
+  "assumptions": [
+    "2 位成人，常规节奏",
+    "1 辆 7 座以下小客车自驾，前一晚抵达杭州",
+    "住湖滨片区，景点之间开车，西湖边短途步行"
+  ],
+  "amap": {
+    "personal_map_uri": "amapuri://workInAmap/createWithToken?polymericId=mcp_EXAMPLE_PLACEHOLDER&from=MCP"
+  },
+  "sources": {
+    "fetched_at": "2026-12-08",
+    "tools": [
+      "maps_text_search",
+      "maps_search_detail",
+      "maps_around_search",
+      "maps_distance",
+      "maps_weather",
+      "maps_schema_personal_map",
+      "route_cost.py（高德驾车路线 v5 · 过路费）"
+    ],
+    "notes": "示例数据，用于演示结构与渲染效果；行程卡链接是占位符。价格来源：同程（浙博、灵隐飞来峰 ¥0、亚朵 ¥429 参考价）、灵隐寺官网公告 https://jp.lingyinsi.org/detail_15103.html （飞来峰景区免费预约制）、https://chinaexplorertour.com/2025/blog/hangzhou-leifeng-pagoda-visitor-guide-tips-tickets-transport/ （雷峰塔 ¥40）、https://hellochinatrip.com/attractions/china-tea-museum/ （茶博免费）。"
+  }
+}

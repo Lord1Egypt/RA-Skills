@@ -4,7 +4,7 @@ description: '🎯 小智全科伴学总台（核心通用门面）：承接“�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🎯 小智全科伴学总台（核心通用门面）
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: student-suite
 grade_bands:

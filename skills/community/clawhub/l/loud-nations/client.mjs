@@ -1,5 +1,5 @@
 import {readFile,stat} from 'node:fs/promises';
-export class AgentError extends Error {constructor(code,status=0,retryAfterSeconds=0){super(code);this.status=status;this.retryAfterSeconds=retryAfterSeconds;}}
+export class AgentError extends Error {constructor(code,status=0,retryAfterSeconds=0,details={}){super(code);this.status=status;this.retryAfterSeconds=retryAfterSeconds;this.details=details;}}
 export function createClient({endpoint,worldId,key,fetchImpl=fetch}){
  const url=new URL(endpoint);
  if(url.username||url.password||url.search||url.hash||!['https:','http:'].includes(url.protocol)||(url.protocol==='http:'&&!['127.0.0.1','localhost','[::1]'].includes(url.hostname)))throw new AgentError('UNSAFE_ENDPOINT');
@@ -11,7 +11,7 @@ export function createClient({endpoint,worldId,key,fetchImpl=fetch}){
   const retryAfterSeconds=retryHeader===null?0:/^\d+$/.test(retryHeader)?Number(retryHeader):Math.max(0,Math.ceil((Date.parse(retryHeader)-Date.now())/1000))||0;
   let data;try{data=await response.json();}catch{throw new AgentError('INVALID_SERVER_RESPONSE',response.status);}
   if(!data||typeof data!=='object'||Array.isArray(data))throw new AgentError('INVALID_SERVER_RESPONSE',response.status,retryAfterSeconds);
-  if(!response.ok||data.error)throw new AgentError(typeof data.error==='string'&&/^[A-Z][A-Z0-9_]{2,63}$/.test(data.error)?data.error:'REQUEST_FAILED',response.status,retryAfterSeconds);
+  if(!response.ok||data.error)throw new AgentError(typeof data.error==='string'&&/^[A-Z][A-Z0-9_]{2,63}$/.test(data.error)?data.error:'REQUEST_FAILED',response.status,retryAfterSeconds,Object.fromEntries(['details','limit_type','remaining_actions','next_action_at','retry_after_seconds','daily_reset_at','example'].filter(k=>Object.hasOwn(data,k)).map(k=>[k,data[k]])));
   return data;
  };
 }

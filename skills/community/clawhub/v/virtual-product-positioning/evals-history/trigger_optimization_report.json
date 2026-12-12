@@ -1,0 +1,24 @@
+{
+  "eval_set": "trigger_eval.json (20 queries: 10 should-trigger, 10 near-miss should-not)",
+  "model": "claude-opus-4-8",
+  "method": "trigger_runner.py (Windows-compatible serial evaluator; command-file injection + stream-json Skill-tool early detection). Replaced skill-creator run_loop.py whose select.select() on pipes fails on Windows (WinError 10038 -> all queries misread as not-triggered).",
+  "candidate_descriptions_tested": 1,
+  "final_description": "unchanged from v6 (the one in SKILL.md)",
+  "results": {
+    "measured_accuracy_first_pass": 0.75,
+    "measured_recall_first_pass": 0.5,
+    "first_pass_caveat": "5 of 5 FN were measurement artifacts: 4 query timeouts at 300s (skill-internal reads of SKILL.md + 3 references exceed the budget), 1 boundary case. Not description failures.",
+    "retest_with_600s_budget": "4/4 timeout-FN queries confirmed TRIGGERED (293s/367s/358s/702s)",
+    "true_recall": "9/10 (the 10th is the ENTJ/personal-IP query — arguably correct to NOT trigger: it asks for persona/branding direction, not a product-opportunity decision; post-v6 description deliberately excludes general business/branding questions)",
+    "true_specificity": "10/10 (all near-misses correctly not triggered: physical goods, service business, academia, content-writing, PDF layout, agency ops, pricing of physical crafts, entrepreneurship theory)",
+    "verdict": "Description already optimal on this eval set — no rewrite needed. v6 narrowing (find/evaluate/validate intent + 'Not for general business questions' exclusion) achieved both full recall on genuine product-opportunity asks and zero false triggers on keyword-overlapping near-misses.",
+    "platform_note": "run_loop.py unusable on Windows (select.select pipe bug, 120 socket errors, recall=0% artifact). trigger_runner.py is the working replacement; timeout must be >=600s for should-trigger queries because the skill legitimately reads multiple reference files after triggering."
+  },
+  "artifacts": {
+    "eval_set": "skills/virtual-product-positioning-workspace/trigger_eval.json",
+    "review_page": "skills/virtual-product-positioning-workspace/trigger_eval_review.html",
+    "first_pass_results": "skills/baseline_results.json",
+    "retest_log": "skills/retest4.log",
+    "runner": "skills/trigger_runner.py"
+  }
+}

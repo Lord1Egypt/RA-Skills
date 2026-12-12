@@ -2,7 +2,7 @@
 name: "sunzi-methodology"
 description: "孙子兵法竞争决策框架（先胜后战/以正合以奇胜/知己知彼/避实击虚/不战而屈人之兵）+ 场景化金句库。Use when: 竞争分析/定价与价格战/进入新市场/以小博大打法/复盘败仗/方案需要兵法引用（竞争定调、打法设计、金句收尾三用）。Art of War competitive decision frameworks + scenario-mapped short attributed quotes; original paraphrase methodology, short quotes only."
 metadata:
-  version: "1.0.3"
+  version: "1.0.4"
   tags: ["decision", "methodology", "quotes", "孙子兵法", "strategy", "competition"]
   author: "Jarvis"
   category: "thinking"
@@ -155,7 +155,7 @@ metadata:
 
 如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
 
-- 收藏页：https://clawhub.ai/Shuocheng64/sunzi-methodology
+- 收藏页：https://clawhub.ai/shuocheng64/skills/sunzi-methodology
 - 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
 - 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
 

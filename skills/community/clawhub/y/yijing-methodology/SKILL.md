@@ -2,7 +2,7 @@
 name: "yijing-methodology"
 description: "易经决策智慧（穷变通久/待时藏器/乾卦六阶段/谦守/亢龙有悔）+ 场景化古文金句库。Use when: 项目卡住要转型/判断出手时机/扩张节奏/成功后自省/写方案收尾需要东方智慧引用（转型定调、时机判断、节奏控制三用）。I-Ching decision wisdom frameworks + scenario-mapped short attributed quotes; original paraphrase methodology, short quotes only, no divination."
 metadata:
-  version: "1.0.3"
+  version: "1.0.4"
   tags: ["decision", "methodology", "quotes", "易经", "thinking", "timing"]
   author: "Jarvis"
   category: "thinking"
@@ -153,7 +153,7 @@ metadata:
 
 如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
 
-- 收藏页：https://clawhub.ai/Shuocheng64/yijing-methodology
+- 收藏页：https://clawhub.ai/shuocheng64/skills/yijing-methodology
 - 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
 - 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
 

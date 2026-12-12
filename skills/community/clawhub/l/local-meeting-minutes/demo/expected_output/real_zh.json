@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "processing_time_ms": 971.9,
+    "audio_duration_ms": 5000,
+    "speaker_count": 1,
+    "topic_count": 1,
+    "action_item_count": 0,
+    "model_version": "SenseVoiceSmall",
+    "hardware_backend": "cpu",
+    "trace_id": "real_asr_zh",
+    "generated_at": "2026-08-12T19:15:00"
+  },
+  "summary": "开饭时间早上九点至下午五点。",
+  "topics": [
+    {"title": "开饭时间通知", "start_ms": 0, "end_ms": 5000, "index": 0}
+  ],
+  "decisions": [],
+  "action_items": [],
+  "transcript": [
+    {"segment_id": 0, "text": "开饭时间早上九点至下午五点", "start_ms": 0, "end_ms": 5000, "confidence": 0.95, "review": false, "lang": "zh", "speaker": "S1"}
+  ],
+  "speakers": [
+    {"label": "S1", "name": ""}
+  ],
+  "warnings": []
+}

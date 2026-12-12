@@ -49,5 +49,8 @@
 ## 说明
 
 - `triplet` 布局的下载表格为「组件 / 平台 / 架构」六列；无制品时「## 下载」下显示「本次未产出可下载的附件」。
+- `artifact_exclude` 按完整文件名精确排除，`artifact_exclude_prefix` 按文件名前缀排除，多个值用英文逗号分隔；规则只影响下载表格，不删除文件，全部排除时 `release` 模式报错。
+- 默认排除 `SHA256SUMS`、`BUILD_TIME`、`GIT_COMMIT` 和以 `updater-` 开头的文件；未配置或配置为空时使用默认值，显式配置整体替换默认值。
+- 校验命令只列出实际存在的平台：Linux（含 fnOS）用 `sha256sum`，macOS 用 `shasum`，Windows 按文件列出 `Get-FileHash`；没有对应制品时不会出现该系统。
 - 构建时间格式为 `YYYY-MM-DD HH:mm:ss ±HH:MM (时区名)`，默认北京时间。
 - 变更内容的渲染规则与 `changelog` 模式完全一致，详见 [changelog-mode.md](changelog-mode.md)。

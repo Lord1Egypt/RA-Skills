@@ -2,7 +2,7 @@
 # Download a file from Auto Drive by CID
 # Usage: automemory-download.sh <cid> [output_path]
 # Tries the public download API first (handles server-side decompression); falls back to
-# the public gateway if the API fails. Auth headers are sent when AUTO_DRIVE_API_KEY is set.
+# the public gateway if the API fails. Needs no API key.
 # If output_path is omitted, outputs to stdout.
 
 set -euo pipefail
@@ -37,7 +37,16 @@ if [[ -n "$OUTPUT" ]]; then
     echo "Error: Output path must be within home directory" >&2
     exit 1
   fi
+  if [[ -L "$OUTPUT_RESOLVED" || -d "$OUTPUT_RESOLVED" ]]; then
+    echo "Error: Output path must not be a symlink or a directory: $OUTPUT" >&2
+    exit 1
+  fi
   OUTPUT="$OUTPUT_RESOLVED"
+  # Download into a new private directory beside the destination and rename the
+  # file into place afterwards, so curl never writes through the destination path.
+  PARTIAL_DIR="$(mktemp -d "$(dirname "$OUTPUT")/.automemory-download.XXXXXX")"
+  trap 'rm -rf "$PARTIAL_DIR"' EXIT
+  PARTIAL="$PARTIAL_DIR/download"
 fi
 
 GATEWAY="https://gateway.autonomys.xyz"
@@ -49,30 +58,34 @@ download_to_file() {
   echo "$RESPONSE" | tail -1
 }
 
-# Send auth headers when API key is available (gives user-level access);
-# the download API is public either way and handles server-side decompression.
-AUTH_ARGS=()
-if [[ -n "${AUTO_DRIVE_API_KEY:-}" ]]; then
-  AUTH_ARGS=(-H "Authorization: Bearer $AUTO_DRIVE_API_KEY" -H "X-Auth-Provider: apikey")
-fi
+# mv moves the file into a directory, or a symlink to one, that appeared at the
+# destination during the download, so check the destination again first.
+place_download() {
+  if [[ -L "$OUTPUT" || -d "$OUTPUT" ]]; then
+    echo "Error: Output path became a symlink or a directory during the download: $OUTPUT" >&2
+    exit 1
+  fi
+  mv -f "$PARTIAL" "$OUTPUT"
+}
 
+# The download API is public. Don't send a saved key: a stale or revoked one turns its 200 into a 401.
 if [[ -z "$OUTPUT" ]]; then
   # Output to stdout — try download API first, fall back to gateway
-  curl -sS --fail "$AD_DOWNLOAD_URL/downloads/$CID" ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} 2>/dev/null \
+  curl -sS --fail "$AD_DOWNLOAD_URL/downloads/$CID" 2>/dev/null \
     || curl -sS --fail "$GATEWAY/file/$CID"
 else
-  # Output to file — check HTTP codes for proper error reporting
-  HTTP_CODE=$(download_to_file "$AD_DOWNLOAD_URL/downloads/$CID" "$OUTPUT" ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"})
+  HTTP_CODE=$(download_to_file "$AD_DOWNLOAD_URL/downloads/$CID" "$PARTIAL")
   if [[ "$HTTP_CODE" -ge 200 && "$HTTP_CODE" -lt 300 ]]; then
+    place_download
     echo "Saved to: $OUTPUT" >&2
   else
-    echo "Error: API download failed (HTTP $HTTP_CODE) — trying gateway" >&2
-    HTTP_CODE=$(download_to_file "$GATEWAY/file/$CID" "$OUTPUT")
+    echo "Error: API download failed (HTTP $HTTP_CODE); trying gateway" >&2
+    HTTP_CODE=$(download_to_file "$GATEWAY/file/$CID" "$PARTIAL")
     if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
       echo "Error: Gateway download also failed (HTTP $HTTP_CODE)" >&2
-      rm -f "$OUTPUT"
       exit 1
     fi
-    echo "Saved to: $OUTPUT (via public gateway — file may be in compressed form)" >&2
+    place_download
+    echo "Saved to: $OUTPUT (via public gateway; the file may be in compressed form)" >&2
   fi
 fi

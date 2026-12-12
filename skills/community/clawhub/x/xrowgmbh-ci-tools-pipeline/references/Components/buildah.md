@@ -40,6 +40,21 @@ include:
 Run the pipeline. The `build:myapplication` job builds and publishes the image;
 its configured scanner jobs check the published image.
 
+### Image signing in tag and branch pipelines
+
+On GitLab.com, the build job uses Cosign to sign images by default. In a Git
+tag pipeline (`CI_COMMIT_TAG` is set), the job reuses an existing commit image
+only if Cosign verifies the image digest and the signature belongs to that
+tag's GitLab pipeline. Otherwise, the job builds from the checkout, reusing
+layers when available, then pushes and signs the result. A signing failure
+fails the job.
+
+In pipelines without a Git tag, including branch and merge request pipelines,
+a signing failure logs a warning and the build can continue. A successful job
+in those pipelines is not proof that the image was signed. Registry push
+failures still fail the build. Set `signing-enabled: false` only if you intend
+to publish without automatic signing.
+
 ### Set the image title and description
 
 For a CI build, set the project name to `Orders API` and the project description
@@ -306,12 +321,13 @@ Applications with other private trust paths need their own
 configuration. The hook does not call OS trust-update scripts or write injected
 certificates to permanent trust sources.
 
-When `JAVA_HOME` provides `bin/keytool`, the hook creates a new Java trust store
-containing only the injected certificates on a temporary filesystem. It never
-extends or copies the image's default Java store. It appends the temporary store
-settings to `JAVA_TOOL_OPTIONS`, preserving existing options. Import failures
-fail the build. An unset `JAVA_HOME` or unavailable `keytool` is reported without
-a Java import.
+When `JAVA_HOME` provides `bin/keytool`, Java uses a trust store containing only
+the injected certificates. The builder prepares one read-only PKCS#12 store and
+reuses it across build commands. Builders whose OpenSSL lacks `-jdktrust` still
+create a temporary PKCS#12 store with `keytool` for each Java build command.
+The hook appends the store settings to `JAVA_TOOL_OPTIONS`, preserving existing
+options. It does not copy or extend the image's default Java store. Preparation
+or import failures fail the build.
 
 The source bundle, scripts, generated OS bundles and Java store do not enter
 image layers. All trust mounts disappear after each build command; the resulting

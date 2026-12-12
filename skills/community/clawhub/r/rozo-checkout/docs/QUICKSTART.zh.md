@@ -22,7 +22,7 @@ node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YO
 
 `--with` 可选的币种有：`usdt-solana`、`usdc-solana`、`usdt-bnb`、`usdc-bnb`、`usdt-ethereum`、`usdc-ethereum`、`usdt-polygon`、`usdc-polygon`、`usdt-arbitrum`、`usdc-arbitrum`、`usdc-base`、`usdc-stellar`、`btc-lightning`，以及原生币 `eth-ethereum`、`eth-base`、`eth-arbitrum`、`bnb-bnb`、`sol-solana`、`pol-polygon`。脚本和 agent 必须显式传 `--with`：交互式选择只在终端里出现，而且没有默认币种。
 
-原生币只有在这张账单的报价列出时才能用，ETH、BNB、SOL 账单最多 OpenRouter 10,000 credits（约 $10,500），POL 上限 $3,500（Ethereum 上的 ETH 最低 $1）。原生币是精确到账（exact-out）：在币价锁定结束前（约 1 小时；OpenRouter 付款链接本身在创建后约 24 小时内都可支付）按显示的币数精确发送，并留一点同一种币付 gas。链上 BTC、TRON（USDT/TRX）、TON（USDT/Gram）、Arc USDC 和 Celo USDC/USDT 可在专用网页使用。按账单报价选择，详见 https://docs.rozo.ai/start/accepted-currencies 。Zcash 上的 ZEC（Beta）：请用 https://checkout.rozo.ai/zec，屏蔽 ZEC（Beta）可在报价提供时通过 CLI 的 `--with zec --shielded` 创建订单，并用自己的 Zcash 钱包付款。
+原生币只有在这张账单的报价列出时才能用。每单限额由服务端设定，超出限额时服务端会在创建任何订单之前拒绝，CLI 原样显示服务端的提示（撰写本文时：ETH、BNB、SOL 账单最多 OpenRouter 10,000 credits，约 $10,500；POL 上限 $3,500；Ethereum 上的 ETH 最低 $1）。原生币是精确到账（exact-out）：在币价锁定结束前（约 1 小时；OpenRouter 付款链接本身在创建后约 24 小时内都可支付）按显示的币数精确发送，并留一点同一种币付 gas。链上 BTC、TRON（USDT/TRX）、TON（USDT/Gram）、Arc USDC 和 Celo USDC/USDT 可在专用网页使用。按账单报价选择，详见 https://docs.rozo.ai/start/accepted-currencies 。Zcash 上的 ZEC（Beta）：请用 https://checkout.rozo.ai/zec，屏蔽 ZEC（Beta）可在报价提供时通过 CLI 的 `--with zec --shielded` 创建订单，并用自己的 Zcash 钱包付款。
 
 默认情况下它只是打印一个地址，让你用任意钱包去付 —— 不需要私钥，也不需要任何配置。只有当你想让 CLI 改从热钱包签名时才加 `--send`；加 `--json` 输出机器可读格式。
 

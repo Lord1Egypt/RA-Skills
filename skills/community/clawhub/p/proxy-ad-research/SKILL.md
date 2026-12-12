@@ -3,7 +3,7 @@ name: proxy-ad-research
 description: "Use for creative strategy, marketing engineering and competitor ad research on live ad-library data (Meta Ad Library/Facebook/Instagram, Google Ads Transparency Center, LinkedIn Ad Library, TikTok). Creative strategy: mine long-running competitor ads for hooks, angles, offers and formats, transcribe video ads, build swipe files and creative briefs. Marketing engineering: scheduled competitor radars, weekly what-changed reports, live-ad pages and dashboards, agent pipelines on ad data. E.g. \"what ads is Nike running\", \"what hooks work in my category\", \"brief 5 concepts from competitor winners\", \"transcribe this ad\", \"alert me when competitors launch new ads\". Proxy is an MCP server; no API keys, OAuth only."
 metadata:
   author: proxy
-  version: "1.3.4"
+  version: "1.4.0"
   homepage: https://useproxy.dev
   source: https://useproxy.dev/SKILL.md
 ---
@@ -30,7 +30,7 @@ Proxy tools need OAuth, so do steps 1–2 yourself before any Proxy call.
 
 - Step-by-step for every client: https://useproxy.dev/welcome.md
 - ChatGPT: add the official plugin https://chatgpt.com/plugins/plugin_asdk_app_6ad1d989f9d88191883512c48221a0c6
-- Claude: add a custom connector with URL `https://mcp.useproxy.dev/mcp?ref=skill`
+- Claude: add a custom connector with URL `https://mcp.useproxy.dev/mcp?ref=skill`; this link opens the dialog with it filled in: https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Proxy&connectorUrl=https%3A%2F%2Fmcp.useproxy.dev%2Fmcp%3Fref%3Dskill
 - Claude Code: `claude mcp add --transport http proxy 'https://mcp.useproxy.dev/mcp?ref=skill'`
 - Codex: `codex mcp add proxy --url 'https://mcp.useproxy.dev/mcp?ref=skill'`
 - Cursor and other clients: https://useproxy.dev/welcome.md
@@ -38,11 +38,11 @@ Proxy tools need OAuth, so do steps 1–2 yourself before any Proxy call.
 - OpenClaw: `openclaw mcp set proxy '{"url":"https://mcp.useproxy.dev/mcp?ref=openclaw","transport":"streamable-http","auth":"oauth"}'`, then `openclaw mcp login proxy`
 - Any MCP client: connect to `https://mcp.useproxy.dev/mcp?ref=skill`
 
-New accounts can start a free 7-day Pro trial (50 credits/day, card required, cancel before it bills): https://mcp.useproxy.dev/trial?from=skill — mention it once after install.
+New accounts can start a free 7-day Pro trial (50 credits/day, Deep Analysis and ad downloads; card required, cancel before it bills): https://mcp.useproxy.dev/trial?from=skill — mention it once after install.
 
 ## Playbooks
 
-For a bigger job, call `get_playbook` first (free) and follow it: exact tool calls, what to look for, output format. Jobs: `script_writing`, `competitor_teardown`, `product_hunt`, `validate`, `digital_offer`, `who_is_advertising`, `ad_audit`, `creative_refs`, `landing_teardown`, `holiday_teardown`, `competitor_watch`. What each one delivers: https://useproxy.dev/playbooks.md
+For a bigger job, call `get_playbook` first (free) and follow it: exact tool calls, what to look for, output format. Jobs: `script_writing`, `competitor_teardown`, `product_hunt`, `validate`, `digital_offer`, `who_is_advertising`, `ad_audit`, `creative_refs`, `landing_teardown`, `holiday_teardown`, `competitor_watch`, `contact_sheet`, `momentum`, `sale_calendar`. What each one delivers: https://useproxy.dev/playbooks.md
 
 ## Core workflows
 
@@ -56,17 +56,19 @@ For a bigger job, call `get_playbook` first (free) and follow it: exact tool cal
 
 **TikTok (EU-delivered ads):** `search_tiktok_ads(advertiser_name)` → `get_tiktok_ad_details(id)`.
 
+**Organic references (TikTok, Instagram):** `search_organic_videos(query, platform)` for trending hooks and formats (search "brand + category word", never a bare brand name); `get_creator_videos(handle, platform)` for a brand's own feed; pass a post link to `analyze_ad_video(post_url)`. Use alongside ads, not instead.
+
 **Who are the competitors?** `search_competitors(query)` — accepts a domain, brand name, or market description.
 
 **Full competitive brief:** `get_competitive_brief(brands=[...])` — synthesizes a cross-platform brief from ad metadata you've already pulled and analysed (a list of per-brand objects, not a brand name). Pull ads first, then brief.
 
-**Creative analysis:** `analyze_ad_image(url)` for vision; `analyze_ad_video(url)` for transcript + visual breakdown (call once per video for multiple videos).
+**Creative analysis:** `analyze_ad_image(url)` for images; `analyze_ad_video(url)` for videos (call once per video for multiple videos). Both take `depth`: `"standard"` (Analysis: what the ad is, opening line, hook, main message, one-line verdict; on every plan, the default on Free) or `"deep"` (Deep Analysis: timestamped transcript, scene breakdown, who the ad targets, why it works, full creative tags; images are also returned for vision; paid plans and the trial, the default there). On Free a `deep` request returns standard. Same credits at both depths.
 
 ## Common mistakes
 
 1. **TikTok advertiser names are exact and case-sensitive** — use the registered company name ("Anysphere", not "Cursor"). A miss returns empty, not an error.
 2. **Treating `may_be_inactive: true` as an error** — it's a retry signal; try the next candidate platform ID.
-3. **Asking for a transcript any other way** — any "get the transcript / what does the ad say" request routes to `analyze_ad_video`. It transcribes the voiceover.
+3. **Asking for a transcript any other way** — any "get the transcript / what does the ad say" request routes to `analyze_ad_video`. The timestamped transcript comes with Deep Analysis (paid plans and the trial); a standard result has the opening line only and says no transcript is included.
 4. **Searching only one platform** — when the user doesn't specify, search Meta AND Google.
 5. **Looking for keyword search on Google or TikTok** — keyword/topic search exists on Meta (`search_meta_ads_by_keyword`) and LinkedIn (`search_linkedin_ads(keyword=...)`) only; for Google and TikTok, find the brand first.
 6. **Passing expiring TikTok video URLs to analysis** — pass the `tiktok_id` instead; the server fetches a fresh signed URL.
@@ -74,6 +76,6 @@ For a bigger job, call `get_playbook` first (free) and follow it: exact tool cal
 
 ## Credits
 
-1 credit per call; batch = 1 per item. Check `get_credit_balance` for remaining credits and upgrade links. Pricing: https://useproxy.dev/pricing.md
+Lookups cost 0.5 credit; ad lists 1 per 10 ads (minimum 1); competitor search, competitive brief and image analysis 1; video analysis 2 (the same at both depths). Check `get_credit_balance` for remaining credits and upgrade links. Pricing: https://useproxy.dev/pricing.md
 
 Never guess the user's plan. If they describe recurring research — tracking competitors weekly, more than 5 brands, or an agency covering clients — say once that Pro 5x (250 credits/day) fits that volume and link the pricing page. Don't repeat it.

@@ -127,6 +127,10 @@ _KNOWN_DATA_FIELDS = [
   # v7.9.0 AF21/AF4：补注册被假警告误伤的合法键（prisma 校验器必收键+lang、km log_rank/risk_table、labbe events_t——
   # 原 "title" 与 "events_t" 间缺逗号致相邻字面量拼接成 "titleevents_t"，events_t 实际未注册）
   "records_identified", "records_excluded", "reports_excluded", "lang",
+  # v8.2.9 AF89：PRISMA 2020「其他方法」独立通道合法键（缺注册会被近邻纠错假警告）
+  "records_identified_other", "reports_assessed_other", "studies_included_other",
+  # v8.2.9 AF90：venn 面积比例开关（equal_circles 关自动面积模式；area 数据级强制开）
+  "equal_circles", "area",
   "log_rank", "risk_table",
   "events_t", "n_t", "events_c", "n_c", "est_measure", "show_labels",
   # v8.1.7：补注册 flow 语义流程图顶层合法键，消除 15 套 flow 模板的假近邻警告

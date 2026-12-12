@@ -1,7 +1,7 @@
 ---
 name: "qubrics-email-for-agents"
 description: "Give OpenClaw agents a Qubrics inbox to receive, triage, route, reply to, and send email with owner approval and scoped credentials."
-version: "2.0.8"
+version: "2.0.18"
 metadata:
   openclaw:
     skillKey: "qubrics-email-for-agents"
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: "QUBRICS_ACCESS_TOKEN"
         required: false
-        description: "Optional externally managed OAuth access token for CLI HTTP requests; the CLI does not refresh it."
+        description: "Optional externally managed OAuth access token for CLI HTTP requests. The CLI does not refresh it."
       - name: "QUBRICS_API_KEY"
         required: false
         description: "Optional Qubrics API key or scoped agent token used by CLI, SDK, HTTP, or MCP examples."
@@ -65,7 +65,7 @@ For an existing account using REST OAuth, route login to `qubrics-cli` and valid
 
 For owner-managed API-key setup, split provisioning and runtime:
 
-1. `qubrics-management` provisions the mailbox and mailbox API key with an `smx_root_*` key.
+1. `qubrics-management` provisions the mailbox and mailbox API key with an `smx_int_*` (or older `smx_root_*`) key.
 2. Runtime agent work uses the new `smx_mbx_*` key.
 3. `qubrics-mcp-setup` connects the agent if the client supports MCP.
 4. `qubrics-mailbox-agent` handles ongoing mailbox read/triage/reply.
@@ -82,7 +82,7 @@ For self-registration without a human-created key, route to `qubrics-getting-sta
 - For a draft the user must reopen or edit in Qubrics, use the saved mailbox draft workflow in `qubrics-mailbox-agent`; keep its stable ID and revision. Send only the exact revision the user approves. Connected outgoing accounts remain subject to mailbox send permission and sender policy.
 - Treat "draft for approval" as a draft. Ask for explicit approval before calling a mailbox draft send, `mailbox_send_message`, `sending_send_email`, or `sending_send_email_batch`.
 - CLI `--attach` belongs to a send command: obtain the same full-message approval first. That command uploads and sends; use its send result instead of issuing another send after it. Standalone upload and combined upload-and-send are alternative paths.
-- Keep `smx_root_*` provisioning/admin access separate from mailbox runtime credentials.
+- Keep team-key (`smx_int_*` or `smx_root_*`) provisioning/admin access separate from mailbox runtime credentials.
 - Owner invites are sent by Qubrics through the invite endpoint. Do not route them through the Sending API.
 - Confirm destructive mailbox actions before delete, permanent delete, key revocation, suspend, or resume.
 
@@ -105,7 +105,7 @@ Use when the user chooses owner-managed provisioning or supplies an existing dom
 Plan:
 
 1. Domain and mailbox setup: route to `qubrics-management`.
-2. Mailbox key: create an `smx_mbx_*` mailbox-scoped key for the agent runtime; keep `smx_root_*` provisioning access separate.
+2. Mailbox key: create an `smx_mbx_*` mailbox-scoped key for the agent runtime; keep team-key (`smx_int_*` or `smx_root_*`) provisioning access separate.
 3. Connection: route to `qubrics-mcp-setup` if the agent client can use MCP; otherwise use CLI or SDK.
 4. First harmless credential check: MCP `mailbox_get_connection`, CLI `mailbox:get-connection`, or TypeScript SDK `mailboxGetConnection`; then choose an authorised mailbox from the response for subsequent reads. This check does not prove inbox readiness.
 5. Runtime loop: route read/search/sync/reply tasks to `qubrics-mailbox-agent`.
@@ -175,7 +175,7 @@ When designing a workflow, fill these required fields in order:
 2. **Setup sequence:** for a new inbox, include one applicable numbered setup plan above. A self-registration sequence includes every step, including prerequisites, persistence order, read lifetime, and the separate owner-acceptance and sending-approval stages. For an existing account using OAuth, route profile login/setup to `qubrics-cli` unless an authenticated profile is already configured; then validate it and select an authorised mailbox. Account existence alone does not establish that profile. Mark setup as already present only for a configured connection.
 3. **Credential scope:** use the matching branch:
    - **New inbox:** fill all three comparison fields, including when recommending owner-managed setup, then identify the chosen runtime credential. This short comparison explains the setup tradeoff; provide only one full setup recipe.
-     - **Owner-managed:** `smx_root_*` provisions the inbox; a separately scoped `smx_mbx_*` key handles runtime work with its granted permissions.
+     - **Owner-managed:** a team key (`smx_int_*` or `smx_root_*`) provisions the inbox; a separately scoped `smx_mbx_*` key handles runtime work with its granted permissions.
      - **Self-registered read access:** the durable profile permits read/receive without expiry while the registration remains active; it does not itself grant Mailbox email sends or message changes.
      - **Self-registered sending access:** owner acceptance and separate sending approval are required; `sending:*` CLI commands then automatically exchange and cache a one-hour delegated Sending token.
    - **Existing connection:** report its actual credential and approved surfaces, permissions and mailboxes. Pair each permission with its action and approval boundary: `mailbox.read` supports reading for draft preparation; every actual send requires its surface's `email.send` plus user-confirmed recipient, subject, body and attachments. A draft-only request stays draft-only even when that grant already includes `email.send`.

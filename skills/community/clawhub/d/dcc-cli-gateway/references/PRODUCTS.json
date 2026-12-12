@@ -2,26 +2,32 @@
   "schema_version": 1,
   "sources": {
     "released_cli": {
-      "name": "dcc-mcp-cli",
-      "version": "0.20.25",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-core",
-      "tag": "v0.20.25",
-      "commit": "05b3c61cf787045f11e4fd49019c2be090e9db78",
-      "command": "dcc-mcp-cli dcc-types --output json",
-      "checked_at": "2026-09-10",
-      "reported_total": 37,
+      "name": "dccmcp",
+      "version": "0.23.2",
+      "repository": "https://github.com/dcc-mcp/dcc-mcp-cli",
+      "tag": "v0.23.2",
+      "commit": "3fb26f0e46c35c27ecf0ca7b1b740f10ecb0f641",
+      "command": "dccmcp --output json dcc-types --offline",
+      "checked_at": "2026-11-28",
+      "reported_total": 50,
       "dcc_types": [
         "3dsmax",
         "aftereffects",
+        "autocad",
         "blender",
         "c4d",
+        "capcut",
         "comfyui",
+        "epic",
+        "excel",
         "freecad",
+        "gaea",
         "gimp",
         "godot",
         "houdini",
         "illustrator",
         "katana",
+        "kdenlive",
         "krita",
         "liquigen",
         "mari",
@@ -32,36 +38,408 @@
         "nuke",
         "obs",
         "openscad",
+        "openscreen",
         "openusd",
+        "photocraft",
         "photoshop",
         "powerpoint",
         "premiere",
         "renderdoc",
+        "roblox",
+        "roblox-studio",
         "shogun",
         "shotgrid",
         "sketchup",
+        "speedtree",
         "substance3d_designer",
         "substance3d_painter",
         "tiled",
         "touchdesigner",
+        "tracy",
         "unity",
         "unreal",
+        "word",
         "wwise",
         "zbrush"
+      ],
+      "bundled_catalog_sha256": {
+        "lf": "9405a73961ee38f3bb9522b242b709a351425fe389db06abb445e0141b925a61",
+        "crlf": "9af15967045e8b36c121a8bd73f0164385e51ae0332046f6dc697a44f4facbec"
+      },
+      "additional_types": [
+        {
+          "dcc_type": "autocad",
+          "adapters": [
+            {
+              "name": "dcc-mcp-autocad",
+              "version": "0.1.2",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-autocad",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "c4d",
+          "adapters": [
+            {
+              "name": "dcc-mcp-cinema4d",
+              "version": "0.2.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-cinema4d",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "capcut",
+          "adapters": [
+            {
+              "name": "dcc-mcp-capcut",
+              "version": "0.5.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-capcut",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "comfyui",
+          "adapters": [
+            {
+              "name": "dcc-mcp-comfyui",
+              "version": "0.1.4",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-comfyui",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "epic",
+          "adapters": [
+            {
+              "name": "dcc-mcp-epic",
+              "version": "0.2.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-epic",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "excel",
+          "adapters": [
+            {
+              "name": "dcc-mcp-excel",
+              "version": "0.1.3",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-excel",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "freecad",
+          "adapters": [
+            {
+              "name": "dcc-mcp-freecad",
+              "version": "0.3.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-freecad",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "gaea",
+          "adapters": [
+            {
+              "name": "dcc-mcp-gaea",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-gaea",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "gimp",
+          "adapters": [
+            {
+              "name": "dcc-mcp-gimp",
+              "version": "0.4.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-gimp",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "illustrator",
+          "adapters": [
+            {
+              "name": "dcc-mcp-illustrator",
+              "version": "0.3.3",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-illustrator",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "kdenlive",
+          "adapters": [
+            {
+              "name": "dcc-mcp-kdenlive",
+              "version": "0.1.2",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-kdenlive",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "krita",
+          "adapters": [
+            {
+              "name": "dcc-mcp-krita",
+              "version": "0.4.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-krita",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "liquigen",
+          "adapters": [
+            {
+              "name": "dcc-mcp-liquigen",
+              "version": "0.1.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-liquigen",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "mari",
+          "adapters": [
+            {
+              "name": "dcc-mcp-mari",
+              "version": "0.2.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-mari",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "marmoset",
+          "adapters": [
+            {
+              "name": "dcc-mcp-marmoset",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-marmoset",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "material-maker",
+          "adapters": [
+            {
+              "name": "dcc-mcp-material-maker",
+              "version": "0.3.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-material-maker",
+              "catalog_install_available": false
+            }
+          ]
+        },
+        {
+          "dcc_type": "obs",
+          "adapters": [
+            {
+              "name": "dcc-mcp-obs",
+              "version": "1.5.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-obs",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "openscad",
+          "adapters": [
+            {
+              "name": "dcc-mcp-openscad",
+              "version": "0.2.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-openscad",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "openscreen",
+          "adapters": [
+            {
+              "name": "dcc-mcp-openscreen",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-openscreen",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "photocraft",
+          "adapters": [
+            {
+              "name": "dcc-mcp-photocraft",
+              "version": "0.2.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-photocraft",
+              "catalog_install_available": false
+            }
+          ]
+        },
+        {
+          "dcc_type": "powerpoint",
+          "adapters": [
+            {
+              "name": "dcc-mcp-PowerPoint",
+              "version": "0.2.3",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-PowerPoint",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "roblox",
+          "adapters": [
+            {
+              "name": "dcc-mcp-roblox-studio",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-roblox-studio",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "roblox-studio",
+          "adapters": [
+            {
+              "name": "dcc-mcp-roblox-studio",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-roblox-studio",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "shogun",
+          "adapters": [
+            {
+              "name": "dcc-mcp-shogun",
+              "version": "0.10.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-shogun",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "sketchup",
+          "adapters": [
+            {
+              "name": "dcc-mcp-sketchup",
+              "version": "0.2.0",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-sketchup",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "speedtree",
+          "adapters": [
+            {
+              "name": "dcc-mcp-speedtree",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-speedtree",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "tiled",
+          "adapters": [
+            {
+              "name": "dcc-mcp-tiled",
+              "version": "0.5.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-tiled",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "touchdesigner",
+          "adapters": [
+            {
+              "name": "dcc-mcp-touchdesigner",
+              "version": "0.1.1",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-touchdesigner",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "tracy",
+          "adapters": [
+            {
+              "name": "dcc-mcp-tracy",
+              "version": "0.2.5",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-tracy",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "unity",
+          "adapters": [
+            {
+              "name": "dcc-mcp-unity",
+              "version": "0.11.2",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-unity",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "word",
+          "adapters": [
+            {
+              "name": "dcc-mcp-word",
+              "version": "0.1.2",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-word",
+              "catalog_install_available": true
+            }
+          ]
+        },
+        {
+          "dcc_type": "wwise",
+          "adapters": [
+            {
+              "name": "dcc-mcp-wwise",
+              "version": "0.1.6",
+              "url": "https://github.com/dcc-mcp/dcc-mcp-wwise",
+              "catalog_install_available": true
+            }
+          ]
+        }
       ]
+    },
+    "core_runtime": {
+      "name": "dcc-mcp-core",
+      "version": "0.22.2",
+      "repository": "https://github.com/dcc-mcp/dcc-mcp-core",
+      "tag": "v0.22.2",
+      "commit": "696e96494ecb779b6052f0dd4bf5e90dd6bf324b"
     },
     "core_catalog": {
       "repository": "https://github.com/dcc-mcp/dcc-mcp-core",
-      "commit": "05b3c61cf787045f11e4fd49019c2be090e9db78",
+      "commit": "696e96494ecb779b6052f0dd4bf5e90dd6bf324b",
       "path": "dcc-mcp-catalog.yml"
     },
-    "owner_repositories_checked_at": "2026-09-10",
+    "owner_repositories_checked_at": "2026-11-27",
     "current_core_catalog": {
       "repository": "https://github.com/dcc-mcp/dcc-mcp-core",
-      "commit": "05b3c61cf787045f11e4fd49019c2be090e9db78",
+      "commit": "696e96494ecb779b6052f0dd4bf5e90dd6bf324b",
       "path": "dcc-mcp-catalog.yml",
       "ref": "main",
-      "checked_at": "2026-09-10"
+      "checked_at": "2026-11-28"
     }
   },
   "ui_routing": {
@@ -98,6 +476,14 @@
       "post-action state readback",
       "stop on interruption or permission failure"
     ],
+    "continuation_contract": [
+      "a continuation resumes the same authorized process and application document or scene",
+      "a stats or UI control session identifies logical work, not the OS process",
+      "zero live registry rows prove only that no matching adapter row was found",
+      "reattach the same authorized process/document or diagnose the adapter before replacement",
+      "never synthesize or silently replace process, window, instance, session, or document identifiers",
+      "an explicit independent new task may use a new instance or document"
+    ],
     "human_handoff": [
       "CAPTCHA",
       "authentication challenge",
@@ -108,7 +494,11 @@
     {
       "id": "3dsmax",
       "display_name": "Autodesk 3ds Max",
-      "aliases": ["3ds Max", "3dsmax", "3ds-max"],
+      "aliases": [
+        "3ds Max",
+        "3dsmax",
+        "3ds-max"
+      ],
       "contextual_aliases": [],
       "family": "3d-content",
       "adapter": "dcc-mcp-3dsmax",
@@ -122,7 +512,10 @@
     {
       "id": "aftereffects",
       "display_name": "Adobe After Effects",
-      "aliases": ["After Effects", "AfterEffects"],
+      "aliases": [
+        "After Effects",
+        "AfterEffects"
+      ],
       "contextual_aliases": [],
       "family": "adobe-content",
       "adapter": "dcc-mcp-aftereffects",
@@ -137,7 +530,9 @@
       "id": "blender",
       "display_name": "Blender",
       "aliases": [],
-      "contextual_aliases": ["Blender"],
+      "contextual_aliases": [
+        "Blender"
+      ],
       "family": "3d-content",
       "adapter": "dcc-mcp-blender",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-blender",
@@ -152,78 +547,12 @@
       }
     },
     {
-      "id": "c4d",
-      "display_name": "Cinema 4D",
-      "aliases": ["Cinema4D", "C4D"],
-      "contextual_aliases": [],
-      "family": "3d-content",
-      "adapter": "dcc-mcp-cinema4d",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-cinema4d",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Create and render a scene in Cinema 4D.",
-        "zh": "在 Cinema 4D 中创建并渲染场景。"
-      }
-    },
-    {
-      "id": "comfyui",
-      "display_name": "ComfyUI",
-      "aliases": ["Comfy UI"],
-      "contextual_aliases": [],
-      "family": "generative-content",
-      "adapter": "dcc-mcp-comfyui",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-comfyui",
-      "catalog_install_available": true,
-      "host_install": {
-        "kind": "free_open_source",
-        "official_url": "https://github.com/Comfy-Org/ComfyUI#installing"
-      },
-      "intent_examples": {
-        "en": "Run a bounded image workflow in ComfyUI.",
-        "zh": "在 ComfyUI 中运行一个有界的图像工作流。"
-      }
-    },
-    {
-      "id": "freecad",
-      "display_name": "FreeCAD",
-      "aliases": [],
-      "contextual_aliases": [],
-      "family": "cad",
-      "adapter": "dcc-mcp-freecad",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-freecad",
-      "catalog_install_available": true,
-      "host_install": {
-        "kind": "free_open_source",
-        "official_url": "https://www.freecad.org/downloads.php"
-      },
-      "intent_examples": {
-        "en": "Create a parametric part in FreeCAD.",
-        "zh": "在 FreeCAD 中创建一个参数化零件。"
-      }
-    },
-    {
-      "id": "gimp",
-      "display_name": "GIMP",
-      "aliases": ["GIMP 3"],
-      "contextual_aliases": [],
-      "family": "image-content",
-      "adapter": "dcc-mcp-gimp",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-gimp",
-      "catalog_install_available": true,
-      "host_install": {
-        "kind": "free_open_source",
-        "official_url": "https://www.gimp.org/downloads/"
-      },
-      "intent_examples": {
-        "en": "Edit and export an image in GIMP.",
-        "zh": "在 GIMP 中编辑并导出图像。"
-      }
-    },
-    {
       "id": "godot",
       "display_name": "Godot Engine",
       "aliases": [],
-      "contextual_aliases": ["Godot"],
+      "contextual_aliases": [
+        "Godot"
+      ],
       "family": "game-engine",
       "adapter": "dcc-mcp-godot",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-godot",
@@ -240,7 +569,9 @@
     {
       "id": "houdini",
       "display_name": "SideFX Houdini",
-      "aliases": ["Houdini"],
+      "aliases": [
+        "Houdini"
+      ],
       "contextual_aliases": [],
       "family": "3d-content",
       "adapter": "dcc-mcp-houdini",
@@ -252,24 +583,12 @@
       }
     },
     {
-      "id": "illustrator",
-      "display_name": "Adobe Illustrator",
-      "aliases": [],
-      "contextual_aliases": ["Illustrator"],
-      "family": "adobe-content",
-      "adapter": "dcc-mcp-illustrator",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-illustrator",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Create vector artwork in Adobe Illustrator.",
-        "zh": "在 Adobe Illustrator 中创建矢量图稿。"
-      }
-    },
-    {
       "id": "katana",
       "display_name": "Foundry Katana",
       "aliases": [],
-      "contextual_aliases": ["Katana"],
+      "contextual_aliases": [
+        "Katana"
+      ],
       "family": "3d-content",
       "adapter": "dcc-mcp-katana",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-katana",
@@ -280,110 +599,30 @@
       }
     },
     {
-      "id": "krita",
-      "display_name": "Krita",
-      "aliases": [],
-      "contextual_aliases": [],
-      "family": "image-content",
-      "adapter": "dcc-mcp-krita",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-krita",
-      "catalog_install_available": true,
-      "host_install": {
-        "kind": "free_open_source",
-        "official_url": "https://krita.org/en/download/"
-      },
-      "intent_examples": {
-        "en": "Paint and export an illustration in Krita.",
-        "zh": "在 Krita 中绘制并导出插画。"
-      }
-    },
-    {
-      "id": "liquigen",
-      "display_name": "LiquiGen",
-      "aliases": ["LiquiGen", "Liquid Gen"],
-      "contextual_aliases": [],
-      "family": "water simulation",
-      "adapter": "dcc-mcp-liquigen",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-liquigen",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Inspect the simulation in LiquiGen.",
-        "zh": "在 LiquiGen 中检查液体模拟。"
-      }
-    },
-    {
-      "id": "mari",
-      "display_name": "Foundry Mari",
-      "aliases": [],
-      "contextual_aliases": ["Mari"],
-      "family": "materials",
-      "adapter": "dcc-mcp-mari",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-mari",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Texture a production asset in Foundry Mari.",
-        "zh": "在 Foundry Mari 中为制作资产绘制纹理。"
-      }
-    },
-    {
-      "id": "marmoset",
-      "display_name": "Marmoset Toolbag",
-      "aliases": ["Marmoset"],
-      "contextual_aliases": ["Toolbag"],
-      "family": "rendering",
-      "adapter": "dcc-mcp-marmoset",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-marmoset",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Set up and render a PBR asset in Marmoset Toolbag.",
-        "zh": "在 Marmoset Toolbag 中设置并渲染 PBR 资产。"
-      }
-    },
-    {
-      "id": "material-maker",
-      "display_name": "Material Maker",
-      "aliases": ["MaterialMaker"],
-      "contextual_aliases": [],
-      "family": "materials",
-      "adapter": "dcc-mcp-material-maker",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-material-maker",
-      "catalog_install_available": false,
-      "intent_examples": {
-        "en": "Build and export a procedural material in Material Maker.",
-        "zh": "在 Material Maker 中制作并导出程序化材质。"
-      }
-    },
-    {
       "id": "maya",
       "display_name": "Autodesk Maya",
       "aliases": [],
-      "contextual_aliases": ["Maya"],
+      "contextual_aliases": [
+        "Maya"
+      ],
       "family": "3d-content",
       "adapter": "dcc-mcp-maya",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-maya",
       "catalog_install_available": true,
-      "catalog_adapter_version": "0.9.22",
+      "catalog_adapter_version": "0.9.42",
       "intent_examples": {
         "en": "Inspect scene state, DAG nodes, animation, and materials in Autodesk Maya.",
         "zh": "在 Autodesk Maya 中检查场景状态、DAG 节点、动画与材质。"
       },
-      "versioned_capabilities": [
-        {
-          "id": "assetsync-v2-native-lookdev",
-          "minimum_adapter_version": "0.9.26",
-          "availability": "requires_adapter_upgrade",
-          "source_url": "https://github.com/dcc-mcp/dcc-mcp-maya/pull/486",
-          "summary": {
-            "en": "AssetSync v2 editable rig, groom, materials, animation, and Arnold lookdev support is available after upgrading the Maya adapter.",
-            "zh": "升级 Maya 适配器后，可使用 AssetSync v2 的可编辑绑定、毛发、材质、动画与 Arnold 外观开发能力。"
-          }
-        }
-      ]
+      "versioned_capabilities": []
     },
     {
       "id": "mobu",
       "display_name": "Autodesk MotionBuilder",
-      "aliases": ["MotionBuilder", "MoBu"],
+      "aliases": [
+        "MotionBuilder",
+        "MoBu"
+      ],
       "contextual_aliases": [],
       "family": "animation",
       "adapter": "dcc-mcp-mobu",
@@ -398,7 +637,9 @@
       "id": "nuke",
       "display_name": "Foundry Nuke",
       "aliases": [],
-      "contextual_aliases": ["Nuke"],
+      "contextual_aliases": [
+        "Nuke"
+      ],
       "family": "compositing",
       "adapter": "dcc-mcp-nuke",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-nuke",
@@ -409,45 +650,11 @@
       }
     },
     {
-      "id": "obs",
-      "display_name": "OBS Studio",
-      "aliases": ["OBS", "OBS Studio"],
-      "contextual_aliases": ["OBS 录屏", "OBS录屏", "OBS 录制", "OBS录制"],
-      "family": "broadcast",
-      "adapter": "dcc-mcp-obs",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-obs",
-      "catalog_install_available": true,
-      "host_install": {
-        "kind": "free_open_source",
-        "official_url": "https://obsproject.com/download"
-      },
-      "intent_examples": {
-        "en": "Start a recording in OBS Studio.",
-        "zh": "在 OBS 中开始录屏。"
-      }
-    },
-    {
-      "id": "openscad",
-      "display_name": "OpenSCAD",
-      "aliases": [],
-      "contextual_aliases": [],
-      "family": "cad",
-      "adapter": "dcc-mcp-openscad",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-openscad",
-      "catalog_install_available": true,
-      "host_install": {
-        "kind": "free_open_source",
-        "official_url": "https://openscad.org/downloads.html"
-      },
-      "intent_examples": {
-        "en": "Create and export a deterministic model in OpenSCAD.",
-        "zh": "在 OpenSCAD 中创建并导出确定性模型。"
-      }
-    },
-    {
       "id": "openusd",
       "display_name": "OpenUSD",
-      "aliases": ["Universal Scene Description"],
+      "aliases": [
+        "Universal Scene Description"
+      ],
       "contextual_aliases": [],
       "family": "interchange",
       "adapter": "dcc-mcp-openusd",
@@ -461,7 +668,9 @@
     {
       "id": "photoshop",
       "display_name": "Adobe Photoshop",
-      "aliases": ["Photoshop"],
+      "aliases": [
+        "Photoshop"
+      ],
       "contextual_aliases": [],
       "family": "adobe-content",
       "adapter": "dcc-mcp-photoshop",
@@ -473,24 +682,15 @@
       }
     },
     {
-      "id": "powerpoint",
-      "display_name": "Microsoft PowerPoint",
-      "aliases": ["PowerPoint", "PPT", "PPTX", "幻灯片"],
-      "contextual_aliases": [],
-      "family": "presentation",
-      "adapter": "dcc-mcp-PowerPoint",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-PowerPoint",
-      "catalog_install_available": false,
-      "intent_examples": {
-        "en": "Create and review a deck in Microsoft PowerPoint.",
-        "zh": "在 Microsoft PowerPoint 中创建并审阅演示文稿。"
-      }
-    },
-    {
       "id": "premiere",
       "display_name": "Adobe Premiere Pro",
-      "aliases": ["Premiere Pro", "Adobe Premiere"],
-      "contextual_aliases": ["Premiere"],
+      "aliases": [
+        "Premiere Pro",
+        "Adobe Premiere"
+      ],
+      "contextual_aliases": [
+        "Premiere"
+      ],
       "family": "adobe-content",
       "adapter": "dcc-mcp-premiere",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-premiere",
@@ -515,23 +715,12 @@
       }
     },
     {
-      "id": "shogun",
-      "display_name": "Vicon Shogun",
-      "aliases": ["Shogun Post"],
-      "contextual_aliases": ["Shogun"],
-      "family": "motion-capture",
-      "adapter": "dcc-mcp-shogun",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-shogun",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Process a motion-capture take in Vicon Shogun.",
-        "zh": "在 Vicon Shogun 中处理动作捕捉 take。"
-      }
-    },
-    {
       "id": "shotgrid",
       "display_name": "Autodesk Flow Production Tracking",
-      "aliases": ["Flow Production Tracking", "ShotGrid"],
+      "aliases": [
+        "Flow Production Tracking",
+        "ShotGrid"
+      ],
       "contextual_aliases": [],
       "family": "production-tracking",
       "adapter": "dcc-mcp-fpt",
@@ -543,23 +732,12 @@
       }
     },
     {
-      "id": "sketchup",
-      "display_name": "SketchUp",
-      "aliases": [],
-      "contextual_aliases": [],
-      "family": "cad",
-      "adapter": "dcc-mcp-sketchup",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-sketchup",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Model and validate a scene in SketchUp.",
-        "zh": "在 SketchUp 中建模并验证场景。"
-      }
-    },
-    {
       "id": "substance3d_designer",
       "display_name": "Adobe Substance 3D Designer",
-      "aliases": ["Substance 3D Designer", "Substance Designer"],
+      "aliases": [
+        "Substance 3D Designer",
+        "Substance Designer"
+      ],
       "contextual_aliases": [],
       "family": "materials",
       "adapter": "dcc-mcp-substance3d-designer",
@@ -573,7 +751,10 @@
     {
       "id": "substance3d_painter",
       "display_name": "Adobe Substance 3D Painter",
-      "aliases": ["Substance 3D Painter", "Substance Painter"],
+      "aliases": [
+        "Substance 3D Painter",
+        "Substance Painter"
+      ],
       "contextual_aliases": [],
       "family": "materials",
       "adapter": "dcc-mcp-substance3d-painter",
@@ -585,52 +766,17 @@
       }
     },
     {
-      "id": "tiled",
-      "display_name": "Tiled Map Editor",
-      "aliases": [],
-      "contextual_aliases": ["Tiled"],
-      "family": "game-content",
-      "adapter": "dcc-mcp-tiled",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-tiled",
-      "catalog_install_available": false,
-      "intent_examples": {
-        "en": "Author and validate a tilemap in Tiled Map Editor.",
-        "zh": "在 Tiled Map Editor 中制作并验证瓦片地图。"
-      }
-    },
-    {
-      "id": "touchdesigner",
-      "display_name": "TouchDesigner",
-      "aliases": ["Touch Designer"],
-      "contextual_aliases": [],
-      "family": "interactive-media",
-      "adapter": "dcc-mcp-touchdesigner",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-touchdesigner",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Build an interactive operator graph in TouchDesigner.",
-        "zh": "在 TouchDesigner 中搭建交互式算子图。"
-      }
-    },
-    {
-      "id": "unity",
-      "display_name": "Unity Editor",
-      "aliases": ["Tuanjie", "Tuanjie Engine", "团结引擎"],
-      "contextual_aliases": ["Unity"],
-      "family": "game-engine",
-      "adapter": "dcc-mcp-unity",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-unity",
-      "catalog_install_available": true,
-      "intent_examples": {
-        "en": "Build a playable scene in Unity Editor.",
-        "zh": "在团结引擎中创建一个可玩场景。"
-      }
-    },
-    {
       "id": "unreal",
       "display_name": "Unreal Engine",
-      "aliases": ["UE4", "UE5", "虚幻引擎"],
-      "contextual_aliases": ["Unreal", "UE"],
+      "aliases": [
+        "UE4",
+        "UE5",
+        "虚幻引擎"
+      ],
+      "contextual_aliases": [
+        "Unreal",
+        "UE"
+      ],
       "family": "game-engine",
       "adapter": "dcc-mcp-unreal",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-unreal",
@@ -638,20 +784,6 @@
       "intent_examples": {
         "en": "Build and validate a level in Unreal Engine.",
         "zh": "在 UE5 中搭建并验证关卡。"
-      }
-    },
-    {
-      "id": "wwise",
-      "display_name": "Audiokinetic Wwise",
-      "aliases": ["Wwise"],
-      "contextual_aliases": [],
-      "family": "game-audio",
-      "adapter": "dcc-mcp-wwise",
-      "repository": "https://github.com/dcc-mcp/dcc-mcp-wwise",
-      "catalog_install_available": false,
-      "intent_examples": {
-        "en": "Build and inspect a SoundBank in Audiokinetic Wwise.",
-        "zh": "在 Audiokinetic Wwise 中构建并检查 SoundBank。"
       }
     },
     {
@@ -671,10 +803,64 @@
   ],
   "application_routes": [
     {
+      "id": "obs",
+      "display_name": "OBS Studio",
+      "aliases": [
+        "OBS",
+        "OBS Studio"
+      ],
+      "contextual_aliases": [
+        "OBS 录屏",
+        "OBS录屏",
+        "OBS 录制",
+        "OBS录制"
+      ],
+      "family": "broadcast",
+      "adapter": "dcc-mcp-obs",
+      "repository": "https://github.com/dcc-mcp/dcc-mcp-obs",
+      "catalog_install_available": true,
+      "source": "current_core_catalog",
+      "intent_examples": {
+        "en": "Start a recording in OBS Studio.",
+        "zh": "在 OBS 中开始录屏。"
+      }
+    },
+    {
+      "id": "liquigen",
+      "display_name": "LiquiGen",
+      "aliases": [
+        "LiquiGen",
+        "Liquid Gen"
+      ],
+      "contextual_aliases": [],
+      "family": "water simulation",
+      "adapter": "dcc-mcp-liquigen",
+      "repository": "https://github.com/dcc-mcp/dcc-mcp-liquigen",
+      "catalog_install_available": true,
+      "source": "current_core_catalog",
+      "intent_examples": {
+        "en": "Inspect the simulation in LiquiGen.",
+        "zh": "在 LiquiGen 中检查液体模拟。"
+      }
+    },
+    {
       "id": "office-suite",
       "display_name": "Microsoft Office",
-      "aliases": ["Microsoft Office", "Microsoft Excel", "Microsoft Word", "Microsoft Outlook", "表格", "电子表格", "做表", "spreadsheet"],
-      "contextual_aliases": ["Excel", "Word", "Outlook"],
+      "aliases": [
+        "Microsoft Office",
+        "Microsoft Excel",
+        "Microsoft Word",
+        "Microsoft Outlook",
+        "表格",
+        "电子表格",
+        "做表",
+        "spreadsheet"
+      ],
+      "contextual_aliases": [
+        "Excel",
+        "Word",
+        "Outlook"
+      ],
       "family": "office",
       "adapter": "dcc-mcp-office",
       "repository": "https://github.com/dcc-mcp/dcc-mcp-office",

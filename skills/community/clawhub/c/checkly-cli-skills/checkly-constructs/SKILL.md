@@ -1,9 +1,12 @@
 ---
 name: checkly-constructs
-description: Understand the Checkly constructs system including resource lifecycle, logical IDs, configuration inheritance, and the Session/Project abstraction. Use when debugging construct issues, understanding resource management, or working with advanced patterns. Triggers on constructs, logical ID, resource management, project structure, Rootly alert channels, maintenance windows, repeatCron.
+description: Understand the Checkly constructs system including resource lifecycle, logical IDs, configuration inheritance, and the Session/Project abstraction. Use when debugging construct issues, understanding resource management, or working with advanced patterns. Triggers on constructs, logical ID, resource management, project structure, Rootly alert channels, maintenance windows, repeatCron, statusPageVisibility, maintenance reminders.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly constructs
+
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
 
 The Checkly constructs system provides type-safe abstractions for monitoring resources.
 
@@ -14,6 +17,10 @@ Checks and monitors synthesize default degraded/max limits explicitly, matching 
 CLI **10.5.0+** refuses managed alert channels with `Integration not included in your plan` when the account reports their integration as `entitled: false`, including previously deployed channels. This blocks `validate`, `test`, `pw-test`, `deploy` (including `--no-plan`) and normal `import plan` execution (including `--preview`, when the existing local project contains an unentitled managed channel). Slack `connected` and `entitled` are separate: a connected app can still be refused, and a disconnected, unentitled app can report both errors. Email, plain webhook channels and `AlertChannel.fromId()` references are exempt from this entitlement check. An omitted integration or `entitled` field skips it; absence of a diagnostic is not proof that alerts work. Never bypass the gate by changing channel type, reference style or validation behavior. Obtain explicit approval before removing alert channels or changing plans; never automatically upgrade or pay.
 
 [Immutable entitlement source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/constructs/alert-channel.ts), [webhook mapping](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/constructs/webhook-alert-channel.ts), and [Slack checks](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/constructs/slack-app-alert-channel.ts).
+
+## Required channel values
+
+CLI **10.7.0+** reports unset, null, empty or whitespace-only alert credentials and webhook URLs before deploy. Read [per-channel properties and command scope](references/alert-channel-values.md); test/import secret-check exemptions do not disable entitlement checks.
 
 ## Rootly alert channels
 
@@ -95,6 +102,12 @@ new ApiCheck('api-status-check', {  // <- logical ID
 3. **Bundling**: Code and dependencies packaged
 4. **Synthesis**: Converted to API payload
 5. **Deployment**: Created/updated in Checkly
+
+## Legacy incident triggers
+
+CLI **10.8.0+** warns when a check or monitor sets `triggerIncident`; `IncidentTrigger` is deprecated, but this warning does not itself fail validation or remove existing v2 behavior in test, deploy or import. `StatusPage` and `StatusPageService` maintain existing v2 pages. For v3, use the component and tag-matching `StatusPageV3AutomationRule` example below; changing a service reference is not a v2-to-v3 migration. Review component coverage, tags and the automated incident management add-on before an authorized migration.
+
+Import/codegen now preserves object-valued triggers and accepts `StatusPageService.fromId()` as their service. Boolean-only legacy payloads cannot recover trigger settings. Deploy write-back can update literal `severity`, `name`, `description` and `notifySubscribers`, with service references also writable in CLI **10.10.0+**; remote-only whole-trigger additions/removals remain manual. See `checkly-deploy`, `references/reference-writeback.md`, for full reference scope. Shared/computed objects and separately reported `origin: code` conflicts are refused. An `origin: both` leaf with a reported remote value can replace a local edit, including when both sides added the trigger; missing remote values are refused. Review proposed edits and skips before accepting write-back. Authorize the local edits separately; write-back stops without deployment, and any later deploy needs its own reviewed approval. See [trigger contract](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/incident.ts), [warning implementation](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/check.ts) and [reference write-back rules](https://github.com/checkly/checkly-cli/blob/fa9a7426efad40b94bafc6c5ecb262cf6d2ae419/packages/cli/src/services/write-back/plan.ts).
 
 ## Component-based Status Page V3
 
@@ -225,13 +238,28 @@ The explicit single retry above replaces the removed enabled retry toggle. For i
 
 `shouldFail` is accepted only by `ApiCheck`, `UrlMonitor` and `TcpMonitor`. Remove it from all other types, even when false. The project-wide default applies only to those three types; previously inherited true becomes false on unsupported types. Removed properties fail validation even in plain JavaScript or through a cast. Removed imports/methods fail at use time.
 
+For checks authored with `group: CheckGroupV2.fromId(123)` or `group: CheckGroupV1.fromId(123)`, CLI **10.7.1+** preserves the existing-group reference during test scheduling. Run-payload `group: null` is not an instruction to set the construct property to null or clear deployed membership. See `checkly-test` for missing-name failures and `checkly-groups` for reference authoring.
+
+## Maintenance status-page visibility
+
+CLI **10.9.0+** adds `statusPageVisibility` for v3 pages, affected services/components, reminders and subscriber notifications. CLI **10.10.0+** also supports deprecated v2 `StatusPage`/`StatusPage.fromId()` links via services/all-services; component configs remain v3-only. Omission hides the window and unlinks its pages/services/components on deploy. Disabled visibility still validates reminder/reference/scope settings; `affectAllComponents: true` includes future components, so approve that continuing scope. Read [maintenance visibility](references/maintenance-visibility.md) for defaults, authoring, validation, plan requirements and import/write-back limits.
+
+## Maintenance description ownership
+
+CLI **10.8.0+** accepts optional `MaintenanceWindow.description` (documented maximum 2,000 characters). Synthesis always sends it: omission sends `null`, so the first deploy can clear an existing web description. Preserve desired text in code and inspect the plan before deployment. Import emits nonempty descriptions and omits undefined/null/empty strings. Write-back can copy a supplied description into code; a web-cleared/null description is skipped for manual editing, not automatically removed. Existing recurrence-group safeguards still apply.
+
+Sources: [description synthesis](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/maintenance-window.ts), [generation](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/maintenance-window-codegen.ts), [write-back cases](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/services/write-back/__tests__/plan.spec.ts).
+
 ## Maintenance windows
+
+The examples below omit status-page visibility. On CLI **10.9.0+**, this hides and unlinks any existing visibility settings on deployment; preserve intended settings using the reference above.
 
 ```typescript
 import { MaintenanceWindow } from 'checkly/constructs'
 
 new MaintenanceWindow('weekly-maintenance', {
   name: 'Weekly maintenance',
+  description: 'Database maintenance; brief interruptions expected.', // CLI 10.8.0+
   startsAt: new Date('2027-01-04T07:00:00Z'),
   endsAt: new Date('2027-01-04T08:00:00Z'),
   repeatInterval: 1,
@@ -242,7 +270,7 @@ new MaintenanceWindow('weekly-maintenance', {
 })
 ```
 
-`tags` selects paused checks; `pauseAllChecks: true` pauses every check in the account. `silenceAlertsTags` selects alerts to silence, and `silenceAllAlerts: true` overrides that tag filter account-wide. Tags are optional, but a window with no effective pause/silence scope warns that it affects no checks. `timezone` uses a named IANA zone; it preserves recurring local time across DST while start/end Dates remain absolute instants. Numeric offsets and `Etc/GMT` offsets are rejected. Omission resets timezone to UTC and removes `repeatEndsAt` and, in CLI 10.6.0+, `repeatCron`; changing timezone while a window is active fails until it ends.
+`tags` selects paused checks; `pauseAllChecks: true` pauses every check in the account. `silenceAlertsTags` selects alerts to silence, and `silenceAllAlerts: true` overrides that tag filter account-wide. Tags are optional, but a window with no effective pause/silence scope warns that it affects no checks. `timezone` uses a named IANA zone; it preserves recurring local time across DST while start/end Dates remain absolute instants. Numeric offsets and `Etc/GMT` offsets are rejected. Omission resets timezone to UTC and removes `repeatEndsAt` and, in CLI 10.6.0+, `repeatCron`; in CLI 10.8.0+, it also sends `description: null`, clearing stored text, so preserve intended descriptions in code. Changing timezone while a window is active fails until it ends.
 
 
 CLI **10.6.0+** also accepts `repeatCron` instead of `repeatInterval`/`repeatUnit`. It has five fields (minute, hour, day of month, month, day of week), interpreted in `timezone`; minute must be one number 0–59 and hour one number 0–23, so the window starts at most once a day. Lists, steps and wildcards in those first two fields are invalid. `startsAt` must be an occurrence of the expression in that timezone; `endsAt` defines the window's duration, which must be shorter than every gap between consecutive occurrences so each window ends before the next starts (account for DST, not a fixed 24-hour assumption). The CLI checks field count, minute/hour, a trimmed length of at most 100 characters, and conflicts with either interval property; the API parses the full schedule and checks occurrence and non-overlap semantics on deploy, as described in the [upstream cron change](https://github.com/checkly/checkly-cli/pull/1624). Passing local validation does not establish these server-side checks. Whitespace is normalized for field checks but the original expression is sent.

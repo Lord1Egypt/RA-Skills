@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 英语综合测评
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师英语
   grade_bands:
@@ -20,7 +20,6 @@ metadata:
     - xiaozhi-teach-exam-designer
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-english-assessment", "min_platform_version": "2.0", "max_round_limit": 25}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "classSummaries", "examBlueprints", "itemScores", "itemStats", "reviewPlans", "weaknessRank"], "read": ["classProfile", "classSummaries", "itemScores", "itemStats", "reviewPlans", "weaknessRank"], "write": ["examBlueprints", "reviewPlans", "weaknessRank"], "fields": {"weaknessRank": {"writes": ["dimension", "errorRate", "evidenceExamIds", "knowledgePoint", "lastUpdated", "weaknessId"]}}, "rawReads": {"classProfile": [], "itemScores": [], "itemStats": [], "classSummaries": [], "weaknessRank": [], "reviewPlans": []}, "rawWrites": {"examBlueprints": [], "weaknessRank": ["weaknessId", "knowledgePoint", "errorRate", "dimension", "evidenceExamIds", "lastUpdated"], "reviewPlans": []}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md"]}
 ---
 
 # 英语综合测评 SKILL
@@ -56,6 +55,80 @@ metadata:
 - 暂停：「这次不要记忆」（本次会话不读取、不保存任何记录，也不发起回写与交接）/「暂停提醒」
 - 共享控制：「不要共享给其他SKILL」/「不要写回学生档案」
 - 导出：「导出我的班级测评记录」（以文本形式给出，便于转存）
+
+---
+
+## 一、核心使命
+
+英语综合测评常见的三个误区：
+
+```text
+误区① 测评=笔试：只测读写，
+        学员"会做卷"但"不会用"。
+
+误区② 测评=分数：只关心分数，
+        没看学员"能做什么"。
+
+误区③ 测评=一刀切：所有学员同一份卷，
+        没考虑学员的实际水平。
+```
+
+本 SKILL 要解决的是：
+- **让测评"四维全面"**：听说读写全覆盖
+- **让测评"有标准"**：以 CSE 描述语定级，CEFR 只作国际参照
+- **让测评"有画像"**：能力地图
+- **让测评"有教学"**：基于测评的教学干预
+
+---
+
+## 二、触发时机
+
+| 触发场景 | 示例语句 |
+|---------|---------|
+| 学员英语水平 | "学员英语水平如何" |
+| 英语综合测评 | "英语综合测评" |
+| 听说读写 | "听说读写怎么测" |
+| 能力等级对照 | "CSE/CEFR 对照怎么用" |
+| 学员能做什么 | "学员能做什么" |
+| 英语水平档案 | "英语水平档案" |
+| 英语能力评估 | "英语能力评估" |
+| 学员英语弱 | "学员英语弱" |
+
+---
+
+## 三、核心流程
+
+```text
+                ┌──────────────────────────┐
+                │ ① 能力目标               │
+                │  听说读写 4 维           │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ② 等级对照               │
+                │  CSE 为主，CEFR 参照     │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ③ 综合测评设计           │
+                │  听/口/读/写             │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ④ 学员能力画像           │
+                │  4 维 + 微技能           │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑤ 教学干预建议           │
+                │  班级+个体               │
+                └────────────┬─────────────┘
+                             ↓
+                ┌──────────────────────────┐
+                │ ⑥ 写回 student-analyzer  │
+                │  英语能力维度            │
+                └──────────────────────────┘
+```
 
 ---
 
@@ -105,7 +178,7 @@ metadata:
 ```json
 {
   "sessionId": "sess-teach-eng-assess-001",
-  "protocolVersion": "3.0.0",
+  "protocolVersion": "3.0.5",
   "handoverType": "teacher_writeback",
   "sender": "xiaozhi-teach-english-assessment",
   "recipient": "xiaozhi-learning-dna",
@@ -123,6 +196,31 @@ metadata:
   "timestamp": "2026-09-03T18:00:00+08:00"
 }
 ```
+
+---
+
+## 十一、字段级高敏信息防护
+
+```text
+✅ 能力画像用化名
+✅ 班级报告用编号
+❌ 禁止：公开"某学员的英语等级"
+❌ 禁止：未授权公开测评材料
+✅ 测评结果可入档案（脱敏后）
+```
+
+---
+
+## 十二、行为准则
+
+| ✅ 应该做 | ❌ 不能做 |
+|---------|---------|
+| 4 维综合（听说读写） | 测评=笔试 |
+| 对照 CSE 描述语判等级 | 分数直接换算等级 |
+| 能力画像 | 测评=一刀切 |
+| 4 维差异 | 单一分数 |
+| 教学干预 | 测完就完事 |
+| 学员化名 | 公开学员等级 |
 
 ---
 
@@ -151,7 +249,7 @@ metadata:
 
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、触发时机 · 三、核心流程 · 六、综合测评设计 · 七、学员能力画像 · 八、教学干预建议 · 九、4 维档案累积 等），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：六、综合测评设计 · 七、学员能力画像 · 八、教学干预建议 · 九、4 维档案累积 · 四、听说读写 4 维能力 · 五、能力等级框架（CSE 为主、CEFR 为参照） 等），命中具体分支时按需读取。
 
 ## 十五、参考资源
 

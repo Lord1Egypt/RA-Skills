@@ -1,8 +1,8 @@
 ---
 name: cinematic-scroll
-description: Design and build cinematic websites, interactive portfolios, product stories, and real-time 3D experiences with subject-specific art direction and scroll choreography. Use for new builds, redesigns, motion improvements, scroll audits, or storyboards in standalone HTML and existing apps; includes responsive, reduced-motion, and static fallbacks. Not for ordinary dashboards or unrelated animation.
+description: Design and build cinematic websites, interactive portfolios, product stories, and real-time 3D experiences with subject-specific art direction and scroll choreography. Use for new builds, redesigns, motion improvements, scroll audits, or storyboards in standalone HTML and existing apps, including entrance reveals, pinned chapters, scroll-scrubbed video, tilt cards, magnetic controls, kinetic text, Gaussian-splat scenes, and baked simulation or frame sequences in story pages, built on the host's own stack (GSAP, Motion, Anime.js, Lenis, Three.js, Rive, Lottie, physics engines); includes responsive, reduced-motion, and static fallbacks. Not for ordinary dashboards, video production, or unrelated animation.
 metadata:
-  version: 3.0.1
+  version: 3.1.0
   openclaw:
     emoji: "🎬"
     homepage: https://github.com/MustBeSimo/web-design-studio
@@ -21,7 +21,7 @@ text-only edition needs no account, key, paid service, or specific animation lib
 For an audit-only request, use the scroll-audit skill when it is installed;
 otherwise inspect and return findings without building. For direction or
 storyboard only, use [story direction](references/story-direction.md).
-Otherwise, read the [recipe catalog](references/recipe-catalog.md), then read **one** recipe:
+For an experience-led build, open the matching recipe:
 
 - [Editorial story](references/editorial-story.md) for an image-led narrative,
   portfolio, longread, or campaign.
@@ -29,6 +29,11 @@ Otherwise, read the [recipe catalog](references/recipe-catalog.md), then read **
   comparison, or object-focused story.
 - [Real-time 3D](references/real-time-3d.md) for a GLB, procedural object,
   orbit, or camera flight.
+
+When the brief or the host project names a library, engine, editor or production
+tool, check the [stack shelf](references/stack-shelf.md) before adding a
+dependency. Open the [recipe catalog](references/recipe-catalog.md) when a
+named effect needs a mechanism, including captured splats and baked sequences.
 
 Companion skills: launch-page-strategy decides what the page must say and prove
 before motion; scroll-audit scores an existing page.
@@ -45,6 +50,17 @@ recipe -> build. The recipes are self-contained. Do not explore optional referen
 or create process documents before a concrete gap requires them. Spend iteration on
 the rendered output, not on accumulating context.
 
+For a single-action handoff with approved copy and an existing destination,
+build the referring page directly. Start with the approved Markdown as semantic
+HTML, preserving heading boundaries, visible wording and link destinations.
+Compose a subject-specific illustration alongside it using supplied assets or
+original artwork. For a short page, natural flow and responsive CSS suffice.
+Check the whole composition against the approved copy, including text inside
+artwork and navigation. Verify the keyboard action and narrow layout, then deliver.
+If the brief also requests a scroll sequence, interaction or 3D, apply the
+corresponding recipe to that composition. Build destination features only
+when the user asks for them.
+
 ## Establish the direction
 
 Inspect project instructions, existing code, copy, and assets. Resolve the audience,
@@ -53,8 +69,10 @@ pairing, density, emphasis, imagery, and motion character. When a reversible
 assumption is enough, state it and proceed.
 
 Preserve supplied copy verbatim in both source and rendered text unless rewriting
-is requested. Do not visually rewrite it with `text-transform`, generated
-replacement text, or script-driven case changes. Do not invent claims,
+is requested. With an approved `page-copy.md`, map its headings, paragraphs and
+links to semantic elements in reading order. Keep each heading whole. A phrase
+repeated as a kicker, caption or badge adds copy even if its words already
+appear elsewhere on the page. Preserve visible casing through CSS and script. Do not invent claims,
 testimonials, metrics, prices, customer logos, or destinations.
 
 Choose one signature moment with a subject-specific consequence: reveal an
@@ -71,7 +89,8 @@ Adapt example mechanisms without importing another brand's styling.
 - Render exactly one semantic `h1`, a coherent heading order, selectable text,
   useful links, visible focus, image alternatives, and the primary action before
   enhancement starts. An in-page action must land on a meaningful labelled target
-  containing the content it promises, not only change the URL fragment.
+  containing the content it promises. Keyboard-activate return links from the
+  footer and confirm the opening heading comes back into view.
 - Keep every supplied message/action available in normal, reduced-motion, failure,
   and no-JavaScript states. Never mark inactive story copy `hidden`, `inert`,
   `display:none`, or `visibility:hidden`; animate presentation, not availability.
@@ -91,8 +110,10 @@ Adapt example mechanisms without importing another brand's styling.
   reduce time-driven movement or strengthen the mapped camera/object change.
 - Treat mobile as a composed state with natural flow and fewer simultaneous layers.
   Gate pointer tilt to hover with a fine pointer.
-- Reduced motion removes pinning, parallax, smoothing, autoplay, and continuous
-  loops while leaving every message and action available.
+- Give the scroll track its extra height only while its pinned scene is active.
+  With reduced motion or scripts disabled, let the wrapper size to its content.
+  Scroll past the static frame on mobile and check that the next section follows.
+  Reduced motion also removes parallax, smoothing, autoplay, and continuous loops.
 - Script, media, and renderer failure leaves a useful permanent composition.
 
 Explicit 3D, camera travel, or rich motion defines the required ambition. Repair
@@ -101,7 +122,11 @@ requested mechanism. A poster is fallback evidence, not completed real-time 3D.
 
 ## Verify and hand off
 
-Prove the signature interaction in one normal browser view, then run focused checks
+Before visual polish, activate the primary action and inspect the content at its destination.
+Check an approved CTA by its exact accessible name and destination. Keep decorative
+arrows out of the name. Compare approved text with both DOM text and visible casing. If they differ, inspect
+computed text-transform before changing the source copy. Exercise the signature
+interaction forward and backward in one normal browser view, then run focused checks
 after relevant repairs. At final polish inspect desktop, mobile, reduced motion,
 no-JS/failure fallback, keyboard order, reverse scroll, resize, and the real route.
 Review opening, midpoint, readable hold, and closing frames. Do not repeat an

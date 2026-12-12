@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+
+*.pyc
+node_modules/
+*.tgz
+safer-skills-state/
+.safer-skills/
+tmp-state/
+.DS_Store

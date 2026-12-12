@@ -1,7 +1,7 @@
 ---
 name: permesso
 description: Permission-gated security scans with fix-ready reports.
-version: 1.0.10
+version: 1.1.0
 author: funkysys-org
 license: MIT
 metadata:
@@ -76,7 +76,7 @@ anything beyond this list, ask the user first and let them decide.
 - Python ≥ 3.10. Install once (no root, no API keys, no env vars), pinning a
   known-good release:
   ```bash
-  pipx install permesso==0.6.0      # or: pip install permesso==0.6.0
+  pipx install permesso==0.8.0      # or: pip install permesso==0.8.0
   permesso doctor              # environment check + missing-tool recipes
   ```
 - Everything runs in user space — permesso needs no elevated privileges
@@ -122,6 +122,11 @@ anything beyond this list, ask the user first and let them decide.
    written; read the JSON.
    Add `--remediation` to also write the remediation plan next to the report
    in the same run.
+   Nuclei profiles are explicit: `--nuclei-profile safe` (default) bounds
+   the request rate, skips informational templates and disables OAST
+   callbacks and redirect following; `--nuclei-profile deep` keeps every
+   severity with the same OAST/redirect safety rails. Use `deep` only when
+   the user asks for a broader scan.
 4. **Remediation plan (optional, offline)**:
    `permesso remediation --json scan.json --out remediation-plan.html --lang <lang>`
    Use the same language the user chose for the report.

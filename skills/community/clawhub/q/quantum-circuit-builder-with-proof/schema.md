@@ -788,6 +788,7 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
+| `compact` | `boolean` | no | When true, each completed output is reduced to its result_summary (status, errors, backend, counts, shots, seeds, and receipt digests) plus any File Manager references, instead of the full receipt. Call get_task again without compact to read the full receipt. Defaults to false. |
 | `task_id` | `string` | yes | Exact budget-scoped UUID returned by the initiating action. Task IDs from another budget are not visible. |
 | `wait_seconds` | `integer` | no | Long-poll duration. Use 60 while processing; the call returns sooner when status, stage, progress, error, or outputs change and remains below the chat tool-call deadline. Defaults to 0 for an immediate snapshot. |
 
@@ -795,6 +796,7 @@ Sample parameters:
 
 ```json
 {
+  "compact": false,
   "task_id": "example task id",
   "wait_seconds": 0
 }
@@ -804,6 +806,12 @@ Generated JSON parameter schema:
 
 ```json
 {
+  "compact": {
+    "default": false,
+    "description": "When true, each completed output is reduced to its result_summary (status, errors, backend, counts, shots, seeds, and receipt digests) plus any File Manager references, instead of the full receipt. Call get_task again without compact to read the full receipt. Defaults to false.",
+    "required": false,
+    "type": "boolean"
+  },
   "task_id": {
     "description": "Exact budget-scoped UUID returned by the initiating action. Task IDs from another budget are not visible.",
     "maxLength": 36,

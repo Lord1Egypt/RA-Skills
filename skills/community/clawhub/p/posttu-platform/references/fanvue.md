@@ -342,7 +342,7 @@ Send a Fanvue mass message
 
 - Scope: `fanvue:write`
 - REST: `POST /api/v1/fanvue/broadcasts/send`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `text` (Optional), `price` (Optional), `mediaUuids` (Optional), `mediaIds` (Optional), `includedLists` (Optional), `excludedLists` (Optional)
 ### `fanvue_broadcasts_list`
 
 List Fanvue mass messages

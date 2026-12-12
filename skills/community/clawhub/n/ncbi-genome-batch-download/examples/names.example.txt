@@ -1,0 +1,8 @@
+# One organism name per line. Lines starting with # are ignored.
+Sphingobacterium multivorum
+Sphingobacterium detergens
+Sphingobacterium athyrii
+Sphingobacterium prati
+Sphingobacterium thalpophilum
+Sphingobacterium cellulitidis
+Chryseobacterium arachidis

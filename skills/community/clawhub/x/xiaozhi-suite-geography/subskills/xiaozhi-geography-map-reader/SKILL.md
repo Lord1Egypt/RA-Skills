@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 🗺️ 地理读图教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 地理专项
   grade_bands:
@@ -16,7 +16,6 @@ metadata:
   depends_on:
     - xiaozhi-learning-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["basicInfo", "subjectExtensions"], "write": [], "paths": ["basicInfo", "meta", "subjectExtensions.geography.mapSkills", "subjectExtensions.geography.subtypes"], "subject_extensions": ["geography"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["deep_analysis_writeback", "reminder_enqueue", "subject_profile_writeback", "wrong_answer_handover"], "receive": ["wrong_answer_handover"], "activeTypes": ["deep_analysis_writeback", "reminder_enqueue", "subject_profile_writeback", "wrong_answer_handover"], "sender": ["xiaozhi-correction-notebook", "xiaozhi-geography-map-reader"], "recipient": ["xiaozhi-correction-notebook", "xiaozhi-geography-map-reader", "xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "reminderType": ["daily_confirmation", "error_review", "exam_day", "exploration_task", "scheduled_task", "spaced_review", "vocab_daily_card", "weekly_review"], "wrongAnswerSubject": ["geography"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "subjectExtensionPatch": ["geography.mapSkills", "geography.subtypes"], "error_hub_role": "embedded_error_tracker", "error_hub_subjects": ["geography"]}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "geography-hs-practice-activities.md", "grade-bands.md", "hint-ladder.md", "lab-safety.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "dna-profile.schema.json", "geography-hs-practice-activities.md", "handover-protocol.schema.json", "lab-safety.md"]}
 ---
 
 # 🗺️ 地理读图教练 SKILL
@@ -116,7 +115,7 @@ metadata:
 | 范围 | 本技能读哪些图 | 参考资料 | 子类型 |
 |---|---|---|---|
 | 必修（地理 1、地理 2；合格考、等级考都考） | 地质年代表与地层、地貌景观图像、大气垂直分层图、等压面与热力环流示意图、水循环示意图、海水性质分布图、土壤与植被景观、自然灾害分布图、地理信息技术的应用、人口与城镇化统计图、城乡土地利用图、运输方式和交通布局图、说明国家战略背景的专题地图组合 | `references/map-reading-hs-required.md`；等值线的一般规律见 `references/map-reading-guide.md` 第六节 | DM06—DM11、DQ07 |
-| 选择性必修（只在等级考范围） | 光照图与昼长、日出日落时刻，地质剖面图，简易天气图，气压带风带图与气候资料图，河流流量过程线，世界洋流分布图，厄尔尼诺与拉尼娜的图表，自然环境整体性与差异性的图表，区域发展与资源环境的统计图表 | 商业版扩展参考（开源基础版已省略）；时区与区时、正午太阳高度见 `references/map-reading-guide.md` 第六节 | DM12—DM14、DQ05、DQ06、DQ08 |
+| 选择性必修（只在等级考范围） | 光照图与昼长、日出日落时刻，地质剖面图，简易天气图，气压带风带图与气候资料图，河流流量过程线，世界洋流分布图，厄尔尼诺与拉尼娜的图表，自然环境整体性与差异性的图表，区域发展与资源环境的统计图表 | 本包不带细则，按读图四步与所用教材讲；时区与区时、正午太阳高度见 `references/map-reading-guide.md` 第六节 | DM12—DM14、DQ05、DQ06、DQ08 |
 
 课标的内容要求多数不点名图名与概念名：晨昏线、地方时、区时、正午太阳高度、背斜、向斜、冷锋、暖锋等都是教材说法，讲解照所用教材，不说成课标要求；地理信息技术在必修与选择性必修里只要求了解它的应用。课标留给教材选的（识别哪几类地貌、讲哪项国家战略），以所用教材为准。
 

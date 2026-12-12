@@ -1,0 +1,22 @@
+{
+  "slug": "podcast-video-deep-brief",
+  "name": "播客与长视频深度精读研报",
+  "name_en": "Podcast & Long-Video Executive Brief",
+  "version": "1.0.0",
+  "author": "Clip2MD",
+  "license": "MIT-0",
+  "homepage": "https://clip2.md/guides/ai-assistant-mcp-skill",
+  "description": "面向研究者与终身学习者的 30～180 分钟长播客与深度访谈投研级精读工作流：支持传入小宇宙、Apple 播客、B站、YouTube、视频号链接或直接粘贴长逐字稿，协同 Clip2MD 连接器提取完整音频逐字稿，自动剔除寒暄与中插广告，提炼嘉宾观点交锋、反常识洞察、模块化深度纪要、原话金句、提及书籍工具清单与可执行建议，支持多级标签归档同步至腾讯 IMA、Obsidian 与 Notion。",
+  "description_en": "Turn 30–180 minute podcasts, keynotes, and in-depth video interviews into analyst-grade executive briefs. Pair with the free Clip2MD connector to transcribe full verbatim audio from Xiaoyuzhou, Apple Podcasts, Bilibili, YouTube, and WeChat Channels (or paste long transcripts directly offline), stripping filler and ad reads to surface speaker thesis contrasts, non-obvious insights, structured chapter notes, verbatim quotes, mentioned resources, and action checklists ready to sync to Tencent IMA, Obsidian, Notion, Feishu, and Readwise.",
+  "tags": [
+    "播客精读",
+    "长视频总结",
+    "逐字稿提纯",
+    "投研研报",
+    "访谈纪要",
+    "知识管理",
+    "Clip2MD",
+    "深度阅读"
+  ],
+  "entry": "SKILL.md"
+}

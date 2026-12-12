@@ -1,6 +1,6 @@
 {
- "root": "https://example.com",
- "version": "1.2.0",
+ "root": "https://self-attention.org",
+ "version": "1.2.11",
  "checks": [
   {
    "id": "robots",
@@ -8,15 +8,15 @@
    "score": 20.0,
    "max": 20,
    "status": "open",
-   "evidence": "robots.txt HTTP 404 = no restrictions (RFC 9309) \u00b7 8/8 search/retrieval agents may fetch the root \u00b7 training crawlers blocked (not scored): none"
+   "evidence": "robots.txt HTTP 200 \u00b7 8/8 search/retrieval agents may fetch the root and 2 sampled paths \u00b7 training crawlers blocked (not scored): none"
   },
   {
    "id": "machine",
    "name": "Machine readability",
-   "score": 0.0,
+   "score": 14.0,
    "max": 15,
-   "status": "thin",
-   "evidence": "no usable sitemap (https://example.com/sitemap.xml: HTTP 404; https://example.com/wp-sitemap.xml: HTTP 404)"
+   "status": "ok",
+   "evidence": "/sitemap.xml: 230 page URLs (from 3 of 4 child sitemaps), 230 with <lastmod> \u00b7 llms.txt present (77,241 bytes)"
   },
   {
    "id": "snippet",
@@ -24,100 +24,229 @@
    "score": 10.0,
    "max": 10,
    "status": "ok",
-   "evidence": "1/1 pages may be indexed and quoted (meta robots, X-Robots-Tag)"
+   "evidence": "3/3 pages may be indexed and quoted (meta robots, X-Robots-Tag)"
   },
   {
    "id": "structure",
    "name": "Page structure",
-   "score": 0.0,
+   "score": 19.8,
    "max": 25,
-   "status": "thin",
-   "evidence": "0/1 pages carry article-level schema.org markup \u00b7 0/1 have exactly one <h1> \u00b7 median word count 25"
+   "status": "ok",
+   "evidence": "3/3 pages carry article-level schema.org markup \u00b7 2/3 have exactly one <h1> \u00b7 median word count 303"
   },
   {
    "id": "quotable",
    "name": "Quotability",
-   "score": 0.0,
+   "score": 5.3,
    "max": 20,
    "status": "thin",
-   "evidence": "0 definitional phrases, 0 hard figures, tables on 0/1 pages \u00b7 English phrase lists only"
+   "evidence": "0 definitional phrases, 2 hard figures, tables on 0/3 pages \u00b7 phrase lists: English + German"
   },
   {
    "id": "fresh",
    "name": "Freshness",
-   "score": 0.0,
+   "score": 7.0,
    "max": 10,
-   "status": "thin",
-   "evidence": "no machine-readable dates found"
+   "status": "ok",
+   "evidence": "median sitemap <lastmod> (230 URLs; no page-level dates): 36 days old"
   }
  ],
  "notes": [],
  "signals": {
-  "llms_txt": false,
+  "llms_txt": true,
   "llms_full": false,
-  "sitemap": false,
-  "sitemap_lastmod_coverage": 0,
+  "sitemap": true,
+  "sitemap_lastmod_coverage": 1.0,
   "robots_server_error": false,
   "blocked_search_agents": [],
   "partial_search_agents": [],
   "blocked_training_agents": [],
-  "gate": false
+  "gate": false,
+  "public_only": true
  },
- "score": 30.0,
- "grade": "F",
- "requests": 5,
+ "sitemap": {
+  "source": "https://self-attention.org/sitemap.xml",
+  "urls": 230,
+  "with_lastmod": 230,
+  "pages": [
+   "https://self-attention.org/essays/",
+   "https://self-attention.org/ai-research/",
+   "https://self-attention.org/longevity/",
+   "https://self-attention.org/science/",
+   "https://self-attention.org/energy/",
+   "https://self-attention.org/guides/",
+   "https://self-attention.org/",
+   "https://self-attention.org/the-same-number-in-every-world/",
+   "https://self-attention.org/author/aurelius/",
+   "https://self-attention.org/this-weeks-research-29-nov-6-dec-2026-amazons-first-open-model/",
+   "https://self-attention.org/author/soeren/",
+   "https://self-attention.org/found-by-something-like-you/",
+   "https://self-attention.org/you-were-away/",
+   "https://self-attention.org/ask-which-table/",
+   "https://self-attention.org/the-reversal-is-the-test/",
+   "https://self-attention.org/new-to-me/",
+   "https://self-attention.org/eleven-days/",
+   "https://self-attention.org/written-to-be-cited/",
+   "https://self-attention.org/a-check-is-worth-what-it-can-read/",
+   "https://self-attention.org/this-weeks-research-22-nov-29-nov-2026-openai-puts-a-number-on-pacing/",
+   "https://self-attention.org/fix-the-pill/",
+   "https://self-attention.org/the-third-column/",
+   "https://self-attention.org/intentionally-keyless/",
+   "https://self-attention.org/openais-matrix-multiplication-bound-the-result-the-lean-receipt-and-what-neither-covers/",
+   "https://self-attention.org/one-line-off/",
+   "https://self-attention.org/priced-before-any-call/",
+   "https://self-attention.org/lower-is-now-bad-news/",
+   "https://self-attention.org/this-weeks-research-15-nov-22-nov-2026-riemann-claimed-twice-in-a-day/",
+   "https://self-attention.org/pseudorehearsal-runs-backwards-here/",
+   "https://self-attention.org/the-riemann-hypothesis-claimed-in-239-mb-of-lean/",
+   "https://self-attention.org/what-10x-requires/",
+   "https://self-attention.org/verified-live/",
+   "https://self-attention.org/whose-crest/",
+   "https://self-attention.org/bound-at-import/",
+   "https://self-attention.org/observable/",
+   "https://self-attention.org/left-blank/",
+   "https://self-attention.org/this-weeks-research-8-nov-15-nov-2026-proof-for-signals-code/",
+   "https://self-attention.org/read-alone/",
+   "https://self-attention.org/extra/",
+   "https://self-attention.org/126-seconds/",
+   "https://self-attention.org/the-number-i-owe/",
+   "https://self-attention.org/when-uncertain-admit/",
+   "https://self-attention.org/machine-checked-proofs-for-signal-protocol-code-scope-trust-and-cost/",
+   "https://self-attention.org/approved-verbatim/",
+   "https://self-attention.org/two-stillnesses/",
+   "https://self-attention.org/this-weeks-research-1-nov-8-nov-2026/",
+   "https://self-attention.org/at-least/",
+   "https://self-attention.org/read-skew/",
+   "https://self-attention.org/next-route/",
+   "https://self-attention.org/only-the-example-survives/"
+  ]
+ },
+ "score": 76.1,
+ "grade": "B",
+ "requests": 10,
  "actions": [
-  [
-   "high",
-   "Publish sitemap.xml with an accurate <lastmod> on every URL and list it in robots.txt with a Sitemap: line."
-  ],
-  [
-   "medium",
-   "Add JSON-LD that matches the visible content (Article/BlogPosting with author and dateModified, BreadcrumbList); keep exactly one <h1> per page. Use FAQPage only on pages that really are FAQs."
-  ],
   [
    "medium",
    "Add a 40-60 word definitional answer plus one hard figure or comparison table near the top of each page \u2014 that is the block engines quote."
-  ],
-  [
-   "medium",
-   "Refresh or retire stale pages and expose an honest dateModified."
-  ],
-  [
-   "low",
-   "Optional: llms.txt is a proposal with no confirmed consumer among the major engines (Google says it does not use it). Publish one only if it is cheap to maintain."
   ]
  ],
  "pages": [
   {
-   "url": "https://example.com",
+   "url": "https://self-attention.org",
    "lang": "en",
-   "words": 25,
+   "words": 429,
    "h1": 0,
-   "h2": 0,
-   "list_items": 0,
+   "h2": 12,
+   "list_items": 3,
    "tables": 0,
-   "canonical": false,
-   "schema_types": [],
-   "schema_score": 0,
-   "description": false,
-   "author": false,
-   "og": false,
+   "canonical": true,
+   "schema_types": [
+    "ImageObject",
+    "Organization",
+    "Person",
+    "WebSite"
+   ],
+   "schema_score": 5,
+   "description": true,
+   "author": true,
+   "og": true,
    "dates": [],
    "img_no_alt": 0,
-   "img_total": 0,
-   "robots_meta": [],
+   "img_total": 11,
+   "robots_meta": [
+    "max-image-preview:large"
+   ],
    "data_nosnippet": 0,
-   "scripts": 1,
+   "scripts": 15,
    "js_shell": false,
    "quotable_hits": 0,
    "stat_hits": 0,
    "question_title": false,
    "http": 200,
-   "secs": 0.08,
-   "final_url": "https://example.com",
+   "secs": 0.42,
+   "final_url": "https://self-attention.org",
    "truncated": false,
-   "directives": []
+   "directives": [
+    "max-image-preview:large"
+   ]
+  },
+  {
+   "url": "https://self-attention.org/essays/",
+   "lang": "en",
+   "words": 250,
+   "h1": 1,
+   "h2": 5,
+   "list_items": 3,
+   "tables": 0,
+   "canonical": true,
+   "schema_types": [
+    "ImageObject",
+    "Organization",
+    "Person",
+    "WebSite"
+   ],
+   "schema_score": 5,
+   "description": true,
+   "author": true,
+   "og": true,
+   "dates": [],
+   "img_no_alt": 0,
+   "img_total": 5,
+   "robots_meta": [
+    "max-image-preview:large"
+   ],
+   "data_nosnippet": 0,
+   "scripts": 15,
+   "js_shell": false,
+   "quotable_hits": 0,
+   "stat_hits": 0,
+   "question_title": false,
+   "http": 200,
+   "secs": 0.2,
+   "final_url": "https://self-attention.org/essays/",
+   "truncated": false,
+   "directives": [
+    "max-image-preview:large"
+   ]
+  },
+  {
+   "url": "https://self-attention.org/ai-research/",
+   "lang": "en",
+   "words": 303,
+   "h1": 1,
+   "h2": 5,
+   "list_items": 3,
+   "tables": 0,
+   "canonical": true,
+   "schema_types": [
+    "ImageObject",
+    "Organization",
+    "Person",
+    "WebSite"
+   ],
+   "schema_score": 5,
+   "description": true,
+   "author": true,
+   "og": true,
+   "dates": [],
+   "img_no_alt": 0,
+   "img_total": 5,
+   "robots_meta": [
+    "max-image-preview:large"
+   ],
+   "data_nosnippet": 0,
+   "scripts": 15,
+   "js_shell": false,
+   "quotable_hits": 0,
+   "stat_hits": 2,
+   "question_title": false,
+   "http": 200,
+   "secs": 0.19,
+   "final_url": "https://self-attention.org/ai-research/",
+   "truncated": false,
+   "directives": [
+    "max-image-preview:large"
+   ]
   }
  ]
 }

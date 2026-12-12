@@ -24,7 +24,7 @@
 | 2 | `validation_error` | Bad input: fix it. Also "name a profile", with `details.profiles`. |
 | 3 | `configuration_error` | The settings file is wrong: `b24 doctor` says how to fix it. |
 | 4 | `authentication_error` | Not signed in, or the portal refused the webhook. Only the owner signs in, in their own terminal; never ask for the webhook address. |
-| 5 | `permission_error` | Permissions, `B24_READ_ONLY` or the webhook user's rights refuse it. Final: tell the owner. |
+| 5 | `permission_error` | Permissions, `WCB24_READ_ONLY` or the webhook user's rights refuse it. Final: tell the owner. |
 | 6 | `not_found` | No such record, stage, pipeline or method. |
 | 7 | `confirmation_required` | The write asks first and nobody answered. Stop and ask the owner. |
 | 8 | `rate_limited` | The portal's limit: wait as the error says, then run it once more. |

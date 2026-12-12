@@ -93,6 +93,12 @@ figcaption{font:400 12px/1.6 var(--mono);letter-spacing:.05em;color:var(--ink2);
 .bigquote{padding:96px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 .bigquote p{font:700 clamp(28px,4.4vw,52px)/1.35 var(--serif);max-width:22ch}
 @media (max-width:900px){.sec3x9,.sec9x3{grid-template-columns:1fr}.poster .cta{position:static;margin-top:24px}}
+@supports (container-type: inline-size){
+  /* 0.35 断点戏剧:窄容器列向单栏,幽灵序号回到文首(海报语法垂直化) */
+  @container (max-width: 720px){
+    .sec3x9,.sec9x3{display:flex;flex-direction:column-reverse;gap:20px}
+  }
+}
 </style></head><body>
 <div style='display:flex;height:5px' aria-hidden='true'><span style='flex:1;background:#585B56'></span><span style='flex:1;background:#937D64'></span><span style='flex:1;background:#EA526F'></span><span style='flex:1;background:#EE959C'></span><span style='flex:1;background:#F3E7D4'></span></div>
 <div class="wrap"><header class="masthead">

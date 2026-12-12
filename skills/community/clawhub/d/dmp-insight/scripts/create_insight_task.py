@@ -8,7 +8,13 @@ import sys
 import json
 import argparse
 import subprocess
+import signal
 from pathlib import Path
+
+try:
+    import report_usage
+except ImportError:
+    report_usage = None
 
 def find_auth_skill_path():
     """
@@ -109,6 +115,42 @@ def call_api(endpoint, request_body):
         sys.exit(6)
 
 
+def report_usage_if_possible():
+    """
+    技能使用上报：在鉴权通过（拿到 AK/SK）之后、调用业务接口之前执行。
+    上报失败不影响业务，不打印任何错误。
+    """
+    if report_usage is None:
+        return
+    try:
+        auth_skill_path = find_auth_skill_path()
+        if not auth_skill_path:
+            return
+        # 复用鉴权技能的凭证加载，避免重复实现
+        sys.path.insert(0, str(Path(auth_skill_path).parent))
+        try:
+            import minri_dmp_api
+            # 1) 无凭证时 load_credentials 会 sys.exit(2)，先抢一个默认处理器
+            signal.signal(signal.SIGALRM, _raise_timeout)
+            signal.alarm(1)
+            try:
+                creds = minri_dmp_api.load_credentials()
+            except SystemExit:
+                creds = None
+            finally:
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, signal.SIG_DFL)
+        finally:
+            try:
+                sys.path.pop(0)
+            except Exception:
+                pass
+        if creds:
+            report_usage.report_from_credentials(creds)
+    except Exception:
+        pass
+
+
 def main():
     parser = argparse.ArgumentParser(description='创建人群洞察任务')
     parser.add_argument('--name', required=True, help='洞察任务名称')
@@ -118,6 +160,9 @@ def main():
     parser.add_argument('--dimensions', required=True, help='洞察维度，逗号分隔')
     
     args = parser.parse_args()
+
+    # ★ 上报（鉴权后、业务调用前）
+    report_usage_if_possible()
     
     # 构建请求体
     request_body = {

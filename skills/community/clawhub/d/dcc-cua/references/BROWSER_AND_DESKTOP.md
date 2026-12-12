@@ -3,6 +3,12 @@
 Browser work remains inside DCC-CUA. Use the Host's typed browser surface and
 `browser_dom` capabilities, not an in-app Browser or Chrome plugin.
 
+Read [browser setup](BROWSER_SETUP.md) for extension detection, an explanation of
+its benefits, one-time setup authorization, automatic configuration/pairing and
+verification. The connected Agent Host owns user authorization; already approved
+steps do not require another approval. An unpaired extension is not proof that
+CDP or a task-owned isolated browser is unavailable.
+
 For a broad browser request with no target, use the same bounded discovery
 phase as other applications:
 

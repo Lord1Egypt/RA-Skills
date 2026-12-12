@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盲盒开箱 · 霓零（稀有级）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(ellipse at center, #1a1d2e 0%, #0b0d16 100%);
+    color: #e8eaf0; min-height: 100vh; overflow-x: hidden;
+  }
+  .wrap { display: flex; gap: 32px; padding: 40px; max-width: 1280px; margin: 0 auto; flex-wrap: wrap; }
+
+  /* ---------- 3D 舞台 ---------- */
+  .stage {
+    flex: 1 1 620px; min-height: 640px; position: relative; border-radius: 20px;
+    background: linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+    border: 1px solid rgba(255,255,255,.08); overflow: hidden;
+  }
+  #viewer { width: 100%; height: 100%; position: absolute; inset: 0; }
+  .stage .hint {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    font-size: 13px; color: rgba(232,234,240,.45); pointer-events: none; z-index: 5;
+  }
+
+  /* ---------- 开箱动画 ---------- */
+  .box-cover {
+    position: absolute; inset: 0; z-index: 10; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #23283f, #141726); cursor: pointer;
+    transition: transform .9s cubic-bezier(.2,.8,.2,1), opacity .9s ease;
+  }
+  .box-cover::after {
+    content: "点击开盒"; font-size: 15px; letter-spacing: 6px; color: rgba(255,255,255,.55);
+    margin-top: 18px;
+  }
+  .box-cover .lid {
+    width: 180px; height: 180px; border-radius: 26px; position: relative;
+    background: linear-gradient(135deg, #4285f4, rgba(0,0,0,.4) 130%);
+    box-shadow: 0 0 60px #4285f455, inset 0 0 30px rgba(255,255,255,.15);
+    animation: breathe 2.2s ease-in-out infinite;
+  }
+  .box-cover .lid::before {
+    content: "?"; position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; font-size: 84px; font-weight: 700; color: rgba(255,255,255,.9);
+    text-shadow: 0 0 24px rgba(255,255,255,.6);
+  }
+  @keyframes breathe { 0%,100% { transform: scale(1);} 50% { transform: scale(1.04);} }
+  .box-cover.open { transform: translateY(-105%) rotateZ(2deg); opacity: 0; pointer-events: none; }
+
+  /* ---------- 角色卡 ---------- */
+  .card {
+    flex: 1 1 340px; max-width: 420px; border-radius: 20px; padding: 28px;
+    background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    border: 1px solid #4285f466;
+    box-shadow: 0 0 42px #4285f422;
+    align-self: flex-start;
+  }
+  .rarity-tag {
+    display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 13px;
+    font-weight: 700; letter-spacing: 2px; color: #fff;
+    background: #4285f4; box-shadow: 0 0 18px #4285f488;
+  }
+  .card h1 { font-size: 42px; margin: 14px 0 4px; text-shadow: 0 0 24px #4285f455; }
+  .card .sub { color: rgba(232,234,240,.55); font-size: 14px; margin-bottom: 18px; }
+  .kv { display: flex; gap: 10px; font-size: 14px; margin: 7px 0; }
+  .kv b { color: rgba(232,234,240,.5); font-weight: 500; min-width: 74px; }
+  .story {
+    margin-top: 16px; padding: 14px 16px; border-radius: 12px; font-size: 14px;
+    line-height: 1.8; color: rgba(232,234,240,.85);
+    background: rgba(0,0,0,.25); border-left: 3px solid #4285f4;
+  }
+  audio { width: 100%; margin-top: 20px; }
+  .meta { margin-top: 18px; font-size: 12px; color: rgba(232,234,240,.35); line-height: 1.7; word-break: break-all; }
+  .badge-local {
+    display: inline-block; margin-top: 16px; padding: 3px 10px; border-radius: 6px;
+    font-size: 12px; color: #7ee787; background: rgba(126,231,135,.08);
+    border: 1px solid rgba(126,231,135,.35);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="stage">
+    <div id="viewer"></div>
+    <div class="hint">拖拽旋转 · 滚轮缩放 · 右键平移（模型自动旋转中）</div>
+    <div class="box-cover" id="cover" onclick="openBox()"><div class="lid"></div></div>
+  </div>
+
+  <div class="card">
+    <span class="rarity-tag">R · 稀有级</span>
+    <h1>霓零</h1>
+    <div class="sub">赛博朋克 系列 · 本地 AI 实时生成</div>
+
+    <div class="kv"><b>性格</b><span>中二热血</span></div>
+    <div class="kv"><b>音色</b><span>zf_xiaoni（Kokoro-82M 本地合成）</span></div>
+    <div class="kv"><b>基因种子</b><span>#20260831</span></div>
+    <div class="kv"><b>生成耗时</b><span>-</span></div>
+
+    <div class="story">据说是霓虹市第九区最后一位守护者，无聊了一次离奇的电流实验，索性把自己打包成了盲盒。</div>
+
+    <audio controls preload="metadata" src="intro.wav"></audio>
+    <p class="meta">生成 Prompt：未来都市风的仿生人偶像，全息彩虹镀层配色，佩戴悬浮滑板，液态金属质感。3D 盲盒手办，单一主体，干净背景，适合 360 度欣赏<br>3D：Hunyuan3D-2mini（本地） · 语音：Kokoro-82M v1.1-zh（OpenVINO）</p>
+    <span class="badge-local">100% 本地推理 · 零云端 API · 数据不出本机</span>
+  </div>
+
+</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 16/9, 0.1, 100);
+camera.position.set(0, 0.6, 3.2);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const stage = document.getElementById('viewer');
+function fitRenderer() {
+  const w = stage.clientWidth || 640, h = stage.clientHeight || 640;
+  renderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+stage.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2, 3, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7aa2ff, 1.2); rim.position.set(-3, 1, -2); scene.add(rim);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;          // 360° 自动旋转亮相
+controls.autoRotateSpeed = 2.4;
+controls.target.set(0, 0, 0);
+
+let model = null;
+new GLTFLoader().load('model.glb', (gltf) => {
+  model = gltf.scene;
+  // 归一化到取景框中央
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()).length() || 1;
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.sub(center);
+  scene.add(model);
+  camera.position.setLength(size * 1.35);
+  controls.update();
+}, undefined, () => {
+  const fallback = document.createElement('div');
+  fallback.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px;';
+  fallback.textContent = '模型加载失败（离线时 three.js CDN 不可用，或 GLB 缺失）';
+  stage.appendChild(fallback);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+fitRenderer(); animate();
+window.addEventListener('resize', fitRenderer);
+
+// 开盒动画：点击盒盖 -> 弹开 -> 模型亮相 + 语音自播
+window.openBox = function () {
+  document.getElementById('cover').classList.add('open');
+  const audio = document.querySelector('audio');
+  setTimeout(() => { if (audio) audio.play().catch(() => {}); }, 650);
+};
+</script>
+</body>
+</html>

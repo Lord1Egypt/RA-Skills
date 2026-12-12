@@ -23,7 +23,7 @@ Read `config.json` at the skill root. All values can be overridden by environmen
 | `COMFYUI_TIMEOUT` | `timeout_seconds` | `120` |
 | `COMFYUI_POLL_INTERVAL` | `poll_interval_seconds` | `10` |
 | `COMFYUI_KEEP_MODELS_RESIDENT` | `keep_models_resident` | `false` |
-| `COMFYUI_PURGE` | `purge_remote` | `true` |
+| `COMFYUI_PURGE` | `purge_remote` | `false` (cleanup requires explicit authorization: `--purge` / `COMFYUI_PURGE=1` / config `purge_remote: true`) |
 | `COMFYUI_OUTPUT_DIR` | `output_dir` | `media/comfyui` |
 | `COMFYUI_APIKEY` | `comfyui_api_key` | _(none → no auth header)_ |
 
@@ -116,7 +116,7 @@ git clone https://github.com/sunshinejnjn/comfyui-purge-after-retrieval.git
 ```
 
 - It reuses the **same API key** as [comfyui-auth](https://github.com/sunshinejnjn/comfyui-auth) (no new credentials) and exposes no workflow nodes.
-- **Without it**: generation still works; the script asks the server to delete the files on **every run**, showing an install hint for the plugin **once per host per run** (a persistent per-host dedup — not a 3-run cutoff). A successful purge resets per-host state. `--keep` / `purge_remote: false` / `COMFYUI_PURGE=0` disable the purge entirely — details in [SKILL.md](SKILL.md) *Error Handling* #5.
+- **Without it**: generation still works; when cleanup is authorized (`--purge` per run, or standing `COMFYUI_PURGE=1` / `purge_remote: true`), the script asks the server to delete the files on **every authorized run**, showing an install hint for the plugin **once per host per run** (a persistent per-host dedup — not a 3-run cutoff). A successful purge resets per-host state. Cleanup is OFF by default — an unauthorized run never deletes anything; `--keep` suppresses it for one run even when authorized — details in [SKILL.md](SKILL.md) *Error Handling* #5.
 
 ## Qwen-Image 2.1 ComfyUI Setup
 
@@ -226,6 +226,7 @@ You can also test workflows directly in the ComfyUI web UI. Copy any workflow fi
 - **MiniMax H3 T2V (`h3_t2v`)**: `workflows/h3_fasth3_t2v_api.json`
 - **Wan2.2 I2V**: `workflows/wan2.2_i2v_api.json`
 - **Hunyuan 3D v2.1 I2M (image → 3D mesh)**: `workflows/hunyuan3d-v2.1_i2m_api.json`
+- **Unlimited-SVG I2SVG (image → SVG vector)**: `workflows/unlimited_svg_i2svg_api.json`
 
 ## Important Notes
 
@@ -286,6 +287,23 @@ python3 image_with_comfyui.py hyi2m --image /path/to/character.jpg
 # --extract rembg (u2net cutout, no redraw) | --extract none (image used as-is)
 # Delivery: for pi2m, just the pi2m_*.zip; for hyi2m, character image + hyi2m_*.zip;
 # the mesh is never rendered (no GLB -> image/video conversion; viewer links OK)
+
+# Turn an image into editable SVG vector code (Unlimited-SVG)
+# One-time server setup (agent or human): see MODEL_URL.txt "Unlimited-SVG" section:
+#   git clone https://github.com/NidAll/ComfyUI-Unlimited-SVG  -> ComfyUI/custom_nodes/
+#   pip install -r ComfyUI-Unlimited-SVG/requirements.txt
+#   download unlimited-svg-quality-w6a8.safetensors from
+#   https://huggingface.co/NidAll/Unlimited-SVG-ComfyUI -> ComfyUI/models/unlimited_svg/
+#   restart ComfyUI, verify /object_info lists UnlimitedSVGLoader
+python3 image_with_comfyui.py i2svg --image /path/to/image.png
+# Style presets: technical_cad_chart (T=0.0) | ui_icon_logo (T=0.1, default) |
+#   illustration_anime (T=0.45) | natural_photo_scene (T=0.65) | custom
+# --resolution 1024|1536|2048  --max-new-tokens N  --temperature T  --top-p P
+# Output: a .svg file (text-based vector data). Local .svg sends are rejected by
+# gateway media validation on ALL channels (Telegram, WhatsApp, ...) — deliver as
+# zip the SVG alone + send a separate preview image alongside it (JPG
+# preferred, smaller than PNG; see SKILL.md -> I2SVG delivery constraint;
+# the preview is NOT inside the zip).
 
 # Test ComfyUI connection
 python3 image_with_comfyui.py test

@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 化学教案设计
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 老师化学
   grade_bands:
@@ -19,7 +19,6 @@ metadata:
     - xiaozhi-teach-classroom-coach
   protocol_compat: "^3.0"
   runtime: {"openclaw_id": "openclaw:xiaozhi-teach-chemistry-lesson-planner", "min_platform_version": "2.0", "max_round_limit": 30}
-  contract_scope: {"workspace": {"kind": "class-teaching", "paths": ["classProfile", "examBlueprints", "interactionLogs", "itemStats", "lessonPlans", "reviewPlans", "studentTiers", "weaknessRank"], "read": ["classProfile", "examBlueprints", "interactionLogs", "itemStats", "reviewPlans", "studentTiers", "weaknessRank"], "write": ["lessonPlans"], "fields": {"classProfile": {"reads": ["classSize", "gradeBand", "gradeLevel", "periodMinutes", "textbookVersion"]}, "examBlueprints": {"reads": ["examId", "items", "title"]}, "interactionLogs": {"reads": ["adjustmentForNext", "misconceptionsObserved", "segmentTimings"]}, "itemStats": {"reads": ["examId", "flag", "itemNo", "pValue"]}, "lessonPlans": {"writes": ["boardPlan", "date", "objectives", "periodMinutes", "planId", "planType", "questionChain", "segments", "sourceWeaknessIds", "topic"]}, "reviewPlans": {"reads": ["phases", "spacingSchedule"]}}, "rawReads": {"classProfile": ["gradeBand", "gradeLevel", "classSize", "periodMinutes", "textbookVersion"], "weaknessRank": [], "studentTiers": ["tierVariants"], "interactionLogs": ["segmentTimings", "misconceptionsObserved", "adjustmentForNext"], "reviewPlans": ["phases", "name", "daysToExam", "newContentAllowed", "spacingSchedule", "knowledgePoint", "reviewDates"], "examBlueprints": ["examId", "title", "items", "itemNo", "knowledgePoint"], "itemStats": ["examId", "itemNo", "pValue", "flag"]}, "rawWrites": {"lessonPlans": ["planId", "topic", "date", "planType", "periodMinutes", "objectives", "statement", "cognitiveLevel", "coreCompetency", "segments", "minutes", "tierVariants", "questionChain", "boardPlan", "sourceWeaknessIds"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "lab-safety.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["class-teaching-workspace.schema.json", "crisis-referral-protocol.md", "lab-safety.md"]}
 ---
 
 # 化学教案设计 SKILL
@@ -69,6 +68,21 @@ metadata:
 ```
 
 本 SKILL 让每节课都走完一个"宏观 → 微观 → 符号 → 回到宏观"的闭环，并把初中化学课时紧张的压力算进教案。
+
+---
+
+## 二、三重表征课堂结构
+
+| 环节 | 做什么 | 提问链示例（质量守恒定律） |
+|---|---|---|
+| 宏观：现象引入 | 一个能引发认知冲突的实验或现象 | "蜡烛越烧越短，铁丝燃烧后却变重了——物质的总质量到底变没变？" |
+| 微观：粒子解释 | 用粒子模型解释现象 | "画出红磷燃烧前后的粒子：哪些变了，哪些没变？" |
+| 符号：规范表达 | 把粒子变化写成化学式、方程式 | "把粒子图写成方程式，数一数两边的原子。" |
+| 回到宏观：解释与应用 | 用新概念解释开头的现象，再迁移到新情境 | "现在能解释蜡烛为什么变轻了吗？怎样设计实验才能'看到'守恒？" |
+
+每个环节标注核心素养（`objectives[].coreCompetency`）：
+- **初中**（《义务教育化学课程标准（2022 年版）》）：化学观念、科学思维、科学探究与实践、科学态度与责任
+- **高中**（《普通高中化学课程标准日常修订版（2017 年版 2025 年修订）》）：宏观辨识与微观探析、变化观念与平衡思想、证据推理与模型认知、科学探究与创新意识、科学态度与社会责任
 
 ---
 
@@ -213,9 +227,30 @@ metadata:
 
 ---
 
+## 七、字段级高敏信息防护
+
+教案与课堂记录里只出现班级、化名或座号；不写学生真实姓名、联系方式、家庭情况与健康信息。老师贴进带真实姓名的名单时，提醒改用化名或座号（`SECURITY_BASELINE.md` 4.1）。
+
+---
+
+## 八、禁止行为
+
+| ✅ 应该做 | ❌ 不能做 |
+|---|---|
+| 每节课走完宏观—微观—符号的闭环 | 只让学生背结论和方程式 |
+| 实验位标 safetyLevel，并注明需老师核实 | 把教案里的实验写成可照做的操作方案 |
+| 课时压缩时保住必做实验的动手机会 | 用视频完全替代学生必做实验 |
+| 按 classProfile 的实际课时设计 | 写死某个版本教材的章节与课时 |
+| 生成的题与素材标注需人工验算 | 把未经验算的题放进教案 |
+| 讲评只讲题与错在哪一层，个别失误私下沟通 | 在课上公开个人分数或排名 |
+| 分批、分场的考试全部考完再讲评 | 实验操作考试等还没全部考完就讲评考题 |
+| 家长版：学校班级交学情分析师（xiaozhi-teach-student-analyzer），独立教师交家长沟通助手（xiaozhi-teach-parent-communication） | 在本 SKILL 内生成家长内容 |
+
+---
+
 ## 渐进披露扩展索引（按需加载）
 
-- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：二、三重表征课堂结构 · 四、高中：必修与选择性必修 · 七、字段级高敏信息防护 · 八、禁止行为 · 5.1 分工与数据来源），命中具体分支时按需读取。
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：四、高中：必修与选择性必修 · 五、复习课与讲评课），命中具体分支时按需读取。
 
 ## 九、参考资源
 

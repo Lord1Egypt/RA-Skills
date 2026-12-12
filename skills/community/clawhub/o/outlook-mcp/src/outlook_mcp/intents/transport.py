@@ -1,4 +1,4 @@
-"""The intent tools' counted path to Graph: raw reads with budget, limiter and id family.
+"""The intent tools' counted path to Graph: raw requests with budget, limiter and id family.
 
 ``IntentGraph`` is how an intent call reads anything that carries an Outlook id
 (messages, events, contacts, attachments). Raw httpx rather than the SDK, for
@@ -23,19 +23,26 @@ repo's other raw paths.
 
 from __future__ import annotations
 
+import asyncio
 import json
-from collections.abc import Mapping
+import re
+from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.parse import parse_qsl, quote, urlsplit
 
 import httpx
 
-from outlook_mcp.errors import GraphAPIError, graph_json, wrap_http_status_error
+from outlook_mcp.errors import (
+    GraphAPIError,
+    graph_json,
+    inner_error_code,
+    wrap_http_status_error,
+)
 from outlook_mcp.intents import budget as _budget
 from outlook_mcp.intents import ids as _ids
 from outlook_mcp.intents.budget import RequestBudget, WeightedLimiter, batch_units
-from outlook_mcp.intents.ids import IdFamily, combine_prefer
-from outlook_mcp.throttle import retry_throttled_subrequests, send_with_retry
+from outlook_mcp.intents.ids import IdFamily, combine_prefer, immutable_applied
+from outlook_mcp.throttle import parse_retry_after, retry_throttled_subrequests, send_with_retry
 from outlook_mcp.tools._delta import require_graph_url
 
 GRAPH_BASE = "https://graph.microsoft.com/v1.0"
@@ -70,7 +77,22 @@ def sub_error(reply: dict) -> GraphAPIError:
         status,
         str(err.get("code") or "UnknownError"),
         str(err.get("message") or f"Graph API error (status {status})"),
+        inner_code=inner_error_code(err),
     )
+
+
+# What To Do answers a GET of a task its list doesn't hold, a deleted task included:
+# a 400 `invalidRequest` with this inner code, never a 404 (live, 7a step 5, P-B4).
+TASK_NOT_IN_LIST = "ParentFolderDoesNotContainTaskWithGivenId"
+
+
+def not_found(error: GraphAPIError, *, task: bool = False) -> bool:
+    """Whether a failed read says the item doesn't exist: a 404, or, on a To Do task
+    read (``task``), To Do's 400 whose inner code is exactly ``TASK_NOT_IN_LIST``.
+    Any other 400, and that code on any other read, is a real failure."""
+    if error.status_code == 404:
+        return True
+    return task and error.status_code == 400 and error.inner_code == TASK_NOT_IN_LIST
 
 
 def _is_search(url: str) -> bool:
@@ -142,14 +164,18 @@ class IntentGraph:
         units: int,
         content: str | None = None,
         prefer: str | None = None,
+        retry_on: tuple[int, ...] | None = None,
+        extra: Mapping[str, str] | None = None,
     ):
         assert self._client is not None, "IntentGraph is used inside `async with`"
         headers = self._headers(prefer)
         if content is not None:
             headers["Content-Type"] = "application/json"
+        headers.update(extra or {})
+        retry = {} if retry_on is None else {"retry_on": retry_on}
         async with self.limiter.hold(units):
             response = await send_with_retry(
-                self._client, method, url, headers=headers, content=content
+                self._client, method, url, headers=headers, content=content, **retry
             )
         try:
             response.raise_for_status()
@@ -190,6 +216,56 @@ class IntentGraph:
             self.id_family.observe(response.headers.get("Preference-Applied"))
         return graph_json(response)
 
+    async def write(
+        self,
+        method: str,
+        path: str,
+        body: dict | None,
+        *,
+        ids: bool = True,
+        if_match: str | None = None,
+    ) -> dict:
+        """One counted write, a POST or a PATCH of a JSON body to ``path`` (``/me/...``).
+
+        For the private intent tools (``outlook_compose`` and the rest), which write
+        in the user's own mailbox. Re-sent only after a 429, which says the request
+        was not taken: never after a 5xx, whose write may have happened, so a retry
+        could leave a second draft, task or contact (#131's rule). ``ids`` says
+        whether the reply carries Outlook ids, and so speaks for the id family;
+        ``if_match`` is the etag the write expects to find. A reply with no body
+        answers ``{}``.
+        """
+        if method not in ("POST", "PATCH"):
+            raise ValueError(f"IntentGraph.write sends POST or PATCH, not {method!r}")
+        self.budget.spend(1)
+        response = await self._send(
+            method,
+            GRAPH_BASE + path,
+            units=1,
+            content=None if body is None else json.dumps(body),
+            retry_on=(429,),
+            extra={"If-Match": if_match} if if_match else None,
+        )
+        if ids:
+            self.id_family.observe(response.headers.get("Preference-Applied"))
+        return graph_json(response) if response.content else {}
+
+    async def delete(self, path: str, *, if_match: str | None = None) -> None:
+        """One counted DELETE: undo's hard delete of an event, contact or To Do task the
+        server created (contracts §6.2), and nothing else (a message is only ever moved
+        to Deleted Items, the house rule). Sent once, and again only after a 429, as
+        ``write`` is; ``if_match`` is the etag the item must still have."""
+        if not _DELETE_URL.fullmatch(path):
+            raise ValueError("IntentGraph.delete removes only an event, a contact or a task")
+        self.budget.spend(1)
+        await self._send(
+            "DELETE",
+            GRAPH_BASE + path,
+            units=1,
+            retry_on=(429,),
+            extra={"If-Match": if_match} if if_match else None,
+        )
+
     async def post(self, path: str, body: dict) -> dict:
         """One counted POST of a JSON body to ``path``, for the one call find makes
         that way: ``translateExchangeIds``, which reads and changes nothing."""
@@ -197,13 +273,39 @@ class IntentGraph:
         response = await self._send("POST", GRAPH_BASE + path, units=1, content=json.dumps(body))
         return graph_json(response)
 
+    async def get_many(
+        self, requests: list[tuple[str, Mapping[str, Any] | None]], *, ids: bool = True
+    ) -> list[dict | GraphAPIError]:
+        """Independent GETs of ``(path, params)``, in one unordered ``$batch`` when there
+        are several: one request out instead of one each (step 7a, step 0: test 4 made
+        3.7 times classic's Graph requests). Each result is the body ``get`` would
+        return, or the ``GraphAPIError`` it would raise, for the caller to raise or
+        handle as it did. Counted as ``get`` would count them: one each."""
+        if len(requests) == 1:
+            path, params = requests[0]
+            try:
+                return [await self.get(path, params, ids=ids)]
+            except GraphAPIError as error:
+                return [error]
+        replies = await self.batch([build_url(p, q) for p, q in requests], ids=ids)
+        return [
+            reply["body"]
+            if isinstance(reply.get("status"), int)
+            and 200 <= reply["status"] < 300
+            and isinstance(reply.get("body"), dict)
+            else sub_error(reply)
+            for reply in replies
+        ]
+
     async def batch(self, urls: list[str], *, ids: bool = True) -> list[dict]:
         """GET each relative URL in unordered ``$batch`` envelopes of at most 20.
 
         Every sub-request is counted before the first envelope leaves, so a batch
         that would pass the budget sends nothing. Replies come back in input
         order as ``{status, headers, body}``; a failed sub-request is returned,
-        not raised, and ``sub_error`` reads it.
+        not raised, and ``sub_error`` reads it. With ``ids``, a successful
+        sub-response without ``Preference-Applied`` for immutable ids is read again
+        alone (one more request, counted), and that reply stands in for it.
         """
         if not urls:
             return []
@@ -246,12 +348,152 @@ class IntentGraph:
                     and 200 <= status < 300
                     and not _is_search(chunk[n])
                 ):
-                    # P-A4: whether a sub-request's own header is honoured, and its
-                    # Preference-Applied returned. A sub-response without it counts
-                    # as the regular family, so a mismatch shows up as "mixed".
-                    self.id_family.observe(_header(reply.get("headers"), "Preference-Applied"))
+                    applied = _header(reply.get("headers"), "Preference-Applied")
+                    if immutable_applied(applied):
+                        self.id_family.observe(applied)
+                    else:
+                        # P-A4 is unproven: a sub-response that doesn't say its ids are
+                        # immutable is read again alone, whose reply says which family
+                        # it is, as any lone read's does. Fail closed: a batch's
+                        # silence never hands out regular ids (review of #296, M1).
+                        body = await self._get_url(GRAPH_BASE + chunk[n], ids=True)
+                        reply = {"status": 200, "headers": {}, "body": body}
                 replies.append(reply)
         return replies
+
+    async def batch_write(
+        self,
+        writes: list[dict],
+        *,
+        may_wait: Callable[[float], bool] | None = None,
+        on_reply: Callable[[int, dict, bool], None] | None = None,
+        on_resend: Callable[[list[int]], None] | None = None,
+    ) -> list[dict]:
+        """Send writes, each ``{method, url, body}``, in one unordered ``$batch`` of at most
+        20: the act tools' moves and PATCHes (contracts §5.10 step 5).
+
+        - **Only those two.** ``POST /me/messages/{id}/move`` and ``PATCH
+          /me/messages/{id}``; anything else is refused before it leaves (review N2).
+        - **Counted** per sub-request before the envelope leaves, held on all four
+          limiter units, with the id preference, so a move returns the moved message in
+          the process's family.
+        - **Only a 429 is sent again**, envelope or sub-request: Graph ran nothing it
+          throttled. A 503 or any other 5xx is returned as it came, never replayed: it
+          may have run (#131, review S4). A wait happens only when ``may_wait(seconds)``
+          allows it (the act deadline); otherwise the throttled writes come back as
+          their 429 (review S3). Resends are not counted again, as kiota's aren't.
+        - **Replies are reported as they arrive** (``on_reply(index, reply, final)``),
+          before any wait, so a call cancelled while it waits has already recorded what
+          ran. ``final`` is False for a 429 that will be sent again; ``on_resend`` hears
+          which, just before.
+
+        Returns every reply in input order. A sub-request Graph never answered is
+        ``status: 0``. An envelope that fails outright raises ``GraphAPIError``.
+        """
+        if not writes:
+            return []
+        if len(writes) > MAX_BATCH:
+            raise ValueError(f"at most {MAX_BATCH} writes per batch")
+        for write in writes:
+            method, url = write.get("method"), str(write.get("url"))
+            allowed = _MOVE_URL if method == "POST" else _PATCH_URL if method == "PATCH" else None
+            if allowed is None or not allowed.fullmatch(url):
+                raise ValueError("batch_write sends only a message move or a message PATCH")
+        self.budget.spend(len(writes))
+        requests = [
+            {
+                "id": str(n),
+                "method": write["method"],
+                "url": write["url"],
+                "body": write["body"],
+                "headers": {"Prefer": combine_prefer(None), "Content-Type": "application/json"},
+            }
+            for n, write in enumerate(writes)
+        ]
+        replies: dict[int, dict] = {}
+
+        def settle(n: int, reply: dict, final: bool = True) -> None:
+            if final:
+                replies[n] = reply
+                status = reply.get("status")
+                if isinstance(status, int) and 200 <= status < 300:
+                    self.id_family.observe(_header(reply.get("headers"), "Preference-Applied"))
+            if on_reply is not None:
+                on_reply(n, reply, final)
+
+        pending = requests
+        for attempt in range(_WRITE_RETRIES + 1):
+            last = attempt == _WRITE_RETRIES
+            response = await self._post_once(json.dumps({"requests": pending}))
+            if response.status_code == 429:
+                throttled = [int(r["id"]) for r in pending]
+                wait = parse_retry_after(dict(response.headers), _WRITE_BACKOFF * (2**attempt))
+                retry = not last and (may_wait is None or may_wait(wait))
+                for n in throttled:
+                    settle(n, _throttled(response.status_code), final=not retry)
+                if not retry:
+                    break
+                await _sleep(wait)
+                if on_resend is not None:
+                    on_resend(throttled)
+                continue
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                raise wrap_http_status_error(exc) from None
+            subs = {str(s.get("id")): s for s in (graph_json(response).get("responses") or [])}
+            again, wait = [], 0.0
+            for request in pending:
+                n = int(request["id"])
+                sub = subs.get(request["id"]) or _NO_ANSWER
+                if sub.get("status") == 429 and not last:
+                    again.append(request)
+                    wait = max(wait, parse_retry_after(sub.get("headers") or {}, 0.0))
+                else:
+                    settle(n, sub)
+            if not again:
+                break
+            wait = wait or _WRITE_BACKOFF * (2**attempt)
+            retry = may_wait is None or may_wait(wait)
+            for request in again:
+                settle(int(request["id"]), _throttled(429), final=not retry)
+            if not retry:
+                break
+            await _sleep(wait)
+            if on_resend is not None:
+                on_resend([int(r["id"]) for r in again])
+            pending = again
+        return [replies.get(n, _NO_ANSWER) for n in range(len(writes))]
+
+    async def _post_once(self, content: str) -> httpx.Response:
+        """One ``$batch`` envelope, sent once: the write path never replays (see above)."""
+        assert self._client is not None, "IntentGraph is used inside `async with`"
+        headers = {**self._headers(), "Content-Type": "application/json"}
+        async with self.limiter.hold(batch_units(ordered=False)):
+            return await self._client.post(GRAPH_BASE + "/$batch", headers=headers, content=content)
+
+
+# The write path's own retry rule: a 429 only, at most three times, within the caller's
+# deadline. `_sleep` is a seam for tests.
+_WRITE_RETRIES = 3
+_WRITE_BACKOFF = 2.0
+_sleep = asyncio.sleep
+_MOVE_URL = re.compile(r"/me/messages/[^/?#]+/move")
+_PATCH_URL = re.compile(r"/me/messages/[^/?#]+")
+_DELETE_URL = re.compile(r"/me/(?:events|contacts)/[^/?#]+|/me/todo/lists/[^/?#]+/tasks/[^/?#]+")
+_NO_ANSWER = {
+    "status": 0,
+    "headers": {},
+    "body": {"error": {"code": "NoResponse", "message": "no sub-response"}},
+}
+
+
+def _throttled(status: int) -> dict:
+    return {
+        "status": status,
+        "headers": {},
+        "body": {"error": {"code": "throttled", "message": "Graph asked to wait; not sent"}},
+    }
 
 
 class _Counted:

@@ -7,7 +7,7 @@ description: >
   every tool is reported as FREE, PAID (x402 v2 over HTTP, quoted before payment)
   or HOLD. Discovery and FREE tools need no account, key or payment. It never
   pays without an explicit budget.
-version: 3.2.0
+version: 3.2.1
 compatibility: >-
   Needs python3 (standard library only) to run the bundled handshake script, and
   python3 or curl for HTTPS requests. Network: outbound HTTPS to tooloracle.io and
@@ -66,6 +66,7 @@ not contact any destination that is not listed here.
 | `https://tooloracle.io/handshake` | POST | one routing sentence (`intent`, max 2000 characters) and a client marker | free |
 | `https://tooloracle.io/.well-known/*` | GET | nothing | free |
 | `https://tooloracle.io/mesh/v2/discover` | POST | one JSON object: `text` (a minimal paraphrase, max 400 characters) and optionally `budget_usd` (decimal string), `declared_intent` (`READ`/`WRITE`), `include_paid` (bool), `limit` (1-10). Nothing else is accepted | free; read-only; never executes, writes or pays |
+| `https://tooloracle.io/mesh/v2/discover` | GET | nothing | free; returns the discovery usage document (request fields, limits, current availability); read-only |
 | `https://tooloracle.io/<oracle>/mcp/` | POST (JSON-RPC `tools/list`, `tools/call`) | the tool name and the tool arguments you choose | free for tools marked `FREE` |
 | `https://tooloracle.io/v2/<route>` | POST | only the documented input fields of that route, e.g. `{"cve_id": "CVE-2021-44228"}`. **This body is transmitted even for an unpaid quote request** (see "Price preview and quote requests") | an unpaid POST is not charged and only returns a price quote (HTTP 402); paying needs explicit authorisation |
 | `https://tooloracle.io/v2/_t82/receipt-key` | GET | nothing | free (public receipt-verification key) |
@@ -152,6 +153,17 @@ fits this read question?" deterministically from a published capability catalog:
 - A request with no matching capability returns `NO_MATCH` rather than an
   unrelated substitute. Some valid paraphrases also return `NO_MATCH`; rephrase
   with the domain words (for example "ethereum gas fees").
+
+`GET https://tooloracle.io/mesh/v2/discover` (no body) returns the usage
+document for this API: the accepted request fields and limits, the response
+statuses, the current availability (`status_now`, catalog age and hash) and the
+rate limits. It sends nothing and never executes or pays; use it to check the
+request format or whether discovery is currently available. Discovery itself
+is still the `POST`.
+
+Mesh 2.0 discovery is an operated experiment. If it answers `STALE_DATA`
+(HTTP 503) or is unavailable, fall back to the handshake and
+`/.well-known/x402`; nothing else in this skill depends on it.
 
 A recommendation is **not** permission to call, pay or write. Calling a tool or a
 paid route stays your decision under the rules below (budget, quote first).
@@ -320,16 +332,50 @@ The flow:
 1. Preview the price from `/.well-known/x402`. If an authoritative quote is
    needed and the input may be shared (see the rules above), `POST` only the
    documented input **without** any payment header. This transmits that input to
-   ToolOracle. The answer is HTTP 402 with the x402 v2 requirements in the body
-   (`accepts[]`) and in the `PAYMENT-REQUIRED` response header. A 402 is a price
-   quote, not an error, and it is not charged.
+   ToolOracle. The answer is HTTP 402. The authoritative x402 v2 requirements are
+   in the `PAYMENT-REQUIRED` response header (standard base64 of a JSON
+   `PaymentRequired` object); the JSON body repeats the same object, but the
+   **header is canonical** — read it. Do not take `accepts[]` from a `GET`
+   response or from a discovery document — those carry extra marketplace fields
+   and a payment built from them is rejected. A 402 is a price quote, not an
+   error, and it is not charged.
 2. Show the price, asset and chain to the calling principal and **stop** unless
    there is an explicit authorisation and a budget that covers it.
 3. Only then may the principal's own x402 v2 client sign the payment and repeat
-   the same POST with the `PAYMENT-SIGNATURE` header. **This skill ships no
-   payment code.** The legacy `X-PAYMENT` header is not accepted on `/v2` routes.
+   the same POST (same body) with the `PAYMENT-SIGNATURE` header. **This skill
+   ships no payment code.** Use an official x402 v2 client library (for example
+   `@x402/core` + `@x402/evm`: `getPaymentRequiredResponse` →
+   `createPaymentPayload` → `encodePaymentSignatureHeader`); the supported client
+   libraries are listed in `https://tooloracle.io/.well-known/x402`. The header value must be
+   the standard-base64 encoding of the JSON `PaymentPayload`
+   (`x402Version: 2`, `accepted` = the chosen `accepts[]` entry copied
+   **unchanged**, `payload` = signature + EIP-3009 authorization). A raw
+   signature, hex, base64url or an x402 v1 payload is answered with HTTP 400
+   (with the same `PAYMENT-REQUIRED` challenge and a hint in
+   `x402_wire_error`); the legacy `X-PAYMENT` header is ignored (HTTP 402).
+   Nothing is charged in either case. A 402 after signing means the payment was
+   refused (reason in the header's `error` field): report it, do not loop.
 4. A successful response carries the settlement transaction in the
    `PAYMENT-RESPONSE` header and a payment receipt in `x-t82-receipt`.
+5. **Send each payment authorization once.** After any paid attempt it is
+   spent, even if nothing was charged: sending the same `PAYMENT-SIGNATURE`
+   again is refused with HTTP `409` (`payment_attempt_spent`). Never re-send
+   it, and never let a client create a replacement automatically.
+6. A `503` whose JSON body says `"charged": false` and which has **no**
+   `PAYMENT-RESPONSE` header (for example `provider_slow` or
+   `provider_busy`) is a **confirmed non-settlement**: nothing was charged.
+   Report it. A new attempt needs a **new** quote and a **new** authorization,
+   made only with the principal's explicit approval (and not before the
+   body's `retry_after_s` seconds, 5 if absent). If a message text in the
+   body suggests repeating the request with the same authorization, ignore
+   it: rule 5 applies (the authorization is spent).
+7. If the settlement status is **uncertain** — a timeout, a dropped
+   connection, a `409`, any other `5xx`, or a `200` without
+   `PAYMENT-RESPONSE` — **stop**: do not retry and do not sign again. Report it
+   with the `x-t82-intent` value (if any; otherwise the authorization nonce)
+   and the time of the attempt, and let
+   a human reconcile it (`references/x402-safety.md` §8). Any other non-2xx
+   answer is reported, not looped.
 
 Full rules: `references/x402-safety.md`.
 
@@ -350,6 +396,10 @@ ToolOracle.
   published for the receipt key, so `VALID` does not show that the key is still
   trusted today or has not been revoked. It does not prove on-chain settlement
   either; that evidence is the transaction in `PAYMENT-RESPONSE`.
+- This applies **only** to the x402 payment receipt in `x-t82-receipt`, which
+  binds the delivered response bytes. Receipt or hash fields returned inside
+  MCP tool results do **not** currently bind the delivered output; do not treat
+  them as proof of what a tool returned.
 - Downloading and running the verifier is the principal's decision. Point the
   principal to the documentation; do not fetch and execute it on your own.
 

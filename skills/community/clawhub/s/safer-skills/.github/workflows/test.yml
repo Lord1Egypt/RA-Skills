@@ -1,0 +1,21 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 运行扫描器自测
+        run: python3 -m unittest discover -s tests -v
+      - name: 命令行冒烟测试
+        run: node bin/safer-skills.js status --state ./tmp-state || test $? -eq 4

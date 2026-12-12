@@ -48,6 +48,7 @@ All config is via environment variables passed at `docker run`:
 | `AUDIOLLA_DATA_DIR` | `/data` | where models and staged files live |
 | `AUDIOLLA_AUTH_TOKEN` | _(none)_ | bearer token; empty means no auth |
 | `AUDIOLLA_ENABLED_ENGINES` | _(all)_ | comma-separated slugs to allow; empty = all |
+| `AUDIOLLA_MODEL_DOWNLOAD` | unset | `startup` fetches missing weights for enabled engines. `on-demand` fetches them when needed. |
 | `AUDIOLLA_PRELOAD` | _(none)_ | comma-separated slugs to load into memory at startup |
 | `AUDIOLLA_ENGINE_TTL` | `600` | seconds idle before an engine is unloaded (`10m` also works) |
 | `AUDIOLLA_FILES_TTL` | `24h` | Retention age for staged files; seconds or h/m/s durations, `0` disables cleanup |
@@ -64,7 +65,7 @@ All config is via environment variables passed at `docker run`:
 | `AUDIOLLA_ENABLE_NONCOMMERCIAL` | `false` | opt-in gate (`1`/`true`/`yes`/`on`) required to use CC-BY-NC-licensed `musicgen-small` / `musicgen-medium` weights |
 | `AUDIOLLA_LOAD_TIMEOUT` | `300` | parsed and validated at startup; not enforced anywhere in the current build |
 | `AUDIOLLA_JOB_TTL` | `3600` | seconds a completed/failed async job's record is retained before eviction |
-| `AUDIOLLA_JOB_MAX_CONCURRENT` | `8` | parsed at startup for future async-job concurrency limiting; not yet enforced anywhere in the current build |
+| `AUDIOLLA_JOB_MAX_CONCURRENT` | `8` | maximum running background jobs per server process, with a minimum of one |
 
 ### Authentication
 

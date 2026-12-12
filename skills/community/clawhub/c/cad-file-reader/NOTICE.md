@@ -4,7 +4,7 @@
 
 Versions and licenses verified from package metadata and license files:
 
-- `ezdwg` 0.12.6 — MIT License. Minimal read-only DWG parser (Rust core + Python API); package metadata `License-Expression: MIT` and bundled `LICENSE` file.
+- `ezdwg` 0.17.3 — MIT License. Minimal read-only DWG parser (Rust core + Python API); package metadata `License-Expression: MIT` and bundled `LICENSE` file.
 - `ezdxf` 1.4.4 — MIT License. Repository: https://github.com/mozman/ezdxf
 - `fontTools` 4.63.0 — MIT License. Repository: http://github.com/fonttools/fonttools
 - `pyparsing` 3.3.2 — MIT License. Repository: https://github.com/pyparsing/pyparsing/

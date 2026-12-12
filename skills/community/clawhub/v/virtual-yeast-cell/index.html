@@ -1,0 +1,2955 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=640, initial-scale=1.0, user-scalable=no" />
+<title>Y-01 · 虚拟酵母细胞</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* 端侧节点配色（区别于云端青蓝主调） */
+    --bg: #050810;
+    --deep: #03060C;
+    --surface: #0A1424;
+    --surface-2: #0F1B30;
+    --hover: #142845;
+    --border: #1F3656;
+    --ink: #EAF7FF;
+    --sub: #BEE9FF;
+    --body: #D4E3F1;
+    --muted: #7A93AD;
+    --dim: #4A5F78;
+    /* 语义色 */
+    --teal: #45F0C7;      /* 生命 / 健康 */
+    --cyan: #55D6FF;      /* 数据 / 中性 */
+    --purple: #A78BFA;    /* 模型 / 机制 */
+    --coral: #FF7A6B;     /* 应激 / 异常 */
+    --yellow: #FFD35A;    /* 营养 / 能量 */
+    --line: rgba(234, 247, 255, 0.18);
+    --line-strong: rgba(234, 247, 255, 0.34);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 640px;
+    height: 480px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 20% 10%, rgba(69, 240, 199, 0.06), transparent 45%),
+      radial-gradient(circle at 80% 90%, rgba(85, 214, 255, 0.05), transparent 50%),
+      var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ───────── 顶部 rail (32px) ───────── */
+  .top-rail {
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(3, 6, 12, 0.96);
+    z-index: 10;
+    position: relative;
+  }
+  .rail-left, .rail-right { display: flex; align-items: center; gap: 6px; }
+  .rail-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  #lang-btn {
+    display: block;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    padding: 1px 8px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  #lang-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+  .rail-id {
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.05em;
+    color: var(--teal);
+  }
+  .rail-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 6px var(--teal);
+    animation: dotPulse 2s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  .rail-status {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .rail-status strong { color: var(--teal); font-weight: 700; }
+  .rail-clock {
+    font-family: "Archivo Black", "Space Grotesk", monospace;
+    font-size: 14px;
+    color: var(--sub);
+    letter-spacing: 0.02em;
+  }
+  .rail-mode {
+    font-size: 12px;
+    color: var(--teal);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .rail-mode #rail-model {
+    color: var(--teal);
+    font-weight: 800;
+    animation: railBreathe 1.8s ease-in-out infinite;
+  }
+  @keyframes railBreathe {
+    0%, 100% { opacity: 1; text-shadow: 0 0 4px rgba(69, 240, 199, 0.8), 0 0 10px rgba(69, 240, 199, 0.4); }
+    50%      { opacity: 0.55; text-shadow: 0 0 2px rgba(69, 240, 199, 0.3); }
+  }
+
+  /* ───────── 中间 screen (388px) ───────── */
+  .screen {
+    flex: 1 1 auto;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .page {
+    position: absolute;
+    inset: 0;
+    padding: 8px 10px;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .page.active { display: flex; }
+
+  /* ───────── 底部 nav (60px) ───────── */
+  .bottom-nav {
+    flex: 0 0 60px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--line-strong);
+    background: #02050A;
+    z-index: 10;
+  }
+  .nav-button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .nav-button:last-child { border-right: 0; }
+  .nav-button:hover { background: var(--hover); color: var(--ink); }
+  .nav-button.active {
+    color: var(--bg);
+    background: var(--teal);
+  }
+  .nav-ico {
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 900;
+  }
+  .nav-button.active .nav-ico { color: var(--bg); }
+
+  /* ═══════════════════════════════════════════
+     页面 1 · 生命（守护主页）
+     ═══════════════════════════════════════════ */
+  .life-grid {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .life-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(69, 240, 199, 0.06), transparent 70%),
+      var(--deep);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .life-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(234, 247, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(234, 247, 255, 0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .stage-label {
+    position: absolute;
+    top: 6px; left: 8px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 11px;
+  }
+  .stage-label span { color: var(--muted); }
+  .stage-label strong {
+    font-family: "Archivo Black", monospace;
+    font-size: 14px;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+  .stage-corner {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-color: var(--teal);
+  }
+  .stage-corner.tl { top: 4px; left: 4px; border-top: 1px solid; border-left: 1px solid; }
+  .stage-corner.tr { top: 4px; right: 4px; border-top: 1px solid; border-right: 1px solid; }
+  .stage-corner.bl { bottom: 4px; left: 4px; border-bottom: 1px solid; border-left: 1px solid; }
+  .stage-corner.br { bottom: 4px; right: 4px; border-bottom: 1px solid; border-right: 1px solid; }
+
+  /* Y-01 SVG 容器（增大 20%） */
+  .y01-svg {
+    width: 240px;
+    height: 240px;
+    overflow: visible;
+    z-index: 2;
+    margin-top: 18px;
+  }
+  .y01-svg.state-stable { filter: drop-shadow(0 0 14px rgba(255, 211, 90, 0.35)); }
+  .y01-svg.state-active { filter: drop-shadow(0 0 18px rgba(255, 228, 138, 0.5)); }
+  .y01-svg.state-stress { filter: drop-shadow(0 0 16px rgba(255, 122, 107, 0.5)); }
+  .y01-svg.state-drug { filter: drop-shadow(0 0 16px rgba(167, 139, 250, 0.45)); }
+  .y01-svg.state-low { filter: drop-shadow(0 0 10px rgba(122, 147, 173, 0.35)); opacity: 0.85; }
+
+  /* 状态文字 */
+  .stage-status {
+    position: absolute;
+    bottom: 6px; left: 8px; right: 8px;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .stage-status .lbl { color: var(--muted); }
+  .stage-status .val { color: var(--teal); font-weight: 700; }
+
+  /* 对话气泡（4寸屏可读，压缩面积减少遮挡） */
+  .y01-say {
+    position: absolute;
+    top: 8px; right: 8px;
+    z-index: 4;
+    max-width: 190px;
+    padding: 7px 10px;
+    background: rgba(15, 27, 48, 0.94);
+    border: 1px solid var(--teal);
+    border-radius: 8px;
+    color: var(--body);
+    font-size: 14px;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.4s, transform 0.4s;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.55), 0 0 12px rgba(69,240,199,0.25);
+  }
+  .y01-say.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .y01-say::before {
+    content: "Y-01";
+    display: block;
+    font-size: 12px;
+    color: var(--teal);
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    margin-bottom: 2px;
+  }
+  /* 细胞器悬停高亮 */
+  .organelle-hit { transition: filter 0.2s, opacity 0.2s; cursor: pointer; }
+  .organelle-hit:hover { filter: brightness(1.4) drop-shadow(0 0 6px var(--cyan)); }
+
+  /* 右侧监护仪 */
+  .monitor {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .monitor-block {
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    background: rgba(10, 20, 36, 0.6);
+  }
+  .monitor-block .blk-label {
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .big-metric {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .big-metric .num {
+    font-family: "Archivo Black", monospace;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--ink);
+    font-weight: 900;
+  }
+  .big-metric .lbl {
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  /* 命运趋势紧凑版（并入实验参数 block） */
+  .fate-mini {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fate-mini .flabel {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .fate-mini .frow {
+    display: grid;
+    grid-template-columns: 30px 1fr 16px;
+    align-items: center;
+    gap: 4px;
+  }
+  .fate-mini .frow .name { font-size: 10px; color: var(--ink); font-weight: 700; }
+  .fate-mini .frow .bar { height: 4px; background: rgba(234, 247, 255, 0.08); }
+  .fate-mini .frow .bar i { display: block; height: 100%; transition: width 0.5s; }
+  .fate-mini .frow .val { font-size: 10px; color: var(--sub); text-align: right; }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 30px;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .metric-row .name { color: var(--ink); font-weight: 700; }
+  .metric-row .bar {
+    height: 6px;
+    background: rgba(234, 247, 255, 0.1);
+    overflow: hidden;
+  }
+  .metric-row .bar i {
+    display: block;
+    height: 100%;
+    background: var(--teal);
+    transition: width 0.5s ease;
+  }
+  .metric-row.stress .bar i { background: var(--coral); }
+  .metric-row.growth .bar i { background: var(--cyan); }
+  .metric-row .val {
+    font-family: monospace;
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 800;
+    text-align: right;
+  }
+  .param-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 8px;
+    font-size: 12px;
+  }
+  .param-grid .k { color: var(--ink); font-weight: 700; }
+  .param-grid .v { color: var(--ink); font-weight: 800; }
+
+  /* ═══════════════════════════════════════════
+     页面 2 · 喂养
+     ═══════════════════════════════════════════ */
+  .feed-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .feed-card {
+    position: relative;
+    padding: 8px;
+    border: 1px solid var(--line);
+    background: rgba(10, 20, 36, 0.6);
+    cursor: pointer;
+    transition: border 0.2s, background 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .feed-card:hover {
+    border-color: var(--yellow);
+    background: rgba(255, 211, 90, 0.08);
+  }
+  .feed-card .ico {
+    font-size: 31px;
+    color: var(--yellow);
+    line-height: 1;
+  }
+  .feed-card .title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .feed-card .desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .feed-card .effect {
+    margin-top: auto;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--teal);
+  }
+  .feed-result {
+    margin-top: 6px;
+    padding: 7px 9px;
+    border: 1px solid var(--teal);
+    background: rgba(69, 240, 199, 0.08);
+    font-size: 13px;
+    color: var(--body);
+    display: none;
+  }
+  .feed-result.show { display: block; }
+
+  /* ═══════════════════════════════════════════
+     页面 3 · 扰动
+     ═══════════════════════════════════════════ */
+  .perturb-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .perturb-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+  }
+  .perturb-select {
+    padding: 5px 7px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 0;
+  }
+  .perturb-select:focus { outline: none; border-color: var(--cyan); }
+  .compound-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    flex: 0 0 auto;
+    padding-bottom: 1px;
+  }
+  .compound-tabs::-webkit-scrollbar { display: none; }
+  .ctab {
+    flex: 0 0 auto;
+    padding: 2px 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .ctab:hover { color: var(--sub); border-color: var(--line-strong); }
+  .ctab.active {
+    color: var(--teal);
+    border-color: var(--teal);
+    background: rgba(69, 240, 199, 0.08);
+    text-shadow: 0 0 4px rgba(69, 240, 199, 0.4);
+  }
+  .ctab .ctab-n {
+    font-size: 10px;
+    color: var(--dim);
+    margin-left: 2px;
+    font-weight: 600;
+  }
+  .ctab.active .ctab-n { color: rgba(69, 240, 199, 0.7); }
+  .perturb-compounds {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .compound-btn {
+    padding: 7px 4px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--body);
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .compound-btn:hover { border-color: var(--cyan); }
+  .compound-btn.active {
+    background: var(--cyan);
+    color: var(--bg);
+    border-color: var(--cyan);
+    font-weight: 800;
+  }
+  .compound-btn.control { color: var(--teal); }
+  .perturb-predict {
+    padding: 7px 9px;
+    border: 1px solid var(--purple);
+    background: rgba(167, 139, 250, 0.08);
+    font-size: 12px;
+    color: var(--body);
+  }
+  .perturb-predict .pp-label {
+    font-size: 11px;
+    color: var(--purple);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .perturb-predict .pp-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 1px 0;
+  }
+  .perturb-predict .pp-row .k { color: var(--muted); }
+  .perturb-predict .pp-row .v { color: var(--ink); font-family: monospace; }
+  /* 左右分栏:两个独立方块 左=蛋白柱状图(与生命页一致) 右=通路网格 */
+  .pp-body { display: flex; gap: 6px; margin-top: 4px; align-items: stretch; }
+  .pp-left, .pp-right {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    background: rgba(10, 20, 36, 0.5);
+    border-radius: 6px;
+    padding: 4px 6px 5px;
+  }
+  .pp-col-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid rgba(234, 247, 255, 0.08);
+  }
+  /* 通路 2×2 网格(横竖结合,单屏无滚动) */
+  .pp-path-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .pp-pathbox {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 3px 5px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 4px;
+    font-size: 11px;
+    min-width: 0;
+  }
+  .pp-pathbox .pn {
+    color: var(--ink);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pp-pathbox .pd { font-weight: 900; font-size: 12px; }
+  /* 扰动页 Top 蛋白行（双向条形） */
+  .pp-protein {
+    display: grid;
+    grid-template-columns: 70px 1fr 38px;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 0;
+  }
+  .pp-protein .ppp-name {
+    font-family: monospace;
+    font-size: 10px;
+    color: var(--sub);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pp-protein .ppp-bar {
+    position: relative;
+    height: 7px;
+    background: rgba(234, 247, 255, 0.08);
+  }
+  .pp-protein .ppp-bar::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .pp-protein .ppp-bar i { position: absolute; top: 0; bottom: 0; }
+  .pp-protein .ppp-bar i.pos { left: 50%; background: var(--teal); }
+  .pp-protein .ppp-bar i.neg { right: 50%; background: var(--coral); }
+  .pp-protein .ppp-delta {
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: right;
+  }
+  .pp-protein .ppp-delta.up { color: var(--teal); }
+  .pp-protein .ppp-delta.down { color: var(--coral); }
+
+  /* ═══════════════════════════════════════════
+     页面 4 · 里面（细胞内部）
+     ═══════════════════════════════════════════ */
+  .inside-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .inside-stage {
+    position: relative;
+    border: 1px solid var(--line);
+    background: var(--deep);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .inside-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    min-height: 0;
+  }
+  .organelle-card {
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: rgba(10, 20, 36, 0.6);
+    cursor: pointer;
+    transition: border 0.2s, background 0.2s;
+  }
+  .organelle-card:hover { border-color: var(--cyan); }
+  .organelle-card.active { border-color: var(--teal); background: rgba(69, 240, 199, 0.08); }
+  .organelle-card .oc-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .organelle-card .oc-title .oc-en {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    flex: 1;
+  }
+  .organelle-card .oc-title .oc-arrow {
+    font-size: 10px;
+    color: var(--teal);
+    transition: transform 0.3s ease;
+  }
+  .organelle-card.expanded .oc-title .oc-arrow {
+    transform: rotate(180deg);
+  }
+  .organelle-card .oc-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  /* 滑动展开详情 */
+  .organelle-card .oc-more {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, margin-top 0.35s ease;
+    margin-top: 0;
+  }
+  .organelle-card.expanded .oc-more {
+    max-height: 200px;
+    margin-top: 4px;
+  }
+  .oc-more-row {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 6px;
+    padding: 2px 0;
+    font-size: 12px;
+    border-top: 1px dashed rgba(234, 247, 255, 0.08);
+  }
+  .oc-more-row:first-child { border-top: none; }
+  .oc-more-row .k {
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .oc-more-row .v {
+    color: var(--body);
+    line-height: 1.35;
+  }
+
+  /* ═══════════════════════════════════════════
+     页面 5 · 为什么（模型大脑）
+     ═══════════════════════════════════════════ */
+  .why-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .qa-card {
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    background: rgba(10, 20, 36, 0.6);
+    border-left: 2px solid var(--purple);
+  }
+  .qa-card .qa-q {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .qa-card .qa-q .qa-tag {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 5px;
+    background: var(--purple);
+    color: var(--bg);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+  }
+  .qa-card .qa-a {
+    font-size: 13px;
+    color: var(--body);
+    line-height: 1.5;
+  }
+  .model-stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    margin-top: 4px;
+  }
+  .stat-cell {
+    padding: 5px 2px;
+    border: 1px solid var(--line);
+    text-align: center;
+    background: rgba(85, 214, 255, 0.04);
+  }
+  .stat-cell .num {
+    font-family: "Archivo Black", monospace;
+    font-size: 17px;
+    color: var(--ink);
+    line-height: 1;
+    font-weight: 800;
+  }
+  .stat-cell .lbl {
+    font-size: 12px;
+    color: var(--sub);
+    margin-top: 2px;
+    font-weight: 600;
+  }
+
+  /* ═══════════════════════════════════════════
+     通用变化 toast
+     ═══════════════════════════════════════════ */
+  .change-toast {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    padding: 6px 12px;
+    background: rgba(3, 6, 12, 0.95);
+    border: 1px solid var(--teal);
+    color: var(--ink);
+    font-size: 12px;
+    font-family: monospace;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .change-toast.show { opacity: 1; }
+  .change-toast .delta-up { color: var(--teal); }
+  .change-toast .delta-down { color: var(--coral); }
+
+  /* ═══════════════════════════════════════════
+     首页 · 给药 dock
+     ═══════════════════════════════════════════ */
+  .drug-dock {
+    flex: 0 0 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 6px;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    background: rgba(5, 10, 20, 0.92);
+  }
+  .dock-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .dock-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--purple);
+    letter-spacing: 0.1em;
+  }
+  .dock-hint {
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .dock-drugs {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 3px;
+    min-height: 0;
+  }
+  .dock-drug {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--body);
+    font-family: inherit;
+    cursor: pointer;
+    transition: border 0.15s, background 0.15s;
+    min-width: 0;
+  }
+  .dock-drug .dd-icon {
+    font-size: 15px;
+    line-height: 1;
+  }
+  .dock-drug .dd-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sub);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-drug:hover {
+    border-color: var(--purple);
+    background: rgba(167, 139, 250, 0.12);
+  }
+  .dock-drug.active {
+    background: var(--purple);
+    border-color: var(--purple);
+    box-shadow: 0 0 8px rgba(167, 139, 250, 0.5);
+  }
+  .dock-drug.active .dd-name { color: var(--bg); font-weight: 800; }
+  .dock-drug.is-control .dd-name { color: var(--teal); }
+
+  /* ═══════════════════════════════════════════
+     首页 · 蛋白组响应面板（叠加在生命舞台）
+     ═══════════════════════════════════════════ */
+  .protein-panel {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    width: 150px;
+    z-index: 6;
+    border: 1px solid var(--purple);
+    background: rgba(8, 14, 28, 0.93);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 10px rgba(167, 139, 250, 0.25);
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 0.35s, transform 0.35s;
+    pointer-events: none;
+  }
+  .protein-panel.show {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .prp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 7px;
+    background: rgba(167, 139, 250, 0.16);
+    border-bottom: 1px solid rgba(167, 139, 250, 0.4);
+  }
+  .prp-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prp-close {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+    font-family: inherit;
+  }
+  .prp-close:hover { color: var(--coral); }
+  .prp-rows {
+    padding: 3px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .prp-loading {
+    font-size: 11px;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+  .prp-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 32px;
+    align-items: center;
+    gap: 3px;
+  }
+  .prp-row .prp-name {
+    font-family: monospace;
+    font-size: 10px;
+    color: var(--sub);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prp-row .prp-bar {
+    position: relative;
+    height: 6px;
+    background: rgba(234, 247, 255, 0.08);
+  }
+  .prp-row .prp-bar::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .prp-row .prp-bar i {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 0;
+    transition: width 0.6s ease;
+  }
+  .prp-row .prp-bar i.pos { left: 50%; background: var(--teal); }
+  .prp-row .prp-bar i.neg { right: 50%; background: var(--coral); }
+  .prp-row .prp-delta {
+    font-family: monospace;
+    font-size: 10px;
+    font-weight: 800;
+    text-align: right;
+  }
+  .prp-row .prp-delta.up { color: var(--teal); }
+  .prp-row .prp-delta.down { color: var(--coral); }
+
+  /* ═══════════════════════════════════════════
+     给药粒子（药物落入培养液）
+     ═══════════════════════════════════════════ */
+  .drug-particles {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .drug-particle-fall {
+    position: absolute;
+    top: -10px;
+    font-size: 11px;
+    animation: drugFall linear infinite;
+  }
+  @keyframes drugFall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    12%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { transform: translateY(330px) rotate(200deg); opacity: 0; }
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+</style>
+</head>
+<body>
+
+<!-- ═══ 顶部 rail ═══ -->
+<header class="top-rail">
+  <div class="rail-left">
+    <span class="rail-dot" id="rail-dot"></span>
+    <span class="rail-id">Y-01</span>
+    <span class="rail-status">节点 <strong id="rail-node">WEB-01</strong> · <strong id="rail-life">稳定</strong></span>
+  </div>
+  <div class="rail-center"><button id="lang-btn">EN</button></div>
+  <div class="rail-right">
+    <span class="rail-mode" id="rail-mode">Online · <span id="rail-model">细胞在线</span></span>
+    <span class="rail-clock" id="rail-clock">00:00:00</span>
+  </div>
+</header>
+
+<!-- ═══ 中间 screen ═══ -->
+<main class="screen" id="screen">
+
+  <!-- 页面 1 · 生命 -->
+  <section class="page active" data-page="life">
+    <div class="life-grid">
+      <div class="life-stage" id="life-stage">
+        <span class="stage-corner tl"></span>
+        <span class="stage-corner tr"></span>
+        <span class="stage-corner bl"></span>
+        <span class="stage-corner br"></span>
+        <div class="stage-label">
+          <span>DIGITAL ORGANISM</span>
+          <strong>Y-01 · <span id="stage-strain">BAH</span></strong>
+        </div>
+        <div class="y01-say" id="y01-say"></div>
+        <!-- Y-01 SVG 由 JS 注入 -->
+        <svg class="y01-svg state-stable" id="y01-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+        <!-- 给药后的蛋白组响应面板（叠加在舞台左下角） -->
+        <div class="protein-panel" id="protein-panel">
+          <div class="prp-head">
+            <span class="prp-title" id="prp-title">蛋白组响应</span>
+            <button class="prp-close" id="prp-close" title="撤药并关闭">×</button>
+          </div>
+          <div class="prp-rows" id="prp-rows"></div>
+        </div>
+        <div class="stage-status">
+          <span class="lbl">观察 #<span id="obs-count">1</span></span>
+          <span class="val" id="stage-state">稳定</span>
+        </div>
+      </div>
+      <div class="monitor">
+        <div class="monitor-block">
+          <div class="blk-label">生命监护仪</div>
+          <div class="big-metric">
+            <span class="num" id="lm-stability">86</span>
+            <span class="lbl">稳定度</span>
+          </div>
+          <div class="metric-row">
+            <span class="name">活性</span>
+            <span class="bar"><i id="lm-bar-activity" style="width:72%"></i></span>
+            <span class="val" id="lm-activity">72</span>
+          </div>
+          <div class="metric-row stress">
+            <span class="name">应激</span>
+            <span class="bar"><i id="lm-bar-stress" style="width:18%"></i></span>
+            <span class="val" id="lm-stress">18</span>
+          </div>
+          <div class="metric-row growth">
+            <span class="name">增殖</span>
+            <span class="bar"><i id="lm-bar-growth" style="width:67%"></i></span>
+            <span class="val" id="lm-growth">67</span>
+          </div>
+        </div>
+        <div class="monitor-block">
+          <div class="blk-label">实验参数</div>
+          <div class="param-grid">
+            <span class="k">菌株</span><span class="v" id="p-strain">BAH</span>
+            <span class="k">温度</span><span class="v" id="p-temp">30°C</span>
+            <span class="k">处理</span><span class="v" id="p-treatment">无</span>
+            <span class="k">时间</span><span class="v" id="p-time">0 min</span>
+          </div>
+          <div class="fate-mini">
+            <div class="flabel">命运趋势</div>
+            <div class="frow"><span class="name">稳定</span><span class="bar"><i id="fate-stable" style="width:80%;background:var(--teal)"></i></span><span class="val" id="fate-stable-val">8</span></div>
+            <div class="frow"><span class="name">适应</span><span class="bar"><i id="fate-adapt" style="width:50%;background:var(--cyan)"></i></span><span class="val" id="fate-adapt-val">5</span></div>
+            <div class="frow"><span class="name">繁盛</span><span class="bar"><i id="fate-flourish" style="width:40%;background:var(--yellow)"></i></span><span class="val" id="fate-flourish-val">4</span></div>
+            <div class="frow"><span class="name">异变</span><span class="bar"><i id="fate-mutate" style="width:20%;background:var(--coral)"></i></span><span class="val" id="fate-mutate-val">2</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 给药 dock：点击药物 → 实时预测蛋白组变化 -->
+    <div class="drug-dock">
+      <div class="dock-head">
+        <span class="dock-title">💊 给药实验</span>
+        <span class="dock-hint">点击药物 · 观察蛋白组实时响应</span>
+      </div>
+      <div class="dock-drugs" id="dock-drugs"></div>
+    </div>
+  </section>
+
+  <!-- 页面 2 · 喂养 -->
+  <section class="page" data-page="feed">
+    <div class="feed-grid">
+      <div class="feed-card" data-feed="glucose">
+        <div class="ico">🍬</div>
+        <div class="title">葡萄糖</div>
+        <div class="desc">糖酵解通路全速运转，发酵活性提升。</div>
+        <div class="effect">活性 +18 · 增殖 +8</div>
+      </div>
+      <div class="feed-card" data-feed="nitrogen">
+        <div class="ico">🧪</div>
+        <div class="title">氨基酸</div>
+        <div class="desc">蛋白合成原料，核糖体活性提升。</div>
+        <div class="effect">增殖 +6 · 稳定 +2</div>
+      </div>
+      <div class="feed-card" data-feed="warm">
+        <div class="ico">🌡️</div>
+        <div class="title">升温到 37°C</div>
+        <div class="desc">热激响应激活，Hsp 伴侣蛋白上升。</div>
+        <div class="effect">应激 +12 · 活性 +4</div>
+      </div>
+      <div class="feed-card" data-feed="cool">
+        <div class="ico">❄️</div>
+        <div class="title">降温到 20°C</div>
+        <div class="desc">代谢减慢，蛋白折叠变缓。</div>
+        <div class="effect">活性 -10 · 应激 +3</div>
+      </div>
+    </div>
+    <div class="feed-result" id="feed-result"></div>
+  </section>
+
+  <!-- 页面 3 · 扰动 -->
+  <section class="page" data-page="perturb">
+    <div class="perturb-grid">
+      <div class="perturb-controls">
+        <select class="perturb-select" id="p3-strain">
+          <option>BAH</option><option>BAI</option><option>CEK</option>
+          <option>CGD</option><option>DHY210</option>
+        </select>
+        <select class="perturb-select" id="p3-time">
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60" selected>60 min</option>
+          <option value="90">90 min</option>
+          <option value="120">120 min</option>
+          <option value="240">240 min</option>
+        </select>
+        <select class="perturb-select" id="p3-temp">
+          <option value="30" selected>30°C</option>
+          <option value="37">37°C</option>
+        </select>
+      </div>
+      <div class="compound-tabs" id="compound-tabs"></div>
+      <div class="perturb-compounds" id="perturb-compounds"></div>
+      <div class="perturb-predict" id="perturb-predict">
+        <div class="pp-label">模型预测 · L2b 低秩蛋白组模型 (3-seed 集成)</div>
+        <div class="pp-row"><span class="k">选择化合物</span><span class="v">DMSO（溶剂对照）</span></div>
+        <div class="pp-row"><span class="k">μ_drug</span><span class="v">0.012</span></div>
+        <div class="pp-row"><span class="k">φ_strain</span><span class="v">0.100</span></div>
+        <div class="pp-row"><span class="k">预测响应</span><span class="v">基线</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页面 4 · 里面 -->
+  <section class="page" data-page="inside">
+    <div class="inside-grid">
+      <div class="inside-stage" id="inside-stage">
+        <div class="y01-say y01-say-inside" id="y01-say-inside"></div>
+        <svg class="y01-svg state-stable" id="y01-svg-inside" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="inside-info">
+        <div class="organelle-card active" data-org="nucleus">
+          <div class="oc-title">细胞核 <span class="oc-en">NUCLEUS</span><span class="oc-arrow">▼</span></div>
+          <div class="oc-desc">淡紫色低亮发光，含染色体与核仁。</div>
+          <div class="oc-more">
+            <div class="oc-more-row"><span class="k">基因组</span><span class="v">16 条染色体 · ~6000 基因 · 12Mb</span></div>
+            <div class="oc-more-row"><span class="k">核仁</span><span class="v">rDNA 转录场所，合成核糖体亚基</span></div>
+            <div class="oc-more-row"><span class="k">核膜</span><span class="v">双层膜 + 核孔复合体，选择性物质交换</span></div>
+            <div class="oc-more-row"><span class="k">研究意义</span><span class="v">1996 年首个全基因组测序真核生物</span></div>
+          </div>
+        </div>
+        <div class="organelle-card" data-org="vacuole">
+          <div class="oc-title">液泡 <span class="oc-en">VACUOLE</span><span class="oc-arrow">▼</span></div>
+          <div class="oc-desc">低饱和半透明青蓝，储藏代谢产物。</div>
+          <div class="oc-more">
+            <div class="oc-more-row"><span class="k">体积</span><span class="v">占细胞体积 25%-50%，最大细胞器</span></div>
+            <div class="oc-more-row"><span class="k">功能</span><span class="v">储粮 · 降解废物 · 维持渗透压 · 自噬</span></div>
+            <div class="oc-more-row"><span class="k">酸度</span><span class="v">pH 5.0-5.5，酸性环境激活水解酶</span></div>
+            <div class="oc-more-row"><span class="k">研究意义</span><span class="v">自噬研究核心模型 · ATG 蛋白聚集地</span></div>
+          </div>
+        </div>
+        <div class="organelle-card" data-org="mito">
+          <div class="oc-title">线粒体 <span class="oc-en">MITOCHONDRIA</span><span class="oc-arrow">▼</span></div>
+          <div class="oc-desc">细长亮点，氧化磷酸化与 ATP 合成。</div>
+          <div class="oc-more">
+            <div class="oc-more-row"><span class="k">结构</span><span class="v">双层膜 · 嵴 · 基质 · 独立 mtDNA</span></div>
+            <div class="oc-more-row"><span class="k">功能</span><span class="v">TCA 循环 · 氧化磷酸化 · ATP 合成</span></div>
+            <div class="oc-more-row"><span class="k">基因组</span><span class="v">mtDNA ~85kb · 编码 8 蛋白 · COX1/2/3</span></div>
+            <div class="oc-more-row"><span class="k">研究意义</span><span class="v">细胞凋亡 · ROS 信号 · 衰老研究</span></div>
+          </div>
+        </div>
+        <div class="organelle-card" data-org="er">
+          <div class="oc-title">内质网 <span class="oc-en">ER</span><span class="oc-arrow">▼</span></div>
+          <div class="oc-desc">蛋白折叠与转运，UPR 应激感知。</div>
+          <div class="oc-more">
+            <div class="oc-more-row"><span class="k">类型</span><span class="v">粗糙型（带核糖体）/ 光滑型（无）</span></div>
+            <div class="oc-more-row"><span class="k">功能</span><span class="v">蛋白合成 · 折叠 · 转运 · 脂质合成</span></div>
+            <div class="oc-more-row"><span class="k">应激</span><span class="v">UPR · Hac1/Xbp1 · 内质网自噬</span></div>
+            <div class="oc-more-row"><span class="k">研究意义</span><span class="v">蛋白稳态 · 神经退行性疾病模型</span></div>
+          </div>
+        </div>
+        <div class="organelle-card" data-org="bud">
+          <div class="oc-title">芽体 <span class="oc-en">BUD</span><span class="oc-arrow">▼</span></div>
+          <div class="oc-desc">出芽迹象，增殖状态可见。</div>
+          <div class="oc-more">
+            <div class="oc-more-row"><span class="k">方式</span><span class="v">无性繁殖 · 母细胞出芽 · 核迁移分离</span></div>
+            <div class="oc-more-row"><span class="k">周期</span><span class="v">G1 · S · G2 · M 期 · 约 90 分钟</span></div>
+            <div class="oc-more-row"><span class="k">极性</span><span class="v">Cdc42 · 极化生长 · 芽位点选择</span></div>
+            <div class="oc-more-row"><span class="k">研究意义</span><span class="v">细胞周期研究经典模型 · 衰老研究</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页面 5 · 为什么 -->
+  <section class="page" data-page="why">
+    <div class="why-grid">
+      <div class="qa-card">
+        <div class="qa-q">你给了它什么？<span class="qa-tag">μ_drug</span></div>
+        <div class="qa-a">药物因子 μ_drug 是化合物共享机制谱。当前：<strong id="qa-compound">无处理</strong>。喂糖会让代谢通路上升，药物会让应激通路改变。</div>
+      </div>
+      <div class="qa-card">
+        <div class="qa-q">它是谁？<span class="qa-tag">φ_strain</span></div>
+        <div class="qa-a">菌株因子 φ_strain 调制响应幅度。当前菌株 <strong id="qa-strain">BAH</strong>，不同菌株对相同化合物的响应有差异。</div>
+      </div>
+      <div class="qa-card">
+        <div class="qa-q">蛋白组如何被预测？<span class="qa-tag">低秩分解</span></div>
+        <div class="qa-a">L2b 控制锚定低秩模型：丰度 = 对照谱 + 药物增量谱（PCA 基底 + FiLM 菌株调制），3-seed 集成，V2 交叉验证 PCC 0.677。</div>
+      </div>
+      <div class="monitor-block">
+        <div class="blk-label">Y-01 模型规模 · L2b 最终版</div>
+        <div class="model-stats">
+          <div class="stat-cell"><div class="num">5243</div><div class="lbl">蛋白</div></div>
+          <div class="stat-cell"><div class="num">173K</div><div class="lbl">关联</div></div>
+          <div class="stat-cell"><div class="num">120</div><div class="lbl">通路</div></div>
+          <div class="stat-cell"><div class="num">56</div><div class="lbl">化合物</div></div>
+          <div class="stat-cell"><div class="num">6</div><div class="lbl">菌株</div></div>
+          <div class="stat-cell"><div class="num">4032</div><div class="lbl">组合</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 变化 toast -->
+  <div class="change-toast" id="change-toast"></div>
+</main>
+
+<!-- ═══ 底部 nav ═══ -->
+<nav class="bottom-nav">
+  <button class="nav-button active" data-nav="life"><span class="nav-ico">🦠</span><span>生命</span></button>
+  <button class="nav-button" data-nav="feed"><span class="nav-ico">🍬</span><span>喂养</span></button>
+  <button class="nav-button" data-nav="perturb"><span class="nav-ico">💊</span><span>扰动</span></button>
+  <button class="nav-button" data-nav="inside"><span class="nav-ico">🔬</span><span>里面</span></button>
+  <button class="nav-button" data-nav="why"><span class="nav-ico">🧠</span><span>为什么</span></button>
+</nav>
+
+<script src="data/data.js"></script>
+<script src="data/data_generated.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════
+// Y-01 虚拟酵母细胞 Web 版 · 单文件应用
+// web 前端 · 30fps RAF · 状态驱动
+// ═══════════════════════════════════════════════════════════
+
+// ─── i18n：中英双语（localStorage: y01-lang） ───
+let LANG = localStorage.getItem('y01-lang') || 'zh';
+const I18N = {
+  // 导航 / 顶部 rail
+  '生命': 'Life', '喂养': 'Feed', '扰动': 'Perturb', '里面': 'Inside', '为什么': 'Why',
+  '节点': 'Node', '细胞在线': 'Cell Online',
+  '实时模型在线': 'Realtime Model', '模型加载中…': 'Loading Model…',
+  '端侧模型在线': 'On-Device Model',
+  // 生命页
+  '生命监护仪': 'Vitals', '稳定度': 'Stability', '活性': 'Activity', '应激': 'Stress', '增殖': 'Growth',
+  '实验参数': 'Parameters', '菌株': 'Strain', '温度': 'Temp', '处理': 'Treatment', '时间': 'Time',
+  '命运趋势': 'Fate', '适应': 'Adaptive', '繁盛': 'Thriving', '异变': 'Mutant',
+  '观察 #': 'Obs. #', '蛋白组响应': 'Proteome Response', '撤药并关闭': 'Withdraw & Close',
+  '💊 给药实验': '💊 Dosing', '点击药物 · 观察蛋白组实时响应': 'Tap drug · watch proteome respond',
+  // 状态词
+  '应激升高中': 'Stress Rising', '扰动响应中': 'Responding', '恢复中': 'Recovering', '生长中': 'Growing',
+  '对照观察中': 'Control', '高活性': 'High Activity', '低活性': 'Low Activity', '稳定': 'Stable',
+  '无': 'None', '无处理': 'None', 'DMSO(对照)': 'DMSO (Ctrl)', 'DMSO 溶剂对照': 'DMSO vehicle control',
+  '模型推理中…': 'Inferring…', '暂无预测数据': 'No data', '无显著变化': 'No change',
+  '蛋白变化': 'Protein Δ', '通路响应': 'Pathway Response',
+  '基因与翻译': 'Gene & Transl.', '膜与能量': 'Membrane & Mito.', '应激与其他': 'Stress & Misc.',
+  // 喂养页
+  '葡萄糖': 'Glucose', '氨基酸': 'Amino Acids', '升温到 37°C': 'Heat to 37°C', '降温到 20°C': 'Cool to 20°C',
+  '糖酵解通路全速运转，发酵活性提升。': 'Glycolysis at full speed, fermentation up.',
+  '蛋白合成原料，核糖体活性提升。': 'Protein synthesis fuel, ribosomes up.',
+  '热激响应激活，Hsp 伴侣蛋白上升。': 'Heat-shock response on, Hsp chaperones up.',
+  '代谢减慢，蛋白折叠变缓。': 'Metabolism slows, protein folding lags.',
+  '活性 +18 · 增殖 +8': 'Activity +18 · Growth +8',
+  '增殖 +6 · 稳定 +2': 'Growth +6 · Stability +2',
+  '应激 +12 · 活性 +4': 'Stress +12 · Activity +4',
+  '活性 -10 · 应激 +3': 'Activity -10 · Stress +3',
+  '氨基酸进入，核糖体加速合成蛋白。': 'Amino acids in — ribosomes speeding up protein synthesis.',
+  '✓ 已喂葡萄糖 · 活性 +18 · 增殖 +8 · 5 秒后部分恢复': '✓ Glucose fed · Activity +18 · Growth +8 · partial recovery in 5s',
+  '✓ 已加氨基酸 · 增殖 +6 · 稳定 +2': '✓ Amino acids added · Growth +6 · Stability +2',
+  '✓ 已升温到 37°C · 应激 +12 · 活性 +4': '✓ Heated to 37°C · Stress +12 · Activity +4',
+  '✓ 已降温到 20°C · 活性 -10 · 应激 +3': '✓ Cooled to 20°C · Activity -10 · Stress +3',
+  // 扰动页
+  '选择化合物': 'Compound', '预测响应': 'Response', '基线': 'Baseline', 'DMSO（溶剂对照）': 'DMSO (vehicle)',
+  '模型预测 · L2b 低秩蛋白组模型 (3-seed 集成)': 'Model · L2b Low-Rank Proteome (3-seed)',
+  '模型推理中...': 'Inferring...', '无预测数据': 'No data', '调用': 'Query',
+  '● 实时模型': '● Realtime Model', '○ 预计算': '○ Precomputed',
+  '○ 静态JSON': '○ Static JSON', '○ 模拟公式': '○ Simulation',
+  '基线对照': 'Baseline', '模型预测': 'Model Pred.', 'L2b 低秩模型': 'L2b Low-Rank',
+  '化合物': 'Compounds', ' (对照)': ' (Ctrl)', '通路': 'Pathways', '(未见株)': '(unseen)',
+  // 里面页
+  '细胞核': 'Nucleus', '液泡': 'Vacuole', '线粒体': 'Mitochondria', '内质网': 'ER', '芽体': 'Bud',
+  '淡紫色低亮发光，含染色体与核仁。': 'Soft violet glow, holds chromosomes & nucleolus.',
+  '低饱和半透明青蓝，储藏代谢产物。': 'Translucent cyan, stores metabolites.',
+  '细长亮点，氧化磷酸化与 ATP 合成。': 'Slender sparks — oxidative phosphorylation & ATP.',
+  '蛋白折叠与转运，UPR 应激感知。': 'Protein folding & transport, UPR sensing.',
+  '出芽迹象，增殖状态可见。': 'Budding visible, proliferation underway.',
+  '基因组': 'Genome', '核仁': 'Nucleolus', '核膜': 'Nuclear envelope', '研究意义': 'Significance',
+  '体积': 'Volume', '功能': 'Function', '酸度': 'pH', '结构': 'Structure', '类型': 'Type',
+  '方式': 'Mode', '周期': 'Cycle', '极性': 'Polarity',
+  '16 条染色体 · ~6000 基因 · 12Mb': '16 chromosomes · ~6000 genes · 12Mb',
+  'rDNA 转录场所，合成核糖体亚基': 'rDNA transcription site, builds ribosome subunits',
+  '双层膜 + 核孔复合体，选择性物质交换': 'Double membrane + nuclear pores, selective exchange',
+  '1996 年首个全基因组测序真核生物': 'First eukaryote fully sequenced (1996)',
+  '占细胞体积 25%-50%，最大细胞器': '25%-50% of cell volume, largest organelle',
+  '储粮 · 降解废物 · 维持渗透压 · 自噬': 'Storage · waste breakdown · osmotic balance · autophagy',
+  'pH 5.0-5.5，酸性环境激活水解酶': 'pH 5.0-5.5, acid activates hydrolases',
+  '自噬研究核心模型 · ATG 蛋白聚集地': 'Core autophagy model · ATG protein hub',
+  '双层膜 · 嵴 · 基质 · 独立 mtDNA': 'Double membrane · cristae · matrix · own mtDNA',
+  'TCA 循环 · 氧化磷酸化 · ATP 合成': 'TCA cycle · oxidative phosphorylation · ATP',
+  'mtDNA ~85kb · 编码 8 蛋白 · COX1/2/3': 'mtDNA ~85kb · 8 proteins · COX1/2/3',
+  '细胞凋亡 · ROS 信号 · 衰老研究': 'Apoptosis · ROS signaling · aging research',
+  '粗糙型（带核糖体）/ 光滑型（无）': 'Rough (with ribosomes) / smooth (without)',
+  '蛋白合成 · 折叠 · 转运 · 脂质合成': 'Protein synthesis · folding · transport · lipids',
+  'UPR · Hac1/Xbp1 · 内质网自噬': 'UPR · Hac1/Xbp1 · ER-phagy',
+  '蛋白稳态 · 神经退行性疾病模型': 'Proteostasis · neurodegeneration models',
+  '无性繁殖 · 母细胞出芽 · 核迁移分离': 'Asexual · mother-cell budding · nuclear migration',
+  'G1 · S · G2 · M 期 · 约 90 分钟': 'G1 · S · G2 · M · ~90 minutes',
+  'Cdc42 · 极化生长 · 芽位点选择': 'Cdc42 · polarized growth · bud-site selection',
+  '细胞周期研究经典模型 · 衰老研究': 'Classic cell-cycle model · aging research',
+  // 为什么页
+  '你给了它什么？': 'What did you give?', '它是谁？': 'Who is it?',
+  '蛋白组如何被预测？': 'How is the proteome predicted?', '低秩分解': 'Low-Rank',
+  '药物因子 μ_drug 是化合物共享机制谱。当前：': 'Drug factor μ_drug is the shared mechanism spectrum. Now: ',
+  '。喂糖会让代谢通路上升，药物会让应激通路改变。': ' Sugar raises metabolic pathways; drugs shift stress ones.',
+  '菌株因子 φ_strain 调制响应幅度。当前菌株': 'Strain factor φ_strain modulates response magnitude. Current strain',
+  '，不同菌株对相同化合物的响应有差异。': ' — different strains respond differently to the same compound.',
+  'L2b 控制锚定低秩模型：丰度 = 对照谱 + 药物增量谱（PCA 基底 + FiLM 菌株调制），3-seed 集成，V2 交叉验证 PCC 0.677。': 'L2b control-anchored low-rank model: abundance = control spectrum + drug delta (PCA basis + FiLM strain modulation), 3-seed ensemble, V2 CV PCC 0.677.',
+  'Y-01 模型规模 · L2b 最终版': 'Y-01 Model Scale · L2b Final',
+  '蛋白': 'Proteins', '关联': 'Edges', '组合': 'Combos',
+  // 给药拟人台词（DRUG_LINES / CAT_LINES）
+  '哎哟！DNA 被烷化划伤了，修复大队全速出动！': 'Ouch! My DNA is alkylated — repair crew, full speed!',
+  'DNA 链内交联锁死了，拆弹小队紧急集合！': 'DNA crosslinks locked in — bomb squad assembling!',
+  '复制叉被卡住，dNTP 池见底，S 期亮红灯…': 'Replication forks stalled, dNTP pool running dry, S-phase red light…',
+  '核糖体被卡住，新蛋白造不出来了，先省着用旧的…': 'Ribosomes jammed — no new proteins, rationing the old ones…',
+  'TORC1 被关掉，切换成节能自噬模式～': 'TORC1 switched off — entering power-saving autophagy mode~',
+  '好多激酶同时失灵，信号塔一片混乱！': 'So many kinases failing at once — signal towers in chaos!',
+  '麦角固醇停产，我的细胞膜要变脆了…': 'Ergosterol production halted — my membrane is getting brittle…',
+  '膜上被钻了孔，离子哗哗往外漏！': 'Holes punched in my membrane — ions leaking out!',
+  'N-糖基化停摆，内质网堆满折不好的蛋白…': 'N-glycosylation stalled — ER piling up misfolded proteins…',
+  '微管散架，纺锤体立不起来，卡在 M 期了…': 'Microtubules collapsing — spindle down, stuck in M-phase…',
+  '活性氧来袭！抗氧化防御系统全开！': 'ROS incoming! Antioxidant defenses at full power!',
+  '……就是溶剂而已，我没什么感觉。': '...It\'s just solvent. I feel nothing.',
+  'DNA 有点受伤，修复通路已经上线！': 'DNA slightly hurt — repair pathways online!',
+  '核糖体被拖住，蛋白生产线慢下来了…': 'Ribosomes dragging — protein assembly line slowing down…',
+  '信号网络被打乱，我有点晕…': 'Signaling network scrambled — feeling dizzy…',
+  '细胞膜受到攻击，膜稳态告急！': 'Membrane under attack — membrane homeostasis critical!',
+  '能量工厂出状况，ATP 告急！': 'Power plant in trouble — ATP running low!',
+  '氧化压力来了，抗氧化防御全开！': 'Oxidative stress incoming — antioxidant defenses on!',
+  '内质网塞车了，UPR 应激响应启动！': 'ER traffic jam — UPR stress response activated!',
+  '骨架变形，我快要保持不住形状了…': 'Cytoskeleton deforming — barely keeping my shape…',
+  '渗透压失衡，体积调节系统启动！': 'Osmotic imbalance — volume regulation system engaged!',
+  '代谢流水线被卡住，原料开始堆积…': 'Metabolic pipeline clogged — intermediates piling up…',
+  '基因组的开关被拨动了…': 'Someone flipped my genomic switches…',
+  // 给药台词池新增（DRUG_LINES 第二/三条）
+  'Mag1 酶正在逐个剪掉被烷基化的碱基，碱基切除修复全速运行！': 'Mag1 is snipping out alkylated bases one by one — base excision repair at full speed!',
+  '别担心，Rad6 和 Rad18 已经在修复队列里排好班了。': 'Don\'t worry, Rad6 and Rad18 are already queued up for repair duty.',
+  '核苷酸切除修复（NER）通路开始拆交联桥，慢慢来。': 'NER pathway is dismantling the crosslink bridges — slowly but surely.',
+  '顺铂在临床上可是抗癌药，对人体细胞也这么霸道。': 'Cisplatin is an anticancer drug in clinics — just as ruthless to human cells.',
+  'Rnr1 核糖核苷酸还原酶被抑制，脱氧核苷酸工厂停工了。': 'Rnr1 ribonucleotide reductase inhibited — the dNTP factory has stopped.',
+  'Rad53 检查点拉响警报：先暂停复制，等原料补给！': 'Rad53 checkpoint alarm: pause replication until supplies arrive!',
+  'Lys60 位点被占领，延伸因子集体干等。': 'Lys60 site occupied — elongation factors all waiting idle.',
+  '环己酰亚胺是实验室工具药——专门用来"冻结"翻译。': 'Cycloheximide is a lab tool drug — made to "freeze" translation.',
+  '大自噬启动，我先把自己回收再利用一波。': 'Macroautophagy on — recycling myself for reuse.',
+  '雷帕霉素在临床上还用来抗器官排异呢。': 'Rapamycin is also used clinically to prevent organ rejection.',
+  '连 PKC 都被按住了，极性生长也停了。': 'Even PKC is suppressed — polarized growth has stopped.',
+  '它来自放线菌——本来是别的微生物的"化学武器"。': 'It comes from actinobacteria — originally another microbe\'s "chemical weapon".',
+  'Erg11（CYP51）被锁死，麦角固醇流水线断供。': 'Erg11 (CYP51) locked down — ergosterol pipeline cut off.',
+  '人类拿它抗真菌感染——对我来说就是精准打击。': 'Humans use it against fungal infections — precision strike on me.',
+  '两性霉素B像"分子钻头"，在我的膜上打孔。': 'Amphotericin B works like a "molecular drill" punching holes in my membrane.',
+  '质子动力势崩了，线粒体那边已经在报警。': 'Proton motive force collapsing — mitochondria are sounding alarms.',
+  '未折叠蛋白堆积，UPR 传感器 Ire1 拉响警报。': 'Unfolded proteins piling up — UPR sensor Ire1 sounding the alarm.',
+  'Hac1 mRNA 开始剪接，内质网自噬随时待命。': 'Hac1 mRNA splicing underway — ER-phagy on standby.',
+  'Mad2 检查点激活：染色体没挂上纺锤体，不许分裂！': 'Mad2 checkpoint on: no division until chromosomes attach to the spindle!',
+  '没有微管，连高尔基体都碎成了小泡。': 'Without microtubules, even my Golgi has shattered into vesicles.',
+  '过氧化氢酶 Ctt1 和谷胱甘肽系统在加班清除 ROS。': 'Catalase Ctt1 and glutathione systems working overtime to clear ROS.',
+  'Yap1 转录因子被激活，抗氧化基因全线上调！': 'Yap1 transcription factor activated — antioxidant genes all upregulated!',
+  // 类别模板池新增（CAT_LINES 第二条）
+  '……又是溶剂，基线数据最无聊但最重要。': '...Solvent again. Baseline data is boring but essential.',
+  '碱基受损，聚合酶都在减速通过损伤位点。': 'Bases damaged — polymerases slowing down through lesion sites.',
+  'mRNA 排着队却无人翻译，核糖体集体怠工。': 'mRNAs queued up with no one translating — ribosomes on strike.',
+  '磷酸化级联断了一环，下游全在瞎猜。': 'A link in the phosphorylation cascade broke — downstream is guessing blind.',
+  '膜转运蛋白集体待命，渗透屏障告急。': 'Membrane transporters all on standby — osmotic barrier critical.',
+  '电子传递链受阻，我改走发酵路线凑合一下。': 'Electron transport chain blocked — switching to fermentation for now.',
+  '硫氧还蛋白系统上线，还原能力全开。': 'Thioredoxin system online — reducing power at full.',
+  '折叠酶拼命工作，还是赶不上错误折叠蛋白的增长。': 'Folding enzymes working hard, still losing to misfolded protein buildup.',
+  '肌动蛋白皮层重组中，我正在努力保持圆形。': 'Actin cortex reorganizing — trying my best to stay round.',
+  '甘油合成启动，用渗透压对抗渗透压。': 'Glycerol synthesis on — fighting osmotic pressure with osmotic pressure.',
+  '辅因子失衡，酶们的活性集体打折。': 'Cofactor imbalance — enzyme activities all discounted.',
+  '组蛋白修饰景观被改写，基因表达图谱悄悄变化。': 'Histone modification landscape rewritten — expression map quietly shifting.',
+  // 日常话术池新增（getDialogue）
+  '有氧也发酵——这是我们酵母的独家本领（Crabtree 效应）！': 'Fermenting even with oxygen — our yeast specialty (Crabtree effect)!',
+  '葡萄糖激酶 Glk1/Hxk2 开工，糖信号通路亮了。': 'Glucokinases Glk1/Hxk2 on the job — sugar signaling pathway lit up.',
+  'Hsf1 转录因子触发热激响应。': 'Hsf1 transcription factor triggered the heat shock response.',
+  '我的液泡开始隔离错误折叠蛋白了。': 'My vacuole has started quarantining misfolded proteins.',
+  '蛋白酶体开始清理垃圾，蛋白质稳态恢复中。': 'Proteasomes clearing the trash — proteostasis recovering.',
+  '对照实验是科学诚信的基石，我懂。': 'Controls are the cornerstone of scientific integrity — I get it.',
+  '出芽痕迹出现——我要当妈妈啦。': 'A bud scar is showing — I\'m going to be a mom!',
+  'G1 检查点已通过，准备复制 DNA。': 'G1 checkpoint passed — ready to replicate DNA.',
+  '你知道吗？1996 年我是第一个被全基因组测序的真核生物～': 'Did you know? In 1996 I was the first eukaryote with a fully sequenced genome~',
+  '面包和啤酒，都有我们酵母家族的功劳。': 'Bread and beer — both credit our yeast family.',
+  '我有约 6000 个基因，麻雀虽小五脏俱全。': 'I have ~6000 genes — small but fully equipped.',
+  '我的液泡是细胞里的"回收站"，pH 只有 5.5。': 'My vacuole is the cell\'s "recycling station" — pH just 5.5.',
+  // 分类名
+  '对照': 'Control', 'DNA损伤': 'DNA Damage', '翻译抑制': 'Translation', '信号转导': 'Signaling',
+  '细胞膜': 'Membrane', '氧化应激': 'Oxidative', 'ER应激': 'ER Stress', '细胞骨架': 'Cytoskeleton',
+  '渗透胁迫': 'Osmotic', '代谢干扰': 'Metabolic', '表观遗传': 'Epigenetic',
+  '翻译': 'Translation', '复制': 'Replication', '氧化': 'Oxidative', '微管': 'Microtubule',
+  '激酶': 'Kinase', 'DNA交联': 'DNA Crosslink', '常用': 'Common',
+  // 化合物名（COMPOUNDS_ALL · 56）
+  '水': 'Water', '顺铂': 'Cisplatin', '羟基脲': 'Hydroxyurea', '喜树碱': 'Camptothecin',
+  '赫斯特33258': 'Hoechst 33258', '喷他脒': 'Pentamidine', '环己酰亚胺': 'Cycloheximide',
+  '茴香霉素': 'Anisomycin', '多西环素': 'Doxycycline', '潮霉素B': 'Hygromycin B',
+  '新霉素B': 'Neomycin B', '雷帕霉素': 'Rapamycin', '星形孢菌素': 'Staurosporine',
+  '渥曼青霉素': 'Wortmannin', '他莫昔芬': 'Tamoxifen', '4-羟基他莫昔芬': '4-Hydroxytamoxifen',
+  '雷洛昔芬': 'Raloxifene', '氯米芬': 'Clomiphene', '氟哌啶醇': 'Haloperidol',
+  '去氢骆驼蓬碱': 'Harmine', '大黄素': 'Emodin', '小白菊内酯': 'Parthenolide',
+  '胺碘酮': 'Amiodarone', '环匹阿尼酸': 'Cyclopiazonic Acid', '三氟拉嗪': 'Trifluoperazine',
+  '松香酸': 'Abietic Acid', '(-)-薄荷醇': '(-)-Menthol', '氟康唑': 'Fluconazole',
+  '两性霉素B': 'Amphotericin B', '克霉唑': 'Clotrimazole', '制霉菌素': 'Nystatin',
+  '达克罗宁': 'Dyclonine', '寡霉素': 'Oligomycin', '尼日利亚菌素': 'Nigericin',
+  '缬氨霉素': 'Valinomycin', '青蒿素': 'Artemisinin', '过氧化氢': 'H2O2',
+  '白花丹素': 'Plumbagin', '衣霉素': 'Tunicamycin', '格尔德霉素': 'Geldanamycin',
+  '布雷菲德菌素A': 'Brefeldin A', '诺考达唑': 'Nocodazole', '氯化钠': 'NaCl',
+  '山梨醇': 'Sorbitol', '1,10-菲啰啉': '1,10-Phenanthroline', '地昔帕明': 'Desipramine',
+  '磺酰磺隆': 'Sulfometuron', '曲古抑菌素A': 'Trichostatin A',
+  // 机制（COMPOUNDS_ALL · mechanism）
+  '溶剂对照': 'Vehicle control', 'DNA烷化损伤': 'DNA alkylating damage',
+  'DNA链内交联': 'DNA intra-strand crosslinking', 'DNA复制阻断': 'DNA replication block',
+  '拓扑异构酶I抑制': 'Topoisomerase I inhibition', 'DNA小沟结合': 'DNA minor-groove binding',
+  'DNA结合·翻译抑制': 'DNA binding · translation inhibition', '翻译延伸阻断': 'Translation elongation block',
+  '蛋白合成抑制': 'Protein synthesis inhibition', '四环素类·核糖体抑制': 'Tetracycline · ribosome inhibition',
+  '翻译错误诱导': 'Translational error induction', '核糖体解码干扰': 'Ribosomal decoding interference',
+  '新霉素类似物·翻译抑制': 'Neomycin analog · translation inhibition',
+  'TORC1/mTOR抑制': 'TORC1/mTOR inhibition', '广谱激酶抑制': 'Broad-spectrum kinase inhibition',
+  'PI3K抑制': 'PI3K inhibition', '雌激素受体调节': 'Estrogen receptor modulation',
+  '多巴胺受体拮抗': 'Dopamine receptor antagonism', 'DYRK激酶抑制': 'DYRK kinase inhibition',
+  '多激酶抑制': 'Multi-kinase inhibition', 'NF-κB抑制': 'NF-κB inhibition',
+  '钙稳态扰乱': 'Calcium homeostasis disruption', '钙泵抑制': 'Calcium pump inhibition',
+  '钙调蛋白拮抗': 'Calmodulin antagonism', '磷脂酶C抑制': 'Phospholipase C inhibition',
+  'GPCR信号调节': 'GPCR signaling modulation', 'TRP通道激活': 'TRP channel activation',
+  '麦角固醇合成抑制': 'Ergosterol synthesis inhibition', '结合麦角固醇·膜穿孔': 'Ergosterol binding · membrane perforation',
+  '结合麦角固醇·成孔': 'Ergosterol binding · pore formation', '膜稳定·局部麻醉': 'Membrane stabilizer · local anesthetic',
+  '去污剂·膜损伤': 'Detergent · membrane damage', '氧化磷酸化解偶联': 'Oxidative phosphorylation uncoupling',
+  'ATP合酶抑制': 'ATP synthase inhibition', 'K+/H+离子载体': 'K+/H+ ionophore',
+  'K+离子载体': 'K+ ionophore', '线粒体功能扰乱': 'Mitochondrial function disruption',
+  '活性氧·氧化损伤': 'ROS · oxidative damage', '氧化应激诱导·ROS': 'Oxidative stress induction · ROS',
+  'N-糖基化抑制·ER应激': 'N-glycosylation inhibition · ER stress',
+  'Hsp90抑制·蛋白稳态': 'Hsp90 inhibition · proteostasis', '蛋白运输抑制': 'Protein transport inhibition',
+  '微管解聚': 'Microtubule depolymerization', '高渗胁迫': 'Hyperosmotic stress',
+  '二价阳离子螯合': 'Divalent cation chelation',
+  '金属螯合': 'Metal chelation', '磷脂代谢扰乱': 'Phospholipid metabolism disruption',
+  '支链氨基酸合成抑制': 'Branched-chain amino acid synthesis inhibition',
+  '组蛋白去乙酰化抑制': 'Histone deacetylation inhibition',
+  // data.js COMPOUNDS · desc
+  '溶剂对照（无药物作用）': 'Vehicle control (no drug effect)',
+  'DNA 烷化剂·造成 DNA 损伤': 'DNA alkylating agent · DNA damage',
+  '翻译延伸抑制剂·阻断蛋白质合成': 'Translation elongation inhibitor · blocks protein synthesis',
+  'TORC1/mTOR 抑制·调节生长': 'TORC1/mTOR inhibition · growth control',
+  '抑制 DNA 复制·复制胁迫': 'Blocks DNA replication · replication stress',
+  '活性氧·氧化应激': 'ROS · oxidative stress',
+  '抗真菌·麦角固醇合成抑制': 'Antifungal · ergosterol synthesis inhibition',
+  '抗微管·阻断有丝分裂': 'Antimitotic · blocks mitosis',
+  '广谱激酶抑制剂': 'Broad-spectrum kinase inhibitor',
+  'N-糖基化抑制·内质网应激': 'N-glycosylation inhibition · ER stress',
+  '结合麦角固醇·细胞膜穿孔': 'Binds ergosterol · membrane perforation',
+  'DNA 链内交联·损伤修复应答': 'DNA intra-strand crosslink · damage repair response',
+  // 对话话术（getDialogue / showSay / markActivity）
+  '糖来了！糖酵解全速运转。': 'Sugar! Glycolysis at full speed.',
+  '能量充裕，我快出芽了。': 'Energy surplus — budding soon.',
+  '葡萄糖上升，发酵活性拉满。': 'Glucose up, fermentation maxed out.',
+  'TDH3、PGK1 都在加班。': 'TDH3 & PGK1 working overtime.',
+  '生长节奏慢下来了。': 'Growth pace is slowing.',
+  'mTOR 被压制，感受克制安静。': 'mTOR suppressed — feeling quiet and restrained.',
+  '自噬开始了。': 'Autophagy has begun.',
+  'DNA 损伤信号升高。': 'DNA damage signals rising.',
+  '修复机制被调用。': 'Repair machinery activated.',
+  'Mag1、Rad6 在加班。': 'Mag1 & Rad6 on overtime.',
+  '微管被拆散，周期卡住。': 'Microtubules dismantled, cycle stuck.',
+  '纺锤体无法形成。': 'Spindle fails to form.',
+  '形态维持变困难。': 'Shape maintenance getting hard.',
+  '麦角固醇合成受阻。': 'Ergosterol synthesis blocked.',
+  '膜流动性改变。': 'Membrane fluidity shifting.',
+  'Erg 蛋白被卡住。': 'Erg proteins stalled.',
+  '核糖体被锁住。': 'Ribosomes locked up.',
+  '翻译机器罢工。': 'Translation machinery on strike.',
+  '没有新蛋白，过程变慢。': 'No new proteins — everything slows.',
+  '广谱激酶被抑制。': 'Broad-spectrum kinases inhibited.',
+  '多个通路同时安静。': 'Many pathways gone quiet at once.',
+  '感受全面压抑。': 'Feeling thoroughly suppressed.',
+  'DNA 复制被阻断。': 'DNA replication blocked.',
+  '复制叉停滞。': 'Replication forks stalled.',
+  'dNTP 池耗尽。': 'dNTP pool depleted.',
+  '微管在解聚，形态拉长。': 'Microtubules depolymerizing, shape stretching.',
+  'β-微管蛋白被结合。': 'β-tubulin bound.',
+  '芽体分离受阻。': 'Bud separation impaired.',
+  '麦角固醇耗竭，膜变脆。': 'Ergosterol depleted, membrane brittle.',
+  'Erg11 被占领。': 'Erg11 occupied.',
+  '膜完整性下降。': 'Membrane integrity declining.',
+  '微管组装被抑制。': 'Microtubule assembly inhibited.',
+  '极性生长紊乱。': 'Polarized growth disrupted.',
+  '菌丝延伸变慢。': 'Hyphal extension slowing.',
+  '应激升高，努力维持稳态。': 'Stress rising — fighting for homeostasis.',
+  'Hsp70 被大量召唤。': 'Hsp70 summoned en masse.',
+  '氧化应激上升。': 'Oxidative stress climbing.',
+  '压力下降，找回节奏。': 'Pressure dropping, rhythm returning.',
+  'Hsp 减少，稳态恢复。': 'Hsps declining, homeostasis restoring.',
+  '扰动信号消退。': 'Perturbation signals fading.',
+  '已': 'Elapsed', '分钟。环境无压力，保持稳定。': 'min. No pressure, holding steady.',
+  'DMSO 只是溶剂对照。': 'DMSO is just the vehicle control.',
+  '对照观察中，基线正常。': 'Control observation — baseline normal.',
+  '溶剂流过，无特别响应。': 'Solvent passing through, nothing notable.',
+  '活力十足，代谢加速。': 'Full of vigor, metabolism racing.',
+  '线粒体高负荷，ATP 充裕。': 'Mitochondria at high load, ATP plentiful.',
+  '快出芽了。': 'About to bud.',
+  '环境变化不大，维持节奏。': 'Not much change — keeping my rhythm.',
+  '安静生长，等下次操作。': 'Growing quietly, awaiting input.',
+  '稳定状态，基线运行。': 'Stable state, baseline running.',
+  '液泡里在回收废旧蛋白。': 'Vacuole recycling worn-out proteins.',
+  '核糖体按部就班翻译。': 'Ribosomes translating steadily.',
+  '第': 'Obs.', '次观察 · 当前稳定。': '· currently stable.',
+  '进入培养液。': ' entering the culture.',
+  '正在响应扰动。': 'Responding to the perturbation.',
+  '药物已清除，压力下降，正在找回节奏。': 'Drug cleared — pressure dropping, finding my rhythm.',
+  '溶剂对照加入，基线观察中，蛋白组无显著变化。': 'vehicle control added — baseline observation, no notable proteome change.',
+  '● Y-01 正在维持当前状态': '● Y-01 holding current state',
+  'Y-01 安静了一会儿': 'Y-01 went quiet for a moment',
+  '检测到新的芽体形成': 'New bud formation detected',
+  '液泡出现新的代谢波动': 'Fresh metabolic ripple in the vacuole',
+  // 细胞器话术（ORGANELLE_INFO.say）
+  '🛡️ 这是我的细胞壁——葡聚糖和甘露聚糖编织的"外衣"，撑起我的身形、挡住渗透压，棘白菌素就是冲我来的！': '🛡️ This is my cell wall — a coat woven from glucan and mannan. It holds my shape and shields me from osmotic pressure. Echinocandins come straight for me!',
+  '🧬 这是我的细胞核——16 条染色体、约 6000 个基因都住在这儿，1996 年我就是第一个被全基因组测序的真核生物～': '🧬 This is my nucleus — 16 chromosomes and ~6000 genes live here. In 1996 I became the first eukaryote with a fully sequenced genome~',
+  '💧 这是我的液泡——我身上最大的"仓库回收站"，存粮、降解废物、维持渗透压全靠它，自噬也在这里完成！': '💧 This is my vacuole — my biggest warehouse and recycling station. Storage, waste breakdown, osmotic balance and autophagy all happen here!',
+  '⚡ 这是我的线粒体——我的"能量车间"，有氧呼吸、氧化磷酸化、合成 ATP 全在这里，还带着我自己的 mtDNA！': '⚡ This is my mitochondrion — my power plant. Respiration, oxidative phosphorylation and ATP synthesis all happen here, with my very own mtDNA!',
+  '🏭 这是我的内质网——分泌蛋白在这里合成与折叠，分粗糙型（带核糖体）和光滑型，UPR 应激反应也起源于此～': '🏭 This is my ER — secretory proteins are synthesized and folded here, rough (with ribosomes) or smooth. The UPR stress response starts here too~',
+  '🟡 这是我的脂滴——存着甘油三酯和甾醇酯，是我的"能量储备罐"，饿的时候可以释放脂肪酸应急～': '🟡 These are my lipid droplets — storing triglycerides and steryl esters, my energy reserve. When starving, they release fatty acids~',
+  '🌱 这是我的出芽——我的无性繁殖方式，母细胞长出小芽、核物质迁移后分离，我就是这么"生娃"的～': '🌱 This is my bud — my asexual reproduction. The mother cell grows a bud, the nucleus migrates and splits. That is how I make babies~',
+  // 通路（mock 兜底 + 未知名）
+  'MAPK 信号通路': 'MAPK signaling', '糖酵解': 'Glycolysis',
+  '未知通路': 'Unknown pathway', '未知蛋白': 'Unknown protein'
+};
+
+// 通路名直接复用 data_generated.js 的 PATHWAYS 自带英文名
+if (typeof PATHWAYS !== 'undefined' && Array.isArray(PATHWAYS)) {
+  PATHWAYS.forEach(p => { if (p && p.name && p.en && I18N[p.name] === undefined) I18N[p.name] = p.en; });
+}
+
+let _I18N_REV = null;
+function _i18nReverse() {
+  if (!_I18N_REV) {
+    _I18N_REV = {};
+    Object.keys(I18N).forEach(k => { const v = I18N[k]; if (_I18N_REV[v] === undefined) _I18N_REV[v] = k; });
+  }
+  return _I18N_REV;
+}
+function T(s) { return (LANG === 'en' && s && I18N[s] !== undefined) ? I18N[s] : s; }
+function applyI18n(root) {
+  if (!root) return;
+  const map = LANG === 'en' ? I18N : _i18nReverse();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const p = node.parentElement;
+      if (!p || p.closest('script, style, .oc-en')) return NodeFilter.FILTER_REJECT;
+      return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  texts.forEach(node => {
+    const raw = node.nodeValue;
+    // 先精确匹配（key/value 本身含首尾空格的场景），再 trim 匹配（保留原首尾空白）
+    let hit = map[raw];
+    if (hit !== undefined) { node.nodeValue = hit; return; }
+    const t = raw.trim();
+    if (!t) return;
+    hit = map[t];
+    if (hit !== undefined) {
+      const lead = raw.slice(0, raw.length - raw.trimStart().length);
+      const trail = raw.slice(raw.trimEnd().length);
+      node.nodeValue = lead + hit + trail;
+    }
+  });
+  root.querySelectorAll('[title], [placeholder]').forEach(el => {
+    ['title', 'placeholder'].forEach(attr => {
+      const v = el.getAttribute(attr);
+      if (!v) return;
+      let hit = map[v];
+      if (hit === undefined) hit = map[v.trim()];
+      if (hit !== undefined) el.setAttribute(attr, hit);
+    });
+  });
+}
+function toggleLang() {
+  LANG = LANG === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('y01-lang', LANG);
+  document.title = LANG === 'en' ? 'Y-01 · Virtual Yeast Cell' : 'Y-01 · 虚拟酵母细胞';
+  const btn = document.getElementById('lang-btn');
+  if (btn) btn.textContent = LANG === 'en' ? '中' : 'EN';
+  applyI18n(document.body);
+  refreshDynamicTexts();
+}
+function refreshDynamicTexts() {
+  Y01.update({});                    // rail-life、stage-state、p-treatment、qa-compound 等
+  checkModelStatus();
+  renderCompoundTabs(true);
+  renderCompoundButtons(true);
+  const dock = document.getElementById('dock-drugs');
+  if (dock) { dock.innerHTML = ''; renderDrugDock(); }   // dock 有 children>0 缓存判断，需清空重画
+  populateStrainSelect(true);         // 同理：清空后按当前语言重填（含"未见株"后缀）
+  updatePerturbPredict(Y01.compound || 'DMSO');
+  if (Y01.compound) renderProteinPanelFor(Y01.compound);
+  if (Y01.lastDialogue) showSay(Y01.lastDialogue);
+}
+
+// ─── 全局生命体状态 ───
+const Y01 = {
+  strain: 'BAH',
+  compound: null,           // null=无；DMSO=溶剂对照；其他=扰动
+  time: 0,
+  temperature: 30,
+  experimentMode: null,     // sugar | drug | null
+  lifeStatus: 'stable',     // stable | growing | perturbed | recovering | baseline
+
+  // 生命监护仪 (0-100)
+  stabilityScore: 86,
+  activityScore: 72,
+  stressScore: 18,
+  growthScore: 67,
+
+  // 命运趋势 (0-10)
+  fateStable: 8, fateAdapt: 5, fateFlourish: 4, fateMutate: 2,
+
+  observationCount: 1,
+  lastDialogue: '',
+  lastActionAt: Date.now(),
+
+  isControl() { return this.compound === 'DMSO'; },
+  isPerturbed() {
+    return this.compound && this.compound !== 'DMSO';
+  },
+  getStatusInfo() {
+    if (this.isPerturbed()) {
+      if (this.stressScore > 50) return { key: 'stress', text: T('应激升高中'), color: 'coral', state: 'stress' };
+      return { key: 'perturbed', text: T('扰动响应中'), color: 'coral', state: 'drug' };
+    }
+    if (this.lifeStatus === 'recovering') return { key: 'recovering', text: T('恢复中'), color: 'yellow', state: 'drug' };
+    if (this.lifeStatus === 'growing') return { key: 'growing', text: T('生长中'), color: 'teal', state: 'active' };
+    if (this.isControl()) return { key: 'baseline', text: T('对照观察中'), color: 'teal', state: 'stable' };
+    if (this.activityScore > 80) return { key: 'active', text: T('高活性'), color: 'teal', state: 'active' };
+    if (this.activityScore < 30) return { key: 'low', text: T('低活性'), color: 'muted', state: 'low' };
+    return { key: 'stable', text: T('稳定'), color: 'teal', state: 'stable' };
+  },
+
+  update(patch) {
+    const metrics = ['stabilityScore', 'activityScore', 'stressScore', 'growthScore'];
+    const changes = [];
+    metrics.forEach(m => {
+      if (patch[m] != null && patch[m] !== this[m]) {
+        changes.push({ metric: m, delta: patch[m] - this[m], from: this[m], to: patch[m] });
+      }
+    });
+    Object.assign(this, patch);
+    if (changes.length > 0) this.lastActionAt = Date.now();
+    this.save();
+    this.syncUI();
+    if (changes.length > 0) showChangeToast(changes);
+  },
+
+  save() {
+    try {
+      localStorage.setItem('y01_rpi_state', JSON.stringify({
+        strain: this.strain, compound: this.compound, time: this.time,
+        temperature: this.temperature, experimentMode: this.experimentMode,
+        lifeStatus: this.lifeStatus,
+        stabilityScore: this.stabilityScore, activityScore: this.activityScore,
+        stressScore: this.stressScore, growthScore: this.growthScore,
+        fateStable: this.fateStable, fateAdapt: this.fateAdapt,
+        fateFlourish: this.fateFlourish, fateMutate: this.fateMutate,
+        observationCount: this.observationCount, lastDialogue: this.lastDialogue,
+        lastActionAt: this.lastActionAt
+      }));
+    } catch (e) {}
+  },
+
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem('y01_rpi_state') || '{}');
+      Object.assign(this, s);
+    } catch (e) {}
+  },
+
+  syncUI() {
+    const st = this.getStatusInfo();
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const setBar = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = Math.max(0, Math.min(100, v)) + '%'; };
+
+    // 顶部 rail
+    set('rail-life', st.text);
+    const railDot = document.getElementById('rail-dot');
+    if (railDot) {
+      const colors = { teal: '#45F0C7', coral: '#FF7A6B', yellow: '#FFD35A', muted: '#7A93AD' };
+      railDot.style.background = colors[st.color] || '#45F0C7';
+      railDot.style.boxShadow = `0 0 6px ${colors[st.color] || '#45F0C7'}`;
+    }
+
+    // 生命页
+    set('obs-count', this.observationCount);
+    set('stage-state', st.text);
+    set('lm-stability', this.stabilityScore);
+    set('lm-activity', this.activityScore);
+    set('lm-stress', this.stressScore);
+    set('lm-growth', this.growthScore);
+    setBar('lm-bar-activity', this.activityScore);
+    setBar('lm-bar-stress', this.stressScore);
+    setBar('lm-bar-growth', this.growthScore);
+
+    // 命运（条 + 数值）
+    const setFate = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = (v * 10) + '%'; };
+    setFate('fate-stable', this.fateStable);
+    setFate('fate-adapt', this.fateAdapt);
+    setFate('fate-flourish', this.fateFlourish);
+    setFate('fate-mutate', this.fateMutate);
+    set('fate-stable-val', this.fateStable);
+    set('fate-adapt-val', this.fateAdapt);
+    set('fate-flourish-val', this.fateFlourish);
+    set('fate-mutate-val', this.fateMutate);
+
+    // 参数
+    set('stage-strain', this.strain);
+    set('p-strain', this.strain);
+    set('p-temp', this.temperature + '°C');
+    set('p-treatment', this.compound ? (this.isControl() ? T('DMSO(对照)') : this.compound) : T('无'));
+    set('p-time', this.time + ' min');
+
+    // 状态驱动 Y-01 视觉
+    this.applyVisualState();
+
+    // 为什么页
+    set('qa-compound', this.compound ? (this.isControl() ? T('DMSO 溶剂对照') : this.compound) : T('无处理'));
+    set('qa-strain', this.strain);
+  },
+
+  applyVisualState() {
+    const st = this.getStatusInfo();
+    const stateClass = 'state-' + st.state;
+    ['y01-svg', 'y01-svg-inside'].forEach(id => {
+      const svg = document.getElementById(id);
+      if (!svg) return;
+      svg.classList.remove('state-stable', 'state-active', 'state-stress', 'state-drug', 'state-low');
+      svg.classList.add(stateClass);
+    });
+  }
+};
+
+// ─── Y-01 SVG 渲染（拟 3D 半透明 · 重构前版本黄色配色 + 细胞器可点击） ───
+function renderY01SVG(svgEl) {
+  if (!svgEl) return;
+  svgEl.innerHTML = `
+    <defs>
+      <radialGradient id="yGrad${svgEl.id}" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#FFE9B0" stop-opacity="0.95"/>
+        <stop offset="60%" stop-color="#FFD580" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#9B7B3D" stop-opacity="0.7"/>
+      </radialGradient>
+      <radialGradient id="yWall${svgEl.id}" cx="50%" cy="50%" r="55%">
+        <stop offset="85%" stop-color="#FFD580" stop-opacity="0"/>
+        <stop offset="95%" stop-color="#FFD580" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#FFE9B0" stop-opacity="0.75"/>
+      </radialGradient>
+      <radialGradient id="yNuc${svgEl.id}" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#4A2D8C" stop-opacity="0.5"/>
+      </radialGradient>
+      <radialGradient id="yVac${svgEl.id}" cx="40%" cy="35%" r="60%">
+        <stop offset="0%" stop-color="#BEE9FF" stop-opacity="0.7"/>
+        <stop offset="100%" stop-color="#2A4E6E" stop-opacity="0.4"/>
+      </radialGradient>
+      <radialGradient id="yHi${svgEl.id}" cx="35%" cy="25%" r="25%">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="yGlow${svgEl.id}">
+        <feGaussianBlur stdDeviation="2" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <clipPath id="yClip${svgEl.id}">
+        <ellipse cx="100" cy="100" rx="80" ry="68"/>
+      </clipPath>
+    </defs>
+    <circle cx="100" cy="100" r="92" fill="none" stroke="#1F3656" stroke-width="0.5" stroke-dasharray="2 4" opacity="0.4"/>
+    <g class="y01-breath" id="${svgEl.id}-breath">
+      <!-- 细胞壁（可点击） -->
+      <g class="organelle-hit" data-cell="wall">
+        <ellipse cx="100" cy="100" rx="80" ry="68" fill="url(#yGrad${svgEl.id})" stroke="#0D1B2A" stroke-width="1" opacity="0.92" pointer-events="none"/>
+        <ellipse cx="100" cy="100" rx="80" ry="68" fill="url(#yWall${svgEl.id})" pointer-events="none"/>
+        <ellipse cx="100" cy="100" rx="74" ry="62" fill="none" stroke="#FFD580" stroke-width="0.6" opacity="0.5" stroke-dasharray="1 2" pointer-events="none"/>
+        <!-- 命中区：仅边框可点击，避免遮挡内部细胞器 -->
+        <ellipse cx="100" cy="100" rx="80" ry="68" fill="none" stroke="transparent" stroke-width="10" pointer-events="stroke"/>
+      </g>
+      <g clip-path="url(#yClip${svgEl.id})">
+        <circle class="y01-particle" cx="65" cy="100" r="0.8" fill="#FFE9B0" opacity="0.6"/>
+        <circle class="y01-particle" cx="110" cy="80" r="0.7" fill="#55D6FF" opacity="0.4"/>
+        <circle class="y01-particle" cx="85" cy="125" r="1" fill="#FFD580" opacity="0.6"/>
+        <circle class="y01-particle" cx="130" cy="100" r="0.7" fill="#FFE9B0" opacity="0.5"/>
+        <circle class="y01-particle" cx="75" cy="115" r="0.8" fill="#55D6FF" opacity="0.45"/>
+        <!-- 液泡（可点击） -->
+        <g class="organelle-hit" data-cell="vacuole">
+          <ellipse cx="85" cy="95" rx="22" ry="18" fill="url(#yVac${svgEl.id})" stroke="#55D6FF" stroke-width="0.6" opacity="0.85"/>
+          <ellipse cx="82" cy="92" rx="5" ry="3" fill="#EAF7FF" opacity="0.4" pointer-events="none"/>
+          <ellipse cx="85" cy="95" rx="22" ry="18" fill="none" stroke="transparent" stroke-width="6" pointer-events="all"/>
+        </g>
+        <g class="organelle-hit" data-cell="vacuole">
+          <ellipse cx="115" cy="115" rx="15" ry="12" fill="url(#yVac${svgEl.id})" stroke="#55D6FF" stroke-width="0.5" opacity="0.7"/>
+          <ellipse cx="115" cy="115" rx="15" ry="12" fill="none" stroke="transparent" stroke-width="6" pointer-events="all"/>
+        </g>
+        <!-- 细胞核（可点击） -->
+        <g class="organelle-hit" data-cell="nucleus">
+          <circle cx="110" cy="85" r="14" fill="url(#yNuc${svgEl.id})" stroke="#A78BFA" stroke-width="0.8" opacity="0.9" filter="url(#yGlow${svgEl.id})"/>
+          <circle cx="108" cy="83" r="3" fill="#4A2D8C" opacity="0.7" pointer-events="none"/>
+          <circle cx="113" cy="87" r="1" fill="#EAF7FF" opacity="0.6" pointer-events="none"/>
+          <circle cx="110" cy="85" r="14" fill="none" stroke="transparent" stroke-width="6" pointer-events="all"/>
+        </g>
+        <!-- 线粒体（可点击） -->
+        <g class="organelle-hit" data-cell="mito">
+          <ellipse cx="60" cy="105" rx="8" ry="3" fill="#45F0C7" opacity="0.75" transform="rotate(30 60 105)"/>
+          <ellipse cx="60" cy="105" rx="8" ry="3" fill="none" stroke="transparent" stroke-width="5" pointer-events="all" transform="rotate(30 60 105)"/>
+        </g>
+        <g class="organelle-hit" data-cell="mito">
+          <ellipse cx="135" cy="90" rx="7" ry="2.5" fill="#45F0C7" opacity="0.7" transform="rotate(-20 135 90)"/>
+          <ellipse cx="135" cy="90" rx="7" ry="2.5" fill="none" stroke="transparent" stroke-width="5" pointer-events="all" transform="rotate(-20 135 90)"/>
+        </g>
+        <!-- 内质网（可点击） -->
+        <g class="organelle-hit" data-cell="er">
+          <path d="M 50 100 Q 80 80, 110 95 Q 140 110, 160 85" stroke="#55D6FF" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+          <path d="M 50 100 Q 80 80, 110 95 Q 140 110, 160 85" stroke="transparent" stroke-width="8" fill="none" pointer-events="all"/>
+        </g>
+        <!-- 脂滴（可点击） -->
+        <g class="organelle-hit" data-cell="lipid">
+          <circle cx="70" cy="115" r="2.5" fill="#FFD580" opacity="0.85"/>
+          <circle cx="125" cy="105" r="2" fill="#FFD580" opacity="0.8"/>
+          <circle cx="95" cy="130" r="1.8" fill="#FFD580" opacity="0.75"/>
+          <circle cx="70" cy="115" r="6" fill="transparent" pointer-events="all"/>
+          <circle cx="125" cy="105" r="6" fill="transparent" pointer-events="all"/>
+          <circle cx="95" cy="130" r="6" fill="transparent" pointer-events="all"/>
+        </g>
+        <!-- 芽体（可点击） -->
+        <g class="organelle-hit" data-cell="bud">
+          <ellipse cx="165" cy="80" rx="18" ry="15" fill="url(#yGrad${svgEl.id})" stroke="#0D1B2A" stroke-width="0.8" opacity="0.85"/>
+          <ellipse cx="165" cy="80" rx="18" ry="15" fill="url(#yWall${svgEl.id})" pointer-events="none"/>
+          <circle cx="162" cy="78" r="4" fill="url(#yNuc${svgEl.id})" opacity="0.6" pointer-events="none"/>
+          <ellipse cx="165" cy="80" rx="18" ry="15" fill="none" stroke="transparent" stroke-width="5" pointer-events="all"/>
+        </g>
+      </g>
+      <ellipse cx="80" cy="75" rx="18" ry="12" fill="url(#yHi${svgEl.id})" pointer-events="none"/>
+    </g>
+  `;
+}
+
+// ─── 对话生成（状态驱动） ───
+var _lastDlgIdx = {};
+function pickFromPool(pool, key) {
+  if (!pool || pool.length === 0) return '';
+  if (pool.length === 1) return pool[0];
+  if (typeof _lastDlgIdx === 'undefined') _lastDlgIdx = {};
+  if (typeof key === 'undefined') key = '_default';
+  let idx;
+  do { idx = Math.floor(Math.random() * pool.length); } while (idx === _lastDlgIdx[key] && pool.length > 1);
+  _lastDlgIdx[key] = idx;
+  return pool[idx];
+}
+
+function getDialogue() {
+  const st = Y01.getStatusInfo();
+  const t = Y01.time;
+  const mode = Y01.experimentMode;
+
+  if (mode === 'sugar') {
+    return pickFromPool([
+      '糖来了！糖酵解全速运转。',
+      '能量充裕，我快出芽了。',
+      '葡萄糖上升，发酵活性拉满。',
+      'TDH3、PGK1 都在加班。',
+      '有氧也发酵——这是我们酵母的独家本领（Crabtree 效应）！',
+      '葡萄糖激酶 Glk1/Hxk2 开工，糖信号通路亮了。'
+    ], 'sugar');
+  }
+  if (Y01.isPerturbed()) {
+    const pools = {
+      rapamycin: ['生长节奏慢下来了。', 'mTOR 被压制，感受克制安静。', '自噬开始了。'],
+      MMS: ['DNA 损伤信号升高。', '修复机制被调用。', 'Mag1、Rad6 在加班。'],
+      nocodazole: ['微管被拆散，周期卡住。', '纺锤体无法形成。', '形态维持变困难。'],
+      fluconazole: ['麦角固醇合成受阻。', '膜流动性改变。', 'Erg 蛋白被卡住。'],
+      cycloheximide: ['核糖体被锁住。', '翻译机器罢工。', '没有新蛋白，过程变慢。'],
+      staurosporine: ['广谱激酶被抑制。', '多个通路同时安静。', '感受全面压抑。'],
+      hydroxyurea: ['DNA 复制被阻断。', '复制叉停滞。', 'dNTP 池耗尽。'],
+      benomyl: ['微管在解聚，形态拉长。', 'β-微管蛋白被结合。', '芽体分离受阻。'],
+      itraconazole: ['麦角固醇耗竭，膜变脆。', 'Erg11 被占领。', '膜完整性下降。'],
+      thiabendazole: ['微管组装被抑制。', '极性生长紊乱。', '菌丝延伸变慢。']
+    };
+    const arr = pools[Y01.compound] || [`${Y01.compound}${T('进入培养液。')}`, T('正在响应扰动。')];
+    return pickFromPool(arr, 'drug_' + Y01.compound);
+  }
+  if (Y01.stressScore > 50) {
+    return pickFromPool(['应激升高，努力维持稳态。', 'Hsp70 被大量召唤。', '氧化应激上升。', 'Hsf1 转录因子触发热激响应。', '我的液泡开始隔离错误折叠蛋白了。'], 'stress');
+  }
+  if (st.key === 'recovering') {
+    return pickFromPool(['压力下降，找回节奏。', 'Hsp 减少，稳态恢复。', '扰动信号消退。', '蛋白酶体开始清理垃圾，蛋白质稳态恢复中。'], 'recover');
+  }
+  if (Y01.compound === 'DMSO') {
+    return pickFromPool([
+      `${T('已')} ${t} ${T('分钟。环境无压力，保持稳定。')}`,
+      'DMSO 只是溶剂对照。',
+      '对照观察中，基线正常。',
+      '溶剂流过，无特别响应。',
+      '对照实验是科学诚信的基石，我懂。'
+    ], 'dmso');
+  }
+  if (Y01.activityScore > 80) {
+    return pickFromPool(['活力十足，代谢加速。', '线粒体高负荷，ATP 充裕。', '快出芽了。', '出芽痕迹出现——我要当妈妈啦。', 'G1 检查点已通过，准备复制 DNA。'], 'active');
+  }
+  return pickFromPool([
+    '环境变化不大，维持节奏。',
+    '安静生长，等下次操作。',
+    '稳定状态，基线运行。',
+    '液泡里在回收废旧蛋白。',
+    '核糖体按部就班翻译。',
+    '你知道吗？1996 年我是第一个被全基因组测序的真核生物～',
+    '面包和啤酒，都有我们酵母家族的功劳。',
+    '我有约 6000 个基因，麻雀虽小五脏俱全。',
+    '我的液泡是细胞里的"回收站"，pH 只有 5.5。',
+    `${T('第')} ${Y01.observationCount} ${T('次观察 · 当前稳定。')}`
+  ], 'stable');
+}
+
+function showSay(text) {
+  // 同时更新所有气泡（life 页 + inside 页）——统一走 T() 翻译
+  const msg = T(text);
+  document.querySelectorAll('.y01-say').forEach(say => {
+    say.textContent = msg;
+    say.classList.add('show');
+    if (say._timer) clearTimeout(say._timer);
+    say._timer = setTimeout(() => say.classList.remove('show'), 6000);
+  });
+  Y01.lastDialogue = text;
+  Y01.save();
+}
+
+// ─── 细胞器信息字典（参考魔搭重构前版本，精简适配 640×480） ───
+const ORGANELLE_INFO = {
+  wall: {
+    name: '细胞壁',
+    say: '🛡️ 这是我的细胞壁——葡聚糖和甘露聚糖编织的"外衣"，撑起我的身形、挡住渗透压，棘白菌素就是冲我来的！'
+  },
+  nucleus: {
+    name: '细胞核',
+    say: '🧬 这是我的细胞核——16 条染色体、约 6000 个基因都住在这儿，1996 年我就是第一个被全基因组测序的真核生物～'
+  },
+  vacuole: {
+    name: '液泡',
+    say: '💧 这是我的液泡——我身上最大的"仓库回收站"，存粮、降解废物、维持渗透压全靠它，自噬也在这里完成！'
+  },
+  mito: {
+    name: '线粒体',
+    say: '⚡ 这是我的线粒体——我的"能量车间"，有氧呼吸、氧化磷酸化、合成 ATP 全在这里，还带着我自己的 mtDNA！'
+  },
+  er: {
+    name: '内质网',
+    say: '🏭 这是我的内质网——分泌蛋白在这里合成与折叠，分粗糙型（带核糖体）和光滑型，UPR 应激反应也起源于此～'
+  },
+  lipid: {
+    name: '脂滴',
+    say: '🟡 这是我的脂滴——存着甘油三酯和甾醇酯，是我的"能量储备罐"，饿的时候可以释放脂肪酸应急～'
+  },
+  bud: {
+    name: '芽体',
+    say: '🌱 这是我的出芽——我的无性繁殖方式，母细胞长出小芽、核物质迁移后分离，我就是这么"生娃"的～'
+  }
+};
+
+// ─── 细胞器点击交互（对话 + 脉冲动效） ───
+function initOrganelleInteraction() {
+  document.querySelectorAll('#y01-svg, #y01-svg-inside').forEach(svg => {
+    const hits = svg.querySelectorAll('.organelle-hit');
+    hits.forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const key = el.dataset.cell;
+        const info = ORGANELLE_INFO[key];
+        if (!info) return;
+        // 1. 显示对话
+        showSay(info.say);
+        // 2. 脉冲发光动效
+        const origFilter = el.style.filter || '';
+        el.style.transition = 'filter 0.3s ease';
+        el.style.filter = 'brightness(1.6) drop-shadow(0 0 10px var(--teal))';
+        setTimeout(() => { el.style.filter = origFilter; }, 600);
+        // 3. 同步右侧细胞器卡片高亮（仅 inside 页）
+        if (svg.id === 'y01-svg-inside') {
+          document.querySelectorAll('.organelle-card').forEach(c => {
+            c.classList.toggle('active', c.dataset.org === key);
+          });
+        }
+      });
+    });
+  });
+  // 酵母主体（细胞壁）整体点击也触发对话——已包含在 wall data-cell 中
+}
+
+// ─── 变化 toast ───
+function showChangeToast(changes) {
+  const toast = document.getElementById('change-toast');
+  if (!toast || changes.length === 0) return;
+  const names = { stabilityScore: T('稳定度'), activityScore: T('活性'), stressScore: T('应激'), growthScore: T('增殖') };
+  const html = changes.map(c => {
+    const arrow = c.delta > 0 ? '↑' : '↓';
+    const cls = c.delta > 0 ? 'delta-up' : 'delta-down';
+    return `${names[c.metric] || c.metric} <span class="${cls}">${c.from}→${c.to} ${arrow}</span>`;
+  }).join(' · ');
+  toast.innerHTML = html;
+  toast.classList.add('show');
+  if (toast._timer) clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// ─── 操作：喂糖 ───
+function feedSugar() {
+  Y01.observationCount++;
+  Y01.experimentMode = 'sugar';
+  Y01.update({
+    activityScore: Math.min(100, Y01.activityScore + 18),
+    growthScore: Math.min(100, Y01.growthScore + 8),
+    stabilityScore: Math.max(0, Y01.stabilityScore - 3),
+    fateFlourish: Math.min(10, Y01.fateFlourish + 2),
+    lifeStatus: 'growing'
+  });
+  showSay(getDialogue());
+  // 5 秒后部分恢复
+  setTimeout(() => {
+    Y01.experimentMode = null;
+    Y01.update({
+      activityScore: Math.max(40, Y01.activityScore - 6),
+      lifeStatus: 'stable'
+    });
+  }, 5000);
+}
+
+// ─── 操作：营养（氨基酸） ───
+function feedNitrogen() {
+  Y01.observationCount++;
+  Y01.experimentMode = 'sugar';
+  Y01.update({
+    growthScore: Math.min(100, Y01.growthScore + 6),
+    stabilityScore: Math.min(100, Y01.stabilityScore + 2),
+    fateFlourish: Math.min(10, Y01.fateFlourish + 1)
+  });
+  showSay('氨基酸进入，核糖体加速合成蛋白。');
+  setTimeout(() => { Y01.experimentMode = null; }, 4000);
+}
+
+// ─── 操作：升温 ───
+function feedWarm() {
+  Y01.observationCount++;
+  Y01.temperature = 37;
+  Y01.update({
+    stressScore: Math.min(100, Y01.stressScore + 12),
+    activityScore: Math.min(100, Y01.activityScore + 4),
+    fateMutate: Math.min(10, Y01.fateMutate + 1)
+  });
+  showSay('热激响应激活，Hsp 伴侣蛋白上升。');
+}
+
+// ─── 操作：降温 ───
+function feedCool() {
+  Y01.observationCount++;
+  Y01.temperature = 20;
+  Y01.update({
+    activityScore: Math.max(0, Y01.activityScore - 10),
+    stressScore: Math.min(100, Y01.stressScore + 3),
+    lifeStatus: Y01.activityScore - 10 < 30 ? 'stable' : Y01.lifeStatus
+  });
+  showSay('代谢减慢，蛋白折叠变缓。');
+}
+
+// ─── 扰动：化合物选择 ───
+function applyCompound(compoundId) {
+  Y01.observationCount++;
+  Y01.compound = compoundId;
+  Y01.time = parseInt(document.getElementById('p3-time').value) || 60;
+  Y01.temperature = parseInt(document.getElementById('p3-temp').value) || 30;
+  Y01.strain = document.getElementById('p3-strain').value;
+
+  // 首页 dock 按钮联动高亮
+  document.querySelectorAll('.dock-drug').forEach(b => {
+    b.classList.toggle('active', b.dataset.compound === compoundId);
+  });
+
+  const isVehicle = compoundId === 'DMSO' || compoundId === 'water';
+  if (isVehicle) {
+    // 溶剂对照(DMSO/水)
+    Y01.experimentMode = null;
+    Y01.lifeStatus = 'baseline';
+    Y01.update({
+      stabilityScore: Math.min(100, Y01.stabilityScore + 2),
+      stressScore: Math.max(0, Y01.stressScore - 2),
+      lifeStatus: 'baseline',
+      fateStable: Math.min(10, Y01.fateStable + 1)
+    });
+    showSay(getDialogue());
+  } else {
+    // 真正扰动
+    Y01.experimentMode = 'drug';
+    Y01.lifeStatus = 'perturbed';
+    const eff = (typeof COMPOUNDS_ALL_MAP !== 'undefined' && COMPOUNDS_ALL_MAP[compoundId])
+      ? COMPOUNDS_ALL_MAP[compoundId].eff
+      : (drugEffect[compoundId] || 0.3);
+    Y01.update({
+      stabilityScore: Math.max(20, Math.round(86 - eff * 30)),
+      activityScore: Math.max(20, Math.round(72 - eff * 25)),
+      stressScore: Math.min(100, Math.round(18 + eff * 50)),
+      growthScore: Math.max(10, Math.round(67 - eff * 35)),
+      fateMutate: Math.min(10, Math.round(2 + eff * 5)),
+      fateStable: Math.max(0, Math.round(8 - eff * 4))
+    });
+    showSay(getDialogue());
+    // 8 秒后进入恢复
+    setTimeout(() => {
+      if (Y01.compound === compoundId) {
+        Y01.lifeStatus = 'recovering';
+        Y01.update({
+          stressScore: Math.max(0, Y01.stressScore - 15),
+          stabilityScore: Math.min(100, Y01.stabilityScore + 8),
+          lifeStatus: 'recovering'
+        });
+        showSay(getDialogue());
+      }
+    }, 8000);
+  }
+  updatePerturbPredict(compoundId);
+}
+
+// ─── 药物元数据（首页给药 dock） ───
+const DRUG_META = {
+  'DMSO':           { icon: '🧫', cat: '对照',   cn: 'DMSO' },
+  'MMS':            { icon: '🧬', cat: 'DNA损伤', cn: 'MMS' },
+  'CHX':            { icon: '⛓️', cat: '翻译',   cn: '环己酰亚胺' },
+  'rapamycin':      { icon: '🎯', cat: 'mTOR',  cn: '雷帕霉素' },
+  'hydroxyurea':    { icon: '✂️', cat: '复制',   cn: '羟基脲' },
+  'H2O2':           { icon: '🔥', cat: '氧化',   cn: '过氧化氢' },
+  'fluconazole':    { icon: '🛡️', cat: '细胞膜', cn: '氟康唑' },
+  'nocodazole':     { icon: '🧲', cat: '微管',   cn: '诺考达唑' },
+  'staurosporine':  { icon: '⚡', cat: '激酶',   cn: '星形孢菌素' },
+  'tunicamycin':    { icon: '🏗️', cat: 'ER应激', cn: '衣霉素' },
+  'amphotericinB':  { icon: '🕳️', cat: '细胞膜', cn: '两性霉素B' },
+  'cisplatin':      { icon: '🧪', cat: 'DNA交联', cn: '顺铂' }
+};
+const DRUG_EFFECT = {
+  MMS: 0.45, CHX: 0.55, rapamycin: 0.50, hydroxyurea: 0.42, H2O2: 0.38,
+  fluconazole: 0.32, nocodazole: 0.40, staurosporine: 0.60,
+  tunicamycin: 0.48, amphotericinB: 0.35, cisplatin: 0.30
+};
+
+// ─── 预测获取（四层：本地API → 静态网格JSON → 预计算JSON → 模拟公式） ───
+async function fetchPrediction(strain, compound, time, temp) {
+  let pred = null, source = '';
+  // 1. 本地 API（树莓派静态网格查询服务,零模型依赖）
+  try {
+    const resp = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ strain, compound, time_point: time, temperature: temp })
+    });
+    if (resp.ok) {
+      pred = await resp.json();
+      source = (pred._meta && pred._meta.source) || 'api';
+    }
+  } catch (e) { /* 本地 API 不可用 */ }
+  // 2. 静态网格 JSON（无后端部署,按需加载 时间×温度 网格,4032 组合）
+  if (!pred && typeof getGridPrediction === 'function') {
+    try {
+      pred = await getGridPrediction(strain, compound, time, temp);
+      if (pred) source = 'static_grid';
+    } catch (e) {}
+  }
+  // 3. 预计算 JSON(336 代表组合) / 4. 模拟公式（data.js 内部自动回退）
+  if (!pred && typeof getPrediction === 'function') {
+    try {
+      pred = getPrediction(strain, compound, time, temp);
+      source = pred && pred._source === 'model' ? 'static_json' : 'mock';
+    } catch (e) {}
+  }
+  return { pred, source };
+}
+
+// ─── 药物粒子（给药视觉反馈） ───
+function spawnDrugParticles(stage) {
+  if (!stage) return;
+  clearDrugParticles(stage);
+  const box = document.createElement('div');
+  box.className = 'drug-particles';
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('span');
+    p.className = 'drug-particle-fall';
+    if (Math.random() < 0.5) {
+      p.textContent = '💊';
+    } else {
+      p.textContent = '●';
+      p.style.color = '#A78BFA';
+      p.style.fontSize = '6px';
+    }
+    p.style.left = (4 + Math.random() * 92) + '%';
+    p.style.animationDuration = (2.4 + Math.random() * 2.6) + 's';
+    p.style.animationDelay = (Math.random() * 2.2) + 's';
+    box.appendChild(p);
+  }
+  stage.appendChild(box);
+}
+function clearDrugParticles(stage) {
+  if (!stage) return;
+  stage.querySelectorAll('.drug-particles').forEach(b => b.remove());
+}
+
+// ─── 首页给药 ───
+async function administerDrug(compoundId) {
+  Y01.observationCount++;
+  Y01.compound = compoundId;
+  Y01.time = Y01.time || 60;   // 保留扰动页设置的观察时间,默认 60min
+  const meta = DRUG_META[compoundId] || { cn: compoundId, cat: '' };
+  const stage = document.getElementById('life-stage');
+
+  // dock 按钮高亮
+  document.querySelectorAll('.dock-drug').forEach(b => {
+    b.classList.toggle('active', b.dataset.compound === compoundId);
+  });
+
+  if (compoundId === 'DMSO' || compoundId === 'water') {
+    // 溶剂对照（DMSO/水）：无扰动
+    Y01.experimentMode = null;
+    Y01.lifeStatus = 'baseline';
+    Y01.update({
+      stabilityScore: Math.min(100, Y01.stabilityScore + 2),
+      stressScore: Math.max(0, Y01.stressScore - 2),
+      lifeStatus: 'baseline',
+      fateStable: Math.min(10, Y01.fateStable + 1)
+    });
+    clearDrugParticles(stage);
+    showSay(`${T(meta.cn || compoundId)} ${T('溶剂对照加入，基线观察中，蛋白组无显著变化。')}`);
+    renderProteinPanelFor(compoundId);
+    return;
+  }
+
+  // 真正给药：扰动状态
+  Y01.experimentMode = 'drug';
+  Y01.lifeStatus = 'perturbed';
+  const eff = (typeof COMPOUNDS_ALL_MAP !== 'undefined' && COMPOUNDS_ALL_MAP[compoundId])
+    ? COMPOUNDS_ALL_MAP[compoundId].eff
+    : (DRUG_EFFECT[compoundId] || 0.3);
+  Y01.update({
+    stabilityScore: Math.max(20, Math.round(86 - eff * 30)),
+    activityScore: Math.max(20, Math.round(72 - eff * 25)),
+    stressScore: Math.min(100, Math.round(18 + eff * 50)),
+    growthScore: Math.max(10, Math.round(67 - eff * 35)),
+    fateMutate: Math.min(10, Math.round(2 + eff * 5)),
+    fateStable: Math.max(0, Math.round(8 - eff * 4))
+  });
+  showSay(drugLine(compoundId));
+  spawnDrugParticles(stage);
+  renderProteinPanelFor(compoundId);
+
+  // 18 秒后进入恢复（药物仍在，细胞开始适应）
+  if (window._drugRecoverTimer) clearTimeout(window._drugRecoverTimer);
+  window._drugRecoverTimer = setTimeout(() => {
+    if (Y01.compound === compoundId && Y01.lifeStatus === 'perturbed') {
+      Y01.lifeStatus = 'recovering';
+      Y01.update({
+        stressScore: Math.max(0, Y01.stressScore - 15),
+        stabilityScore: Math.min(100, Y01.stabilityScore + 8),
+        lifeStatus: 'recovering'
+      });
+      clearDrugParticles(stage);
+      showSay(getDialogue());
+    }
+  }, 18000);
+}
+
+// ─── 给药拟人台词：featured 药物专属池(3条) + 机制类别模板池(2条),随机抽取 ───
+const DRUG_LINES = {
+  'MMS': [
+    '哎哟！DNA 被烷化划伤了，修复大队全速出动！',
+    'Mag1 酶正在逐个剪掉被烷基化的碱基，碱基切除修复全速运行！',
+    '别担心，Rad6 和 Rad18 已经在修复队列里排好班了。'
+  ],
+  'cisplatin': [
+    'DNA 链内交联锁死了，拆弹小队紧急集合！',
+    '核苷酸切除修复（NER）通路开始拆交联桥，慢慢来。',
+    '顺铂在临床上可是抗癌药，对人体细胞也这么霸道。'
+  ],
+  'hydroxyurea': [
+    '复制叉被卡住，dNTP 池见底，S 期亮红灯…',
+    'Rnr1 核糖核苷酸还原酶被抑制，脱氧核苷酸工厂停工了。',
+    'Rad53 检查点拉响警报：先暂停复制，等原料补给！'
+  ],
+  'CHX': [
+    '核糖体被卡住，新蛋白造不出来了，先省着用旧的…',
+    'Lys60 位点被占领，延伸因子集体干等。',
+    '环己酰亚胺是实验室工具药——专门用来"冻结"翻译。'
+  ],
+  'rapamycin': [
+    'TORC1 被关掉，切换成节能自噬模式～',
+    '大自噬启动，我先把自己回收再利用一波。',
+    '雷帕霉素在临床上还用来抗器官排异呢。'
+  ],
+  'staurosporine': [
+    '好多激酶同时失灵，信号塔一片混乱！',
+    '连 PKC 都被按住了，极性生长也停了。',
+    '它来自放线菌——本来是别的微生物的"化学武器"。'
+  ],
+  'fluconazole': [
+    '麦角固醇停产，我的细胞膜要变脆了…',
+    'Erg11（CYP51）被锁死，麦角固醇流水线断供。',
+    '人类拿它抗真菌感染——对我来说就是精准打击。'
+  ],
+  'amphotericinB': [
+    '膜上被钻了孔，离子哗哗往外漏！',
+    '两性霉素B像"分子钻头"，在我的膜上打孔。',
+    '质子动力势崩了，线粒体那边已经在报警。'
+  ],
+  'tunicamycin': [
+    'N-糖基化停摆，内质网堆满折不好的蛋白…',
+    '未折叠蛋白堆积，UPR 传感器 Ire1 拉响警报。',
+    'Hac1 mRNA 开始剪接，内质网自噬随时待命。'
+  ],
+  'nocodazole': [
+    '微管散架，纺锤体立不起来，卡在 M 期了…',
+    'Mad2 检查点激活：染色体没挂上纺锤体，不许分裂！',
+    '没有微管，连高尔基体都碎成了小泡。'
+  ],
+  'H2O2': [
+    '活性氧来袭！抗氧化防御系统全开！',
+    '过氧化氢酶 Ctt1 和谷胱甘肽系统在加班清除 ROS。',
+    'Yap1 转录因子被激活，抗氧化基因全线上调！'
+  ],
+};
+const CAT_LINES = {
+  '对照': ['……就是溶剂而已，我没什么感觉。', '……又是溶剂，基线数据最无聊但最重要。'],
+  'DNA损伤': ['DNA 有点受伤，修复通路已经上线！', '碱基受损，聚合酶都在减速通过损伤位点。'],
+  '翻译抑制': ['核糖体被拖住，蛋白生产线慢下来了…', 'mRNA 排着队却无人翻译，核糖体集体怠工。'],
+  '信号转导': ['信号网络被打乱，我有点晕…', '磷酸化级联断了一环，下游全在瞎猜。'],
+  '细胞膜': ['细胞膜受到攻击，膜稳态告急！', '膜转运蛋白集体待命，渗透屏障告急。'],
+  '线粒体': ['能量工厂出状况，ATP 告急！', '电子传递链受阻，我改走发酵路线凑合一下。'],
+  '氧化应激': ['氧化压力来了，抗氧化防御全开！', '硫氧还蛋白系统上线，还原能力全开。'],
+  'ER应激': ['内质网塞车了，UPR 应激响应启动！', '折叠酶拼命工作，还是赶不上错误折叠蛋白的增长。'],
+  '细胞骨架': ['骨架变形，我快要保持不住形状了…', '肌动蛋白皮层重组中，我正在努力保持圆形。'],
+  '渗透胁迫': ['渗透压失衡，体积调节系统启动！', '甘油合成启动，用渗透压对抗渗透压。'],
+  '代谢干扰': ['代谢流水线被卡住，原料开始堆积…', '辅因子失衡，酶们的活性集体打折。'],
+  '表观遗传': ['基因组的开关被拨动了…', '组蛋白修饰景观被改写，基因表达图谱悄悄变化。'],
+};
+function drugLine(compoundId) {
+  const pool = DRUG_LINES[compoundId];
+  if (pool) return pickFromPool(pool, 'drugline_' + compoundId);
+  const cat = (typeof COMPOUNDS_ALL_MAP !== 'undefined' && COMPOUNDS_ALL_MAP[compoundId])
+    ? COMPOUNDS_ALL_MAP[compoundId].category
+    : ((DRUG_META[compoundId] || {}).cat || '');
+  const cpool = CAT_LINES[cat];
+  if (cpool) return pickFromPool(cpool, 'catline_' + cat);
+  return getDialogue();
+}
+
+// ─── 蛋白组响应面板渲染 ───
+async function renderProteinPanelFor(compoundId) {
+  const panel = document.getElementById('protein-panel');
+  if (!panel) return;
+  const meta = DRUG_META[compoundId] || { cn: compoundId };
+
+  document.getElementById('prp-title').textContent = `${T(meta.cn)} · ${T('蛋白组响应')}`;
+  document.getElementById('prp-rows').innerHTML = `<div class="prp-loading">${T('模型推理中…')}</div>`;
+  panel.classList.add('show');
+
+  const { pred } = await fetchPrediction(Y01.strain, compoundId, Y01.time || 60, Y01.temperature);
+  if (!pred) {
+    document.getElementById('prp-rows').innerHTML = `<div class="prp-loading">${T('暂无预测数据')}</div>`;
+    return;
+  }
+
+  // Top 5 受影响蛋白（双向条形）
+  const top5 = (pred.top_affected || []).slice(0, 5);
+  const maxAbs = Math.max(...top5.map(p => Math.abs(p.delta || 0)), 0.001);
+  const rowsHtml = top5.map(p => {
+    const w = Math.min(50, Math.abs(p.delta) / maxAbs * 50);
+    const pos = (p.delta || 0) >= 0;
+    return `
+      <div class="prp-row">
+        <span class="prp-name" title="${p.protein_name}">${p.protein_name}</span>
+        <div class="prp-bar"><i class="${pos ? 'pos' : 'neg'}" style="width:0%" data-w="${w.toFixed(1)}"></i></div>
+        <span class="prp-delta ${pos ? 'up' : 'down'}">${p.delta > 0 ? '+' : ''}${(p.delta || 0).toFixed(2)}</span>
+      </div>`;
+  }).join('');
+  document.getElementById('prp-rows').innerHTML = rowsHtml || `<div class="prp-loading">${T('无显著变化')}</div>`;
+
+  // 触发条形动画
+  requestAnimationFrame(() => {
+    panel.querySelectorAll('.prp-bar i').forEach(i => { i.style.width = i.dataset.w + '%'; });
+  });
+}
+
+// ─── 撤药（关闭面板 = 清除药物，细胞恢复） ───
+function withdrawDrug() {
+  hideProteinPanel();
+  clearDrugParticles(document.getElementById('life-stage'));
+  document.querySelectorAll('.dock-drug').forEach(b => b.classList.remove('active'));
+  if (Y01.isPerturbed()) {
+    Y01.compound = null;
+    Y01.experimentMode = null;
+    Y01.lifeStatus = 'recovering';
+    Y01.update({
+      stressScore: Math.max(0, Y01.stressScore - 20),
+      stabilityScore: Math.min(100, Y01.stabilityScore + 10),
+      activityScore: Math.min(100, Y01.activityScore + 8),
+      lifeStatus: 'recovering'
+    });
+    showSay('药物已清除，压力下降，正在找回节奏。');
+  } else {
+    Y01.compound = null;
+    Y01.update({});
+  }
+}
+function hideProteinPanel() {
+  const panel = document.getElementById('protein-panel');
+  if (panel) panel.classList.remove('show');
+}
+
+// ─── 给药 dock 渲染 ───
+function renderDrugDock() {
+  const wrap = document.getElementById('dock-drugs');
+  if (!wrap || wrap.children.length > 0) return;
+  const list = (typeof COMPOUNDS !== 'undefined') ? COMPOUNDS : Object.keys(DRUG_META).map(id => ({ id }));
+  list.forEach(c => {
+    const meta = DRUG_META[c.id] || { icon: '💊', cn: c.name || c.id };
+    const btn = document.createElement('button');
+    btn.className = 'dock-drug' + (c.id === 'DMSO' ? ' is-control' : '');
+    btn.dataset.compound = c.id;
+    btn.title = `${T(meta.cn)} · ${T(c.desc || meta.cat || '')}`;
+    btn.innerHTML = `<span class="dd-icon">${meta.icon}</span><span class="dd-name">${T(meta.cn)}</span>`;
+    btn.addEventListener('click', () => administerDrug(c.id));
+    wrap.appendChild(btn);
+  });
+}
+
+// ─── 预测面板 ───
+// 复用 fetchPrediction：本地 API 实时模型 → 预计算 JSON → 模拟公式
+async function updatePerturbPredict(compoundId) {
+  const el = document.getElementById('perturb-predict');
+  if (!el) return;
+  const strain = document.getElementById('p3-strain').value;
+  const time = parseInt(document.getElementById('p3-time').value);
+  const temp = parseInt(document.getElementById('p3-temp').value);
+
+  // 显示加载中
+  el.innerHTML = `<div class="pp-label">${T('模型推理中...')}</div><div class="pp-row"><span class="k">${T('调用')}</span><span class="v">${strain} + ${compoundId}</span></div>`;
+
+  const { pred, source } = await fetchPrediction(strain, compoundId, time, temp);
+  if (!pred) {
+    el.innerHTML = `<div class="pp-label">${T('无预测数据')}</div>`;
+    return;
+  }
+  if (source === 'api' || source === 'realtime_model') {
+    const elapsed = pred._meta && pred._meta.elapsed_ms ? pred._meta.elapsed_ms : 0;
+    console.log(`[Y-01] 本地模型推理 · ${source} · ${elapsed}ms`);
+  }
+
+  // 左侧:Top 5 受影响蛋白(复用生命页 prp 柱状样式)
+  const top5 = (pred.top_affected || []).slice(0, 5);
+  const maxAbs = Math.max(...top5.map(p => Math.abs(p.delta || 0)), 0.001);
+  const proteinRows = top5.map(p => {
+    const w = Math.min(50, Math.abs(p.delta) / maxAbs * 50);
+    const pos = (p.delta || 0) >= 0;
+    return `
+      <div class="prp-row">
+        <span class="prp-name" title="${p.protein_name}">${p.protein_name}</span>
+        <div class="prp-bar"><i class="${pos ? 'pos' : 'neg'}" style="width:0%" data-w="${w.toFixed(1)}"></i></div>
+        <span class="prp-delta ${pos ? 'up' : 'down'}">${p.delta > 0 ? '+' : ''}${(p.delta || 0).toFixed(2)}</span>
+      </div>`;
+  }).join('');
+
+  // 右侧:通路 2×2 网格方块(中文名≤10字,横竖结合单屏展示)
+  const pathBoxes = (pred.pathway_enrichment || []).slice(0, 4).map(p => {
+    let nm = T(_cleanPathwayName(p.pathway_name, p.pathway_id));
+    if (nm.length > 10) nm = nm.slice(0, 10);
+    const up = (p.mean_delta || 0) > 0;
+    return `<div class="pp-pathbox"><span class="pn" title="${T(_cleanPathwayName(p.pathway_name, p.pathway_id))}">${nm}</span><span class="pd" style="color:${up ? 'var(--teal)' : 'var(--yellow)'}">${up ? '↑' : '↓'}</span></div>`;
+  }).join('');
+
+  const isCtrl = compoundId === 'DMSO' || compoundId === 'water';
+  const mu = (pred.factors && pred.factors.mu_drug_mean != null) ? pred.factors.mu_drug_mean : 0;
+  const phi = (pred.factors && pred.factors.phi_strain_mean != null) ? pred.factors.phi_strain_mean : 0;
+
+  // 来源标签
+  const sourceBadge = source === 'realtime_model'
+    ? `<span style="color:var(--teal);font-weight:800">${T('● 实时模型')}</span>`
+    : source === 'static_fallback'
+      ? `<span style="color:var(--cyan)">${T('○ 预计算')}</span>`
+      : source === 'static_json'
+        ? `<span style="color:var(--cyan)">${T('○ 静态JSON')}</span>`
+        : `<span style="color:var(--yellow)">${T('○ 模拟公式')}</span>`;
+  const elapsedStr = pred._meta && pred._meta.elapsed_ms ? ` · ${pred._meta.elapsed_ms}ms` : '';
+
+  el.innerHTML = `
+    <div class="pp-label">${isCtrl ? T('基线对照') : T('模型预测')} · ${T('L2b 低秩模型')} ${sourceBadge}${elapsedStr}</div>
+    <div class="pp-row"><span class="k">${T('化合物')}</span><span class="v">${compoundId}${isCtrl ? T(' (对照)') : ''}</span><span class="k" style="margin-left:8px">μ/φ</span><span class="v">${mu.toFixed(3)} / ${phi.toFixed(3)}</span></div>
+    <div class="pp-body">
+      <div class="pp-left">
+        <div class="pp-col-label">${T('蛋白变化')}</div>
+        ${proteinRows || `<div class="prp-loading">${T('无显著变化')}</div>`}
+      </div>
+      <div class="pp-right">
+        <div class="pp-col-label">${T('通路响应')}</div>
+        ${pathBoxes ? `<div class="pp-path-grid">${pathBoxes}</div>` : `<div class="prp-loading">${T('无显著变化')}</div>`}
+      </div>
+    </div>`;
+  // 触发左侧条形动画(与生命页一致)
+  requestAnimationFrame(() => {
+    el.querySelectorAll('.prp-bar i').forEach(i => { i.style.width = i.dataset.w + '%'; });
+  });
+}
+
+// ─── 页面切换 ───
+function switchPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.dataset.page === pageId));
+  document.querySelectorAll('.nav-button').forEach(b => b.classList.toggle('active', b.dataset.nav === pageId));
+  if (pageId === 'perturb') {
+    populateStrainSelect();
+    renderCompoundTabs();
+    renderCompoundButtons();
+    updatePerturbPredict(Y01.compound || 'DMSO');
+  }
+  if (pageId === 'life') {
+    animateLifeBars();
+    // 扰动页给药后切回首页：联动显示蛋白面板与药物粒子
+    const panel = document.getElementById('protein-panel');
+    if (Y01.compound && Y01.compound !== 'DMSO' && Y01.compound !== 'water') {
+      document.querySelectorAll('.dock-drug').forEach(b => {
+        b.classList.toggle('active', b.dataset.compound === Y01.compound);
+      });
+      if (panel && !panel.classList.contains('show')) {
+        renderProteinPanelFor(Y01.compound);
+        spawnDrugParticles(document.getElementById('life-stage'));
+      }
+    }
+  }
+}
+
+// ─── 生命页进度条加载动画（从零到当前值）───
+function animateLifeBars() {
+  const bars = [
+    { id: 'lm-bar-activity', val: Y01.activityScore },
+    { id: 'lm-bar-stress',   val: Y01.stressScore },
+    { id: 'lm-bar-growth',   val: Y01.growthScore },
+    { id: 'fate-stable',     val: Y01.fateStable * 10 },
+    { id: 'fate-adapt',      val: Y01.fateAdapt * 10 },
+    { id: 'fate-flourish',   val: Y01.fateFlourish * 10 },
+    { id: 'fate-mutate',     val: Y01.fateMutate * 10 }
+  ];
+  // 1. 先全部归零
+  bars.forEach(b => {
+    const el = document.getElementById(b.id);
+    if (el) el.style.width = '0%';
+  });
+  // 2. 强制 reflow，确保浏览器记录 0 起点
+  void document.body.offsetWidth;
+  // 3. 逐条延迟触发，形成瀑布加载效果
+  bars.forEach((b, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(b.id);
+      if (el) el.style.width = Math.max(0, Math.min(100, b.val)) + '%';
+    }, 80 + i * 90);
+  });
+}
+
+// ─── 化合物按钮渲染(v5:56 种·12 类别,分类标签筛选) ───
+const _compoundList = () =>
+  (typeof COMPOUNDS_ALL !== 'undefined' && COMPOUNDS_ALL.length)
+    ? COMPOUNDS_ALL
+    : (typeof COMPOUNDS !== 'undefined')
+      ? COMPOUNDS.map(c => ({ id: c.id, name: c.name, category: c.desc || '常用', mechanism: c.desc || '', featured: true }))
+      : [];
+const _compoundCats = () => {
+  const list = _compoundList();
+  if (typeof COMPOUNDS_ALL !== 'undefined' && list === COMPOUNDS_ALL
+      && typeof COMPOUND_CATEGORIES !== 'undefined' && COMPOUND_CATEGORIES.length)
+    return COMPOUND_CATEGORIES;
+  const seen = new Set(); const cats = [];
+  list.forEach(c => { if (!seen.has(c.category)) { seen.add(c.category); cats.push(c.category); } });
+  return cats;
+};
+let _activeCat = null;
+
+// 分类标签组:12 类机制压缩为 5 组(单行显示,计数=组内化合物总数)
+const TAB_GROUPS = [
+  { name: '对照', cats: ['对照'] },
+  { name: '基因与翻译', cats: ['DNA损伤', '翻译抑制'] },
+  { name: '信号转导', cats: ['信号转导'] },
+  { name: '膜与能量', cats: ['细胞膜', '线粒体'] },
+  { name: '应激与其他', cats: ['氧化应激', 'ER应激', '细胞骨架', '渗透胁迫', '代谢干扰', '表观遗传'] },
+];
+function renderCompoundTabs(force = false) {
+  const tabs = document.getElementById('compound-tabs');
+  if (!tabs || (tabs.children.length > 0 && !force)) return;
+  const list = _compoundList();
+  if (!list.length) return;
+  tabs.innerHTML = '';
+  _activeCat = _activeCat || TAB_GROUPS[0].name;
+  TAB_GROUPS.forEach(g => {
+    const n = list.filter(c => g.cats.includes(c.category)).length;
+    const b = document.createElement('button');
+    b.className = 'ctab' + (g.name === _activeCat ? ' active' : '');
+    b.innerHTML = `${T(g.name)}<span class="ctab-n">${n}</span>`;
+    b.addEventListener('click', () => {
+      _activeCat = g.name;
+      tabs.querySelectorAll('.ctab').forEach(t => t.classList.remove('active'));
+      b.classList.add('active');
+      renderCompoundButtons(true);
+    });
+    tabs.appendChild(b);
+  });
+}
+
+function renderCompoundButtons(force = false) {
+  const wrap = document.getElementById('perturb-compounds');
+  if (!wrap) return;
+  const list = _compoundList();
+  if (!list.length) return;
+  if (!force && wrap.children.length > 0) return;
+  wrap.innerHTML = '';
+  const grp = TAB_GROUPS.find(g => g.name === _activeCat);
+  const shown = grp ? list.filter(c => grp.cats.includes(c.category)) : list;
+  shown.forEach(c => {
+    const btn = document.createElement('button');
+    const isCtrl = c.id === 'DMSO' || c.id === 'water';
+    btn.className = 'compound-btn' + (isCtrl ? ' control' : '');
+    btn.dataset.compound = c.id;
+    if (Y01.compound === c.id) btn.classList.add('active');
+    btn.innerHTML = `<div style="font-weight:800">${T(c.name)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${T(c.mechanism || c.desc || '')}</div>`;
+    btn.addEventListener('click', () => {
+      wrap.querySelectorAll('.compound-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyCompound(c.id);
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+// ─── 菌株下拉动态填充(v5:6 株,CRD=未见测试株) ───
+function populateStrainSelect(force = false) {
+  const sel = document.getElementById('p3-strain');
+  if (!sel || typeof STRAINS_ALL === 'undefined' || !STRAINS_ALL.length) return;
+  if (!force && sel.options.length === STRAINS_ALL.length) return;   // 已填充
+  const cur = sel.value;
+  sel.innerHTML = '';
+  STRAINS_ALL.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = s.unseen ? `${s.id} ${T('(未见株)')}` : s.id;
+    sel.appendChild(o);
+  });
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'BAH';
+}
+
+// ─── 时钟 ───
+function updateClock() {
+  const el = document.getElementById('rail-clock');
+  if (!el) return;
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// ─── 模型状态轮询 ───
+function checkModelStatus() {
+  const modelEl = document.getElementById('rail-model');
+  if (!modelEl) return;
+  // 优先查询后端 /api/health(混合引擎状态),失败则视为静态查询表模式
+  fetch('/api/health').then(r => r.ok ? r.json() : Promise.reject()).then(h => {
+    const eng = h && h.engine;
+    if (eng === 'hybrid-realtime') {
+      modelEl.textContent = T('实时模型在线');
+      modelEl.style.color = 'var(--teal)';
+    } else if (eng === 'hybrid-loading') {
+      modelEl.textContent = T('模型加载中…');
+      modelEl.style.color = 'var(--yellow)';
+      setTimeout(checkModelStatus, 3000);   // 加载完成后再次刷新
+    } else {
+      modelEl.textContent = T('端侧模型在线');
+      modelEl.style.color = 'var(--cyan)';
+    }
+  }).catch(() => {
+    // 无后端(纯静态部署):前端四层回退链自动接管
+    modelEl.textContent = T('端侧模型在线');
+    modelEl.style.color = 'var(--cyan)';
+  });
+}
+
+// ─── 30fps RAF 动画（避免 Wayland Chromium 崩溃） ───
+let lastFrameTs = 0;
+const ANIM_INTERVAL = 1000 / 30;
+let animPhase = 0;
+let particlePhase = 0;
+
+function animLoop(ts) {
+  requestAnimationFrame(animLoop);
+  if (ts - lastFrameTs < ANIM_INTERVAL) return;
+  lastFrameTs = ts;
+
+  animPhase = (animPhase + 0.04) % (Math.PI * 2);
+  particlePhase = (particlePhase + 0.02) % (Math.PI * 2);
+  const breath = 1 + Math.sin(animPhase) * 0.025;
+
+  // Y-01 呼吸
+  ['y01-svg-breath', 'y01-svg-inside-breath'].forEach(id => {
+    const g = document.getElementById(id);
+    if (g) g.setAttribute('transform', `scale(${breath}) translate(${(1 - breath) * 100} ${(1 - breath) * 100})`);
+  });
+
+  // 颗粒漂移
+  document.querySelectorAll('.y01-particle').forEach((p, i) => {
+    const dx = Math.sin(particlePhase + i) * 1.5;
+    const dy = Math.cos(particlePhase * 0.7 + i) * 1;
+    p.setAttribute('transform', `translate(${dx} ${dy})`);
+  });
+}
+
+// ─── 主动生命感（空闲提示） ───
+let idleTimer = null;
+function markActivity() {
+  Y01.lastActionAt = Date.now();
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    const lines = ['● Y-01 正在维持当前状态', 'Y-01 安静了一会儿', '检测到新的芽体形成', '液泡出现新的代谢波动'];
+    showSay(lines[Math.floor(Math.random() * lines.length)]);
+    markActivity();
+  }, 25000 + Math.random() * 10000);
+}
+
+// ─── 定期对话气泡 ───
+function startDialogueTick() {
+  setTimeout(() => showSay(getDialogue()), 1500);
+  setInterval(() => {
+    const say = document.getElementById('y01-say');
+    if (say && say._timer) return; // sayNow 优先
+    showSay(getDialogue());
+  }, 15000);
+}
+
+// ─── 初始化 ───
+function init() {
+  Y01.load();
+
+  // 渲染 SVG
+  renderY01SVG(document.getElementById('y01-svg'));
+  renderY01SVG(document.getElementById('y01-svg-inside'));
+
+  // 初始化细胞器点击交互（在 SVG 渲染之后）
+  initOrganelleInteraction();
+
+  // 同步 UI
+  Y01.syncUI();
+
+  // 时钟
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // 模型状态：固定显示"细胞在线"
+  checkModelStatus();
+
+  // 底部导航
+  document.querySelectorAll('.nav-button').forEach(b => {
+    b.addEventListener('click', () => switchPage(b.dataset.nav));
+  });
+
+  // 预加载真实预计算预测数据（predictions/all_predictions.json）
+  if (typeof loadPredictions === 'function') loadPredictions();
+
+  // 首页给药 dock
+  renderDrugDock();
+  const prpClose = document.getElementById('prp-close');
+  if (prpClose) prpClose.addEventListener('click', withdrawDrug);
+
+  // 喂养卡片
+  document.querySelectorAll('.feed-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const feed = card.dataset.feed;
+      const result = document.getElementById('feed-result');
+      if (feed === 'glucose') {
+        feedSugar();
+        if (result) { result.textContent = T('✓ 已喂葡萄糖 · 活性 +18 · 增殖 +8 · 5 秒后部分恢复'); result.classList.add('show'); }
+      } else if (feed === 'nitrogen') {
+        feedNitrogen();
+        if (result) { result.textContent = T('✓ 已加氨基酸 · 增殖 +6 · 稳定 +2'); result.classList.add('show'); }
+      } else if (feed === 'warm') {
+        feedWarm();
+        if (result) { result.textContent = T('✓ 已升温到 37°C · 应激 +12 · 活性 +4'); result.classList.add('show'); }
+      } else if (feed === 'cool') {
+        feedCool();
+        if (result) { result.textContent = T('✓ 已降温到 20°C · 活性 -10 · 应激 +3'); result.classList.add('show'); }
+      }
+      setTimeout(() => { if (result) result.classList.remove('show'); }, 4000);
+    });
+  });
+
+  // 扰动参数变化
+  ['p3-strain', 'p3-time', 'p3-temp'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => {
+      if (Y01.compound) updatePerturbPredict(Y01.compound);
+    });
+  });
+
+  // 细胞器卡片点击：滑动展开更多解释 + 高亮 + 联动 SVG
+  document.querySelectorAll('.organelle-card').forEach(c => {
+    c.addEventListener('click', () => {
+      const isExpanded = c.classList.contains('expanded');
+      // 收起其他卡片（手风琴效果）
+      document.querySelectorAll('.organelle-card').forEach(x => {
+        x.classList.remove('active', 'expanded');
+      });
+      // 展开当前卡片
+      c.classList.add('active', 'expanded');
+      // 联动 SVG：高亮对应细胞器
+      const orgKey = c.dataset.org;
+      const svgInside = document.getElementById('y01-svg-inside');
+      if (svgInside) {
+        const hit = svgInside.querySelector(`[data-cell="${orgKey}"]`);
+        if (hit) {
+          const origFilter = hit.style.filter || '';
+          hit.style.transition = 'filter 0.4s ease';
+          hit.style.filter = 'brightness(1.6) drop-shadow(0 0 10px var(--teal))';
+          setTimeout(() => { hit.style.filter = origFilter; }, 800);
+        }
+      }
+    });
+  });
+  // 默认展开第一个（细胞核）
+  const firstCard = document.querySelector('.organelle-card');
+  if (firstCard) firstCard.classList.add('expanded');
+
+  // 启动动画
+  requestAnimationFrame(animLoop);
+
+  // 启动对话
+  startDialogueTick();
+
+  // 启动 idle 监听
+  markActivity();
+
+  // 语言切换按钮 + 初始语言应用（y01-lang 持久化）
+  const langBtn = document.getElementById('lang-btn');
+  if (langBtn) langBtn.addEventListener('click', toggleLang);
+  if (LANG === 'en') {
+    document.title = 'Y-01 · Virtual Yeast Cell';
+    if (langBtn) langBtn.textContent = '中';
+    applyI18n(document.body);
+    refreshDynamicTexts();
+  }
+
+  console.log('[Y-01 WEB] 初始化完成 · web 前端节点');
+}
+
+// DOM 就绪后初始化
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>

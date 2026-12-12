@@ -1,0 +1,80 @@
+{
+  "1": {
+    "inputs": {
+      "model_name": "unlimited-svg-quality-w6a8.safetensors",
+      "compute_dtype": "auto",
+      "kv_cache_dtype": "auto",
+      "moe_kernel": "auto_fused_triton",
+      "device_strategy": "auto_vram"
+    },
+    "class_type": "UnlimitedSVGLoader",
+    "_meta": {
+      "title": "Load Unlimited-SVG Model"
+    }
+  },
+  "2": {
+    "inputs": {
+      "image": "PLACEHOLDER_INPUT_IMAGE",
+      "upload": "image"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "3": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "image": [
+        "2",
+        0
+      ],
+      "task_preset": "ui_icon_logo (T=0.1)",
+      "max_new_tokens": 32768,
+      "temperature": 0.1,
+      "top_p": 0.95,
+      "top_k": 0,
+      "seed": 0,
+      "resolution": "1024",
+      "speculative_decoding": "auto_svg_ngram_trie",
+      "use_cuda_graph": true,
+      "auto_crop_viewbox": true,
+      "repair_incomplete_svg": true,
+      "anti_loop_guard": true,
+      "prompt": "<image> SVG:",
+      "candidates": 1
+    },
+    "class_type": "UnlimitedSVGGenerate",
+    "_meta": {
+      "title": "Image to SVG (Unlimited-SVG)"
+    }
+  },
+  "4": {
+    "inputs": {
+      "svg": [
+        "3",
+        0
+      ],
+      "filename_prefix": "PLACEHOLDER_PREFIX"
+    },
+    "class_type": "SaveSVGNode",
+    "_meta": {
+      "title": "Save SVG"
+    }
+  },
+  "5": {
+    "inputs": {
+      "value": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "UnloadAllModels",
+    "_meta": {
+      "title": "Unload All Models"
+    }
+  }
+}

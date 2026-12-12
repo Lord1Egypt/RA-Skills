@@ -1,0 +1,20 @@
+{
+  "model": "qwen3-4b-int4",
+  "device": "CPU",
+  "runs": 1,
+  "max_tokens": 200,
+  "ttft_median_s": 6.5927,
+  "ttft_min_s": 6.5927,
+  "tok_per_s_avg": 7.34,
+  "raw": [
+    {
+      "device": "CPU",
+      "ttft_s": 6.5927,
+      "gen_s": 27.25,
+      "output_tokens": 200,
+      "tok_per_s": 7.34
+    }
+  ],
+  "ov_version": "2026.3.0.0-3277-bd8d6542e3c",
+  "ts": "2026-08-24 13:34:47"
+}

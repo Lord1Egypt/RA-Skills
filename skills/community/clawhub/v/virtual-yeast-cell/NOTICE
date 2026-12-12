@@ -1,0 +1,14 @@
+NOTICE for virtual-yeast-cell
+
+This distribution is declared license_mode = derivative.
+
+Upstream source:
+  URL: https://modelscope.cn/skills/Drpeng/virtual-yeast-cell
+  License: MIT
+
+License terms:
+  This work is distributed under MIT. The full license text is available at
+  https://spdx.org/licenses/MIT.html (or the upstream LICENSE file).
+
+Modifications:
+  Rewritten, restructured and extended by the downstream packager.

@@ -1,8 +1,8 @@
 # Flydb 本机 GUI
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/getting-started/web.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/getting-started/web.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
-[English](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/getting-started/web.en.md) | 中文
+[English](https://github.com/zzxCoding/Flydb/blob/8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9/docs/getting-started/web.en.md) | 中文
 
 > 自 Flydb 0.3.5 提供。使用对应版本的 CLI 发行包；0.3.4 及更早版本不包含此入口。
 
@@ -167,5 +167,5 @@ password/secret/token/credential 的配置值会脱敏；业务 SQL 中未标识
 - 页面未连接：保持终端进程运行，确认端口后刷新或点击“重试”；换端口时使用新的本机地址。
 - 配置冲突：先合并文件变化再保存；原文件未被覆盖。
 
-构建、架构、接口和验收证据分别见[设计](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/design/12-web-workbench.md)、
-[本机 API](web-api.md)和[验收记录](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/design/13-web-implementation-plan.md)。
+构建、架构、接口和验收证据分别见[设计](https://github.com/zzxCoding/Flydb/blob/8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9/docs/design/12-web-workbench.md)、
+[本机 API](web-api.md)和[验收记录](https://github.com/zzxCoding/Flydb/blob/8bceee4fc027f4fe8cd7429c8a0b8bdcd1d350e9/docs/design/13-web-implementation-plan.md)。

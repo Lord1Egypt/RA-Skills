@@ -53,7 +53,7 @@ Traverse nested objects and arrays before execution. Close every relationship st
 For a discovered local media input, including file-typed fields and top-level media URL fields, put an agent-readable local file path directly in `request.json`. The CLI consumes file fields as declared and uploads local paths in top-level media URL fields. Use `runapi files create` only when the user needs a reusable URL, provides Base64, or the discovered contract explicitly requires a separate upload.
 
 Semantic invariants:
-- Kling 4.0 image tasks return ordered `images`, including a complete series in one task. 8k output is JPEG. Use `text_to_image` for both `kling-v4-image` and `kling-v4-long-image`.
+- Kling 4.0 image tasks return ordered `images`, including a complete series in one task. 8k output is JPEG. Use `text-to-image` for both `kling-v4-image` and `kling-v4-long-image`.
 - Standard image references use ordered `source_image_urls` as `@image_N` and named `elements` as `@name`. Names are case-insensitively unique, reserve `image_N` and `object_N`, and match the longest supplied name. Letters, digits, or underscores immediately after an English name do not terminate its reference.
 - Long image prompts treat `@` followed by letters, digits, underscores, or Chinese characters as a reference, including emails and handles. Use a full-width `＠` or a space after `@` for literal text. Supply the referenced image before using `@style`, `@subject`, or `@image_N`.
 - For Kling 3.0 multi-shot, use `multi_shots: true`. `shot_type` accepts `custom` or `automatic` and defaults to `custom` only in multi-shot mode. Omit `shot_type` for single-shot requests.

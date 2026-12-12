@@ -28,7 +28,7 @@ def _bind(root):
     _ROOT = root
 
 
-VERSION = "6.9.1"
+VERSION = "7.0.0"
 
 
 # ---------------- 可选配置（v1.9，main() 按命令行/环境覆写） ----------------
@@ -663,7 +663,9 @@ def parse_markdown_refs(text: str) -> list:
             continue
         year = None
         # 后随数字的年份排除（批准文号 H20093320 里的 2009 不是年份）
-        ym = re.search(r"(19|20)\d{2}(?!\d)", rest)
+        # v7.0.0（深评 P2-新③）：年份只认独立 token——DOI 内部数字串
+        # （10.1007/s12070-020-01849-2 的「2070」）不得当年份（前邻数字阻断）
+        ym = re.search(r"(?<!\d)(19|20)\d{2}(?!\d)", rest)
         if ym:
             year = int(ym.group(0))
         # 无作者段变体判定：GB/T 允许题名先行著录（`题名[J]. 期刊, 年, 卷(期): 页.`，

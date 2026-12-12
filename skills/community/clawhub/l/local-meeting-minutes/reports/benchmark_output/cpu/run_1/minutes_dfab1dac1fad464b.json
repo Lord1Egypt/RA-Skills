@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "processing_time_ms": 79157.0,
+    "audio_duration_ms": 5000,
+    "speaker_count": 1,
+    "topic_count": 0,
+    "action_item_count": 0,
+    "model_version": "",
+    "hardware_backend": "",
+    "trace_id": "dfab1dac1fad464b",
+    "generated_at": "2026-08-12T13:12:23.662122"
+  },
+  "summary": "无会议内容",
+  "topics": [],
+  "decisions": [],
+  "action_items": [],
+  "transcript": [],
+  "speakers": [
+    {
+      "label": "S1",
+      "name": ""
+    }
+  ],
+  "warnings": [
+    "ASR 模型加载失败，降级为空逐字稿：ERR_ASR_MODEL_LOAD: Failed to load ASR model",
+    "分离模型不可用，降级为单说话人模式",
+    "ERR_EMPTY_TRANSCRIPT: No transcript segments"
+  ]
+}

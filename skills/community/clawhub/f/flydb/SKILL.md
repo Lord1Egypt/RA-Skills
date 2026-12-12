@@ -62,10 +62,11 @@ npx skills add https://github.com/zzxCoding/skills --skill flydb-multi-environme
 |---|---|
 | 安装/验证 CLI、执行或预演迁移、baseline/repair/undo/clean、连接与驱动问题、FLYDB-1xxx/3xxx/4xxx | `flydb-cli-release` |
 | flydb web、配置值怎么填、查看生效来源、GUI 进度 | `flydb-cli-release` 的本机 Web 分支 |
-| flydb serve / flydb remote、服务器版本库、团队环境权限、远程 MCP | `flydb-cli-release` 的在线服务版分支；组织 CI/审批再组合 `flydb-multi-environment` |
+| flydb serve / flydb remote、Linux 服务启停、内网访问、服务器版本库、团队环境权限、远程 MCP | `flydb-cli-release` 的在线服务版分支；组织 CI/审批再组合 `flydb-multi-environment` |
 | 发布前检查（preflight / flydb_preflight）、JSON 信封、Plan 摘要、MCP 工具缺失或 Adapter 错误 | `flydb-cli-release` 的机器输出/MCP 分支；CI 接入再组合 `flydb-multi-environment` |
 | 长时间 migrate、工具超时、失败快照、FLYDB-2010/2011、结果未知 | `flydb-cli-release` 的长迁移/失败处置或 Web 确认分支 |
 | flydb new、新增/修改/命名/重组迁移脚本、目录版本、占位符、FLYDB-2001/2002/2005/2008 | `flydb-migration-scripts` |
+| 在线服务环境改名、移除、恢复与 CI 坐标 | `flydb-multi-environment` 确定环境与权限；再读 `flydb-cli-release` 的在线服务版指南核对命令和修订号 |
 | flydb.config-import、复制环境只改差异、多环境配置矩阵、密码注入方案、CI 流水线、存量库接入、离线执行机 | `flydb-multi-environment` |
 | 报错但不确定类别 | 先 `flydb-cli-release` 的错误码参考定位，涉及脚本内容修正再进 `flydb-migration-scripts` |
 

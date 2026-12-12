@@ -1,0 +1,12 @@
+# 敏感信息规则包 · 自定义正则（社区扩展示例）
+# 社区可按此模板提交新规则包：复制本文件改名，填好 name/version/updated/patterns 即可热插拔
+name: custom
+display_name: 自定义规则
+version: 1.0.0
+updated: 2026-12-06
+category: custom
+severity: medium
+source: community
+description: 社区自定义敏感规则占位示例，默认无启用正则，用户可自行添加
+patterns:
+suggestion: 社区提交须通过 schema 校验，非法正则会被拒绝并给出中文原因

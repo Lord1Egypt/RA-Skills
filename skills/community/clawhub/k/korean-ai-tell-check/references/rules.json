@@ -1,0 +1,562 @@
+{
+ "source": "epoko77-ai/im-not-ai taxonomy v2.0.1 (MIT) — quick 규칙 큐레이션",
+ "note": "수동 큐레이션. 오탐을 줄이려고 임계값을 올린 항목 있음(README 참고).",
+ "rules": [
+  {
+   "id": "A-1",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 1,
+   "patterns": [
+    "[가-힣]{1,12}에 대하여",
+    "대해서"
+   ],
+   "label": "번역투: ~에 대하여/대해서",
+   "quick": true
+  },
+  {
+   "id": "A-2",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "[가-힣]{1,12}를? (통하여|통해)"
+   ],
+   "label": "번역투: ~를 통하는 경로 서술",
+   "quick": true
+  },
+  {
+   "id": "A-3",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 3,
+   "patterns": [
+    "[가-힣]{1,12}에 있어(서)?"
+   ],
+   "label": "번역투: ~에 있어(서)",
+   "quick": true
+  },
+  {
+   "id": "A-4",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}라는 점에서"
+   ],
+   "label": "번역투: ~라는 점에서",
+   "quick": true
+  },
+  {
+   "id": "A-5",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}와 관련(하여|된)"
+   ],
+   "label": "번역투: ~와 관련하여/관련된",
+   "quick": true
+  },
+  {
+   "id": "A-6",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}에 기반하여",
+    "[가-힣]{1,12}을 바탕으로"
+   ],
+   "label": "번역투: ~에 기반하여/바탕으로",
+   "quick": true
+  },
+  {
+   "id": "A-7",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 3,
+   "patterns": [
+    "가지고 있다"
+   ],
+   "label": "번역투: 가지고 있다",
+   "quick": true
+  },
+  {
+   "id": "A-8",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}(되게|지게) 된다"
+   ],
+   "label": "번역투: ~되게 된다/지게 된다",
+   "quick": true
+  },
+  {
+   "id": "A-9",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}에 의해"
+   ],
+   "label": "번역투: ~에 의해",
+   "quick": true
+  },
+  {
+   "id": "A-10",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "[가-힣]{1,12}할 수 있다"
+   ],
+   "label": "번역투: ~할 수 있다",
+   "quick": true
+  },
+  {
+   "id": "A-11",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "[가-힣]{1,12}을 위해"
+   ],
+   "label": "번역투: ~을 위해",
+   "quick": true
+  },
+  {
+   "id": "A-15",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "보여준다",
+    "제공한다",
+    "가져온다"
+   ],
+   "label": "번역투: 보여준다/제공한다/가져온다",
+   "quick": true
+  },
+  {
+   "id": "A-16",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 5,
+   "patterns": [
+    "[가-힣]{1,12}(그|그녀|그것|그들)(은|는|이|가|을|를|에|의|와|과|도|만)"
+   ],
+   "label": "번역투: 그/그녀/그것 남발",
+   "quick": true
+  },
+  {
+   "id": "A-19",
+   "cat": "A",
+   "cat_label": "번역투",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}에서의",
+    "[가-힣]{1,12}에로의",
+    "[가-힣]{1,12}으로의",
+    "[가-힣]{1,12}에의",
+    "[가-힣]{1,12}으로부터의"
+   ],
+   "label": "번역투: ~에서의/~에의 형태",
+   "quick": true
+  },
+  {
+   "id": "C-7",
+   "cat": "C",
+   "cat_label": "구조·서식",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 1,
+   "patterns": [
+    "먼저[\\s\\S]{0,200}?반면",
+    "반면[\\s\\S]{0,200}?결국"
+   ],
+   "label": "구조: 먼저–반면–결국 논리 배열",
+   "quick": true
+  },
+  {
+   "id": "C-8",
+   "cat": "C",
+   "cat_label": "구조·서식",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 3,
+   "patterns": [
+    "인가,",
+    "가 아니라",
+    "라기보다"
+   ],
+   "label": "구조: A인가 B인가 / A가 아니라 B",
+   "quick": true
+  },
+  {
+   "id": "C-9",
+   "cat": "C",
+   "cat_label": "구조·서식",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "\\d\\)\\s"
+   ],
+   "label": "구조: 1) 2) 3) 나열",
+   "quick": true
+  },
+  {
+   "id": "C-10",
+   "cat": "C",
+   "cat_label": "구조·서식",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "^.{1,14}:\\s"
+   ],
+   "label": "구조: X: Y 라벨-값 나열",
+   "quick": true
+  },
+  {
+   "id": "C-11",
+   "cat": "C",
+   "cat_label": "구조·서식",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 4,
+   "patterns": [],
+   "label": "구조: 동일 접속어 반복",
+   "quick": true,
+   "structural": "connective_density"
+  },
+  {
+   "id": "D-1",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 3,
+   "patterns": [
+    "결론적으로",
+    "따라서",
+    "이를 통해",
+    "그러므로",
+    "요약하면",
+    "정리하자면"
+   ],
+   "label": "AI 시그니처: 결론 요약 구문",
+   "quick": true
+  },
+  {
+   "id": "D-2",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 1,
+   "patterns": [
+    "시사하는 바가 크다",
+    "주목할 만하다",
+    "매우 중요하다"
+   ],
+   "label": "AI 시그니처: 중요성 부풀리기",
+   "quick": true
+  },
+  {
+   "id": "D-3",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 1,
+   "patterns": [
+    "크게 세 가지로 나눌 수 있다",
+    "다음과 같은"
+   ],
+   "label": "AI 시그니처: 나열 도입부",
+   "quick": true
+  },
+  {
+   "id": "D-4",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 2,
+   "patterns": [
+    "혁신적",
+    "획기적",
+    "압도적",
+    "파격적",
+    "폭발적",
+    "전례 없는"
+   ],
+   "label": "AI 시그니처: 과장 어휘",
+   "quick": true
+  },
+  {
+   "id": "D-5",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 1,
+   "patterns": [
+    "기술이 묻는다",
+    "시대가 부른다"
+   ],
+   "label": "AI 시그니처: 무의식 주어 인간화",
+   "quick": true
+  },
+  {
+   "id": "D-6",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 1,
+   "patterns": [
+    "할 때입니다",
+    "할 시점입니다",
+    "할 순간입니다"
+   ],
+   "label": "AI 시그니처: ~할 때입니다 종결 공식",
+   "quick": true
+  },
+  {
+   "id": "D-7",
+   "cat": "D",
+   "cat_label": "AI 시그니처 구문",
+   "sev": "S1",
+   "weight": 5,
+   "threshold": 2,
+   "patterns": [
+    "[가-힣]{1,12}에서 [가-힣]{1,12}(으로|로)"
+   ],
+   "label": "AI 시그니처: X에서 Y로 변환 공식",
+   "quick": true
+  },
+  {
+   "id": "E-2",
+   "cat": "E",
+   "cat_label": "리듬·문장길이",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 4,
+   "patterns": [
+    "고 있다"
+   ],
+   "label": "리듬: ~고 있다 자동진행형",
+   "quick": true
+  },
+  {
+   "id": "F-4",
+   "cat": "F",
+   "cat_label": "과잉 수정",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 5,
+   "patterns": [
+    "(?<![가-힣])([가-힣]{2,}(성|적|화))(?!이)"
+   ],
+   "label": "과잉 수정: 명사 -성/-적/-화",
+   "quick": true
+  },
+  {
+   "id": "F-5",
+   "cat": "F",
+   "cat_label": "과잉 수정",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "전략적",
+    "실천적",
+    "실질적",
+    "개념적",
+    "기능적"
+   ],
+   "label": "과잉 수정: ~적 N 식 표현",
+   "quick": true
+  },
+  {
+   "id": "G-1",
+   "cat": "G",
+   "cat_label": "헤징",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "로 보인다",
+    "로 판단된다",
+    "라고 여겨진다",
+    "인 듯하다"
+   ],
+   "label": "헤징: ~로 보인다/인 듯하다",
+   "quick": true
+  },
+  {
+   "id": "G-2",
+   "cat": "G",
+   "cat_label": "헤징",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 1,
+   "patterns": [
+    "할 가능성이 있을 수 있다",
+    "로 보여질 수 있다"
+   ],
+   "label": "헤징: 이중 가능성 표현",
+   "quick": true
+  },
+  {
+   "id": "G-3",
+   "cat": "G",
+   "cat_label": "헤징",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "양쪽 모두",
+    "두 가지 모두",
+    "장점도 있지만",
+    "신중하게",
+    "균형"
+   ],
+   "label": "헤징: 양쪽 모두/균형 잡힌 어필",
+   "quick": true
+  },
+  {
+   "id": "H-1",
+   "cat": "H",
+   "cat_label": "접속사 스팸",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "또한",
+    "나아가",
+    "당의",
+    "게다가",
+    "더욱이"
+   ],
+   "label": "접속사 스팸: 또한/나아가/게다가",
+   "quick": true
+  },
+  {
+   "id": "H-3",
+   "cat": "H",
+   "cat_label": "접속사 스팸",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "^이는\\s",
+    "이 점에서",
+    "이 관점에서",
+    "이 말은"
+   ],
+   "label": "접속사 스팸: 이는 ~ / 이 점에서",
+   "quick": true
+  },
+  {
+   "id": "H-4",
+   "cat": "H",
+   "cat_label": "접속사 스팸",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "(^|[\\s(])즉,"
+   ],
+   "label": "접속사 스팸: 즉,",
+   "quick": true
+  },
+  {
+   "id": "I-1",
+   "cat": "I",
+   "cat_label": "더미 명사·어미",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 3,
+   "patterns": [
+    "한 것이다",
+    "일 것이다"
+   ],
+   "label": "더미 어미: ~한 것이다/~일 것이다",
+   "quick": true
+  },
+  {
+   "id": "I-2",
+   "cat": "I",
+   "cat_label": "더미 명사·어미",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 1,
+   "patterns": [
+    "주목할 점은",
+    "라는 점에 있다"
+   ],
+   "label": "더미 명사: 주목할 점은",
+   "quick": true
+  },
+  {
+   "id": "I-3",
+   "cat": "I",
+   "cat_label": "더미 명사·어미",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 2,
+   "patterns": [
+    "다는 것이다",
+    "다는 뜻이다"
+   ],
+   "label": "더미 어미: ~다는 것이다",
+   "quick": true
+  },
+  {
+   "id": "I-4",
+   "cat": "I",
+   "cat_label": "더미 명사·어미",
+   "sev": "S2",
+   "weight": 2,
+   "threshold": 5,
+   "patterns": [
+    "해야 한다",
+    "할 필요가 있다"
+   ],
+   "label": "규범 어미: ~해야 한다 남발",
+   "quick": true
+  }
+ ]
+}

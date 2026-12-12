@@ -98,6 +98,10 @@ class UnifiedInvoice:
     # 每条明细：项目名称/规格型号/单位/数量/单价/金额/税率/税额
     detail_lines: List[Dict[str, Any]] = field(default_factory=list)
 
+    # === 个税与社保（v4.6.0 新增）===
+    subsidy_tax_label: Optional[str] = None       # 补贴税前税后标注（并入工资/免税限额内/视形式）
+    subsidy_taxable_amount: Optional[float] = None  # 补贴中应并入工资计税的金额
+
     # === 附加元数据 ===
     confidence: Optional[float] = None        # 识别置信度（OCR用）
     raw_text: Optional[str] = None            # 原始文本/数据（调试用）

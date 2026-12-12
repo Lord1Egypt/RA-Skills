@@ -119,6 +119,26 @@ Output at most three conversion proposals. Each must name the execution point: s
 
 **Completion criterion:** each proposal states where it executes and how it fails.
 
+### C1. Interception is not done until recovery is proven
+
+A gate that blocks the next action must leave a way to satisfy it. If the rule says "create a checkpoint first", the checkpoint action itself must pass the gate. Otherwise the first block deadlocks the run and the agent cannot recover without restarting.
+
+Test the full loop, not just the block:
+
+1. **Block:** action N+1 is rejected with a reason that names the remediation.
+2. **Remediate:** the remediation action (for example `progress_card`) is allowed even while the gate is open.
+3. **Resume:** the next action succeeds; the gate does not keep firing.
+4. **Scope:** a new task/run id starts clean; state is not global.
+
+Log both sides:
+
+- `block`: timestamp, run/session, tool or action, count.
+- `recover`: timestamp, run/session, remediation action.
+
+A block count alone cannot distinguish "gate working" from "gate deadlocking". Report recovered / unrecovered and treat unrecovered blocks as false-positive candidates.
+
+**Completion criterion:** the full block → remediate → resume loop was executed once, and block/recover events exist in a log.
+
 ## Scripts
 
 - `scripts/rule_scan.py <rules.md>` — counts must-clauses and emits a CSV skeleton for manual tier assignment. Heuristic suggestions only.
@@ -139,3 +159,4 @@ Output at most three conversion proposals. Each must name the execution point: s
 4. Behavior checks name fields and thresholds.
 5. Calibration performed, or explicitly marked as not performed.
 6. At most three conversion proposals, each with an execution point.
+7. If an interception was proposed, block → remediate → resume was tested and logged.

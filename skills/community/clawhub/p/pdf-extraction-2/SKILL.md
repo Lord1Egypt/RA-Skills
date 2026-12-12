@@ -141,6 +141,13 @@ single calls.
    the viewport plus `scale:3` still matters, because CDP captures from the surface so
    the clip need not fit on screen (measured on 5 arXiv papers: 5/5 correct with the
    clip + scale, 0/5 without).
+   > **Privacy — page images can leave the machine.** `webrain_vision` sends the
+   > images and the prompt to the configured backend: a cloud provider
+   > (OpenRouter / OpenAI / Fireworks / Groq) when one of those keys is set, or the
+   > local Qwen3-VL model after `webrain install vision`. A confidential PDF's page
+   > images are document content. For sensitive documents, name the backend that
+   > will receive them and get approval first, prefer the local model, and render
+   > only the pages the task needs.
 3. Resolution comes from `dpi`, not from `scale`: 150 dpi is a 1275×1650 page and reads
    body text and captions; drop to 110 only when the model needs the whole sheet at
    once. Native-size `op:images` output (1025×1025 page renders, in the measured paper)

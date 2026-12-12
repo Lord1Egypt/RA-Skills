@@ -1,0 +1,19 @@
+{
+  "name": "localshield",
+  "display_name": "LocalShield",
+  "display_description": "本地 AI Agent 出站隐私与合规预检",
+  "detail_describe": "在 WorkBuddy 等生产力 Agent 上传、发送、共享、发布或提交文件之前，本地检测凭据、个人信息、合同财务信息和企业机密，并返回可解释决策与脱敏副本。",
+  "description": "在 Agent 执行出站动作之前完成本地隐私与合规预检。",
+  "icon": "assets/localshield-icon.svg",
+  "version": "1.0.2",
+  "author": "LocalShield Team",
+  "license": "Apache-2.0",
+  "use_cases": [
+    "WorkBuddy 发送合同和客户资料前的本地预检",
+    "合同、报价和供应商文档脱敏",
+    "研发代码和配置出站预检",
+    "云端 Agent 使用前的本地隐私检查",
+    "企业 Agent 工作流的合规质量门"
+  ],
+  "tags": ["AI PC", "local-ai", "OpenVINO", "agentic", "privacy", "compliance", "skills"]
+}

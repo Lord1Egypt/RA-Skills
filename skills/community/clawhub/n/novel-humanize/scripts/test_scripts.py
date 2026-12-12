@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""四个脚本的单元测试。运行: python3 -m unittest test_scripts -v"""
+"""脚本单元测试。从技能根目录运行: python3 -m unittest scripts.test_scripts -v"""
 import io
 import json
 import os
@@ -220,6 +220,293 @@ class FidelityTest(unittest.TestCase):
         finally:
             os.unlink(o)
             os.unlink(r)
+
+
+class RobustnessTest(unittest.TestCase):
+    """对应 v1.0.3 评测修复项：规则转义、体裁豁免、短样本、数字仲裁、错误容错。"""
+
+    def test_whitelist_regex_has_no_double_escape(self):
+        rules = sp.load_rules()
+        ctx = [w["context"] for w in rules["whitelist"] if w["rule"] == "para_moral"][0]
+        self.assertEqual(ctx, r"[？?]\s*$")
+        c = lint.compile_rules(rules)
+        self.assertEqual([h for h in lint.lint_paragraph("他知道吗？", c, "general")
+                          if h["id"] == "para_moral"], [])
+        self.assertTrue(any(h["id"] == "para_moral"
+                            for h in lint.lint_paragraph("他知道，一切都结束了。", c, "general")))
+
+    def test_mystery_sentence_cv_exempt(self):
+        uniform = "\n\n".join(["甲" * 60, "乙" * 61, "丙" * 59, "丁" * 60, "戊" * 62, "己" * 58])
+        general = lint.analyze(uniform, genre="general")["structural"]
+        mystery = lint.analyze(uniform, genre="mystery")["structural"]
+        self.assertTrue(any("句长过于均匀" in s["rule"] for s in general))
+        self.assertFalse(any("句长过于均匀" in s["rule"] for s in mystery))
+
+    def test_short_sample_is_flagged(self):
+        rep = lint.analyze(HUMAN_PARA)
+        self.assertTrue(rep["short_sample"])
+        self.assertIn("仅供参考", rep["sample_note"])
+        self.assertFalse(lint.analyze(HUMAN_PARA * 20)["short_sample"])
+
+    def test_added_number_soft_by_default_strict_on_demand(self):
+        draft = REVISED_OK + "\n\n她花了5块钱。"
+        rep = fid.check(ORIGINAL, draft, max_drift=0.3)
+        self.assertTrue(rep["passed"])
+        self.assertTrue(any("新增数字" in k for k in rep["soft_warnings"]))
+        strict = fid.check(ORIGINAL, draft, max_drift=0.3, strict_numbers=True)
+        self.assertFalse(strict["passed"])
+        self.assertTrue(any("5" in n for n in strict["hard_failures"]["数字新增"]))
+
+    def test_safe_io_missing_file_has_actionable_message(self):
+        import safe_io
+        text, err = safe_io.read_text("/tmp/nonexistent_novel_12345.txt")
+        self.assertIsNone(text)
+        self.assertIn("不存在", err)
+        self.assertIn("备份", err)
+
+    def test_safe_io_bad_json_has_line_hint(self):
+        import safe_io
+        p = write_tmp('{"rules": [}')
+        try:
+            data, err = safe_io.read_json(p)
+            self.assertIsNone(data)
+            self.assertIn("不是合法 JSON", err)
+            self.assertIn("第 1 行", err)
+        finally:
+            os.unlink(p)
+
+    def test_jsonl_bad_lines_skipped(self):
+        import safe_io
+        p = write_tmp('{"title":"稿","ai_ratio":0.4,"suspect_ratio":0.1}\n坏行\n{"title":"稿"}\n')
+        try:
+            with redirect_stderr(io.StringIO()):
+                rows, err = safe_io.read_jsonl(p)
+            self.assertIsNone(err)
+            self.assertEqual(len(rows), 2)
+        finally:
+            os.unlink(p)
+
+    def test_ai_check_tolerates_bad_jsonl(self):
+        import safe_io  # noqa: F401  (导入以确认模块可用)
+        log = write_tmp('{"title":"稿","ai_ratio":0.4,"suspect_ratio":0.1}\n坏行\n'
+                        '{"title":"稿","ai_ratio":0.1,"suspect_ratio":0}\n')
+        try:
+            with mock.patch.dict(os.environ, {"NOVEL_HUMANIZE_LOG": log}), \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                recs = zq.load_records(log, "稿")
+            self.assertEqual(len(recs), 2)
+        finally:
+            os.unlink(log)
+
+    def test_custom_rules_merge_defaults(self):
+        p = write_tmp(json.dumps({"rules": [{"id": "x", "name": "测试", "regex": "测试", "weight": 7}]}))
+        try:
+            rules, note = sp.load_rules_file(p)
+            self.assertFalse(note)
+            self.assertEqual(len(rules["rules"]), 1)
+            self.assertIn("stats_thresholds", rules)
+            self.assertIn("whitelist", rules)
+        finally:
+            os.unlink(p)
+
+    def test_custom_rules_bad_regex_reported(self):
+        p = write_tmp(json.dumps({"rules": [{"id": "x", "name": "测试", "regex": "[", "weight": 7}]}))
+        try:
+            rules, err = sp.load_rules_file(p)
+            self.assertIsNone(rules)
+            self.assertIn("regex 非法", err)
+        finally:
+            os.unlink(p)
+
+
+class BatchLintTest(unittest.TestCase):
+    """v1.0.4：批量体检，纯标准库、不并发、结果可复现。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name) / "稿件"
+        (self.d / "sub").mkdir(parents=True)
+        (self.d / "a.txt").write_text(AI_PARA, encoding="utf-8")
+        (self.d / "b.txt").write_text(HUMAN_PARA, encoding="utf-8")
+        (self.d / "sub" / "c.md").write_text(AI_LONG, encoding="utf-8")
+        (self.d / "ignore.log").write_text("不是稿件", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_batch_summary_and_exit_code(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = lint.main(["--batch", str(self.d)])
+        self.assertEqual(rc, 0)
+        text = out.getvalue()
+        self.assertIn("批量体检", text)
+        self.assertIn("汇总（按机器味指数降序）", text)
+        for name in ("a.txt", "b.txt", "c.md"):
+            self.assertIn(name, text)
+        self.assertNotIn("ignore.log", text)
+        self.assertEqual(err.getvalue(), "")
+
+    def test_batch_json_stdout_is_pure_and_md_written(self):
+        md = Path(self.tmp.name) / "汇总.md"
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            rc = lint.main(["--batch", str(self.d), "--json", "--md", str(md)])
+        self.assertEqual(rc, 0)
+        data = json.loads(out.getvalue())
+        self.assertEqual(data["files_found"], 3)
+        self.assertEqual(data["failed"], 0)
+        self.assertEqual(sorted(r["file"] for r in data["results"]),
+                         sorted(str(p) for p in (self.d / "a.txt", self.d / "b.txt", self.d / "sub" / "c.md")))
+        self.assertIn("批量 AI 味体检报告", md.read_text(encoding="utf-8"))
+
+    def test_batch_missing_dir_is_error(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = lint.main(["--batch", str(self.d / "nope")])
+        self.assertEqual(rc, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("批量目录不存在", err.getvalue())
+
+    def test_batch_file_limit(self):
+        d = Path(self.tmp.name) / "many"
+        d.mkdir()
+        for i in range(101):
+            (d / ("f%d.txt" % i)).write_text("正文", encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = lint.main(["--batch", str(d)])
+        self.assertEqual(rc, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("超过上限 100", err.getvalue())
+
+    def test_batch_bad_utf8_file_reported_but_others_continue(self):
+        bad = self.d / "bad.txt"
+        bad.write_bytes(b"\xff\xfe\x00AI")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = lint.main(["--batch", str(self.d)])
+        self.assertEqual(rc, 2)
+        self.assertIn("UTF-8", err.getvalue())
+        self.assertIn("b.txt", out.getvalue())
+        self.assertIn("成功 3", out.getvalue())
+
+
+class BoundaryTest(unittest.TestCase):
+    """v1.0.4：单文件 20MB 硬上限。"""
+
+    def test_oversized_file_rejected_with_actionable_message(self):
+        import safe_io
+        p = write_tmp("正文")
+        try:
+            with mock.patch.object(safe_io, "MAX_FILE_BYTES", 4):
+                text, err = safe_io.read_text(p, "稿件")
+                out, stderr = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(stderr):
+                    rc = lint.main([p])
+            self.assertIsNone(text)
+            self.assertIn("超过大小上限", err)
+            self.assertIn("拆分", err)
+            self.assertEqual(rc, 2)
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("拆分", stderr.getvalue())
+        finally:
+            os.unlink(p)
+
+
+class EntryErrorTest(unittest.TestCase):
+    """v1.0.4：四个入口的错误/退出码/stdout 纯净性一致。"""
+
+    def bad_utf8(self):
+        f = tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False)
+        f.write(b"\xff\xfe\x00AI")
+        f.close()
+        return f.name
+
+    def test_lint_bad_utf8(self):
+        p = self.bad_utf8()
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = lint.main([p])
+            self.assertEqual(rc, 2)
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("UTF-8", err.getvalue())
+        finally:
+            os.unlink(p)
+
+    def test_fidelity_bad_utf8(self):
+        p = self.bad_utf8()
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = fid.main([p, p])
+            self.assertEqual(rc, 2)
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("UTF-8", err.getvalue())
+        finally:
+            os.unlink(p)
+
+    def test_profile_bad_utf8(self):
+        p = self.bad_utf8()
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = sp.main([p])
+            self.assertEqual(rc, 2)
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("UTF-8", err.getvalue())
+        finally:
+            os.unlink(p)
+
+    def test_ai_check_bad_log_is_error_not_empty_records(self):
+        raw = tempfile.NamedTemporaryFile("wb", suffix=".jsonl", delete=False)
+        raw.write(b"\xff\xfe\x00")
+        raw.close()
+        p = write_tmp("正文")
+        try:
+            for args in ([p, "--compare"], [p, "--record", "--ai", "0.4"]):
+                out, err = io.StringIO(), io.StringIO()
+                with mock.patch.dict(os.environ, {"NOVEL_HUMANIZE_LOG": raw.name}), \
+                        redirect_stdout(out), redirect_stderr(err):
+                    rc = zq.main(args)
+                self.assertEqual(rc, 2)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn("UTF-8", err.getvalue())
+        finally:
+            os.unlink(raw.name)
+            os.unlink(p)
+
+    def test_ai_check_keyerror_row_skipped_to_stderr(self):
+        p = write_tmp("正文")
+        title = Path(p).stem
+        log = write_tmp('{"title":"%s","round":1}\n'
+                        '{"title":"%s","ai_ratio":0.1,"suspect_ratio":0}\n' % (title, title))
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.dict(os.environ, {"NOVEL_HUMANIZE_LOG": log}), \
+                    redirect_stdout(out), redirect_stderr(err):
+                rc = zq.main([p, "--compare"])
+            self.assertEqual(rc, 0)
+            self.assertIn("跳过字段不完整", err.getvalue())
+            self.assertIn("最近一轮", out.getvalue())
+        finally:
+            os.unlink(log)
+            os.unlink(p)
+
+    def test_lint_bad_rules_json_keeps_stdout_clean(self):
+        p = write_tmp("正文")
+        bad = write_tmp('{"rules": [}')
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = lint.main([p, "--rules", bad])
+            self.assertEqual(rc, 2)
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("不是合法 JSON", err.getvalue())
+        finally:
+            os.unlink(p)
+            os.unlink(bad)
 
 
 if __name__ == "__main__":

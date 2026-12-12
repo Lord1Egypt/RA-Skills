@@ -1,6 +1,6 @@
 ---
 name: scheduled-task-autopsy
-version: "1.0.0"
+version: "1.1.0"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Bash(python3:*), Bash(git log:*), Bash(ls:*), Read, Glob, Grep
 description: >
@@ -40,8 +40,8 @@ description: >
 
 1. **仓库有没有提交**：`python3 scripts/schedule_autopsy.py commits --repo <仓库路径> --since-days 3`
    有提交 → 任务在跑，跳第 3 步查投递；没有 → 进第 2 步。
-2. **日志里有没有触发**：`python3 scripts/schedule_autopsy.py hourly --logs-dir <日志目录> --date <UTC日期>`
-   调度小时无事件爆发 → 真没触发（查调度器/任务暂停状态）；有爆发但仓库无产出 → 触发了但执行失败（查任务自身错误与 last-run.md）。
+2. **日志里有没有触发**：`python3 scripts/schedule_autopsy.py hourly --logs-dir <日志目录> --date <UTC日期> --task-hour <本地调度小时>`
+   带 `--task-hour` 时自动给出「调度小时是否爆发」的判定（事件数 vs 其余小时中位数）。判定无爆发 → 真没触发（查调度器/任务暂停状态）；有爆发但仓库无产出 → 触发了但执行失败（查任务自身错误与 last-run.md；若失败形态是「卡审批/超时」，注意执行侧也可能既无提交也无报错文件——结合任务状态表判断）。
 3. **输出文件多旧**：`python3 scripts/schedule_autopsy.py mtime --path <任务目录>/last-run.md`
    mtime 新鲜但用户没收到 → 投递通道问题。
 4. **投递通道探测**：对通知绑定的目标会话，用配置接口同值回写探测（无效目标会报 delivery_target_unavailable）；修复=改绑当前有效会话/目标。

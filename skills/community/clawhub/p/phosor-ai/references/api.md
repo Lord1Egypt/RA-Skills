@@ -1,6 +1,6 @@
 # Phosor AI API Reference
 
-Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credits). Request `/api/v1/pricing/config?credit_unit=credit-v2` and check the returned `credit_unit`; older servers may ignore the query. Legacy API amount fields, including chat `usage.credits_charged`, remain `credit-v1` unless explicitly labeled otherwise: multiply v1 amounts by 100 for current-credit display. Never multiply v2 amounts again. Historical charges retain their original economic value.
+Prices and examples use 1000 credits = 1 USD. MiniMax H3 billing returns credits in this unit directly; do not convert them again. For pricing configuration and other model families, follow their endpoint-specific amount contract rather than applying H3 billing assumptions. Historical charges retain their original economic value.
 
 ## Contents
 
@@ -17,7 +17,7 @@ Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credit
 - [Limits & Quotas](#limits--quotas)
 - [Response Formats](#response-formats)
 - [Chat Completions (LLM)](#chat-completions-llm)
-- [H3 prompt and dialogue preparation](#h3-prompt-and-dialogue-preparation)
+- [MiniMax H3 prompt and dialogue preparation](#minimax-h3-prompt-and-dialogue-preparation)
 - [MiniMax H3 Image pricing](#minimax-h3-image-pricing)
 
 Base URL: `https://phosor.ai`
@@ -33,6 +33,8 @@ All endpoints require `X-API-Key` header unless noted otherwise.
 | GET | `/api/v1/models` | None | List available models |
 
 ### Inference
+
+MiniMax H3 / H3 Turbo video and H3 Image task queries expose top-level `usage` and `billing`. Other models retain their existing contracts. Video usage contains input/output/total seconds and input image count; supplied reference audio adds input_audio_seconds. Image usage uses generated_images. Usage is null before success; unknown measured values are null, and missing audio input omits its field. Billing contains items (item, quantity, unit, unit_price, amount), currency, subtotal (saved submission price), refunded_amount, and total (actual net charge), alongside existing credit fields. H3 billing always uses 1000 credits/USD with two-decimal exact credit strings and no internal credit-version field. Input quantities use the line unit: images, video seconds or audio input files. Reference audio retains its per-input pricing unit, with price zero currently; measured audio seconds belong to usage. See https://phosor.ai/docs/api/model-api#field-dictionary for all field definitions. The signed USD rounding_adjustment reconciles the saved subtotal with the actual ledger charge: subtotal + rounding_adjustment - refunded_amount = total when all evidence is available. Billing is a Phosor extension. Do not synthesize Tokens or reprice historical requests. Query only requests owned by the API key's account.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -409,9 +411,7 @@ LoRA multiplier: 1.2x (applied when any LoRA is specified).
 
 ### MiniMax H3 (per output second)
 
-<!-- Generated H3 pricing: do not edit these rates by hand. -->
-
-H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
+MiniMax H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
 
 1000 credits = USD 1. Prices and billing are in USD.
 
@@ -638,11 +638,10 @@ curl https://phosor.ai/api/v1/chat/completions \
   -d '{"model":"qwen3.8-27b","messages":[{"role":"user","content":"Hello"}],"max_tokens":256}'
 ```
 
-## H3 prompt and dialogue preparation
+## MiniMax H3 prompt and dialogue preparation
 
 Read [h3-prompt-guide.md](h3-prompt-guide.md) for reference binding, actual spoken words, silence and enhancement. POST `/api/v1/inference/prompt/enhance` previews text without creating a video job; check `enhanced` and `reason`.
 
-<!-- H3-IMAGE-PRICING -->
 ## MiniMax H3 Image pricing
 
 Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
@@ -656,4 +655,3 @@ Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
 | 4K | 0.0550 | 55 |
 
 1 USD = 1000 credits. Credit amounts use two decimal places; USD rates retain their published precision. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
-<!-- /H3-IMAGE-PRICING -->

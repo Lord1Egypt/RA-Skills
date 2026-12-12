@@ -1,0 +1,23 @@
+{
+  "slug": "kb-synthesis-weekly-review",
+  "name": "知识库跨篇综述与周报复盘",
+  "name_en": "Knowledge Base Synthesis & Weekly Review",
+  "version": "1.0.0",
+  "author": "Clip2MD",
+  "license": "MIT-0",
+  "homepage": "https://clip2.md/guides/ai-assistant-mcp-skill",
+  "description": "将多源收藏与阅读碎片转化为高信噪比的跨篇专题/竞品综述与防吃灰周报：联动 Clip2MD 检索历史剪藏与 workbuddy.link 对话、输出带 [#task_id] 溯源的共识分歧矩阵，并通过 / 多级标签与星标归档自动同步至腾讯 IMA、Obsidian、飞书、Notion、Readwise；无连接器时亦支持直接粘贴多段笔记独立运行。",
+  "description_en": "Synthesize scattered reading clips and notes into grounded thematic reviews and weekly knowledge retrospectives. Combines Clip2MD multi-clip search, [#task_id] citations, workbuddy.link chat archiving, and '/' nested tag curation synced to Obsidian, Tencent IMA, Feishu, Notion & Readwise—or runs standalone on pasted text.",
+  "tags": [
+    "knowledge-base",
+    "weekly-review",
+    "thematic-synthesis",
+    "competitor-research",
+    "tag-taxonomy",
+    "obsidian",
+    "tencent-ima",
+    "feishu",
+    "clip2md"
+  ],
+  "entry": "SKILL.md"
+}

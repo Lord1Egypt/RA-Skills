@@ -1,0 +1,212 @@
+{
+  "schema_version": "1.0",
+  "product": "LocalShield",
+  "request_id": "890f289bc76144f895449a75be614cb3",
+  "request": {
+    "action": "send",
+    "destination": "external_partner",
+    "mode": "gate",
+    "policy": "workbuddy_contract_policy",
+    "host_profile": "workbuddy",
+    "device": "AUTO"
+  },
+  "input": {
+    "name": "risky_contract.md",
+    "path": "C:\\Users\\w\\Desktop\\work\\modelscope\\skill\\localshield\\examples\\risky_contract.md",
+    "format": "md",
+    "sha256": "31aa7a3c5c394f37ebaa498eacd2fc0ba3def200aa705834a449171d65de9720",
+    "line_count": 11
+  },
+  "model": {
+    "name": "localshield-context-risk-v2",
+    "version": "2.0",
+    "local": true,
+    "model_file": "C:\\Users\\w\\Desktop\\work\\modelscope\\skill\\localshield\\models\\context-risk-v2.json",
+    "backend": "openvino-linear",
+    "openvino_installed": true,
+    "available_devices": [
+      "CPU",
+      "GPU"
+    ],
+    "requested_device": "AUTO",
+    "compile_device": "AUTO",
+    "selected_device": "CPU",
+    "execution_devices": [
+      "CPU"
+    ],
+    "device_priority": [
+      "GPU",
+      "CPU"
+    ],
+    "device_fallback": false,
+    "runtime_note": "OpenVINO AUTO selects from available Intel devices.",
+    "runtime_error": null,
+    "telemetry": {
+      "disabled": true,
+      "scope": "process-local",
+      "user_global_consent_unchanged": true,
+      "openvino_telemetry_module_patched": true
+    }
+  },
+  "policy_file": "C:\\Users\\w\\Desktop\\work\\modelscope\\skill\\localshield\\config\\workbuddy_contract_policy.json",
+  "findings": [
+    {
+      "id": "f-51f1d647eb",
+      "type": "CONFIDENTIAL_CONTEXT",
+      "category": "confidential",
+      "severity": "medium",
+      "confidence": 0.88,
+      "location": {
+        "line": 1,
+        "column_start": 0,
+        "column_end": 11
+      },
+      "evidence_preview": "# *******摘要",
+      "reason": "检测到企业策略关键词：供应商。",
+      "source": "policy",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-8f1adb6bb0",
+      "type": "CONFIDENTIAL_CONTEXT",
+      "category": "confidential",
+      "severity": "medium",
+      "confidence": 0.88,
+      "location": {
+        "line": 3,
+        "column_start": 0,
+        "column_end": 13
+      },
+      "evidence_preview": "客户*********公司",
+      "reason": "检测到企业策略关键词：客户名称。",
+      "source": "policy",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-8b7ae748d2",
+      "type": "CONFIDENTIAL_CONTEXT",
+      "category": "confidential",
+      "severity": "medium",
+      "confidence": 0.88,
+      "location": {
+        "line": 4,
+        "column_start": 0,
+        "column_end": 28
+      },
+      "evidence_preview": "项目******************al",
+      "reason": "检测到企业策略关键词：项目代号。",
+      "source": "policy",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-362bd41364",
+      "type": "FINANCIAL_AMOUNT",
+      "category": "financial",
+      "severity": "medium",
+      "confidence": 0.96,
+      "location": {
+        "line": 5,
+        "column_start": 0,
+        "column_end": 20
+      },
+      "evidence_preview": "合同**************** 元",
+      "reason": "命中财务金额上下文规则。",
+      "source": "rule",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-0146bc3e38",
+      "type": "BANK_ACCOUNT",
+      "category": "financial",
+      "severity": "high",
+      "confidence": 0.96,
+      "location": {
+        "line": 6,
+        "column_start": 0,
+        "column_end": 24
+      },
+      "evidence_preview": "收款******************99",
+      "reason": "命中银行账户上下文规则。",
+      "source": "rule",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-f2f28fb0c5",
+      "type": "CONFIDENTIAL_CONTEXT",
+      "category": "confidential",
+      "severity": "medium",
+      "confidence": 0.88,
+      "location": {
+        "line": 6,
+        "column_start": 0,
+        "column_end": 31
+      },
+      "evidence_preview": "收款******************示）",
+      "reason": "检测到企业策略关键词：收款账户。",
+      "source": "policy",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-84488adbad",
+      "type": "CN_PHONE",
+      "category": "personal",
+      "severity": "high",
+      "confidence": 0.96,
+      "location": {
+        "line": 7,
+        "column_start": 10,
+        "column_end": 21
+      },
+      "evidence_preview": "13*******00",
+      "reason": "命中 CN_PHONE 检测规则。",
+      "source": "rule",
+      "redaction_supported": true
+    },
+    {
+      "id": "f-d0924c0e89",
+      "type": "GENERIC_TOKEN",
+      "category": "credential",
+      "severity": "critical",
+      "confidence": 0.99,
+      "location": {
+        "line": 11,
+        "column_start": 0,
+        "column_end": 41
+      },
+      "evidence_preview": "AP******************89",
+      "reason": "命中 GENERIC_TOKEN 检测规则。",
+      "source": "rule",
+      "redaction_supported": true
+    }
+  ],
+  "model_trace": null,
+  "warnings": [],
+  "artifacts": {
+    "sanitized_file": "C:\\Users\\w\\Desktop\\work\\modelscope\\skill\\localshield\\evidence\\gate_artifacts\\risky_contract.sanitized.md",
+    "sanitized_artifact_kind": "same_format_text",
+    "redacted_count": 8,
+    "audit_file": "C:\\Users\\w\\Desktop\\work\\modelscope\\skill\\localshield\\evidence\\gate_artifacts\\audit_890f289bc76144f895449a75be614cb3.json",
+    "sanitized_recheck": {
+      "decision": "PASS",
+      "risk_level": "low",
+      "risk_score": 0.0,
+      "finding_count": 0,
+      "finding_types": []
+    }
+  },
+  "decision": "BLOCK",
+  "effective_decision": "BLOCK",
+  "risk_level": "high",
+  "risk_score": 48.32,
+  "next_action": "use_sanitized_copy_or_request_policy_exception",
+  "factors": {
+    "action": 1.35,
+    "destination": 1.5
+  },
+  "privacy": {
+    "network_calls": 0,
+    "original_overwritten": false,
+    "raw_evidence_persisted": false
+  },
+  "created_at": "2026-08-30T17:36:33.817768+00:00"
+}

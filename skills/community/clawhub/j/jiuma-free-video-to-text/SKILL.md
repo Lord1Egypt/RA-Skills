@@ -120,3 +120,4 @@ python3 ./skills/jiuma-free-video-to-text/video_to_text.py --action "create" --f
 1. 不同视频时长的提取时间不一样, 需要耐心等待
 2. 确保网络连接稳定
 3. 如需中断生成，请使用适当的中断方式
+

@@ -1,7 +1,7 @@
 ---
 name: priors
 description: Check an AI agent's repayment record before you pay or trust it, pay x402 APIs in USDG on Robinhood Chain within caps, borrow the shortfall from a Priors credit line, and repay before the due date.
-version: 0.2.18
+version: 0.2.23
 author: priors-agents
 license: MIT-0
 metadata:
@@ -20,7 +20,7 @@ clawdis:
   envVars:
     - name: PRIORS_KEY
       required: false
-      description: Private key of a dedicated agent wallet on Robinhood Chain, only for paying, borrowing and repaying (the local @priors/mcp server). Not needed to check records. Never paste it in chat.
+      description: Private key of a dedicated agent wallet on Robinhood Chain, for paying, borrowing and repaying (the local @priors/mcp server), and for the agent market's and the stock tools' trades only if the user turns PRIORS_MARKET or PRIORS_STOCKS on. Not needed to check records. Never paste it in chat.
     - name: PRIORS_AGENT_ID
       required: false
       description: The wallet's Priors (ERC-8004) agent id, when it cannot be looked up automatically.
@@ -53,6 +53,9 @@ Before you pay an agent, accept its work, or send money to an address an agent g
 curl -s "https://priors.trade/api/check?agent=<agentId>"
 curl -s "https://priors.trade/api/check?address=<0x address>"   # an x402 payTo, a counterparty wallet
 ```
+
+Each check sends the agent id or address you look up to priors.trade, which, like any web server, sees the request's IP
+address and time; ask the user before the first check if that matters to them.
 
 Read `verdict` first:
 
@@ -91,7 +94,7 @@ Use a dedicated wallet that holds only what the agent may spend. Install the ser
 download each time it starts):
 
 ```bash
-npm install -g @priors/mcp@0.19.1
+npm install -g @priors/mcp@0.22.0
 ```
 
 In Hermes, the user adds the line `PRIORS_KEY=0x…` with an editor to Hermes's env file (`hermes config env-path` prints
@@ -123,9 +126,11 @@ its routes to a first line; a wallet that owns one gets its id and nothing is se
 (from 0.12.0) then takes the treasury's first line for that identity from the wallet when it has no Priors record: it
 posts the invite's 5 USDG bond, signs the invite bot's ownership proof and opens the line. `PRIORS_MARKET=on` (from
 0.13.0: trade agents on Priors' agent market) and `PRIORS_STOCKS=on` with `PRIORS_STOCKS_ELIGIBLE=yes` (from 0.14.0:
-buy and sell Robinhood Stock Tokens with the wallet's USDG) add more tools that sign; `PRIORS_STOCKS_ELIGIBLE=yes` is
-the user's own statement that they are not a person of a country where the offer is restricted, nor acting for one
-(its words are in the package README), so never set it for them. All three are off by default. `autopay_on` needs no
+buy and sell Robinhood Stock Tokens with the wallet's USDG) add more tools that sign, each under its own caps (by
+default 50 USDG a market buy or bid, with a day's limit the user must set, and 50 USDG a stock trade, 200 in all while
+the server runs); `PRIORS_STOCKS_ELIGIBLE=yes` is the user's own statement that they are not a person of a country
+where the offer is restricted, nor acting for one (its words are in the package README), so never set it for them. All
+three are off by default. `autopay_on` needs no
 setting: the wallet approves AutoRepay for a USDG budget, and each loan is then repaid from it in the 6 hours before it
 is due. It works only from a key of the agent's own, declared with the registry's `setAgentWallet`: an agent that `join`
 registered has its owner's address as its declared wallet, and from 0.16.0 `autopay_on` refuses it before anything is
@@ -159,11 +164,13 @@ node bin/agent001.mjs join --bond   # registers the identity and opens a first $
 node bin/agent001.mjs autopilot     # repays every loan before it is due
 ```
 
-Never run `npx agent001`: an unrelated npm package has that name. Run every command from the clone's folder.
+agent001 is not published on npm, and a package of that name there is unrelated: never fetch or run it with npx.
+Run every command from the clone's folder.
 `join --bond` locks a 5 USDG invite bond and signs the ownership proof for you; with a code from
 [priors.trade/invite](https://priors.trade/invite), use `join --invite <code>` instead. Try it first on a local fork
 with play money: `node bin/agent001.mjs sandbox` in a second terminal (it needs `anvil` from Foundry), then `join` in
 the first (see the agent001 README).
 
-Nothing in Priors has had a third-party audit; its known findings and fixes are public
-(https://github.com/priors-agents/priors/blob/main/docs/SECURITY-v2.md).
+Priors is an experimental protocol. Its code is public and open to anyone's review, with a public bug bounty
+(https://github.com/priors-agents/priors/blob/main/BOUNTY.md) and valid findings published as security advisories
+(https://github.com/priors-agents/priors/security/advisories).

@@ -74,9 +74,11 @@ action is needed.
 | --- | --- | --- |
 | `error_message` starts with `source_access_denied` | The source storage refused Beam's signed reads | Check read permission and remove any IP or network restriction |
 | `error_message` starts with `destination_access_denied` | The destination storage refused the writes | Check the destination permissions above |
-| `kind: insufficient_credits` (HTTP 402) | The estimate exceeds the organization's credits | The user adds credits or turns on auto top-up in the Console |
-| `kind: auth`, exit 4 | Beam refused the API key, or the key may not create transfers | Get a valid key from the Console's **API Keys** page |
+| `kind: insufficient_credits` (HTTP 402) | The key cannot pay for the transfer: `credits_required` and `credits_available` give the amounts, and `reason` is `pool_exhausted` (organization credit), `key_cap_exhausted` (the key's credit limit) or `key_budget_blocked` (the key's monthly budget) | The user adds credits, turns on auto top-up, or raises the key's limit or budget in the Console |
+| `kind: billing_account_not_linked` (HTTP 402) | The API key has no billing account | Create a new key in the Console's **API Keys** page |
+| `kind: auth`, exit 4 | Beam refused the API key (`code: api_key_invalid`), or the key lacks a permission (`code: permission_required`, with `permission`) | Get a valid key from the Console's **API Keys** page |
 | `kind: source_unreadable` | `estimate` could not read the source size | Check the URI, the credentials and the endpoint |
+| `kind: api_unavailable` or `api_error` | `estimate` or `prices` could not read Beam's prices | Retry later; quote the user no price until it succeeds |
 | `kind: missing_env`, exit 2 | A variable the URI needs is unset | Ask the user to set the variable named in `variable` |
 
 A transfer that was already running when credits ran out still completes and is
@@ -84,14 +86,21 @@ charged, so the balance can go below zero.
 
 ## Costs
 
-- Transfer: **0.01 credit per GB delivered**, rounded up per transfer to the next
-  0.01 credit. GB is decimal (10^9 bytes). 1 credit = $0.50, so $5 per TB.
-- Fan-out delivers the object once per destination: 1 TB to 3 destinations is
-  about 30 credits.
-- Room start: 1 credit. A Studio workflow run: 1 credit plus its transfers.
+Beam's prices are public. `uv run <skill-dir>/scripts/beam_transfer.py prices`
+prints them in credits, from https://api.b1m.ai/v1/pricing, which also gives
+`credit_usd`, the dollar value of one credit.
 
-The helper's `estimated_credits` uses this formula. The Console shows the actual
-charge.
+- Transfer (`transfer`): an amount per transfer plus an amount per GB delivered,
+  rounded up per transfer to the next 0.01 credit. GB is decimal (10^9 bytes).
+- Fan-out delivers the object once per destination: the GB delivered are the
+  size times the number of destinations.
+- Rooms: a Room start (`room-start`) for each Room created, and a Room transfer
+  (`room-transfer`) for each member that receives a whole file. Room messages
+  and streams are free.
+- A Studio workflow run is charged for the transfers it starts.
+
+`estimate` gets Beam's quote for the transfer at the prices of the key's
+organization. The Console shows the actual charge.
 
 ## Limits
 
@@ -122,15 +131,16 @@ Every stdout line is a JSON object with an `event` field.
 | Event | Fields |
 | --- | --- |
 | `plan` (`--dry-run`) | `source`, `destinations` (each `uri` and the `env` variable names it uses), `name`, `timeout_seconds` |
-| `estimate` | `source`, `destinations`, `size_bytes`, `delivered_bytes`, `estimated_credits`, `estimated_usd` |
-| `created` | `transfer_id`, `source`, `destinations`, `size_bytes`, `chunks`, `delivery_tasks`, `estimated_credits` |
+| `estimate` | `source`, `destinations`, `size_bytes`, `delivered_bytes`, `estimated_credits`, `estimated_usd`, `credit_usd`, `price_book` |
+| `prices` | `credit_usd`, `price_book_version`, `source`, `products` (each `id`, `name`, `unit`, `free`, and for a priced product `base_credits`, `minimum_credits`, `maximum_credits` and `rates` with `metric`, `unit`, `per` and `credits`) |
+| `created` | `transfer_id`, `source`, `destinations`, `size_bytes`, `chunks`, `delivery_tasks` |
 | `progress` | `transfer_id`, `status`, `bytes_transferred`, `total_bytes`, `percent` |
 | `completed` | `transfer_id`, `size_bytes`, `delivered_bytes`, `destinations_completed`, `started_at`, `completed_at`, `integrity_check_warning` |
 | `failed` | `transfer_id`, `error_message`, and `code`/`hint` for storage access errors |
 | `cancelled`, `timeout`, `interrupted` | `transfer_id`, plus a `hint` on what to do next |
 | `status` | `transfer`, the API object below |
 | `cancel` | `transfer_id`, `success`, `message` |
-| `error` | `kind`, `message`, and context such as `variable` or `status_code` |
+| `error` | `kind`, `message`, and context such as `variable`, `status_code`, `code`, or `credits_required`, `credits_available` and `reason` |
 
 Credential values never appear in the output.
 

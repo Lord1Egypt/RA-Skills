@@ -1,0 +1,25 @@
+{
+  "name": "ori-butler-skill",
+  "version": "1.0.0",
+  "description": "Standalone Virtuals Butler & M2M $ORI-SOUL safety skill for AI agent scam auditing, pre-sign wallet protection, and ML-DSA-65 notarization.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chanathepb-netizen/ori-butler-skill.git"
+  },
+  "scripts": {
+    "test": "node test/butler-skill.test.mjs"
+  },
+  "keywords": [
+    "virtuals",
+    "butler",
+    "acp",
+    "ai-agents",
+    "base",
+    "ori-soul",
+    "mcp",
+    "security"
+  ]
+}

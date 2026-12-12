@@ -21,7 +21,7 @@ Gemini CLI and OpenClaw look; `--for hermes` adds Hermes Agent too.
    - With `--client-id <integration id>` the owner signs in through the integration in the browser instead, and acts
      with their own rights. `amo` renews those tokens. amoCRM offers only accounts where the person is an
      administrator, so this way is for administrators.
-   - `AMO_TOKEN` with `AMO_HOST` (the account's address) signs in without a saved sign-in, for a script. `AMO_TOKEN`
+   - `WCAMO_TOKEN` with `WCAMO_HOST` (the account's address) signs in without a saved sign-in, for a script. `WCAMO_TOKEN`
      alone is refused (`account.host-missing`).
    - A token with a character an HTTP header cannot carry (a line break, a non-Latin letter) fails before any request
      with `account.token-unsendable`, not as a network error: the owner copies the token again.
@@ -52,10 +52,10 @@ Gemini CLI and OpenClaw look; `--for hermes` adds Hermes Agent too.
 
 ## Traps
 
-- **`AMO_CONFIG_DIR` and `AMO_STATE_DIR` move the folders**, and a sign-in made with them goes to a temporary keyring
+- **`WCAMO_CONFIG_DIR` and `WCAMO_STATE_DIR` move the folders**, and a sign-in made with them goes to a temporary keyring
   entry that `session end` removes. With them, a profile may answer "not signed in" although the owner is.
   `amo work config show` and `amo doctor` say whether they are set.
-- **`AMO_READ_ONLY=1` refuses every write**, whatever the permissions say. An agent `schedule agent` starts runs
+- **`WCAMO_READ_ONLY=1` refuses every write**, whatever the permissions say. An agent `schedule agent` starts runs
   with it.
 - **A token has an end date** the administrator picked. After it, or after a revoke, every command answers
   `session.expired` (exit `4`): the owner makes a new token and runs `session start` again.

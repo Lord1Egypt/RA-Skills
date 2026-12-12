@@ -1,11 +1,17 @@
 ---
 name: checkly-config
 description: Configure Checkly CLI projects with checkly.config.ts including project settings, check defaults, file discovery patterns, runtime configuration, and Playwright integration. Use when setting up new projects, configuring check discovery, setting global defaults, validating projects, diagnosing alert integration entitlement refusals, or troubleshooting project structure. Triggers on checkly.config, configuration, project setup, check discovery, defaults, checkly validate, project validation, alert entitlements, Integration not included in your plan.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly config
 
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
+
 Configure Checkly CLI projects with `checkly.config.ts`.
+
+
+CLI **10.7.0+** rejects `undefined`/`null` required channel values as not set and empty/whitespace-only strings as invalid, without reporting their values. This covers incident.io/Opsgenie/Telegram `apiKey`, PagerDuty `serviceKey`, Rootly `secret`, and Slack/webhook `url` (including inherited Rootly, incident.io and Teams URLs). `deploy` (including `deploy --preview`) and `validate` check them; `test`, `pw-test` and normal `import plan` (including `--preview`) skip only this new presence check before config loads. Entitlement and Slack connection checks still apply, as do user-written module-load guards. TypeScript `!` is not a runtime guard. Supply approved values where deployment runs; never print secrets to diagnose this error. [Immutable predicate](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/constructs/alert-channel.ts), [command scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/import/plan.ts), [test scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/test.ts), [pw-test scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/pw-test.ts).
 
 ## Quick start
 
@@ -68,7 +74,7 @@ See `checkly-playwright` for supported lockfiles, member-scoped pruning, cache e
 
 ### Dependency-cache invalidation
 
-Checkly caches installed dependencies for Playwright Check Suites using the workspace's dependency inputs—the lockfile plus every workspace member's `package.json` and `.npmrc`, whether or not that member is in the bundle—plus the bundle's own install inputs, including registry configuration and the resolved embedded/pruned package sets. The key can therefore change without a file edit when a different set of workspace members lands in the bundle. To invalidate that cache persistently for deployed and scheduled suites, set `runner.cache.install.version` to a string or safe integer and change it when dependencies must be reinstalled:
+Checkly caches installed dependencies for Playwright Check Suites using the workspace's dependency inputs—the lockfile plus every workspace member's `package.json` and registry configuration, whether or not that member is in the bundle—plus the bundle's own install inputs, including registry configuration and the resolved embedded/pruned package sets. The key can therefore change without a file edit when a different set of workspace members lands in the bundle. To invalidate that cache persistently for deployed and scheduled suites, set `runner.cache.install.version` to a string or safe integer and change it when dependencies must be reinstalled:
 
 ```typescript
 export default defineConfig({
@@ -88,7 +94,7 @@ This runner-level setting applies to the one code bundle shared by all Playwrigh
 
 ## Project validation
 
-`npx checkly validate` authenticates, reads account/runtime APIs, and loads and executes project/config code. It does not deploy resources or run checks, but it is not isolated, offline, or universally side-effect-free. Review project code and authorize its execution and API access before invoking it.
+`checkly validate` authenticates, reads account/runtime APIs, and loads and executes project/config code. It does not deploy resources or run checks, but it is not isolated, offline, or universally side-effect-free. Review project code and authorize its execution and API access before invoking it.
 
 For the visible core command, flags, diagnostic order, alert entitlement refusal and exemptions, read [project validation](references/validation.md).
 
@@ -96,7 +102,7 @@ For the visible core command, flags, diagnostic order, alert entitlement refusal
 
 Commands that load `checkly.config.*` collect configuration problems and render them with config-file attribution instead of stopping at the first error. `test`, `pw-test`, `validate`, `deploy`, and `import plan` show config diagnostics before project or construct diagnostics; fatal config diagnostics exit with status 1. Read and fix the full set before rerunning rather than addressing only the first line.
 
-`checkly trigger` also rejects an invalid config instead of silently continuing. A missing or otherwise unloadable config can still be tolerated by trigger-only workflows, so use `npx checkly validate` when the config itself must be proved valid. Human-readable diagnostics go to stderr; command results go to stdout. Use exit status to distinguish failure (1), invalid arguments (2), and pending confirmation (3). Removed properties are errors, including when passed through JavaScript or type casts.
+`checkly trigger` also rejects an invalid config instead of silently continuing. A missing or otherwise unloadable config can still be tolerated by trigger-only workflows, so use `checkly validate` when the config itself must be proved valid. Human-readable diagnostics go to stderr; command results go to stdout. Use exit status to distinguish failure (1), invalid arguments (2), and pending confirmation (3). Removed properties are errors, including when passed through JavaScript or type casts.
 
 Constructs may be declared directly in `checkly.config.*`. The CLI records that config file as their declaring source, so relative paths on those constructs resolve from the config file's directory rather than the shell's working directory. This includes a config-declared `CheckGroup`'s `browserChecks.testMatch` and a setup script's `entrypoint`; keep those paths relative to the config file and do not rewrite them as process-relative workarounds.
 
@@ -276,7 +282,7 @@ Configure CLI behavior. Omit `reporters` for automatic `ci` output in CI/agent m
 ```typescript
 {
   cli: {
-    runLocation: string,            // Default location for 'npx checkly test'
+    runLocation: string,            // Default location for 'checkly test'
     privateRunLocation: string,     // Private location slug
     verbose: boolean,               // Show full logs
     reporters: string[],            // Default reporters
@@ -445,7 +451,7 @@ checks: {
 **To check available runtimes:**
 ```bash
 # Runtime info shown during test/deploy
-npx checkly test
+checkly test
 ```
 
 ### Environment variables
@@ -474,11 +480,15 @@ export default defineConfig({
 
 ### Initial project setup
 
-1. **Create project with scaffolding:**
+1. **Create the project with a pinned CLI:**
    ```bash
-   npm create checkly@latest
-   cd my-checkly-project
+   mkdir my-checkly-project && cd my-checkly-project
+   npm init -y
+   npm install --save-dev --save-exact checkly@10.10.0
+   mkdir -p __checks__
    ```
+
+   The `create-checkly` initializer and `checkly init` are not used here: both write a floating `"checkly": "latest"` dependency into `package.json`, even when the initializer itself is version-pinned.
 
 2. **Edit checkly.config.ts:**
    ```typescript
@@ -497,7 +507,7 @@ export default defineConfig({
 
 3. **Test configuration:**
    ```bash
-   npx checkly validate
+   checkly validate
    ```
 
 ### Migrating from auto-generated config
@@ -524,7 +534,7 @@ If CLI generates config automatically (when `playwright.config.ts` exists):
 
 3. **Validate:**
    ```bash
-   npx checkly validate
+   checkly validate
    ```
 
 ### Adding browser check auto-discovery
@@ -555,7 +565,7 @@ Enable auto-discovery for Playwright specs:
 
 4. **Test discovery:**
    ```bash
-   npx checkly test
+   checkly test
    # Should show auto-discovered checks
    ```
 
@@ -580,7 +590,7 @@ Enable auto-discovery for Playwright specs:
 
 3. Test:
    ```bash
-   npx checkly validate
+   checkly validate
    ```
 
 ### "Cannot find module 'checkly'"
@@ -589,7 +599,7 @@ Enable auto-discovery for Playwright specs:
 
 **Solution**:
 ```bash
-npm install --save-dev checkly
+npm install --save-dev --save-exact checkly@10.10.0
 ```
 
 ### "Duplicate logical ID"
@@ -610,8 +620,12 @@ npm install --save-dev checkly
 2. Verify check isn't part of a group with different settings
 3. Use `--verbose` flag to see resolved configuration:
    ```bash
-   npx checkly test --verbose
+   checkly test --verbose
    ```
+
+## Existing-group test scheduling
+
+Use `group: CheckGroupV2.fromId(123)` for an existing group, including a `playwrightChecks` entry. A missing group-name error while scheduling tests can be a run-payload problem rather than a missing config name: CLI **10.7.1+** preserves the reference's null group definition. Verify the effective project CLI version and retain intended membership; see `checkly-test` for payload distinctions and command scope.
 
 ## Related Skills
 

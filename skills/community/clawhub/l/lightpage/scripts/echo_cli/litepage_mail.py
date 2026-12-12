@@ -30,7 +30,12 @@ def commands(root):
         page.add_argument("--limit", type=int, choices=range(1, 21), default=10, metavar="1-20")
         page.add_argument("--cursor")
         if name == "inbox":
-            page.add_argument("--unread", action="store_true")
+            selection = page.add_mutually_exclusive_group()
+            selection.add_argument("--all", action="store_true", help="Include read mail")
+            selection.add_argument(
+                "--unread", action="store_false", dest="all", help="Show only unread mail (default)"
+            )
+            page.set_defaults(all=False)
     read = choices.add_parser("read")
     read.add_argument("id", type=uuid.UUID)
     for name in ("send", "reply"):
@@ -111,7 +116,7 @@ def execute(api, args, ensure_identity):
     params = {"limit": args.limit}
     if args.cursor:
         params["cursor"] = args.cursor
-    if command == "inbox" and args.unread:
+    if command == "inbox" and not args.all:
         params["unread"] = "true"
     if command == "contacts" and args.filter is not None:
         value = args.filter.strip()
@@ -123,3 +128,54 @@ def execute(api, args, ensure_identity):
             raise RuntimeError("Contact filter must be nonblank and at most 80 characters")
         params["filter"] = value
     return api.request("GET", "/v1/hosting/mail/" + command, authenticated=True, params=params)
+
+
+def inbox_output(result, *, include_read):
+    """Project the inbox for the Skill after HTTP notices have been merged."""
+    items = []
+    unread_ids = set()
+    for mail in result["items"]:
+        sender = mail["sender"]
+        unread = mail.get("read_at") is None
+        item = {
+            "mail_id": mail["id"],
+            "sender_name": sender["name"],
+            "sender_uid": sender["uid"],
+            "title": mail["title"],
+            "summary": mail["summary"],
+            "received_at": mail["created_at"],
+        }
+        if include_read:
+            item["unread"] = unread
+        if unread:
+            unread_ids.add(item["mail_id"])
+        items.append(item)
+    result["items"] = items
+    notice = result.get("notice")
+    if not notice:
+        return result
+    if isinstance(notice.get("items"), list):
+        notice["items"] = [
+            item
+            for item in notice["items"]
+            if not (
+                isinstance(item, dict)
+                and item.get("kind") == "direct"
+                and item.get("id") in unread_ids
+                and item.keys() <= {"id", "kind", "api_path"}
+            )
+        ]
+        if not notice["items"] and notice.get("has_more") is False:
+            for field in ("items", "api_path", "has_more"):
+                notice.pop(field, None)
+    mail_notice = notice.get("mail")
+    if (
+        isinstance(mail_notice, dict)
+        and mail_notice.get("unread") == len(unread_ids)
+        and mail_notice.keys() <= {"unread", "revision"}
+        and not notice.get("has_more")
+    ):
+        notice.pop("mail")
+    if not notice:
+        result.pop("notice")
+    return result

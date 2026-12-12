@@ -1,7 +1,7 @@
 ---
 name: miro
 description: |
-  Miro API integration with managed OAuth. Miro is an online whiteboard for visual collaboration: read which team, user, and scopes the connection's authorization covers (not the token itself), the boards of the team the connection was installed into, their members, and their items, such as sticky notes, text, shapes, cards, frames, images, and connectors; and, each with explicit approval because boards are shared with everyone on them, create, rename, and delete boards, add, update, move, and delete items, and invite or remove board members.
+  Miro API integration with managed OAuth. Miro is an online whiteboard for visual collaboration: read which team, user, and scopes the connection's authorization covers (not the token itself), the boards of the team the connection was installed into, their members, their items, such as sticky notes, text, shapes, cards, frames, images, and connectors, and their tags and groups; and, each with explicit approval because boards are shared with everyone on them, create, copy, rename, and delete boards, add, update, move, and delete items, create tags and attach them to items, group and ungroup items, and invite or remove board members and change their roles.
   Use this skill when users want to find a Miro board, read what is on it, or add, change, or remove sticky notes and other items they have approved.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.
@@ -219,7 +219,7 @@ Maton proxies requests to `api.miro.com` and automatically injects the OAuth tok
 > maton function create --name miro-check --file main.py --network-policy ALLOW_ALL
 > ```
 >
-> **This skill's function policy.** Data reached through the Miro connection is the user's own infrastructure, and its variables are secrets: a function that reads Miro must be one the user wrote for that purpose and approved, and reads only the Miro connection it was written for. It is deployed with `--network-policy ALLOW_ALL` because the SDK reaches Miro through the Maton API, which `DENY_ALL` blocks along with every other host. `ALLOW_ALL` does not filter hosts, so the limit is the handler the user reviews: it calls the Maton SDK and nothing else. A function that needs any other host is an api-gateway task with its own review, host by host.
+> **This skill's function policy.** Data reached through the Miro connection is the user's own business data: a function that reads Miro must be one the user wrote for that purpose and approved, and reads only the Miro connection it was written for. It is deployed with `--network-policy ALLOW_ALL` because the SDK reaches Miro through the Maton API, which `DENY_ALL` blocks along with every other host. `ALLOW_ALL` does not filter hosts, so the limit is the handler the user reviews: it calls the Maton SDK and nothing else. A function that needs any other host is an api-gateway task with its own review, host by host.
 
 > **Execution identity.** A function runs as the Maton account that deployed it — the same identity
 > as the `maton` CLI session that performed the deploy, no more and no less. It receives that
@@ -752,7 +752,7 @@ Refer to `maton trigger destination list --help` for possible flags and values.
 
 ### Create Destination
 
-> **Destination policy for this skill.** Destinations here stay on `api.maton.ai` or `*.maton.app`; a third-party host is out of policy unless the user names that exact host, is told what will flow to it and how often, and approves that destination on its own. Miro-derived data — projects, services, deployments, logs, and variables — must never be placed in a destination's payload or body template; a destination carries the source's event fields only. Each create or update is its own approval: show the destination host, the payload fields, and that delivery is persistent before running it.
+> **Destination policy for this skill.** Destinations here stay on `api.maton.ai` or `*.maton.app`; a third-party host is out of policy unless the user names that exact host, is told what will flow to it and how often, and approves that destination on its own. Miro-derived data — boards, items, comments, and members — must never be placed in a destination's payload or body template; a destination carries the source's event fields only. Each create or update is its own approval: show the destination host, the payload fields, and that delivery is persistent before running it.
 
 > **⚠ Persistent data forwarding:** A destination causes all matching trigger events to be automatically and continuously delivered to the specified URL. This is a standing egress channel, not an API call: once created it keeps pushing mail contents, CRM records, payment events, or form submissions off-platform until someone deletes it. Before proceeding, confirm with the user: the exact destination URL and who controls that host, what event data flows there, that delivery is persistent and automatic for all future matching events, and whether any credential would sit in the headers or body template. The user must confirm after seeing all four.
 >
@@ -1194,40 +1194,135 @@ REST paths start with `v2/`. Board IDs end in `=` (`uXjVExample=`); pass them as
 maton api '/miro/v1/oauth-token'
 ```
 
-Returns what the connection's authorization covers: its scopes, the team it was installed into, and the user. It does not return the token itself.
-
 **Response:**
 ```json
-{"type": "oauth_token", "scopes": ["boards:read", "boards:write"], "team": {"type": "team", "id": "3458764500000000001", "name": "Acme"}, "user": {"type": "user", "id": "3458764500000000002", "name": "Alex Lee"}}
+{
+  "type": "oAuthToken",
+  "scopes": ["boards:write", "boards:read"],
+  "application": {"type": "application", "name": "Maton", "id": "3458764692540720811"},
+  "user": {"type": "user", "name": "Alex Lee", "id": "3458764692539719746"},
+  "createdBy": {"type": "user", "name": "Alex Lee", "id": "3458764692539719746"},
+  "team": {"type": "team", "name": "Acme", "id": "3458764692539919089"},
+  "organization": {"type": "organization", "name": "Acme", "id": "3458764692539919084"}
+}
 ```
+
+Shows what the connection's authorization covers: its scopes, the team it was installed into, and the user. It does not return the token itself.
 
 ### Boards
 
+#### List Boards
+
 ```bash
 maton api '/miro/v2/boards?limit=20'
-maton api '/miro/v2/boards?query=roadmap'
-maton api '/miro/v2/boards' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
-{"name": "Q3 planning", "description": "Planning board"}
-JSON
+maton api '/miro/v2/boards?query=roadmap&sort=last_modified'
 ```
+
+**Query parameters:**
+- `query` - Board name contains
+- `team_id`, `owner` - Narrow to a team or an owner's user ID
+- `sort` - `default`, `last_modified`, `last_opened`, `last_created`, or `alphabetically`
+- `limit` - Up to 50; `offset` - Boards to skip
 
 **Response:**
 ```json
-{"data": [{"id": "uXjVExample=", "type": "board", "name": "Q3 planning", "viewLink": "https://miro.com/app/board/uXjVExample=", "createdAt": "2026-12-01T09:00:00Z"}], "total": 1, "size": 1, "offset": 0, "limit": 20}
+{
+  "size": 1,
+  "offset": 0,
+  "limit": 20,
+  "total": 1,
+  "type": "list",
+  "data": [
+    {
+      "id": "uXjVEGSSXok=",
+      "type": "board",
+      "name": "Q3 planning",
+      "description": "",
+      "viewLink": "https://miro.com/app/board/uXjVEGSSXok=",
+      "createdAt": "2026-12-05T09:27:32Z",
+      "modifiedAt": "2026-12-05T09:27:32Z",
+      "lastOpenedAt": "2026-12-05T09:27:35Z",
+      "owner": {"id": "3458764692539719746", "type": "user", "name": "Alex Lee"},
+      "currentUserMembership": {"id": "3458764692539719746", "type": "board_member", "name": "Alex Lee", "role": "owner"},
+      "team": {"id": "3458764692539919089", "type": "team", "name": "Acme"},
+      "sharingPolicy": {"access": "private", "teamAccess": "edit", "organizationAccess": "private", "inviteToAccountAndBoardLinkAccess": "editor"}
+    }
+  ]
+}
 ```
 
-Boards page with `limit` (up to 50) and `offset`. `PATCH v2/boards/{board_id}` renames a board; `DELETE v2/boards/{board_id}` deletes it.
+`total` counts matching boards even after one is deleted from the search index, so it can exceed `data`. `GET v2/boards/{board_id}` returns one board.
+
+#### Create, Rename, or Delete a Board
+
+```bash
+maton api '/miro/v2/boards' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"name": "Q3 planning", "description": "Planning board"}
+JSON
+maton api '/miro/v2/boards/{board_id}' -X PATCH -H 'Content-Type: application/json' --input - <<'JSON'
+{"name": "Q3 planning (final)"}
+JSON
+maton api '/miro/v2/boards/{board_id}' -X DELETE
+```
+
+**Note:** `{board_id}` stands for a real value; fill it in before sending the request.
+
+Create (`201`) and rename return the board. A new board is private to its owner within the team unless `policy.sharingPolicy` says otherwise. `DELETE` returns `204` and removes the board and everything on it for every member. `PUT v2/boards?copy_from={board_id}` copies a board.
+
+#### Board Members
+
+```bash
+maton api '/miro/v2/boards/{board_id}/members'
+```
+
+**Note:** `{board_id}` stands for a real value; fill it in before sending the request.
+
+**Response:**
+```json
+{"size": 1, "offset": 0, "limit": 20, "total": 1, "type": "list", "data": [{"id": "3458764692539719746", "type": "board_member", "name": "Alex Lee", "role": "owner"}]}
+```
+
+`role` is `viewer`, `commenter`, `editor`, `coowner`, or `owner`. `POST v2/boards/{board_id}/members` with `emails` and `role` invites people (they get an email), `PATCH .../members/{member_id}` changes a role, and `DELETE` removes a member.
 
 ### Items
+
+#### List Items
 
 ```bash
 maton api '/miro/v2/boards/{board_id}/items?limit=50'
 maton api '/miro/v2/boards/{board_id}/items?type=sticky_note&limit=10'
+maton api '/miro/v2/boards/{board_id}/items?parent_item_id={frame_id}&limit=10'
 ```
 
-Items page with a `cursor` from the previous response; `limit` must be between 10 and 50 (anything lower returns `400`). Filter with `type` (`sticky_note`, `text`, `shape`, `card`, `frame`, `image`, and others).
+**Note:** `{board_id}` and `{frame_id}` stand for real values; fill each of them in before sending the request.
 
-### Sticky Notes and Shapes
+**Response:**
+```json
+{
+  "size": 1,
+  "limit": 10,
+  "total": 1,
+  "type": "cursor-list",
+  "data": [
+    {
+      "id": "3458764692636607098",
+      "type": "sticky_note",
+      "data": {"content": "Ship pricing page", "shape": "square"},
+      "style": {"fillColor": "light_yellow", "textAlign": "center", "textAlignVertical": "middle"},
+      "geometry": {"width": 199.0, "height": 228.0},
+      "position": {"x": 100.0, "y": 100.0, "origin": "center", "relativeTo": "parent_top_left"},
+      "parent": {"id": "3458764692636607162"},
+      "createdAt": "2026-12-06T22:43:04Z",
+      "createdBy": {"id": "3458764692539719746", "type": "user"},
+      "modifiedAt": "2026-12-06T22:43:23Z"
+    }
+  ]
+}
+```
+
+`limit` must be between 10 and 50; a lower value returns `400` "minimum items page size is 10". When more items remain the response has a `cursor`; pass it back as `cursor=`. `type` filters by `sticky_note`, `text`, `shape`, `card`, `app_card`, `frame`, `image`, `document`, `embed`, and `connector`; `parent_item_id` lists what's inside a frame. `GET .../items/{item_id}` returns one item of any type.
+
+#### Create a Sticky Note
 
 ```bash
 maton api '/miro/v2/boards/{board_id}/sticky_notes' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
@@ -1235,7 +1330,95 @@ maton api '/miro/v2/boards/{board_id}/sticky_notes' -X POST -H 'Content-Type: ap
 JSON
 ```
 
-Each item type has its own endpoints (`sticky_notes`, `texts`, `shapes`, `cards`, `frames`, `connectors`, and so on) with `POST` to create, `PATCH .../{item_id}` to update, and `DELETE .../{item_id}` to delete.
+**Note:** `{board_id}` stands for a real value; fill it in before sending the request.
+
+**Response:**
+```json
+{"id": "3458764692636607098", "type": "sticky_note", "data": {"content": "Ship pricing page", "shape": "square"}, "style": {"fillColor": "light_yellow", "textAlign": "center", "textAlignVertical": "middle"}, "geometry": {"width": 199.0, "height": 228.0}, "position": {"x": 0.0, "y": 0.0, "origin": "center", "relativeTo": "canvas_center"}, "createdAt": "2026-12-06T22:43:04Z"}
+```
+
+`position` is in board units from the canvas center; `parent: {"id": "{frame_id}"}` puts the item in a frame, where `position` is relative to the frame's top-left corner. `shape` is `square` or `rectangle`; `fillColor` is a named color such as `light_yellow`, `green`, or `blue`. `content` takes simple HTML (`<p>`, `<strong>`, `<a>`).
+
+#### Other Item Types
+
+```bash
+maton api '/miro/v2/boards/{board_id}/shapes' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"data": {"content": "Launch", "shape": "round_rectangle"}, "style": {"fillColor": "#d5f692"}, "position": {"x": 400, "y": 0}, "geometry": {"width": 200, "height": 100}}
+JSON
+maton api '/miro/v2/boards/{board_id}/cards' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"data": {"title": "Write release notes", "description": "Due Friday", "dueDate": "2026-12-12T17:00:00Z"}, "position": {"x": 800, "y": 0}}
+JSON
+maton api '/miro/v2/boards/{board_id}/frames' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"data": {"title": "Sprint 12", "format": "custom", "type": "freeform"}, "position": {"x": 400, "y": 600}, "geometry": {"width": 1200, "height": 600}}
+JSON
+```
+
+**Note:** `{board_id}` stands for a real value; fill it in before sending the request.
+
+Each returns the item (`201`) in the same shape as a sticky note. `texts` take `data.content`; `images` and `documents` take `data.url` (a public URL that Miro copies) and `title`; `embeds` take `data.url` of a video or page; cards take `assigneeId`. Shapes include `rectangle`, `round_rectangle`, `circle`, `triangle`, `rhombus`, `parallelogram`, `star`, and flowchart shapes.
+
+#### Connect Two Items
+
+```bash
+maton api '/miro/v2/boards/{board_id}/connectors' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"startItem": {"id": "{item_id}"}, "endItem": {"id": "{other_item_id}"}, "shape": "curved", "captions": [{"content": "blocks"}]}
+JSON
+```
+
+**Note:** `{board_id}`, `{item_id}`, and `{other_item_id}` stand for real values; fill each of them in before sending the request.
+
+**Response:**
+```json
+{"id": "3458764692636607242", "type": "connector", "shape": "curved", "startItem": {"id": "3458764692636607098"}, "endItem": {"id": "3458764692636607108"}, "captions": [{"content": "blocks", "position": "50%", "textAlignVertical": "middle"}], "style": {"endStrokeCap": "stealth", "strokeColor": "#000000", "strokeWidth": "1.0"}}
+```
+
+`shape` is `straight`, `elbowed`, or `curved`. `GET v2/boards/{board_id}/connectors` lists a board's connectors.
+
+#### Update, Move, or Delete an Item
+
+```bash
+maton api '/miro/v2/boards/{board_id}/sticky_notes/{item_id}' -X PATCH -H 'Content-Type: application/json' --input - <<'JSON'
+{"data": {"content": "Ship pricing page (in review)"}, "parent": {"id": "{frame_id}"}, "position": {"x": 100, "y": 100}}
+JSON
+maton api '/miro/v2/boards/{board_id}/cards/{item_id}' -X DELETE
+```
+
+**Note:** `{board_id}`, `{item_id}`, and `{frame_id}` stand for real values; fill each of them in before sending the request.
+
+Update through the item's own type path (`sticky_notes`, `shapes`, `cards`, ...); it returns the item. `PATCH .../items/{item_id}` moves any item with `position` or `parent` only. `DELETE` returns `204`.
+
+#### Create Items in Bulk
+
+```bash
+maton api '/miro/v2/boards/{board_id}/items/bulk' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+[{"type": "sticky_note", "data": {"content": "Idea A"}, "position": {"x": -400, "y": 0}}, {"type": "sticky_note", "data": {"content": "Idea B"}, "position": {"x": -400, "y": 250}}]
+JSON
+```
+
+**Note:** `{board_id}` stands for a real value; fill it in before sending the request.
+
+Creates up to 20 items of any types in one call; all are created or none are. The response is `{"type": "bulk-list", "data": [...]}` with each new item.
+
+### Tags and Groups
+
+```bash
+maton api '/miro/v2/boards/{board_id}/tags' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"title": "Urgent", "fillColor": "red"}
+JSON
+maton api '/miro/v2/boards/{board_id}/items/{item_id}?tag_id={tag_id}' -X POST
+maton api '/miro/v2/boards/{board_id}/groups' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"data": {"items": ["{item_id}", "{other_item_id}"]}}
+JSON
+```
+
+**Note:** `{board_id}`, `{item_id}`, `{other_item_id}`, and `{tag_id}` stand for real values; fill each of them in before sending the request.
+
+**Response** (tag):
+```json
+{"id": "3458764692631434742", "type": "tag", "title": "Urgent", "fillColor": "red"}
+```
+
+Attaching a tag returns `204`; tags go on sticky notes and cards. `GET v2/boards/{board_id}/tags` lists a board's tags and `.../items/{item_id}/tags` an item's. A group returns `{"id", "type": "group", "data": {"items": [...]}}`; grouped items move together. `DELETE .../groups/{group_id}` ungroups (`delete_items=true` also deletes the items).
 
 ### Notes
 

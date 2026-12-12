@@ -1,3 +1,5 @@
+> **Vault-backed credentials:** New setup supports 1Password and macOS Keychain. See [SECRETS.md](SECRETS.md) for migration, startup requirements and legacy configuration limitations.
+
 # ☎️ Amber — Give Your Agent Real Phone Capabilities
 
 **Screen incoming calls, call a business, book an appointment, or take a message—all through your agent.** Amber gives [OpenClaw](https://openclaw.ai) a real phone number, confirmed outbound calling, transcripts, and MCP tools. Twilio is the default and recommended voice provider; the voice runtime uses OpenAI Realtime. Configured MCP clients can also use Amber's phone, CRM, calendar, and call-history tools.
@@ -37,6 +39,14 @@ Run `node demo/first-call-demo.js` from the project root to walk through the rep
 
 **Privacy notice:** Amber handles real communications data. Calls may be processed by Twilio and OpenAI Realtime, and local logs/transcripts are sensitive. CRM persistence is opt-in with `AMBER_CRM_ENABLED=true`; transcript-based CRM enrichment is separately opt-in with `AMBER_CRM_TRANSCRIPT_ENRICHMENT=true`. Configure caller notice/consent, access controls, retention, and deletion practices before using Amber with real callers.
 
+### Before setup: call privacy and retention
+
+The bridge enables caller transcription and stores local call transcripts for accepted calls even with CRM disabled. Bridge files are written under `logs/` relative to the bridge's working directory (normally `runtime/logs/`): `<call-id>.txt` transcripts, event diagnostics, and any generated summaries. CRM opt-in does not control this transcript storage. Voice providers process audio; configured gateway consultations can receive call context as described above.
+
+Before using real callers, customize both greetings in `AGENT.md` for your notice/consent policy, restrict access to call records, and establish a manual retention/deletion process including any copies or downstream records. Example notice to adapt: "I'm the AI assistant for [operator]. This call is processed by our voice services and a transcript is stored for follow-up." This wording is not evidence of consent or a claim of legal sufficiency.
+
+The shared Privacy and Retention prompt guidance applies to inbound/outbound calls, including built-in fallback instructions. It encourages minimal relevant context and truthful responses, but does **not** enforce per-call consent, disable transcription/storage, or automatically delete records. A caller's deletion request needs operator review; the assistant must not claim deletion has happened.
+
 [![ClawHub](https://img.shields.io/badge/ClawHub-amber--phone--agent-blue)](https://clawhub.ai/batthis/amber-phone-agent)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -51,7 +61,7 @@ Amber is not just a standalone voice bot or virtual receptionist. It gives an ag
 - 🧠 **Brain-in-the-loop** — consults your OpenClaw gateway mid-call for calendar, contacts, preferences
 - 👤 **Opt-in CRM** — maintains local, operator-reviewed caller records for relevant follow-up only when enabled; caller notice, consent, retention, and correction are operator responsibilities
 - 📊 **Call log dashboard** — browse history, transcripts, captured messages, follow-up tracking, estimated costs, and one-touch localhost test calls
-- ⚡ **Launch in minutes** — `npm install`, configure `.env`, `npm start`
+- ⚡ **Vault-backed setup** — `npm ci`, `npm run setup`, build and start
 - 🔒 **Safety guardrails** — outbound calls use operator approval/confirmation gates and can be disabled with `AMBER_ENABLE_OUTBOUND_CALLS=false`; payment escalation and consent boundaries included
 - 🎛️ **Fully configurable** — assistant name, operator info, org name, voice, screening style
 - 📝 **AGENT.md** — customize all prompts, greetings, booking flow, and personality in a single editable markdown file (no code changes needed)
@@ -170,15 +180,21 @@ cd runtime
 npm run setup
 ```
 
-### Manual setup
+### Vault-backed setup and existing installations
+
+Install dependencies with `cd runtime && npm ci`, then run `npm run setup`. The wizard defaults to macOS Keychain on Macs or offers 1Password; credentials are verified in the chosen vault before non-secret `.env` settings and references are saved. Read [SECRETS.md](SECRETS.md) for prerequisites and unattended-access limitations. If enabling CRM, also install its optional dependencies from `amber-skills/crm/`.
+
+Existing installations are not migrated by an upgrade. Stop the bridge and all bundled clients, then run from `runtime/`:
 
 ```bash
-cd runtime && npm ci
-cd ../amber-skills/crm && npm ci  # optional, required for AMBER_CRM_ENABLED=true
-cd ../../runtime
-cp ../references/env.example.txt .env  # fill in your values
-npm run build && npm start
+npm run secrets:migrate -- keychain
+# Or, with authenticated 1Password CLI:
+# npm run secrets:migrate -- 1password YOUR_VAULT
+npm run validate
+npm run build
 ```
+
+Restart the bridge/dashboard/MCP clients together. Never paste credentials into chat, command arguments, or client configuration. Manual reference-file provisioning is documented in [SECRETS.md](SECRETS.md); the env example is for legacy compatibility, not the recommended new-install path.
 
 Point your Twilio voice webhook to `https://<your-domain>/twilio/inbound` and your OpenAI Realtime incoming-call webhook to `https://<your-domain>/openai/webhook`. In another terminal, run `npm run setup -- --check` before calling your Twilio number.
 

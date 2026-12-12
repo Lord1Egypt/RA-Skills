@@ -30,7 +30,7 @@ clients. One call, one action: run it, read the answer, stop.
 
 ## The profile
 
-The first word is the profile: `amo work deals list`; `AMO_PROFILE=work` does the same for a shell. Without one, an
+The first word is the profile: `amo work deals list`; `WCAMO_PROFILE=work` does the same for a shell. Without one, an
 account command exits `2` and lists the profiles in `details.profiles`. Never pick one for the owner: ask.
 
 ## Answer a question from the CRM

@@ -60,6 +60,16 @@ English copulas (`COPULA001`), decorative participles (`ING001`), false-range de
 (`ALIAS001`), and repeated formatting templates (`FORMAT001`-`FORMAT003`). Most are
 density-based so one justified use does not become a ban.
 
+For narrative styles (`fiction`, `webnovel`, `self-media`), dialogue parsing supports
+paired Chinese corner quotes (`「」`, `『』`) as well as standard Chinese and English
+quotation marks. Three dialogue checks target machine-shaped spoken lines without
+imposing particle quotas: `DIAL001` flags stiff binary negation-affirmation cuts
+without spoken particles or softeners (such as `「我不是被拉过去的。我自己走的」`),
+`DIAL002` flags customer-service or essay phrasing inside dialogue, and `DIAL003`
+(for `fiction` and `webnovel`) flags sustained multi-turn Chinese dialogue that
+uniformly lacks spoken particles, questions, or breath variation. `RHYTHM001` and
+`PUNCT001` also respect `--allow` rule and category exclusions.
+
 For `fiction` and `webnovel`, `HEAD001` flags unrequested Markdown or standalone-bold
 mini-headings inside narrative flow. `HEAD002` flags standalone time cards in Chinese,
 English, Japanese, French, Spanish, Portuguese, Arabic, and Latin. A work title and

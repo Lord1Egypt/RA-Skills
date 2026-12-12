@@ -9,5 +9,5 @@ The owner signs in once per profile, with a token only the owner should handle.
   hours. The app's manifest is `docs/slack-app-manifest.json` in the repository.
 - `slk <profile> session status --check --json` says whether the token still works; `slk doctor --json` what is set
   up on this computer. Exit 4 means sign in again; do not retry the command.
-- `SLACK_TOKEN` in the environment signs every profile in with that token, for CI.
+- `WCSLACK_TOKEN` in the environment signs every profile in with that token, for CI.
 - `slk <profile> mcp serve` serves these commands as MCP tools; `slk <profile> mcp config` prints the entry.

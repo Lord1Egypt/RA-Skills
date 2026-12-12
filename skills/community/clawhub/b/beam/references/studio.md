@@ -34,8 +34,8 @@ The user does this, not the agent:
    - The listing does not say which provider an S3-compatible key is for. Go by
      its name, or ask the user.
 2. Confirm with the user: the source, every destination (existing objects are
-   overwritten) and the cost (0.01 credit per GB delivered to each destination,
-   plus 1 credit per workflow run).
+   overwritten) and the cost: the transfer price for the GB delivered to each
+   destination (`transfer` in https://api.b1m.ai/v1/pricing).
 3. `beam.create_workflow` with a `name` returns the workflow. Then
    `beam.get_workflow` shows its manual trigger.
 4. `beam.update_workflow_graph` with the graph below. It replaces the whole graph.

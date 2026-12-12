@@ -2,12 +2,7 @@
 
 [English](../README.md) | [简体中文](README.zh.md) | **日本語** | [Español](README.es.md)
 
-**OpenRouter の Coinbase 決済リンク (Payment Link)** を、そのリンクが直接受け取れない
-通貨で支払います：Lightning 経由の BTC、Solana、BNB Chain、Ethereum、
-Polygon、Arbitrum、Base、Stellar 上の USDT/USDC、またはネイティブコイン（Ethereum・Base・Arbitrum の ETH、BNB、SOL、POL）です。Coinbase の決済リンクは Base 上の USDC しか
-受け付けません。本ツールは、あなたが実際に保有している通貨をブリッジ経由で中継し、
-資金提供ウォレット (funder wallet) があなたに代わってインボイスを決済します。
-アカウントも API キーもブラウザーも不要です。
+USDC、USDT、ETH、BNB、POL、SOL、または Lightning 経由の BTC で OpenRouter にチャージできます。ROZO Checkout CLI またはエージェントスキルで見積もりを確認し、ウォレットや取引所から支払います。
 
 ```bash
 node scripts/dist/cli.js pay <coinbase-link>
@@ -41,14 +36,14 @@ node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 
 | コイン | `--with` | チェーン id | 備考 |
 |---|---|---|---|
-| Ethereum の ETH | `eth-ethereum` | `1` | 小数点以下 18 桁（wei）。最低 $1 |
+| Ethereum の ETH | `eth-ethereum` | `1` | 小数点以下 18 桁（wei）。執筆時点で最低 $1 |
 | Base の ETH | `eth-base` | `8453` | 小数点以下 18 桁（wei） |
 | Arbitrum の ETH | `eth-arbitrum` | `42161` | 小数点以下 18 桁（wei） |
 | BNB | `bnb-bnb` または `bnb` | `56` | 小数点以下 18 桁 |
 | SOL | `sol-solana` または `sol` | `900` | 小数点以下 9 桁（lamports） |
 | POL | `pol-polygon` または `pol` | `137` | 小数点以下 18 桁 |
 
-ネイティブコインは、そのインボイスの見積もりに含まれている場合にのみ使えます（`quote` で確認できます）。1 件あたり OpenRouter 10,000 クレジット（約 $10,500）までの請求に使えます。POL は $3,500 までです。注文は Lightning と同じく**exact-out（受取額固定）**で、入金ブロックのコイン数量をそのまま正確に送ってください。価格は表示された時刻（約 1 時間）までしか固定されません。OpenRouter の支払いリンク自体は作成から約 24 時間支払い可能です。それを過ぎたら送らず、注文の期限切れを待って新しく作り直してください。コイン数量にはサービス手数料に加えて為替スプレッドが含まれます。ウォレットにはネットワーク手数料用に同じコインが少し余分に必要です。取引所から出金する場合は、着金額が全額になるよう、出金手数料が差し引かれないことを確認してください。`--send` もネイティブコインに対応しており、正確な数量の通常送金として送ります。
+ネイティブコインは、そのインボイスの見積もりに含まれている場合にのみ使えます（`quote` で確認できます）。1 件あたりの上限・下限はサービス側が決め、範囲外の請求は何も作成される前にサービス側が拒否し、CLI はそのメッセージをそのまま表示します（執筆時点：OpenRouter 10,000 クレジット（約 $10,500）までの請求、POL は $3,500 まで）。注文は Lightning と同じく**exact-out（受取額固定）**で、入金ブロックのコイン数量をそのまま正確に送ってください。価格は表示された時刻（約 1 時間）までしか固定されません。OpenRouter の支払いリンク自体は作成から約 24 時間支払い可能です。それを過ぎたら送らず、注文の期限切れを待って新しく作り直してください。コイン数量にはサービス手数料に加えて為替スプレッドが含まれます。ウォレットにはネットワーク手数料用に同じコインが少し余分に必要です。取引所から出金する場合は、着金額が全額になるよう、出金手数料が差し引かれないことを確認してください。`--send` もネイティブコインに対応しており、正確な数量の通常送金として送ります。
 
 オンチェーン BTC、TRON の USDT/TRX、TON の USDT/Gram、Arc の USDC、Celo の USDC/USDT は専用ウェブページから利用できます。対応状況は https://docs.rozo.ai/start/accepted-currencies を確認してください。
 Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください。シールド ZEC（ベータ）は対応する見積もりで `--with zec --shielded` を指定し、自分の Zcash ウォレットから送金します。

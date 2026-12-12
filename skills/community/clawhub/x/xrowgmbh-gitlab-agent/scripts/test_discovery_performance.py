@@ -165,11 +165,6 @@ class DiscoveryPerformanceTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "differs from baseline"):
                 bench.benchmark(serial, self.active, projects=3, items=12, latency_ms=0, runs=1)
 
-    def test_profile_and_packaged_plugin_use_identical_discovery_code(self):
-        root = DIRECTORY.parents[2]
-        packaged = root / "container/openclaw/src/extensions/gitlab-agent/scripts/list-active-items.py"
-        self.assertEqual((DIRECTORY / "list-active-items.py").read_bytes(), packaged.read_bytes())
-
 
 if __name__ == "__main__":
     unittest.main()

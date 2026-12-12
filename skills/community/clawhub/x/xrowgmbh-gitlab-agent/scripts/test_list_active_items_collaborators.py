@@ -16,6 +16,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("list_active_items_collaborators", SCRIPT_DIR / "list-active-items.py")
@@ -106,12 +107,14 @@ class EmailDomainTests(unittest.TestCase):
 
 
 class AssignmentTests(unittest.TestCase):
-    def run_assignment(self, items, profiles, *, selectors=None, explicit=None, states=None, member=True, write_error=False):
+    def run_assignment(self, items, profiles, *, selectors=None, explicit=None, states=None,
+                       member=True, write_error=False, notes=None, dry_run=False):
         selectors = selectors if selectors is not None else ["@xrow.de"]
         explicit = explicit if explicit is not None else set()
         states = states or {}
         reads = []
         issue_reads = {}
+        notes = [] if notes is None else notes
 
         def api(endpoint):
             reads.append(endpoint)
@@ -121,6 +124,14 @@ class AssignmentTests(unittest.TestCase):
                 if value is None:
                     raise subprocess.CalledProcessError(404, "glab")
                 return {"id": user_id, **value}
+            if "/notes?" in endpoint:
+                if isinstance(notes, Exception):
+                    raise notes
+                parts = urlsplit(endpoint)
+                issue_notes = notes.get(int(parts.path.split("/")[-2]), []) if isinstance(notes, dict) else notes
+                query = parse_qs(parts.query)
+                size, page = int(query["per_page"][0]), int(query["page"][0])
+                return issue_notes[(page - 1) * size:page * size]
             if "/issues/" in endpoint:
                 iid = int(endpoint.rsplit("/", 1)[1])
                 issue = next(item for item in items if item["iid"] == iid)
@@ -132,6 +143,16 @@ class AssignmentTests(unittest.TestCase):
         def write(command, **_kwargs):
             if write_error:
                 raise subprocess.CalledProcessError(502, command)
+            if "POST" in command:
+                endpoint = next(arg for arg in command if arg.startswith("projects/"))
+                iid = int(endpoint.split("/")[-2])
+                self.assertIn(iid, [item["iid"] for item in items])
+                self.assertEqual(endpoint, f"projects/xrow-public%2Fhelm-openclaw/issues/{iid}/notes")
+                body = next(arg.removeprefix("body=") for arg in command if arg.startswith("body="))
+                note = {"id": 789, "body": body, "author": {"id": 333, "username": AGENT}, "system": False}
+                issue_notes = notes.setdefault(iid, []) if isinstance(notes, dict) else notes
+                issue_notes.append(note)
+                return subprocess.CompletedProcess(command, 0, stdout=json.dumps(note))
             iid = int(command[-1].rsplit("/", 1)[1])
             issue = next(item for item in items if item["iid"] == iid)
             return subprocess.CompletedProcess(command, 0, stdout=json.dumps(assigned(issue)))
@@ -141,12 +162,14 @@ class AssignmentTests(unittest.TestCase):
             active, "accepted_usernames", return_value=explicit
         ), patch.object(active, "assignment_candidates", return_value=items), patch.object(
             active, "owner_created_membership", return_value=member
-        ), patch.object(active, "synchronize_forbidden", return_value=[]), patch.object(
+        ), patch.object(active, "synchronize_forbidden", return_value=[]) as sync_labels, patch.object(
             active, "api_json", side_effect=api
         ), patch.object(active.subprocess, "run", side_effect=write) as writer:
             errors = io.StringIO()
             with redirect_stderr(errors):
-                result = active.assign_unassigned_items(333, AGENT, "xrow", {})
+                result = active.assign_unassigned_items(333, AGENT, "xrow", {}, dry_run=dry_run)
+        if any("POST" in call.args[0] for call in writer.call_args_list):
+            sync_labels.assert_not_called()
         return result, reads, writer.call_args_list, errors.getvalue()
 
     def test_domain_assignment_uses_author_id_and_caches_profile(self):
@@ -166,6 +189,7 @@ class AssignmentTests(unittest.TestCase):
             ({88: {"email": "alice@xrow.de", "public_email": "bad value"}}, ["@xrow.de"], set()),
             ({}, ["alice"], {"alice"}),
             ({}, ["team"], {"alice"}),
+            ({}, ["team", "@xrow.de"], {"alice"}),
         ):
             with self.subTest(selectors=selectors):
                 result, reads, writes, _ = self.run_assignment(
@@ -178,14 +202,65 @@ class AssignmentTests(unittest.TestCase):
 
     def test_unmatched_or_failed_profile_never_assigns(self):
         for profiles in (
-            {88: {"commit_email": "alice@xrow.de", "public_email": ""}},
             {88: {"email": "alice@xrow.de.attacker.test"}},
+            {88: {"id": 99}},
             {},
         ):
             with self.subTest(profiles=profiles):
                 result, _, writes, _ = self.run_assignment([candidate()], profiles)
                 self.assertEqual(result, [])
                 self.assertEqual(writes, [])
+
+    def test_unavailable_email_posts_one_private_data_free_handoff_even_on_rescan(self):
+        profile = {88: {"public_email": "", "commit_email": "private@example.test"}}
+        # A copied marker from someone else cannot suppress the actual bot note.
+        notes = [{"author": {"id": 99, "username": "other"}, "system": False,
+                  "body": "<!-- gitlab-agent:author-email-unavailable -->"}] * active.PER_PAGE
+        result, _, writes, _ = self.run_assignment([candidate()], profile, notes=notes)
+        self.assertEqual(result, [])
+        self.assertEqual(len(writes), 1)
+        body = notes[-1]["body"].lower()
+        for phrase in ("maintainer", "email", "https://ci-tools.xrow.de/ai-support-workflow"):
+            self.assertIn(phrase, body)
+        self.assertNotIn("private@example.test", body)
+        self.assertNotIn("xrow.de", body.replace("https://ci-tools.xrow.de/ai-support-workflow", ""))
+        # The bot's note is on page two of the mock GitLab notes endpoint.
+        result, reads, writes, _ = self.run_assignment([candidate()], profile, notes=notes)
+        self.assertEqual((result, writes), ([], []))
+        self.assertTrue(any("page=2" in url for url in reads))
+
+    def test_each_unassigned_item_gets_its_own_handoff_for_the_same_author(self):
+        notes = {}
+        result, reads, _, _ = self.run_assignment([candidate(7), candidate(8)], {88: {}}, notes=notes)
+        self.assertEqual(result, [])
+        self.assertEqual({iid: len(history) for iid, history in notes.items()}, {7: 1, 8: 1})
+        self.assertEqual(reads.count("users/88"), 1)
+
+    def test_unavailable_email_never_comments_outside_eligible_item_state(self):
+        issue = candidate()
+        for kwargs in (
+            {"dry_run": True}, {"member": False},
+            *({"states": {(7, 0): {**issue, **changed}}} for changed in (
+                {"state": "closed"}, {"labels": ["workflow::paused"]},
+                {"assignees": [{"username": "other"}]}, {"issue_type": "incident"},
+                {"author": {"id": 99, "username": "another"}}, {"author": None},
+            )),
+        ):
+            with self.subTest(kwargs=kwargs):
+                result, _, writes, _ = self.run_assignment([issue], {88: {}}, **kwargs)
+                self.assertEqual((result, writes), ([], []))
+
+    def test_unavailable_email_fails_closed_when_notes_cannot_be_read(self):
+        result, _, writes, _ = self.run_assignment(
+            [candidate()], {88: {}}, notes=subprocess.CalledProcessError(403, "glab"),
+        )
+        self.assertEqual((result, writes), ([], []))
+
+    def test_unavailable_email_does_not_retry_an_ambiguous_post(self):
+        result, _, writes, _ = self.run_assignment([candidate()], {88: {}}, write_error=True)
+        self.assertEqual(result, [])
+        self.assertEqual(len(writes), 1)
+        self.assertIn("POST", writes[0].args[0])
 
     def test_project_denial_or_stale_issue_state_prevents_write(self):
         issue = candidate()

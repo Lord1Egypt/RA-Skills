@@ -1,0 +1,25 @@
+{
+  "name": "ori-pre-sign-guardrail",
+  "version": "1.0.0",
+  "description": "Ethical, non-custodial Pre-Sign EVM Wallet & Prompt-Injection Guardrail on Base Mainnet (Chain ID 8453).",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chanathepb-netizen/ori-pre-sign-guardrail.git"
+  },
+  "scripts": {
+    "test": "node test/guardrail.test.mjs"
+  },
+  "keywords": [
+    "base",
+    "ai-agents",
+    "pre-sign-guardrail",
+    "safe-guard",
+    "lit-protocol",
+    "gelato",
+    "mcp",
+    "post-quantum"
+  ]
+}

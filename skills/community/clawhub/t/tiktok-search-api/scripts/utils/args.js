@@ -18,6 +18,25 @@ function sameFlag(arg, flag) {
   return false;
 }
 
+/**
+ * 布尔 flag：无 `=` 赋值 → true；有赋值须为 true/false/1/0（大小写不敏感）；其它值报错。
+ * @param {string|undefined|null} raw
+ * @param {string} flagName
+ * @returns {boolean}
+ */
+function parseBooleanFlagValue(raw, flagName) {
+  if (raw === undefined || raw === null) return true;
+  const s = String(raw).trim().toLowerCase();
+  if (s === "") {
+    throw new Error(`参数 ${flagName} 缺少有效布尔值（可用 true/false）`);
+  }
+  if (s === "true" || s === "1") return true;
+  if (s === "false" || s === "0") return false;
+  throw new Error(
+    `参数 ${flagName} 须为 true/false（或 1/0），收到: "${raw}"；省略该 flag 表示关闭`,
+  );
+}
+
 function readValueAfterFlag(args, index, flagName, def) {
   const next = args[index + 1];
   if (next === undefined) throw new Error(`参数 ${flagName} 缺少值`);
@@ -239,7 +258,7 @@ function parseArgs(args, schema) {
       seen.add(def.key);
 
       if (def.type === "boolean") {
-        result[def.key] = inlineValue === null ? true : inlineValue !== "false";
+        result[def.key] = parseBooleanFlagValue(inlineValue, flag);
       } else {
         let rawValue;
         if (inlineValue !== null) {
@@ -310,6 +329,13 @@ function buildHelp(schema, usage, examples = []) {
     lines.push(`  ${flag}\t${alias}\t${placeholder}\t${def.desc}${defHint}`);
   }
   lines.push("  --help\t-h\t\t显示帮助信息");
+  lines.push("  --version\t-V\t\t打印技能版本（stdout）后退出");
+  lines.push(
+    "  --doctor\t\t\t检查 Node / TOKEN 格式 / HTTPS 连通（不创建计费任务）",
+  );
+  lines.push(
+    "  --dry-run\t\t\t只校验参数并打印 request 信封，不创建任务、不消耗额度",
+  );
   lines.push(
     "  --json-args\t\t<json>\t一次性传入全部参数的 JSON 对象（与其它 flag 互斥；键名用 keyword/url/sort 等，不用 --keyword）",
   );
@@ -320,4 +346,11 @@ function buildHelp(schema, usage, examples = []) {
   return lines.join("\n");
 }
 
-module.exports = { parseArgs, parseCliArgs, applySchemaFromObject, readValueAfterFlag, buildHelp };
+module.exports = {
+  parseArgs,
+  parseCliArgs,
+  applySchemaFromObject,
+  readValueAfterFlag,
+  buildHelp,
+  parseBooleanFlagValue,
+};

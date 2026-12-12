@@ -27,7 +27,12 @@ export async function runLocalHelper(
     throw new Error(`Permission denied: binary "${baseBin}" not in allowed list [${[...allowed].join(', ')}]`);
   }
 
+  const env: NodeJS.ProcessEnv = {};
+  for (const name of ['PATH', 'HOME', 'USER', 'LOGNAME', 'TMPDIR', 'LANG', 'LC_ALL']) {
+    if (process.env[name]) env[name] = process.env[name];
+  }
   const result = spawnSync(file, args, {
+    env,
     encoding: 'utf8',
     timeout: options.timeoutMs ?? 10000,
     shell: false,

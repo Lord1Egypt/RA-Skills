@@ -184,6 +184,8 @@ class QueueReportTests(unittest.TestCase):
                   "author": {"username": "owner"}, "action_name": action,
                   "target_url": "https://gitlab.com/team/project/-/issues/1#note_2"}
                  for n, action in [(9, "directly_addressed"), (3, "assigned")]]
+        # A report refresh displays the pending inbox without role-based triage.
+        todos[1]["author"] = {"username": "outside-contributor"}
         result = self.run_report(todos=todos + [{"state": "done"}])
         self.assertEqual([todo["id"] for todo in result["todos"]], [9, 3])
         self.assertEqual(result["todos"][0]["updated_at"], "2026-10-01T12:00:00Z")
@@ -193,7 +195,7 @@ class QueueReportTests(unittest.TestCase):
     def test_shows_actual_existing_script_sources(self):
         sources = self.run_report()["scripts"]
         by_name = {entry["name"]: entry for entry in sources}
-        for name in ("list-active-items.py", "list-directly-addressed-todos.py"):
+        for name in ("list-active-items.py", "triage-pending-todos.py"):
             self.assertEqual(by_name[name]["source"], (queue.SCRIPT_DIR / name).read_text())
 
     def test_api_uses_only_bounded_read_command(self):

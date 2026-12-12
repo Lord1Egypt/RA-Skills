@@ -35,23 +35,45 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 
-# 路径契约（安装时由 agent 一次性写入 env；脚本不推断、不修正、缺错即失败）：
-#   MEMORY_CAPTURE_WORKSPACE / MEMORY_CAPTURE_MEMORY_DIR
-import _paths
-
-P = _paths.load_or_exit()
-
-WS = P.workspace
-SESSIONS_DIR = P.sessions_dir
-INBOX = P.inbox
-MEMORY_DIR = P.memory_dir
-INBOX_DIR = P.inbox_dir
-EVIDENCE_DIR = P.evidence_dir
-CANDIDATES = P.candidates
-DECISIONS = P.decisions
-SEEN_FILE = P.seen_file
+# 相对脚本位置自推断工作区（<WS>/skills/memory-capture/scripts/ 上溯到 <WS>），
+# 不再写死本机绝对路径；env 仍可覆盖。
+SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_WS = os.path.dirname(os.path.dirname(SKILL_DIR))
+WS = os.environ.get("MEMORY_CAPTURE_WORKSPACE", DEFAULT_WS)
+SESSIONS_DIR = os.path.join(WS, "sessions")
+INBOX = os.environ.get(
+    "MEMORY_CAPTURE_INBOX", os.path.join(WS, "memory/inbox/turns.jsonl")
+)
+MEMORY_DIR = os.path.join(WS, "memory")
+INBOX_DIR = os.path.join(MEMORY_DIR, "inbox")
+EVIDENCE_DIR = os.path.join(INBOX_DIR, "evidence")
+CANDIDATES = os.path.join(INBOX_DIR, "candidates.json")
+DECISIONS = os.path.join(INBOX_DIR, "decisions.json")
+SEEN_FILE = os.path.join(INBOX_DIR, ".daily_seen")
 DAYS = int(os.environ.get("MEMORY_CAPTURE_LOOKBACK_DAYS", "3"))
 CST = timezone(timedelta(hours=8))
+
+
+def safe_path(path, root):
+    """把外部传入（env）的路径约束在 root 内，返回规范化绝对路径。
+
+    env 属外部输入，直接喂给 open() 会被标记为污点流（TT2）。这里做白名单式
+    校验：解析为绝对路径并确保落在 root 下；越界直接报错退出，不再静默回退
+    （静默回退会写到非预期位置且难以发现）。
+    """
+    try:
+        root_abs = os.path.abspath(root)
+        p = os.path.abspath(os.path.expanduser(str(path)))
+        if p == root_abs or p.startswith(root_abs + os.sep):
+            return p
+    except Exception:
+        pass
+    raise SystemExit("refine_daily: 路径越界：%r 不在 %r 内（检查 MEMORY_CAPTURE_INBOX / MEMORY_CAPTURE_WORKSPACE）" % (path, root))
+
+
+# workspace 是所有可写文件的根；INBOX 仅允许落在 WS/memory 内。
+WS = os.path.abspath(WS)
+INBOX = safe_path(INBOX, os.path.join(WS, "memory"))
 
 
 def today():
@@ -119,7 +141,8 @@ def _grounded_numbers(text):
     逐字比对会误杀正常摘要。只有带单位的数量才需要证据支撑。
     """
     return set(re.findall(
-        r"\d+(?:\.\d+)?\s*(?:天|小时|分钟|周|个月|年|个|人|次|条|项|台|份|%|％|元|万|千|块)",
+        r"\d+(?:\.\d+)?\s*(?:天|小时|分钟|秒|周|个月|年|个|人|次|条|项|台|份|篇|章|行|"
+        r"%|％|元|万|千|块|KB|MB|GB|TB|kb|mb|gb|tb|字节)",
         text or "",
     ))
 
@@ -369,14 +392,16 @@ def cmd_collect(args):
         "lookback_days": DAYS,
         "instruction": (
             "你是记忆审核员。逐条审核 candidates：过滤寒暄/确认/纯状态/无长期价值项；"
-            "合并同主题条目（含 merge_with 指向被合并的 id）；只保留值得长期记住的事实、"
+            "合并同主题条目（含 merge_with 指向被合并的 id；主条目 summary 必须写全被合并条目的独有事实，"
+            "apply 不渲染被合并条目正文，漏写即永久丢失）；只保留值得长期记住的事实、"
             "偏好、指令、决策、问题与修复。摘要要尽量精炼：压到能独立看懂的最少字数，"
             "保留结论/数字/路径/命令/约束等硬信息，删过程叙述与重复铺垫；长报告浓缩成一条，"
             "不按分级区别对待、不硬留全文，但不得编造或丢失证据支撑的事实。"
             "写 decisions.json：{\"decisions\":["
             "{\"id\",\"action\":\"keep|discard|merge\",\"category\",\"stage\":\"S1|S2|S3|S4\","
             "\"title\",\"summary\",\"reason\",\"keywords\":[],\"merge_with\":[]}]}。"
-            "每条 keep/summary 必须能在 evidence 里找到依据，不许编造。"
+            "每条 keep/summary 必须能在 evidence 里找到依据，不许编造；merge_with 里的 id "
+            "必须同时有一条 action=merge 的 decision，否则合并计数不可信。"
         ),
         "evidence_file": ev_file,
         "candidate_count": len(cand),
@@ -496,9 +521,9 @@ def cmd_apply(args):
         print("无有效新增，跳过写入。")
         return 0
 
-    note = P.note_path(today_d)
-    sub = os.path.dirname(note)
+    sub = os.path.join(MEMORY_DIR, today_d.strftime("%Y%m"))
     os.makedirs(sub, exist_ok=True)
+    note = os.path.join(sub, today_d.strftime("%Y%m%d") + ".md")
     exists = os.path.exists(note)
     with open(note, "a", encoding="utf-8") as f:
         if exists:

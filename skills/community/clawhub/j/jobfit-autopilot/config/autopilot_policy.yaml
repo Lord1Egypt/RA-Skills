@@ -1,0 +1,12 @@
+# Local-only policy. The checked-in default is safe for demos: it never submits.
+target_cities: [北京, 上海, 深圳]
+graduation_year: 2027
+degree_eligibility: 本科及以上
+target_directions: [AI应用, Agent, AI解决方案, FDE, AI测试/评测]
+auto_apply_grades: [S, A]
+daily_limit: 5
+company_blacklist: []
+job_blacklist: []
+resume_policy: recommended
+dry_run: true
+auto_submit: false

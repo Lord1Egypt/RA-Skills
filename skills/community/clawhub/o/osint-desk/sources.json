@@ -1,0 +1,73 @@
+{
+  "repo": "https://github.com/freeemc2/osint-bot",
+  "checked": "2026-12-06",
+  "catalogs": [
+    {
+      "name": "awesome-osint",
+      "url": "https://github.com/jivoi/awesome-osint",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "name": "OSINT Framework",
+      "url": "https://osintframework.com",
+      "license": "MIT"
+    },
+    {
+      "name": "Bellingcat toolkit",
+      "url": "https://bellingcat.gitbook.io/toolkit"
+    },
+    {
+      "name": "IntelTechniques",
+      "url": "https://inteltechniques.com/tools/"
+    }
+  ],
+  "lanes": {
+    "domain": [
+      "https://crt.sh/",
+      "https://web.archive.org/",
+      "https://github.com/search"
+    ],
+    "company": [
+      "https://www.sec.gov/edgar/search/",
+      "https://opencorporates.com/"
+    ],
+    "image": [
+      "https://bellingcat.gitbook.io/toolkit/more/all-tools/geolocation-and-maps",
+      "https://www.suncalc.org/",
+      "https://exiftool.org/"
+    ],
+    "place": [
+      "https://www.openstreetmap.org/",
+      "https://apps.sentinel-hub.com/eo-browser/",
+      "https://earthexplorer.usgs.gov/"
+    ],
+    "news": [
+      "https://news.google.com/",
+      "https://apnews.com/hub/ap-fact-check"
+    ],
+    "archive": ["https://web.archive.org/"],
+    "code": ["https://github.com/search"]
+  },
+  "tools": [
+    {
+      "name": "theHarvester",
+      "repo": "https://github.com/laramies/theHarvester",
+      "license": "GPL-2.0"
+    },
+    {
+      "name": "SpiderFoot",
+      "repo": "https://github.com/smicallef/spiderfoot",
+      "license": "MIT"
+    },
+    {
+      "name": "recon-ng",
+      "repo": "https://github.com/lanmaster53/recon-ng",
+      "license": "GPL-3.0"
+    },
+    {
+      "name": "Sherlock",
+      "repo": "https://github.com/sherlock-project/sherlock",
+      "license": "MIT"
+    }
+  ]
+}

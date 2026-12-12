@@ -1,6 +1,6 @@
 {
   "name": "html-shot-skill",
-  "version": "1.2.18",
+  "version": "1.2.19",
   "private": true,
   "type": "module",
   "description": "html-shot skill engine: render HTML/SVG/URL to PNG/JPEG/WebP via Playwright + sharp",

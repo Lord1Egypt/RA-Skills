@@ -1,0 +1,27 @@
+{
+ "_chart_type": "slope",
+ "_command": "python3 scripts/gen_figure.py -t slope -d templates/71-slope-chickd2.json -o slope_chickd2.pdf --journal lancet --verify",
+ "_note": "数据：R datasets::ChickWeight（Diet 2 组幼鸡 0→21 日龄体重，n=10 只两时点齐全）。图示为全组中增重最大的 4 只（Chick 21/29/25/26，按 21 日增重降序）；全部个体见 69 号哑铃图（10 只全量）。与 70 号同源不同饲粮组，供跨组对比。",
+ "_insight": "跨组斜率对照范式：与 70 号并排读『饲粮 2 的位次逆转是否更频繁』。误用警示：斜率陡峭度受起点影响（低起点更陡）——解读看相对位次；子集展示须在 title 写明口径。要点：lancet 预设；全量个体见哑铃图。",
+ "title": "饲粮 2 组：增重最大的 4 只（全组 10 只）",
+ "left_label": "出生日 (g)",
+ "right_label": "21 日龄 (g)",
+ "items": {
+  "Chick 21": [
+   40.0,
+   331.0
+  ],
+  "Chick 29": [
+   39.0,
+   309.0
+  ],
+  "Chick 25": [
+   40.0,
+   265.0
+  ],
+  "Chick 26": [
+   42.0,
+   251.0
+  ]
+ }
+}

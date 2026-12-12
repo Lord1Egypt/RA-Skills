@@ -83,6 +83,8 @@ Proceed only when all are true:
 - export/canonical/rendered counts reconcile;
 - every source scope is represented;
 - generated Markdown was reviewed;
+- provenance and retrieval probes are defined for each affected agent/workspace;
+- known quarantined source material is excluded from staging pending owner review;
 - baseline exists;
 - source backend remains recoverable;
 - old and new dreaming writers cannot overlap;
@@ -96,7 +98,8 @@ After changing the slot, verify in this order:
 4. channels return to runtime healthy state;
 5. FTS, vector extension, embedding provider, and dimensions;
 6. per-agent indexed files/chunks;
-7. baseline recall and source-only probes.
+7. effective automatic-context exclusions for required curated files;
+8. expected-path retrieval, baseline recall, and source-only probes.
 
 When text and machine-readable memory status disagree during an indexing
 debounce window, preserve both observations, wait for the documented quiet
@@ -105,6 +108,47 @@ automation. Treat this as an upstream status-interface limitation, not proof
 that the migrator changed the index incorrectly.
 
 Do not use `memory reset`, delete SQLite, or apply promotion as a generic fix.
+
+## Memory provenance checks
+
+The migrator's Markdown comments identify source records. They do not carry
+OpenClaw runtime trust. Keep these checks separate in the run report:
+
+1. **Automatic context:** before and after the operator's cutover, use the
+   installed OpenClaw's supported diagnostics without repair options. Record
+   core/plugin version, agent/workspace, checked paths, and current exclusion
+   findings for required curated files. If the active backend or diagnostic
+   cannot check a required path, record `not verified` and why. A zero doctor
+   exit code alone is not evidence that a specific path was checked.
+2. **Index:** record the settled per-agent index state. A completed index build
+   or matching file/chunk counts do not prove that a particular fact is
+   retrievable.
+3. **Retrieval:** for each affected agent, search for preselected facts from
+   representative daily and imported files after indexing settles. Check the
+   returned paths against the planned paths. A result from a different source
+   does not pass, and a search hit does not prove automatic context inclusion.
+
+On OpenClaw 2026.12.7, a stored hash mismatch is handled differently for
+curated files and ordinary Markdown under `memory/`. Do not infer the
+effective classification from raw row totals, timestamp order, or the absence
+of a root-file warning. See the [version notes](compatibility.md#memory-provenance).
+
+Before staging, leave known quarantined source material out pending owner
+review and document the exclusion in reconciliation; never silently drop it.
+If a required target check fails or remains unverified, record the blocker
+and do not mark the cutover successful. Do not edit bytes to change trust,
+modify the provenance store, or run an unsupported trust command. Recovery
+belongs to the operator using documented features of the installed OpenClaw
+version. Keep memory text, queries, and raw diagnostic output private.
+
+For a synthetic checklist walk-through, use a root `MEMORY.md`, a daily file
+`memory/2026-01-01.md`, and an import `memory/imports/example/durable.md`.
+With no effective root exclusion, settled indexes, and both searches returning
+the expected paths, these provenance checks pass. With the same index counts
+and a zero doctor exit, a search that returns only a different path fails the
+retrieval check. If the doctor check did not cover the root file, that check is
+unverified even if both searches succeed. These examples test the acceptance
+rules, not the live OpenClaw classifier.
 
 ## Rollback
 

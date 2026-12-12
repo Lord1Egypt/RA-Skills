@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from utils import (
-    VERSION, Colors, get_score_rating, load_i18n,
+    VERSION, Colors, get_score_rating, load_i18n, tr,
     load_skill_config_ex, calculate_score, has_incomplete,
 )
 from audit import run_audit
@@ -73,6 +73,7 @@ def generate_report(
     if secrets_results:
         report["secrets_findings"] = secrets_results["findings"]
         report["secrets_summary"] = secrets_results["summary"]
+        report["secrets_skipped"] = secrets_results.get("skipped", [])
     return report
 
 
@@ -81,22 +82,31 @@ def format_json(report: Dict) -> str:
     return json.dumps(report, indent=2, ensure_ascii=False)
 
 
-def format_markdown(report: Dict) -> str:
-    """Format report as Markdown."""
+def format_markdown(report: Dict, i18n: Dict = None) -> str:
+    """Format report as Markdown（标题与结论性文字受 --lang 控制）。"""
+    i18n = i18n or {}
     lines = []
 
-    lines.append("# OpenClaw Security Report")
+    lines.append(f"# {tr(i18n, 'ui.report_title', 'OpenClaw Security Report')}")
     lines.append("")
-    lines.append(f"**Generated**: {report['timestamp']}")
-    lines.append(f"**Version**: v{report.get('version', VERSION)}")
-    lines.append(f"**Score**: {report['score']}/100 {report.get('emoji', '')}")
+    lines.append(f"**{tr(i18n, 'ui.generated', 'Generated')}**: {report['timestamp']}")
+    lines.append(f"**{tr(i18n, 'ui.version', 'Version')}**: v{report.get('version', VERSION)}")
+    lines.append(f"**{tr(i18n, 'ui.security_score', 'Score')}**: {report['score']}/100 {report.get('emoji', '')}")
     lines.append("")
     if report.get("incomplete"):
-        lines.append("> ⚠️ 本次报告包含未完成的检查，不能据此判定为安全。")
+        lines.append(f"> ⚠️ {tr(i18n, 'ui.report_incomplete', '本次报告包含未完成的检查，不能据此判定为安全。')}")
+        lines.append("")
+
+    skipped = report.get("secrets_skipped", [])
+    if skipped:
+        label = tr(i18n, "ui.skipped", "已跳过（触及上限）")
+        lines.append(f"> ⚠️ {label}: {len(skipped)}")
+        for item in skipped[:5]:
+            lines.append(f">   - {item['path']}: {item['reason']}")
         lines.append("")
 
     # Summary
-    lines.append("## Summary")
+    lines.append(f"## {tr(i18n, 'ui.summary', 'Summary')}")
     lines.append("")
     lines.append("| Severity | Count |")
     lines.append("|----------|-------|")
@@ -163,11 +173,14 @@ def format_markdown(report: Dict) -> str:
 
 
 def print_table_report(report: Dict, i18n: Dict):
-    """Print report in table format."""
+    """Print report in table format（可读文案受 --lang 控制）。"""
     print()
-    print(f"{Colors.BOLD}{Colors.CYAN}🔐 OpenClaw Security Guard v{VERSION}{Colors.RESET}")
+    print(f"{Colors.BOLD}{Colors.CYAN}🔐 {tr(i18n, 'title', 'OpenClaw Security Guard')} v{VERSION}{Colors.RESET}")
     print(f"{Colors.WHITE}{'━' * 50}{Colors.RESET}")
     print()
+
+    if report.get("incomplete"):
+        print(f"{Colors.RED}{Colors.BOLD}⚠️ {tr(i18n, 'ui.report_incomplete', '本次报告包含未完成的检查，不能据此判定为安全。')}{Colors.RESET}\n")
 
     # Score
     score = report["score"]
@@ -178,24 +191,28 @@ def print_table_report(report: Dict, i18n: Dict):
     else:
         score_color = Colors.RED
 
-    print(f"{Colors.BOLD}📊 Security Score: {score_color}{score}/100{Colors.RESET} {report.get('emoji', '')}")
-    print(f"   Generated: {report['timestamp']}")
+    score_label = tr(i18n, "ui.security_score", "Security Score")
+    print(f"{Colors.BOLD}📊 {score_label}: {score_color}{score}/100{Colors.RESET} {report.get('emoji', '')}")
+    print(f"   {tr(i18n, 'ui.generated', 'Generated')}: {report['timestamp']}")
     print()
 
     # Summary
     summary = report["summary"]
-    print(f"{Colors.BOLD}📈 Summary{Colors.RESET}")
-    print(f"   🔴 Critical: {summary.get('critical', 0)}")
-    print(f"   🟠 High: {summary.get('high', 0)}")
-    print(f"   🟡 Medium: {summary.get('medium', 0)}")
-    print(f"   🟢 Low: {summary.get('low', 0)}")
-    print(f"   ℹ️  Info: {summary.get('info', 0)}")
+    print(f"{Colors.BOLD}📈 {tr(i18n, 'ui.summary', 'Summary')}{Colors.RESET}")
+    emojis = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🟢", "info": "ℹ️"}
+    for severity in ("critical", "high", "medium", "low", "info"):
+        label = tr(i18n, f"ui.{severity}", severity.capitalize())
+        print(f"   {emojis[severity]} {label}: {summary.get(severity, 0)}")
+    if summary.get("skipped") or report.get("secrets_skipped"):
+        label = tr(i18n, "ui.skipped", "已跳过（触及上限）")
+        count = len(report.get("secrets_skipped", [])) or summary.get("skipped", 0)
+        print(f"   ⚠️ {label}: {count}")
     print()
 
     # Critical/High findings
     important = [f for f in report.get("audit_findings", []) if f["severity"] in ["critical", "high"]]
     if important:
-        print(f"{Colors.BOLD}⚠️ Important Findings{Colors.RESET}")
+        print(f"{Colors.BOLD}⚠️ {tr(i18n, 'ui.important_findings', '重要发现')}{Colors.RESET}")
         for f in important:
             color = Colors.RED if f["severity"] == "critical" else Colors.YELLOW
             print(f"  {color}• {f['title']}{Colors.RESET}")
@@ -206,9 +223,9 @@ def print_table_report(report: Dict, i18n: Dict):
     if report.get("secrets_findings"):
         secrets_summary = report.get("secrets_summary", {})
         total = sum(secrets_summary.values())
-        print(f"{Colors.BOLD}🔐 Secrets Scan: {total} finding(s){Colors.RESET}")
-        print(f"   🔴 Critical: {secrets_summary.get('critical', 0)}")
-        print(f"   🟠 High: {secrets_summary.get('high', 0)}")
+        print(f"{Colors.BOLD}🔐 {tr(i18n, 'ui.secrets_scan', '密钥扫描')}: {total} finding(s){Colors.RESET}")
+        print(f"   🔴 {tr(i18n, 'ui.critical', 'Critical')}: {secrets_summary.get('critical', 0)}")
+        print(f"   🟠 {tr(i18n, 'ui.high', 'High')}: {secrets_summary.get('high', 0)}")
         print()
 
 

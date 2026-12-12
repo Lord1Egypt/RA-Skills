@@ -234,3 +234,45 @@
 # encoder together. The text encoder is a GGUF that ComfyUI-GGUF loads via a
 # device/offload policy; if a run OOMs, offload the text encoder to CPU/RAM or
 # bind the video run to a 22 GB 2080 Ti (keep the 4090 for the diffusion model).
+
+# -----------------------------------------------------------------
+# Unlimited-SVG (i2svg) — model weights + custom node pack
+# -----------------------------------------------------------------
+# Base model (ERNIE/Baidu team, MIT license, ~3B MoE / ~0.5B active,
+# based on DeepSeek-OCR architecture):
+#   https://huggingface.co/baidu/Unlimited-SVG
+#   (full-precision weights; converted ComfyUI quants below are what this
+#   skill's workflow loader expects)
+#
+# ComfyUI-ready quantized checkpoints (verified to exist, public, no login):
+#   https://huggingface.co/NidAll/Unlimited-SVG-ComfyUI
+#     - unlimited-svg-quality-w6a8.safetensors   (2,980,725,067 B) <- skill default
+#       (6-bit weight / 8-bit activation quant; for SM 8.0+ GPUs, e.g. RTX 4090)
+#     - unlimited-svg-int8-convrot.safetensors   (3,487,540,327 B)
+#       (8-bit, Turing-era GPUs e.g. 2080 Ti)
+#     - unlimited-svg-bf16.safetensors / unlimited-svg-hybrid-w4a8.safetensors
+#       (other variants, not used by the skill default)
+#   Place in: ComfyUI/models/unlimited_svg/  (exact filenames above; the
+#   workflow loader's model_name must match the on-disk filename)
+#   Direct download example:
+#     https://huggingface.co/NidAll/Unlimited-SVG-ComfyUI/resolve/main/unlimited-svg-quality-w6a8.safetensors
+#   (China intranet: replace huggingface.co with hf-mirror.com)
+#
+# Custom node pack (provides UnlimitedSVGLoader / UnlimitedSVGGenerate /
+# UnlimitedSVGPostProcess / SaveSVGNode etc.):
+#   https://github.com/NidAll/ComfyUI-Unlimited-SVG
+#   Install (agent or human, same steps):
+#     cd ComfyUI/custom_nodes
+#     git clone https://github.com/NidAll/ComfyUI-Unlimited-SVG
+#     python3 -m pip install -r ComfyUI-Unlimited-SVG/requirements.txt
+#       (deps: safetensors, tokenizers, Pillow, numpy, resvg-py>=0.5.0;
+#        torch/triton/comfy_kitchen come with ComfyUI)
+#   Then restart ComfyUI and verify via GET /object_info that
+#   UnlimitedSVGLoader and UnlimitedSVGGenerate are listed.
+#
+# Optional local patch (NOT upstream): raises the node's
+# max_new_tokens cap from 30000 to 65536 by editing nodes.py (io.Int.Input
+# max=), kv_cache.py (CAPACITY_TIERS += 65536) and config.py
+# (max_position_embeddings = 65536). This is RoPE extrapolation beyond the
+# model's trained 32K positions — verified working on charts; untested for
+# very long outputs. Back up the originals before editing.

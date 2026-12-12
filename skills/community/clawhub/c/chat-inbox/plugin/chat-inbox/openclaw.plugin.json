@@ -1,0 +1,7 @@
+{
+  "id": "chat-inbox",
+  "name": "Chat Inbox Capture",
+  "description": "Append every inbound message to a durable JSONL inbox before the model runs.",
+  "activation": { "onStartup": true },
+  "configSchema": { "type": "object", "additionalProperties": false }
+}

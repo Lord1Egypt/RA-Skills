@@ -116,6 +116,22 @@ replace the memory plugin slot.
 - Do not confuse `openclaw migrate` (agent-system import providers) with this
   memory-backend cutover workflow.
 
+#### Memory provenance
+
+- On the built-in memory path in 2026.12.5, the provenance reader did not
+  compare a tracked record with the current file hash.
+- In 2026.12.7, the reader ignores a mismatched record for curated paths
+  (root `MEMORY.md`/`memory.md`/`USER.md` and personal `USER.md`) when it can
+  read the current hash. Ordinary daily Markdown does not use this fallback.
+- In 2026.12.7, the provenance doctor check reports effective exclusions for
+  its supported curated files, not all indexed files or historical records.
+  Check exposed capabilities on the installed version and use the separate
+  [automatic-context and retrieval probes](operations.md#memory-provenance-checks).
+
+Tagged sources: [2026.12.5 provenance reader](https://github.com/openclaw/openclaw/blob/v2026.12.5/src/memory/memory-artifact-provenance.ts),
+[2026.12.7 provenance reader](https://github.com/openclaw/openclaw/blob/v2026.12.7/src/memory/memory-artifact-provenance.ts),
+[2026.12.7 doctor check](https://github.com/openclaw/openclaw/blob/v2026.12.7/src/commands/doctor-memory-provenance.ts).
+
 ## Explicit non-support
 
 - Copying vectors between embedding spaces.

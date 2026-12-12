@@ -91,12 +91,13 @@ DATE_PATTERN = re.compile(
     r"|(?<!年)\d{1,2}\s*月\s*\d{1,2}\s*日)(?!\d)"
 )
 QUANTITY_PATTERN = re.compile(
-    r"(?<!\d)\d+(?:\.\d+)?\s*"
+    r"(?<!\d)(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*"
     r"(?:亿元|万元|元|万千瓦时|千瓦时|万平方米|平方米|万立方米|立方米/秒|立方米"
     r"|万人次|万人|万家次|万家|万户|万件|万处|万项|万条|万套|万台|万份|万名|万场|万次|万个|万亩|万公里|万吨|万公斤"
     r"|亿人次|亿人|亿件|亿户|亿吨|亿千瓦时|亿立方米"
     r"|个百分点|百分点|%|％|个工作日|工作日|人次|人|家次|家|户|处|项|条|件|套|台|份|名|场|轮|次|个|天|日|小时|分钟|个月|年|月"
-    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB|卡|张|P(?![A-Za-z])|亩|公里|吨|公斤)"
+    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB|卡|张|P(?![A-Za-z])|亩|公里|吨|公斤"
+    r"|万(?![\u4e00-\u9fffA-Za-z])|亿(?![\u4e00-\u9fffA-Za-z]))"
 )
 CN_QTY_PATTERN = re.compile(
     r"(?<![一二三四五六七八九十百千万两零〇\d])([一二三四五六七八九十百千两零〇]{1,8})"
@@ -107,6 +108,11 @@ CN_QTY_IDIOM_SKIP_AFTER = re.compile(
     r"^(?:领域|方面|问题|过程|台阶|层次|阶段|水平|整体|体系|机制|格局|系统|目标|方向|维度|环节|链条|抓手|重要|基本|突出|良好|长期|来|以来|之间|之内|之中|左右|上下|以上|以下|步|手|张皮|维护|确立|务必|代表|意识|自信|带头|坚持|一体|规定|不误|方百计)"
 )
 TITLE_PATTERN = re.compile(r"《([^《》\n]{2,48})》")
+DOCNO_PATTERN = re.compile(r"[\u4e00-\u9fff]{1,14}[〔\[【(（](?:19|20)\d{2}[〕\]】)）]第?\d+号")
+DOCNO_LEAD_WORD_RE = re.compile(
+    r"^(?:按照|依照|根据|依据|参照|对照|执行|落实|贯彻|转发|印发|下发|详见|参见|附件|关于|以及|结合|收到|并按|并依|现将|文号为|编号为)+"
+)
+DOCNO_LEAD_GLUE_RE = re.compile(r"^[和与及的按据见接]+")
 
 
 def _cn_int(raw: str) -> int | None:
@@ -180,7 +186,7 @@ def _date_covered(target: str, pool: set[str]) -> bool:
 
 
 def _normalize_quantity(raw: str) -> str:
-    s = re.sub(r"\s+", "", raw).replace("％", "%")
+    s = re.sub(r"[\s,]+", "", raw).replace("％", "%")
     m = re.match(r"^(\d+(?:\.\d+)?)(\D.*)$", s)
     if m:
         num, unit = m.group(1), m.group(2)
@@ -192,12 +198,100 @@ def _normalize_quantity(raw: str) -> str:
     return s
 
 
+MD_TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
+MD_HDR_UNIT_RE = re.compile(
+    r"(?:[（(]\s*(?:单位\s*[：:]\s*)?|单位\s*[：:]\s*|/)"
+    r"(亿元|万元|元|万千瓦时|千瓦时|万平方米|平方米|万立方米|立方米"
+    r"|万人次|万人|万家|万户|万件|万处|万项|万条|万套|万台|万亩|万公里|万吨"
+    r"|个百分点|百分点|%|％|个工作日|工作日|人次|人|名|家|户|处|项|条|件|套|台|份|场|轮|次|个|天|小时|分钟|个月|年|座|辆|卡|张|亩|公里|米|吨|公斤"
+    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB)\s*(?:/[^）)\s]*)?[）)]?"
+)
+CELL_LEADING_NUM_RE = re.compile(
+    r"^\s*(?:约|近|逾|超|超过|不足|达|共|计|合计)?\s*[+-]?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?=\s*(?:$|[（(]|/|以上|以下|左右))"
+)
+CELL_PAREN_NUM_RE = re.compile(
+    r"[（(][^）)]*?(?:含|其中|另含|包括|约|达)[^）)0-9]*?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?!\s*(?:亿元|万元|元|%|％|公里|米|人|个|项|户|家|套|台|吨))"
+)
+
+
+def _split_pipe_cells(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    placeholder = "\x00PIPE\x00"
+    s = s.replace("\\|", placeholder)
+    return [cell.replace(placeholder, "|").strip() for cell in s.split("|")]
+
+
+def _collect_cell_quantities(cells: list[str], col_units: list[str], found: list[str]) -> None:
+    for col_i, unit in enumerate(col_units):
+        if not unit or col_i >= len(cells):
+            continue
+        cell_clean = re.sub(r"\*\*([^*\n]+?)\*\*", r"\1", cells[col_i]).strip()
+        if not cell_clean:
+            continue
+        m_n = CELL_LEADING_NUM_RE.match(cell_clean)
+        if m_n:
+            raw_num = m_n.group(1) + (f".{m_n.group(2)}" if m_n.group(2) else "")
+            norm = _normalize_quantity(f"{raw_num}{unit}")
+            if norm not in found:
+                found.append(norm)
+        for m_p in CELL_PAREN_NUM_RE.finditer(cell_clean):
+            raw_p = m_p.group(1) + (f".{m_p.group(2)}" if m_p.group(2) else "")
+            norm_p = _normalize_quantity(f"{raw_p}{unit}")
+            if norm_p not in found:
+                found.append(norm_p)
+
+
+def _extract_table_header_quantities(text: str) -> list[str]:
+    """Extract quantities from Markdown pipe tables and DOCX tab-separated tables by inheriting units from column headers (e.g. '预算（单位：万元）')."""
+    lines = text.splitlines()
+    found: list[str] = []
+    idx = 0
+    total = len(lines)
+    while idx < total:
+        # 1. Markdown pipe table
+        if idx + 1 < total and "|" in lines[idx] and MD_TABLE_SEP_RE.match(lines[idx + 1]):
+            headers = _split_pipe_cells(lines[idx])
+            col_units = [(m.group(1) if (m := MD_HDR_UNIT_RE.search(h)) else "") for h in headers]
+            cur = idx + 2
+            while cur < total and "|" in lines[cur] and not MD_TABLE_SEP_RE.match(lines[cur]):
+                _collect_cell_quantities(_split_pipe_cells(lines[cur]), col_units, found)
+                cur += 1
+            idx = cur
+            continue
+        # 2. Tab-separated table extracted from DOCX (<w:tbl>)
+        if "\t" in lines[idx]:
+            hdr_cells = [c.strip() for c in lines[idx].split("\t")]
+            col_units = [(m.group(1) if (m := MD_HDR_UNIT_RE.search(h)) else "") for h in hdr_cells]
+            if any(col_units):
+                cur = idx + 1
+                while cur < total and "\t" in lines[cur]:
+                    row_cells = [c.strip() for c in lines[cur].split("\t")]
+                    # Stop if a brand-new header row with units appears
+                    if any(MD_HDR_UNIT_RE.search(c) for c in row_cells) and not any(
+                        CELL_LEADING_NUM_RE.match(c) for c in row_cells
+                    ):
+                        break
+                    _collect_cell_quantities(row_cells, col_units, found)
+                    cur += 1
+                idx = cur
+                continue
+        idx += 1
+    return found
+
+
 def _extract_quantities(text: str) -> list[str]:
     # Strip dates (including YYYY年MM月) first so year/month numbers don't pollute quantity counts
     scrubbed = DATE_PATTERN.sub(" ", text)
     seen: list[str] = []
     for m in QUANTITY_PATTERN.finditer(scrubbed):
         norm = _normalize_quantity(m.group(0))
+        if norm not in seen:
+            seen.append(norm)
+    for norm in _extract_table_header_quantities(text):
         if norm not in seen:
             seen.append(norm)
     return seen
@@ -241,9 +335,9 @@ def _qty_canonical_value(q: str) -> tuple[float, str] | None:
         return None
     val = float(m.group(1))
     unit = m.group(2)
-    if unit == "亿元":
+    if unit in ("亿元", "亿"):
         return val * 1e8, "元"
-    if unit == "万元":
+    if unit in ("万元", "万"):
         return val * 1e4, "元"
     if unit == "元":
         return val, "元"
@@ -280,6 +374,36 @@ def _extract_titles(text: str) -> list[str]:
     return seen
 
 
+def _extract_docnos(text: str) -> list[str]:
+    seen: list[str] = []
+    for m in DOCNO_PATTERN.finditer(text):
+        val = m.group(0).strip()
+        b_m = re.search(r"[〔\[【(（]", val)
+        if b_m:
+            prefix, tail = val[: b_m.start()], val[b_m.start() :]
+            prefix = DOCNO_LEAD_WORD_RE.sub("", prefix)
+            # Only strip single-char glue conjunctions ("和/与/及/的/按/据/见/接") when glued to preceding text or leaving >=2 chars
+            if m.start() > 0 and text[m.start() - 1] not in " \t\r\n，。；：、（）()《》“”\"'":
+                stripped = DOCNO_LEAD_GLUE_RE.sub("", prefix)
+                if len(stripped) >= 2:
+                    prefix = stripped
+            else:
+                stripped = re.sub(r"^[的按据见接]+", "", prefix)
+                if len(stripped) >= 2:
+                    prefix = stripped
+            val = prefix + tail
+        if val and val not in seen:
+            seen.append(val)
+    return seen
+
+
+def _normalize_docno_key(docno: str) -> str:
+    """将文号年份括号归一化为六角括号并去除“第”和序号前导零，避免规范化修正反报差异。"""
+    s = re.sub(r"[〔\[【(（]((?:19|20)\d{2})[〕\]】)）]", r"〔\1〕", docno)
+    s = re.sub(r"〔((?:19|20)\d{2})〕第?0*(\d+)号$", r"〔\1〕\2号", s)
+    return s
+
+
 def audit_material(source: str, draft: str) -> dict:
     """自动抽取素材与成稿中的日期、带单位数量与书名号专名进行双向对账。"""
 
@@ -313,6 +437,20 @@ def audit_material(source: str, draft: str) -> dict:
     drf_titles = _extract_titles(draft)
     src_title_set, drf_title_set = set(src_titles), set(drf_titles)
 
+    src_docnos = _extract_docnos(source)
+    drf_docnos = _extract_docnos(draft)
+    src_docno_keys = {_normalize_docno_key(x) for x in src_docnos}
+    drf_docno_keys = {_normalize_docno_key(x) for x in drf_docnos}
+
+    # 检测素材为“X个百分点”而成稿误降格为“X%”的典型口径滑坡（排除 92.5% 等小数尾数误匹配）
+    pp_nums = {m.group(1) for m in re.finditer(r"(?<![\d.])(\d+(?:\.\d+)?)\s*个百分点", source)}
+    pp_downgraded = [
+        f"{n}个百分点→{n}%"
+        for n in sorted(pp_nums)
+        if re.search(rf"(?<![\d.]){re.escape(n)}\s*[%％]", draft)
+        and not re.search(rf"(?<![\d.]){re.escape(n)}\s*个百分点", draft)
+    ]
+
     return {
         "scope": "auto-fact-reconcile",
         "notice": "自动对账仅作机械线索（合理合计/换算值或成文当天日期可能出现在 draft_only，有意删略项可能出现在 source_only），请结合业务语境逐项确认。",
@@ -322,6 +460,9 @@ def audit_material(source: str, draft: str) -> dict:
         "source_only_quantities": source_only_qtys,
         "draft_only_titles": [t for t in drf_titles if t not in src_title_set],
         "source_only_titles": [t for t in src_titles if t not in drf_title_set],
+        "draft_only_docnos": [x for x in drf_docnos if _normalize_docno_key(x) not in src_docno_keys],
+        "source_only_docnos": [x for x in src_docnos if _normalize_docno_key(x) not in drf_docno_keys],
+        "pct_point_downgrades": pp_downgraded,
     }
 
 
@@ -389,10 +530,21 @@ def main(argv: list[str] | None = None) -> int:
                     ),
                 )
             source_label, draft_label = args.source, args.draft
+    except BrokenPipeError:
+        return 0
+    except KeyboardInterrupt:
+        print("ERROR: interrupted by user", file=sys.stderr)
+        return 130
     except (ValueError, OSError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps({"source": source_label, "draft": draft_label, **report}, ensure_ascii=False, indent=2))
+    except Exception as exc:
+        print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    try:
+        print(json.dumps({"source": source_label, "draft": draft_label, **report}, ensure_ascii=False, indent=2))
+    except BrokenPipeError:
+        return 0
     return 0
 
 

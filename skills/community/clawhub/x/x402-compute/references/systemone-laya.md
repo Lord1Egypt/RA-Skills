@@ -4,6 +4,15 @@ Laya is the open-source System One model served on SGL Grid as `convaiinnovation
 Use it for typed decisions, scoring, and compact no-output-language answers. It is not a chat
 completion model; do not call it through `/v1/chat/completions`.
 
+Two System One models are on the Grid:
+
+| Model id | Tier | Price | Notes |
+|---|---|---|---|
+| `convaiinnovations/laya` | confidential (attested nodes) | see `/v1/models?type=systemone` | Private, sealed requests supported. |
+| `singularity-layer/Singularity-xMESH-0.8B` | standard | $0.01 per 1M input tokens | Singularity Layer's own typed decision model. 2,048-token window, up to 16 questions. Served by our hosted container first, Grid nodes as backup. Answers carry `served_by`. |
+
+Both use the same request shape below; change `model` to switch.
+
 ## Consumer API
 
 Base URL: `https://grid.x402compute.cc`

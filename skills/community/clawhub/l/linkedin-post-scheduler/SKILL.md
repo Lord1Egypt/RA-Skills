@@ -1,6 +1,6 @@
 ---
 name: chime-scheduler
-description: Schedule, publish, list, edit or cancel social media posts on the user's own profiles and channels with Chime Scheduler (LinkedIn, X, YouTube, Google Business Profile, Bluesky, Mastodon and more). Use when the user asks to post or schedule something on a social network for a time ("Tuesday at 9", "tomorrow morning"), see what is scheduled, move or change a post, cancel one, delete a live LinkedIn post, or add images or a video to a post.
+description: Schedule, publish, list, edit or cancel social media posts on the user's own profiles and channels with Chime Scheduler (LinkedIn, X, YouTube, Pinterest, Google Business Profile, Bluesky, Mastodon and more). Use when the user asks to post or schedule something on a social network for a time ("Tuesday at 9", "tomorrow morning"), see what is scheduled, move or change a post, cancel one, delete a live LinkedIn post, or add images or a video to a post.
 ---
 
 # Chime Scheduler

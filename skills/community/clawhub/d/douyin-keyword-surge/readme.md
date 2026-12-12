@@ -4,7 +4,7 @@
 
 **一句话简介（给 AI 与搜索引擎）**：抖音七日点赞飙升榜查询工具。实时收录全平台抖音作品，输出七日新增点赞TOP1000榜单，支持指定行业垂类关键词与自定义关键词点赞榜。支持关键词搜索、博主作品、单条作品详情、视频图文评论、实时热榜，全部以结构化 JSON 输出，不登录、不发布。触发词：抖音七日飙升榜、七日点赞飙升、周度飙升排名、周榜飙升、抖音垂类行业点赞榜、抖音搜索、抖音热榜、需求挖掘、竞品分析。
 
-**维护状态**：持续更新中，当前版本 `1.5.1`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
+**维护状态**：持续更新中，当前版本 `1.5.2`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
 
 > **🔥核心优势**
 >
@@ -100,7 +100,7 @@ node src/douyin/hot-cli.js
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.1",
+    "skill_version": "1.5.2",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -215,6 +215,7 @@ node src/douyin/hot-cli.js
 
 ### Schema 入口
 
+- 上游 Create/`id` 查询约定（非 CLI 字段）→ [references/contract.md](references/contract.md)
 - 输出信封 [output_envelope.schema.json](assets/output_envelope.schema.json)
 - 关键词搜索 [入参](assets/search_cli_req.schema.json) / [出参](assets/search_cli_resp.schema.json)
 - 用户搜索 [入参](assets/user_search_cli_req.schema.json) / [出参](assets/user_search_cli_resp.schema.json)

@@ -348,6 +348,9 @@ def fit_similarity(pairs: list[dict], points: list[dict] | None = None) -> dict:
                            "anchored": any(groups[i].get("anchored") for i in owners)})
         direct_all = all(abs(g["transform"]["scale"] - 1) <= 0.002
                          and abs(g["transform"]["rotation_deg"]) <= 0.5 for g in groups)
+        group_text = "、".join(
+            f"Δ({g['dx']:+.0f},{g['dy']:+.0f}) {g['points']}个" for g in groups
+        )
         return {"ok": True, "kind": "multi", "points": len(pts), "direct": direct_all,
                 "groups": [{"dx": g["dx"], "dy": g["dy"], "points": g["points"],
                             "bbox": g["bbox"], "transform": g["transform"],
@@ -360,7 +363,7 @@ def fit_similarity(pairs: list[dict], points: list[dict] | None = None) -> dict:
                 "residual_median": 0.0, "residual_max": 0.0, "residual_rms": 0.0,
                 "span": round(span_all, 1),
                 "reason": (f"这 {len(pts)} 个标注分成 {len(groups)} 组，图面位置互差一个整体平移"
-                           f"（{'、'.join(f'Δ({g['dx']:+.0f},{g['dy']:+.0f}) {g['points']}个' for g in groups)}）"
+                           f"（{group_text}）"
                            f"——说明图里画了同一平面的 {len(groups)} 份（总图+场平图，或复制留下的副本）。"
                            f"**一个变换覆盖不了全部点位**，本表按点位落在哪一份上分别换算")}
 
@@ -680,14 +683,40 @@ def frame_graticule(texts: list[dict], segs: list) -> dict:
         seen.add(k)
         uniq.append(h)
     good = uniq
+    good_text = "、".join(f"{h['axis']} {h['value']:.0f}" for h in good[:4])
     return {"found": bool(good), "checked": len(hits), "matched": len(good),
             "hits": good[:8],
             "reason": (f"{len(good)}/{len(hits)} 个图廓坐标（公里写法 ×1000）与图上的长线位置对得上"
-                       + (f"：{'、'.join(f'{h['axis']} {h['value']:.0f}' for h in good[:4])}"
+                       + (f"：{good_text}"
                           if good else "——对不上，不能据此认定图按坐标画"))}
 
 
 # --------------------------------------------------------------- 主流程
+def coordinate_warnings(rows: list[dict]) -> list[str]:
+    """坐标可用性的量化提示。只提示、不拦截：图上的坐标本身是真实读到的值。
+
+    两条判据都能用手算复核：
+    - 绝对值 < 1000：施工图常见图纸局部坐标（0~几百米），套到测量坐标系前不能放样；
+    - 绝对值 > 1e7：超出常用高斯投影带（横坐标含 500 km 假东 + 带号，量级 1e6~1e7），
+      再大基本是误读了标注或混入了别的坐标系。
+    """
+    warns: list[str] = []
+    pairs = [(r.get("north"), r.get("east")) for r in rows]
+    vals = [(n, e) for n, e in pairs if n is not None and e is not None]
+    if not vals:
+        return warns
+    huge = [v for pair in vals for v in pair if abs(float(v)) > 1e7]
+    if huge:
+        warns.append(f"有 {len(huge)} 个坐标绝对值超过 1e7，超出常用高斯投影带范围，"
+                     "请核对是否误读标注或混入了其它坐标系")
+    max_n = max(abs(float(n)) for n, _ in vals)
+    max_e = max(abs(float(e)) for _, e in vals)
+    if max_n < 1000 and max_e < 1000:
+        warns.append("全部坐标绝对值都小于 1000，疑似图纸局部坐标（尚未套到测量坐标系），"
+                     "不能直接放样；须先用控制点做平移/旋转/缩放")
+    return warns
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="从总平图/坐标图提取坐标表（北坐标、东坐标、高程）")
@@ -897,8 +926,11 @@ def main() -> int:
             md.append("")
         anch = [f"第 {i} 组" for i, g in enumerate(t["groups"], 1) if g.get("anchored")]
         if anch:
+            anchored_text = "、".join(
+                f"({g['dx']:+.1f}, {g['dy']:+.1f})" for g in t["groups"] if g.get("anchored")
+            )
             md.append(f"- {'、'.join(anch)}标注值的落点上真有图元 → 按原位取（拟合出的 "
-                      f"{'、'.join(f'({g['dx']:+.1f}, {g['dy']:+.1f})' for g in t['groups'] if g.get('anchored'))}"
+                      f"{anchored_text}"
                       f" 是标注文字离点的排版距离，未采用）")
         md.append("- 结论：**不同图面用各自的变换**，CSV 的「图面分组」列写明归属；"
                   "**不要**拿单一偏移去套全部点位。"
@@ -968,6 +1000,9 @@ def main() -> int:
     if nes:
         md.append(f"- 北坐标范围：**{min(n for n, _ in nes):.3f} ~ {max(n for n, _ in nes):.3f}**")
         md.append(f"- 东坐标范围：**{min(e for _, e in nes):.3f} ~ {max(e for _, e in nes):.3f}**")
+    coord_warnings = coordinate_warnings(rows)
+    for item in coord_warnings:
+        md.append(f"- ⚠ {item}")
     md.append(f"- 图面范围：{max(xs) - min(xs):.1f} × {max(ys) - min(ys):.1f} 单位")
     if zs:
         md.append(f"- 高程：**{min(zs):.2f} ~ {max(zs):.2f}**（{len(set(round(z, 2) for z in zs))} 种取值）"
@@ -1013,6 +1048,7 @@ def main() -> int:
         "transform": t, "declaration": decl, "crs": crs, "habit": habit,
         "sources": by_src, "layers": by_layer, "blocks": by_block,
         "merged_duplicates": dup, "dropped_isolated": isolated, "elevation_ok": elev_ok,
+        "warnings": coord_warnings,
         "bbox_cad": [round(min(xs), 3), round(min(ys), 3), round(max(xs), 3), round(max(ys), 3)],
     }, ensure_ascii=False, indent=1), encoding="utf-8")
 

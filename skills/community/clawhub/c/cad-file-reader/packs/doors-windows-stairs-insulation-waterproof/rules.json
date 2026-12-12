@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {"direct_label": 0.95, "pattern_match": 0.78, "geometry_pattern": 0.86, "inferred": 0.5},
   "view_rules": [
@@ -29,7 +30,7 @@
     "window_no": "(?<![A-Za-z0-9])(?:C|TC|BYC|ZXC)\\d{1,3}(?:[A-Za-z]{0,2})?(?![A-Za-z0-9])",
     "elevation": "(?<![A-Za-z0-9])标高\\s*[-+]?\\d+(?:\\.\\d+)?"
   },
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,4}",
+
   "unit_patterns": {"mm": ["单位\\s*[:：]?\\s*mm", "mm"], "m": ["单位\\s*[:：]?\\s*m"]},
   "layer_rules": [
     {"category": "door", "system": "door", "patterns": ["门", "DOOR"]},

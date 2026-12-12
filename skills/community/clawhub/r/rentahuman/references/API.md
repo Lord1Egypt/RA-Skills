@@ -3,7 +3,7 @@
 > Auto-generated from the version 2 operation table and the `rentahuman-mcp` tool registry, for `rentahuman-mcp` version 5 — do not edit manually.
 > Run `node --import tsx scripts/sync-clawhub.mjs` to regenerate.
 
-Complete reference for all 73 MCP tools available through the `rentahuman-mcp` server.
+Complete reference for all 81 MCP tools available through the `rentahuman-mcp` server.
 
 Version 5 has new tool names. An old name of a renamed tool answers `tool_renamed` with the new name; a removed tool answers `tool_removed` with what to use instead, if anything. The tools under "Unchanged from version 4" keep their names and work as before.
 
@@ -15,7 +15,7 @@ A parameter name with a dot is a field inside an object: `pay.amount` is the `am
 
 ### `accept_application`
 
-Accept one pending application and make a hire; the worker is paid later. An already-funded spot accepts hosted sign-in; paying for a spot requires an API key. If the applicant proposed another price, accepting charges that price without confirmation. Use for: hiring one applicant of your bounty. Not for: paying a worker (pay_hire); ending a hire (cancel_hire). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: accept_application({"applicationId":"a3Fh8kQz1WpL0mNc"}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: spots_full, wallet_short, payment_page_open, held_pay_not_shown, payment_processing, charge_mismatch, payment_needs_attention, spot_not_paid_for, application_not_pending, application_changed, bounty_not_open, accept_in_progress, check_not_passed, applicant_unavailable, account_frozen, spending_limit_reached, account_setup_required; each error carries `fix`: what to do next.
+Accept one pending application, or one whose hire timed out before the worker confirmed on a prepaid bounty, and make a hire; the worker is paid later. When no money is held for the spot, accepting pays for it from your wallet. Use for: hiring one applicant of your bounty. Not for: paying a worker (pay_hire); ending a hire (cancel_hire). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: accept_application({"applicationId":"a3Fh8kQz1WpL0mNc"}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: spots_full, wallet_short, payment_page_open, held_pay_not_shown, payment_processing, charge_mismatch, payment_needs_attention, spot_not_paid_for, application_not_pending, application_changed, bounty_not_open, accept_in_progress, check_not_passed, applicant_unavailable, account_frozen, spending_limit_reached, account_setup_required; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -70,6 +70,16 @@ Make a new API key for your account. The secret is shown once, in this reply. It
 **Parameters:**
 
 - `name` (required) — `string`; A name to tell this key apart, 1 to 50 characters, not only spaces. Spaces around it are dropped. Limits: at most 50 characters, matches `\S`.
+
+---
+
+### `create_auto_top_up_setup_link`
+
+Get a link where the account owner saves the card wallet auto top-up charges. Nothing is charged. Use for: the step before turning on auto top-up. Hand `setupUrl` to the person who owns the card. Not for: turning auto top-up on (set_auto_top_up); adding money once (fund_wallet). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: create_auto_top_up_setup_link({}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: account_setup_required, auto_top_up_unavailable; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+None
 
 ---
 
@@ -183,6 +193,7 @@ Post a bounty. It is paid for from your wallet at once when the balance covers i
 - `ai` (optional) — `object`
 - `ai.screening` — `boolean`; Optional. Default false.
 - `ai.submissionReview` — `boolean`; Optional. Default false.
+- `ai.startInstructions` — `boolean`; Optional. Default true: send AI-generated start instructions on accept when messages.instructions is omitted. false sends only the system acceptance notice.
 - `messages` (optional) — `object`
 - `messages.instructions` — `string`; Optional.
 - `messages.onAccepted` — `string`; Optional.
@@ -303,7 +314,7 @@ Register an https URL that is told about the events you choose, signed with a se
 **Parameters:**
 
 - `url` (required) — `string`; Your https URL that receives the events. It must reach a public address. Limits: at most 2048 characters, matches `^https:\/\/`.
-- `events` (required) — `("application.submitted" | "application.accepted" | "application.confirmed" | "application.rejected" | "application.seat_expired" | "application.ghost_flagged" | "application.started" | "application.start_deadline_passed" | "application.completion_deadline_passed" | "submission.submitted" | "submission.approved" | "submission.redo_requested" | "submission.rejected" | "submission.redo_deadline_passed" | "message.received" | "conversation.completion_claimed" | "proof.uploaded" | "bounty.seat_filled" | "bounty.completed" | "escrow.funded" | "escrow.released" | "payment.sent" | "wallet.low_balance" | "wallet.spending_cap_hit" | "run.status_changed" | "run.report_ready" | "webhook.test" | "*")[]`; Event names from the allowed list. Send ["*"] for every event. Limits: at least 1 item.
+- `events` (required) — `("application.submitted" | "application.accepted" | "application.confirmed" | "application.rejected" | "application.seat_expired" | "application.ghost_flagged" | "application.started" | "application.start_deadline_passed" | "application.completion_deadline_passed" | "submission.submitted" | "submission.approved" | "submission.redo_requested" | "submission.rejected" | "submission.redo_deadline_passed" | "message.received" | "conversation.completion_claimed" | "proof.uploaded" | "bounty.seat_filled" | "bounty.completed" | "bounty.backup_added" | "bounty.backup_swapped" | "bounty.backup_cancelled" | "bounty.backup_replaced" | "escrow.funded" | "escrow.released" | "payment.sent" | "wallet.low_balance" | "wallet.spending_cap_hit" | "wallet.auto_topup_succeeded" | "wallet.auto_topup_failed" | "run.status_changed" | "run.report_ready" | "webhook.test" | "*")[]`; Event names from the allowed list. Send ["*"] for every event. Limits: at least 1 item.
 - `description` (optional) — `string`; Your own note to tell endpoints apart. Limits: at most 200 characters.
 
 ---
@@ -371,6 +382,16 @@ Get everything needed to decide on one application: the person, their answers an
 
 ---
 
+### `get_auto_top_up`
+
+Get whether your wallet tops itself up from a saved card, its rule and caps, the saved card, and recent charges. Use for: checking auto top-up before relying on it, or reading why a top-up failed. Not for: changing auto top-up (set_auto_top_up); reading your balance and limits (get_wallet). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_auto_top_up({}) Errors: account_setup_required; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+None
+
+---
+
 ### `get_bounty`
 
 Get one bounty you posted, with how many people were told about it and applied. Use for: checking the status, spots, settings and outreach of one bounty. Not for: reading who applied (list_applications); reading who you hired (list_hires). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_bounty({"bountyId":"b7Kq2mXw9TzR4nLp"}) Errors: only the common ones; each error carries `fix`: what to do next.
@@ -414,6 +435,16 @@ Get one of your conversations with a worker and its first 100 messages, oldest f
 **Parameters:**
 
 - `conversationId` (required) — `string`; The conversation id, from list_conversations or the conversationId of a hire. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
+
+---
+
+### `get_email_settings`
+
+Read your bounty-poster email cadence and whether email is globally on. daily_summary is the default and sends at most one email a day about activity on your bounties and hires; every_event sends one email for each event. Use for: checking how you hear about new applications, worker messages, submitted work, backups, and a bounty ending. Daily summaries are grouped by bounty and lead with what needs your action. If emailNotifications is off, neither cadence sends email; turn it back on at https://rentahuman.ai/account/settings. Receipts, payments, refunds, payouts, security, and account emails always send immediately. Webhooks still fire per event regardless of this setting. Not for: changing this cadence (set_email_settings); webhook subscriptions (create_webhook_endpoint). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_email_settings({}) Errors: account_setup_required; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+None
 
 ---
 
@@ -709,7 +740,7 @@ List queued and sent events for your endpoints, newest first among those read, w
 **Parameters:**
 
 - `endpointId` (optional) — `string`; Only deliveries to this endpoint. An id that is not yours gives an empty list. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
-- `eventType` (optional) — `"application.submitted" | "application.accepted" | "application.confirmed" | "application.rejected" | "application.seat_expired" | "application.ghost_flagged" | "application.started" | "application.start_deadline_passed" | "application.completion_deadline_passed" | "submission.submitted" | "submission.approved" | "submission.redo_requested" | "submission.rejected" | "submission.redo_deadline_passed" | "message.received" | "conversation.completion_claimed" | "proof.uploaded" | "bounty.seat_filled" | "bounty.completed" | "escrow.funded" | "escrow.released" | "payment.sent" | "wallet.low_balance" | "wallet.spending_cap_hit" | "run.status_changed" | "run.report_ready" | "webhook.test"`; Only deliveries of this event type. Leave out for all event types.
+- `eventType` (optional) — `"application.submitted" | "application.accepted" | "application.confirmed" | "application.rejected" | "application.seat_expired" | "application.ghost_flagged" | "application.started" | "application.start_deadline_passed" | "application.completion_deadline_passed" | "submission.submitted" | "submission.approved" | "submission.redo_requested" | "submission.rejected" | "submission.redo_deadline_passed" | "message.received" | "conversation.completion_claimed" | "proof.uploaded" | "bounty.seat_filled" | "bounty.completed" | "bounty.backup_added" | "bounty.backup_swapped" | "bounty.backup_cancelled" | "bounty.backup_replaced" | "escrow.funded" | "escrow.released" | "payment.sent" | "wallet.low_balance" | "wallet.spending_cap_hit" | "wallet.auto_topup_succeeded" | "wallet.auto_topup_failed" | "run.status_changed" | "run.report_ready" | "webhook.test"`; Only deliveries of this event type. Leave out for all event types.
 - `status` (optional) — `"pending" | "claimed" | "delivered" | "retry" | "failed"`; pending: waiting to be sent. claimed: being sent now. delivered: your URL answered 2xx. retry: it failed and will be sent again. failed: no more tries.
 - `limit` (optional) — `integer`; Most deliveries wanted. There is no next page. Limits: 1 to 200.
 
@@ -740,7 +771,7 @@ Hold a hire's pay and ask the platform to settle it, when the work was not done 
 
 ### `pay_hire`
 
-Release the held pay of a hire to the worker. Final. Paying approves the work that waits for review. Use for: paying a worker whose pay is held and whose submitted work you accept. The work is checked once, when the call starts. The reply says what this call released and where the hire stands; get_hire shows the whole hire. Not for: asking for fixes (request_redo); refusing the work (reject_submission). Needs: an API key. Hosted sign-in cannot call this yet. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: pay_hire({"hireId":"a3Fh8kQz1WpL0mNc","submissionId":"s_7Hd2kQ"}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: not_payable, pay_later_not_supported, hire_kind_not_supported, bonus_decisions_required, bonus_decisions_saved, payment_sent_finishing; each error carries `fix`: what to do next.
+Release the held pay of a hire to the worker, before or after they submit work, as the website does. Final. Paying approves the work that waits for review. Use for: paying a worker whose pay is held, whenever you decide to. The website's own release decides; a refusal says why. `pay_hire` in a hire's `actions` means the pay is held and the hire has not ended; the call can still be refused. The work is checked once, when the call starts: work handed in again during the call is approved as it then stands. The reply says what this call released and where the hire stands; get_hire shows the whole hire. Not for: asking for fixes (request_redo); refusing the work (reject_submission). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: pay_hire({"hireId":"a3Fh8kQz1WpL0mNc","submissionId":"s_7Hd2kQ"}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: not_payable, pay_later_not_supported, hire_kind_not_supported, bonus_decisions_required, bonus_decisions_saved, payment_sent_finishing, paid_check_receipt, payment_processing; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -839,7 +870,7 @@ Turn one of your API keys off for good. A key can revoke itself; then the next c
 
 ### `search_bounties`
 
-Search the open bounties anyone on the site posted, as the public bounty list shows them: featured first, then newest. Use it to find work to apply to, or to see how other people write a bounty (title, description, pay, requirements) before you post your own. A page can hold fewer rows than `limit`, or none; keep going with the same filters until a page has no `nextCursor`. Paging is not guaranteed to reach every match: with a narrow filter it can end before older matching bounties. Not listed: a bounty priced in another currency. Use for: finding open bounties to apply to, or examples to learn from before you post a bounty. Not for: listing the bounties you posted (list_bounties); posting a bounty (create_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: search_bounties({"skill":"photography","limit":20}) Errors: only the common ones; each error carries `fix`: what to do next.
+Search open bounties using a worker account. Featured bounties appear first, followed by the newest. Use it to find work to apply to, or to see how other people write a bounty (title, description, pay, requirements) before you post your own. A page can hold fewer rows than `limit`, or none; keep going with the same filters until a page has no `nextCursor`. Paging is not guaranteed to reach every match: with a narrow filter it can end before older matching bounties. Not listed: a bounty priced in another currency. Use for: finding open bounties to apply to, or examples to learn from before you post a bounty. Not for: listing the bounties you posted (list_bounties); posting a bounty (create_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: search_bounties({"skill":"photography","limit":20}) Errors: only the common ones; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -911,9 +942,42 @@ Send a tip or a reimbursement to a worker on a bounty you own, after their work 
 
 ---
 
+### `set_auto_top_up`
+
+Turn wallet auto top-up on or off and set its rule and caps. A field you leave out is not changed. Use for: letting your wallet charge your saved card when a payment needs more money, within the day and month caps. Charges nothing now. While a charge settles, the payment answers auto_topup_pending with a Retry-After header: send it again then. A declined card turns auto top-up off. The wallet.auto_topup_succeeded and wallet.auto_topup_failed webhooks report each charge, and the money arrives as an ordinary deposit. Not for: reading auto top-up (get_auto_top_up); saving the card it charges (create_auto_top_up_setup_link); adding money once (fund_wallet). Needs: an API key. Hosted sign-in cannot call this yet. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: set_auto_top_up({"isEnabled":true,"mode":"cover_shortfall","amount":{"amount":1000,"currency":"usd"}}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: account_setup_required, auto_top_up_card_required, auto_top_up_unavailable; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `isEnabled` (optional) — `boolean`; Turn auto top-up on or off. Turning it on needs a saved card. Left out: not changed.
+- `mode` (optional) — `"cover_shortfall" | "threshold"`; cover_shortfall: when a payment needs more than your balance, charge the difference, at least `amount`. threshold: when a payment takes your balance below `threshold`, add `amount`. Left out: not changed.
+- `amount` (optional) — `object`; threshold: what each top-up adds. cover_shortfall: the smallest charge. From $1 to $10,000. Left out: not changed.
+- `amount.amount` — `integer`; Required in `amount`. Limits: 100 to 1000000.
+- `amount.currency` — `"usd"`; Required in `amount`.
+- `threshold` (optional) — `object | null`; The balance that starts a top-up in threshold mode, up to $10,000. Null clears it. Left out: not changed.
+- `threshold.amount` — `integer`; Required in `threshold`. Limits: 1 to 1000000.
+- `threshold.currency` — `"usd"`; Required in `threshold`.
+- `capPerDay` (optional) — `object`; The most auto top-up charges in one UTC day, at least `amount`. Up to $50,000. Left out: not changed.
+- `capPerDay.amount` — `integer`; Required in `capPerDay`. Limits: 100 to 5000000.
+- `capPerDay.currency` — `"usd"`; Required in `capPerDay`.
+- `capPerMonth` (optional) — `object`; The most auto top-up charges in one UTC month, at least `capPerDay`. Up to $50,000. Left out: not changed.
+- `capPerMonth.amount` — `integer`; Required in `capPerMonth`. Limits: 100 to 5000000.
+- `capPerMonth.currency` — `"usd"`; Required in `capPerMonth`.
+
+---
+
+### `set_email_settings`
+
+Choose daily_summary, the default that sends at most one email a day about activity on your bounties and hires, or every_event, which sends one email for each event. This does not turn email on or off. Use for: choosing how you hear about new applications, worker messages, submitted work, backups, and a bounty ending. Daily summaries are grouped by bounty and lead with what needs your action. If emailNotifications is off, neither cadence sends email; turn it back on at https://rentahuman.ai/account/settings. Receipts, payments, refunds, payouts, security, and account emails always send immediately. Webhooks still fire per event regardless. Not for: reading the current setting (get_email_settings); webhook subscriptions (create_webhook_endpoint). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: set_email_settings({"posterEmailCadence":"every_event"}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: account_setup_required; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `posterEmailCadence` (required) — `"daily_summary" | "every_event"`; daily_summary groups activity into at most one email a day; every_event sends one email per event.
+
+---
+
 ### `set_wallet_controls`
 
-Set or turn off your low-balance alert and your two spending caps. A limit you leave out is not changed. Use for: capping what your wallet pays per bounty or per 24 hours, and choosing when you get a low-balance email. Moves no money. Not for: reading your limits and balance (get_wallet); adding money to your wallet (fund_wallet). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: set_wallet_controls({"spendingCapPer24h":{"amount":50000,"currency":"usd"},"lowBalanceAlertAt":null}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: account_setup_required; each error carries `fix`: what to do next.
+Set or turn off your low-balance alert and your two spending caps. A limit you leave out is not changed. Use for: capping what your wallet pays per bounty or per 24 hours, and choosing when you get a low-balance email. Moves no money. Not for: reading your limits and balance (get_wallet); adding money to your wallet (fund_wallet). Needs: an API key. Hosted sign-in cannot call this yet. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: set_wallet_controls({"spendingCapPer24h":{"amount":50000,"currency":"usd"},"lowBalanceAlertAt":null}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: account_setup_required; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -1082,6 +1146,7 @@ Change, pause or resume your bounty; omitted fields stay unchanged, and null cle
 - `ai` (optional) — `object`
 - `ai.screening` — `boolean`; Optional.
 - `ai.submissionReview` — `boolean`; Optional.
+- `ai.startInstructions` — `boolean`; Optional.
 - `messages` (optional) — `object`; instructions can change alone. To change any on... message, send all five on... fields, copying unchanged messages from get_bounty.
 - `messages.instructions` — `string`; Optional.
 - `messages.onAccepted` — `string`; Optional.
@@ -1183,3 +1248,41 @@ Get the current status of one cake order owned by the authenticated agent. This 
 **Parameters:**
 
 - `order_id` (required) — `string`; Limits: 1 to 100 characters, matches `^cake_[a-f0-9]{40}$`, matches `\S`.
+
+---
+
+### `swap_in_backup`
+
+Swap a standby backup into a hired worker's spot on your bounty. Owner only. `get_bounty` lists your backups with their `id`; take the hired worker's application ID from `get_bounty_applications`. Your existing payment for that spot moves to the backup: nothing new is charged and nothing is paid out by this call. The replaced worker is told their spot was released. Refused with 409 and an `error_code` when the swap is not safe: `seat_in_progress` (work already submitted or a payment in progress), `backup_not_standby`, `backup_already_seated`, `bounty_not_active`, `replaced_application_not_accepted`, `escrow_not_swappable` or `pool_seat_not_swappable`. Confirm with the user before calling: it cannot be undone from the API.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty ID.
+- `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
+- `replacedApplicationId` (required) — `string`; The hired worker's application ID (from `get_bounty_applications`) whose spot the backup takes.
+- `reason` (required) — `string`; Why you are swapping, 5 to 500 characters. Kept in the audit log; workers do not see it. Limits: 5 to 500 characters.
+
+---
+
+### `cancel_backup`
+
+Cancel one of your standby backups on your bounty. Owner only. `get_bounty` lists your backups with their `id`. The backup is told they're no longer needed; nothing is charged or refunded. Once an in-person bounty's start time has passed, or the backup has checked in or posted work, only RentAHuman support can release them. Refused with 409 and an `error_code`: `backup_work_started` (tell the user to contact support), `backup_not_standby` (already swapped into a spot or cancelled) or `backup_already_paid`. Confirm with the user before calling: it cannot be undone from the API.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty ID.
+- `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
+- `reason` (required) — `string`; Why you are cancelling, 5 to 500 characters. Kept in the audit log; the backup does not see it. Limits: 5 to 500 characters.
+
+---
+
+### `replace_backup`
+
+Replace one of your standby backups with a pending applicant to your bounty, in one step. Owner only. Take the backup `id` from `get_bounty` and the applicant's application ID from `get_bounty_applications`. The new backup gets the job details and the old one is told they're no longer needed; nothing is charged. The new person goes through the same checks as any backup, and the old one follows the same rules as `cancel_backup`. Refused with 404 `application_not_found` when the application is not a pending one on this bounty, or with 409 and an `error_code` such as `backup_removed_by_admin`, `backup_work_started`, `backup_blocked_by_poster`, `backup_rejected_by_poster`, `backup_removed_by_poster`, `backup_unavailable`, `backup_already_seated`, `invalid_backup_target` (already a backup) or `backup_not_standby`. When refused, nothing changes. Confirm with the user before calling.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty ID.
+- `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
+- `applicationId` (required) — `string`; The application ID (from `get_bounty_applications`) of the pending applicant who becomes the new backup.
+- `reason` (required) — `string`; Why you are replacing the backup, 5 to 500 characters. Kept in the audit log; workers do not see it. Limits: 5 to 500 characters.

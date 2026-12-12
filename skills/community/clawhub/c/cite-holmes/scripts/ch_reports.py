@@ -625,30 +625,36 @@ def annotate_completeness(results: list) -> int:
 # code → { "zh": 人话翻译 }。derive_error_codes 与 --explain 翻译表均由本表
 # 派生——评测「顶层错误码体系不完全统一」（派生表/翻译表两处手工维护漂移）
 # 的机制根除；E_DOU→E_DOI 更名经 _ERR_CODE_ALIAS 向后兼容。
+# v7.0.0 F76：错误码注册表升级——severity 三级（P0 身份级失败=不存在/张冠李戴/
+# 拼接；P1 实质不符=作者/撤稿/年份漂移；P2 注记级=期刊/跨语言/不可达/离线），
+# 与 VeriCite 九类引用错误分类学对齐（映射表见 references/GLOSSARY.md），
+# 审计分级 P0/P1/P2 与 FSS 三级严重度栈同向。
 ERROR_CODE_META = {
-    "E_DOI_NOT_FOUND": {"zh": "DOI 在 DOI.org 不存在（404）——疑似编造引用",
+    "E_DOI_NOT_FOUND": {"zh": "DOI 在 DOI.org 不存在（404）——疑似编造引用", "severity": "P0",
                         "grill": "该 DOI 从何而来（AI 生成/笔记转抄/数据库导出）？拼写逐字符核对过吗？"},
-    "E_TITLE_MISMATCH": {"zh": "DOI 存在但登记标题与声称不符——错引或张冠李戴",
+    "E_TITLE_MISMATCH": {"zh": "DOI 存在但登记标题与声称不符——错引或张冠李戴", "severity": "P0",
                          "grill": "登记论文与你要引的论文是同一篇吗？给出登记原文题名并说明差异成因。"},
-    "E_CROSS_LANG": {"zh": "跨语言标题无法机器比对——已保守处理，建议人工核对",
+    "E_CROSS_LANG": {"zh": "跨语言标题无法机器比对——已保守处理，建议人工核对", "severity": "P2",
                      "grill": "请附登记语言原题或罗马化题名，说明人工核对路径。"},
-    "E_ARXIV_NOT_FOUND": {"zh": "arXiv ID 官方 API 查无",
+    "E_ARXIV_NOT_FOUND": {"zh": "arXiv ID 官方 API 查无", "severity": "P0",
                           "grill": "该 arXiv ID 的出处？是否与正式发表版 DOI 重复登记？"},
-    "E_PMID_NOT_FOUND": {"zh": "PMID 在 PubMed E-utilities 查无",
+    "E_PMID_NOT_FOUND": {"zh": "PMID 在 PubMed E-utilities 查无", "severity": "P0",
                          "grill": "该 PMID 来源与位数核对过吗（8 位段常见拼误）？"},
-    "E_STITCHED": {"zh": "标识符拼接嫌疑（两键各真但疑似指向不同论文）",
+    "E_STITCHED": {"zh": "标识符拼接嫌疑（两键各真但疑似指向不同论文）", "severity": "P0",
                    "grill": "DOI 与 PMID 分别指向哪两篇？说明拼接成因与正确标识符。"},
-    "E_RETRACTED": {"zh": "命中撤稿记录（Crossref/Retraction Watch）",
+    "E_RETRACTED": {"zh": "命中撤稿记录（Crossref/Retraction Watch）", "severity": "P1",
                     "grill": "撤稿通告原文怎么说的？你的论断是否只依赖被撤部分？"},
-    "E_EXPRESSION_OF_CONCERN": {"zh": "编辑关注通告（Expression of Concern）——证据效力存疑，转人工",
+    "E_EXPRESSION_OF_CONCERN": {"zh": "编辑关注通告（Expression of Concern）——证据效力存疑，转人工", "severity": "P2",
                                 "grill": "EoC 范围覆盖你的论断吗？后续更正版是否已引用？"},
-    "E_AUTHOR_MISMATCH": {"zh": "作者姓氏与登记列表不符",
+    "E_AUTHOR_MISMATCH": {"zh": "作者姓氏与登记列表不符（实质名单不符=身份级风险证据）", "severity": "P1",
                           "grill": "作者列表差异是姓氏拼写、名字顺序还是他人论文？逐一说明。"},
-    "E_JOURNAL_MISMATCH": {"zh": "期刊名与登记不符",
+    "E_JOURNAL_MISMATCH": {"zh": "期刊名与登记不符", "severity": "P2",
                            "grill": "期刊名差异是更名/缩写/冒名？给出登记期刊全名与 ISSN。"},
-    "E_UNREACHABLE": {"zh": "来源抓取失败（超时/反爬/网络）——不等于不存在",
+    "E_YEAR_DRIFT": {"zh": "声称年份与登记年份不符（≥2 年）", "severity": "P1",
+                     "grill": "年份差异来自预印本/正式发表版本，还是引用了另一篇同主题论文？"},
+    "E_UNREACHABLE": {"zh": "来源抓取失败（超时/反爬/网络）——不等于不存在", "severity": "P2",
                       "grill": "换网络/代理重跑结果？URL 是否仍可在浏览器打开？"},
-    "E_OFFLINE": {"zh": "离线模式未执行核验",
+    "E_OFFLINE": {"zh": "离线模式未执行核验", "severity": "P2",
                   "grill": "本条未经注册库核验——联网重跑前不得作为已核实引用。"},
 }
 # v6.5.0 及更早版本的拼写码兼容读取（只进解释器，不再产出）
@@ -691,6 +697,8 @@ def derive_error_codes(r: dict) -> list:
         codes.append("E_AUTHOR_MISMATCH")
     if "期刊名不符" in note or "期刊" in note and "不符" in note:
         codes.append("E_JOURNAL_MISMATCH")
+    if "年份不符" in note:
+        codes.append("E_YEAR_DRIFT")
     if v == "unreachable":
         codes.append("E_UNREACHABLE")
     if r.get("note") and "offline" in str(r.get("note", "")).lower():
@@ -1330,10 +1338,16 @@ def render_md(
                 f"{context_check['n_listed']} 条中 {context_check['n_uncited']} 条"
                 f"未在正文引用{_us}——漏引或冗列建议（写作规范提示，非真伪判定）"
             )
+        _seen_warn = set()  # v7.0.0（深评 C1）：同编号多句引用不重复告警（渲染去重）
         for c in context_check["citations"]:
+            _wkey = (c["marker"], "unbound" if not c["bound"] else "low")
+            if _wkey in _seen_warn:
+                continue
             if not c["bound"]:
+                _seen_warn.add(_wkey)
                 lines.append(f"- ⚠️ {c['marker']} 未绑定——正文引用了清单外的编号/条目")
             elif c["anchor"] == "low":
+                _seen_warn.add(_wkey)
                 lines.append(
                     f"- ⚠️ {c['marker']} 锚词率 {c['anchor_rate']}"
                     f"（疑似错配引文：引文句与被引标题内容词重叠过低）→ 人工复核"
@@ -1553,7 +1567,11 @@ def render_html(
     cc_html_block = ""
     if context_check:
         rows_cc = []
+        _seen_cc = set()  # v7.0.0（深评 C1）：HTML 同编号重复行去重（保留首句上下文）
         for item_cc in context_check["citations"]:  # v3.8.0:变量名避开 f-string 后文的 c
+            if item_cc["marker"] in _seen_cc:
+                continue
+            _seen_cc.add(item_cc["marker"])
             if not item_cc["bound"]:
                 state = "⚠️ 未绑定（清单外条目）"
             elif item_cc["anchor"] == "low":
@@ -1845,7 +1863,11 @@ def explain_ref(r: dict) -> str:
     codes = r.get("error_codes") or derive_error_codes(r)
     if codes:
         codes = [_ERR_CODE_ALIAS.get(x, x) for x in codes]  # 旧拼写码兼容
-        zh = [_ERR_CODE_ZH.get(x, x) for x in codes]
+        _sev = [(ERROR_CODE_META.get(x) or {}).get("severity", "") for x in codes]
+        zh = [
+            (f"[{s}] " if s else "") + _ERR_CODE_ZH.get(x, x)
+            for x, s in zip(codes, _sev)
+        ]
         lines.append("错误码：" + "；".join(f"{x}（{z}）" for x, z in zip(codes, zh)))
     note = str(r.get("note") or "").strip()
     if note:

@@ -1,0 +1,17 @@
+{
+  "name": "high-value-business-model",
+  "version": "1.1.0",
+  "description": "高价值商业模式 Skill | 基于程文淦《高价值商业模式》5V模型与商业模式图谱（5纲10目11科40属100+案例），融合麦肯锡结构化思维与投行价值评估，专用于价值发现/价值转化/价值创新三大应用。",
+  "author": "Wang Dongjie (王东杰)",
+  "credentials": "CGMA / CMA / ACCA / AICPA / CFA III / CIA / CISA",
+  "title": "CFO · 上海三问投资控股集团有限公司",
+  "homepage": "https://github.com/yjkj999999/high-value-business-model",
+  "repository": { "type": "git", "url": "https://github.com/yjkj999999/high-value-business-model.git" },
+  "clawhub": "https://clawhub.ai/yjkj999999",
+  "tags": ["business-model", "value-discovery", "value-conversion", "value-innovation", "5v-model", "strategy", "mckinsey", "investment-banking", "consulting"],
+  "created": "2026-12-09",
+  "updated": "2026-12-09",
+  "license": "MIT",
+  "source_book": "高价值商业模式 - 程文淦 - 人民邮电出版社 - 2026-11 - ISBN 9787115703170",
+  "fused_skills": ["super-advisor-investment-banking", "mckinsey-100y-knowledge-base"]
+}

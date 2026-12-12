@@ -2,18 +2,15 @@
 
 **English** | [简体中文](docs/README.zh.md) | [日本語](docs/README.ja.md) | [Español](docs/README.es.md)
 
-### When your agent needs to pay OpenRouter, Venice, Porkbun or another service with the crypto you already hold
+### Pay OpenRouter with USDC, USDT, ETH, BNB, POL, SOL or BTC over Lightning
 
-OpenRouter crypto top-ups and other Coinbase-hosted invoices settle in USDC on
-Base. This skill pays them from whatever you hold instead, and it does three
-things the official path cannot:
+Use the ROZO Checkout CLI or agent skill to quote an OpenRouter top-up and pay
+from your wallet or exchange.
 
-- **Pay from the chain you are already on.** USDT or USDC on Solana, BNB Chain,
-  Ethereum, Polygon or Arbitrum, USDC on Base or Stellar, BTC over Lightning, or
-  a native coin: ETH on Ethereum, Base or Arbitrum, BNB, SOL or POL. Coinbase's
-  own direct pay takes USDC on Base.
-- **No Coinbase account.** Pay the deposit address from any wallet or straight
-  from an exchange withdrawal. No sign-up, no API key, no browser.
+- **Stablecoins.** Pay with USDC or USDT on Solana, BNB Chain, Ethereum,
+  Polygon or Arbitrum, or with USDC on Base or Stellar.
+- **Native coins.** Choose ETH, BNB, POL, SOL or BTC over Lightning when offered
+  in your quote.
 - **Scriptable.** OpenRouter's crypto credits API (`POST /api/v1/credits/coinbase`)
   now returns `410 Gone`, so top-ups can no longer be automated there. Once you
   have the payment link, paying it is one command an agent or a cron job can
@@ -86,7 +83,7 @@ node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 
 | Coin | `--with` | Chain id | Notes |
 |---|---|---|---|
-| ETH on Ethereum | `eth-ethereum` | `1` | 18 decimals (wei); $1 minimum |
+| ETH on Ethereum | `eth-ethereum` | `1` | 18 decimals (wei); $1 minimum at the time of writing |
 | ETH on Base | `eth-base` | `8453` | 18 decimals (wei) |
 | ETH on Arbitrum | `eth-arbitrum` | `42161` | 18 decimals (wei) |
 | BNB | `bnb-bnb` or `bnb` | `56` | 18 decimals |
@@ -94,8 +91,10 @@ node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 | POL | `pol-polygon` or `pol` | `137` | 18 decimals |
 
 A native coin is offered only when the invoice's quote lists it (`quote` shows
-which), and only for invoices up to 10,000 OpenRouter credits (about $10,500;
-POL: up to $3,500). The order is **exact-out**, like
+which). Per-order limits are set by the service, not by this CLI: an invoice
+outside them is refused by the service before anything is created, and the CLI
+shows the service's own message (at the time of writing: up to 10,000
+OpenRouter credits, about $10,500; POL up to $3,500). The order is **exact-out**, like
 Lightning: send exactly the coin amount in the deposit block. Its price is
 locked only until the time shown (about an hour, while the OpenRouter link
 itself stays payable about 24 hours); after that, do not send it,
@@ -123,8 +122,10 @@ See https://docs.rozo.ai/start/accepted-currencies and https://docs.rozo.ai/prod
 ZEC from a shielded balance (Beta): `pay <link> --with zec --shielded` prints the
 Unified Address, the exact amount and a ZIP-321 payment URI to scan with a shielded
 wallet such as Zashi. The CLI never sends ZEC. Pay the exact amount in one
-transaction; underpayments are not refunded automatically. Beta limit $1,200 per
-payment, minimum $5. Transparent ZEC: use https://checkout.rozo.ai/zec.
+transaction; underpayments are not refunded automatically. Per-payment limits are
+set by the service, which refuses an order outside them before anything is
+created; the CLI shows that answer (at the time of writing: $5 to $3,500).
+Transparent ZEC: use https://checkout.rozo.ai/zec.
 
 ## Which wallet do I need?
 
@@ -625,6 +626,21 @@ The full list of what this refuses to do, and why, is in
 
 ## Changelog
 
+- **0.1.38**: per-order limits are left to the service. The CLI no longer
+  refuses an invoice on its own copy of a limit (native coin and shielded ZEC
+  maximums and minimums, the x402 top up minimum), so a limit change on the
+  service applies to installed copies at once. When quote-invoice or
+  create-invoice refuses with a 4xx, the CLI shows the service's `message`
+  verbatim with its `code` and `hint`, keeps the full response in
+  `error.details.body` and marks the result `refusedBy: "service"`. Only a
+  plain refusal (400/403/422 naming no order or payment state) is marked
+  `nothingCreated: true` and says nothing was created or paid; a 409 or a
+  response about an existing order keeps its `rozoPaymentId` and says to check
+  that order before paying again. `quote`
+  reports the service's current native limits (`nativeOffered[].minUsd` and
+  `maxUsd`) for information only. The removed client codes are
+  `NATIVE_AMOUNT_TOO_HIGH`, `NATIVE_AMOUNT_TOO_LOW`, `NATIVE_AMOUNT_UNKNOWN`,
+  `ZEC_AMOUNT_TOO_HIGH`, `ZEC_AMOUNT_TOO_LOW` and `ZEC_AMOUNT_UNKNOWN`.
 - **0.1.30**: `merchants` output names payment processors less. Breaking for
   the 1-day-old JSON: the raw `rails` array is gone; each service has
   `payVia` (`"cli"` or `"web_checkout"`) next to `payableWithThisCli`. The link

@@ -1,333 +1,168 @@
 #!/usr/bin/env node
-// Offline regression tests for youtube-transcript-native-node.
-// No network, no real yt-dlp invocation.
-
-import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import {
-  dedupRollingCues,
-  dedupRollingPhrases,
-  isAllowedYouTubeUrl,
-  parseArgs,
-  parseVtt,
-} from "./fetch.mjs";
-
-const skillRoot = new URL("..", import.meta.url);
-
-function runFetch(args, env = process.env) {
-  const fixtureScript = env.YOUTUBE_TRANSCRIPT_SELFTEST_FIXTURE_ARG || "";
-  const childEnv = { ...env };
-  delete childEnv.YOUTUBE_TRANSCRIPT_SELFTEST_FIXTURE_ARG;
-  const fetchArgs = fixtureScript ? ["--self-test-fixture", fixtureScript, ...args] : args;
-  return spawnSync(process.execPath, ["scripts/fetch.mjs", ...fetchArgs], {
-    cwd: skillRoot,
-    encoding: "utf8",
-    env: childEnv,
-  });
-}
-
-function selfTestEnv(extra = {}) {
-  return { ...process.env, YOUTUBE_TRANSCRIPT_SELFTEST: "1", ...extra };
-}
-
-function withFakeYtDlp(callback) {
-  const fakeDir = mkdtempSync(join(tmpdir(), "fake-ytdlp-"));
-  const fakeScript = join(fakeDir, "fake-ytdlp.mjs");
-  writeFileSync(fakeScript, `
-import { dirname, join } from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
-const args = process.argv.slice(2);
-if (process.env.FAKE_YTDLP_ARGV_FILE) {
-  writeFileSync(process.env.FAKE_YTDLP_ARGV_FILE, JSON.stringify({ args, env: process.env }, null, 2), "utf8");
-}
-const outIndex = args.indexOf("-o");
-const outTemplate = outIndex >= 0 ? args[outIndex + 1] : join(process.cwd(), "%(id)s.%(ext)s");
-const dir = dirname(outTemplate);
-mkdirSync(dir, { recursive: true });
-if (process.env.FAKE_YTDLP_SLEEP_MS) await new Promise(r => setTimeout(r, Number(process.env.FAKE_YTDLP_SLEEP_MS)));
-const large = process.env.FAKE_YTDLP_LARGE ? " word".repeat(200) : "alpha beta gamma delta";
-const repeated = "one two three one two three four";
-const vtt = "WEBVTT\\n\\n00:00:01.000 --> 00:00:02.000\\nalpha beta gamma\\n\\n00:00:02.000 --> 00:00:03.000\\n" + (process.env.FAKE_YTDLP_REPEAT ? repeated : large) + "\\n";
-const lang = process.env.FAKE_YTDLP_LANG || "en";
-if (!process.env.FAKE_YTDLP_NO_VTT) writeFileSync(join(dir, "abc." + lang + ".vtt"), vtt, "utf8");
-const stderr = process.env.FAKE_YTDLP_STDERR || "";
-if (stderr) process.stderr.write(stderr.replaceAll("<TMPDIR>", dir));
-if (process.env.FAKE_YTDLP_STDOUT_SPAM) process.stdout.write("x".repeat(Number(process.env.FAKE_YTDLP_STDOUT_SPAM)));
-if (process.env.FAKE_YTDLP_STDERR_SPAM) process.stderr.write("e".repeat(Number(process.env.FAKE_YTDLP_STDERR_SPAM)));
-const meta = process.env.FAKE_YTDLP_MANUAL
-  ? { title: "Fixture Video", subtitles: { [lang]: [{}] }, automatic_captions: {} }
-  : { title: "Fixture Video", subtitles: {}, automatic_captions: { [lang]: [{}] } };
-process.stdout.write(JSON.stringify(meta) + "\\n");
-process.exit(Number(process.env.FAKE_YTDLP_CODE || "0"));
-`, "utf8");
-  const env = selfTestEnv({ YOUTUBE_TRANSCRIPT_SELFTEST_FIXTURE_ARG: fakeScript });
-  try { return callback(env, fakeScript); }
-  finally { rmSync(fakeDir, { recursive: true, force: true }); }
-}
-
-const sampleVtt = `WEBVTT
-Kind: captions
-Language: en
-
-cue-1
-00:00:01.000 --> 00:00:03.000
-<c>Hello &amp; welcome</c>
-
-00:03.500 --> 00:05.000
-<00:00:03.500>Hello &amp; welcome to the show</c>
-
-00:00:05.000 --> 00:00:08.000
-welcome to the show today
-`;
-
-const cues = parseVtt(sampleVtt);
-assert.deepEqual(cues, [
-  { start: "00:00:01", text: "Hello & welcome" },
-  { start: "00:00:03", text: "Hello & welcome to the show" },
-  { start: "00:00:05", text: "welcome to the show today" },
-]);
-
-const shortCue = parseVtt(`WEBVTT\n\n00:01.100 --> 00:02.200\nshort cue\n`);
-assert.deepEqual(shortCue, [{ start: "00:00:01", text: "short cue" }]);
-
-const rolling = dedupRollingCues([
-  { start: "00:00:01", text: "alpha beta gamma" },
-  { start: "00:00:02", text: "alpha beta gamma delta epsilon" },
-  { start: "00:00:03", text: "gamma delta epsilon zeta eta" },
-]);
-assert.deepEqual(rolling, [
-  { start: "00:00:01", text: "alpha beta gamma" },
-  { start: "00:00:02", text: "delta epsilon" },
-  { start: "00:00:03", text: "zeta eta" },
-]);
-
-assert.equal(
-  dedupRollingPhrases("one two three one two three four five six"),
-  "one two three four five six"
-);
-
-const manualCues = parseVtt(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nkeep this phrase\n\n00:00:02.000 --> 00:00:03.000\nkeep this phrase\n`);
-assert.deepEqual(manualCues, [{ start: "00:00:01", text: "keep this phrase" }]);
-
-for (const url of [
-  "https://youtu.be/abc123",
-  "https://www.youtube.com/watch?v=abc123",
-  "https://m.youtube.com/watch?v=abc123",
-  "https://www.youtube.com/shorts/abc123def",
-  "https://www.youtube.com/live/abc123def",
-  "https://www.youtube.com/embed/abc123def",
-]) assert.equal(isAllowedYouTubeUrl(url), true, `${url} should pass`);
-for (const url of [
-  "http://youtu.be/abc123",
-  "https://user:pass@youtube.com/watch?v=abc123",
-  "https://example.com/watch?v=abc123",
-  "https://youtube.com.evil.com/watch?v=abc123",
-  "https://youtube.com@evil.com/watch?v=abc123",
-  "https://www.youtube.com/playlist?list=PLsecret",
-  "https://www.youtube.com/@channel/videos",
-  "https://www.youtube.com/results?search_query=secret",
-  "https://www.youtube.com/redirect?q=https://evil.example",
-  "https://youtu.be/",
-  "file:///tmp/video",
-]) assert.equal(isAllowedYouTubeUrl(url), false, `${url} should fail`);
-
-for (const lang of ["../../etc", "en;rm-rf", "", "a".repeat(33), "-o", "_en", ".en", "all", "en--x", "en.x"]) {
-  const r = runFetch(["--url", "https://youtu.be/abc123", "--lang", lang]);
-  assert.notEqual(r.status, 0, `${lang} should be rejected`);
-  assert.match(r.stderr, /--lang must/);
-}
-assert.equal(parseArgs(["--url", "https://youtu.be/abc123", "--lang", "en-US"]).lang, "en-US");
-assert.equal(parseArgs(["--url", "https://youtu.be/abc123", "--lang", "zh-Hans"]).lang, "zh-Hans");
-for (const argv of [["--url", "https://example.com/watch?v=nope"], ["--url", "https://youtu.be/abc123", "--unknown"]]) {
-  const r = runFetch(argv);
-  assert.notEqual(r.status, 0, `${argv.join(" ")} should fail`);
-}
-
-const credentialedUrl = "https://user:secret-pass@youtube.com/watch?v=abc123";
-const credentialedReject = runFetch(["--url", credentialedUrl]);
-assert.notEqual(credentialedReject.status, 0);
-assert.match(credentialedReject.stderr, /<redacted-credentials>/);
-assert.doesNotMatch(credentialedReject.stderr, /user|secret-pass/);
-for (const malformedCredentialLikeUrl of [
-  "https://user:secret-pass@",
-  "user:secret-pass@youtube.com/watch?v=abc123",
-  "//user:secret-pass@youtube.com/watch?v=abc123",
-  "https://user:p@ss@",
-  "https://user:sec@ret-pass@",
-  "user:p@ss@youtube.com/watch?v=abc123",
-  "//user:sec@ret-pass@youtube.com/watch?v=abc123",
-]) {
-  const malformedCredentialedReject = runFetch(["--url", malformedCredentialLikeUrl]);
-  assert.notEqual(malformedCredentialedReject.status, 0, malformedCredentialLikeUrl + " should be rejected");
-  assert.match(malformedCredentialedReject.stderr, /<redacted-credentials>/);
-  assert.doesNotMatch(malformedCredentialedReject.stderr, /user|secret-pass|p@ss|sec@ret-pass|ret-pass/);
-}
-
-const malformedQuerySecretReject = runFetch(["--url", "not-a-youtube-url?token=sk_test_secret_url_canary_1234567890", "--json"]);
-assert.notEqual(malformedQuerySecretReject.status, 0);
-assert.match(malformedQuerySecretReject.stderr, /<redacted-query>/);
-assert.doesNotMatch(malformedQuerySecretReject.stderr, /sk_test_secret_url_canary_1234567890|token=/);
-
-const playlistReject = runFetch(["--url", "https://www.youtube.com/playlist?list=secret-playlist-canary&token=secret-query-canary", "--json"]);
-assert.notEqual(playlistReject.status, 0);
-assert.match(playlistReject.stderr, /single-video YouTube URL/);
-assert.match(playlistReject.stderr, /<redacted-query>/);
-assert.doesNotMatch(playlistReject.stderr, /secret-playlist-canary|secret-query-canary|token=/);
-
-const invalidDomainQueryReject = runFetch(["--url", "https://www.youtube.invalid/watch?v=secret-video-id&token=secret-query-canary", "--json"]);
-assert.notEqual(invalidDomainQueryReject.status, 0);
-assert.match(invalidDomainQueryReject.stderr, /<redacted-query>/);
-assert.doesNotMatch(invalidDomainQueryReject.stderr, /secret-video-id|secret-query-canary|token=/);
-
-const longMalformedPrefix = `not-a-youtube-url-${"x".repeat(260)}`;
-const longMalformedQueryReject = runFetch(["--url", `${longMalformedPrefix}?token=LONG_QUERY_CANARY_1234567890`, "--json"]);
-assert.notEqual(longMalformedQueryReject.status, 0);
-assert.match(longMalformedQueryReject.stderr, /<redacted-query>/);
-assert.doesNotMatch(longMalformedQueryReject.stderr, /LONG_QUERY_CANARY_1234567890|token=/);
-
-const longMalformedFragmentReject = runFetch(["--url", `${longMalformedPrefix}#frag=LONG_FRAGMENT_CANARY_1234567890`, "--json"]);
-assert.notEqual(longMalformedFragmentReject.status, 0);
-assert.match(longMalformedFragmentReject.stderr, /<redacted-fragment>/);
-assert.doesNotMatch(longMalformedFragmentReject.stderr, /LONG_FRAGMENT_CANARY_1234567890|frag=/);
-
-const missingDepDir = mkdtempSync(join(tmpdir(), "missing-ytdlp-"));
-try {
-  const missing = runFetch(["--url", "https://youtu.be/abc123"], { ...process.env, PATH: missingDepDir });
-  assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /yt-dlp not found on PATH/);
-  assert.equal(missing.stdout, "");
-} finally { rmSync(missingDepDir, { recursive: true, force: true }); }
-
-const syntheticHomePath = join(tmpdir(), "synthetic-home", "youtube-transcript-native-node", "scripts", "fetch.mjs");
-const thrownPath = runFetch(["--url", "https://youtu.be/abc123"], selfTestEnv({ YOUTUBE_TRANSCRIPT_TEST_THROW_PATH: syntheticHomePath }));
-assert.notEqual(thrownPath.status, 0);
-assert.equal(thrownPath.stdout, "");
-assert.match(thrownPath.stderr, /unexpected error/);
-assert.doesNotMatch(thrownPath.stderr, /synthetic-home|youtube-transcript-native-node|fetch\.mjs/);
-assert.match(thrownPath.stderr, /<tmp>|<home>/);
-
-const forwardSlashPath = `${homedir().replaceAll("\\", "/")}/youtube-transcript-native-node/scripts/fetch.mjs`;
-const thrownForwardSlashPath = runFetch(["--url", "https://youtu.be/abc123"], selfTestEnv({ YOUTUBE_TRANSCRIPT_TEST_THROW_PATH: `file:///${forwardSlashPath}` }));
-assert.notEqual(thrownForwardSlashPath.status, 0);
-assert.equal(thrownForwardSlashPath.stdout, "");
-assert.match(thrownForwardSlashPath.stderr, /unexpected error/);
-assert.doesNotMatch(thrownForwardSlashPath.stderr, /Users|youtube-transcript-native-node|fetch\.mjs/);
-assert.match(thrownForwardSlashPath.stderr, /<home>/);
-
-withFakeYtDlp((env, fakeScript) => {
-  const noRealYtDlpDir = mkdtempSync(join(tmpdir(), "no-real-ytdlp-"));
-  try {
-    const inertHook = runFetch(["--url", "https://youtu.be/abc123"], {
-      ...process.env,
-      PATH: noRealYtDlpDir,
-      ...(process.platform === "win32" ? { Path: noRealYtDlpDir } : {}),
-      YOUTUBE_TRANSCRIPT_SELFTEST: "1",
-      YOUTUBE_TRANSCRIPT_TEST_YTDLP_SCRIPT: fakeScript,
-    });
-    assert.notEqual(inertHook.status, 0);
-    assert.match(inertHook.stderr, /yt-dlp not found on PATH/);
-  } finally {
-    rmSync(noRealYtDlpDir, { recursive: true, force: true });
-  }
-
-  const ok = runFetch(["--url", "https://youtu.be/abc123", "--json"], env);
-  assert.equal(ok.status, 0, ok.stderr);
-  const payload = JSON.parse(ok.stdout);
-  assert.equal(payload.title, "Fixture Video");
-  assert.equal(payload.auto, true);
-  assert.match(payload.transcript, /alpha beta gamma delta/);
-
-  const argvCapture = join(dirname(fakeScript), "argv-capture.json");
-  const envSanitized = runFetch(["--url", "https://youtu.be/abc123", "--json"], {
-    ...env,
-    FAKE_YTDLP_ARGV_FILE: argvCapture,
-    YOUTUBE_TRANSCRIPT_FAKE_SECRET: "must-not-reach-child",
-  });
-  assert.equal(envSanitized.status, 0, envSanitized.stderr);
-  const captured = JSON.parse(readFileSync(argvCapture, "utf8"));
-  for (const requiredArg of ["--ignore-config", "--no-cache-dir", "--no-plugin-dirs", "--skip-download", "--no-playlist"]) {
-    assert.ok(captured.args.includes(requiredArg), `${requiredArg} should be passed to yt-dlp`);
-  }
-  assert.equal(captured.env.YOUTUBE_TRANSCRIPT_FAKE_SECRET, undefined);
-  assert.equal(captured.env.HOME || "", "");
-  assert.equal(captured.env.USERPROFILE || "", "");
-  assert.equal(captured.env.APPDATA || "", "");
-  assert.equal(captured.env.LOCALAPPDATA || "", "");
-  assert.equal(captured.env.XDG_CONFIG_HOME || "", "");
-  assert.equal(captured.env.XDG_CACHE_HOME || "", "");
-
-  const plain = runFetch(["--url", "https://youtu.be/abc123"], env);
-  assert.equal(plain.status, 0, plain.stderr);
-  assert.match(plain.stdout, /alpha beta gamma delta/);
-  assert.doesNotMatch(plain.stdout, /\[00:/);
-
-  const stamped = runFetch(["--url", "https://youtu.be/abc123", "--timestamps"], env);
-  assert.equal(stamped.status, 0, stamped.stderr);
-  assert.match(stamped.stdout, /\[00:00:01\]/);
-
-  const repeatedDedup = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_REPEAT: "1" });
-  const repeatedNoDedup = runFetch(["--url", "https://youtu.be/abc123", "--json", "--no-dedup"], { ...env, FAKE_YTDLP_REPEAT: "1" });
-  assert.equal(repeatedDedup.status, 0, repeatedDedup.stderr);
-  assert.equal(repeatedNoDedup.status, 0, repeatedNoDedup.stderr);
-  assert.notEqual(JSON.parse(repeatedDedup.stdout).transcript, JSON.parse(repeatedNoDedup.stdout).transcript);
-
-  const manual = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_MANUAL: "1" });
-  assert.equal(manual.status, 0, manual.stderr);
-  assert.equal(JSON.parse(manual.stdout).auto, false);
-
-  const es = runFetch(["--url", "https://youtu.be/abc123", "--json", "--lang", "es"], { ...env, FAKE_YTDLP_LANG: "es" });
-  assert.equal(es.status, 0, es.stderr);
-  assert.equal(JSON.parse(es.stdout).lang, "es");
-
-  const noVtt = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_NO_VTT: "1" });
-  assert.notEqual(noVtt.status, 0);
-  assert.equal(noVtt.stdout, "");
-  assert.match(noVtt.stderr, /no subtitles available/);
-
-  const nonzero = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_CODE: "1", FAKE_YTDLP_STDERR: "HTTP Error 429 in <TMPDIR>\n" });
-  assert.equal(nonzero.status, 0, nonzero.stderr);
-  assert.match(nonzero.stderr, /warning: yt-dlp exited with code 1/);
-  assert.match(nonzero.stderr, /rate-limiting/);
-  assert.doesNotMatch(nonzero.stdout, /warning|yt-dlp exited/);
-  assert.doesNotMatch(nonzero.stderr, /yt-transcript-|fake-ytdlp-/);
-  JSON.parse(nonzero.stdout);
-
-  const tooLarge = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_LARGE: "1", YOUTUBE_TRANSCRIPT_TEST_MAX_CHARS: "10" });
-  assert.notEqual(tooLarge.status, 0);
-  assert.equal(tooLarge.stdout, "");
-  assert.match(tooLarge.stderr, /transcript exceeds max output size/);
-
-  const childStdoutTooLarge = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_STDOUT_SPAM: "500", YOUTUBE_TRANSCRIPT_TEST_MAX_STDOUT_CHARS: "100" });
-  assert.notEqual(childStdoutTooLarge.status, 0);
-  assert.equal(childStdoutTooLarge.stdout, "");
-  assert.match(childStdoutTooLarge.stderr, /yt-dlp stdout exceeded max capture size/);
-
-  const childStderrTooLarge = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, FAKE_YTDLP_STDERR_SPAM: "500", YOUTUBE_TRANSCRIPT_TEST_MAX_STDERR_CHARS: "100" });
-  assert.notEqual(childStderrTooLarge.status, 0);
-  assert.equal(childStderrTooLarge.stdout, "");
-  assert.match(childStderrTooLarge.stderr, /yt-dlp stderr exceeded max diagnostic size/);
-
-  const timeout = runFetch(["--url", "https://youtu.be/abc123"], { ...env, FAKE_YTDLP_SLEEP_MS: "200", YOUTUBE_TRANSCRIPT_TEST_TIMEOUT_MS: "20" });
-  assert.notEqual(timeout.status, 0);
-  assert.equal(timeout.stdout, "");
-  assert.match(timeout.stderr, /yt-dlp timed out/);
-
-  const readDirFailure = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, YOUTUBE_TRANSCRIPT_TEST_REMOVE_TEMP_BEFORE_READDIR: "1" });
-  assert.notEqual(readDirFailure.status, 0);
-  assert.equal(readDirFailure.stdout, "");
-  assert.match(readDirFailure.stderr, /could not read temp dir/);
-  assert.doesNotMatch(readDirFailure.stderr, /yt-transcript-|fake-ytdlp-|youtube-transcript-native-node|fetch\.mjs/);
-  assert.match(readDirFailure.stderr, /<tmp>|<home>/);
-
-  const readVttFailure = runFetch(["--url", "https://youtu.be/abc123", "--json"], { ...env, YOUTUBE_TRANSCRIPT_TEST_REMOVE_VTT_BEFORE_READ: "1" });
-  assert.notEqual(readVttFailure.status, 0);
-  assert.equal(readVttFailure.stdout, "");
-  assert.match(readVttFailure.stderr, /could not read \.vtt file/);
-  assert.doesNotMatch(readVttFailure.stderr, /yt-transcript-|fake-ytdlp-|youtube-transcript-native-node|fetch\.mjs/);
-  assert.match(readVttFailure.stderr, /<tmp>|<home>/);
+// Offline, explicit unit/process tests. No YouTube, models or ambient test redirection.
+import assert from 'node:assert/strict';
+import {promises as fs} from 'node:fs';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {parseArgs,isAllowedYouTubeUrl,paddingBytes,runChild,classifyDevice,inferWithFallback,sizeGuard,conversionArgs} from './fetch.mjs';
+const extra=process.argv.slice(2);
+if(extra.length&&!(extra.length===2&&extra[0]==='--ffmpeg'&&path.isAbsolute(extra[1])))throw Error('Optional test input: --ffmpeg ABSOLUTE_TRUSTED_EXE');
+let passed=0;
+async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
+const base=['--audio',path.resolve('local.wav'),'--ffmpeg',process.execPath,'--model',path.resolve('model.bin')];
+await test('canonical YouTube URLs',()=>{for(const x of ['https://www.youtube.com/watch?v=qxXKQhnBJyk','https://youtu.be/_uyN-ie7L9g'])assert.ok(isAllowedYouTubeUrl(x));});
+await test('URL rejection before dependencies',()=>{for(const x of ['http://youtu.be/qxXKQhnBJyk','https://evil.test/watch?v=qxXKQhnBJyk','https://youtu.be/qxXKQhnBJyk#x','https://www.youtube.com/watch?v=qxXKQhnBJyk&list=abc','https://youtube.com/watch?v=short'])assert.equal(isAllowedYouTubeUrl(x),false);});
+await test('absolute prerequisite paths',()=>assert.throws(()=>parseArgs(['--url','https://youtu.be/qxXKQhnBJyk','--ffmpeg','relative','--model','relative','--yt-dlp','relative'])));
+await test('explicit local mode',()=>{const o=parseArgs(base);assert.equal(o.lang,'en');assert.equal(o.url,undefined);});
+await test('duplicate/unknown/caption flags rejected',()=>{for(const tail of [['--lang','en','--lang','es'],['--no-dedup'],['--timestamps'],['--wat']])assert.throws(()=>parseArgs([...base,...tail]));});
+await test('exactly one source',()=>{assert.throws(()=>parseArgs(base.slice(2)));assert.throws(()=>parseArgs([...base,'--url','https://youtu.be/qxXKQhnBJyk']));});
+await test('bounded Whisper language',()=>{for(const x of ['all','en:queue=1','EN','en-US',''])assert.throws(()=>parseArgs([...base,'--lang',x]));assert.equal(parseArgs([...base,'--lang','auto']).lang,'auto');});
+await test('padding final partial queue',()=>{assert.equal(paddingBytes(29.95*32000),1600);assert.equal(paddingBytes(30*32000),0);assert.equal(paddingBytes(30*32000+2),959998);assert.equal(paddingBytes(2),959998);});
+await test('invalid PCM rejected',()=>{for(const n of [0,1,-2,NaN,Infinity])assert.throws(()=>paddingBytes(n));});
+await test('conversion restricts input demuxers and protocols before input',()=>{
+ const args=conversionArgs('source.local'), input=args.indexOf('-i');
+ for(const flag of ['-protocol_whitelist','-format_whitelist'])assert.ok(args.indexOf(flag)>=0&&args.indexOf(flag)<input);
+ assert.equal(args[args.indexOf('-protocol_whitelist')+1],'file,pipe');
+ const formats=args[args.indexOf('-format_whitelist')+1].split(',');
+ assert.deepEqual(formats,['aac','flac','matroska','webm','mov','mp4','m4a','3gp','3g2','mj2','mp3','ogg','wav']);
+ for(const blocked of ['dash','hls','concat','sdp'])assert.ok(!formats.includes(blocked));
+ assert.equal(args[input+1],'source.local');
 });
-
-process.stdout.write("youtube-transcript-native-node offline self-test passed\n");
+await test('validated device selection and auto default',()=>{assert.equal(parseArgs(base).device,'auto');for(const d of ['auto','cpu','gpu'])assert.equal(parseArgs([...base,'--device',d]).device,d);for(const d of ['cuda','GPU','cpu:queue=1',''])assert.throws(()=>parseArgs([...base,'--device',d]));});
+const confirmed='whisper_model_load: Vulkan0 total size = 573.40 MB\nwhisper_backend_init_gpu: using Vulkan0 backend';
+await test('positive matched GPU allocation and selection required',()=>{for(const d of ['gpu','auto']){const r=classifyDevice(confirmed,d);assert.equal(r.actualDevice,'gpu');assert.equal(r.backend,'Vulkan0');assert.deepEqual(r.warnings,[]);}});
+await test('discovery flags mismatches and zero allocation never confirm GPU',()=>{for(const log of ['', 'ggml_vulkan: Found 1 Vulkan devices use_gpu = true gpu_device = 0','whisper_backend_init_gpu: using Vulkan0 backend','whisper_model_load: Vulkan0 total size = 573.40 MB',confirmed.replace('573.40','0'),confirmed.replace('using Vulkan0','using Vulkan1')]){assert.throws(()=>classifyDevice(log,'gpu'),/not confirmed/);assert.equal(classifyDevice(log,'auto').actualDevice,'unconfirmed');assert.equal(classifyDevice(log,'auto').warnings.length,1);}});
+await test('CPU fallback disclosed and explicit GPU rejects fallback',()=>{const log='whisper_model_load: CPU total size = 573.40 MB\nwhisper_backend_init_gpu: no GPU found';assert.equal(classifyDevice(log,'auto').actualDevice,'cpu');assert.equal(classifyDevice(log,'auto').warnings.length,1);assert.throws(()=>classifyDevice(log,'gpu'));assert.equal(classifyDevice(confirmed,'cpu').actualDevice,'cpu');});
+await test('auto GPU success does not retry',async()=>{
+ const calls=[];const r=await inferWithFallback('auto',async m=>{calls.push(m);return {actualDevice:'gpu',warnings:[]};},async()=>assert.fail('reset'));
+ assert.deepEqual(calls,['gpu']);assert.equal(r.actualDevice,'gpu');
+});
+await test('auto GPU exit failure resets output then retries CPU once',async()=>{
+ const calls=[];const r=await inferWithFallback('auto',async m=>{calls.push(m);if(m==='gpu')throw Object.assign(Error('exit'),{inferenceExitFailure:true});return {actualDevice:'cpu',warnings:[]};},async()=>calls.push('reset'));
+ assert.deepEqual(calls,['gpu','reset','cpu']);assert.equal(r.requestedDevice,'auto');assert.equal(r.actualDevice,'cpu');assert.match(r.warnings[0],/retried once/);
+});
+await test('auto unconfirmed GPU output discarded before CPU retry',async()=>{
+ const calls=[];const r=await inferWithFallback('auto',async m=>{calls.push(m);return {actualDevice:m==='gpu'?'unconfirmed':'cpu',warnings:[]};},async()=>calls.push('reset'));
+ assert.deepEqual(calls,['gpu','reset','cpu']);assert.equal(r.actualDevice,'cpu');
+});
+await test('explicit GPU and CPU never retry',async()=>{
+ for(const mode of ['gpu','cpu']){let n=0;await assert.rejects(inferWithFallback(mode,async()=>{n++;throw Object.assign(Error('exit'),{inferenceExitFailure:true});},async()=>assert.fail('reset')),/exit/);assert.equal(n,1);}
+});
+await test('safety failures never trigger CPU recovery',async()=>{
+ for(const reason of ['time budget','stdout limit','execution blocked','filesystem failure']){let n=0;await assert.rejects(inferWithFallback('auto',async()=>{n++;throw Error(reason);},async()=>assert.fail('reset')));assert.equal(n,1);}
+});
+await test('CPU recovery failure propagates without further attempts',async()=>{
+ const calls=[];await assert.rejects(inferWithFallback('auto',async m=>{calls.push(m);throw Object.assign(Error(m+' failed'),{inferenceExitFailure:true});},async()=>calls.push('reset')),/cpu failed/);assert.deepEqual(calls,['gpu','reset','cpu']);
+});
+await test('reset failure prevents CPU recovery',async()=>{
+ const calls=[];await assert.rejects(inferWithFallback('auto',async m=>{calls.push(m);return {actualDevice:'unconfirmed'};},async()=>{throw Error('reset failed');}),/reset failed/);assert.deepEqual(calls,['gpu']);
+});
+const work=await fs.mkdtemp(path.join(tmpdir(),'video-text-test-'));
+try{
+ const scripts=path.dirname(fileURLToPath(import.meta.url));
+ const linked=path.join(work,'linked-scripts');
+ await fs.symlink(scripts,linked,process.platform==='win32'?'junction':'dir');
+ for(const [kind,dir] of [['direct',scripts],['linked',linked]]){
+  await test(kind+' CLI help executes',()=>{
+   const r=spawnSync(process.execPath,[path.join(dir,'fetch.mjs'),'--help'],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+   assert.ifError(r.error);assert.equal(r.status,0);assert.match(r.stdout,/Usage: fetch\.mjs/);assert.match(r.stdout,/AAC, FLAC, Matroska\/WebM, QuickTime\/MP4, MPEG audio \(mp3 demuxer\), Ogg and WAV/);assert.match(r.stdout,/No playlists\/manifests/);assert.equal(r.stderr,'');
+  });
+  await test(kind+' CLI unknown option fails',()=>{
+   const r=spawnSync(process.execPath,[path.join(dir,'fetch.mjs'),'--wat'],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+   assert.ifError(r.error);assert.equal(r.status,1);assert.equal(r.stdout,'');assert.match(r.stderr,/Unknown option/);
+  });
+ }
+ await fs.writeFile(path.join(work,'import-only.mjs'),`await import(${JSON.stringify(new URL('./fetch.mjs',import.meta.url).href)});console.log('import only');`);
+ await test('import does not execute CLI',()=>{
+  const r=spawnSync(process.execPath,[path.join(work,'import-only.mjs'),'--wat'],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+  assert.ifError(r.error);assert.equal(r.status,0);assert.equal(r.stdout.trim(),'import only');assert.equal(r.stderr,'');
+ });
+ await test('import with unresolved argv entry does not execute CLI or expose path',()=>{
+  const r=spawnSync(process.execPath,['--input-type=module','--eval',`process.argv[1]=${JSON.stringify(path.join(work,'absent-entry.mjs'))};await import(${JSON.stringify(new URL('./fetch.mjs',import.meta.url).href)});console.log('import only')`],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+  assert.ifError(r.error);assert.equal(r.status,0);assert.equal(r.stdout.trim(),'import only');assert.equal(r.stderr,'');
+ });
+  // Loader entry identity must ignore spoofed argv in an importing process.
+  const guardFixture=path.join(work,'argv-spoof-import.mjs');
+  await fs.writeFile(guardFixture,`process.argv=[process.argv[0],process.argv[2],...process.argv.slice(3)];
+await import(${JSON.stringify(new URL('./fetch.mjs',import.meta.url).href)});
+console.log('fixture returned');`);
+  for(const [kind,entry] of [['direct',path.join(scripts,'fetch.mjs')],['linked',path.join(linked,'fetch.mjs')]])await test(kind+' argv spoof stays import-only',()=>{
+    const r=spawnSync(process.execPath,[guardFixture,entry,'--wat'],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+    assert.ifError(r.error);assert.equal(r.status,0);assert.equal(r.stdout.trim(),'fixture returned');assert.equal(r.stderr,'');
+   });
+  await test('unrelated argv entry stays import-only',()=>{
+   const r=spawnSync(process.execPath,[guardFixture,path.join(work,'unrelated.mjs'),'--wat'],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+   assert.ifError(r.error);assert.equal(r.status,0);assert.equal(r.stdout.trim(),'fixture returned');assert.equal(r.stderr,'');
+  });
+ await test('import without argv entry stays import-only',()=>{
+   const r=spawnSync(process.execPath,['--input-type=module','--eval',`delete process.argv[1];await import(${JSON.stringify(new URL('./fetch.mjs',import.meta.url).href)});console.log('import only')`],{encoding:'utf8',timeout:10000,windowsHide:true,shell:false});
+   assert.ifError(r.error);assert.equal(r.status,0);assert.equal(r.stdout.trim(),'import only');assert.equal(r.stderr,'');
+  });
+  // Deterministic list/stat race; restore the shared fs method before other tests.
+ for(const code of ['ENOENT','EACCES'])await test('size monitor '+code+' disposition',async()=>{
+  const original=fs.lstat;let calls=0;
+  try{
+   fs.lstat=async()=>{calls++;throw Object.assign(Error('fixture'),{code});};
+   if(code==='ENOENT')await sizeGuard(work);
+   else await assert.rejects(sizeGuard(work),e=>e.code===code);
+   assert.ok(calls>0);
+  }finally{fs.lstat=original;}
+ });
+ await test('size monitor missing directory still fails',async()=>assert.rejects(sizeGuard(path.join(work,'missing')),e=>e.code==='ENOENT'));
+ await test('size monitor still rejects links',async()=>assert.rejects(sizeGuard(work),/symlink/));
+ await fs.unlink(linked);
+ await test('size monitor accepts ordinary bounded files',async()=>sizeGuard(work));
+ await fs.writeFile(path.join(work,'success.mjs'),"console.log('text');");
+ await fs.writeFile(path.join(work,'fail.mjs'),"process.exitCode=3;");
+ await fs.writeFile(path.join(work,'hang.mjs'),"setInterval(()=>{},1000);");
+ await fs.writeFile(path.join(work,'noisy.mjs'),"process.stdout.write('x'.repeat(2100000));");
+ await test('literal no-shell process success',async()=>assert.equal((await runChild(process.execPath,['success.mjs'],work,Date.now()+5000,'test')).stdout.trim(),'text'));
+ await test('nonzero child never accepted',async()=>assert.rejects(runChild(process.execPath,['fail.mjs'],work,Date.now()+5000,'test'),/failed/));
+ await test('only transcription nonzero exit is retry eligible',async()=>{for(const stage of ['test','transcription'])await assert.rejects(runChild(process.execPath,['fail.mjs'],work,Date.now()+5000,stage),e=>e.inferenceExitFailure===(stage==='transcription'));});
+ await fs.writeFile(path.join(work,'oversized.mjs'),"import fs from 'node:fs';fs.writeFileSync('transcript.txt','x'.repeat(2000001));process.exitCode=3;");
+ await test('fast nonzero oversized transcript blocks CPU retry',async()=>{
+   let calls=0,resets=0;
+   await assert.rejects(inferWithFallback('auto',async()=>{
+     calls++;
+     return runChild(process.execPath,['oversized.mjs'],work,Date.now()+5000,'transcription');
+   },async()=>{resets++;await fs.rm(path.join(work,'transcript.txt'),{force:true});}),e=>/output limit/.test(e.message)&&e.inferenceExitFailure!==true);
+   assert.equal(calls,1);assert.equal(resets,0);
+   assert.equal((await fs.stat(path.join(work,'transcript.txt'))).size,2000001);
+   await fs.rm(path.join(work,'transcript.txt'));
+ });
+ await test('time budget enforced',async()=>assert.rejects(runChild(process.execPath,['hang.mjs'],work,Date.now()+150,'test'),/time budget/));
+ await test('stdout bounded',async()=>assert.rejects(runChild(process.execPath,['noisy.mjs'],work,Date.now()+5000,'test'),/stdout limit/));
+ if(extra.length){
+  const ffmpeg=extra[1], deadline=Date.now()+120000;
+  const generate=args=>runChild(ffmpeg,['-hide_banner','-nostdin','-v','error','-f','lavfi','-i','sine=frequency=440:duration=0.2',...args],work,deadline,'synthetic fixture');
+  for(const [format,codec] of [['wav','pcm_s16le'],['mp3','libmp3lame'],['flac','flac'],['ogg','libopus'],['webm','libopus'],['m4a','aac'],['aac','aac']]){
+   await test('synthetic '+format+' conversion',async()=>{
+    const input='fixture.'+format;await generate(['-c:a',codec,input]);
+    await runChild(ffmpeg,conversionArgs(input),work,deadline,'audio conversion');
+    assert.ok((await fs.stat(path.join(work,'audio.pcm'))).size>0);await fs.unlink(path.join(work,'audio.pcm'));
+   });
+  }
+  await generate(['-c:a','aac','-f','dash','fixture.mpd']);
+  const checkManifest=async file=>{
+   const restricted=conversionArgs(file);
+   const unrestricted=[...restricted], at=unrestricted.indexOf('-format_whitelist');unrestricted.splice(at,2);
+   const control=spawnSync(ffmpeg,unrestricted,{cwd:work,encoding:'utf8',shell:false,windowsHide:true,timeout:10000,maxBuffer:2000000});
+   assert.ifError(control.error);
+   assert.equal(control.status,0,'Synthetic manifest positive control must decode');
+   assert.ok((await fs.stat(path.join(work,'audio.pcm'))).size>0);await fs.unlink(path.join(work,'audio.pcm'));
+   const denied=spawnSync(ffmpeg,restricted,{cwd:work,encoding:'utf8',shell:false,windowsHide:true,timeout:10000,maxBuffer:2000000});
+   assert.ifError(denied.error);assert.notEqual(denied.status,0);assert.match(denied.stderr,/not on whitelist/);
+   await assert.rejects(fs.stat(path.join(work,'audio.pcm')),e=>e.code==='ENOENT');
+  };
+  await test('synthetic DASH manifest blocked before conversion',async()=>{
+   await checkManifest('fixture.mpd');
+  });
+  await fs.writeFile(path.join(work,'fixture.concat'),"ffconcat version 1.0\nfile fixture.wav\n");
+  await test('synthetic concat manifest blocked before conversion',async()=>{
+   await checkManifest('fixture.concat');
+  });
+ }
+}finally{await fs.rm(work,{recursive:true,force:true});}
+console.log(passed+' '+(extra.length?'offline/synthetic conversion':'offline')+' checks PASS; inference and live retrieval are separate gates.');

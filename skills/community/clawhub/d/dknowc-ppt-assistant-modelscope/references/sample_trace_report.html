@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据流通交易专题汇报（示例）</title>
+<style>
+:root{
+  --navy:#20242c; --navy-2:#3a4152;
+  --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --line-strong:#cbd2dd;
+  --brand:#6512ad; --brand-2:#8b5cf6; --brand-soft:#ede9fe;
+  --grad:linear-gradient(135deg,#6512ad,#8b5cf6);
+  --policy:#0f9d6e; --policy-soft:#e3f5ee;
+  --case:#9a6700; --case-soft:#fdf3dc;
+  --ref:#4b5563; --ref-soft:#f0f1f4;
+  --warn:#9a6700; --danger:#e5484d; --ok:#0f9d6e;
+  --shadow-1:0 1px 3px rgba(24,20,40,.04),0 8px 30px rgba(24,20,40,.08);
+  --shadow-2:0 3px 9px rgba(101,18,173,.22),0 14px 36px rgba(24,20,40,.14);
+  --primary-bright:#8b5cf6; --tint:#f3edfc; --tint-2:#faf7ff; --tint-bd:#e9dff9;
+  --tint-strong:#e6d9f9; --tint-bd-strong:#d3bef0; --body-c:#3b4152; --card-bd:#e8e6f0;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:#f4f5f7;line-height:1.75;font-size:14.5px}
+a{color:var(--brand)}
+
+/* ===== 数据可视化（1.4.0 一体化：图表并入核验报告，不再另出独立报告） ===== */
+/* 主形态：图表跟着它展示的数据所在章节走（.chart-inline 插在该章节正文之后） */
+.chart-inline{margin:18px 0 4px;padding-top:14px;border-top:1px dashed var(--line)}
+.chart-h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--ink)}
+/* 退化形态：锚点缺失/匹配不上时，作为独立章节排在核验报告单之后、正文之前 */
+.chart-section{background:#fff;border-radius:14px;box-shadow:var(--shadow-1);padding:22px 26px 18px;margin:0 0 16px}
+.chart-h2{margin:0 0 6px;font-size:16px;line-height:1.4}
+.chart-note{margin:0 0 14px;color:var(--muted);font-size:12px}
+.chart-section .card,.chart-inline .card{box-shadow:none;padding:0;border:0;background:transparent}
+.chart-section .viz-panel h3,.chart-inline .viz-panel h3{margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.viz-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;align-items:start}
+@media(max-width:900px){.viz-duo{grid-template-columns:1fr}}
+
+/* ===== 顶栏 ===== */
+.banner{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:8px 22px 9px}
+.banner-bar{display:flex;align-items:center;gap:14px;max-width:1080px;margin:0 auto}
+.banner-bar .tb-title{flex:0 1 auto;min-width:0;max-width:30%;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;color:var(--muted);font-size:12.5px}
+.banner-bar .view-switch{margin:0 auto}
+.banner-bar .tb-tools{flex:0 0 auto}
+.banner-bar .view-switch{border-color:#d9c9f4;background:#fff;box-shadow:0 1px 3px rgba(24,20,40,.04)}
+.banner-bar .view-switch button{color:#70678a;padding:6px 18px;font-size:13px}
+.banner-bar .view-switch button.on{background:var(--grad);color:#fff}
+.banner .orig-q{max-width:1080px;margin:7px auto 0;color:var(--ink);font-size:13.5px;line-height:1.6;text-align:center}
+.banner .orig-q b{color:var(--brand);margin-right:2px}
+.banner .meta{max-width:1080px;margin:3px auto 0;color:var(--muted);font-size:11.5px;letter-spacing:.3px;text-align:center}
+  vertical-align:middle;margin:0 6px}
+.view-switch{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.view-switch button{border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;
+  padding:5px 14px;cursor:pointer}
+.view-switch button.on{background:var(--grad);color:#fff}
+.tb-tools{display:flex;gap:6px}
+.tb-tools button{border:1px solid var(--line);border-radius:8px;background:#fff;color:#3b3550;
+  font-size:12.5px;font-weight:700;padding:5px 11px;cursor:pointer}
+.tb-tools button:hover{border-color:var(--brand-2);color:var(--brand)}
+.tb-tools button[aria-pressed="true"]{background:var(--grad);border-color:var(--brand);color:#fff}
+.print-menu{position:relative;display:inline-flex}
+.print-drop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;display:flex;flex-direction:column;gap:4px;
+  min-width:190px;padding:6px;background:#fff;border:1px solid var(--tint-bd);border-radius:10px;
+  box-shadow:var(--shadow-2);text-align:left}
+.print-drop[hidden]{display:none}
+.print-drop button{border:0;background:none;border-radius:7px;color:var(--ink);font-size:12.5px;font-weight:600;
+  padding:8px 12px;cursor:pointer;text-align:left;font-family:inherit;white-space:nowrap}
+.print-drop button:hover{background:var(--tint);color:var(--brand)}
+.progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6512ad,#8b5cf6)}
+
+
+/* ===== 容器与视图 ===== */
+.container{max-width:1080px;margin:0 auto;padding:0 18px}
+#view-body,#view-report,#view-library{display:none}
+.app[data-view="body"] #view-body{display:block}
+.app[data-view="report"] #view-report{display:block}
+.app[data-view="library"] #view-library{display:block}
+#view-body{padding-bottom:26px}
+/* 文头标题（正文页/报告页各自成档的居中标题） */
+.paper-title{margin:14px 0 18px;font-size:20px;font-weight:800;color:var(--ink);text-align:center;line-height:1.55;letter-spacing:.3px}
+@media (max-width:680px){.paper-title{font-size:17.5px;margin-bottom:16px}}
+
+/* ===== 过程回顾条 ===== */
+.process{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-1);
+  padding:15px 20px 13px;margin:0 auto 16px;position:relative}
+.p-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.p-head b{font-size:14.5px;color:var(--navy);letter-spacing:1px}
+.p-head span{font-size:11.5px;color:var(--muted)}
+.p-steps{list-style:none;display:flex;align-items:stretch;gap:8px;margin:0;padding:0;flex-wrap:wrap}
+.p-step{display:flex;gap:9px;align-items:center;min-width:0;flex:1 1 150px;
+  border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#fafbfc}
+.p-no{flex:none;width:24px;height:24px;border-radius:50%;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.p-txt{min-width:0}
+.p-txt b{display:block;font-size:12.8px;color:var(--navy);line-height:1.5}
+.p-txt i{display:block;font-style:normal;font-size:11px;color:var(--muted);line-height:1.5;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-step.done{border-color:#bfe8da;background:#f2faf7}
+.p-step.done .p-no{background:var(--ok)}
+.p-step.bad{border-color:#f6c9cb;background:#fffafa}
+.p-step.bad .p-no{background:var(--danger)}
+.p-step.expandable{cursor:pointer}
+.p-step.expandable:hover{border-color:var(--brand)}
+.p-arrow{align-self:center;color:#b9c6d9;font-size:16px;font-weight:700;flex:none}
+.p-detail{display:none;margin-top:10px;border-top:1px dashed var(--line-strong);padding-top:9px}
+.p-detail.show{display:block}
+.pd-row{display:flex;justify-content:space-between;gap:14px;padding:3px 2px;font-size:12.3px;flex-wrap:wrap}
+.pd-row b{color:var(--navy);font-weight:700;min-width:0}
+.pd-row span{color:var(--muted)}
+
+/* ===== 核验报告视图 ===== */
+#view-report{padding-bottom:26px}
+.warn-box{margin:0 0 16px;padding:13px 16px;border:1.5px solid var(--danger);border-radius:10px;
+  background:#fdf3f3;color:#8f2626;font-size:13.5px;line-height:1.7}
+.verify{margin:0 0 16px;background:#fff;border:1px solid #bfe8da;border-left:4px solid var(--ok);
+  border-radius:14px;padding:16px 20px;box-shadow:var(--shadow-1)}
+.verify.fail{border-color:#f6c9cb;border-left-color:var(--danger);background:#fffafa}
+.v-head{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;color:var(--ok)}
+.verify.fail .v-head{color:var(--danger)}
+.v-shield{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;
+  align-items:center;justify-content:center;font-size:12px;flex:none}
+.verify.fail .v-shield{background:var(--danger)}
+.v-stamp{margin-left:auto;font-size:11px;border:1.5px solid var(--ok);color:var(--ok);border-radius:5px;
+  padding:1px 8px;letter-spacing:2px;flex:none}
+.v-stamp.bad{border-color:var(--danger);color:var(--danger)}
+.v-reasons{margin-top:6px;font-size:12.5px;color:var(--danger)}
+.v-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-top:10px}
+.vi{display:flex;gap:7px;align-items:baseline;font-size:12.5px;color:#3b3550;line-height:1.7;min-width:0}
+.vi .s{font-weight:800;flex:none}
+.vi .s.ok{color:var(--ok)}
+.vi .s.warn{color:var(--warn)}
+.vi .s.fail{color:var(--danger)}
+.vi .s.man{color:var(--case)}
+.vi .s.none{color:var(--muted)}
+.vi .d{color:var(--muted);min-width:0}
+.v-note{margin-top:11px;padding-top:9px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--muted);line-height:1.7}
+.v-checks{margin-top:9px}
+.v-checks summary{cursor:pointer;color:var(--brand);font-weight:700;font-size:12.5px;list-style:none;display:inline-flex;align-items:center;gap:5px}
+.v-checks summary::-webkit-details-marker{display:none}
+.v-checks summary::before{content:"＋";font-weight:700;font-size:12px}
+.v-checks[open] summary::before{content:"－"}
+.v-checks ul{margin:7px 0 0 4px;padding-left:16px}
+.v-checks li{font-size:12.5px;color:var(--sub);line-height:1.72;margin:5px 0}
+
+/* 正文（原型复刻）：章节 / 段落 / 角标 / 句后溯源卡 */
+.doc-paper{background:#fff;border-radius:14px;box-shadow:var(--shadow-1);padding:26px 34px 22px;margin:0 0 16px}
+.body-external-note{font-size:12px;line-height:1.65;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 11px;margin:0 0 16px}
+.chapter{margin:40px 0 0}
+.chapter:first-child{margin-top:6px}
+.ch-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;scroll-margin-top:86px}
+.ch-head h2{font-size:19.5px;font-weight:700;color:var(--ink);letter-spacing:.2px;line-height:1.4;flex:1;min-width:0}
+.ch-head::after{content:"";flex-basis:110px;height:1px;background:linear-gradient(90deg,#e9dff9,transparent);order:3;flex-grow:0;flex-shrink:0}
+.ch-head .sec-badge{order:4;flex:none;font-size:11.5px;color:var(--ok);background:var(--policy-soft);border-radius:6px;padding:2px 9px;font-weight:700}
+.ch-head .sec-badge.bad{color:var(--danger);background:#fdecec}
+.ch-head .sec-badge.warn{color:var(--warn);background:#fff6e5}
+@media(min-width:1000px){.ch-head::after{flex-basis:200px}}
+.lead{font-size:15.5px;line-height:1.95;color:var(--body-c);margin:14px 0;padding:0 2px;word-break:break-word}
+.para{font-size:15.5px;line-height:1.95;color:var(--body-c);margin:14px 0;padding:0 2px;word-break:break-word}
+.para b.kw,.lead b.kw{font-weight:600;color:var(--ink)}
+.doc-divider{border:0;border-top:1px solid var(--line);margin:18px 0}
+code{padding:1px 5px;border-radius:4px;background:#f3f4f6;color:#3f3d52;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.tbl-wrap{max-width:100%;overflow-x:auto;margin:8px 0}
+.data-tbl{width:100%;border-collapse:collapse;border:1px solid var(--line);font-size:13px}
+.data-tbl th,.data-tbl td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;line-height:1.65}
+.data-tbl th{background:#f5f6f8;font-weight:700;color:#3f3d52}
+
+/* 角标 */
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:18px;padding:0 5px;margin:0 2px 2px 3px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--brand);background:var(--tint);border:1px solid var(--tint-bd);border-radius:5px;cursor:pointer;vertical-align:super;line-height:1;transition:.14s;position:relative;top:-1px;user-select:none;font-family:inherit}
+.cite:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+.cite a{color:inherit;text-decoration:none;border-bottom:0}
+.cite.flash{background:var(--brand);color:#fff}
+.cite.unresolved{color:var(--danger);background:#fdf7f7;border-color:#f6c9cb}
+
+/* 段落级证据 chips（引文卡） */
+/* 行内引文 jb（原型复刻）：角标后小胶囊，点击展开块级卡（溯源原文+引文摘录） */
+.jb{display:inline-block;vertical-align:top;max-width:100%;margin:2px 4px 2px 0;position:relative}
+.jb.active{display:block;margin:12px 0 2px;max-width:none}
+.jb-name{display:inline-flex;align-items:center;gap:6px;max-width:380px;min-height:26px;padding:4px 13px;border-radius:13px;border:1px solid var(--tint-bd);background:var(--tint);color:#540e8f;font-family:inherit;font-size:12px;font-weight:600;line-height:18px;cursor:pointer;transition:.16s;white-space:nowrap}
+.jb-name:hover{background:#fff;border-color:var(--brand)}
+.jb-name .jb-id{flex:none;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff;background:linear-gradient(135deg,#6512ad,#8b5cf6);box-shadow:0 1px 3px rgba(101,18,173,.28)}
+.jb-name .jb-txt{overflow:hidden;text-overflow:ellipsis}
+.jb-name svg{flex:none;transition:transform .2s}
+.jb.active .jb-name{max-width:100%;white-space:normal;line-height:20px;color:var(--ink);background:#fff;font-size:13.5px;font-weight:700;text-align:left}
+.jb.active .jb-name svg{transform:rotate(180deg)}
+.jb-src{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:4px 13px;border-radius:13px;background:linear-gradient(135deg,#6512ad,#8b5cf6);color:#fff;font-size:11px;font-weight:600;text-decoration:none;box-shadow:0 2px 8px rgba(101,18,173,.22);transition:.15s;flex-shrink:0}
+.jb-src:hover{filter:brightness(1.1)}
+.jb-src span{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-body{display:none}
+.jb.active .jb-body{position:relative;display:block;margin-top:13px;background:#fff;border:1px solid var(--card-bd);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow-1)}
+.jb-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.jb-label{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--brand);letter-spacing:.5px}
+.jb-label svg{flex:none}
+.jb-unofficial{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;color:#9a3412;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:0 7px;margin-right:6px;white-space:nowrap}
+.sc-unofficial{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;color:#9a3412;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:0 7px;white-space:nowrap}
+.jb-site{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#70678a;background:#f6f4fa;
+  border:1px solid var(--line);border-radius:999px;padding:3.5px 10px;max-width:100%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;margin:0 0 2px}
+.jb-site .dot{width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#6512ad,#8b5cf6);flex-shrink:0}
+.jb-quote{display:flex;gap:9px;align-items:flex-start;margin-top:9px;padding:10px 12px;background:#faf9fd;border:1px solid var(--line);border-radius:9px;text-decoration:none;transition:.15s;cursor:pointer}
+.jb-quote{cursor:pointer}
+.jb-quote:hover{border-color:var(--brand);background:#f7f4fc}
+.jb-no{flex:none;width:17px;height:17px;margin-top:4px;border-radius:4px;background:var(--tint);border:1px solid var(--tint-bd);color:var(--brand);font-size:10px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center}
+.jb-quote span{font-size:12.5px;line-height:1.95;color:#4b4658;word-break:break-word;text-align:justify}
+.jb-quote .sc-excerpt{flex:1;min-width:0;display:block}
+a.jb-quote{text-decoration:none}
+.jb.flash{animation:cardFlash 1.6s ease}
+.ev-title{font-weight:700;font-size:13.5px;margin-bottom:4px;color:var(--ink)}
+.ev-meta{color:var(--muted);font-size:12px;margin-bottom:6px}
+.ev-chip summary{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:26px;padding:4px 13px;
+  border-radius:13px;color:#fff;background:var(--grad);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  list-style:none;font-size:11px;font-weight:600;box-shadow:0 2px 8px rgba(101,18,173,.22);transition:.15s}
+.ev-chip summary:hover{filter:brightness(1.12)}
+.ev-chip summary::-webkit-details-marker{display:none}
+.ev-chip summary b{color:#fff;margin-right:2px;font-weight:700}
+
+.ev-title{font-weight:700;font-size:13.5px;margin-bottom:4px;color:var(--navy)}
+.ev-meta{color:var(--muted);font-size:12px;margin-bottom:6px}
+.ev-panel p{margin:0 0 8px;color:#3f3d52;font-size:12.8px;line-height:1.7}
+.sc-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sc-links span{display:inline-flex}
+.sc-links a{display:inline-flex;align-items:center;min-height:24px;padding:3px 9px;border-radius:6px;
+  background:var(--brand-soft);color:var(--brand);font-weight:700;text-decoration:none;font-size:12px}
+
+/* ===== 知识专库视图 ===== */
+#view-library{padding:26px 0 30px}
+.lib-head{max-width:860px;margin:0 auto 16px;text-align:center}
+.lib-title{margin-bottom:14px}
+.lib-title b{font-size:16px;color:var(--navy);letter-spacing:.5px;line-height:1.5}
+.lib-searchWrap{position:relative;max-width:620px;margin:0 auto}
+.lib-searchIcon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#a6adbd;font-size:16px;font-weight:700}
+.lib-search{width:100%;padding:11px 16px 11px 38px;border:1.5px solid var(--line-strong);border-radius:999px;
+  font-size:14px;background:#fff;box-shadow:var(--shadow-1);outline:none}
+.lib-search:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.lib-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.lib-tabs button{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);
+  padding:4px 13px;font-size:12.3px;cursor:pointer}
+.lib-tabs button.on{background:var(--grad);border-color:var(--brand);color:#fff;font-weight:700}
+.lib-list{max-width:860px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.lib-empty{max-width:860px;margin:30px auto;text-align:center;color:var(--muted);font-size:13.5px}
+.lib-empty.hide{display:none}
+.lib-unused.hide{display:none}
+.lib-foot{text-align:center;color:var(--muted);font-size:11.5px;padding:18px 0 0;line-height:1.8}
+.lib-unused{max-width:860px;margin:20px auto 0;border-top:1px dashed var(--line);padding-top:12px}
+.lib-unused summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:6px 0;list-style:none}
+.lib-unused summary::-webkit-details-marker{display:none}
+.lib-unused summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s}
+.lib-unused[open] summary::before{transform:rotate(90deg)}
+.lib-unused .lib-list{margin-top:10px}
+.lib-unused .scard{opacity:.92}
+
+/* ===== 材料卡 ===== */
+.scard{min-width:0;border:1px solid #e5e9f0;border-left:3px solid #cbd5e1;border-radius:14px;padding:18px 20px;
+  background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:box-shadow .25s,border-color .25s}
+.scard:hover{box-shadow:0 8px 24px rgba(15,23,42,.08);border-color:#d5dce6}
+.scard.pol{border-left-color:var(--brand-2)}
+.scard.dat{border-left-color:#0f766e}
+.scard.cas{border-left-color:#d97706}
+.scard.ref,.scard.mat{border-left-color:#94a3b8}
+.scard.hl{box-shadow:0 0 0 3px rgba(59,130,246,.18),0 8px 24px rgba(15,23,42,.08)}
+.scard.hide{display:none}
+.sc-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sc-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:11px;color:#fff;background:var(--grad);
+  border-radius:6px;padding:2px 8px}
+.sc-official{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;color:#0b4f6c;background:#e6f4fb;border:1px solid #a9d8ea;border-radius:6px;padding:0 7px;white-space:nowrap}
+.sc-vk{margin-left:auto;font-size:11px;font-weight:700;color:#15803d}
+.sc-vk.warn{color:#b45309}
+.sc-unused{font-size:10.5px;font-weight:700;color:#64748b;background:#f1f5f9;border-radius:5px;
+  padding:2px 7px;flex:none}
+.sc-conf{font-size:10.5px;font-weight:600;color:#92400e;background:#fffbeb;border:1px solid #fde68a;
+  border-radius:5px;padding:1px 7px;flex:none}
+.scard h4{margin:0 0 6px;font-size:15px;font-weight:650;color:#0f172a;line-height:1.55}
+.sc-meta{font-size:12px;color:#64748b;line-height:1.7}
+/* 标题链面包屑（模型生成的结构化位置，核验核心抓手）与多段分块 */
+.crumb{font-size:11.5px;color:#475569;margin:12px 0 4px;font-weight:500;line-height:1.6;
+  padding:3px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;display:inline-block;max-width:100%;
+  overflow-wrap:break-word}
+.crumb i{font-style:normal;color:#94a3b8;margin:0 2px;font-weight:400}
+.seg-block{margin:0 0 10px;padding:12px 14px;background:#f8fafc;border-left:3px solid #dbe3ec;border-radius:0 9px 9px 0}
+.seg-block:last-child{margin-bottom:0}
+.seg-block .crumb{display:block;margin:0 0 8px;padding:0;background:none;border:0;border-radius:0;
+  font-size:12px;font-weight:600;color:#475569;line-height:1.6}
+.seg-block .sc-excerpt{margin:0;padding:0;border:0;border-radius:0;background:none;
+  font-size:13px;line-height:1.9;color:#334155}
+.seg-empty{margin-top:8px;padding:11px 13px;border:1px dashed #e2e8f0;border-radius:8px;
+  color:#94a3b8;font-size:12px;background:#fcfcfd}
+.sc-vnote{margin-top:5px;font-size:11.3px;color:var(--ok);line-height:1.6}
+.sc-excerpt{margin:6px 0 0;padding:12px 14px;border:1px solid #e6eaf0;border-left:3px solid #cbd5e1;border-radius:8px;
+  background:#fbfcfd;color:#334155;font-size:12.8px;line-height:1.9}
+.sc-excerpt.rich{overflow-x:auto}
+.sc-excerpt.rich table{width:max-content;min-width:100%;border-collapse:collapse;background:#fff;font-size:12px}
+.sc-excerpt.rich td,.sc-excerpt.rich th{min-width:92px;max-width:220px;padding:7px 8px;border:1px solid var(--line);
+  vertical-align:top;word-break:break-word}
+.sc-excerpt.rich thead td,.sc-excerpt.rich th{background:#f3f4f6;color:#3f3d52;font-weight:700}
+.scard .sc-links a{font-size:12px}
+.scard .sc-links{margin-top:4px}
+.no-link{font-size:11.5px;color:var(--muted)}
+.sc-links a.snap{background:#faf5ff;border-color:#d9c9f4;color:#5b21b6}
+
+/* ===== 章节目录（spy，长报告） ===== */
+.toc{position:fixed;left:calc((100vw - 1080px)/2 - 168px);top:120px;width:140px;max-height:60vh;overflow:auto;
+  display:flex;flex-direction:column;gap:2px;font-size:12px}
+.toc a{color:var(--muted);text-decoration:none;padding:4px 10px;border-left:2px solid var(--line);
+  line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toc a.on{color:var(--brand);border-left-color:var(--brand);font-weight:700}
+/* 知识专库视图下隐藏章节目录（2026-09-29 起）：.toc 渲染在 .app 之外，
+   视图切换只由 .app[data-view] 驱动，此前无任何规则处理 .toc，专库视图下目录仍挂在左侧 */
+.app[data-view="library"] ~ .toc,.app[data-view="library"] .toc{display:none}
+@media (max-width:1460px){.toc{display:none}}
+
+.foot{text-align:center;color:var(--muted);font-size:11.5px;padding:16px 0 4px;line-height:1.8}
+
+
+/* ===== 打印附录 ===== */
+.print-appendix{display:none}
+
+/* ===== 引用依据弹层 ===== */
+.cite-mask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:120;opacity:0;pointer-events:none;transition:opacity .18s}
+.cite-mask.show{display:block;opacity:1;pointer-events:auto}
+.cite-modal{display:none;position:fixed;z-index:121;left:50%;top:50%;transform:translate(-50%,-48%);width:min(760px,calc(100vw - 32px));max-height:82vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 24px 80px rgba(15,23,42,.25)}
+.cite-modal.show{display:block}
+.cite-modal-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#fff;border-bottom:1px solid #e5e9f0}
+.cite-modal-head b{font-size:14px;color:#0f172a}
+.cite-modal-close{border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:4px 10px;font-size:12px;color:#475569;cursor:pointer}
+.cite-modal-body{padding:16px 18px 20px}
+.cite-modal .scard{border:0;box-shadow:none;padding:0}
+.cite-modal .scard:hover{box-shadow:none}
+@media (max-width:680px){
+  .cite-modal{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:86vh;border-radius:16px 16px 0 0}
+}
+
+/* ===== 移动端 ===== */
+.sheet-mask{display:none}
+.sheet{display:none}
+@media (max-width:680px){
+  body{font-size:14px;line-height:1.8}
+  .banner{padding:6px 10px 7px}
+  .banner-bar{flex-wrap:wrap;justify-content:center;gap:7px}
+  .banner-bar .tb-title{display:none}
+  .banner-bar .view-switch{margin:0}
+  .banner-bar .view-switch button{padding:5px 11px;font-size:12px}
+  .tb-tools button{font-size:11.5px;padding:4px 8px}
+  .ch-head{gap:8px;margin-bottom:14px;flex-wrap:nowrap}
+  .ch-head h2{font-size:17px;line-height:1.45}
+  .ch-head::after{display:none}
+  .ch-head .sec-badge{font-size:10.5px;padding:2px 7px;white-space:nowrap}
+  .jb-name{max-width:calc(100vw - 72px)}
+  .banner .meta{font-size:11px;line-height:1.6}
+  .banner .orig-q{font-size:12.5px}
+  .process{padding:12px 12px 11px}
+  .p-step{flex:1 1 100%}
+  .p-arrow{display:none}
+  .verify{padding:13px 14px}
+  .v-head{font-size:14px}
+  .v-grid{grid-template-columns:1fr;gap:2px 0}
+  .vi{flex-wrap:wrap;gap:4px 8px}
+  .vi .d{min-width:0}
+  .warn-box{font-size:12.5px;padding:11px 12px}
+  .doc-paper{padding:16px 14px 10px;border-radius:10px}
+  .sec-head{gap:7px;padding-bottom:8px;margin-bottom:8px}
+  .sec-head h3{font-size:15px}
+  .sec-badge{margin-left:0;font-size:11px}
+  .doc-block p,.doc-item p{font-size:15px;line-height:1.95}
+  .doc-sub{font-size:14px;margin:12px 0 6px}
+  .data-tbl{font-size:12px}
+  .data-tbl th,.data-tbl td{padding:6px 7px;line-height:1.55}
+  .cite{font-size:11px;padding:0 4px}
+  .ev-chip summary{font-size:11px}
+  #view-library{padding:18px 0 24px}
+  .lib-search{padding:10px 14px 10px 34px;font-size:13.5px}
+  .lib-tabs{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .lib-tabs::-webkit-scrollbar{display:none}
+  .lib-tabs button{flex:none}
+  .lib-list{grid-template-columns:minmax(0,1fr);gap:10px}
+  .scard{padding:10px 11px}
+  .crumb{font-size:11px}
+  .sc-excerpt{font-size:11.5px}
+  /* 移动端材料底部弹层：点角标就地弹出材料卡，不跳转打断阅读 */
+  .sheet-mask{display:block;position:fixed;inset:0;background:rgba(11,31,58,.45);z-index:99;opacity:0;
+    pointer-events:none;transition:opacity .2s}
+  .sheet-mask.show{opacity:1;pointer-events:auto}
+  .sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:100;background:#fff;
+    border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(11,31,58,.25);
+    max-height:68vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:10px 16px 22px;transform:translateY(105%);transition:transform .25s ease}
+  .sheet.show{transform:translateY(0)}
+  .sheet-grab{width:38px;height:4px;border-radius:2px;background:#c9d4e2;margin:2px auto 8px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .sheet-head b{font-size:13.5px;color:var(--navy)}
+  .sheet-close{border:1px solid var(--line);background:#f5f3fa;border-radius:8px;color:#3b4a61;
+    font-size:12.5px;font-weight:700;padding:5px 14px;cursor:pointer}
+  .sheet .scard{box-shadow:none;margin-bottom:0}
+  .sheet .sc-excerpt{display:block;-webkit-line-clamp:unset;cursor:auto}
+  /* 正文表述 ↔ 原文原段 对照区（弹层顶部） */
+  .cmp{margin:0 0 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .cmp-tag{font-size:11px;font-weight:800;padding:3px 10px}
+  .cmp-side{padding:9px 12px;font-size:12.8px;line-height:1.7}
+  .cmp-side p{margin:0}
+  .cmp-ai{background:#fbfaff;color:#3f3d52}
+  .cmp-ai .cmp-tag{background:#eef1f6;color:var(--ref)}
+  .cmp-src{background:#f4faf7;color:#2f4a3e;border-top:1px dashed var(--line-strong)}
+  .cmp-src .cmp-tag{background:var(--policy-soft);color:#0b6e4f}
+  .cmp-src .sc-excerpt{display:block;-webkit-line-clamp:unset;background:#fff;cursor:auto;font-size:12px;padding:8px 10px;margin:0}
+}
+
+/* ===== 打印归档 ===== */
+@media print{
+  .banner-bar,.process .p-detail,.lib-head,.toc,.sheet,.sheet-mask,
+  .cite-mask,.cite-modal,.progress{display:none!important}
+  .banner{position:static;background:none;border:0;padding:0 0 6px}
+  .banner .orig-q{text-align:left;font-size:13px}
+  .banner .meta{color:var(--muted);text-align:left}
+  /* 完整归档：三页顺序打印（正文 → 溯源核验报告 → 知识专库）+ 来源附录；
+     仅正文模式（body.print-body-only）只保留 #view-body */
+  #view-body,#view-report,#view-library{display:block!important}
+  .app[data-view] #view-body,.app[data-view] #view-report,.app[data-view] #view-library{display:block!important}
+  body.print-body-only #view-report,body.print-body-only #view-library,body.print-body-only .print-appendix,
+  body.print-body-only .jb,body.print-body-only .foot{display:none!important}
+  #view-body .doc-paper,#view-report .doc-paper{break-after:page}
+
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .process{box-shadow:none;margin:6px 0 12px}
+  .verify{border-color:#bbb;box-shadow:none;break-inside:avoid}
+  .doc-paper{box-shadow:none;border-radius:0;padding:0}
+  body{background:#fff;font-size:12.5px}
+  .sc-excerpt{display:block;-webkit-line-clamp:unset;cursor:auto}
+  .sc-excerpt.rich table,.print-appendix .sc-excerpt.rich table{width:100%!important;min-width:0}
+  .scard{break-inside:avoid}
+  .cite{background:none!important;color:#333!important;text-decoration:none!important}
+  .cite::before{content:"["}.cite::after{content:"]"}
+  .jb{display:inline!important}
+  .jb .jb-name{border:0;background:none;padding:0;color:#333;font-weight:600}
+  .jb .jb-name .jb-id{color:#333;background:none;border:1px solid #999;border-radius:3px}
+  .jb .jb-body{display:none!important}
+  .jb.active{break-inside:avoid}
+  .jb.active .jb-body{display:block!important}
+  .jb.active .jb-body .jb-quote{break-inside:avoid}
+  .print-appendix{display:block;break-before:page}
+  body.print-body-only .verify,body.print-body-only .process,body.print-body-only .print-appendix,
+  body.print-body-only .jb,body.print-body-only .foot{display:none!important}
+  .print-appendix h3{font-size:15px;color:var(--navy);border-bottom:1px solid #999;padding-bottom:6px;margin:0 0 12px}
+  .print-appendix .scard{margin-bottom:10px}
+}
+</style>
+</head>
+<body>
+
+<header class="banner">
+  <div class="banner-bar">
+    <span class="tb-title">数据流通交易专题汇报（示例）</span>
+    <div class="view-switch" role="tablist" aria-label="页面切换">
+      <button data-view="body" type="button">正文（去索引）</button>
+      <button class="on" data-view="report" type="button">溯源核验报告</button>
+      <button data-view="library" type="button">知识专库（4）</button>
+    </div>
+    <div class="tb-tools">
+      <button id="btn-copy" type="button" title="复制正文纯文本">复制全文</button>
+      <span class="print-menu">
+        <button id="btn-export" type="button" aria-haspopup="true" title="导出正文 Markdown 或 PDF">导出 ▾</button>
+        <span class="print-drop" id="export-drop" hidden>
+          <button id="export-md" type="button">导出 Markdown（正文）</button>
+          <button id="export-pdf-body" type="button">导出 PDF（正文）</button>
+          <button id="export-pdf-full" type="button">导出 PDF（溯源核验报告）</button>
+        </span>
+      </span>
+    </div>
+  </div>
+  
+  <div class="meta">深知检索 3 路 · 知识专库文章 4 篇 · 正文实际引用 6 处 · 生成于 2026-11-25 13:38 ｜ 来源：深知可信搜索（含公开网络材料）</div>
+  <div class="progress" aria-hidden="true"><i></i></div>
+</header>
+
+<div class="app container" data-view="report">
+
+  <main class="view" id="view-body" aria-label="正文">
+    <h2 class="paper-title">数据流通交易专题汇报（示例）</h2>
+    <div class="doc-paper">
+    <div class="body-external-note">说明：本页部分材料来自公开网络第三方信源，已在溯源核验报告中标注「非官方来源」，请以官方口径复核。</div>
+    <section class="chapter" id="sec-1"><header class="ch-head"><h2>一、政策背景</h2></header>
+<p class="lead">数据流通交易已实现地方立法先行先试，《杭州市数据流通交易促进条例》自 2024 年 7 月施行，明确数据流通交易的定义与数据来源者权益。</p>
+</section>
+<section class="chapter" id="sec-2"><header class="ch-head"><h2>二、运行数据</h2></header>
+<p class="para">上半年国内生产总值同比增长 5.3%，经济运行总体平稳；強積金制度資產淨值保持增長，供款覆蓋面繼續擴大。多地数据交易所挂牌产品数量持续增长，第三方统计口径存在差异。</p>
+</section>
+<section class="chapter" id="sec-3"><header class="ch-head"><h2>三、汇报建议</h2></header>
+<p class="para"><b class="kw">•</b> 引用数据时注明初步核算口径；</p>
+<p class="para"><b class="kw">•</b> 案例材料仅作参考。</p>
+</section>
+    </div>
+    <div class="foot">深知可信PPT · 正文 ｜ 内容由 AI 生成，仅供参考</div>
+  </main>
+
+  <main class="view" id="view-report" aria-label="溯源核验报告">
+    <h2 class="paper-title">溯源核验报告：数据流通交易专题汇报（示例）（成稿版）</h2>
+    
+    
+    <section class="process" aria-label="AI 自验收">
+      <div class="p-head"><b>AI 自验收</b><span>交付前由 AI 自动完成，数字来自本次任务的真实记录</span></div>
+      <ol class="p-steps">
+        <li class="p-step expandable" id="p-step-search" role="button" tabindex="0" title="展开各路检索明细">
+          <span class="p-no">1</span>
+          <div class="p-txt"><b>深知检索 3 路</b><i>共 3 路检索 · 政策依据路…</i></div>
+        </li>
+        <li class="p-arrow" aria-hidden="true">›</li>
+        <li class="p-step">
+          <span class="p-no">2</span>
+          <div class="p-txt"><b>来源文章入库 4 篇</b><i>正文采用 4 · 召回未采用 0</i></div>
+        </li>
+        <li class="p-arrow" aria-hidden="true">›</li>
+        <li class="p-step">
+          <span class="p-no">3</span>
+          <div class="p-txt"><b>逐条比对原文</b><i>依据溯源 4/4 · 摘录可比对</i></div>
+        </li>
+        <li class="p-arrow" aria-hidden="true">›</li>
+        <li class="p-step done">
+          <span class="p-no">✓</span>
+          <div class="p-txt"><b>已核验</b><i>结论：正文依据逐条对过来源（公开网络材料已标注非官方来源）</i></div>
+        </li>
+      </ol>
+      <div class="p-detail" id="p-detail"><div class="pd-row"><b>政策依据路</b><span>召回 1 条 · 正文采用 1 条 · 新增 0 篇 · 补充 0 段</span></div><div class="pd-row"><b>数据支撑路</b><span>召回 2 条 · 正文采用 2 条 · 新增 2 篇 · 补充 2 段</span></div><div class="pd-row"><b>公开资料补充</b><span>召回 1 条 · 正文采用 1 条</span></div></div>
+    </section>
+    
+    <div class="verify ok">
+      <div class="v-head"><span class="v-shield">✓</span>已核验<span class="v-stamp">已核验</span></div>
+      
+      <div class="v-grid">
+        <div class="vi" style="grid-column:1/-1"><span class="s none">结构核验</span><span class="d">报告结构自检：依据溯源 / 引用对应 / 材料新旧</span></div>
+        <div class="vi"><span class="s ok">✓ 依据溯源 4/4</span><span class="d">每条素材摘录可比对，原文或存档快照可回看</span></div><div class="vi"><span class="s ok">✓ 引用对应 6/6</span><span class="d">正文每一处引用都已对回来源文章，点开即可核对原文</span></div><div class="vi"><span class="s ok">✓ 材料新旧 已核</span><span class="d">材料日期 2024-07～2025-08</span></div>
+        <div class="vi" style="grid-column:1/-1"><span class="s none">AI 验收</span><span class="d">按既定标准逐项判定，并留下可回查的证据</span></div>
+        <div class="vi"><span class="s ok">✓ AI 验收 5/5 有据</span><span class="d">各项目均给出可回查证据</span></div>
+      </div>
+      <div class="v-note">结论 = 结构核验 ∧ AI 验收；任一轨不过则不出报告，修正后重跑。正文依据可逐条点开原文复核。<details class="v-checks"><summary>查看 AI 验收明细（5 项）</summary><ul><li><b>事实有据</b>：结论：通过 ｜ 依据：关键结论逐条核对角标摘录支撑，具体数字挂在载有该要素的材料上 ｜ 证据：[1] 杭人常〔2024〕3号第二条；[2] 2025-07-15 同比 5.3%；[4] 積金局 2025-06-30 统计摘要</li><li><b>质检通过</b>：结论：通过 ｜ 依据：质检退出码 0 且 errors=0 ｜ 证据：质检报告 2026-11-25 errors=0</li><li><b>无占位残留</b>：结论：通过 ｜ 依据：全文无占位符与待补标记 ｜ 证据：成稿检查记录 2026-11-25 final</li><li><b>图表有来源注</b>：结论：通过 ｜ 依据：每个图表均标注来源角标 ｜ 证据：[2] 图表来源注已核</li><li><b>口径一致</b>：结论：通过 ｜ 依据：统计口径前后一致并注明初步核算数 ｜ 证据：[2] 初步核算数口径</li></ul></details><details class="v-checks"><summary>查看核验明细（2 项）</summary><ul><li>[3] 为公开网络第三方报道，仅作案例参考，建议以官方口径复核</li><li>政策现行效力建议人工复核</li></ul></details></div>
+    </div>
+    
+    <div class="doc-paper">
+    <section class="chapter" id="rsec-1"><header class="ch-head"><h2>一、政策背景</h2><span class="sec-badge ">本章引用 1 处 · 已核验</span></header>
+<p class="lead">数据流通交易已实现地方立法先行先试，《杭州市数据流通交易促进条例》自 2024 年 7 月施行，明确数据流通交易的定义与数据来源者权益。<sup class="cite"><a class="cite-link" href="#src-1" data-cite="1" title="查看引用依据 [1]">[1]</a></sup></p>
+</section>
+<section class="chapter" id="rsec-2"><header class="ch-head"><h2>二、运行数据</h2><span class="sec-badge ">本章引用 3 处 · 已核验</span></header>
+<p class="para">上半年国内生产总值同比增长 5.3%，经济运行总体平稳；<sup class="cite"><a class="cite-link" href="#src-2" data-cite="2" title="查看引用依据 [2]">[2]</a></sup>強積金制度資產淨值保持增長，供款覆蓋面繼續擴大。<sup class="cite"><a class="cite-link" href="#src-3" data-cite="3" title="查看引用依据 [3]">[3]</a></sup>多地数据交易所挂牌产品数量持续增长，第三方统计口径存在差异。<sup class="cite"><a class="cite-link" href="#src-4" data-cite="4" title="查看引用依据 [4]">[4]</a></sup></p>
+</section>
+<section class="chapter" id="rsec-3"><header class="ch-head"><h2>三、汇报建议</h2><span class="sec-badge ">本章引用 2 处 · 已核验</span></header>
+<p class="para"><b class="kw">•</b> 引用数据时注明初步核算口径；<sup class="cite"><a class="cite-link" href="#src-2" data-cite="2" title="查看引用依据 [2]">[2]</a></sup></p>
+<p class="para"><b class="kw">•</b> 案例材料仅作参考。<sup class="cite"><a class="cite-link" href="#src-4" data-cite="4" title="查看引用依据 [4]">[4]</a></sup></p>
+</section>
+    </div>
+    <div class="foot">深知可信PPT · 溯源核验报告 ｜ 内容由 AI 生成，仅供参考</div>
+  </main>
+
+  
+    <section class="view" id="view-library" aria-label="知识专库">
+      <div class="lib-head">
+        <div class="lib-title"><b>知识专库：数据流通交易专题汇报（示例）</b></div>
+        <div class="lib-searchWrap">
+          <span class="lib-searchIcon" aria-hidden="true">⌕</span>
+          <input class="lib-search" type="search" placeholder="搜索标题 / 来源 / 摘录…" aria-label="搜索来源文章">
+        </div>
+        <div class="lib-tabs" role="tablist" aria-label="按检索分组筛选"><button class="on" data-cond="" type="button">全部（4）</button><button data-cond="政策依据路" type="button">政策依据路（1）</button><button data-cond="数据支撑路" type="button">数据支撑路（2）</button><button data-cond="公开资料补充" type="button">公开资料补充（1）</button></div>
+      </div>
+      <div class="lib-list" id="lib-list"><article class="scard mat" id="src-1" data-type="material" data-cite-id="1" data-search="政策依据路"><div class="sc-head"><span class="sc-id">[1]</span><span class="sc-conf" title="发布日期可信度：高。内容经模型治理入库，标题为模型从原文动态抽取，非规则提取">高可信</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>杭州市数据流通交易促进条例</h4><div class="sc-meta">杭人常〔2024〕3号 | 杭州市人民代表大会常务委员会 | 2024-07-01</div><div class="seg-block"><span class="crumb">杭州市数据流通交易促进条例 <i>›</i> 第一章 总则 <i>›</i> 第二条</span><div class="sc-excerpt plain">本条例所称数据流通交易，是指数据产品和服务在市场的流通、买卖与交互行为；数据来源者依法享有获取、复制数据的机会。</div></div><div class="sc-links"><span><a href="https://example.gov.cn/a" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article><article class="scard mat" id="src-2" data-type="material" data-cite-id="2" data-search="数据支撑路"><div class="sc-head"><span class="sc-id">[2]</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>2025年上半年国民经济运行情况</h4><div class="sc-meta">国家统计局 | 2025-07-15</div><div class="seg-block"><span class="crumb">2025年上半年国民经济运行情况 <i>›</i> 基本情况</span><div class="sc-excerpt plain">上半年国内生产总值同比增长5.3%，经济运行总体平稳、稳中有进。</div></div><div class="sc-links"><span><a href="https://stats.gov.cn/b" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article><article class="scard mat" id="src-3" data-type="material" data-cite-id="3" data-search="数据支撑路"><div class="sc-head"><span class="sc-id">[3]</span><span class="sc-official" title="公开网络检索到的官方信源（政府机构/法定机构），请以原文复核">公开网络·官方</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>香港積金局強積金制度統計摘要</h4><div class="sc-meta">積金局 | 2025-06-30</div><div class="seg-block"><span class="crumb">香港積金局強積金制度統計摘要 <i>›</i> 統計數據</span><div class="sc-excerpt plain">強積金制度資產淨值保持增長，供款覆蓋面繼續擴大。</div></div><div class="sc-links"><span><a href="https://www.mpfa.org.hk/d" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article><article class="scard mat" id="src-4" data-type="material" data-cite-id="4" data-search="公开资料补充"><div class="sc-head"><span class="sc-id">[4]</span><span class="sc-unofficial" title="公开网络检索的非官方来源，仅供参考，建议以官方口径复核">非官方来源</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>行业观察：数据交易所建设提速</h4><div class="sc-meta">2025-08-02</div><div class="seg-block"><span class="crumb">行业观察：数据交易所建设提速 <i>›</i> 报道摘录</span><div class="sc-excerpt plain">多地数据交易所挂牌产品数量持续增长，第三方机构统计口径存在差异。</div></div><div class="sc-links"><span><a href="https://media.example.com/c" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article></div>
+      
+      <div class="lib-empty hide" id="lib-empty">没有符合当前筛选的来源文章。</div>
+      <div class="lib-foot">来源：深知可信PPT · 部分材料来自公开网络，已标注非官方来源，请以官方口径复核</div>
+    </section>
+  <section class="print-appendix" aria-label="来源文章附录（打印归档）"><h3>来源文章（全 4 篇）</h3><article class="scard print-only mat"><div class="sc-head"><span class="sc-id">[1]</span><span class="sc-conf" title="发布日期可信度：高。内容经模型治理入库，标题为模型从原文动态抽取，非规则提取">高可信</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>杭州市数据流通交易促进条例</h4><div class="sc-meta">杭人常〔2024〕3号 | 杭州市人民代表大会常务委员会 | 2024-07-01</div><div class="seg-block"><span class="crumb">杭州市数据流通交易促进条例 <i>›</i> 第一章 总则 <i>›</i> 第二条</span><div class="sc-excerpt plain">本条例所称数据流通交易，是指数据产品和服务在市场的流通、买卖与交互行为；数据来源者依法享有获取、复制数据的机会。</div></div><div class="sc-links"><span><a href="https://example.gov.cn/a" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article><article class="scard print-only mat"><div class="sc-head"><span class="sc-id">[2]</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>2025年上半年国民经济运行情况</h4><div class="sc-meta">国家统计局 | 2025-07-15</div><div class="seg-block"><span class="crumb">2025年上半年国民经济运行情况 <i>›</i> 基本情况</span><div class="sc-excerpt plain">上半年国内生产总值同比增长5.3%，经济运行总体平稳、稳中有进。</div></div><div class="sc-links"><span><a href="https://stats.gov.cn/b" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article><article class="scard print-only mat"><div class="sc-head"><span class="sc-id">[3]</span><span class="sc-official" title="公开网络检索到的官方信源（政府机构/法定机构），请以原文复核">公开网络·官方</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>香港積金局強積金制度統計摘要</h4><div class="sc-meta">積金局 | 2025-06-30</div><div class="seg-block"><span class="crumb">香港積金局強積金制度統計摘要 <i>›</i> 統計數據</span><div class="sc-excerpt plain">強積金制度資產淨值保持增長，供款覆蓋面繼續擴大。</div></div><div class="sc-links"><span><a href="https://www.mpfa.org.hk/d" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article><article class="scard print-only mat"><div class="sc-head"><span class="sc-id">[4]</span><span class="sc-unofficial" title="公开网络检索的非官方来源，仅供参考，建议以官方口径复核">非官方来源</span><span class="sc-vk ok" title="摘录可比对，原文或存档快照可回看">✓ 可作为正文依据</span></div><h4>行业观察：数据交易所建设提速</h4><div class="sc-meta">2025-08-02</div><div class="seg-block"><span class="crumb">行业观察：数据交易所建设提速 <i>›</i> 报道摘录</span><div class="sc-excerpt plain">多地数据交易所挂牌产品数量持续增长，第三方机构统计口径存在差异。</div></div><div class="sc-links"><span><a href="https://media.example.com/c" target="_blank" rel="noopener">查看全文 ↗</a></span></div></article></section>
+</div>
+
+
+
+<div class="ev-panel" id="ev-pop" hidden></div>
+<script type="application/json" id="doc-export">{"title": "数据流通交易专题汇报（示例）", "markdown": "# 数据流通交易专题汇报（示例）\n\n## 一、政策背景\n\n数据流通交易已实现地方立法先行先试，《杭州市数据流通交易促进条例》自 2024 年 7 月施行，明确数据流通交易的定义与数据来源者权益。\n\n## 二、运行数据\n\n上半年国内生产总值同比增长 5.3%，经济运行总体平稳；強積金制度資產淨值保持增長，供款覆蓋面繼續擴大。多地数据交易所挂牌产品数量持续增长，第三方统计口径存在差异。\n\n## 三、汇报建议\n\n- 引用数据时注明初步核算口径；\n- 案例材料仅作参考。\n"}</script>
+<div class="cite-mask" aria-hidden="true"></div>
+<div class="cite-modal" role="dialog" aria-label="引用依据">
+  <div class="cite-modal-head"><b>引用依据</b><button class="cite-modal-close" type="button">收起</button></div>
+  <div class="cite-modal-body"></div>
+</div>
+<div class="sheet-mask" aria-hidden="true"></div>
+<div class="sheet" role="dialog" aria-label="来源文章">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><b>依据对照</b><button class="sheet-close" type="button">收起</button></div>
+  <div class="sheet-body"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  var app = $(".app");
+  var isMobile = function () { return window.matchMedia("(max-width:680px)").matches; };
+
+  /* ===== 1. 三页切换（正文 / 溯源核验报告 / 知识专库；保存/恢复各自滚动位置） ===== */
+  var savedScroll = { body: 0, report: 0, library: 0 };
+  var viewChangeHook = null; /* 切页后重算目录锚点等 */
+  function setView(view) {
+    if (!app || app.getAttribute("data-view") === view) return;
+    savedScroll[app.getAttribute("data-view") || "report"] = window.scrollY;
+    app.setAttribute("data-view", view);
+    $$(".view-switch button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-view") === view);
+    });
+    window.scrollTo(0, Math.max(0, savedScroll[view] || 0));
+    if (viewChangeHook) viewChangeHook(view);
+  }
+  $$(".view-switch button").forEach(function (b) {
+    b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
+  });
+
+  /* ===== 2. 阅读进度条 ===== */
+  var progress = $(".progress i");
+  function updateProgress() {
+    if (!progress) return;
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  updateProgress();
+
+  /* ===== 3. 复制全文（从正文页取：章节标题 + 段落 + 表格，干净无角标） ===== */
+  var copyBtn = $("#btn-copy");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var parts = [];
+      /* 按文档流顺序收集章节标题/段落/表格；克隆后剔除引文胶囊与角标，
+         只复制正文本身（胶囊标题/展开摘录/编号数字均不带出） */
+      var nodes = $$("#view-body .ch-head h2, #view-body .lead, #view-body .para, #view-body .tbl-wrap");
+      nodes.sort(function (a, b) { return (a.compareDocumentPosition(b) & 4) ? -1 : 1; });
+      nodes.forEach(function (el) {
+        var clone = el.cloneNode(true);
+        clone.querySelectorAll(".jb, sup.cite").forEach(function (x) { x.remove(); });
+        var t = clone.textContent.replace(/[ 	]+/g, " ").trim();
+        if (t) parts.push(t);
+      });
+      var text = parts.filter(Boolean).join("\n\n");
+      function done(ok) {
+        var old = copyBtn.textContent;
+        copyBtn.textContent = ok ? "已复制 ✓" : "复制失败";
+        setTimeout(function () { copyBtn.textContent = old; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
+      } else {
+        done(fallback(text));
+      }
+      function fallback(value) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = value;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+    });
+  }
+
+  /* ===== 5. 导出：正文 Markdown / PDF（浏览器打印另存为 PDF） ===== */
+  var exportBtn = $("#btn-export");
+  var exportDrop = $("#export-drop");
+  function docTitleForFile() {
+    var t = $(".tb-title");
+    var name = (t ? t.textContent.trim() : "") || document.title || "文稿";
+    return name.replace(/[\/:*?"<>|]+/g, "_").trim() || "文稿";
+  }
+  function exportMarkdown() {
+    var el = document.getElementById("doc-export");
+    var data = { title: docTitleForFile(), markdown: "" };
+    if (el) { try { data = JSON.parse(el.textContent) || data; } catch (err) {} }
+    var blob = new Blob([data.markdown || ""], { type: "text/markdown;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = (data.title || docTitleForFile()) + ".md";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 800);
+  }
+  function printBy(mode) {
+    if (mode === "body") document.body.classList.add("print-body-only");
+    if (exportDrop) exportDrop.hidden = true;
+    window.print();
+  }
+  if (exportBtn && exportDrop) {
+    exportBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      exportDrop.hidden = !exportDrop.hidden;
+    });
+    exportDrop.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var t = e.target.closest("button");
+      if (!t) return;
+      if (t.id === "export-md") { exportMarkdown(); exportDrop.hidden = true; return; }
+      printBy(t.id === "export-pdf-body" ? "body" : "full");
+    });
+    document.addEventListener("click", function () { exportDrop.hidden = true; });
+    /* 打印结束移除临时模式（浏览器打印窗口关闭后触发） */
+    window.addEventListener("afterprint", function () { document.body.classList.remove("print-body-only"); });
+  }
+
+  /* ===== 6. 材料卡索引（专库列表内，不含打印附录） ===== */
+  var cards = $$("#lib-list .scard");
+  var byId = {};
+  cards.forEach(function (c) {
+    var id = c.getAttribute("data-cite-id");
+    if (id) byId[id] = c;
+  });
+
+  /* 移动端底部弹层：正文表述 ↔ 原文原段 对照 + 材料卡 */
+  var sheet = $(".sheet");
+  var mask = $(".sheet-mask");
+  function escHtml(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+  function sentenceOf(el) {
+    var para = el && el.closest ? el.closest(".doc-block,.doc-item") : null;
+    return para && para.querySelector("p") ? para.querySelector("p").innerText.trim() : "";
+  }
+  function openSheet(card, sentence) {
+    if (!sheet) return;
+    var body = sheet.querySelector(".sheet-body");
+    body.innerHTML = "";
+    if (sentence) {
+      var excerpt = card.querySelector(".sc-excerpt");
+      var cmp = document.createElement("div");
+      cmp.className = "cmp";
+      cmp.innerHTML =
+        '<div class="cmp-side cmp-ai"><div class="cmp-tag">正文表述</div><p>' + escHtml(sentence) + '</p></div>' +
+        '<div class="cmp-side cmp-src"><div class="cmp-tag">原文原段</div>' +
+        '<div class="sc-excerpt">' + (excerpt ? excerpt.innerHTML : "") + '</div></div>';
+      body.appendChild(cmp);
+    }
+    var clone = card.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.classList.remove("hide");
+    clone.classList.add("open");
+    body.appendChild(clone);
+    sheet.classList.add("show");
+    mask.classList.add("show");
+    document.body.style.overflow = "hidden";
+    sheet.scrollTop = 0;
+  }
+  function closeSheet() {
+    if (!sheet) return;
+    sheet.classList.remove("show");
+    mask.classList.remove("show");
+    document.body.style.overflow = "";
+  }
+  if (sheet && mask) {
+    mask.addEventListener("click", closeSheet);
+    var closeBtn = sheet.querySelector(".sheet-close");
+    if (closeBtn) closeBtn.addEventListener("click", closeSheet);
+  }
+
+  /* 行内引用：弹出该来源的引用卡（只含被引用的原文段），不再跳专库。 */
+  var citeModal = $(".cite-modal");
+  var citeMask = $(".cite-mask");
+  function openCite(id) {
+    var card = byId[id];
+    if (!citeModal || !card) {
+      if (card) { setView("library"); card.scrollIntoView({behavior: "smooth", block: "center"}); }
+      return;
+    }
+    var body = citeModal.querySelector(".cite-modal-body");
+    body.innerHTML = "";
+    var clone = card.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.classList.remove("hide");
+    body.appendChild(clone);
+    citeModal.classList.add("show");
+    citeMask.classList.add("show");
+    document.body.style.overflow = "hidden";
+    citeModal.scrollTop = 0;
+  }
+  function closeCite() {
+    if (!citeModal) return;
+    citeModal.classList.remove("show");
+    citeMask.classList.remove("show");
+    document.body.style.overflow = "";
+  }
+  if (citeMask) citeMask.addEventListener("click", closeCite);
+  if (citeModal) {
+    var citeClose = citeModal.querySelector(".cite-modal-close");
+    if (citeClose) citeClose.addEventListener("click", closeCite);
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeCite();
+  });
+
+  /* 行内引文 jb（历史形态，保留兼容）：点小胶囊 toggle 展开卡；点角标展开对应 jb 并 flash。
+     未绑定角标红色警示，绝不按位置猜测。 */
+  var JB_TABLES = {};
+  try {
+    var jbTablesEl = document.getElementById("jb-tables");
+    if (jbTablesEl) JB_TABLES = JSON.parse(jbTablesEl.textContent || "{}");
+  } catch (e) { JB_TABLES = {}; }
+  function fillTableHolders(jb) {
+    jb.querySelectorAll(".tbl-holder[data-tbl]").forEach(function (h) {
+      if (h.getAttribute("data-filled")) return;
+      var html = JB_TABLES[h.getAttribute("data-tbl")];
+      if (html) h.innerHTML = html;
+      h.setAttribute("data-filled", "1");
+    });
+  }
+  function toggleJb(jb, forceOpen) {
+    var open = forceOpen === true ? true : !jb.classList.contains("active");
+    document.querySelectorAll(".jb.active").forEach(function (x) { if (x !== jb) x.classList.remove("active"); });
+    jb.classList.toggle("active", open);
+    if (open) fillTableHolders(jb);
+    var name = jb.querySelector(".jb-name");
+    if (name) name.setAttribute("aria-expanded", open ? "true" : "false");
+    return open;
+  }
+  document.querySelectorAll(".jb-name").forEach(function (name) {
+    name.addEventListener("click", function () { toggleJb(name.closest(".jb")); });
+  });
+
+  /* 引文条目点击 → 知识专库定位对应卡：库内导航看完整材料；
+     外部原文跳转只保留 jb-head 的"查看全文"按钮，动线分离 */
+  function jumpToLibrary(id) {
+    var card = byId[id];
+    if (!card) return;
+    setView("library");
+    card.classList.remove("hide", "open");
+    card.classList.add("hl", "open");
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { card.scrollIntoView({ block: "center", behavior: "smooth" }); });
+    });
+    setTimeout(function () { card.classList.remove("hl"); }, 2200);
+  }
+  document.querySelectorAll(".jb-quote").forEach(function (q) {
+    function go() {
+      var jbEl = q.closest(".jb");
+      var id = jbEl && jbEl.getAttribute("data-cite");
+      if (id) jumpToLibrary(id);
+    }
+    q.addEventListener("click", go);
+    q.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+    });
+  });
+  document.querySelectorAll("sup.cite").forEach(function (btn) {
+    /* 整个角标（含内边距）都可点；真正未绑定的角标才留痕。 */
+    var link = btn.querySelector("a.cite-link");
+    btn.addEventListener("click", function (e) {
+      if (link) {
+        e.preventDefault();
+        openCite(link.getAttribute("data-cite"));
+        return;
+      }
+      if (console.error) console.error("[核验] 未绑定角标:", btn.getAttribute("data-cite"));
+    });
+  });
+
+  /* 材料卡摘录直接全文展开（句后胶囊已承载即点即看，专库不再折叠） */
+
+  /* 胶囊点击：桌面开关对照气泡（同一气泡再点收起）；手机端弹出底部材料弹层 */
+  document.querySelectorAll(".ev-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var id = chip.getAttribute("data-cite");
+      if (isMobile()) {
+        var card = byId[id];
+        if (card) openSheet(card, sentenceOf(chip));
+        return;
+      }
+      togglePop(chip, id);
+    });
+  });
+
+  /* ===== 7. 知识专库：tabs + 搜索 + 热词 ===== */
+  var cond = "";
+  var kw = "";
+  /* 筛选必须同时覆盖主列表与"未进入正文"折叠区（1.0.1 修复：此前只过滤主列表，
+     选中分组后折叠区仍展示其他组的材料，标签数与可见结果对不上）。 */
+  var filterCards = $$("#lib-list .scard, .lib-unused .scard");
+  var unusedBox = $(".lib-unused");
+  var luTitle = unusedBox ? unusedBox.querySelector(".lu-title") : null;
+  function applyFilter() {
+    var visible = 0;
+    var unusedVisible = 0;
+    filterCards.forEach(function (c) {
+      var okCond = !cond;
+      if (cond === "__unused__") okCond = c.getAttribute("data-unused") === "1";
+      else if (cond) okCond = c.getAttribute("data-search") === cond;
+      var okKw = !kw || (c.textContent || "").toLowerCase().indexOf(kw) !== -1;
+      var show = okCond && okKw;
+      c.classList.toggle("hide", !show);
+      if (show) {
+        visible++;
+        if (c.getAttribute("data-unused") === "1") unusedVisible++;
+      }
+    });
+    if (unusedBox && luTitle) {
+      var total = unusedBox.getAttribute("data-total") || "0";
+      if (cond) {
+        luTitle.textContent = "本组未进入正文的参考材料（" + unusedVisible + "）";
+      } else if (kw) {
+        luTitle.textContent = "未进入正文的参考材料（" + unusedVisible + "）";
+      } else {
+        luTitle.textContent = "未进入正文的参考材料（" + total + "）";
+      }
+      unusedBox.classList.toggle("hide", unusedVisible === 0);
+      if (cond && unusedVisible > 0) unusedBox.open = true;
+    }
+    var empty = $("#lib-empty");
+    if (empty) empty.classList.toggle("hide", visible !== 0);
+  }
+  $$(".lib-tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $$(".lib-tabs button").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      cond = b.getAttribute("data-cond") || "";
+      applyFilter();
+    });
+  });
+  var search = $(".lib-search");
+  if (search) search.addEventListener("input", function () { kw = search.value.trim().toLowerCase(); applyFilter(); });
+
+  /* ===== 8. 过程回顾条：检索步骤展开 ===== */
+  var pStep = $("#p-step-search");
+  var pDetail = $("#p-detail");
+  if (pStep && pDetail) {
+    function toggleDetail() { pDetail.classList.toggle("show"); }
+    pStep.addEventListener("click", toggleDetail);
+    pStep.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleDetail(); }
+    });
+  }
+
+  /* ===== 9. 章节目录（spy） ===== */
+  var toc = $(".toc");
+  if (toc) {
+    var links = $$("a", toc);
+    /* 正文页锚 sec-N / 报告页锚 rsec-N：href 只是兜底，实际按当前视图前缀定位 */
+    function tocPrefix() {
+      var v = app ? app.getAttribute("data-view") : "";
+      return v === "report" ? "rsec" : (v === "body" ? "sec" : "");
+    }
+    function tocSecs() {
+      var pfx = tocPrefix();
+      if (!pfx) return [];
+      return links.map(function (a) { return document.getElementById(pfx + "-" + a.getAttribute("data-sec")); });
+    }
+    var secs = tocSecs();
+    links.forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        var pfx = tocPrefix();
+        var target = pfx ? document.getElementById(pfx + "-" + a.getAttribute("data-sec")) : null;
+        if (!target) return;
+        /* 手动定位而非 scrollIntoView({block:"start"})：后者把标题顶到视口 y=0，
+           会被 sticky 顶栏盖住。偏移量与目录吸顶位置同一基准（顶栏高 + 20px）。 */
+        var bar = document.querySelector(".banner");
+        var offset = (bar ? bar.offsetHeight : 0) + 20;
+        var y = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      });
+    });
+    function spy() {
+      var pos = window.scrollY + 130;
+      var current = -1;
+      secs.forEach(function (s, i) { if (s && s.offsetTop <= pos) current = i; });
+      links.forEach(function (a, i) { a.classList.toggle("on", i === current); });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+
+    /* 目录纵向定位（2026-09-29 起）：此前 CSS 写死 top:120px，目录顶部与页头
+       齐平、离正文很远。改为——直接跟随正文首节，只保留"不低于顶栏下方"的下限；首屏看不到
+       目录属正常，向下滚动后自然吸附在顶栏下方。目录过长由 CSS max-height:60vh+overflow:auto
+       内部滚动兜底。 */
+    var bannerEl = document.querySelector(".banner");
+    function placeToc() {
+      var first = secs[0];
+      if (!first) return;
+      var stick = (bannerEl ? bannerEl.offsetHeight : 0) + 20;
+      var want = Math.round(first.getBoundingClientRect().top);
+      toc.style.top = Math.max(stick, want) + "px";
+    }
+    window.addEventListener("scroll", placeToc, { passive: true });
+    window.addEventListener("resize", placeToc);
+    /* 切页时重算锚点集合与高亮（正文页 sec-N / 报告页 rsec-N；专库页隐藏目录） */
+    viewChangeHook = function () { secs = tocSecs(); spy(); placeToc(); };
+    placeToc();
+    spy();
+  }
+})();
+</script>
+
+</body>
+</html>

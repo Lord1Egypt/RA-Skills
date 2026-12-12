@@ -5,7 +5,7 @@ description: "Operate connected creator and social media API accounts through Po
 
 # Posttu Platform APIs Unified Skill
 
-This skill teaches the agent how to operate **18+ connected social and creator channels** via Posttu's **social media API** — including the **OnlyFans API** (24 REST endpoints & MCP tools), **Fansly API** (82 REST endpoints / 81 MCP tools), and **Fanvue API** (104 REST endpoints, MCP tools & webhooks) — through **MCP Tool Calling** (`https://posttu.com/api/v1/mcp`), direct **HTTP REST** execution (`https://posttu.com/api/v1/*`), or the **`@posttu/sdk`** TypeScript SDK. Operations act on the authenticated creator or business account behind each connected channel. Full docs: [docs.posttu.com](https://docs.posttu.com/mcp-server).
+This skill teaches the agent how to operate **18+ connected social and creator channels** via Posttu's **social media API** — including the **OnlyFans API** (24 REST endpoints & MCP tools), **Fansly API** (76 REST endpoints / 75 MCP tools), and **Fanvue API** (104 REST endpoints, MCP tools & webhooks) — through **MCP Tool Calling** (`https://posttu.com/api/v1/mcp`), direct **HTTP REST** execution (`https://posttu.com/api/v1/*`), or the **`@posttu/sdk`** TypeScript SDK. Operations act on the authenticated creator or business account behind each connected channel. Full docs: [docs.posttu.com](https://docs.posttu.com/mcp-server).
 
 ## When to use this skill
 
@@ -40,7 +40,7 @@ Progressive disclosure: read only the reference file for the platform in questio
 ### Fanvue (104 tools)
 - **[fanvue.md](references/fanvue.md)**
 
-### Fansly (81 tools)
+### Fansly (75 tools)
 - **[fansly.md](references/fansly.md)**
 
 ### OnlyFans (24 tools)

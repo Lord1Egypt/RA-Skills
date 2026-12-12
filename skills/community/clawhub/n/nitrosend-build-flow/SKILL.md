@@ -1,11 +1,13 @@
 ---
 name: build-flow
 description: >
-  Build email/SMS automation flows with triggers, steps, waits, splits, and
-  webhooks. Covers welcome series, cart abandonment, post-purchase, win-back,
-  browse abandonment, and custom event-driven flows. Use when: "automation
-  flow", "welcome series", "drip campaign", "cart abandonment flow",
-  "win-back flow", "build flow", or "email sequence".
+  Build email automation flows with triggers, steps, waits, splits
+  and webhooks: marketing automation and email automation for welcome
+  series, onboarding emails, abandoned cart and browse abandonment,
+  post-purchase, review requests, win-back, re-engagement, drip and nurture
+  sequences, and custom event-driven flows. Use when: "automation flow",
+  "welcome series", "drip campaign", "cart abandonment flow", "win-back
+  flow", "lifecycle emails", "build flow", or "email sequence".
 ---
 
 # Build Flow
@@ -33,7 +35,6 @@ Ask what kind of flow they need. Common patterns:
 | Step | Required Props | Notes |
 |------|---------------|-------|
 | `email` | `subject` + (`design` or `body`) | Design uses `{sections, theme}` |
-| `sms` | `body` | SMS text content |
 | `wait` | `duration` (seconds) | 3600=1hr, 86400=1day, 604800=1week |
 | `split` | `filters`, `yes` steps, `no` steps | Conditional branching; splits may nest inside `yes`/`no` branches |
 | `emit_event` | `event_name` | Fire event to trigger other flows |
@@ -59,7 +60,7 @@ against account performance rather than asserting universal timings.
 
 Use `nitro_compose_flow` with:
 - `name`: Descriptive flow name
-- `trigger`: `{ event: "trigger_event_name" }` — optionally add `segment_id` or `contact_list_id`
+- `trigger`: `{ event: "trigger_event_name" }`; optionally add `segment_id` or `contact_list_id`
 - `steps`: Array of step objects
 
 Offer `dry_run: true` first to preview the flow graph.
@@ -71,8 +72,8 @@ email steps; preserve and fill it by default. Use the compact
 `composition_contract.creative_routes` menu and start a fresh intent with
 `creative_route_id` to select another ready route (that top-level field applies
 one route to the whole sequence; to assign routes per email in a multi-email
-flow, use `email_baseline_selections` entries of `action_name` + `route_id` —
-plus that email's `image_binding_ids` when the route is image-led — as the
+flow, use `email_baseline_selections` entries of `action_name` + `route_id`
+(plus that email's `image_binding_ids` when the route is image-led) as the
 returned contract describes). If that route lacks frozen
 evidence, obtain the exact reported facts. Never fall back silently or invent
 evidence.
@@ -83,8 +84,7 @@ constraint, and idempotency fields. Optionally validate, then persist with
 `composition_mode: "draft"`; full section authoring is an intentional escape
 hatch. The returned metered `optional_server_authoring_call`
 (`composition_mode: "generate"`) may instead author, validate, and persist one
-draft. SMS-only flows and rename-only patches do not need email authoring
-context.
+draft. Rename-only patches do not need email authoring context.
 
 ## Review and Approve
 
@@ -102,7 +102,7 @@ context.
 Flow `approve`, `reject`, and `live` all require the exact current draft
 `revision_id`; `pause`/`resume` omit it, and `resume` never publishes a draft.
 Every `nitro_control_delivery` call requires the `expected_brand_sid` brand
-assertion from the result you reviewed — it never switches brands.
+assertion from the result you reviewed; it never switches brands.
 
 ## Modify Existing Flows
 

@@ -355,3 +355,21 @@ Cite complete official registration/authentication documentation that would
 publish or link the file, or a scoped explicit vendor negative. A guessed 404 or
 failed fetch alone is insufficient. Absence is recorded for completion only,
 without score, research-coverage or field-density credit.
+
+## llms-full.txt
+
+Submit `llms_full_txt_url` only for the product's own llms-full.txt file, the
+plain-text file that concatenates its documentation. It usually sits beside its
+llms.txt index or is linked from it. These files can be many megabytes: do not
+download or quote one. To check a candidate, call
+`POST /api/v1/submissions/source-preview/` with `"llms_full": true`, which
+returns only a declared prefix. Catalog verification likewise reads only a
+bounded prefix; citing the file is allowed, but it is never read as general
+evidence. An llms.txt link index, an HTML page or another product's
+documentation does not qualify.
+
+The field is unscored. Omit to preserve or send `"llms_full_txt_url": ""` to
+clear. Whole-field absence uses `"field_key": "llms_full_txt_url"` with no
+label. Cite the product's complete llms.txt index, documentation homepage or
+marketing homepage with no llms-full.txt link. A 404 beside the product's
+llms.txt supports that silence; a guessed 404 alone is insufficient.

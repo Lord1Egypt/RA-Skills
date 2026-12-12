@@ -4,6 +4,11 @@ import re
 from pathlib import Path
 
 from .detection import has_directed_interaction
+from .linter import (
+    DIALOGUE_QUOTE_PATTERN,
+    STIFF_DIALOGUE_PIVOT_EN_PATTERN,
+    STIFF_DIALOGUE_PIVOT_ZH_PATTERN,
+)
 from .original import build_original_pack, build_original_pack_text
 from .protection import build_protection_manifest, detect_serious_document
 from .reference import DEFAULT_REFERENCE_BUDGET, build_reference_pack
@@ -458,6 +463,17 @@ def compile_humanize_prompt_text(
         for name in HUMANIZE_DEEP_MODULES:
             if name not in selected:
                 selected.append(name)
+        has_dialogue_draft = (
+            len(DIALOGUE_QUOTE_PATTERN.findall(draft)) >= 2
+            or bool(STIFF_DIALOGUE_PIVOT_ZH_PATTERN.search(draft))
+            or bool(STIFF_DIALOGUE_PIVOT_EN_PATTERN.search(draft))
+        )
+        if (
+            style in DIALOGUE_GENERATION_STYLES
+            and has_dialogue_draft
+            and "dialogue-voice-audit" not in selected
+        ):
+            selected.append("dialogue-voice-audit")
     if with_examples and "humanize-examples" not in selected:
         selected.append("humanize-examples")
 
@@ -465,7 +481,7 @@ def compile_humanize_prompt_text(
         "Rewrite the supplied draft in the same language and genre. Preserve its facts, "
         "claim scope, useful ambiguity, intentional repetition, recurring motifs, speaker "
         "identity, unresolved interaction pressure, and continuity. Repair only evidenced "
-        "AI-shaped wording, formulaic structure, missing grammatical slots, and clarity "
+        "AI-shaped wording, formulaic structure, stiff dialogue pivots, missing grammatical slots, and clarity "
         "problems. Return only the revised text."
     )
     return compile_prompt(

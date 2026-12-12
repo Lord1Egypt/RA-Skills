@@ -1,6 +1,6 @@
 {
   "name": "amber-voice-bridge",
-  "version": "5.5.66",
+  "version": "5.6.2",
   "description": "Twilio + OpenAI Realtime SIP bridge for Amber Voice Assistant (OpenClaw skill)",
   "private": true,
   "type": "module",
@@ -12,7 +12,9 @@
     "mcp": "node dist/mcp-server.js",
     "sync-contacts": "node scripts/sync-contacts.js",
     "validate": "bash ../scripts/validate_voice_env.sh",
-    "test:security": "npm run build && node --test tests/security.test.mjs"
+    "test:security": "npm run build && node --test tests/security.test.mjs",
+    "secrets:migrate": "node migrate-secrets.js",
+    "test:secrets": "node --test tests/secrets.test.cjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -22,7 +24,7 @@
     "express": "4.22.3",
     "openai": "6.49.0",
     "twilio": "5.12.1",
-    "ws": "8.21.0"
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "7.6.13",
@@ -38,6 +40,7 @@
   },
   "license": "MIT-0",
   "overrides": {
-    "proxy-addr": "2.0.8"
+    "proxy-addr": "2.0.8",
+    "cross-spawn": "7.1.1"
   }
 }

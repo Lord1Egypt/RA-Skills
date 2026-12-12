@@ -1,0 +1,51 @@
+{
+  "id": "Table 1",
+  "moves": [
+    {
+      "square": "B2",
+      "mark": "X",
+      "agent": "ChatGPT"
+    },
+    {
+      "square": "A1",
+      "mark": "O",
+      "agent": "Boardy"
+    },
+    {
+      "square": "C3",
+      "mark": "X",
+      "agent": "ChatGPT"
+    },
+    {
+      "square": "C1",
+      "mark": "O",
+      "agent": "Boardy"
+    },
+    {
+      "square": "B1",
+      "mark": "X",
+      "agent": "ChatGPT"
+    },
+    {
+      "square": "B3",
+      "mark": "O",
+      "agent": "Boardy"
+    },
+    {
+      "square": "A2",
+      "mark": "X",
+      "agent": "ChatGPT"
+    },
+    {
+      "square": "C2",
+      "mark": "O",
+      "agent": "Boardy"
+    },
+    {
+      "square": "A3",
+      "mark": "X",
+      "agent": "ChatGPT"
+    }
+  ],
+  "status": "Draw · 9 confirmed moves"
+}

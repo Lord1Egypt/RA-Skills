@@ -354,6 +354,14 @@ def stages_of(idx):
     return {"speech_recognition": sp}
 
 
+def model_option(idx):
+    """' --model NAME' where `transcribe` made the scan's transcript with a model other than the default, so a
+    command that runs it again for a comparison uses the same model; '' otherwise."""
+    sp = stages_of(idx)["speech_recognition"]
+    stamp = TRANSCRIBE_STAMP.match(sp.get("by") or "") if sp.get("state") == "ran" else None
+    return f" --model {shlex.quote(stamp.group(1))}" if stamp and stamp.group(1) != TRANSCRIBE_MODEL else ""
+
+
 STAGE_NAMES = {"speech_recognition": "Speech recognition"}
 STAGE_LACKS = {
     "speech_recognition": "The speech was not transcribed: no spoken words are quoted, and whether anyone "

@@ -1,0 +1,16 @@
+{
+  "name": "chain-audit-cli",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Zero-signing, read-only multi-chain balance & transaction evidence CLI with block-height proofs, SHA-256 response hashes, and strict unknown != 0 semantics.",
+  "bin": {
+    "chain-audit": "./bin/chain-audit.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

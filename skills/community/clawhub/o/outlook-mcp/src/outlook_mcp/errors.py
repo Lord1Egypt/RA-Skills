@@ -138,6 +138,10 @@ class GraphAPIError(OutlookMCPError):
     sites). Pass ``action=<string>`` (or ``action=None`` explicitly to
     suppress) when constructing from ``wrap_graph_error`` — the wrapper
     selects a richer hint from a (status_code, error_code) table.
+
+    ``inner_code`` is the error body's inner error code, when the raw paths
+    read one (``wrap_http_status_error``, the intents' ``sub_error``): To Do
+    names a task its list doesn't hold only there, under a plain 400.
     """
 
     _SENTINEL = object()
@@ -148,6 +152,8 @@ class GraphAPIError(OutlookMCPError):
         error_code: str,
         message: str,
         action: str | None | object = _SENTINEL,
+        *,
+        inner_code: str | None = None,
     ):
         if action is GraphAPIError._SENTINEL:
             # Legacy behavior: derive action from status_code only.
@@ -163,6 +169,21 @@ class GraphAPIError(OutlookMCPError):
         )
         self.status_code = status_code
         self.error_code = error_code
+        self.inner_code = inner_code
+
+
+def inner_error_code(error: Any) -> str | None:
+    """The inner error code in a Graph error body's ``error`` object, or ``None``.
+
+    To Do spells the key ``innerError``, Exchange ``innererror``; both are read.
+    """
+    if not isinstance(error, dict):
+        return None
+    for key in ("innerError", "innererror"):
+        inner = error.get(key)
+        if isinstance(inner, dict) and isinstance(inner.get("code"), str) and inner["code"]:
+            return inner["code"]
+    return None
 
 
 class UnencryptedTokenCacheError(OutlookMCPError):
@@ -385,6 +406,148 @@ class NoMatchError(OutlookMCPError):
             f"Nothing matched {kind} '{shown}' (searched: {searched}).",
             "Pass an exact address or id, or different words.",
         )
+
+
+# The act tools' refusals of a stored plan (intent contracts §11.1): code → (message,
+# action). Every refusal of an act call says nothing was done; the fields are filled
+# by the caller from server-made values (times, tool names, counts, `says` lines).
+# `plan_integrity` is not in the contracts: the per-process seal over a stored plan
+# failed to verify (intents/store.py), so the stored copy is not the one the server made.
+_PLAN_REFUSALS: dict[str, tuple[str, str | None]] = {
+    "plan_unknown": (
+        "No plan with this id: it expired and was pruned, or was made by an earlier run "
+        "of the server. Nothing was done.",
+        "Make the plan again.",
+    ),
+    "plan_expired": (
+        "This plan expired at {at}. Nothing was done.",
+        "Ask {plan_tool} for a new plan.",
+    ),
+    "plan_finished": (
+        "This plan was already carried out at {at}. Nothing was done.",
+        "Make a new plan if something changed.",
+    ),
+    "plan_running": (
+        "This plan is being carried out right now, by another call.",
+        "Wait for that call to return; don't call again.",
+    ),
+    "plan_account": (
+        "This plan was made for a different sign-in. Nothing was done.",
+        "Make the plan again.",
+    ),
+    "plan_too_large": (
+        "This plan is over the limit of {limit}, so it was not stored.",
+        "Ask for fewer items in one plan.",
+    ),
+    "plan_summary_mismatch": (
+        "Line {line} of the summary doesn't match what this plan does: expected "
+        "{expected}. Nothing was done.",
+        "Pass the plan's `says` lines unchanged as `summary`.",
+    ),
+    "plan_store_full": (
+        "Too many plans are waiting or in progress.",
+        "Carry out or let some expire, then try again.",
+    ),
+    "plan_evicted": (
+        "This plan was evicted to make room before it was carried out. Nothing was done.",
+        "Make the plan again.",
+    ),
+    "plan_wrong_tool": (
+        "This plan {effect}; carry it out with {tool}. Nothing was done.",
+        None,
+    ),
+    "plan_changed": (
+        "Something changed since this plan was made: {changes}. Nothing was done.",
+        "Make a new plan from the current state.",
+    ),
+    "plan_integrity": (
+        "This plan failed the server's integrity check and was discarded. Nothing was done.",
+        "Make the plan again.",
+    ),
+}
+PLAN_REFUSAL_CODES = frozenset(_PLAN_REFUSALS)
+# A refusal of a plan an earlier call carried out in part must not say nothing was done.
+_NOTHING_DONE = "Nothing was done."
+_PARTLY_DONE = "This call did nothing more; an earlier call carried out part of this plan."
+_PARTLY_ACTION = "Check what was already done before making a new plan."
+
+
+class PlanRefusedError(OutlookMCPError):
+    """An act tool refused a stored plan before doing anything (intent contracts §11.1).
+
+    ``code`` is one of ``PLAN_REFUSAL_CODES``; ``fields`` fill its template. A code
+    outside the table, or a missing field, is a bug and raises at once rather than
+    sending the model a blank. Field values are sanitized and cut: they are server-made,
+    but a ``says`` line carries one subject in its «…» slot. ``partly`` is for a plan an
+    earlier call carried out in part: its refusal never says nothing was done.
+    """
+
+    def __init__(self, code: str, *, partly: bool = False, **fields: object):
+        from outlook_mcp.validation import sanitize_output
+
+        if code not in _PLAN_REFUSALS:
+            raise ValueError(f"unknown plan refusal {code!r}")
+        message, action = _PLAN_REFUSALS[code]
+        shown = {name: sanitize_output(str(value))[:600] for name, value in fields.items()}
+        message = message.format_map(shown)
+        action = action.format_map(shown) if action else None
+        if partly:
+            message = message.replace(_NOTHING_DONE, _PARTLY_DONE)
+            action = f"{_PARTLY_ACTION} {action}" if action else _PARTLY_ACTION
+        self.fields = fields
+        self.partly = partly
+        super().__init__(code, message, action)
+
+    def again(self, *, partly: bool) -> PlanRefusedError:
+        """The same refusal, for a plan an earlier call may have carried out in part."""
+        return PlanRefusedError(self.code, partly=partly or self.partly, **self.fields)
+
+
+_RECEIPT_REFUSALS: dict[str, tuple[str, str | None]] = {
+    "ref_literal": (
+        "This is a reference to a receipt, not the receipt. Nothing was planned.",
+        "Pass the receipt object itself.",
+    ),
+    "receipt_invalid": (
+        "This receipt can't be used: {problem}. Nothing was planned.",
+        "Pass the receipt exactly as the tool that made it returned it.",
+    ),
+    "receipt_account": (
+        "This receipt was made for a different sign-in. Nothing was planned.",
+        None,
+    ),
+    # A private intent tool makes the receipt for a write before the write, and a write
+    # whose receipt it can't make never goes out (review of #298, M1).
+    "receipt_unmade": (
+        "Nothing was written: the undo receipt for this change couldn't be made ({problem}).",
+        "Tell the person; the change can be made by hand in Outlook.",
+    ),
+    # Receipts are sealed with a key drawn when the server starts (intent contracts §6.1).
+    "receipt_unverified": (
+        "This receipt can't be verified. Nothing was planned. Either the server has "
+        "restarted since it made the receipt (undo works only until the server restarts), "
+        "or the receipt was changed.",
+        "Tell the person; the changes it lists can still be reversed by hand.",
+    ),
+}
+
+
+class ReceiptError(OutlookMCPError):
+    """``outlook_undo`` refused a receipt (intent contracts §6.1, §11.1), or a private
+    tool refused a write whose receipt it couldn't make (``receipt_unmade``).
+
+    ``problem`` names what is wrong in server words (``receipt_invalid``); it never
+    quotes the receipt back.
+    """
+
+    def __init__(self, code: str, problem: str | None = None):
+        from outlook_mcp.validation import sanitize_output
+
+        if code not in _RECEIPT_REFUSALS:
+            raise ValueError(f"unknown receipt refusal {code!r}")
+        message, action = _RECEIPT_REFUSALS[code]
+        shown = sanitize_output(problem or "its shape is wrong")[:200]
+        super().__init__(code, message.format(problem=shown), action)
 
 
 class ToolInputError(OutlookMCPError, ValueError):
@@ -658,7 +821,11 @@ def wrap_http_status_error(exc: Exception) -> GraphAPIError:
     error_code = error_code or "UnknownError"
     message = message or f"Graph API error (status {status_code})"
     return GraphAPIError(
-        status_code, error_code, message, action=_lookup_hint(status_code, error_code)
+        status_code,
+        error_code,
+        message,
+        action=_lookup_hint(status_code, error_code),
+        inner_code=inner_error_code(error),
     )
 
 

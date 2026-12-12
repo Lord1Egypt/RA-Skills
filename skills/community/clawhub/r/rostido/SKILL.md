@@ -1,7 +1,7 @@
 ---
 name: rostido
-description: Schedule and publish social media posts, reply to comments and DMs, run Comment → DM rules and read analytics across Instagram, Facebook, TikTok, YouTube, X, LinkedIn, Threads, Bluesky, Mastodon and more, through the Rostido MCP server.
-version: 1.0.0
+description: Schedule and publish social media posts, turn long videos into short clips with Auto Clip, reply to comments and DMs, run Comment → DM rules and read analytics across Instagram, Facebook, TikTok, YouTube, X, LinkedIn, Threads, Bluesky, Mastodon and more, through the Rostido MCP server.
+version: 1.1.0
 author: PT Rostido Teknologi Indonesia
 homepage: https://rostido.com/docs/mcp
 metadata:
@@ -39,16 +39,21 @@ If the tools are missing, tell the user to connect the server first. If a call s
 | Direct messages | `list_conversations`, `get_conversation`, `send_message` |
 | Comment → DM rules | `list_dm_rules`, `create_dm_rule`, `set_dm_rule_active`, `delete_dm_rule` |
 | Performance | `get_analytics` |
+| Plan and quota (posts, accounts, AI, clip credits this month) | `get_usage` |
+| Local files | `create_upload_link`, then `curl -T <file> "<uploadUrl>"` and pass the returned path in `mediaUrls` |
+| Auto Clip (long video → short clips) | `list_clip_projects`, `create_clip_project`, `get_clip_project`, `generate_clips`, `list_clips`, `get_clip_video_url`, `publish_clips`, `get_clip_library`, `get_clip_credits` |
 
 ## Rules
 
 1. Always call `list_accounts` first and use its ids. Never guess an account id. If the user names a platform that is not connected, say so and point them to rostido.com to connect it.
-2. **Nothing goes public without a yes.** Before `create_post` with `scheduledFor` or `publishNow`, `reply_to_comment`, `send_message`, `hide_comment`, `create_dm_rule` or `create_youtube_playlist`, show the user the exact text, accounts and time and wait for their confirmation. Drafts (no time, no `publishNow`) need no confirmation.
+2. **Nothing goes public without a yes.** Before `create_post` with `scheduledFor` or `publishNow`, `reply_to_comment`, `send_message`, `hide_comment`, `create_dm_rule`, `create_youtube_playlist` or `publish_clips` with `scheduledFor` or `publishNow`, show the user the exact text, accounts and time and wait for their confirmation. Drafts (no time, no `publishNow`) need no confirmation.
 3. Times are ISO 8601 with a timezone. Convert the user's local time; ask if the timezone is unclear.
 4. TikTok: never invent privacy or interaction settings. Read them with `get_tiktok_creator_info` and ask the user.
 5. Media must be public `https://` URLs (or `/uploads/…` paths from Rostido). X and Bluesky take up to 4 images; YouTube uses only the first item.
 6. Instagram and Facebook DMs can only be answered within 24 hours of the person's last message.
 7. `delete_post` removes the post from Rostido only, not from a platform where it was already published. Say so before deleting.
+8. `generate_clips` spends Auto Clip credits. Check `get_clip_credits`, tell the user, and wait for a yes before running it. A run takes minutes: poll `get_clip_project` until it is `rendered` or `failed`.
+9. Before scheduling or publishing many posts or clips at once, check `get_usage`. Drafts don't count toward the monthly post quota; if a call fails over quota, tell the user how many posts are left and that a bigger plan raises it.
 
 ## Examples
 

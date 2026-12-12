@@ -54,6 +54,14 @@ import math
 import sys
 from pathlib import Path
 
+try:  # 脚本目录不在 sys.path 时（被当独立引导模块导入）退化为直接写 stderr
+    from cad_common import swallow  # noqa: F401
+except ImportError:  # pragma: no cover
+    def swallow(where, exc):  # type: ignore[misc]
+        import sys as _sys
+        _sys.stderr.write(f"[降级] {where}：{type(exc).__name__}\n")
+
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -495,8 +503,8 @@ def main() -> int:
             try:
                 detail["_elevation"] = json.loads(ep.read_text(encoding="utf-8"))
                 floor_src = "given"
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("main", exc)
     else:
         # 同一张结构图上就有层高表，不必让人另做一份
         try:

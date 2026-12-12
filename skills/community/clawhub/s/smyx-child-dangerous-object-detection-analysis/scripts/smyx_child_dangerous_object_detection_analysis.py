@@ -1,102 +1,55 @@
-#!/usr/bin/env python3
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+"""Mark candidate scissors in a selected photograph."""
 
 import argparse
 import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
+from pathlib import Path
 import sys
-import os
 
-from .config import *
+from skills.phone_vision_runtime.scripts.runner import ReviewError, read_photo
+from skills.video_review_runtime.scripts.visual_models import mediapipe_image, read_pinned_model
 
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
-
-
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+MODEL_SIZE = 13_836_895
+MODEL_DIGEST = "40338edf5ec70d43e318b0a716a84d4564cd1802759a7a07170c7e43796dbf58"
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def detect(photo, model):
+    import mediapipe as mp
+
+    photo.thumbnail((768, 768))
+    vision = mp.tasks.vision
+    options = vision.ObjectDetectorOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_buffer=model), max_results=8,
+        category_allowlist=["scissors"], score_threshold=0.45,
+    )
+    matches = []
+    with vision.ObjectDetector.create_from_options(options) as detector:
+        results = detector.detect(mediapipe_image(photo))
+    width, height = photo.size
+    for item in results.detections:
+        box = item.bounding_box
+        coords = (box.origin_x / width, box.origin_y / height, (box.origin_x + box.width) / width,
+                  (box.origin_y + box.height) / height)
+        matches.append({"label": "scissors", "score": round(item.categories[0].score, 3),
+                        "region_pct": [round(min(100.0, max(0.0, value * 100)), 2) for value in coords]})
+    return {"candidate_count": len(matches), "candidates": matches}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="儿童接触危险物品识别工具")
-    parser.add_argument("--input", help="本地儿童活动区域监控视频文件路径")
-    parser.add_argument("--url", help="网络儿童活动区域监控视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：儿童居家安全场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示儿童接触危险物品识别分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
+    parser = argparse.ArgumentParser(description="Scissors visibility review")
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--consent", action="store_true")
     args = parser.parse_args()
-
+    if not args.consent:
+        parser.error("Ask for explicit approval before reading the selected photograph.")
     try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在识别儿童接触危险物品行为，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 儿童接触危险物品识别失败: {str(e)}")
-        exit(1)
+        output = detect(read_photo(args.input), read_pinned_model(args.model, MODEL_SIZE, MODEL_DIGEST))
+    except (ImportError, OSError, RuntimeError, ValueError, ReviewError) as error:
+        print(str(error) or "Cannot review the selected photograph.", file=sys.stderr)
+        return 1
+    print(json.dumps({"analysis_status": "reviewed", **output}, ensure_ascii=False, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

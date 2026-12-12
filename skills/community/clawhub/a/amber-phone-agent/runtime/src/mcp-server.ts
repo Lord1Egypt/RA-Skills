@@ -1,3 +1,4 @@
+import { CONTACTS_EXTENDED } from './config.js';
 /**
  * Amber Voice Agent — MCP Server
  *
@@ -657,7 +658,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case 'contacts_lookup': {
         const contactName = (args as any)?.name;
         const contactPhone = (args as any)?.phone;
-        const includeExtendedFields = /^(1|true|yes)$/i.test(process.env.AMBER_CONTACTS_EXTENDED || '');
+        const includeExtendedFields = CONTACTS_EXTENDED;
 
         if (!contactName && !contactPhone) {
           return {

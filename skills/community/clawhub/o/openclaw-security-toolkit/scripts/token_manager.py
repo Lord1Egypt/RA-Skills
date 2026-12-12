@@ -94,6 +94,10 @@ def rotate_token(
     - 默认只在返回值中给出掩码；完整令牌仅在 show_token=True 时返回，
       即便如此也不会自动打印到终端。
     """
+    # 防御性校验：CLI 已用 argparse 拦截非法值，这里防止 API 调用方写入空令牌。
+    if length < 8:
+        return {"success": False, "error": "令牌长度必须 >= 8（拒绝写入空令牌或弱令牌）"}
+
     config, config_error = load_config_ex()
     if config_error:
         return {"success": False, "error": config_error}

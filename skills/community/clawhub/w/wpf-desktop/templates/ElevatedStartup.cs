@@ -24,7 +24,7 @@ using TaskLogonType = Microsoft.Win32.TaskScheduler.TaskLogonType;
 
 namespace DesktopStartup;
 
-public enum StartupOperation { Install, Repair, Uninstall, Plain }
+public enum StartupOperation { Install, Repair, Uninstall, Plain, UninstallInstalled }
 public enum StartupOutcome { Applied, Unchanged, Cancelled, Failed, Uncertain }
 public enum StartupFailure { None, AccountMismatch, AccessDenied, OwnershipConflict, RollbackIncomplete }
 public sealed record StartupResult(StartupOutcome Outcome, string? Detail = null, StartupFailure Failure = StartupFailure.None);
@@ -206,8 +206,47 @@ public static class ElevatedStartup
         return (value.Length == 0 ? TimeSpan.Zero : XmlConvert.ToTimeSpan(value)) == TimeSpan.FromSeconds(seconds);
     }
 
+    // Keep another installed or portable copy's registrations. Mixed ownership needs repair.
+    private static bool TargetsInstalledCopy(StartupTarget target, string? task, string? run,
+        string? legacyRun, StartupShortcut? shortcut)
+    {
+        var paths = new List<string>();
+        if (task is not null)
+        {
+            var root = Root(task);
+            if (!Owned(task, target) || root.Element(Ns + "Actions")?.Elements().Count() != 1 ||
+                root.Element(Ns + "Principals")?.Elements().Count() != 1 ||
+                !SameUser(Value(root, "Principals", "Principal", "UserId"), target.UserSid))
+                throw new StartupOwnershipException("Unexpected startup task identity or actions.");
+            paths.Add(NormalizePath(Value(root, "Actions", "Exec", "Command")));
+        }
+        if (shortcut is not null) paths.Add(NormalizePath(shortcut.Executable));
+        foreach (string command in new[] { run, legacyRun }.OfType<string>())
+        {
+            var entry = Regex.Match(command.Trim(), """\A"([^"]+)"(?:\s+.*)?\z""");
+            if (!entry.Success) throw new StartupOwnershipException("Unexpected Run command for this application.");
+            paths.Add(NormalizePath(entry.Groups[1].Value));
+        }
+        bool Installed(string path) => path.Equals(target.Executable, StringComparison.OrdinalIgnoreCase);
+        if (!paths.Any(Installed)) return false;
+        if (!paths.All(Installed)) throw new StartupOwnershipException("Startup entries point to different copies.");
+        return true;
+    }
+
+    private static bool ReadInstalledCopy(StartupTarget target, IStartupStore store, out bool hasTask)
+    {
+        var task = store.ReadTask(target.TaskName);
+        hasTask = task is not null;
+        return TargetsInstalledCopy(target, task, store.ReadRun(target.Options.AppId),
+            LegacyRunName(target.Options) is { } legacy ? store.ReadRun(legacy) : null,
+            store.ReadShortcut(target.Options.AppId));
+    }
+
     // Task, Run and shortcut changes form one transaction. A failed read is never "missing".
     public static StartupResult Apply(StartupOperation operation, StartupTarget target, IStartupStore store)
+        => Apply(operation, target, store, allowTaskChanges: true);
+
+    private static StartupResult Apply(StartupOperation operation, StartupTarget target, IStartupStore store, bool allowTaskChanges)
     {
         // Helper dispatch precedes the app mutex. Separate copies and uninstallers must not race
         // snapshots and rollback against another helper's successful commit.
@@ -219,11 +258,11 @@ public static class ElevatedStartup
         catch (AbandonedMutexException) { acquired = true; }
         if (!acquired) throw Failure("another startup operation is in progress", target,
             new IOException("Wait for that operation and read state before retrying."));
-        try { return ApplyCore(operation, target, store); }
+        try { return ApplyCore(operation, target, store, allowTaskChanges); }
         finally { mutex.ReleaseMutex(); }
     }
 
-    private static StartupResult ApplyCore(StartupOperation operation, StartupTarget target, IStartupStore store)
+    private static StartupResult ApplyCore(StartupOperation operation, StartupTarget target, IStartupStore store, bool allowTaskChanges)
     {
         if (!Enum.IsDefined(operation)) throw new ArgumentOutOfRangeException(nameof(operation));
         string name = target.TaskName;
@@ -238,10 +277,15 @@ public static class ElevatedStartup
             beforeShortcut = store.ReadShortcut(target.Options.AppId);
             if (beforeTask is not null && !Owned(beforeTask, target))
                 throw new StartupOwnershipException("Task name belongs to another application; no changes made.");
+            if (operation == StartupOperation.UninstallInstalled &&
+                !TargetsInstalledCopy(target, beforeTask, beforeRun, beforeLegacy, beforeShortcut))
+                return new(StartupOutcome.Unchanged);
+            if (!allowTaskChanges && beforeTask is not null)
+                throw new UnauthorizedAccessException("A startup task appeared. Retry cleanup to request consent.");
         }
         catch (Exception ex) { throw Failure("preflight", target, ex); }
 
-        bool remove = operation is StartupOperation.Uninstall or StartupOperation.Plain;
+        bool remove = operation is StartupOperation.Uninstall or StartupOperation.UninstallInstalled or StartupOperation.Plain;
         string? desiredRun = operation == StartupOperation.Plain && !target.Options.UseStartupShortcut ? PlainCommand(target) : null;
         StartupShortcut? desiredShortcut = operation == StartupOperation.Plain && target.Options.UseStartupShortcut ? PlainShortcut(target) : null;
         bool taskMatches = remove ? beforeTask is null : Matches(beforeTask, target);
@@ -354,6 +398,7 @@ public static class ElevatedStartup
         return args[1] switch {
             "install" => StartupOperation.Install, "repair" => StartupOperation.Repair,
             "uninstall" => StartupOperation.Uninstall, "plain" => StartupOperation.Plain,
+            "uninstallinstalled" => StartupOperation.UninstallInstalled,
             _ => throw new ArgumentException("Unknown startup-helper operation.") };
     }
 
@@ -446,7 +491,8 @@ public static class ElevatedStartup
                 StartupFailure.OwnershipConflict => 8,
                 _ => 4,
             };
-            try { log(ex); } catch { /* Keep the failure exit status even if logging fails. */ }
+            if (exitCode != 5)
+                try { log(ex); } catch { /* Keep the failure exit status even if logging fails. */ }
         }
         return true;
     }
@@ -470,8 +516,15 @@ public static class ElevatedStartup
                 if (!Enum.IsDefined(operation)) throw new ArgumentOutOfRangeException(nameof(operation));
                 using var identity = WindowsIdentity.GetCurrent();
                 var target = Target(options, Environment.ProcessPath ?? "", identity.User!.Value);
+                var store = new WindowsStartupStore();
                 result = Request(operation, target, info =>
                 {
+                    if (IsAdministrator())
+                    {
+                        Apply(operation, target, store);
+                        return 0;
+                    }
+                    if (!IsAdministratorAccount()) return 5;
                     var process = Process.Start(info) ?? throw new IOException("Could not start the UAC helper.");
                     if (process.WaitForExit(60000))
                     {
@@ -484,7 +537,7 @@ public static class ElevatedStartup
                         finally { process.Dispose(); Interlocked.Exchange(ref _helperPending, 0); }
                     });
                     return null;
-                }, new WindowsStartupStore());
+                }, store);
             }
             catch (Exception ex) { result = new(StartupOutcome.Failed, ex.ToString(), Classify(ex)); }
             if (!watching) Interlocked.Exchange(ref _helperPending, 0);
@@ -511,6 +564,14 @@ public static class ElevatedStartup
         try
         {
             if (!Enum.IsDefined(operation)) throw new ArgumentOutOfRangeException(nameof(operation));
+            if (operation == StartupOperation.UninstallInstalled)
+            {
+                if (!ReadInstalledCopy(target, store, out bool hasTask)) return new(StartupOutcome.Unchanged);
+                if (!hasTask) return Apply(operation, target, store, allowTaskChanges: false);
+            }
+            else if ((operation is StartupOperation.Plain or StartupOperation.Uninstall) && store.ReadTask(target.TaskName) is null)
+                return Apply(operation, target, store, allowTaskChanges: false);
+
             var info = new ProcessStartInfo(target.Executable) {
                 UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(target.Executable)!,
                 WindowStyle = ProcessWindowStyle.Hidden };
@@ -526,6 +587,8 @@ public static class ElevatedStartup
                 code == 6 ? StartupFailure.RollbackIncomplete : code == 7 ? StartupFailure.AccessDenied : StartupFailure.OwnershipConflict);
             if (code != 0) return new(StartupOutcome.Failed, $"Startup helper exited {code}; see the application log.");
             committed = true;
+            if (operation == StartupOperation.UninstallInstalled)
+                return ReadInstalledCopy(target, store, out _) ? new(StartupOutcome.Uncertain, "Installed startup remains after cleanup.") : new(StartupOutcome.Applied);
             bool valid = operation is StartupOperation.Uninstall or StartupOperation.Plain ? store.ReadTask(target.TaskName) is null
                 : Matches(store.ReadTask(target.TaskName), target);
             string? desiredRun = operation == StartupOperation.Plain && !target.Options.UseStartupShortcut ? PlainCommand(target) : null;
@@ -609,7 +672,8 @@ public sealed class WindowsStartupStore : IStartupStore
             key.SetValue(valueName, command, RegistryValueKind.String);
         }
     }
-    private readonly StartupShortcutStore shortcuts = new(Environment.GetFolderPath(Environment.SpecialFolder.Startup));
+    private readonly StartupShortcutStore shortcuts = new(Environment.GetFolderPath(
+        Environment.SpecialFolder.Startup, Environment.SpecialFolderOption.DoNotVerify));
     public StartupShortcut? ReadShortcut(string name) => shortcuts.Read(name);
     public void WriteShortcut(string name, StartupShortcut? shortcut) => shortcuts.Write(name, shortcut);
 }
@@ -672,6 +736,7 @@ internal sealed class StartupShortcutStore(string directory)
             catch (DirectoryNotFoundException) { /* The startup directory itself is absent. */ }
             return;
         }
+        Directory.CreateDirectory(directory);
         string temporary = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
         object? link = null;
         try
@@ -689,12 +754,30 @@ internal sealed class StartupShortcutStore(string directory)
                 shellLink.SetWorkingDirectory(shortcut.WorkingDirectory);
                 ((System.Runtime.InteropServices.ComTypes.IPersistFile)shellLink).Save(temporary, false);
             }
-            File.Move(temporary, path, overwrite: true);
+            MoveOverwritingWithRetry(temporary, path);
         }
         finally
         {
             Release(link);
             File.Delete(temporary);
+        }
+    }
+
+    private static void MoveOverwritingWithRetry(string stagedPath, string destination)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(stagedPath, destination, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < 4 &&
+                ex.HResult is unchecked((int)0x80070005) or unchecked((int)0x80070020) or unchecked((int)0x80070021))
+            {
+                // Windows can briefly deny a rename while another handle has the file open.
+                Thread.Sleep(25 * (attempt + 1));
+            }
         }
     }
 

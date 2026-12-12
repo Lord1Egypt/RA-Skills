@@ -1,0 +1,29 @@
+# EPUB 拆分配置模板 —— 供 scripts/split.py 使用
+# 复制到 /tmp 后按需修改；正则写在这里，不经 bash 命令行，规避转义坑。
+# 正则推荐用单引号：'（原书第\d+版）'（单引号内反斜杠原样保留）；
+# 若用双引号则需写成 "（原书第\\d+版）"。
+
+epub: ~/Downloads/book.epub     # 必填：要拆分的 epub 路径（支持 ~）
+out: ~/Downloads/book-分册       # 输出目录（dry_run: true 时不使用）
+
+mode: pattern                   # chapter=每章一本 | level=按层级 | size=按字数 | pattern=按名称正则
+
+# —— 预览开关：先 true 预览，用户确认后改 false 正式拆 ——
+dry_run: true
+
+# —— pattern 模式（套装书/合订本按册拆）——
+split_on: '^目录$'                    # 切点正则：匹配到该标题的章开启新卷（必填）
+name_pattern: '（原书第\d+版）'        # 卷名提取：取卷内首个匹配的标题作卷名
+volume_pattern: '（原书第\d+版）'      # 册名页归位：把落在切点前的册名页移回本卷
+keep_level: false                     # true=保留原目录层级；false=拍平为 L1（推荐）
+
+# —— 拆前结构规整（可选）——
+merge_below: 500              # 合并 <N 字的碎章（切点页/卷名页会被自动保护）
+# split_above: 30000          # 切分 >N 字的巨章
+# redetect: false             # 从正文重新识别章节标题
+# patterns: ['^第.+章']       # redetect / split_above 使用的标题正则（可多条）
+# fix_levels: false           # 修复「章被嵌成上一章子级」的错乱层级
+
+# —— 其它模式参数（可选）——
+# level: 1                    # mode=level 时的层级
+# max_chars: 30000            # mode=size 时每卷目标字数

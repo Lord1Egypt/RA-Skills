@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lupinha: página de decisão</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f6f7f9;color:#101828;font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+a{color:#0a7a52}
+.topo{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #e4e7ec;position:sticky;top:0;z-index:5}
+.topo a.marca{display:flex;align-items:center;gap:8px;text-decoration:none;color:#065f3f;font-weight:800;font-size:18px}
+.topo svg{width:32px;height:32px;flex:none}
+.topo .site{margin-left:auto;font-size:13px;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:14px}
+h1{font-size:20px;line-height:1.25;margin:4px 0 6px;overflow-wrap:anywhere}
+.pedido{color:#475467;margin:0 0 12px;overflow-wrap:anywhere}
+h2{font-size:16px;margin:20px 0 8px}
+.escolhas{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.escolha{background:#fff;border:1px solid #a6dcc0;border-radius:14px;padding:12px;min-width:0}
+.papel{display:inline-block;background:#e7f6ee;color:#065f3f;font-weight:700;font-size:12px;border-radius:99px;padding:2px 9px;margin-bottom:6px}
+.escolha b,.card b.nome{overflow-wrap:anywhere}
+.preco{font-size:18px;font-weight:800;margin-right:6px}
+.mini{font-size:12.5px;color:#667085}
+.motivo{margin:6px 0 0;font-size:14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px}
+.ctrl span{font-size:13px;color:#475467;margin-right:2px}
+button{font:inherit;font-size:13px;border:1px solid #d0d5dd;background:#fff;color:#101828;border-radius:99px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#0a7a52;border-color:#0a7a52;color:#fff}
+.lista{display:grid;gap:10px}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:12px;display:grid;grid-template-columns:72px 1fr;gap:10px;min-width:0}
+.card.sem-foto{grid-template-columns:1fr}
+.card img{width:72px;height:72px;object-fit:contain;border-radius:10px;background:#eef1f4}
+.card .corpo{min-width:0}
+.card .linha{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-top:4px}
+.chip{font-size:12px;border-radius:99px;padding:1px 8px;background:#eef1f4;color:#344054}
+.chip.bom{background:#e7f6ee;color:#065f3f}
+.chip.alerta{background:#fef0c7;color:#b54708}
+.acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.acoes label{font-size:13px;display:flex;gap:5px;align-items:center;cursor:pointer}
+.acoes a{font-size:13px;font-weight:700}
+.hist{grid-column:1/-1;margin-top:4px}
+.hist svg{width:100%;height:auto;display:block}
+.hist p{margin:4px 0 0;font-size:13px;color:#475467}
+.lado{background:#fff;border:1px solid #0a7a52;border-radius:14px;padding:10px;margin-top:12px}
+.lado table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.lado th,.lado td{border-top:1px solid #e4e7ec;padding:6px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.lado th{color:#475467;font-weight:600;width:30%}
+.muda{margin:0;padding-left:20px}
+.conj{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:12px}
+.conj .item{border-top:1px solid #e4e7ec;padding:8px 0;min-width:0}
+.conj .item:first-of-type{border-top:0}
+.total{font-size:17px;font-weight:800;margin-top:8px}
+.total.passou{color:#b54708}
+footer{margin:22px 0 30px;font-size:13px;color:#475467}
+@media (max-width:420px){main{padding:12px 10px}.card{grid-template-columns:56px 1fr}.card img{width:56px;height:56px}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="https://lupinha.com.br/" target="_blank" rel="noopener" aria-label="Lupinha">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120.3" fill="#0A7A52"/><path fill="#FFF" fill-rule="evenodd" d="M158.7,220.2a128,128 0 1,0 256,0a128,128 0 1,0 -256,0ZM203.8,220.2a82.9,82.9 0 1,1 165.9,0a82.9,82.9 0 1,1 -165.9,0Z"/><path stroke="#FFF" stroke-width="45.1" stroke-linecap="round" d="M237.2,313.3L186,409.6"/><path stroke="#FFF" stroke-width="18.9" stroke-linecap="round" fill="none" d="M240.3,207.7A48.1,48.1 0 0,1 274.3,173.7"/></svg>
+    Lupinha
+  </a>
+  <a class="site" href="https://lupinha.com.br/" target="_blank" rel="noopener">lupinha.com.br</a>
+</header>
+<main>
+  <h1 id="titulo"></h1>
+  <p class="pedido" id="pedido"></p>
+  <section id="s-conjunto" hidden><h2>O conjunto no orçamento</h2><div class="conj" id="conjunto"></div></section>
+  <section id="s-escolhas" hidden><h2>As escolhas</h2><div class="escolhas" id="escolhas"></div></section>
+  <section id="s-muda" hidden><h2>O que muda entre eles</h2><ul class="muda" id="muda"></ul></section>
+  <section id="s-lista">
+    <h2>Todos os produtos</h2>
+    <div class="ctrl" role="group" aria-label="Ordenar"><span>Ordenar por</span>
+      <button type="button" data-ordem="indicacao" aria-pressed="true">Indicação</button>
+      <button type="button" data-ordem="preco" aria-pressed="false">Menor preço</button>
+      <button type="button" data-ordem="nota" aria-pressed="false">Nota na loja</button>
+    </div>
+    <p class="mini">Marque 2 produtos pra ver lado a lado.</p>
+    <div class="lista" id="lista"></div>
+    <div class="lado" id="lado" hidden></div>
+  </section>
+  <footer id="rodape"></footer>
+</main>
+<!-- Os dados: troque só o conteúdo deste bloco pelo JSON do bloco de decisão. -->
+<script type="application/json" id="dados">
+{"tipo":"bloco_de_decisao","versao":1,"titulo":"Exemplo","pedido":{"texto":"exemplo","teto":null,"pra_quem":null},"escolhas":[],"produtos":[],"ficha_lado_a_lado":[],"o_que_muda":[],"guia":null}
+</script>
+<script>
+(function(){
+  "use strict";
+  var D; try { D = JSON.parse(document.getElementById("dados").textContent); } catch (e) { D = {produtos: []}; }
+  var P = Array.isArray(D.produtos) ? D.produtos : [];
+  P.forEach(function(p, i){ p._i = i; });
+  var porId = {}; P.forEach(function(p){ porId[String(p.id)] = p; });
+  var marcados = [];
+  function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = String(txt); return e; }
+  function brl(v){ return typeof v === "number" ? "R$ " + v.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) : "preço na página da loja"; }
+  function seguro(u){ return (typeof u === "string" && /^https:\/\/lupinha\.com\.br\/(?!ir\/|o\/|api\/)/.test(u)) ? u : "https://lupinha.com.br/"; }
+  function link(u, txt){ var a = el("a", null, txt); a.href = seguro(u); a.target = "_blank"; a.rel = "noopener"; return a; }
+  function dia(s){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || "")); return m ? m[3] + "/" + m[2] : String(s || ""); }
+  function nota(p){ var a = p.avaliacao_na_loja; return a && typeof a.estrelas === "number" ? a.estrelas : -1; }
+  function precoLinha(p){
+    var d = el("div", "linha");
+    d.appendChild(el("span", "preco", brl(p.preco)));
+    d.appendChild(el("span", "mini", (p.loja ? "na " + p.loja : "") + (p.lido_em ? ", lido em " + p.lido_em : "")));
+    return d;
+  }
+  function chipVeredito(p){
+    var v = p.veredito_preco; if (!v || !v.rotulo) return null;
+    var bom = /menor|abaixo|baixou/i.test(v.rotulo), alerta = /acima|insuficiente/i.test(v.rotulo);
+    var c = el("span", "chip" + (bom ? " bom" : alerta ? " alerta" : ""), v.rotulo); if (v.frase) c.title = v.frase; return c;
+  }
+  document.getElementById("titulo").textContent = D.titulo || "Página de decisão";
+  var pd = D.pedido || {}; var partes = [];
+  if (pd.texto) partes.push("Pedido: " + pd.texto);
+  if (pd.pra_quem) partes.push("pra " + pd.pra_quem);
+  if (typeof pd.teto === "number") partes.push("até " + brl(pd.teto));
+  document.getElementById("pedido").textContent = partes.join(", ");
+  // escolhas
+  var E = Array.isArray(D.escolhas) ? D.escolhas : [];
+  if (E.length) {
+    document.getElementById("s-escolhas").hidden = false;
+    var box = document.getElementById("escolhas");
+    E.forEach(function(e){
+      var p = porId[String(e.id)]; if (!p) return;
+      var c = el("article", "escolha");
+      c.appendChild(el("span", "papel", e.escolha || e.papel || "Escolha"));
+      var n = el("div"); n.appendChild(link(p.pagina, p.nome)); c.appendChild(n);
+      c.appendChild(precoLinha(p));
+      if (typeof e.custa_a_mais === "number" && e.custa_a_mais !== 0) c.appendChild(el("div", "mini", e.custa_a_mais > 0 ? brl(e.custa_a_mais) + " a mais que a mais indicada" : brl(-e.custa_a_mais) + " a menos que a mais indicada"));
+      if (e.motivo) c.appendChild(el("p", "motivo", e.motivo));
+      var ch = chipVeredito(p); if (ch) c.appendChild(ch);
+      box.appendChild(c);
+    });
+  }
+  // o que muda
+  var M = Array.isArray(D.o_que_muda) ? D.o_que_muda : [];
+  if (M.length) { document.getElementById("s-muda").hidden = false; M.forEach(function(t){ document.getElementById("muda").appendChild(el("li", null, t)); }); }
+  // conjunto
+  var C = D.conjunto;
+  if (C && Array.isArray(C.itens) && C.itens.length) {
+    document.getElementById("s-conjunto").hidden = false;
+    var cx = document.getElementById("conjunto");
+    var escolha = C.itens.map(function(it){ return String(it.id); });
+    var desenhaConj = function(){
+      cx.textContent = "";
+      var soma = 0;
+      C.itens.forEach(function(it, k){
+        var p = porId[escolha[k]]; var d = el("div", "item");
+        d.appendChild(el("div", "papel", it.necessidade || "Item"));
+        if (p) { var n = el("div"); n.appendChild(link(p.pagina, p.nome)); d.appendChild(n); d.appendChild(precoLinha(p)); if (typeof p.preco === "number") soma += p.preco; }
+        var ac = el("div", "acoes");
+        [["id", "Escolha"], ["troca_mais_barata", "Mais barata"], ["troca_melhor", "Melhor"]].forEach(function(t){
+          var alvo = it[t[0]]; if (!alvo || !porId[String(alvo)]) return;
+          var b = el("button", null, t[1]); b.type = "button"; b.setAttribute("aria-pressed", String(escolha[k] === String(alvo)));
+          b.addEventListener("click", function(){ escolha[k] = String(alvo); desenhaConj(); });
+          ac.appendChild(b);
+        });
+        d.appendChild(ac); cx.appendChild(d);
+      });
+      var tt = el("div", "total", "Total: " + brl(soma) + (typeof C.teto === "number" ? " de " + brl(C.teto) : ""));
+      if (typeof C.teto === "number" && soma > C.teto) { tt.className += " passou"; tt.textContent += " (passou " + brl(soma - C.teto) + ")"; }
+      cx.appendChild(tt);
+    };
+    desenhaConj();
+  }
+  // histórico em SVG, sem biblioteca
+  function grafico(p){
+    var v = p.veredito_preco || {}; var w = el("div", "hist");
+    var S = Array.isArray(v.serie) ? v.serie.filter(function(x){ return typeof x.preco === "number"; }) : [];
+    if (S.length >= 2) {
+      var min = Math.min.apply(null, S.map(function(x){ return x.preco; })), max = Math.max.apply(null, S.map(function(x){ return x.preco; }));
+      var W = 320, H = 90, pad = 6, faixa = (max - min) || 1;
+      var pts = S.map(function(x, i){ return (pad + i * (W - 2 * pad) / (S.length - 1)).toFixed(1) + "," + (H - pad - (x.preco - min) * (H - 2 * pad) / faixa).toFixed(1); }).join(" ");
+      var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Histórico de preço");
+      var pl = document.createElementNS(ns, "polyline"); pl.setAttribute("points", pts); pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "#0a7a52"); pl.setAttribute("stroke-width", "2.5");
+      svg.appendChild(pl); w.appendChild(svg);
+      w.appendChild(el("p", null, "De " + dia(S[0].dia) + " a " + dia(S[S.length - 1].dia) + ": menor " + brl(min) + ", maior " + brl(max) + "."));
+    }
+    var linhas = [];
+    if (typeof v.dias_com_preco === "number") linhas.push(v.dias_com_preco + " dias com preço guardado");
+    if (typeof v.menor_90d === "number") linhas.push("menor " + brl(v.menor_90d) + (v.menor_em ? " em " + v.menor_em : ""));
+    if (typeof v.mediana_90d === "number") linhas.push("mediana " + brl(v.mediana_90d));
+    if (linhas.length) w.appendChild(el("p", null, linhas.join(", ") + "."));
+    if (v.frase) w.appendChild(el("p", null, v.frase));
+    if (!w.childNodes.length) w.appendChild(el("p", null, "Histórico insuficiente: abra a página do produto na Lupinha."));
+    return w;
+  }
+  // lista
+  var lista = document.getElementById("lista"), ordem = "indicacao";
+  function desenhaLista(){
+    lista.textContent = "";
+    var L = P.slice();
+    if (ordem === "preco") L.sort(function(a, b){ return (typeof a.preco === "number" ? a.preco : 1e12) - (typeof b.preco === "number" ? b.preco : 1e12); });
+    else if (ordem === "nota") L.sort(function(a, b){ return nota(b) - nota(a) || a._i - b._i; });
+    else L.sort(function(a, b){ return a._i - b._i; });
+    L.forEach(function(p){
+      var c = el("article", "card" + (p.foto ? "" : " sem-foto"));
+      if (p.foto && /^https:\/\//.test(p.foto)) { var im = el("img"); im.src = p.foto; im.alt = ""; im.loading = "lazy"; im.onerror = function(){ im.remove(); c.className = "card sem-foto"; }; c.appendChild(im); }
+      var b = el("div", "corpo"); var n = el("b", "nome"); n.appendChild(link(p.pagina, p.nome)); b.appendChild(n);
+      b.appendChild(precoLinha(p));
+      var ln = el("div", "linha");
+      if (p.encaixe_no_pedido) ln.appendChild(el("span", "chip bom", p.encaixe_no_pedido));
+      var ch = chipVeredito(p); if (ch) ln.appendChild(ch);
+      if (nota(p) >= 0) ln.appendChild(el("span", "mini", "★ " + String(nota(p)).replace(".", ",") + (p.avaliacao_na_loja.avaliacoes ? " (" + p.avaliacao_na_loja.avaliacoes + " avaliações)" : "") + " na loja"));
+      if (typeof p.vendidos_na_loja === "number") ln.appendChild(el("span", "mini", p.vendidos_na_loja.toLocaleString("pt-BR") + " vendidos"));
+      b.appendChild(ln);
+      var ac = el("div", "acoes");
+      var lb = el("label"); var cb = el("input"); cb.type = "checkbox"; cb.checked = marcados.indexOf(p) >= 0;
+      cb.addEventListener("change", function(){ var k = marcados.indexOf(p); if (cb.checked && k < 0) { marcados.push(p); if (marcados.length > 2) marcados.shift(); } else if (!cb.checked && k >= 0) marcados.splice(k, 1); desenhaLista(); desenhaLado(); });
+      lb.appendChild(cb); lb.appendChild(document.createTextNode("Comparar")); ac.appendChild(lb);
+      var hb = el("button", null, "Histórico"); hb.type = "button"; hb.setAttribute("aria-expanded", "false");
+      var hist = null;
+      hb.addEventListener("click", function(){ if (hist) { hist.remove(); hist = null; hb.setAttribute("aria-expanded", "false"); } else { hist = grafico(p); c.appendChild(hist); hb.setAttribute("aria-expanded", "true"); } });
+      ac.appendChild(hb); ac.appendChild(link(p.pagina, "Ver na Lupinha"));
+      b.appendChild(ac); c.appendChild(b); lista.appendChild(c);
+    });
+  }
+  function desenhaLado(){
+    var lado = document.getElementById("lado"); lado.textContent = "";
+    if (marcados.length < 2) { lado.hidden = true; return; }
+    lado.hidden = false; lado.appendChild(el("b", null, "Lado a lado"));
+    var t = el("table"), a = marcados[0], b = marcados[1];
+    var linhas = [["Produto", a.nome, b.nome], ["Preço", brl(a.preco), brl(b.preco)], ["Loja", a.loja || "", b.loja || ""],
+      ["Lido em", a.lido_em || "não informado", b.lido_em || "não informado"],
+      ["Nota na loja", nota(a) >= 0 ? String(nota(a)).replace(".", ",") : "não informado", nota(b) >= 0 ? String(nota(b)).replace(".", ",") : "não informado"],
+      ["Preço x histórico", (a.veredito_preco || {}).rotulo || "não informado", (b.veredito_preco || {}).rotulo || "não informado"]];
+    (Array.isArray(D.ficha_lado_a_lado) ? D.ficha_lado_a_lado : []).forEach(function(f){
+      var v = Array.isArray(f.valores) ? f.valores : []; linhas.push([f.campo, v[a._i] || "não informado", v[b._i] || "não informado"]);
+    });
+    if (typeof a.preco === "number" && typeof b.preco === "number") linhas.push(["Diferença", brl(Math.abs(a.preco - b.preco)), (a.preco < b.preco ? "o 1º" : "o 2º") + " é mais barato"]);
+    linhas.forEach(function(r){ var tr = el("tr"); tr.appendChild(el("th", null, r[0])); tr.appendChild(el("td", null, r[1])); tr.appendChild(el("td", null, r[2])); t.appendChild(tr); });
+    lado.appendChild(t);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ordem]"), function(btn){
+    btn.addEventListener("click", function(){ ordem = btn.getAttribute("data-ordem"); Array.prototype.forEach.call(document.querySelectorAll("[data-ordem]"), function(o){ o.setAttribute("aria-pressed", String(o === btn)); }); desenhaLista(); });
+  });
+  desenhaLista();
+  // rodapé
+  var r = document.getElementById("rodape");
+  if (D.guia && D.guia.url) { var g = el("p", null, "Guia do assunto: "); g.appendChild(link(D.guia.url, D.guia.titulo || D.guia.url)); r.appendChild(g); }
+  r.appendChild(el("p", null, "Preços das lojas, lidos na data indicada: podem mudar, confira na página do produto antes de comprar. A Lupinha pode receber comissão das lojas; o preço pra você não muda."));
+  var fim = el("p", null, "Feito com a "); fim.appendChild(link("https://lupinha.com.br/", "Lupinha")); fim.appendChild(document.createTextNode(", a busca de produtos com IA.")); r.appendChild(fim);
+})();
+</script>
+</body>
+</html>

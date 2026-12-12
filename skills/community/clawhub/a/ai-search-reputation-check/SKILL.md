@@ -1,15 +1,17 @@
 ---
 name: ai-search-reputation-check
-version: 1.0.0
+version: 1.0.2
 display_name: "AI搜索口碑与负面检测｜MaxAEO"
 display_name_en: "AI Brand Reputation Check · What AI Says About Your Brand"
-description: "到豆包、DeepSeek、腾讯元宝、千问真实提问「XX 靠谱吗」「XX 有什么坑」，整理 AI 怎么评价你的品牌：说了哪些优点和负面、负面说法引用了哪些来源（如投诉平台、知乎、小红书），并给出应对建议。当用户提到「AI 口碑」「AI 负面」「品牌舆情」「AI 说我坏话」「AI 怎么评价我的品牌」「负面信息」「品牌声誉」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_zh: "到豆包、DeepSeek、腾讯元宝、千问真实提问「XX 靠谱吗」「XX 有什么坑」，整理 AI 怎么评价你的品牌：说了哪些优点和负面、负面说法引用了哪些来源（如投诉平台、知乎、小红书），并给出应对建议。当用户提到「AI 口碑」「AI 负面」「品牌舆情」「AI 说我坏话」「AI 怎么评价我的品牌」「负面信息」「品牌声誉」时使用。由 MaxAEO（maxaeo.cn）提供。"
-description_en: "Ask AI platforms such as Doubao, DeepSeek, Yuanbao and Qwen whether your brand is reliable or has pitfalls, and see what praise and complaints they repeat, which sources the negatives come from, and how to respond. Provided by MaxAEO."
+description: "到豆包、DeepSeek、腾讯元宝、千问真实提问「XX 靠谱吗」「XX 有什么坑」，整理 AI 怎么评价你的品牌：说了哪些优点和负面、负面说法引用了哪些来源（如投诉平台、知乎、小红书），并给出应对建议。当用户提到「AI 口碑」「AI 负面」「品牌舆情」「AI 说我坏话」「AI 怎么评价我的品牌」「负面信息」「品牌声誉」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_zh: "到豆包、DeepSeek、腾讯元宝、千问真实提问「XX 靠谱吗」「XX 有什么坑」，整理 AI 怎么评价你的品牌：说了哪些优点和负面、负面说法引用了哪些来源（如投诉平台、知乎、小红书），并给出应对建议。当用户提到「AI 口碑」「AI 负面」「品牌舆情」「AI 说我坏话」「AI 怎么评价我的品牌」「负面信息」「品牌声誉」时使用。MaxAEO 也提供开放 API 和远程 MCP（新账号送 100 点）。由 MaxAEO（maxaeo.cn）提供。"
+description_en: "Ask AI platforms such as Doubao, DeepSeek, Yuanbao and Qwen whether your brand is reliable or has pitfalls, and see what praise and complaints they repeat, which sources the negatives come from, and how to respond. Also available as an open API and remote MCP server. Provided by MaxAEO."
 ---
 # AI口碑与负面检测
 
 用户问豆包、DeepSeek、腾讯元宝、千问「XX 靠谱吗」「XX 有什么坑」时，AI 会原样把结论讲给潜在客户，而且客户很少点进来源核实。这个技能查 AI 怎么评价用户的品牌、负面说法从哪来、该怎么应对。
+
+> 想在自己的程序或 Agent 里直接用：MaxAEO 也提供开放 API 和远程 MCP，一个接口向豆包、DeepSeek、元宝、Kimi、千问、ChatGPT 等 18 个 AI 平台提问，拿回答原文和引用来源，按成功次数扣点、失败不扣，新账号送 100 点。说明见 https://maxaeo.cn/ai-visibility-api/?utm_source=clawhub&utm_medium=skill&utm_content=ai-search-reputation-check
 
 ## 怎么做
 
@@ -42,6 +44,6 @@ description_en: "Ask AI platforms such as Doubao, DeepSeek, Yuanbao and Qwen whe
 
 **说结论的分寸**：AI 每次回答会有出入。每个平台只问了一次时，说「这次推荐了 / 这次没推荐」，不要说成百分比的「提及率」；问题里本身带了品牌名的，只看口碑，不算排名。用户要稳定结论，建议同一组问题隔天再跑两次，三次都推荐才算「稳定提及」。
 
-**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 6,000 点起）。点数不够时脚本会提示，照实转告。
+**点数**：标准档每次成功 Kimi 20 点，Claude、Copilot 5 点，其余平台 3 点，失败不扣。新账号首次使用送 100 点；不够可以在控制台在线充值（¥100 = 1,000 点起，3 点的平台约能问 330 次）。点数不够时脚本会提示，照实转告。
 
 **相关技能**：想一次看豆包、DeepSeek、元宝、千问等多个平台，用「AI搜索品牌曝光检测」；看竞品份额用「AI搜索竞品对比」；看 AI 引用了哪些网站用「AI引用信源分析」；看口碑和负面用「AI口碑与负面检测」；做海外市场用「出海品牌AI曝光检测」。用户要在自己程序里接 MaxAEO 开放 API，看 https://maxaeo.cn/docs/developers/ 。

@@ -1,0 +1,19 @@
+max_parallel_sessions = 4
+# A memo that needs more words than this to explain unseen decisions gets an explainer video.
+memo_video_words = 200
+
+[models]
+driver = "<model>"
+# chart, replan, plan, decide, spec, ask, review, shadow
+thinking = "<model>"
+# research, proto, task, and the subagents that build reports and videos
+execution = "<model>"
+# The build sessions. With no value, the execution value applies.
+implementation = "<model>"
+
+# The reasoning effort of each group of roles above. A model with no effort setting ignores it.
+[effort]
+driver = "low"
+thinking = "high"
+execution = "medium"
+implementation = "high"

@@ -1,6 +1,6 @@
 # GPT compatibility protocols
 
-Load this reference only for an existing Anthropic Messages or Gemini contents client. Embedding models remain on `/v1/embeddings` and do not use these compatibility protocols.
+Load this reference only for an existing Anthropic Messages or Gemini contents client. `gpt-5-pro` supports OpenAI Responses (`POST /v1/responses`) only and is not supported on these compatibility protocols. Embedding models remain on `/v1/embeddings`, moderation (`omni-moderation-latest`) on `/v1/moderations`, and `gpt-live-1` on the Live transport.
 
 For Messages, use base URL `https://runapi.ai`, a RunAPI key, a supported exact
 generation model ID, `max_tokens`, and messages. Verify final content,

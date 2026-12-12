@@ -4,7 +4,7 @@ description: '🧲 小智物理导师套件：物理过程图景解题、五维�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🧲 小智物理导师套件
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: student-suite
 grade_bands:

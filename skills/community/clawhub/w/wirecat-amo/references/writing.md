@@ -67,7 +67,7 @@ owner still wants it.
 
 ## Read-only mode
 
-`AMO_READ_ONLY=1` refuses every write, whatever the permissions say. An agent `schedule agent` starts runs with it.
+`WCAMO_READ_ONLY=1` refuses every write, whatever the permissions say. An agent `schedule agent` starts runs with it.
 
 ## `api call`
 

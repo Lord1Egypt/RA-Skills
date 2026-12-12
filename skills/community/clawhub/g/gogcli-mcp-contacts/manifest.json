@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gogcli-mcp-contacts",
   "display_name": "gogcli (Contacts)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Extended Google Contacts for Claude via gogcli — auth + Contacts + Workspace directory (People API)",
   "author": {
     "name": "Chris Hall",
@@ -155,6 +155,10 @@
       "description": "Dump raw People API JSON for a person"
     },
     {
+      "name": "gog_contacts_raw",
+      "description": "Dump raw People API JSON for one of your contacts"
+    },
+    {
       "name": "gog_contacts_update",
       "description": "Update an existing contact (empty string clears a field)"
     },
@@ -173,6 +177,10 @@
     {
       "name": "gog_contacts_directory_list",
       "description": "List people from the Workspace directory"
+    },
+    {
+      "name": "gog_contacts_directory_search",
+      "description": "Search people in the Workspace directory"
     },
     {
       "name": "gog_contacts_other_list",

@@ -15,7 +15,7 @@ async function action(button,fn){button.disabled=true;say('处理中…');try{aw
 $('search').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{const d=await api('/search',{query:$('query').value,orientation:$('orientation').value});say('找到 '+d.page_info.total+' 张，展示前 '+d.items.length+' 张。');render(d.items)})};
 $('connect').onclick=()=>action($('connect'),async()=>{await api('/key',{key:$('key').value.trim()});$('key').value='';$('status').textContent='账号已连接';say('已验证并保存在本机。可以回到 AI 对话获取原图。')});
 $('disconnect').onclick=()=>action($('disconnect'),async()=>{await api('/disconnect',{});$('status').textContent='免费模式 · 带水印';say('本地 Key 已移除。需要撤销 Key 时请前往 Imagen。')});
-$('balance').onclick=()=>action($('balance'),async()=>{const d=await api('/credits');say('可用积分：'+d.balance+'；今日下载：'+d.downloads_used_today+'/'+d.downloads_limit_today)});
+$('balance').onclick=()=>action($('balance'),async()=>{const d=await api('/credits');say('可用积分：'+d.balance+'；今日下载：'+d.downloads_used_today)});
 $('save').onclick=()=>action($('save'),async()=>{const d=await api('/selection',{ids:[...selected]});say('已保存 '+d.count+' 张。回到 AI 对话说「已选好」即可继续。')});
 $('close').onclick=async()=>{try{await api('/close',{});sessionStorage.removeItem('imagen-session');say('本地服务已关闭，可以关闭此页面。')}catch(e){say(e.message)}};
 api('/state').then(d=>{$('status').textContent=d.connected?'账号已连接':'免费模式 · 带水印';selected=new Set(d.selected);render(d.items);if(!d.items.length)$('settings').open=true}).catch(e=>say('无法连接本地会话，请重新运行 Skill：'+e.message));

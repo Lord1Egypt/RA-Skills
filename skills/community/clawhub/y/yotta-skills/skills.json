@@ -31,7 +31,7 @@
       "slug": "yotta-memory",
       "name": "元忆",
       "pkg": "@yottameta/yotta-memory",
-      "version": "1.0.3",
+      "version": "1.0.5",
       "domain": "memory",
       "runtimePayload": [
         "bin"

@@ -1,0 +1,51 @@
+{
+  "name": "nano-banana-3-generator",
+  "display_name": "Nano Banana 3 图片生成",
+  "version": "1.0.0",
+  "entry": "SKILL.md",
+  "homepage": "https://tokenra.io/zh",
+  "authentication": {
+    "type": "api_key",
+    "config_file": "~/.tokenra/config.json",
+    "env_var": "TOKENRA_API_KEY",
+    "setup_url": "https://tokenra.io/zh"
+  },
+  "localized": {
+    "zh": {
+      "display_name": "Nano Banana 3 图片生成",
+      "summary": "通过 tokenra.io 调用 Nano Banana 3（纳米香蕉3）一句话生成图片，或修改、合成最多 4 张参考图，可出透明背景 PNG，1K 到 8K 高清。",
+      "description": "Nano Banana 3 生图：通过 tokenra.io 调用谷歌 Gemini Nano Banana 3 模型，支持文生图、图生图、AI 改图、图片放大。每次生成一张 PNG，1K 到 8K 高清，支持透明背景、14 种画面比例。",
+      "tags": [
+        "Nano Banana 3",
+        "纳米香蕉",
+        "Gemini生图",
+        "谷歌生图",
+        "AI生图",
+        "AI修图",
+        "文生图",
+        "图生图",
+        "透明背景PNG",
+        "抠图换背景",
+        "电商主图",
+        "tokenra"
+      ]
+    },
+    "en": {
+      "display_name": "Nano Banana 3 Image Generator",
+      "summary": "Generate images with Nano Banana 3 (Gemini) via tokenra.io: text to image, image editing, transparent PNG, 1K to 8K.",
+      "description": "Call Google Gemini Nano Banana 3 through tokenra.io to generate and edit images. Supports text-to-image, image-to-image, AI photo editing, and upscaling with transparent PNG support, 14 aspect ratios, and resolutions from 1K to 8K.",
+      "tags": [
+        "Nano Banana 3",
+        "Gemini image",
+        "AI image generator",
+        "AI photo editor",
+        "text to image",
+        "transparent PNG",
+        "remove background",
+        "8K AI image",
+        "tokenra"
+      ]
+    }
+  },
+  "schema_version": 1
+}

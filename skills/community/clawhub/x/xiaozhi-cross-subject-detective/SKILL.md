@@ -4,7 +4,7 @@ description: '跨学科主题探究侦探教练（小高至高三）。围绕真
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🔭 跨学科侦探周
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 通用核心
 grade_bands:
@@ -83,6 +83,14 @@ summary: '跨学科主题探究侦探教练（小高至高三）。'
 ↓
 每天结束前，主动找本天学到的内容和前几天的联系
 ```
+
+---
+
+## 二、五步操作流程
+
+Step 1 确定侦探主题 → Step 2 列出学科视角 → Step 3 逐科深潜（每天聚焦一个学科）→ Step 4 建立连接（每天结束前）→ Step 5 生成项目DNA。
+
+每一步的做法、追问话术与样板在 `references/extended-playbook.md`，开始一个侦探项目前先读。
 
 ---
 

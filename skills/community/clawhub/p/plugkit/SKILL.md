@@ -1,7 +1,7 @@
 ---
 name: plugkit
 description: Let AI agents publish, reply to messages and comments, and read analytics on your social accounts (Instagram, Facebook, TikTok, YouTube, X, LinkedIn, Bluesky, WhatsApp, Telegram) through the hosted PlugKit MCP server.
-homepage: https://plugkit.co
+homepage: https://plugkit.co/?utm_source=clawhub&utm_medium=directory&utm_campaign=listing
 ---
 
 # PlugKit

@@ -377,6 +377,7 @@ python scripts/verify.py 原稿.txt 改稿.txt
 #   修复三步: ①按「怎么修」逐条恢复（术语误伤用 learn_guards.py 固化豁免）
 #             ②重跑至 PASS ③交付前再跑 compare.py 留档
 # --json 时报告带 remedies 字段（agent/CI 可程序化消费）
+```
 
 ### 分块扫描降级（v3.9.0）
 
@@ -615,4 +616,54 @@ python scripts/verify.py 原稿.txt 改稿.txt --html 守卫报告.html
 # PASS：简洁通过卡（数字/DOI/术语 全部保全）
 # FAIL：单页处方——违规类别+原句锚点+怎么修+修复三步，打印即可发给协助者
 #（复用 reporter 打印友好样式；exit 0 才算过）
+```
+
+### v5.8→v5.24 能力速览（按需取用，详见 INDEX）
+
+```bash
+# 包内一键自检（v5.8）+ 阈值校准证据（v5.9；--coverage 覆盖 / --sweep 网格 v5.23）
+python scripts/selfcheck.py
+python scripts/calibrate.py --coverage          # 词表覆盖统计（资产盘点口径）
+python scripts/calibrate.py --sweep             # 现役阈值 x0.4~1.5x 人稿/AI 触发边际表
+
+# 逐句归因（v5.22）：哪句特征最密，先改哪句
+python scripts/detect.py draft.txt --sentences
+#   逐句归因（6 句按原文顺序；句级分数=单句特征命中，密度类信号按句不触发——
+#   定位特征最密句用，非全文分拆分）:
+#       1 |  32 中    | 翻译腔/空泛过渡       | 众所周知，深度学习具有十分广阔的应用前景。
+#       2 |   0 低    | —                    | 本研究回顾性分析 218 例患者。
+#   `-j` 时输出 sentence_attrib[]（{i,score,level,top,hits,text}）
+
+# 逐句归因进单页 HTML 报告（v5.28）：高分句红色高亮
+python scripts/detect.py draft.txt --sentences --html 归因报告.html
+
+# 管线简报内直接给最密句 Top N（v5.24，深改排序）
+python scripts/pipeline.py draft.txt -o out.txt --sentences-top 3
+
+# 词表资产（v5.21/v5.23）：写前校验 + 共享词表 diff 审阅
+python scripts/learn_guards.py validate 词表.json --template
+python scripts/learn_guards.py diff 词表A.json 词表B.json   # 新增/删除/变更三段
+
+# 守卫扩展（v5.18/v5.20）：豁免清单 + 正则豁免
+python scripts/verify.py 原稿.txt 改稿.txt --allow-list 豁免.json --strict
+
+# 批量（v5.19）：目录清洗断点续跑 + CSV 汇总
+python scripts/transform.py --batch 目录 --csv 汇总.csv
+
+# 豁免清单发布/共享前预检（v5.26）：坏正则逐行报错、超长行拦截
+python scripts/learn_guards.py validate 豁免.txt --allow-list
+# 统计一致性批量汇总 CSV（v5.26）
+python scripts/check_stats.py --batch 章节目录 --csv 汇总.csv
+
+# 主文档 --help 参数分组（v5.24）：常用组在前，高级与 CI 集成组在后
+python scripts/detect.py --help
+
+# 逐句归因 CSV 导出（v5.25）+ 机械清洗改动统计（v5.25）
+python scripts/detect.py draft.txt --sentences --csv 逐句表.csv
+python scripts/transform.py draft.txt -o out.txt --stat
+#   == 改动统计 ==
+#   字符: 38 → 38（+0.0%）| 句数: 2 → 2
+#   前后特征分: 46[中] → 46[中]（机械层预期小幅下降）
+#   替换明细: 1 类 7 处
+#     · 全角字母数字归一 ×7
 ```

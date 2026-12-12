@@ -1,0 +1,10 @@
+{
+  "decision": "answer",
+  "kind": "summary",
+  "points": [
+    { "text": "He usually checks one bag on flights longer than three hours.", "sources": ["s2"] },
+    { "text": "He prefers an aisle seat near the front of the plane.", "sources": ["s4"] }
+  ],
+  "task_kind": "other",
+  "topic": "travel preferences for a flight booking"
+}

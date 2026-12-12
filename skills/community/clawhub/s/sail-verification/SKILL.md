@@ -43,7 +43,7 @@ In GitHub Actions, use the Sail action after a checkout with
 `fetch-depth: 0`:
 
 ```yaml
-- uses: Chelis-Lang/sail/action@v0.4.0
+- uses: jeffreykentjr/sail/action@v0.4.1
   with:
     args: --lib
 ```
@@ -52,7 +52,7 @@ It installs Sail, caches solver replies and proof receipts, writes a job
 summary, annotations and SARIF, and ends with `sail verify`'s exit code. It
 needs a Sail release that includes `sail report` (0.3.0 or newer); check that
 the tag exists before using it. Read the
-[action guide](https://github.com/Chelis-Lang/sail/blob/main/docs/github-action.md)
+[action guide](https://github.com/jeffreykentjr/sail/blob/main/docs/github-action.md)
 for inputs, baselines and caching. Elsewhere, run
 `sail verify --output json > result.json` and render it with
 `sail report --format github-summary|github-annotations|sarif result.json`,
@@ -89,7 +89,7 @@ To check a sequence of related native models, use
 edit order. A complete response reports each current digest and whether the
 worker captured evidence, reused it or ran a fresh check. Inspect each
 decision and its current trace validation when reporting a failure.
-[Request format and worked example](https://github.com/Chelis-Lang/sail/blob/main/docs/temporal-jobs.md).
+[Request format and worked example](https://github.com/jeffreykentjr/sail/blob/main/docs/temporal-jobs.md).
 
 `sail runtime symbolic-check` is not part of this release: it needs a
 symbolic Dive worker that ships with D.I.V.E. 0.3. Do not offer it to users.
@@ -105,7 +105,7 @@ results match `cargo kani`; report them as bounded results, never as
 verified. A harness with no claim (timeout, out of memory, crash, `SAIL6314`
 or `SAIL6340`) has no result: do not report it as passing. Unchanged reruns
 replay earlier work. MCP exposes the same path as `kani_verify` and
-`kani_health`. [Kani guide](https://github.com/Chelis-Lang/sail/blob/main/docs/kani.md).
+`kani_health`. [Kani guide](https://github.com/jeffreykentjr/sail/blob/main/docs/kani.md).
 
 ## Run SMT queries
 
@@ -143,10 +143,10 @@ Keep transcripts, logs and redirected output outside the project's watched
 inputs during verification. Writing them inside those inputs can invalidate
 freshness.
 
-If Sail is missing, use the [installation guide](https://github.com/Chelis-Lang/sail/blob/main/docs/install.md).
+If Sail is missing, use the [installation guide](https://github.com/jeffreykentjr/sail/blob/main/docs/install.md).
 Sail ships its own Verus and Z3; an existing Verus installation is left alone.
 For a missing runtime, check `sail engine status` and the installation guide.
-Use [compatibility](https://github.com/Chelis-Lang/sail/blob/main/docs/compatibility.md)
+Use [compatibility](https://github.com/jeffreykentjr/sail/blob/main/docs/compatibility.md)
 to check the pinned release. Use `cargo verus verify` if a project must keep
 a different Verus release.
 
@@ -160,4 +160,4 @@ For an edited TLA+ job with saved temporal counterexamples, run
 the current module and CFG. The index lists prior words and the models that
 produced them. Optional field selectors identify the typed coordinates to map.
 Use the returned word only after current-source replay succeeds.
-[Command and index format](https://github.com/Chelis-Lang/sail/blob/main/docs/temporal-jobs.md#discover-donors-from-an-edited-job).
+[Command and index format](https://github.com/jeffreykentjr/sail/blob/main/docs/temporal-jobs.md#discover-donors-from-an-edited-job).

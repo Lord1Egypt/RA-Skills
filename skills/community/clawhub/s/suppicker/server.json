@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.suppicker/suppicker-mcp",
+  "title": "Suppicker — NIH DSLD Supplement Label, UL Audit & Price Optimizer",
+  "description": "NIH DSLD supplement label lookup, NIH/EFSA UL stack auditing, and neutral US cart price optimizer.",
+  "version": "0.2.0",
+  "websiteUrl": "https://suppicker.com",
+  "repository": {
+    "url": "https://github.com/felipeperezlamana-sketch/suppicker-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.suppicker.com/mcp"
+    }
+  ]
+}

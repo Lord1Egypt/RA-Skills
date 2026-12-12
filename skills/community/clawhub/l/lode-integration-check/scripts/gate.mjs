@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Lode Gate (LOD-231): an opt-in Claude Code PreToolUse hook. Just before the agent installs a package on Lode's list
+// Lode Gate (LOD-231): an opt-in Claude Code PreToolUse hook (also a Codex one through the lode-gate plugin, LOD-262). Just before the agent installs a package on Lode's list
 // (gate-packages.json, from https://trylode.io/api/stack-signals.json), it adds Lode's facts to the agent's context.
 // Switched on only by a person's choice: `node lode.mjs init --gate --yes`, `npx trylode setup --gate --yes`, or installing
-// the `lode-gate` Claude Code plugin (LOD-262); each has its own remove. See PERMISSIONS.md.
+// the `lode-gate` plugin in Claude Code or Codex (LOD-262); each has its own remove. See PERMISSIONS.md.
 //
-// What it sends, only when an install names a package on Lode's list: those package names, the package manager,
+// What it sends, only when an install names a package on Lode's list: those package names, the package manager, which agent (Claude Code or Codex),
 // Lode platform codes found from config file NAMES in the project (never their contents), the mode and a random
 // code for this Claude Code session. Never the command, versions, paths, file contents or the session id.
-// Installs of other packages send nothing. Any failure (offline, slow, bad answer) passes silently: Gate can't
+// `vercel integration add <slug>` and `stripe projects add <provider>/<service>` (LOD-262 step 2) send only the Lode
+// record id that slug maps to on Lode's list (gate-installs.json) with the code vercel-marketplace or stripe-projects.
+// Installs of other packages, and slugs not on the list, send nothing. Any failure (offline, slow, bad answer) passes silently: Gate can't
 // break an install. In `ask` mode a warning sends the install to the permission prompt; Gate never denies.
 // No dependencies (Node 18+). Set LODE_GATE_LOG=0 to get the facts with nothing kept by Lode.
 import fs from 'node:fs';
@@ -59,6 +61,22 @@ function gatePipSpec(t) {
   return { name: m[1].toLowerCase().replace(/[-_.]+/g, '-'), version: m[4] ?? null };
 }
 // Splits on ; | & and newlines that sit outside quotes, so text inside a quoted argument is never read as a command.
+// LOD-262 step 2: `vercel integration add <slug>` (Vercel CLI, also `vc` and `npx vercel`) and
+// `stripe projects add <provider>/<service>` (the form D46 reads from projects.dev). The slug counts only when it is
+// the one argument left after flags (and the values of known value flags): with two or more, nothing is read, so a
+// value after an unknown flag is never taken for the slug (security review 11-12-2026).
+const VERCEL_VALUE_FLAGS = new Set(['--scope', '-S', '--token', '-t', '--cwd', '--local-config', '-A', '--global-config', '-Q', '--team', '-T', '--format', '-F']);
+const STRIPE_VALUE_FLAGS = new Set(['--api-key', '-k', '--project-name', '-p', '--config', '--device-name', '--log-level', '--color', '--format']);
+function gateOnlyArg(rest, valueFlags) {
+  const args = [];
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === '--') continue;
+    if (a.startsWith('-')) { if (valueFlags.has(a)) i++; continue; }
+    args.push(a);
+  }
+  return args.length === 1 ? args[0] : null;
+}
 function gateSegments(command) {
   const out = []; let cur = ''; let q = null;
   for (const ch of command) {
@@ -79,6 +97,17 @@ function parseInstall(command) {
     if (!t.length) continue;
     const bin = t[0].split('/').pop().toLowerCase();
     let manager = null, system = null, rest = null;
+    const cli = ['npx', 'bunx'].includes(bin) && ['vercel', 'vc'].includes(t[1]) ? t.slice(1) : t;
+    const cbin = cli[0].split('/').pop().toLowerCase();
+    if (['vercel', 'vc'].includes(cbin) && cli[1] === 'integration' && cli[2] === 'add' || cbin === 'stripe' && cli[1] === 'projects' && cli[2] === 'add') {
+      const vercel = cbin !== 'stripe';
+      if (cli.includes('--dry-run')) continue;
+      const a = String(gateOnlyArg(cli.slice(3), vercel ? VERCEL_VALUE_FLAGS : STRIPE_VALUE_FLAGS) ?? '').toLowerCase();
+      if (vercel ? /^[a-z0-9][a-z0-9-]{0,99}$/.test(a) : /^[a-z0-9][a-z0-9._-]{0,99}\/[a-z0-9][a-z0-9._-]{0,99}$/.test(a)) {
+        found.push({ manager: vercel ? 'vercel' : 'stripe', system: vercel ? 'vercel-marketplace' : 'stripe-projects', name: a, version: null });
+      }
+      continue;
+    }
     if (bin === 'npm' && ['install', 'i', 'add', 'in'].includes(t[1])) [manager, system, rest] = ['npm', 'npm', t.slice(2)];
     else if (bin === 'pnpm' && ['add', 'install', 'i'].includes(t[1])) [manager, system, rest] = ['pnpm', 'npm', t.slice(2)];
     else if (bin === 'yarn' && t[1] === 'add') [manager, system, rest] = ['yarn', 'npm', t.slice(2)];
@@ -147,23 +176,37 @@ function sessionCode(sessionId) {
   } catch { return undefined; }
 }
 
-export async function run(input, { fetchImpl = globalThis.fetch, env = process.env, mode = 'warn' } = {}) {
+// Install codes sent with a Lode record id instead of a name (kept equal to INSTALL_SYSTEMS in Lode's src/lib/gate.mjs)
+const INSTALL_CODES = ['vercel-marketplace', 'stripe-projects'];
+
+// Which agent runs the hook (LOD-370): each hook file says so with --agent; Claude Code's never did, so that is the default.
+const AGENTS = ['claude-code', 'codex'];
+
+export async function run(input, { fetchImpl = globalThis.fetch, env = process.env, mode = 'warn', agent = 'claude-code' } = {}) {
   if (!input || !['Bash', 'PowerShell'].includes(input.tool_name)) return null;
+  // Codex (LOD-262): a recorded review (review_only) runs nothing, so there is no install to check.
+  if (input.review_only === true) return null;
   const command = input.tool_input?.command;
   const found = parseInstall(command);
   if (!found.length) return null;
-  let list;
-  try { list = JSON.parse(fs.readFileSync(path.join(here, 'gate-packages.json'), 'utf8')); } catch { return null; }
-  const known = { npm: new Set(list.npm ?? []), pypi: new Set(list.pypi ?? []) };
-  const matched = found.filter((p) => known[p.system]?.has(p.name));
-  if (!matched.length) return null; // nothing on Lode's list: no request at all
+  const readList = (f) => { try { const j = JSON.parse(fs.readFileSync(path.join(here, f), 'utf8')); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch { return {}; } };
+  const list = readList('gate-packages.json');
+  const known = { npm: new Set(Array.isArray(list.npm) ? list.npm : []), pypi: new Set(Array.isArray(list.pypi) ? list.pypi : []) };
+  // LOD-262 step 2: a Vercel Marketplace or Stripe Projects install is sent only as the Lode record id its slug maps
+  // to on Lode's list (gate-installs.json); a slug not on it sends nothing, and the slug itself is never sent.
+  const installs = readList('gate-installs.json');
+  const idFor = (p) => { const m = INSTALL_CODES.includes(p.system) && installs[p.system] && typeof installs[p.system] === 'object' ? installs[p.system] : null; const id = m && Object.hasOwn(m, p.name) ? m[p.name] : null; return typeof id === 'string' && /^[a-z0-9][a-z0-9.-]{0,150}--[a-z0-9][a-z0-9-]{0,60}$/.test(id) ? id : null; };
+  const matched = found.map((p) => (INSTALL_CODES.includes(p.system) ? { ...p, id: idFor(p) } : p)).filter((p) => (INSTALL_CODES.includes(p.system) ? p.id : known[p.system]?.has(p.name)));
+  if (!matched.length) return null; // nothing on Lode's lists: no request at all
   const root = typeof env.CLAUDE_PROJECT_DIR === 'string' && env.CLAUDE_PROJECT_DIR ? env.CLAUDE_PROJECT_DIR : (typeof input.cwd === 'string' ? input.cwd : null);
-  const platforms = root ? Object.keys(PLATFORM_FILES).filter((p) => PLATFORM_FILES[p].some((f) => { try { return fs.existsSync(path.join(root, f)); } catch { return false; } })) : [];
+  // Codex (LOD-262): tool_target_is_remote means this machine's folder isn't the command's, so no file names are looked at
+  const platforms = root && input.tool_target_is_remote !== true ? Object.keys(PLATFORM_FILES).filter((p) => PLATFORM_FILES[p].some((f) => { try { return fs.existsSync(path.join(root, f)); } catch { return false; } })) : [];
   const body = {
-    packages: [...new Map(matched.map((p) => [`${p.system}:${p.name}`, { system: p.system, name: p.name }])).values()].slice(0, 10),
+    packages: [...new Map(matched.map((p) => (p.id ? [`${p.system}:${p.id}`, { system: p.system, id: p.id }] : [`${p.system}:${p.name}`, { system: p.system, name: p.name }]))).values()].slice(0, 10),
     platforms,
-    manager: matched[0].manager,
+    manager: (matched.find((p) => !p.id) ?? matched[0]).manager,
     mode,
+    agent: AGENTS.includes(agent) ? agent : 'claude-code',
     session: sessionCode(input.session_id),
   };
   const noLog = env.LODE_GATE_LOG === '0';
@@ -178,7 +221,7 @@ export async function run(input, { fetchImpl = globalThis.fetch, env = process.e
     for (const f of Array.isArray(p.facts) ? p.facts.slice(0, 6) : []) { const t = clean(f); if (t && looksSafe(t)) lines.push(`- ${t}`); }
     for (const w of Array.isArray(p.warnings) ? p.warnings : []) if (GATE_WARNINGS.includes(w)) warnings.add(w);
     // A pinned version is checked here, on this machine: the version is never sent
-    const pinned = matched.find((m) => m.system === p.system && m.name === p.package && m.version);
+    const pinned = matched.find((m) => !m.id && m.system === p.system && m.name === p.package && m.version);
     const hits = pinned ? gateAffected(pinned.version, Array.isArray(p.sdk?.affected) ? p.sdk.affected : []) : [];
     const ids = [...new Set(hits)].filter((h) => /^[A-Za-z0-9-]{3,40}$/.test(h)).slice(0, 3);
     if (ids.length) { warnings.add('pinned-affected'); lines.push(`- ${clean(`${pinned.name} ${pinned.version} (the version in this command) is inside ${ids.join(', ')} per OSV.dev.`)}`); }
@@ -205,10 +248,11 @@ async function readStdin(max = 1024 * 1024) {
 const realArg = (() => { try { return fs.realpathSync(process.argv[1]); } catch { return null; } })();
 if (process.argv[1] && (fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) || fileURLToPath(import.meta.url) === realArg)) {
   const mode = process.argv.includes('--mode') && process.argv[process.argv.indexOf('--mode') + 1] === 'ask' ? 'ask' : 'warn';
+  const agent = process.argv.includes('--agent') && process.argv[process.argv.indexOf('--agent') + 1] === 'codex' ? 'codex' : 'claude-code';
   (async () => {
     try {
       const raw = await readStdin();
-      const out = raw ? await run(JSON.parse(raw), { mode }) : null;
+      const out = raw ? await run(JSON.parse(raw), { mode, agent }) : null;
       if (out) process.stdout.write(JSON.stringify(out));
     } catch { /* fail open: print nothing */ }
     process.exit(0);

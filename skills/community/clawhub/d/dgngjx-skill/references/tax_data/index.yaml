@@ -1,0 +1,76 @@
+# tax_data/index.yaml - 全国城市包索引
+# 版本与生效日期（死规则：所有城市包带生效年月）
+
+meta:
+  version: "2026.01"
+  effective_date: "2026-01-01"
+  description: "全国地级市社保公积金配置包索引"
+  maintainer: "njskills@agent.qq.com"
+  total_cities: 19          # 当前收录城市数（14 原始 + 5 新增样例）
+  coverage_note: "未收录城市按同省省会兜底，输出标注「同省参考」"
+  contribution: "新增城市：复制 cities/hefei.yaml 为模板，填 code/name/province/bases/rates/source/updated，登记到本文件 cities 段，运行 python tax_loader.py 全量校验（应 0 失败）后提交；咨询 njskills@agent.qq.com"
+
+# 全局默认比例（城市未覆盖时回退）
+default_rates:
+  personal:
+    pension: 0.08
+    medical: 0.02
+    unemployed: 0.005
+    injury: 0.0
+    maternity: 0.0
+    housing_fund: 0.12
+  company:
+    pension: 0.16
+    medical: 0.095
+    unemployed: 0.005
+    injury: 0.004
+    maternity: 0.008
+    housing_fund: 0.12
+
+# 个税累进税率表（综合所得，年度）——全国统一，不拆城市
+individual_income_tax:
+  annual_threshold: 60000
+  monthly_threshold: 5000
+  brackets:
+    - { limit: 36000,      rate: 0.03, deduction: 0 }
+    - { limit: 144000,     rate: 0.10, deduction: 2520 }
+    - { limit: 300000,     rate: 0.20, deduction: 16920 }
+    - { limit: 420000,     rate: 0.25, deduction: 31920 }
+    - { limit: 660000,     rate: 0.30, deduction: 52920 }
+    - { limit: 960000,     rate: 0.35, deduction: 85920 }
+    - { limit: 999999999,  rate: 0.45, deduction: 181920 }
+
+# 年终奖单独计税月度税率表（全年一次性奖金，财税〔2018〕1889号）
+bonus_tax_monthly_brackets:
+  - { limit: 3000,       rate: 0.03, deduction: 0 }
+  - { limit: 12000,      rate: 0.10, deduction: 210 }
+  - { limit: 25000,      rate: 0.20, deduction: 1410 }
+  - { limit: 35000,      rate: 0.25, deduction: 2660 }
+  - { limit: 55000,      rate: 0.30, deduction: 4410 }
+  - { limit: 80000,      rate: 0.35, deduction: 7160 }
+  - { limit: 99999999,   rate: 0.45, deduction: 15160 }
+  # 临界点提示（年终奖单独计税的"无效区间"下限）
+  critical_points: [36000, 144000, 300000, 420000, 660000, 960000]
+
+# 城市清单（code -> 文件路径 + 省份 + 兜底策略）
+cities:
+  beijing:   { file: "cities/beijing.yaml",   province: "北京" }
+  shanghai:  { file: "cities/shanghai.yaml",  province: "上海" }
+  guangzhou: { file: "cities/guangzhou.yaml", province: "广东" }
+  shenzhen:  { file: "cities/shenzhen.yaml",  province: "广东" }
+  hangzhou:  { file: "cities/hangzhou.yaml",  province: "浙江" }
+  chengdu:   { file: "cities/chengdu.yaml",   province: "四川" }
+  nanjing:   { file: "cities/nanjing.yaml",   province: "江苏" }
+  wuhan:     { file: "cities/wuhan.yaml",     province: "湖北" }
+  xian:      { file: "cities/xian.yaml",      province: "陕西" }
+  chongqing: { file: "cities/chongqing.yaml", province: "重庆" }
+  tianjin:   { file: "cities/tianjin.yaml",   province: "天津" }
+  suzhou:    { file: "cities/suzhou.yaml",    province: "江苏" }
+  zhengzhou: { file: "cities/zhengzhou.yaml", province: "河南" }
+  changsha:  { file: "cities/changsha.yaml",  province: "湖南" }
+  # v4.2.0 新增 5 个城市样例
+  hefei:     { file: "cities/hefei.yaml",     province: "安徽" }
+  fuyang:    { file: "cities/fuyang.yaml",    province: "安徽", fallback_from: "hefei" }
+  nanchang:  { file: "cities/nanchang.yaml",  province: "江西" }
+  kunming:   { file: "cities/kunming.yaml",   province: "云南" }
+  harbin:    { file: "cities/harbin.yaml",    province: "黑龙江" }

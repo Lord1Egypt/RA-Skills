@@ -26,6 +26,7 @@
 """
 from __future__ import annotations
 
+
 import argparse
 import collections
 import csv
@@ -36,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from cad_common import common_pattern, swallow
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 VENDOR = SKILL_DIR / "vendor"
@@ -109,8 +111,8 @@ def rep_point(entity) -> tuple[float, float] | None:
             p = entity.dxf.elevation if entity.dxf.hasattr("elevation") else None
             if p is not None:
                 return 0.0, float(p)
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("rep_point", exc)
     return None
 
 
@@ -124,8 +126,8 @@ def entity_text(entity) -> str:
             return (entity.plain_text() or "").strip()
         if kind == "ATTRIB":
             return (entity.dxf.text or "").strip()
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+        swallow("entity_text", exc)
     return ""
 
 
@@ -289,7 +291,7 @@ def find_drawing_titles(texts, rules: dict) -> tuple[list[str], list[str]]:
     """找出『图名 + 比例』，用于识别自成一张、不重复写项目名的详图。"""
     cfg = rules.get("drawing_title", {})
     suffixes = cfg.get("title_suffixes", [])
-    scale_re = cfg.get("scale_pattern")
+    scale_re = cfg.get("scale_pattern") or common_pattern("scale_pattern_strict")
     titles, scales = [], []
     for t in texts:
         clean = t.strip()
@@ -503,8 +505,8 @@ def main() -> int:
                     if float(entity.dxf.radius) < min_arc:
                         degenerate_hits.append({"idx": idx, "kind": kind,
                                                 "cluster": entity_to_cluster.get(idx)})
-                except Exception:
-                    pass
+                except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                    swallow("main", exc)
 
         # ---- 脏块名（只告警）
         dirty_blocks = []
@@ -694,8 +696,8 @@ def main() -> int:
         for entity in to_delete:
             try:
                 msp.delete_entity(entity)
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - 记录后降级，由 swallow() 记账
+                swallow("main", exc)
 
         out_path = Path(args.out) if args.out else src.with_name(src.stem + "_clean.dxf")
         doc.saveas(str(out_path))

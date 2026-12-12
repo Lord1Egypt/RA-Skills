@@ -98,6 +98,17 @@ Same cases, same classifier contract, after the change. Diff the decisions line 
 
 **Completion criterion:** a sample log line exists; the bypass list is written in the same document as the guarantee.
 
+## Tool-level gates are not command wrappers
+
+A `before_tool_call` hook sees the tool name and structured arguments, not the shell command that will run. Do not use it as a filesystem or security boundary:
+
+- It can classify explicit tools (`message.send`, `gateway.update`, GUI actions) and request approval.
+- It cannot reliably classify `exec` payloads: redirection, interpreters, and downloaded scripts can write without looking like a write.
+- Hard-denying universal `exec` or local `write` blocks all work. Use session permission modes (`read-only` / `guarded` / `workspace`) or sandbox filesystem policy for that boundary.
+- Scope tool-level gates to external side effects. Every gate needs a tested recovery path: block → remediation/approval → resume. Log both `block` and `recover`; an unrecovered block is a false-positive candidate, not proof of enforcement.
+
+**Completion criterion:** the gate names the exact tools/actions it covers, states what it does not cover (exec/filesystem), and has a tested recovery path.
+
 ## Detection layer (separate from blocking)
 
 If the goal is to record outbound actions rather than block them, do not match the whole command string. `echo 'git push'` and `pgrep -f 'git push'` will both false-positive.
@@ -115,6 +126,7 @@ If the goal is to record outbound actions rather than block them, do not match t
 - Negative controls are not optional: testing only what should be blocked measures nothing.
 - Do not describe a narrowed bypass as closed.
 - A wrapper that silently breaks routine commands is a regression, not a hardening.
+- A gate that cannot be satisfied by the agent is a deadlock, not enforcement.
 
 ## Final self-check
 
@@ -125,3 +137,4 @@ If the goal is to record outbound actions rather than block them, do not match t
 5. Before/after diff explained; no negative control regressed.
 6. Bypass surface documented next to the guarantee.
 7. Rollback procedure exists and was read by someone other than its author.
+8. For tool-level gates, covered tools and the non-covered exec/filesystem surface are stated, with a tested recovery path.

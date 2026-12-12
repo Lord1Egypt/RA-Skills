@@ -1,0 +1,27 @@
+{
+ "_chart_type": "slope",
+ "_command": "python3 scripts/gen_figure.py -t slope -d templates/70-slope-chickd1.json -o slope_chick.pdf --journal nejm --verify",
+ "_note": "数据：R datasets::ChickWeight（Diet 1 组幼鸡 0→21 日龄体重，n=16 只两时点齐全）。图示为全组中增重最大的 4 只（Chick 7/14/5/2，按 21 日增重降序）；全部个体见 68 号哑铃图（16 只全量）。真实配对值精确嵌入。",
+ "_insight": "斜率图两时点对比范式：线陡=长得快、交叉=位次逆转。误用警示：仅限两个时点；个体多时全画会标签互叠——选定义明确的子集（如增量前 N）并在标题写明抽样口径，全量分布另配哑铃/雨云。要点：title 写明子集口径；两端直标数值+最大变化者高亮；nejm 预设。",
+ "title": "饲粮 1 组：增重最大的 4 只（全组 16 只）",
+ "left_label": "出生日 (g)",
+ "right_label": "21 日龄 (g)",
+ "items": {
+  "Chick 7": [
+   41.0,
+   305.0
+  ],
+  "Chick 14": [
+   41.0,
+   266.0
+  ],
+  "Chick 5": [
+   41.0,
+   223.0
+  ],
+  "Chick 2": [
+   40.0,
+   215.0
+  ]
+ }
+}

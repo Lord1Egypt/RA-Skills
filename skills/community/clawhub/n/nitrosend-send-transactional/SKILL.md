@@ -1,16 +1,19 @@
 ---
 name: send-transactional
 description: >
-  Send transactional emails or SMS for app-triggered communications: receipts,
-  password resets, OTPs, order confirmations, shipping notifications, system
-  alerts. Single recipient, immediate delivery, no campaign or approval needed.
-  Use when: "transactional email", "receipt email", "password reset email",
-  "send notification email", "order confirmation", "OTP email", or "system email".
+  Send transactional emails for app-triggered communications:
+  receipts, password resets, magic links, OTPs, order confirmations,
+  shipping notifications and system alerts, by REST API, SDK or Events API.
+  Single recipient, immediate delivery, no campaign needed; confirm with the
+  user or dry-run before a live send. Use
+  when: "transactional email", "email API", "receipt email", "password reset
+  email", "send notification email", "order confirmation", "OTP email", or
+  "system email".
 ---
 
 # Send Transactional
 
-Help the user send or set up transactional emails/SMS — immediate, single-recipient messages triggered by application events.
+Help the user send or set up transactional emails: immediate, single-recipient messages triggered by application events.
 
 ## Understand the Use Case
 
@@ -24,8 +27,14 @@ Common transactional email types:
 
 ## Design Approach
 
+### Before Any Live Send
+
+Confirm the recipient and content with the user, or run `dry_run: true`,
+before a live `nitro_send_message`. A live send goes out immediately and
+can't be recalled.
+
 ### Quick Send (Plain Text)
-For a one-off send from Claude over MCP, use `nitro_send_message`:
+For a one-off send from your agent over MCP, use `nitro_send_message`:
 ```
 channel: "email"
 to: "user@example.com"
@@ -41,7 +50,7 @@ For on-brand transactional emails:
 2. For a one-off MCP send, call `nitro_send_message` with `template_id`
 3. For application-triggered production sends, wire `POST /v1/my/messages` or `ns.messages.send` using `template_id`
 
-Live sends require an `idempotency_key` — reuse the same stable key on retry to
+Live sends require an `idempotency_key`; reuse the same stable key on retry to
 prevent duplicate delivery.
 
 ### Merge Variables

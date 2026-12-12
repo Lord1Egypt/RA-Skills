@@ -1,0 +1,25 @@
+{
+  "name": "ori-ethical-soul",
+  "version": "1.0.1",
+  "description": "Battle-tested Ethical AI Soul framework (SOUL.md + AGENTS.md + soul-lint.mjs) enforcing anti-hallucination, fail-closed safety, zero-secret hygiene, and human consent.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chanathepb-netizen/ori-ethical-soul.git"
+  },
+  "scripts": {
+    "test": "node test/soul.test.mjs",
+    "lint": "node scripts/soul-lint.mjs SOUL.md",
+    "hud": "node scripts/soul-hud.mjs SOUL.md"
+  },
+  "keywords": [
+    "soul-md",
+    "ai-ethics",
+    "openclaw",
+    "alignment",
+    "anti-hallucination",
+    "security"
+  ]
+}

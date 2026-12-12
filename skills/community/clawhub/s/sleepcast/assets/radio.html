@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小艺电台 · 睡前频道</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:-apple-system,"HarmonyOS Sans","PingFang SC",sans-serif;
+background:radial-gradient(120% 80% at 50% 0%,#1b2140 0%,#0d1024 45%,#070812 100%);
+color:#e8ecff;padding:22px 16px 40px}
+.head{text-align:center;margin-bottom:22px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#6ee7b7;margin-right:6px;
+box-shadow:0 0 10px #6ee7b7;animation:p 2s infinite}
+@keyframes p{50%{opacity:.25}}
+.onair{font-size:11px;letter-spacing:2px;color:#8b96c9}
+h1{font-size:24px;margin:10px 0 6px;font-weight:600;letter-spacing:1px}
+.sub{font-size:12.5px;color:#7d87b5;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.card{position:relative;padding:16px 14px;border-radius:18px;cursor:pointer;overflow:hidden;
+background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+border:1px solid rgba(255,255,255,.09);transition:.25s;backdrop-filter:blur(8px)}
+.card:active{transform:scale(.97)}
+.card.on{border-color:rgba(126,231,255,.55);box-shadow:0 0 0 1px rgba(126,231,255,.25),0 8px 28px rgba(60,120,255,.25)}
+.ico{font-size:22px;margin-bottom:8px;display:block}
+.name{font-size:14.5px;font-weight:600;margin-bottom:4px}
+.desc{font-size:11px;color:#8f9ac6;line-height:1.55;min-height:32px}
+.len{font-size:10px;color:#5f6a99;margin-top:8px;letter-spacing:.5px}
+.bar{height:3px;border-radius:3px;margin-top:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#5eead4,#60a5fa)}
+.card.on .bar i{width:100%;transition:width 1.2s ease}
+.panel{margin-top:20px;padding:18px;border-radius:18px;background:rgba(255,255,255,.05);
+border:1px solid rgba(255,255,255,.08);display:none}
+.panel.show{display:block;animation:up .3s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.panel h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.panel p{margin:0 0 10px;font-size:12.5px;color:#98a3cd;line-height:1.75}
+.tip{font-size:12px;color:#c9d3ff;background:rgba(96,165,250,.12);border-left:2px solid #60a5fa;
+padding:10px 12px;border-radius:8px;line-height:1.7}
+.foot{text-align:center;margin-top:26px;font-size:11px;color:#5b6492;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="onair"><span class="dot"></span>ON AIR · 每晚一期</div>
+  <h1>小艺电台 · 睡前频道</h1>
+  <div class="sub">选一个频道，戴上耳机<br>20–30 分钟，听着入睡</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="panel" id="panel">
+  <h3 id="pName"></h3>
+  <p id="pDesc"></p>
+  <div class="tip" id="pTip"></div>
+</div>
+
+<div class="foot">
+  想听哪一期，直接对小艺说<br>「今晚听英语」「听一期 AI-ISP」
+</div>
+
+<script>
+const CH=[
+ {k:'ai',i:'🧠',n:'AI 前沿',d:'大模型、智能体、算力与监管',t:'20–25 分钟',
+  x:'本周模型发布、Agent 落地、开源与监管动态，配一个深度话题。'},
+ {k:'isp',i:'🔬',n:'AI-ISP 学习',d:'pipeline 逐环节精讲 + 面试题',t:'20–28 分钟',
+  x:'按 ISP 链路顺序讲：降噪、去马赛克、HDR、3A、色调映射，每期 1–2 个环节，附一道面试题标准答法。'},
+ {k:'stock',i:'📈',n:'金融股票',d:'市场复盘 + 行业逻辑',t:'20–25 分钟',
+  x:'指数、板块、资金流向复盘，2–3 条公司或行业逻辑，附风险提示（不构成投资建议）。'},
+ {k:'news',i:'🌍',n:'国际时事',d:'一周国际要闻与影响',t:'20–25 分钟',
+  x:'4–6 条国际要闻 + 1 条国内要闻，讲清事件与它对你生活的影响。'},
+ {k:'auto',i:'🚗',n:'新能源汽车',d:'销量、电池、智驾',t:'20–25 分钟',
+  x:'销量交付数据、固态电池与 800V 进展、智驾方案、车企动态与格局点评。'},
+ {k:'en',i:'🗣️',n:'英语听力',d:'双语慢速精听',t:'15–20 分钟',
+  x:'英文新闻慢速朗读 → 中文讲解关键词与句型 → 英文再读一遍，适合跟读。'},
+ {k:'mix',i:'🌙',n:'一周综合',d:'各频道精选合集',t:'25–30 分钟',
+  x:'AI、硬科技、金融、时事各取精选，一次听完一周。'}
+];
+const g=document.getElementById('grid'),panel=document.getElementById('panel');
+let cur=null;
+CH.forEach(c=>{
+ const el=document.createElement('div');
+ el.className='card';el.dataset.k=c.k;
+ el.innerHTML=`<span class="ico">${c.i}</span><div class="name">${c.n}</div>
+ <div class="desc">${c.d}</div><div class="len">${c.t}</div><div class="bar"><i></i></div>`;
+ el.onclick=()=>{
+   document.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));
+   el.classList.add('on');cur=c.k;
+   document.getElementById('pName').textContent=c.i+' '+c.n;
+   document.getElementById('pDesc').textContent=c.x;
+   document.getElementById('pTip').innerHTML='收听方式：对小艺说 <b>「今晚听'+c.n+'」</b>，我会生成这一期并发给你。';
+   panel.classList.add('show');
+   panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+ };
+ g.appendChild(el);
+});
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 name: "richdad-methodology"
 description: "富爸爸财商决策框架（资产负债扫描/现金流四象限/先支付自己/钱生钱循环/财商四科杠杆）+ 场景化法则库。Use when: 个人现金流梳理/消费投资决策/收入结构升级/储蓄率设计/理财学习路线/方案需要财商视角支撑（钱的问题定调、收入迁移、法则收尾三用）。Rich Dad Poor Dad concept frameworks + scenario-mapped rules; all original paraphrase, zero verbatim quotes (copyrighted book), not investment advice."
 metadata:
-  version: "1.0.3"
+  version: "1.0.4"
   tags: ["decision", "finance", "cashflow", "富爸爸", "money", "literacy"]
   author: "Jarvis"
   category: "money"
@@ -173,7 +173,7 @@ metadata:
 
 如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
 
-- 收藏页：https://clawhub.ai/Shuocheng64/richdad-methodology
+- 收藏页：https://clawhub.ai/shuocheng64/skills/richdad-methodology
 - 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
 - 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
 

@@ -25,7 +25,7 @@ Description
 </th></tr></thead>
 <tbody><tr><td>
 
-[createProject(projectFriendlyName, projectName, teamUuid, folderUuid, description, collaborationMode)](./DMT_Project.md)
+[createProject(projectFriendlyName, projectName, teamUuid, folderUuid, description, collaborationMode, fileFormat)](./DMT_Project.md)
 
 </td><td>
 
@@ -69,6 +69,17 @@ Get Project property
 </td></tr>
 <tr><td>
 
+[getReadyState(projectUuid)](./DMT_Project.md)
+
+</td><td>
+
+</td><td>
+
+获取工程的就绪状态
+
+</td></tr>
+<tr><td>
+
 [moveProjectToFolder(projectUuid, folderUuid)](./DMT_Project.md)
 
 </td><td>
@@ -89,11 +100,22 @@ Move a project to a folder
 Open project
 
 </td></tr>
+<tr><td>
+
+[waitForReady(projectUuid, timeoutMs)](./DMT_Project.md)
+
+</td><td>
+
+</td><td>
+
+等待工程就绪
+
+</td></tr>
 </tbody></table>
 
 ---
 
-## 方法详情
+## Method Details
 
 ### createproject
 
@@ -113,6 +135,7 @@ function createProject(
 	folderUuid?: string,
 	description?: string,
 	collaborationMode?: EDMT_ProjectCollaborationMode,
+	fileFormat?: EDMT_ProjectFileFormat,
 ): Promise<string | undefined>;
 ```
 
@@ -209,6 +232,19 @@ collaborationMode
 _(Optional)_ Project collaboration mode. If the team permission does not require the project to set a collaboration mode, this parameter will be ignored
 
 </td></tr>
+<tr><td>
+
+fileFormat
+
+</td><td>
+
+[EDMT\_ProjectFileFormat](../enums/EDMT_ProjectFileFormat.md)
+
+</td><td>
+
+_(Optional)_ 工程文件格式，缺省为 `EPRJ3`<!-- -->；仅在客户端半离线 / 全离线模式生效，在线环境将忽略该参数
+
+</td></tr>
 </tbody></table>
 
 ## Returns
@@ -216,6 +252,12 @@ _(Optional)_ Project collaboration mode. If the team permission does not require
 Promise&lt;string \| undefined&gt;
 
 Project UUID, if it is `undefined` creation fails
+
+## Remarks
+
+新建工程 \*\*不初始化任何文档\*\*（[getAllBoardsInfo](./DMT_Board.md) 等返回空数组）， 需显式创建 schematic / pcb / board / 首页后再使用
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 
@@ -318,6 +360,10 @@ Promise&lt;Array&lt;string&gt;&gt;
 
 Project UUID array
 
+## Exceptions
+
+[SYS\_ApiError](./SYS_ApiError.md) 内核返回非数组时抛 `INTERNAL_ERROR`<!-- -->，以区分「没有工程」与「查询失败」
+
 ## Remarks
 
 If `teamUuid` is specified, all projects under the specified team are obtained;
@@ -327,6 +373,10 @@ If `folderUuid` is specified, all projects under the specified folder are obtain
 `teamUuid`<!-- -->, `folderUuid` only one of them may be specified, if both are specified, only `folderUuid`<!-- -->;
 
 If `workspaceUuid` is specified, all projects under the specified team/folder are obtained in the specified Workspace
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
+
+\*\*已知限制\*\*：`folderUuid` 无效（不存在 / 不属于该团队）时，内核会回落成按 `teamUuid` 查整团队，返回的是\*\*超集\*\*且不报错。需要严格限定目录时，调用方应先用 [getFolderInfo](./DMT_Folder.md) 校验 `folderUuid` 是否存在，再按 `parentProjectUuid` / 目录结构二次过滤
 
 ## Example
 
@@ -363,6 +413,8 @@ Project property; if it is `undefined`<!-- -->, the retrieval failed
 ## Remarks
 
 It will get the detailed properties of the project associated with the currently open schematic, PCB, or panel that has the last input focus
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ### getprojectinfo
 
@@ -415,6 +467,60 @@ Brief project properties. If it is `undefined`<!-- -->, the retrieval failed
 ## Remarks
 
 This API can only read brief project properties. For the detailed project tree, use the [getCurrentProjectInfo](./DMT_Project.md) API
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
+
+### getreadystate
+
+# DMT\_Project.getReadyState() method
+
+获取工程的就绪状态
+
+## Signature
+
+```typescript
+function getReadyState(projectUuid?: string): Promise<EDMT_ProjectReadyState>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+projectUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 工程 UUID 或客户端工程文件路径，如若不指定，则默认为当前工程
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;[EDMT\_ProjectReadyState](../enums/EDMT_ProjectReadyState.md)<!-- -->&gt;
+
+目标工程的就绪状态
+
+## Remarks
+
+返回工程数据层的就绪阶段（未加载 / 加载中 / 就绪 / 失败），无需依赖业务数据推断； 不含工程树构建状态，等待工程树请使用 [waitForReady](./DMT_Project.md) ADD since EDA v4.1.79
 
 ### moveprojecttofolder
 
@@ -476,6 +582,10 @@ _(Optional)_ Folder UUID, which can only be a folder under the team or personal 
 Promise&lt;boolean&gt;
 
 Whether the move is successful
+
+## Remarks
+
+\*\*工程树异步更新\*\*：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
 
 ## Example
 
@@ -559,6 +669,14 @@ Whether Successful open project
 
 This operation will open the specified project in the EDA front end. If another project was previously opened with unsaved changes, executing this operation will directly lose all unsaved data
 
+\*\*画布 API 前置条件\*\*：仅打开工程不会激活任何文档
+
+调用 [SCH\_Netlist.getNetlist()](./SCH_Netlist.md)<!-- -->、[SCH\_PrimitiveComponent.getAllPrimitiveId()](./SCH_PrimitiveComponent.md)<!-- -->、<!-- -->、[PCB\_Drc](./PCB_Drc.md)<!-- -->、[PCB\_Document](./PCB_Document.md) 等画布 API 前，必须先通过 [openDocument](./DMT_EditorControl.md) 打开目标文档，并等待 [waitForDocumentReady](./DMT_EditorControl.md) 完成
+
+Source 系列接口不要求打开文档，但仍需遵守其异步落盘时序
+
+\*\*工程树异步更新\*\*：[openProject](./DMT_Project.md) 返回后工程树可能仍在刷新；读取列表或按名称访问得到旧数据时，先调用 [waitForReady](./DMT_Project.md) 等待后重试
+
 ## Example
 
 ```javascript
@@ -571,3 +689,74 @@ const opened = await eda.dmt_Project.openProject(projectUuid);
 
 console.log('opened:', opened);
 ```
+
+### waitforready
+
+# DMT\_Project.waitForReady() method
+
+等待工程就绪
+
+## Signature
+
+```typescript
+function waitForReady(projectUuid?: string, timeoutMs?: number): Promise<boolean>;
+```
+
+## Parameters
+
+<table><thead><tr><th>
+
+Parameter
+
+</th><th>
+
+Type
+
+</th><th>
+
+Description
+
+</th></tr></thead>
+<tbody><tr><td>
+
+projectUuid
+
+</td><td>
+
+string
+
+</td><td>
+
+_(Optional)_ 工程 UUID 或客户端工程文件路径，如若不指定，则默认为当前工程
+
+</td></tr>
+<tr><td>
+
+timeoutMs
+
+</td><td>
+
+number
+
+</td><td>
+
+_(Optional)_ 最长等待时间（毫秒），缺省为 60000
+
+</td></tr>
+</tbody></table>
+
+## Returns
+
+Promise&lt;boolean&gt;
+
+工程是否已在超时前就绪
+
+## Remarks
+
+阻塞等待目标工程数据加载完成，且工程树（左侧树）数据构建完成（不含界面渲染）
+
+工程树刷新为异步过程；创建、修改、删除、复制或移动文档后读取得到旧数据时，应调用本接口等待工程树就绪后重试
+
+接口不可用时按工程数据就绪返回；超过 `timeoutMs` 仍未就绪，或显式指定的工程不再是当前工程时返回 `false`
+
+未指定 `projectUuid` 时以当前工程为准，工程切换过程中应显式传入目标工程 UUID  cli - 工程树相关读写得到旧数据时，先等待本接口再重试

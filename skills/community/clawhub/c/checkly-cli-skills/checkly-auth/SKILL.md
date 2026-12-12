@@ -1,9 +1,12 @@
 ---
 name: checkly-auth
 description: Manage Checkly CLI authentication including login/logout, current user and service API keys, legacy-key migration, auth status, and account switching. Use when setting up Checkly CLI for the first time or troubleshooting credentials. Triggers on checkly login, checkly logout, authentication, user API key, service API key, legacy account API key, account ID, credentials.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly auth
+
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
 
 Manage Checkly CLI authentication.
 
@@ -11,16 +14,16 @@ Manage Checkly CLI authentication.
 
 ```bash
 # Interactive login (browser-based)
-npx checkly login
+checkly login
 
 # Check authentication status
-npx checkly whoami
+checkly whoami
 
 # Switch to a known account in multi-account setups
-npx checkly switch --account-id <account-id>
+checkly switch --account-id <account-id>
 
 # Log out of saved local-session credentials
-npx checkly logout
+checkly logout
 
 # Manual configuration (for CI/CD)
 export CHECKLY_API_KEY="your-api-key"
@@ -39,18 +42,18 @@ Deprecated account API keys and old `sk_...` service-key formats are legacy cred
 ### Interactive login (recommended for local development)
 
 ```bash
-npx checkly login
+checkly login
 ```
 
 Uses a device code: approve the displayed URL and short code in any browser/device. This works over SSH, in containers and remote agent sessions. URL, code and waiting notes go to stderr; result/agent JSON goes to stdout.
 
 ```bash
 # Headless interactive host
-npx checkly login --no-browser
+checkly login --no-browser
 # Choose a default account explicitly; also works with an existing login
-npx checkly login --account-id <account-id>
+checkly login --account-id <account-id>
 # Agent: after relaying the code from an earlier login invocation
-npx checkly login --wait
+checkly login --wait
 ```
 
 `CHECKLY_NO_BROWSER=1` also suppresses browser launch. An agent first receives an `action_required` JSON line with `reason: "login_required"`, the verification URL and code. Relay those to the user, then run `login --wait` to collect approval without asking the user to announce completion. If several accounts are available, relay the returned account choices and select the intended default with `--account-id`; do not choose arbitrarily. Login failure or cancelling account selection exits 1.
@@ -66,7 +69,7 @@ export CHECKLY_API_KEY="cu_abc123..."
 export CHECKLY_ACCOUNT_ID="12345"
 
 # Test authentication
-npx checkly whoami
+checkly whoami
 ```
 
 **Getting your credentials:**
@@ -74,9 +77,9 @@ npx checkly whoami
 2. For a stable account-scoped automation identity on Enterprise, open [Account Settings → API Keys](https://app.checklyhq.com/settings/account/api-keys), create a service key, and assign the least required role; current service keys start with `sv_...`.
 3. Copy the target Account ID from the URL or **Account Settings → General**.
 
-`npx checkly login` is the preferred local-development path and creates an accepted user-scoped browser session without requiring you to copy a key into the shell.
+`checkly login` is the preferred local-development path and creates an accepted user-scoped browser session without requiring you to copy a key into the shell.
 
-Environment variables take precedence over saved `npx checkly login` credentials. `npx checkly whoami` tells you when the active account is resolved from `CHECKLY_API_KEY` / `CHECKLY_ACCOUNT_ID`, and `npx checkly logout` warns if those env vars still keep you authenticated after local session cleanup.
+Environment variables take precedence over saved `checkly login` credentials. `checkly whoami` tells you when the active account is resolved from `CHECKLY_API_KEY` / `CHECKLY_ACCOUNT_ID`, and `checkly logout` warns if those env vars still keep you authenticated after local session cleanup.
 
 ## Workflows
 
@@ -85,24 +88,24 @@ Environment variables take precedence over saved `npx checkly login` credentials
 1. **Sign up for Checkly account** (if needed):
    ```bash
    # Opens signup page
-   npx checkly login
+   checkly login
    ```
 
 2. **Authenticate CLI**:
    ```bash
-   npx checkly login
+   checkly login
    ```
 
 3. **Verify authentication**:
    ```bash
-   npx checkly whoami
+   checkly whoami
    ```
 
    Inspect the effective account and its source; use `--output json` for scripts.
 
-4. **Initialize project**:
+4. **Set up the project** (pinned CLI plus `checkly.config.ts`; see `checkly-config`):
    ```bash
-   npm create checkly@latest
+   npm install --save-dev --save-exact checkly@10.10.0
    ```
 
 ### Switching accounts
@@ -111,29 +114,32 @@ If you have multiple Checkly accounts:
 
 1. **List or verify the current account**:
    ```bash
-   npx checkly whoami
+   checkly whoami
    ```
 
 2. **Switch directly when you know the target account ID**:
    ```bash
-   npx checkly switch --account-id <account-id>
+   checkly switch --account-id <account-id>
    ```
 
 3. **If you need a fresh browser login, clear saved local-session credentials first**:
+
+   **Warning:** `logout --force` removes the saved local-session credentials without a confirmation prompt.
+
    ```bash
-   npx checkly logout --force
-   npx checkly login
+   checkly logout --force
+   checkly login
    ```
 
 4. **Verify the selected account**:
    ```bash
-   npx checkly whoami
+   checkly whoami
    ```
 
 `CHECKLY_ACCOUNT_ID` selects an account per command without changing the saved default, including with a stored login. `login` is allowed while this override is set; `login`, `switch` and `whoami` explain when it overrides the default. `login --account-id` or `switch --account-id` changes the default, but cannot override a still-set environment selection.
 
 ```bash
-CHECKLY_ACCOUNT_ID=<account-id> npx checkly whoami --output json
+CHECKLY_ACCOUNT_ID=<account-id> checkly whoami --output json
 ```
 
 `whoami` reports the default account, other accounts, effective account and its source. `switch` without a terminal returns account choices to agents, or an error listing accounts to scripts, rather than displaying a menu. Inaccessible-account errors name the chosen account/source and explain how to change it; stored-login overrides can list accessible accounts.
@@ -158,14 +164,16 @@ For automated pipelines (GitHub Actions, GitLab CI, etc.):
      env:
        CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
        CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
-     run: npx checkly test
+     run: npx --no-install checkly test
    
-   - name: Deploy checks
+   - name: Verify authentication
      env:
        CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
        CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
-     run: npx checkly deploy --force
+     run: npx --no-install checkly whoami
    ```
+
+   To deploy from CI, follow `checkly-deploy`.
 
 ## Troubleshooting
 
@@ -176,7 +184,7 @@ For automated pipelines (GitHub Actions, GitLab CI, etc.):
 **Solution**:
 ```bash
 # Option 1: Interactive login
-npx checkly login
+checkly login
 
 # Option 2: Set environment variables
 export CHECKLY_API_KEY="your-key"
@@ -185,7 +193,7 @@ export CHECKLY_ACCOUNT_ID="your-account-id"
 
 ### `whoami` still shows an account after logout
 
-**Cause**: `CHECKLY_API_KEY` or `CHECKLY_ACCOUNT_ID` are still set in the shell or loaded from a project `.env`. `npx checkly logout` can clear saved local-session credentials but cannot remove environment variables.
+**Cause**: `CHECKLY_API_KEY` or `CHECKLY_ACCOUNT_ID` are still set in the shell or loaded from a project `.env`. `checkly logout` can clear saved local-session credentials but cannot remove environment variables.
 
 **Solution**:
 ```bash
@@ -194,7 +202,7 @@ env | grep '^CHECKLY_.*=' | sed 's/=.*$/=<set>/'
 
 # Unset for the current shell if you want to use browser login credentials instead
 unset CHECKLY_API_KEY CHECKLY_ACCOUNT_ID
-npx checkly whoami
+checkly whoami
 ```
 
 ### "401 Unauthorized"
@@ -207,12 +215,12 @@ npx checkly whoami
 **Solution**:
 1. Verify credentials:
    ```bash
-   npx checkly whoami
+   checkly whoami
    ```
 
 2. If invalid, re-authenticate:
    ```bash
-   npx checkly login
+   checkly login
    ```
 
 3. For CI/CD, regenerate API key in Checkly UI
@@ -258,7 +266,7 @@ npx checkly whoami
 
 ### Local development
 
-- ✅ Use `npx checkly login` (credentials stored securely)
+- ✅ Use `checkly login` (credentials stored securely)
 - ✅ Add config file to `.gitignore` (if using manual config)
 - ❌ Don't commit API keys to version control
 
@@ -285,5 +293,5 @@ npx checkly whoami
 - See `checkly-usage` for account plan/entitlement checks and organization usage access requirements
 
 **Project setup:**
-- New project: Use `npm create checkly@latest` (includes auth setup)
+- New project: Install the pinned CLI with `npm install --save-dev --save-exact checkly@10.10.0`, add `checkly.config.ts`, then authenticate
 - Existing project: Install `checkly` package and authenticate

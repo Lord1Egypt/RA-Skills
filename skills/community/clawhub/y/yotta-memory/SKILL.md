@@ -1,7 +1,7 @@
 ---
 name: yotta-memory
 slug: yotta-memory
-version: 1.0.4
+version: 1.0.5
 displayName: 元忆 yotta-memory
 summary: The next-generation memory engine whose data never leaves your machine. File-based memory for AI agents: recall context at the start of work, remember important facts as you go, archive at wrap-up. Public FACT is shared; PREF / BOUND / COMMIT stay privately isolated and encrypted. Zero dependencies, plain Markdown you can read, diff and roll back.
 description: 'Yuanyi (yotta-memory) is the next-generation memory engine whose data never leaves your machine: no cloud, no account, no telemetry. It gives an AI agent memory that outlives a single conversation. File-based and zero-dependency: start work with `recall` to restore context, `remember` important facts as you go, and archive at wrap-up. Memories are Markdown files in your own directory - readable, editable, auditable and rollback-able. FACT is shared while PREF / BOUND / COMMIT are privately isolated per agent and AES-256-GCM encrypted, so who may read what is decided by mechanism rather than self-discipline. One memory store can be shared across agents, travels with the disk, and can be shared over LAN. 中文：元忆 / 智能体记忆库 / AI记忆系统 / 记忆引擎 / 长期记忆 / 永久记忆 / 跨会话上下文管理 / 语义检索 / 权限边界。'
@@ -93,7 +93,7 @@ homepage: https://github.com/YottaMeta/yotta-memory
 | `yotta-memory forget <文件>` | 移入 `.trash/<时间>/` 回收区并写审计，不物理删除 |
 | `yotta-memory maintain [--dry-run\|--apply] [--dedup] [--capacity] [--rules]` | 自组织：统一效用分 + 归档 / 遗忘候选 / 去重；默认 dry-run |
 | `yotta-memory consolidate [--apply] [--undo <batch>] [--batches]` | 周期摘要压缩；默认提案，`--undo` 回滚 |
-| `yotta-memory doctor [--json] [--runtime] [--baseline]` | 开工体检；严重异常时锁定破坏性写入 |
+| `yotta-memory doctor [--json] [--quick] [--runtime] [--baseline]` | 开工体检；`--quick` 只查版本 / 库位置 / 身份 / 密钥并输出单行结论；严重异常时锁定破坏性写入 |
 | `yotta-memory backup volumes / setup --dir <目录> / status / create / list / doctor / restore <ID> --to <目录> / drill` | 异卷备份、校验、恢复与恢复演练 |
 | `yotta-memory scan [--gate <级别>] [--quarantine --yes] [--restore]` | 记忆库安全扫描；默认只报告 |
 | `yotta-memory view [--port 8788]` | 用户查看平台：口令解锁后浏览 / 搜索 / 导出全部记忆，授权 / 吊销 AI，重设口令 |

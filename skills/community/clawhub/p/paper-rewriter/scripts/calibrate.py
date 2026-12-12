@@ -25,6 +25,8 @@
   python scripts/calibrate.py                 # 人读校准表
   python scripts/calibrate.py --corpus-dir tests
   python scripts/calibrate.py --json          # 机器可读
+  python scripts/calibrate.py --sweep         # 阈值网格扫描（v5.23.0）：各档位下人稿/AI
+                                              # 触发边际表——阈值位置的证据面，不构成检测力声明
 """
 import json
 import os
@@ -135,9 +137,95 @@ def _render(rep):
     return "\n".join(lines)
 
 
+SWEEP_FACTORS = (0.4, 0.6, 0.8, 1.0, 1.2, 1.5)
+
+
+def _sweep(corpus_dir):
+    """阈值网格扫描（v5.23.0）：每个密度信号在现役阈值的 0.4×~1.5× 网格上
+    统计人稿/AI 稿触发数（运行时同款条件：规模门槛 AND 密度达标 AND 命中数达标）。
+    用途=展示现役档的安全边际（人稿零触发的最宽档位），为阈值复核提供证据面。
+    AI 稿触发数只记录不判定（语料非金标，不构成检测力声明）。"""
+    files = sorted(glob.glob(os.path.join(corpus_dir, "*.txt")))
+    if not files:
+        raise ValueError("语料目录无 .txt：%s" % corpus_dir)
+    entries = [_scan_file(f) for f in files]
+    humans = [e for e in entries if e["group"] == "human"]
+    ais = [e for e in entries if e["group"] == "ai"]
+    if not humans:
+        print("⚠ 人稿组为空——扫描无人稿判据，结果仅作分布参考", file=sys.stderr)
+
+    def _hits_at(sig, spec, factor):
+        _, thr, min_hits, scale_key, scale_min, _cnt, _desc = spec
+        n_h, n_a = 0, 0
+        for e in entries:
+            d = e["densities"][sig]
+            if d is None:
+                continue
+            if scale_key is not None and (e["scales"][sig] or 0) < (scale_min or 0):
+                continue
+            if (e["counts"][sig] or 0) < min_hits:
+                continue
+            if d >= thr * factor:
+                if e["group"] == "human":
+                    n_h += 1
+                else:
+                    n_a += 1
+        return n_h, n_a
+
+    table = []
+    for sig, spec in TH.items():
+        row = {"signal": sig, "threshold": spec[1], "cells": [],
+               "human_max": max((e["densities"][sig] or 0) for e in humans) if humans else None,
+               "desc": spec[6]}
+        for f in SWEEP_FACTORS:
+            n_h, n_a = _hits_at(sig, spec, f)
+            row["cells"].append({"factor": f, "thr": round(spec[1] * f, 4),
+                                 "human": n_h, "ai": n_a,
+                                 "current": f == 1.0})
+        table.append(row)
+    violations = ["%s: 现役档人稿触发 %d 件（校准失效）" % (r["signal"],
+                  next(c["human"] for c in r["cells"] if c["current"]))
+                  for r in table
+                  if next(c["human"] for c in r["cells"] if c["current"]) > 0]
+    return {"sweep": True, "corpus_dir": os.path.relpath(corpus_dir, ROOT),
+            "files": len(entries), "human_files": len(humans), "ai_files": len(ais),
+            "factors": list(SWEEP_FACTORS), "table": table, "violations": violations}
+
+
+def _render_sweep(rep):
+    lines = ["=" * 66,
+             "阈值网格扫描（现役阈值 × %s）" % "/".join("%.1f" % f for f in rep["factors"]),
+             "语料: %s（%d 文件：人稿 %d / AI 稿 %d；触发条件与运行时同款）" % (
+                 rep["corpus_dir"], rep["files"], rep["human_files"], rep["ai_files"]),
+             "=" * 66]
+    for r in rep["table"]:
+        lines.append("信号 %s｜现役阈值 %s｜人稿最大密度 %s" % (
+            r["signal"], r["threshold"],
+            "无数据" if r["human_max"] is None else "%.3f" % r["human_max"]))
+        cells = " | ".join(
+            "%s%.2f×=%.3f:人%d/A%d%s" % ("[" if c["current"] else "", c["factor"], c["thr"],
+                                          c["human"], c["ai"], "]" if c["current"] else "")
+            for c in r["cells"])
+        lines.append("  %s" % cells)
+    lines.append("-" * 66)
+    lines.append("口径：人稿触发数=误伤面证据（现役档应为 0）；AI 触发数只记录不判定"
+                 "（语料非金标，不构成检测力声明）。")
+    if rep["violations"]:
+        lines.append("CALIBRATION_FAIL（现役档 %d 项）:" % len(rep["violations"]))
+        lines.extend("  - " + v for v in rep["violations"])
+    else:
+        lines.append("CALIBRATION_OK（现役档人稿零触发——校准成立；相邻档边际见上表）")
+    return "\n".join(lines)
+
+
 def main():
     argv = sys.argv[1:]
     coverage = "--coverage" in argv
+    sweep = "--sweep" in argv
+    if coverage and sweep:
+        print("错误: --coverage 与 --sweep 互斥（词表覆盖统计 vs 阈值网格扫描，二选一）",
+              file=sys.stderr)
+        sys.exit(2)
     as_json = "--json" in argv
     pos = [a for a in argv if not a.startswith("--")]
     cdir = None
@@ -197,6 +285,17 @@ def main():
             print("  未命中样例 EN: %s" % ", ".join(rep["unhit_en"][:8]))
             print("  口径：覆盖统计是词表资产盘点（哪些词在本语料无样本），非检测力声明。")
         sys.exit(0)
+    if sweep:
+        try:
+            rep = _sweep(cdir)
+        except ValueError as e:
+            print("错误: %s" % e, file=sys.stderr)
+            sys.exit(2)
+        if as_json:
+            print(json.dumps(rep, ensure_ascii=False, indent=1))
+        else:
+            print(_render_sweep(rep))
+        sys.exit(1 if rep["violations"] else 0)
     try:
         rep = calibrate(cdir)
     except ValueError as e:

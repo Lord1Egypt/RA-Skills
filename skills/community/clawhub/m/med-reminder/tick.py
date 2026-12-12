@@ -928,6 +928,33 @@ def _retry_scan(plan: Plan, state: dict, ev, idx, tz):
         if plan.now > deadline:
             continue
 
+        # Issue #30: never re-prompt a dose the user already resolved. The
+        # fresh-decision path returns early on a taken/skipped outcome
+        # (_process_occurrence); retries for occurrences that dropped out
+        # of enumeration had no such guard, so a failed or unknown-outcome
+        # send could still tell the user to take a logged dose. Re-read the
+        # occurrence's live state here, and drop sends from a generation an
+        # undo has superseded (the redone occurrence gets its own sends).
+        if key.startswith("delivery#"):
+            try:
+                g_med, g_key, g_gen, _g_stage = key[len("delivery#"):].split("|")
+                g_gen = int(g_gen)
+            except ValueError:
+                continue
+        else:
+            g_med, g_key, g_gen = med_id, key, gen
+        if g_med != GLOBAL_MED_ID:
+            cur_gen = attribution.generation(ev, g_med, g_key)
+            if cur_gen != g_gen:
+                log.info("tick: retry of %s %s dropped - generation %d "
+                         "superseded", g_med, g_key, g_gen)
+                continue
+            res = attribution.outcome_for(ev, g_med, g_key, cur_gen)
+            if res in ("taken", "skipped"):
+                log.info("tick: retry of %s %s dropped - dose already %s",
+                         g_med, g_key, res)
+                continue
+
         try:
             text = _rebuild_text(plan, state, med, ev, tz, stage, key, occ_utc,
                                  tr, quiet)

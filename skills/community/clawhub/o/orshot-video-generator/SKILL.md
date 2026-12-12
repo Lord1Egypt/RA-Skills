@@ -5,7 +5,7 @@ homepage: https://orshot.com/agents/skills/video-generator
 license: MIT
 metadata:
   author: Orshot
-  version: "1.1.2"
+  version: "1.3.0"
   openclaw:
     emoji: "🎬"
     homepage: https://orshot.com/agents/skills/video-generator
@@ -57,7 +57,7 @@ Videos that are not a version of a post, a carousel or an ad (a tips reel, a lau
 - "Our granola needs a product intro reel for Instagram, in Persian." (Product promo reel, §5, in any language.)
 - "Animate our new logo and brand cards into a short brand film." (Brand line-art film, §6.)
 - "Make a teacher's day video for our school with a thank-you message." (Occasion reel, §7.)
-- "Build me a faceless YouTube Shorts pipeline: every morning take the next row in my sheet and make a 30 second fact short with voiceover and captions." (Narrated short, [`references/narrated-shorts.md`](references/narrated-shorts.md).)
+- "Build me a faceless YouTube Shorts pipeline: every morning take the next row in my sheet and make a 30 second fact short with captions and my recorded voiceover." (Narrated short, [`references/narrated-shorts.md`](references/narrated-shorts.md).)
 
 ## Where the facts live
 
@@ -92,7 +92,7 @@ This skill is the flow and the taste. Field shapes, allowed values and limits ar
 
 A chart or screenshot from a post keeps its own aspect ratio. A 9:16 film resizes well to 1:1 and 4:5 with `size`; 16:9 needs its own template.
 
-**Video needs a plan with video rendering.** The Free plan renders no video format, GIF included ([Video on Free Plan](https://orshot.com/docs/error-reference.md)). `orshot_get_account` shows whether video is on the plan. On a plan without it, the create and update results still link a free animated preview, so the user sees the motion before upgrading.
+**Video length follows the plan.** The Free plan renders videos up to 30 seconds, GIF included; a longer video needs a paid plan ([Video Duration Exceeds Plan](https://orshot.com/docs/error-reference.md)). `orshot_get_account` shows whether video is on the plan. On a plan without it, the create and update results still link a free animated preview, so the user sees the motion before upgrading.
 
 ## The look: full, layered, always moving
 
@@ -101,7 +101,7 @@ A video that holds attention keeps the frame full and keeps something moving fro
 1. **Ground: never a flat colour alone.** Stock footage or a stock photo of the subject's world wherever one fits (a stadium, a kitchen, a street, a desk), full bleed, graded to the palette: a CSS `filter` such as `grayscale(1) contrast(1.15)` on the layer and a brand-colour rectangle above it at 0.5 to 0.7 opacity, or `mixBlendMode: "multiply"`. Horizontal footage works in 9:16 with `objectFit: "cover"`. Where no footage fits, a static SVG ground: a radial or linear gradient in the palette, a pattern (kit stripes, a grid, dots), or the hero word repeated in rows at 8 to 10% opacity, drifting.
 2. **Depth: static SVG.** Gradients and glows that give the flat design light and depth: a soft radial glow behind the hero number, a vignette, a scrim that fades a photo into the type area, stripes on a rail. They do not move, or move only with the camera.
 3. **The subject: animated SVG.** The drawn part the scene is about (a pitch, a crest, a chart line, spec icons, a marker) draws in with `drawIn` or moves part by part. During a hold, one part loops (`repeat: -1`): a star that turns, a ring that pulses, a dot that travels.
-4. **Type: two Google Fonts chosen for the subject.** The whole Google Fonts catalog renders, so choose with character instead of defaulting: a heavy display face for the shout and the numbers (sport: Anton, Bebas Neue, Oswald; food: Fraunces, DM Serif Display; tech: Space Grotesk, Instrument Serif; fashion: Playfair Display, Bodoni Moda) and a workhorse face for names and meta (Barlow Condensed, Inter, IBM Plex Sans or Mono, DM Sans). The brand's own fonts win when the work is on-brand.
+4. **Type: two Google Fonts chosen for the subject.** The whole Google Fonts catalog renders, so choose with character instead of defaulting: a heavy display face for the shout and the numbers (sport: Anton, Bebas Neue, Oswald; food: Fraunces, DM Serif Display; tech: Space Grotesk, Instrument Serif; fashion: Playfair Display, Bodoni Moda) and a workhorse face for names and meta (Barlow Condensed, Inter, IBM Plex Sans or Mono, DM Sans). The brand's own fonts win when the work is on-brand. One accent word in a serif italic (Instrument Serif) inside a sans headline gives a title character; Inter is a workhorse face, not a display face.
 5. **Chrome: one layer that runs start to end.** A progress bar, the logo in a corner, a price rail: a `layers` track in `film.tracks`, built from shapes and text (an SVG inside a track currently renders as a white box).
 
 Then check the frame, not the JSON:
@@ -109,7 +109,7 @@ Then check the frame, not the JSON:
 - **Something new every 1 to 2 s while a scene builds** (a word, a number ticking, a line drawing, a dot popping) and every 2 to 3 s during a hold (a chip, a sweep of light, a looping part). The ground keeps moving under all of it: a camera push or a footage drift, about 1.0 to 1.08 over the scene.
 - **Every scene earns its place.** If a scene is a single word on a colour, give it a ground (footage or repeated type) and a second beat (a band that wipes in with the result line).
 
-The worked example in [`references/examples/match-day-film.md`](references/examples/match-day-film.md) shows every layer above in one 13.5 s film, with the timings.
+The worked example in [`references/examples/match-day-film.md`](references/examples/match-day-film.md) shows every layer above in one 13.5 s film, with the timings. For a launch or feature film built from screenshots, [`references/examples/feature-launch-film.md`](references/examples/feature-launch-film.md) is the bar.
 
 ## Pacing: every word gets read
 
@@ -158,9 +158,10 @@ Read `orshot_get_design_spec` topics `film` and `film-pack` once before the firs
 - **Drawn SVG** for the thing the scene is about, in every film: each format names its drawn part (a crest or rail, a chart line, spec icons, a marker under a phrase, a circle around a date). A film of photos and sliding text with nothing drawn is the generic look this skill exists to avoid. Draw it as one SVG layer (`type: "element"` with the markup in `svg_markup`) with an `id` on every part that moves. Preview each drawing with `orshot_preview_element` (free, nothing stored), correct it against the reference, then use the same markup in the scene. How parts animate: SVG parts in [Motion](https://orshot.com/docs/orshot-studio/motion.md) and `orshot_get_design_spec` topic `film` §3.
 - **Stock**: `orshot_search_stock_media` with `type: "video"` or `"photo"`, `orientation: "vertical"` for 9:16, and a 1 to 3 word query ("espresso pour", "living room", "stadium aerial"). Search for every film: a graded clip of the subject's world under the type is the cheapest way to fill a ground (The look). In a template, put the result's `ref` (`stock://...`) as the layer's `content`; a clip is a `type: "video"` layer with `videoOptions: { loop: true, muted: true }`. Never use `previewUrl`; it expires. Most stock video is horizontal: `objectFit: "cover"` crops it to 9:16, and a grade hides the softness. A clip that is off-subject is worse than a photo with a slow push or a drawn ground.
 - **Place the photo for the layout.** With `objectFit: "cover"`, the photo can only slide along its long side. When the subject sits low in the picture and the type goes at the bottom, make the image layer taller than the frame and move it up (a 2800 px tall layer at `y: -900` in a 1920 px frame) so the subject sits above the type.
+- **Product screens for a launch or feature film**: real captures of the product, never stock. Ask for 2x captures, one per state each scene shows (before, each step, after), taken in one session so panels sit in the same place; crop the same region from each for close-ups. Recipe 4 in [`references/film-recipes.md`](references/film-recipes.md).
 - **The user's own media**: `orshot_get_brand_images`, `orshot_get_brand_videos`, `orshot_get_brand_audio`, or any public URL. Upload new files with the `orshot_upload_brand_*` tools.
 - **Stock is searched blind**: results carry no image to look at, and branded products (perfume, sneakers, phones) show up with real labels. Search for unbranded close-ups and textures, and put the user's own product photo in the hero slot.
-- **Music**: `orshot_search_stock_media` has no audio. Use a track from `orshot_get_brand_audio` or a URL the user gives, as one audio clip under the whole film in `film.tracks` at volume 0.25 to 0.35, fading out at the end (`orshot_get_design_spec` topic `film-pack` §3). No track: no music.
+- **Music and sound effects**: `orshot_search_stock_media` with `type: "music"` (beds by category) or `type: "sound_effect"` (whooshes, pops, chimes) searches Orshot's own sound library. Search by the film's mood and subject ("cinematic reveal", "cafe jazz", "tech minimal"), read the titles and tags of the results and pick the one that fits; the top result for a generic query is the same track every time. A music result carries a ready `track`: put it as one audio clip under the whole film in `film.tracks` at volume 0.25 to 0.35, fading out at the end (`orshot_get_design_spec` topic `film-pack` §3). An effect result carries a `cue` for a layer's sound. Search effects with the motion (`fits`: `cut:push`, `enter:scale`, `pointer:click`, `sweep`), its `duration`, and the film's `style` (`clean` for product and presentation videos, `cinematic` for launch and brand films, `playful` only for kids, party and fun UGC). Use one sound per action for the whole film: every press the same click, every cut of a type the same whoosh. An action sounds every time or never: once presses click, every press clicks; once a cut whooshes, every cut of that type does. Choose which actions sound by prominence (the cut into a scene, the hero entrance, the press, the CTA or logo) and leave supporting motion silent (pills, fly-ins, small chips): about one effect every 1.5 s apart from clicks. One sound per moment: never stack two effects on one beat; for a build into a reveal use one sound made for it (a logo reveal), not a riser plus a sound with its own build. The user's own track (`orshot_get_brand_audio`) or a URL they give wins over stock.
 
 ## Step 4. Create the film in one call
 
@@ -244,6 +245,18 @@ Over MCP, post the rendered video with `orshot_publish_social_post`:
 ```
 
 Over REST you can add `publish` to the render instead; the render endpoint reads `"isDraft": true` there, not `status` ([Publish from the API](https://orshot.com/docs/publish/publish-from-api.md)). Get account ids from `orshot_list_social_accounts`. After the user approves the draft, `orshot_publish_social_draft`, or schedule it with `orshot_update_social_post`. Scheduling, best time and analytics: the `orshot-social-media-scheduler` skill.
+
+## Finish the job
+
+Every run ends with an MP4 the user has watched, before you stop or ask what next:
+
+1. Render the MP4 once (Step 6) and show it.
+2. Offer two variants in one line: another size (a 1:1 or 4:5 cut of the same film), another hook on scene 1, or the next video in the series. Only offer them: each MP4 costs 1 credit per second. Render a variant after the user says yes and you have told them the cost. A PNG still of scene 1 can show the idea first.
+3. Save it as a post draft (Step 8). That is the first point to look up accounts.
+4. **Recurring?** When the user wants this every day, every week or for each new topic, load the `orshot-autopilot` skill. This render is the job's first post and style reference, so the setup starts at its Step 1.
+<!-- directory-omit -->
+4a. Jobs like this usually repeat: offer it once, in the same line as the variants ("or a new one like this every day").
+<!-- /directory-omit -->
 
 ## Gotchas
 

@@ -1,0 +1,79 @@
+# tax_data/schema.yaml - 城市包结构校验规范
+# 用途：CI / 社区贡献 PR 的准入校验依据
+# 版本：2026.01
+
+meta:
+  name: "dgngjx-skill 社保公积金城市包 schema"
+  version: "1.0.0"
+  effective_date: "2026-01-01"
+
+# 必填字段（缺失即拒绝加载）
+required_fields:
+  - code            # 城市唯一代码（英文小写下划线，如 fuyang）
+  - name            # 城市中文名（如 阜阳）
+  - province        # 所属省份代码（如 anhui）
+  - province_name   # 所属省份名（如 安徽）
+  - bases           # 基数上下限块
+  - rates           # 缴费比例块（可省略，走 default）
+  - source          # 数据来源（官方文件名或公告号）
+  - updated         # 数据更新日期 YYYY-MM-DD
+
+# bases 子字段：每项必须含 lower/upper（元/月），lower <= upper
+base_types:
+  - pension       # 养老
+  - medical       # 医疗
+  - unemployed    # 失业
+  - injury        # 工伤
+  - maternity     # 生育
+  - housing_fund  # 住房公积金（独立上下限）
+
+# rates 子字段（百分比小数，如 0.08 表示 8%）
+rate_types:
+  personal:       # 个人缴费比例
+    - pension
+    - medical
+    - unemployed
+    - injury
+    - maternity
+    - housing_fund
+  company:        # 单位缴费比例
+    - pension
+    - medical
+    - unemployed
+    - injury
+    - maternity
+    - housing_fund
+
+# 取值范围约束（越界即告警）
+ranges:
+  lower:  { min: 1000, max: 50000 }    # 下限合理区间
+  upper:  { min: 5000, max: 80000 }    # 上限合理区间
+  rate:   { min: 0.0,  max: 0.25 }     # 单项比例合理区间
+  housing_fund_rate: { min: 0.05, max: 0.12 }  # 公积金比例法定区间
+
+# 同省兜底规则（小城市无本地数据时）
+fallback:
+  strategy: "province_default"  # 优先取同省省会数据
+  label: "同省参考"             # 输出时必须标注，避免误导
+  requires_consent: false
+
+# 合规校验规则（供 validate_city_pack.py 实现）
+validation_rules:
+  - id: "R001"
+    desc: "code 必须为英文小写下划线"
+    pattern: "^[a-z][a-z0-9_]*$"
+  - id: "R002"
+    desc: "lower 必须 <= upper"
+    check: "bases.*.lower <= bases.*.upper"
+  - id: "R003"
+    desc: "公积金比例必须在 5%-12% 法定区间"
+    check: "0.05 <= rates.housing_fund <= 0.12"
+  - id: "R004"
+    desc: "personal.injury 与 personal.maternity 必须为 0"
+    check: "rates.personal.injury == 0 and rates.personal.maternity == 0"
+  - id: "R005"
+    desc: "source 不得为空"
+    check: "len(source) > 0"
+  - id: "R006"
+    desc: "updated 必须为 YYYY-MM-DD"
+    pattern: "^\\d{4}-\\d{2}-\\d{2}$"

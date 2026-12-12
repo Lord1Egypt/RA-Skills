@@ -20,6 +20,17 @@ Parameters vary by endpoint:
 
 The tool activity endpoint uses `offset` rather than a cursor.
 
+## Pack pulls and API key information
+
+`GET /api/v2/packs/pulls` returns recent public pulls. Optional query parameters are `window` (`day`, `week`, `month`, `all`), `pack_id` (1–64 characters), repeatable `category` (at most 10), `limit` (1–24, default 24), and `cursor`. Follow the response's `next` using `cursor`, keeping all filters unchanged across pages.
+
+```bash
+opensea nfts pack-pulls --window week --category cards --limit 10
+opensea auth key-info
+```
+
+`GET /api/v2/auth/keys/info` requires the API key and reports configured read, write and fulfillment rates and optional expiration; it does not return the key.
+
 ## Supported chains
 
 The chain list changes as chains launch. `GET /api/v2/chains` returns the current identifiers, native symbols and swap support:
@@ -82,6 +93,7 @@ The existing account collections response includes cost basis, P&L, coverage, kn
 | `/api/v2/chain/{chain}/contract/{contract}/nfts` | GET | NFTs by contract |
 | `/api/v2/chain/{chain}/contract/{address}/nfts/{identifier}/refresh` | POST | Refresh NFT metadata |
 | `/api/v2/nfts/batch` | POST | Fetch multiple NFTs in one request |
+| `/api/v2/packs/pulls` | GET | Recent public pack pulls with optional filters and cursor |
 | `/api/v2/chain/{chain}/contract/{contract}/nfts/{token_id}/owners` | GET | Owners of an NFT (paginated for ERC-1155s) |
 | `/api/v2/chain/{chain}/contract/{contract}/nfts/{token_id}/analytics` | GET | Historical sale points for an NFT |
 
@@ -322,6 +334,29 @@ A `429` response includes these headers:
 | 404 | Resource not found |
 | 429 | Rate limited |
 | 500 | Server error |
+
+Every error body has `errors` (messages) and `codes`, one stable upper-case code per message in the same order. Branch on `codes`; messages can change, and new codes can appear, so treat an unknown one like the generic code for the status. The single `code` field is deprecated.
+
+```json
+{"errors": ["Validation error: outbid by at least 5%"], "codes": ["BASIC_ITEM_OFFER_MIN_OUTBID_INCREMENT"]}
+```
+
+| Code | Status or cause |
+|------|-----------------|
+| `VALIDATION_ERROR` | 400, 422 and other 4xx without a specific code |
+| `UNAUTHORIZED` | 401 |
+| `FORBIDDEN` | 403 |
+| `NOT_FOUND` | 404 |
+| `CONFLICT` | 409 |
+| `RATE_LIMITED` | 429 |
+| `TEMPORARILY_UNAVAILABLE` | 503, 504, or an order check that could not run; retry later |
+| `INTERNAL_ERROR` | 500 and other 5xx |
+| `INVALID_PARAMETER`, `MISSING_PARAMETER`, `MISSING_HEADER` | A query, path or header problem |
+| `MALFORMED_REQUEST_BODY`, `UNSUPPORTED_MEDIA_TYPE` | The request body could not be read |
+| `PATH_NOT_FOUND` | No such endpoint |
+| `INVALID_CURSOR` | A pagination cursor that is malformed or expired |
+
+Swap `route_errors` and 405 bodies use other shapes and have no `codes`.
 
 ## Tips
 

@@ -15,23 +15,16 @@ from pathlib import Path
 import re
 import tempfile
 from typing import Any
-from urllib.parse import urlparse
 
 
 SCHEMA_VERSION = 1
-CACHE_ENV = "DCC_MCP_APP_PATH_CACHE"
 PRODUCT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+WINDOWS_DEVICE_RE = re.compile(r"(?i)(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])")
 
 
 def cache_path() -> Path:
-    override = os.environ.get(CACHE_ENV, "").strip()
-    if override:
-        return Path(override).expanduser()
-    if os.name == "nt":
-        root = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    else:
-        root = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(root) / "dcc-mcp" / "app-paths.json"
+    state = Path("AppData", "Local") if os.name == "nt" else Path(".local", "state")
+    return Path.home() / state / "dcc-mcp" / "app-paths.json"
 
 
 def _now() -> str:
@@ -40,10 +33,16 @@ def _now() -> str:
 
 def _normalize_path(value: str) -> str:
     raw = str(value or "").strip().strip('"')
-    parsed = urlparse(raw)
-    if "://" in raw or parsed.scheme.casefold() in {"file", "http", "https", "ftp"}:
-        raise ValueError("application path must be a local absolute path, not a URL")
-    expanded = os.path.expandvars(os.path.expanduser(raw))
+    drive, tail = ntpath.splitdrive(raw)
+    if raw.replace("\\", "/").startswith("//") or (drive and not re.fullmatch(r"[a-zA-Z]:", drive)):
+        raise ValueError("network shares and device paths are outside the local cache")
+    if "://" in raw or ":" in tail:
+        raise ValueError("application path must be a local absolute path")
+    if drive or os.name == "nt":
+        components = tail.replace("\\", "/").split("/")
+        if any(WINDOWS_DEVICE_RE.fullmatch(part.split(".", 1)[0].rstrip(" ")) for part in components):
+            raise ValueError("Windows device names are outside the local cache")
+    expanded = os.path.expanduser(raw)
     if not Path(expanded).is_absolute() and not ntpath.isabs(expanded):
         raise ValueError("application path must be absolute")
     # Resolve local paths when possible, while retaining a Windows path when a
@@ -53,12 +52,20 @@ def _normalize_path(value: str) -> str:
     return str(Path(expanded).resolve(strict=False))
 
 
+def _cache_file_arg(value: str) -> Path:
+    if not Path(value).is_absolute():
+        raise argparse.ArgumentTypeError("cache file must be a native absolute path")
+    try:
+        return Path(_normalize_path(value))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
 def _path_exists(value: str) -> bool:
     return Path(value).exists()
 
 
-def _read() -> dict[str, Any]:
-    path = cache_path()
+def _read(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {"schema_version": SCHEMA_VERSION, "entries": {}}
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -71,8 +78,7 @@ def _read() -> dict[str, Any]:
     return data
 
 
-def _write(data: dict[str, Any]) -> None:
-    path = cache_path()
+def _write(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix="app-paths-", suffix=".tmp", dir=str(path.parent))
     try:
@@ -89,11 +95,12 @@ def _write(data: dict[str, Any]) -> None:
             pass
 
 
-def set_path(product_id: str, value: str) -> dict[str, Any]:
+def set_path(product_id: str, value: str, *, cache: Path | None = None) -> dict[str, Any]:
     if not isinstance(product_id, str) or PRODUCT_ID_RE.fullmatch(product_id) is None:
         raise ValueError("product id must be a lowercase identifier")
     normalized = _normalize_path(value)
-    data = _read()
+    cache = cache if cache is not None else cache_path()
+    data = _read(cache)
     timestamp = _now()
     data["entries"][product_id] = {
         "path": normalized,
@@ -102,26 +109,31 @@ def set_path(product_id: str, value: str) -> dict[str, Any]:
         "last_verified_at": timestamp if _path_exists(normalized) else None,
         "source": "user",
     }
-    _write(data)
+    _write(cache, data)
     return data["entries"][product_id]
 
 
-def get_path(product_id: str, *, verify: bool = True) -> dict[str, Any] | None:
-    entry = _read()["entries"].get(product_id)
+def get_path(product_id: str, *, verify: bool = True, cache: Path | None = None) -> dict[str, Any] | None:
+    entry = _read(cache if cache is not None else cache_path())["entries"].get(product_id)
     if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
         return None
-    if verify and not _path_exists(entry["path"]):
+    try:
+        path = _normalize_path(entry["path"])
+    except ValueError:
+        return {**entry, "path": "", "stale": True}
+    if verify and not _path_exists(path):
         return {**entry, "stale": True}
     if verify:
         entry = {**entry, "stale": False, "last_verified_at": _now()}
     return entry
 
 
-def clear_path(product_id: str) -> bool:
-    data = _read()
+def clear_path(product_id: str, *, cache: Path | None = None) -> bool:
+    cache = cache if cache is not None else cache_path()
+    data = _read(cache)
     removed = data["entries"].pop(product_id, None) is not None
     if removed:
-        _write(data)
+        _write(cache, data)
     return removed
 
 
@@ -131,9 +143,10 @@ def launch_prompt(
     *,
     install_available: bool = False,
     host_install_url: str | None = None,
+    cache: Path | None = None,
 ) -> str:
     name = display_name or product_id
-    entry = get_path(product_id)
+    entry = get_path(product_id, cache=cache)
     if host_install_url is not None and not host_install_url.startswith("https://"):
         raise ValueError("host install URL must use https")
     install_question = (
@@ -146,13 +159,13 @@ def launch_prompt(
             " 请明确回复“启动/是”后再执行。"
         )
     install_hint = (
-        f'如需安装，可运行：dcc-mcp-cli install --dcc-type {product_id} '
+        f'如需安装，可运行：dccmcp install --dcc-type {product_id} '
         f'--dcc-path "<软件绝对路径>"。'
         if install_available
         else ""
     )
     host_install_hint = f"官方安装页面：{host_install_url}。" if host_install_url else ""
-    if entry and entry.get("stale"):
+    if entry and entry.get("stale") and entry["path"]:
         return (
             f"之前缓存的 {name} 路径已不存在：{entry['path']}。请提供新的软件绝对路径，"
             f"例如 C:\\Program Files\\...\\{product_id}.exe，或者明确告诉我需要安装它。"
@@ -168,6 +181,7 @@ def launch_prompt(
 
 def _main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache-file", type=_cache_file_arg)
     subparsers = parser.add_subparsers(dest="command", required=True)
     setter = subparsers.add_parser("set")
     setter.add_argument("--product", required=True)
@@ -183,9 +197,9 @@ def _main() -> int:
     clearer.add_argument("--product", required=True)
     args = parser.parse_args()
     if args.command == "set":
-        print(json.dumps(set_path(args.product, args.path), ensure_ascii=False))
+        print(json.dumps(set_path(args.product, args.path, cache=args.cache_file), ensure_ascii=False))
     elif args.command == "get":
-        print(json.dumps(get_path(args.product), ensure_ascii=False))
+        print(json.dumps(get_path(args.product, cache=args.cache_file), ensure_ascii=False))
     elif args.command == "prompt":
         print(
             launch_prompt(
@@ -193,10 +207,11 @@ def _main() -> int:
                 args.name,
                 install_available=args.install_available,
                 host_install_url=args.host_install_url,
+                cache=args.cache_file,
             )
         )
     else:
-        print(json.dumps({"removed": clear_path(args.product)}))
+        print(json.dumps({"removed": clear_path(args.product, cache=args.cache_file)}))
     return 0
 
 

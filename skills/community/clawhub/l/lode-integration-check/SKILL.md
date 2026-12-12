@@ -35,7 +35,7 @@ sold. Use it so the user gets facts, not guesses, before an integration is chose
 
 - The user wants to connect one product to another on Xero, QuickBooks Online, HubSpot, Shopify,
   Stripe, Supabase, Vercel, Netlify, n8n, Linear or GitHub, add a connector to a Lovable or Replit app, add a
-  LangChain integration package, add a Grok Build (formerly Cursor) plugin or MCP server, or connect a service to Cloudflare Workers.
+  LangChain integration package, add a Grok Build plugin or MCP server, or connect a service to Cloudflare Workers.
 - You are about to add any third-party integration to a project (a package, SDK, platform integration,
   connector or MCP server). Run `stack` first (or call `check_stack` on the Lode MCP server), so the user
   sees what Lode documents about the stack it joins: the plans it needs, overlaps and function run-time limits.
@@ -271,7 +271,7 @@ node scripts/lode.mjs init [--client claude|cursor|all]
 ```
 
 It shows the files it would change: one `lode` entry in `.mcp.json` (Claude Code) and/or
-`.cursor/mcp.json` (Grok Build, formerly Cursor), a copy of this skill in `.claude/skills/` (and in `.agents/skills/` for Codex and Gemini CLI, `.github/skills/` for VS Code's Copilot), and the Lode rules line (so the
+`.cursor/mcp.json` (Grok Build), a copy of this skill in `.claude/skills/` (and in `.agents/skills/` for Codex, Gemini CLI, OpenCode and Antigravity, `.github/skills/` for VS Code's Copilot), and the Lode rules line (so the
 agent checks Lode before it adds an integration) at the end of `CLAUDE.md` and `AGENTS.md` (each created if
 missing), and as `.cursor/rules/lode.mdc` (plus `.grok/rules/lode.md` for Grok Build's terminal app when
 the line won't be in `AGENTS.md`). Add `--no-rules` to leave the rules line out, or `--no-agents-md`
@@ -326,7 +326,7 @@ reason, status, constraint and workaround codes with the days since the decision
 and platform codes it found and the framework. `triage` sends the app, the platform, the symptom code, the
 platform object code if one is given and the HTTP status if given (Lode keeps only its class), and the outcome only with `--share`. `init` sends nothing. The
 Lode Gate hook, once switched on, sends only for installs of packages on Lode's list: those package names, the
-package manager, platform codes from config file names, the mode and a random session code.
+package manager, platform codes from config file names, the mode, which agent and a random session code.
 Nothing else from the user's project, prompt or machine
 is sent, and no free text. Privacy:
 https://trylode.io/privacy/

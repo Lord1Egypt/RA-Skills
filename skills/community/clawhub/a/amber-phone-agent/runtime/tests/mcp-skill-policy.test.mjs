@@ -15,7 +15,7 @@ test('the local MCP server lists and invokes only operator-approved Calendar and
   await mkdir(runtime);
   await cp(new URL('../dist/', import.meta.url), join(runtime, 'dist'), { recursive: true });
   await symlink(new URL('../node_modules/', import.meta.url), join(runtime, 'node_modules'), 'dir');
-  for (const file of ['package.json', 'bridge-credential.cjs', 'realtime-models.cjs']) {
+  for (const file of ['package.json', 'secrets.cjs', 'bridge-credential.cjs', 'realtime-models.cjs']) {
     await cp(new URL(`../${file}`, import.meta.url), join(runtime, file));
   }
   for (const name of ['calendar', 'crm']) {

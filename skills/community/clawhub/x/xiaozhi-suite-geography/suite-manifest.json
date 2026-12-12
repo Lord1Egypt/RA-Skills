@@ -1,6 +1,6 @@
 {
   "suiteId": "xiaozhi-suite-geography",
-  "version": "3.0.0",
+  "version": "3.0.5",
   "side": "student",
   "entrypoint": "xiaozhi-geography-map-reader",
   "subskills": [

@@ -246,7 +246,7 @@ async function groupGeo(cfg) {
 async function groupConsent(cfg) {
   const countries = (cfg.consent && cfg.consent.countries) || [];
   console.log('\n■ consent — cookie banner flow');
-  if (!countries.length) { report('consent', 'info', 'no consent.countries configured'); return; }
+  if (!countries.length) { report('consent', 'info', 'consent.countries is empty (skipped)'); return; }
   const acceptText = cfg.consent.accept || 'Accept';
   const declineText = cfg.consent.decline || 'Decline';
   const pe = cfg.pixelEvents || {};

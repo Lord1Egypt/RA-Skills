@@ -1,0 +1,19 @@
+# blindbox-3d-workshop 运行依赖
+# OpenVINO 推理（Kokoro TTS + U2Netp 分割，iGPU/CPU/NPU 异构）
+openvino>=2024.5
+
+# Kokoro 中文 G2P（文本 -> 音素，中英混读）
+misaki[zh]
+
+# 3D 生成（Hunyuan3D-2mini 官方栈，FlashVDM 依赖；无 NVIDIA 显卡走 CPU/iGPU）
+torch>=2.6
+
+# 图像处理
+Pillow>=10.0
+numpy
+
+# 模型下载（国内网络友好）
+huggingface_hub
+
+# 测试
+pytest

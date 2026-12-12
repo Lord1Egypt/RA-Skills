@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -203,7 +204,7 @@
     "resist_level": "(?<![0-9A-Z])((?:\\d+[.，]?\\d*)级人防|核[568]级|常[56]级|CIVIL DEFENSE LEVEL)",
     "equip_code": "(?<![0-9A-Z])((?:VJ|PJ|FJ|CJ|XJ)[\\s_-]*\\d{1,3}[A-Za-z]?)"
   },
-  "scale_pattern": "1\\s*[:：]\\s*\\d{1,5}",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*[:：]?\\s*mm",

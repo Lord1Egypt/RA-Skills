@@ -2,14 +2,14 @@
   "default_push_url": "https://api.day.app",
   "ciphertext": "",
   "users": {
-    "alice": "xxx"
+    "alice": "your_device_key_here"
   },
   "defaults": {
     "level": "active",
     "volume": 10,
     "badge": 1,
     "sound": "bell",
-    "icon": "https://liberc.oss-cn-shanghai.aliyuncs.com/liber/barkbot.png",
+    "icon": "",
     "group": "default",
     "call": false,
     "autoCopy": false,
@@ -24,5 +24,7 @@
     "urgent"
   ],
   "history_limit": 100,
-  "enable_update": true
+  "enable_update": true,
+  "save_history_body": false,
+  "locale": "auto"
 }

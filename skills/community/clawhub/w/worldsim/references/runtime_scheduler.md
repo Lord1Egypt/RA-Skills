@@ -8,7 +8,7 @@
 > - 回判怎么判 / guidance 怎么写 / direction 字段粒度 → `phase_director.md`（③职责）＋`keys.md`（方向字段键表）
 > - ①/② 被唤醒后怎么做（CT 存续与相位/四爆破/建线与取材/三问归位…） → `phase_dramatist.md` / `phase_storyliner.md`
 > - 机械唤醒信号（基线缺失/旗标/顶点拍/空表/未引用CT/空间脱钩/余波拍…）与必含项 → **precheck 当轮输出**
-> - 指令面完整对照表（回判行↔字段↔消费方↔脚本核验） → `phase_director.md`「调度指令」节
+> - 指令面登记映射（旗标↔登记来源↔消费方） → `phase_director.md`「写入」节·escalation_flags 登记映射
 >
 > **加载时机：** Step1 调度判定时查（每轮必查表）——本文件=查表文件·不逐轮全文加载。
 
@@ -43,7 +43,7 @@ precheck 只导出机械信号；以下语义信号由 Step1 对照用户指令�
 | **机械调度信号（唤醒/义务·自描述）** | **precheck 当轮输出——本文件 / SKILL.md / phase_*.md 均不复述唤醒判定**（phase_*.md 读者必然已是执行者·复述零信息且构成第二权威位）；本批必含项各阶段闸门自述 |
 | 语义触发判据（§1）/ 跨层调度协议（§2） | **本文件** |
 | 回判评估与决策契约 D1–D6/guidance/调度单/时间窗口拍级化（默认预算承接+现场重估） | `phase_director.md` |
-| 调度指令面完整表（回判行↔字段↔消费方↔脚本核验） | `phase_director.md`·调度指令节 |
+| 调度指令面登记映射（旗标↔登记来源↔消费方） | `phase_director.md`·「写入」节·escalation_flags 登记映射 |
 | direction 字段语义（含时间窗口{拍,起点,预算}/escalation_flags 枚举） | `keys.md`·direction.yaml 节 |
 | 拍序 `预估时长` 定档准则（拍型量级表+修正规则） | `phase_storyliner.md`·D6 |
 | ①/②唤醒后做法 | `phase_dramatist.md`/`phase_storyliner.md` |

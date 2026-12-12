@@ -17,20 +17,15 @@ Create prose that feels observed rather than generated. Let character desire, sc
   withheld answers, promises, and small status shifts.
 - Vary sentence length according to pressure in the scene.
 - Use specific nouns and verbs before adjectives.
-- Avoid false precision in ordinary action, emotion, body, and dialogue beats. Use exact
-  small measurements only when a character would really measure them or the number
-  changes plot, clue, setting, or characterization.
+- Avoid false precision in ordinary action, emotion, body, and dialogue beats; use
+  exact small measurements only when earned by a character, clue, or rule.
 - Keep exposition attached to what the character notices or needs.
-- Make each scene inherit residue from the prior beat: an object, unanswered line,
-  bodily state, risk, promise, or misread intention.
-- Move scenes by changed pressure, not by neutral summary. A scene should alter what a
-  character knows, wants, can risk, or can no longer pretend.
-- Stop at the last earned consequence. Delete a terminal reflection or scenic dissolve
-  when it adds no choice, knowledge, consequence, or changed image.
-- Keep returns only when they change meaning; let action and dialogue carry emotion before glossing it.
-- Do not insert unrequested time, place, mood, or action mini-headings inside narrative
-  prose. Carry scene changes through prior residue, elapsed consequence, perception,
-  or the first consequential action in the new time and place.
+- Inherit prior residue (an object, unanswered line, bodily state, risk, or promise),
+  and move scenes by changed pressure rather than neutral summary.
+- Stop at the last earned consequence; delete terminal reflection or scenic dissolves
+  that add no choice, knowledge, or changed image.
+- Replace unrequested time, place, mood, or action mini-headings with a prose bridge
+  from prior residue through elapsed consequence to the first new action.
 
 ## Avoid
 
@@ -40,6 +35,7 @@ Create prose that feels observed rather than generated. Let character desire, sc
 - reflective bookends after the scene has landed
 - dialogue that explains what both characters already know
 - dialogue that ignores the previous turn or sounds detached from the speaker's goal
+- stiff zero-particle binary dialogue cuts ('我不是A。我自己B') or essay-register speech
 - important speech or action abandoned without response, consequence, or carried debt
 - sudden changes in character knowledge or motivation
 - presentation-style scene labels such as a standalone time or place replacing prose

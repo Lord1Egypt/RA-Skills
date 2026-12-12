@@ -1,0 +1,7 @@
+interface:
+  display_name: "ClaimLedger：高责任报告交付前证据核验"
+  short_description: "采购呈批与经营月报的本地证据核验和交付门禁"
+  icon_small: "./assets/claimledger-icon-1024.png"
+  icon_large: "./assets/claimledger-icon-1024.png"
+  brand_color: "#18A39B"
+  default_prompt: "使用 $claimledger-audit 和本地 Lite 模式，根据封闭证据包核验这份 DOCX 成稿；先显示采购或运营场景的中文候选发现，不要替我执行人工决定。"

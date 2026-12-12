@@ -30,7 +30,7 @@ PACKAGE = "outlook_mcp"
 ROOTS = {f"{PACKAGE}.cli"}
 
 # Modules that exist for reasons other than being imported. Keep short, with
-# a reason. There are none today; the set is here so the next one has a home.
+# a reason.
 ALLOWED: dict[str, str] = {}
 
 

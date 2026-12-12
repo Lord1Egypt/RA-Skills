@@ -6,10 +6,10 @@ const crypto = require('node:crypto');
 exports.resolveBridgeCredential = function(runtimeDir) {
   // Bundled clients may start outside runtime/ and do not load dotenv/config.
   // Read only this installation's token settings; never export other secrets.
-  const envPath = path.join(runtimeDir, '.env');
-  const localEnv = fs.existsSync(envPath) ? require('dotenv').parse(fs.readFileSync(envPath)) : {};
-  const configured = process.env.BRIDGE_API_TOKEN || localEnv.BRIDGE_API_TOKEN;
+  const secrets = require('./secrets.cjs');
+  const configured = secrets.bridgeCredential(runtimeDir);
   if (configured) return configured;
+  const { config: localEnv } = secrets.settings(runtimeDir);
   const configuredPath = process.env.AMBER_BRIDGE_TOKEN_FILE || localEnv.AMBER_BRIDGE_TOKEN_FILE || path.join('data', 'bridge-api-token');
   const tokenPath = path.resolve(runtimeDir, configuredPath);
   fs.mkdirSync(path.dirname(tokenPath), { recursive: true, mode: 0o700 });

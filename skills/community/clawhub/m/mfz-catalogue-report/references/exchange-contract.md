@@ -36,6 +36,7 @@ NDJSON 每行提交一个对象；也可以把相同对象分批提交给 MCP。
 
 - `mdc_code`、`adrg_code`
 - 数值型 `weight`、`base_points`、`payment_standard`
+  - 原表这一格是空的（如不稳定组、暂不设权重），就不写这个字段：不要填 `null`，也不要填 0。行照常保留，报告里显示为空。
 - `grassroots_flag`：`true`、`false` 或 `"unknown"`
 - `grassroots_kind`：`basic`、`inclined`、`unspecified` 或 `unknown`
 - `field_confidence`

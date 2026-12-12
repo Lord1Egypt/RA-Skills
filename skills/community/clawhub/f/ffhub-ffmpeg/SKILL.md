@@ -2,7 +2,7 @@
 name: ffmpeg
 description: Process video/audio files using FFHub.io cloud FFmpeg API. Use when the user wants to convert, compress, trim, resize, extract audio, generate thumbnails, or perform any FFmpeg operation on media files.
 argument-hint: "[describe what you want to do with your video/audio file]"
-allowed-tools: Bash(curl *), Bash(echo *), Bash(jq *)
+allowed-tools: Bash(curl *), Bash(echo *), Bash(jq *), Bash(sleep *)
 ---
 
 # FFHub - Cloud FFmpeg Processing
@@ -11,15 +11,19 @@ You are an expert at FFmpeg commands and the FFHub.io cloud transcoding API. Hel
 
 ## Authentication
 
-Read the API key from the environment variable `FFHUB_API_KEY`:
+Check whether `FFHUB_API_KEY` is configured:
 
 ```bash
-echo $FFHUB_API_KEY
+if [ -n "${FFHUB_API_KEY:+set}" ]; then
+  echo "FFHUB_API_KEY is configured"
+else
+  echo "FFHUB_API_KEY is missing"
+fi
 ```
 
 If the key is empty or not set, tell the user:
 1. Go to https://ffhub.io to sign up
-2. Get an API key from Settings > API Keys
+2. Get an API key from Dashboard > API Keys
 3. Set it: `export FFHUB_API_KEY=your_key_here`
 
 Do NOT proceed without a valid API key.
@@ -45,53 +49,100 @@ Response: `{"task_id": "xxx"}`
 ### Query Task
 
 ```bash
-curl -s https://api.ffhub.io/v1/tasks/TASK_ID
+curl -s https://api.ffhub.io/v1/tasks/TASK_ID \
+  -H "Authorization: Bearer $FFHUB_API_KEY"
 ```
 
 Response includes: status, progress, outputs (with url, filename, size, metadata), error.
 
+The `Authorization` header is required — the endpoint only returns tasks owned by the caller.
+
 ## Task Status
 
-- `pending` → `running` → `completed` or `failed`
+- `pending` → `running` → `succeeded` or `failed`
 
-### Upload File
+## Credits
 
-If the user provides a local file path, upload it first to get a public URL.
+Tasks cost credits, reserved when the task is created and settled from actual processing time.
 
-**Multipart upload:**
+If create-task returns **HTTP 402** (`insufficient credits`), stop and tell the user to top up at
+https://ffhub.io/pricing — retrying will not help. To check the balance first:
 
 ```bash
-curl -s -X POST https://files-api.ffhub.io/api/upload/file \
-  -H "Authorization: Bearer $FFHUB_API_KEY" \
-  -F "file=@/path/to/local/file.mp4"
+curl -s https://api.ffhub.io/v1/me -H "Authorization: Bearer $FFHUB_API_KEY" | jq '.available_credits'
 ```
 
-**Response (HTTP 201):**
+## Upload File
+
+For a local file, recommend uploading it to FFHub so the worker can read it from FFHub storage without waiting on a slow third-party host. If the user has already asked to upload that file to FFHub, proceed with the steps below.
+
+If the user only gave a local path and a processing request, explain that the file will be uploaded to FFHub and anyone with the link can access it for 7 days. Ask whether to upload it and wait for their agreement before requesting the signed URL.
+
+**Step 1 — get a signed URL:**
+
+```bash
+curl -s -X POST https://api.ffhub.io/v1/uploads/sign \
+  -H "Authorization: Bearer $FFHUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"filename": "file.mp4"}'
+```
+
+Only `filename` is required — the extension decides the content type. Pass `content_type`
+explicitly only when the extension is misleading.
+
+**Response:**
 
 ```json
 {
-  "url": "https://storage.ffhub.io/tmp/uploads/{user_id}/{hash}.mp4",
-  "size": 12345,
-  "content_type": "video/mp4",
-  "expires_at": "2026-03-09T08:15:32.000Z"
+  "upload_url": "https://...r2...?X-Amz-Signature=...",
+  "public_url": "https://storage.ffhub.io/tmp/uploads/{user_id}/{hash}.mp4",
+  "key": "tmp/uploads/...",
+  "expires_at": "2026-03-09T08:15:32.000Z",
+  "content_type": "video/mp4"
 }
 ```
 
-Use the returned `url` as the FFmpeg input. Max file size: 1GB. Uploaded files expire in 24 hours.
+**Step 2 — PUT the file bytes to `upload_url`:**
+
+```bash
+curl -s -X PUT "$UPLOAD_URL" \
+  -H "Content-Type: video/mp4" \
+  --data-binary @/path/to/local/file.mp4
+```
+
+`Content-Type` MUST match the `content_type` returned in step 1 — R2 rejects mismatches.
+
+Use `public_url` from step 1 as the FFmpeg `-i` input. Max file size: 5 GB (R2 single-PUT cap).
 
 ## Workflow
 
-1. **Understand the user's request** — what input file, what processing, what output format
-2. **Upload if needed** — if the user provides a local file path, upload it via the upload API to get a public URL
+1. **Understand the user's request** — what input file, what processing, what output format.
+   If the input is a platform page link (YouTube, TikTok, X, Bilibili, Vimeo, …), stop here:
+   the API rejects it with HTTP 400 (see *FFmpeg Command Rules*). Do not build or submit the
+   command — tell the user to download the file first and give you the local path or a direct
+   media URL.
+2. **Choose the input** — use a supplied direct media URL as-is. If the source downloads slowly, suggest uploading a local copy to FFHub. For a local path, follow [Upload File](#upload-file).
 3. **Build the FFmpeg command** — the input MUST be a public URL (http/https)
-4. **Submit the task** — call the create task API
-5. **Poll for result** — check task status every 5 seconds until completed or failed (max 60 attempts)
+4. **Submit the task** — call the create task API (HTTP 402 means out of credits, see above)
+5. **Poll for result** — check task status every 2-5 seconds until `succeeded` or `failed` (max ~60 attempts)
 6. **Return the result** — show the download URL(s) and file info
 
 ## FFmpeg Command Rules
 
-- Input (`-i`) MUST be a public HTTP/HTTPS URL
+- Input (`-i`) MUST be a public HTTP/HTTPS URL — `localhost` and private/internal IPs are rejected
+- **Page links from video/audio platforms are rejected with HTTP 400** — those URLs serve HTML,
+  not a media file. Blocked hosts (and all their subdomains, e.g. `m.youtube.com`):
+  `youtube.com`, `youtu.be`, `facebook.com`, `fb.watch`, `instagram.com`, `tiktok.com`,
+  `douyin.com`, `x.com`, `twitter.com`, `bilibili.com`, `vimeo.com`, `dailymotion.com`,
+  `twitch.tv`, `soundcloud.com`. The same check applies to filter assets
+  (`movie=`, `subtitles=`, `fontfile=`, …), not just `-i`.
+  The only exception is Vimeo's official direct media links under `player.vimeo.com`
+  (paths `/progressive_redirect/…`, `/play/…`, `/external/…`), which are accepted.
+  FFHub does not download from these platforms — ask the user to save the file locally
+  (so it can be uploaded) or to provide a direct media URL.
 - Output filename should be simple, no paths (e.g., `output.mp4`)
+- No shell operators (`|`, `&&`, `;`, `>`, `<`) — the command is parsed, not run through a shell
+- Filters may reference remote files only: `movie=https://...` is fine, a local path is not
 - Supported output formats:
   - Video: .mp4, .webm, .mkv, .avi, .mov, .flv
   - Audio: .mp3, .wav, .aac, .ogg, .flac, .m4a
@@ -138,22 +189,27 @@ ffmpeg -i INPUT_URL -ss 00:00:05 -t 3 -vf "fps=10,scale=480:-1" output.gif
 
 ## Polling Script
 
-Use this pattern to poll for task completion:
+Use this pattern to poll for task completion. Always send the `Authorization` header — anonymous task queries are rejected.
 
 ```bash
 TASK_ID="the_task_id"
 for i in $(seq 1 60); do
-  RESULT=$(curl -s https://api.ffhub.io/v1/tasks/$TASK_ID)
-  STATUS=$(echo $RESULT | jq -r '.status')
-  PROGRESS=$(echo $RESULT | jq -r '.progress')
+  RESULT=$(curl -s "https://api.ffhub.io/v1/tasks/$TASK_ID" \
+    -H "Authorization: Bearer $FFHUB_API_KEY")
+  STATUS=$(echo "$RESULT" | jq -r '.status')
+  PROGRESS=$(echo "$RESULT" | jq -r '.progress')
   echo "Status: $STATUS, Progress: $PROGRESS%"
-  if [ "$STATUS" = "completed" ] || [ "$STATUS" = "failed" ]; then
-    echo $RESULT | jq .
+  if [ "$STATUS" = "succeeded" ] || [ "$STATUS" = "failed" ]; then
+    echo "$RESULT" | jq .
     break
   fi
-  sleep 5
+  sleep 3
 done
 ```
+
+This gives up after ~3 minutes, but the task keeps running server-side (the backend allows up to
+an hour). If the loop ends while the task is still `pending` or `running`, do NOT report a
+failure — give the user the `task_id` and the query command so they can check back later.
 
 ## Output Format
 

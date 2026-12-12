@@ -8,7 +8,7 @@
 
 > **Cross-platform statistical software CLI integration for your AI Agent**
 >
-> You don't need to learn each tool's CLI — just tell the assistant which statistical software you want to use in plain language, and it detects, configures, and runs them inside your AI workflow. Covers 34+ packages (R, Stata, SAS, SPSS, Python, Bayesian, ML…), bilingual (Chinese / English). By default it only **detects** — it never writes config or runs anything risky without your explicit go-ahead.
+> You don't need to learn each tool's CLI — just tell the assistant which statistical software you want to use in plain language, and it detects, configures, and runs them inside your AI workflow. Covers 40 packages (R, Stata, SAS, SPSS, Python, Bayesian, ML…), bilingual (Chinese / English). By default it only **detects** — it never writes config or runs anything risky without your explicit go-ahead.
 
 ---
 
@@ -16,34 +16,74 @@
 
 statsoft-cli is a **conversational skill**: you simply name the tool and the action in natural language — no commands to memorize. As a WorkBuddy skill it **auto-loads with no extra installation**.
 
-> **Quick start:** just name a tool and an action — *"Connect SPSS 26"*, *"Convert data.sav to data.dta"* — and the assistant detects, configures, and (with your OK) runs it. **It will not push you into a long menu:** a clear request acts immediately; a routing menu only appears when you're undecided (see Examples 4–5).
+> **Quick start:** just name a tool and an action — *"scan what statistics software I have"*, *"set up R for me"*, *"connect SPSS 26"* — and the assistant detects, configures, and (with your OK) runs it. **It will not push you into a long menu:** a clear request acts immediately; a routing menu only appears when you're undecided (see Example 7).
 
-Below are real conversational examples ordered from simple to advanced. Each shows **"You say"** and a sketch of **"The assistant replies"**, plus how to actually trigger the real action.
+Below are real conversational examples ordered from simple to advanced, each tagged by difficulty (low / medium / high). Each shows **"You say"** and a sketch of **"The assistant replies"**, plus how to actually trigger the real action.
 
-### Example 1 · Connect a single tool (most common)
+### Example 1 · Scan your disk and auto-configure (medium)
 **You say:**
-> Connect SPSS 26
+> Scan my computer for installed statistics software and set it all up automatically
 
 **Assistant replies (sketch):**
-> Scanning for SPSS Statistics… Found it at `C:\Program Files\IBM\SPSS\Statistics\26\stats.exe` (v26).
-> Detected only — I did not change config.json. To save this, say "save it" or set `STATSOFT_AUTO_WRITE` to `1`.
+> Scanning your machine (about 30s)… Found R, SPSS Statistics, Stata MP, SAS — 4 tools.
+> By default I report only "installed / not" to protect your privacy; I can expand to show each install path and version if you want.
+> This is detection only — I have not written any config. To save these 4 tools, say "save the config".
 
-**📌 No menu forced (simple path):** because this is a *simple* request (a named tool + action), the assistant detects and reports directly — no scan/routing menu pops up (see the Clarification Gate in SKILL.md).
+**📌 No menu forced (simple path):** you already named the action ("scan + auto-configure"), so the assistant **acts directly** without a routing menu. It only asks when you are undecided on the method (see Example 7).
 
-**📌 Trigger the real action:** By default only detection runs (fail-closed). To persist the result, say **"save the config"** / **"yes, write it"** at the prompt, or set `STATSOFT_AUTO_WRITE` to `1`. Execution of syntax / binaries also needs explicit confirmation.
+**📌 Trigger the real action:** scanning is read-only and changes nothing; say **"save the config"** / **"yes, write it"** to persist (with an automatic backup first).
 
-### Example 2 · Run a syntax / convert data
+### Example 2 · Set up R (low)
 **You say:**
-> Convert data.sav to data.dta
+> My R installation is at `D:\统计软件\R` — please set it up for me
 
 **Assistant replies (sketch):**
-> I'll use Stat/Transfer for that. Here is the planned command (dry-run shown). Confirm and I'll run it.
+> Got your path. I verified it: yes, it's a working R installation, and its command-line executable is there.
+> I'll back up the current config first, then record this R installation — saved, setup complete.
+> From now on you can just say "run my script with R".
 
-### Example 3 · Multi-software workflow
+**📌 Trigger the real action:** the config write is backed up and confirmed with you before it happens; once confirmed, setup is complete. Running a script afterwards still asks for confirmation again.
+
+### Example 3 · Set up SPSS (low)
+**You say:**
+> I can't remember where SPSS is installed — scan my machine and set it up for me
+
+**Assistant replies (sketch):**
+> Scanning your machine… Found SPSS Statistics and located its executable.
+> I'll back up the current config first, then record the SPSS installation I found — saved, setup complete.
+> From now on you can just say "run my syntax with SPSS".
+
+**📌 Note:** you gave no path and no specific version, but named "SPSS + scan and set up", so the assistant acts directly without a routing menu; the config write is backed up and confirmed with you first. SPSS is Windows-only; on a non-Windows system it is hidden automatically.
+
+### Example 4 · Set up Minitab (low · GUI-only)
+**You say:**
+> Set up Minitab for me
+
+**Assistant replies (sketch):**
+> Found Minitab: `C:\Program Files\Minitab\Minitab.exe`.
+> Note: Minitab is **GUI-only** — I can detect it and give you a manual launch guide, but I will not drive it "headless" from the command line (that would only pop up the GUI window).
+> To save the detected location, say "save the config".
+
+**📌 Note:** GUI-only software (AMOS, GraphPad, JASP, jamovi, Minitab) gets **detection + a manual launch guide** only, never a fake headless execution.
+
+### Example 5 · Multi-software workflow (medium-high)
 **You say:**
 > In one session, use R for modeling and SPSS for descriptive stats
 
-### Example 4 · Not sure what's installed (Complex menu)
+**Assistant replies (sketch):**
+> Confirmed your R and SPSS are both available. I'll run SPSS descriptives first, then R modeling in the same session, asking for your confirmation before each execution.
+> (The assistant orders the steps by dependency and shows a dry-run before each one.)
+
+### Example 6 · Reuse historical code assets (high)
+**You say:**
+> I have a batch of old SPSS syntax and SAS macros I want to bring into my current AI workflow
+
+**Assistant replies (sketch):**
+> Sure. Two things to confirm first: should these run headless in batch, and what output format do you need?
+> I'll trial-run a sample with the matching engine to confirm arguments and output paths, then wire it into the workflow.
+> (The assistant confirms each item and gives an executable batch plan — detection throughout, actual execution needs your OK.)
+
+### Example 7 · Not sure what's installed (Complex menu)
 **You say:**
 > Set up my statistics tools, but I'm not sure which are installed or which versions I have
 
@@ -59,29 +99,16 @@ Below are real conversational examples ordered from simple to advanced. Each sho
 
 **📌 Note:** When you name the goal but are undecided on *method* (scan vs manual paths), the assistant **pops a routing menu** to confirm step by step — instead of deciding for you or dumping a huge list.
 
-### Example 5 · Vague request (grill-me)
-**You say:**
-> I want to use statistical software but don't really know where to start
-
-**Assistant replies (sketch):**
-> Sure — a few quick questions will pin it down:
-> 1. Which tool(s) do you actually have installed (R / SPSS / Stata / SAS / other)?
-> 2. What do you want to do — run old scripts, convert data, or build a new analysis?
-> 3. Do you need it headless (command line) or is a GUI fine?
->
-> (After you answer, the assistant keeps probing until the right tool is locked, then configures it.)
-
-**📌 Note:** When you say "not sure", the assistant uses **branch-by-branch probing** instead of dumping the 34-tool list or picking for you.
-
 > 💡 **Language:** On a Chinese-locale system the assistant replies in Chinese; otherwise English. You can force-switch anytime (e.g. "用中文回复" / "switch to English").
 
 ---
 
-## 2. What You Can Do — 34+ Packages
+## 2. What You Can Do — 40 Packages
 
 | What you can do | Typical scenario | Try saying in chat |
 |:---|:---|:---|
-| Configure & detect a tool | SPSS / R / Stata / SAS / Mplus / CmdStan … | "Connect SPSS 26" |
+| Scan your disk & auto-configure | Find all installed statistics tools in one pass and set them up | "Scan my computer for statistics software and set it all up" |
+| Configure & detect a tool | R / SPSS / Stata / SAS / Minitab / Mplus / CmdStan / GNU Octave … | "Set up R" / "Connect SPSS 26" / "Set up GNU Octave" |
 | Run syntax / scripts | `.sps` / `.do` / `.sas` / `.R` via the tool's engine | "Run my Stata do-file in batch" |
 | Convert data formats | Stat/Transfer migrates SAS ↔ SPSS ↔ Stata ↔ Excel | "Convert data.sav to data.dta" |
 | Multi-software mix | R modeling + SPSS descriptive + Stata prep in one session | "Use R for modeling and SPSS for descriptives" |
@@ -89,6 +116,17 @@ Below are real conversational examples ordered from simple to advanced. Each sho
 | GUI-only launch guide | AMOS / GraphPad / JASP / jamovi / Minitab — detect + manual launch | "How do I launch JASP?" |
 
 Tools are auto-routed by platform; non-Windows auto-hides incompatible software. The full matrix is in the [Advanced Reference](ADVANCED.md).
+
+### All 40 packages supported (by platform)
+
+| Category | Count | Software |
+|:---|:---:|:---|
+| Cross-platform (Windows / macOS / Linux, CLI) | 23 | R, Stata, SAS, CmdStan, GenStat, Gretl, GNU Octave, H2O.ai, JAGS, Julia, KNIME, Mathematica, Matlab, OpenBUGS, Orange, OxMetrics, PSPP, Rattle, SHAZAM, Stat/Transfer, Tanagra, TSP, Weka |
+| Windows + limited cross-platform | 1 | Mplus |
+| Windows-only (CLI) | 11 | SPSS Statistics, EViews, JMP, LIMDEP, Microfit, NCSS, NLOGIT, Origin, Q (MRKS), SPSS Modeler, Statistica |
+| GUI-only (detection + manual launch guide only) | 5 | AMOS, GraphPad Prism, JASP, jamovi, Minitab |
+
+These 40 tools are the complete supported set; the five GUI-only tools are never driven headlessly from the command line.
 
 ---
 
@@ -109,6 +147,9 @@ A: Yes. Output language follows your OS locale by default; you can force-switch 
 **Q: Do I need network access?**
 A: Offline by default. Network is used only to install local dependencies (R packages / software) and only with your explicit confirmation.
 
+**Q: I have several SAS versions installed — will it find the right one?**
+A: Yes. SAS detection is read-only and checks your explicit path, saved config, environment variables, the Windows registry, common install folders, and `PATH` (in that order). It reports every version it finds and recommends the best one; it never launches SAS just to detect it.
+
 ---
 
 ## 4. Safety & Disclaimer
@@ -126,6 +167,6 @@ CLI commands, the full platform-support matrix, project structure, activation bo
 
 ---
 
-**Version**: v2.8.0 | **License**: MIT | **Authors**: medstatstar, phoe-zip
+**Version**: v2.9.2 | **License**: MIT | **Authors**: medstatstar, phoe-zip
 
 For feature requests, bug reports, or other feedback, please contact the author directly at medstatstar@gmail.com (Wintone Zhang / 张文彤).

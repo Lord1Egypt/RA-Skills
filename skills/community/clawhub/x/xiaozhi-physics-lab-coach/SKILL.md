@@ -4,7 +4,7 @@ description: '物理必做实验思维与安全教练（初中至高三课标21�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🔬 物理实验思维教练
-version: 3.0.0
+version: 3.0.5
 author: 小智伴学
 category: 物理专项
 grade_bands:

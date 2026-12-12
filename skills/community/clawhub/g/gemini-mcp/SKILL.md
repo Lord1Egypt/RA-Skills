@@ -10,51 +10,46 @@ MCP server for Google Gemini media generation — natural-language **image**, **
 - **npm:** [npmjs.com/package/@chrischall/gemini-mcp](https://www.npmjs.com/package/@chrischall/gemini-mcp)
 - **Source:** [github.com/chrischall/gemini-mcp](https://github.com/chrischall/gemini-mcp)
 
+<!-- fleet:setup -->
 ## Setup
 
-### Option A — npx (recommended)
+### Hosted (claude.ai connector)
 
-Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
+Add `https://mcp.nullnet.app/c/<account>/gemini/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/gemini-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
   "mcpServers": {
     "gemini": {
       "command": "npx",
-      "args": ["-y", "@chrischall/gemini-mcp"],
-      "env": {
-        "GEMINI_API_KEY": "your-api-key-here"
-      }
+      "args": ["-y", "@chrischall/gemini-mcp"]
     }
   }
 }
 ```
 
-### Option B — from source
+| Variable | Required | What |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | no | Your Google Gemini API key (aistudio.google.com/apikey) |
+| `GEMINI_IMAGE_MODEL` | no | Override the default image model (default: gemini-nano-banana-2.1) |
+| `GEMINI_OUTPUT_DIR` | no | Default directory for generated images (default: ~/Downloads/gemini-mcp). When set, a per-call output_dir must be inside it. |
+| `GEMINI_INPUT_DIR` | no | Directory to resolve bare input-image filenames against (e.g. an uploads folder) |
+| `GEMINI_UPLOAD_DIR` | no | Only allow local files inside this directory (or several, separated by : or ; on Windows) to be uploaded to the Gemini Files API. Also confines reference images when Reference Image Directory is blank. Leave blank for no restriction. |
+| `GEMINI_REFERENCE_DIR` | no | Only allow local reference images (the images / image paths sent to Gemini) from inside this directory (or several, separated by : or ; on Windows). Output Directory is always allowed too. Blank: falls back to Upload Directory; if that is blank too, no restriction. |
+| `GEMINI_TIMEOUT_MS` | no | Upstream request timeout in ms (default: 60000, or 120000 for 4K output) |
+| `GEMINI_HEARTBEAT_MS` | no | Progress-notification cadence in ms while a generation runs (default: 10000; 0 disables) — keeps MCP hosts that reset their timeout on progress from timing out long generations |
+| `GEMINI_CHAIN_RETRY_MS` | no | How long to wait out interactions-store lag when a chained call 404s (default: 120000; 0 disables retrying) |
+| `GEMINI_DEBUG` | no | When set, emit heartbeat diagnostics to stderr. Off by default. |
+| `GEMINI_RATE_CARD` | no | Override/extend the shipped USD-per-1M-token rates used by gemini_token_usage's cost estimate, e.g. {"gemini-3-pro-image":{"input":2,"text_output":12,"image_output":120}}. Malformed JSON is ignored (a bad card must not fail generations). |
+<!-- /fleet:setup -->
 
-```bash
-git clone https://github.com/chrischall/gemini-mcp
-cd gemini-mcp
-npm install && npm run build
-```
-
-Then add to `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "gemini": {
-      "command": "node",
-      "args": ["/path/to/gemini-mcp/dist/index.js"],
-      "env": {
-        "GEMINI_API_KEY": "your-api-key-here"
-      }
-    }
-  }
-}
-```
-
-Or use a `.env` file in the project directory with `GEMINI_API_KEY=<value>`.
+`GEMINI_API_KEY` is optional only so the server can boot and list its tools without it; every Gemini call needs it. Locally you can also put `GEMINI_API_KEY=<value>` in a `.env` file in the project directory.
 
 ### Getting your API key
 
@@ -63,15 +58,6 @@ Or use a `.env` file in the project directory with `GEMINI_API_KEY=<value>`.
 3. Copy the key and set it as `GEMINI_API_KEY`
 
 Note: Image generation requires a billing-enabled Google Cloud project.
-
-## Environment Variables
-
-| Variable | Required | Description |
-|---|---|---|
-| `GEMINI_API_KEY` | Yes | Your Google Gemini API key |
-| `GEMINI_IMAGE_MODEL` | No | Override the default image model (default: `gemini-nano-banana-2.1`) |
-| `GEMINI_OUTPUT_DIR` | No | Default directory for saved images (default: ~/Downloads/gemini-mcp) |
-| `GEMINI_INPUT_DIR` | No | Directory to resolve bare input-image filenames against (e.g. point at Cowork's `uploads/` folder so `images: ["house.jpg"]` works) |
 
 ## Tools
 
@@ -85,6 +71,7 @@ Note: Image generation requires a billing-enabled Google Cloud project.
 | Model | When to use | Reference-image caps (of 14 max) |
 |-------|-------------|----------------------------------|
 | `gemini-nano-banana-2.1` (Nano Banana 2.1, **default**) | The versatile generalist workhorse for all tasks — an update to Nano Banana 2 with better visual quality, prompt adherence, character consistency and text rendering; 1K/2K/4K, $0.0336 per 1K image | up to 10 objects + 4 characters |
+| `gemini-nano-banana-3` (Nano Banana 3, opt-in) | The newest (GA 2026-12-08), same price as 2.1, and the only model with **8K** ($0.34 an image, 38 MB, ~40s). No `512`. Thinks on every call (a few tenths of a cent, billed as text) | — |
 | `gemini-3.1-flash-image` (Nano Banana 2, **deprecated** 2026-10-06, no shutdown date yet) | The previous generalist workhorse — balances speed with state-of-the-art 4K generation, world knowledge, and reliable text rendering; excels at multi-reference-image processing and consistency. Only model with video input + image_search grounding | 10 objects + 4 characters + 3 style refs |
 | `gemini-3-pro-image` (Nano Banana Pro) | The premium choice for the most complex visual tasks — highest world knowledge, advanced localization, accurate brand consistency, precision creative control | 6 objects + 5 characters |
 | `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite) | The fastest/cheapest for simple tasks — 1K output only, no Google Search grounding | 14 objects (no character consistency) |
@@ -352,7 +339,14 @@ Condensed from Google's official Nano Banana prompting guide. Core rule:
 - **`seed`** makes a result reproducible; it's echoed in the result metadata (a random one is chosen + echoed when omitted). `count>1` uses `seed, seed+1, …` so the images differ. Determinism isn't fully guaranteed by the model.
 - **`filename`/`basename`** set the output name (extension stripped); names never overwrite (a `-2`, `-3` suffix is added). The result echoes the absolute path(s), `model`, `seed`, and aspect/size.
 - **No edit-strength control.** Gemini exposes no denoise/strength knob, and Nano Banana over-preserves the input — big structural edits ("move/remove/shrink", add a mat border) are often ignored. Workarounds: reroll with a different `seed`, raise `thinking_level` to `high`, use forceful wording, do layout changes (padding/borders) externally, or use `gemini_interact` multi-turn.
-- **`thinking_level`** (`minimal`/`high`, Gemini 3 models) controls reasoning depth — `high` can improve complex compositions/edits at higher latency/cost.
+- **Nano Banana 3 options** (`model: "gemini-nano-banana-3"`; refused on other models):
+  - `background: "transparent"` → a PNG with alpha (stickers, logos, cut-outs). For **segmentation** add it and name the object: "Segment the dog".
+  - `svg: true` (generate/edit) → an editable layered `.svg` (real `<text>`, grouped shapes) plus a `.png` preview. Slow (~30-60s); not `inline`. The SVG imports Google Fonts, so it is not fully self-contained.
+  - `upscale: true` (edit) → upscale the input to `image_size` 2K (default)/4K/8K. No prompt, no aspect ratio; 8K needs a 2K input.
+  - `mask: {path | data_base64}` (edit/interact) → a same-size PNG, white = editable; only that area of the FIRST input changes.
+  - **Layers:** ask in the prompt ("Decompose this image into 3 full-canvas layers: 0) background …, 1) …, 2) …", `thinking_level: "high"`); each layer comes back as its own file (`-1`, `-2`, …).
+  - `image_size: "1024x512"` → an exact pixel size (generate/edit/set only).
+- **`thinking_level`** (`minimal`/`medium`/`high`, Gemini 3 models) controls reasoning depth — `high` can improve complex compositions/edits at higher latency/cost. `medium` is Nano Banana 3's default; thinking is billed as text output and included in `cost_estimate`.
 - **Model text.** When the model returns a caption/explanation (mostly Gemini 3 **Pro**), it's surfaced as `text` in the result metadata.
 - **`google_search: true`** grounds the image in live Google Search (current events, weather, real data — great for infographics). The result metadata includes `grounding` with the `queries` run and the `sources` (`{uri, title}`) used. (`gemini_interact` surfaces `grounding.queries` — the Interactions API returns no clean source list.)
 - **`search_types`** (`gemini_interact` only): `["web_search", "image_search"]` picks the grounding search types (setting it implies `google_search`). **`image_search`** (gemini-3.1-flash-image only) pulls web images via Google Image Search as *visual* references — useful for real-world subjects (a specific butterfly species, a landmark, a product). ⚠️ Two catches: Google ToS require **displaying the returned `grounding.search_suggestions` HTML chips** to the user, and image_search won't depict real people from web images.
@@ -360,9 +354,15 @@ Condensed from Google's official Nano Banana prompting guide. Core rule:
 - **`gemini_interact`** is the multi-turn path: it returns an `interaction_id`; thread it back via `previous_interaction_id` for conversational refinement. Output is **JPEG only**. (The Interactions API is GA as of 2026-07; it uses a different request shape than the `generate`/`edit`/`set` tools.)
 - `output_dir` per-call overrides `$GEMINI_OUTPUT_DIR` overrides `~/Downloads/gemini-mcp`. `inline: true` returns bytes (with a metadata text block) instead of writing.
 - `count` and `scenes` are mutually exclusive in `gemini_image_set`; `reference_mode: "chain"` references the previous image instead of the master.
-- Aspect ratios: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `2:3`, `3:2`, … · Image sizes: `512` (0.5K, Flash only), `1K`, `2K`, `4K`. `4K` is the max native output — true 18×24 in @ 300 DPI (5400×7200) needs an external upscale step.
+- Aspect ratios: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `2:3`, `3:2`, … · Image sizes: `512` (0.5K, Flash only), `1K`, `2K`, `4K`, `8K` (Nano Banana 3 only). `4K` is the max native output on every other model — true 18×24 in @ 300 DPI (5400×7200) needs an external upscale step.
 - All generated images carry a **SynthID** watermark (Google).
 - The model can mis-render text/Roman numerals (e.g. years) — verify any text in the output; it's a model limitation, not a tool setting.
 - **Best-performance languages:** EN, plus ar, de, es-MX, fr, hi, id, it, ja, ko, pt-BR, ru, ua, vi, zh-CN — prefer prompting in one of these.
 - Asking the *model* for "N images" in one prompt is unreliable (documented limitation) — use the `count` parameter instead; it makes N independent calls with distinct seeds.
 - Server logs to stderr only — stdout is reserved for JSON-RPC.
+
+<!-- fleet:context-groups -->
+## In context groups
+
+Gemini Images is not a member of any context group: no tool carries a `_meta.mint` hint.
+<!-- /fleet:context-groups -->

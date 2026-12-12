@@ -5,7 +5,7 @@ description: Use when the user asks to look up, search, or manage Google Contact
 
 # gogcli-mcp-contacts
 
-Extended Google Contacts MCP server via [gogcli](https://github.com/openclaw/gogcli) — 15 tools: auth + 5 base Contacts + 5 extra People API tools.
+Extended Google Contacts MCP server via [gogcli](https://github.com/openclaw/gogcli) — 31 tools: 8 auth + 5 base Contacts + 18 extra Contacts and People API tools.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -39,5 +39,7 @@ Extended Google Contacts MCP server via [gogcli](https://github.com/openclaw/gog
 | `gog_people_search` | Search the Workspace directory |
 | `gog_people_relations` | Manager/reports relations |
 | `gog_people_raw` | Raw People API JSON dump |
+| `gog_contacts_directory_search` | Search the Workspace directory (contacts directory) |
+| `gog_contacts_raw` | Raw People API JSON dump for one of your contacts |
 
-Plus 5 auth tools and 5 base Contacts tools (`gog_contacts_search/list/get/create/run`). The base `gog_contacts_search` only sees your personal contacts; use `gog_people_search` for the full Workspace directory.
+Plus the remaining extra tools (see `manifest.json`), 8 auth tools and 5 base Contacts tools (`gog_contacts_search/list/get/create/run`). The base `gog_contacts_search` only sees your personal contacts; use `gog_people_search` for the full Workspace directory.

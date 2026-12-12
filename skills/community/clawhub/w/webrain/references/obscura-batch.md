@@ -1,3 +1,8 @@
+---
+name: obscura-batch
+description: Obscura batch throughput, the version gate, consent handling, and the best-effort Chrome-to-obscura clearance import.
+---
+
 # Obscura batch: real concurrency, measured
 
 How to get maximum throughput from an obscura engine with `webrain_batch`. The
@@ -135,16 +140,20 @@ same K rule applies to `webrain_crawl(mode=spider)` concurrency.
 ## 5. Cookie consent (v0.2.7 mounts the CMP)
 
 On v0.2.5 the consent component never mounted. On v0.2.7 it renders, and on
-consent-gated SPAs it covers the content until accepted. Accept it once per
-session/profile with a real click (React listens for trusted-ish events; a
-`button.click()` on the accept button worked here and writes
-`VersionedCookieConsent`):
+consent-gated SPAs it covers the content until answered. **Consent is a privacy
+decision, not a scraping obstacle: ask the user first.** The safe default is to
+decline optional cookies/tracking (the banner usually offers "Reject"/"Decline",
+or a "Necessary only" mode); accept optional cookies only with explicit user
+approval. **Fail closed:** click only inside a verified consent dialog; if the
+dialog cannot be identified, do nothing and report that back — never fall back to
+a page-wide button search, where a Reject/Decline button may belong to an
+unrelated workflow. Prefer the reject control:
 
 ```json
 {
   "op": "interact",
   "urls": ["https://example.com/list"],
-  "interaction": "(async () => { const b=[...document.querySelectorAll('button')].find(x=>/^(accept|agree|i agree|allow all)$/i.test((x.innerText||'').trim())); if (b) b.click(); await new Promise(r=>setTimeout(r,800)); return 'ok'; })()",
+  "interaction": "(async () => { const dlg=document.querySelector('[role=dialog], .cmp, [class*=consent]'); if (!dlg) return 'consent-dialog-not-found'; const txt=(dlg.innerText||'').toLowerCase(); if (!/(cookie|consent|privacy|tracking)/.test(txt)) return 'not-a-consent-dialog'; const vis=b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0;}; const btns=[...dlg.querySelectorAll('button')]; const pick=(re)=>btns.find(x=>vis(x)&&re.test((x.innerText||'').trim())); const reject=pick(/^(reject|decline|deny|necessary only|only necessary)$/i); if (!reject) return 'consent-controls-ambiguous'; reject.click(); await new Promise(r=>setTimeout(r,800)); return 'rejected-optional'; })()",
   "base_selector": "li.product-item",
   "fields": [{"name": "text", "selector": "", "type": "text"}]
 }
@@ -155,21 +164,34 @@ connection. It does **not** block `__NEXT_DATA__` extraction (server-rendered
 payload is already in the document), only DOM/visual extraction — use the
 `op=interact` form above when you need the rendered cards.
 
-## 5b. Cloudflare-gated sites: Chrome-solved clearance → obscura (verified)
+## 5b. Cloudflare-gated sites: Chrome-solved clearance → obscura (best-effort, verified)
 
 Cold obscura and headless Chrome are both detected (`crippled: true`, "Just a
-moment…"); **headed** real Chrome passes. The clearance can then be moved to
-obscura stealth, so the batch runs on obscura:
+moment…"); **headed** real Chrome passes. The clearance *can* then be imported
+into obscura stealth — best-effort, non-interactive case only; the canonical rule
+is `profiles.md`, and an interactive challenge still needs real Chrome +
+persistent profile. When the import works, the batch runs on obscura:
 
 1. Start obscura **v0.2.7+ `--stealth`** with a UA that matches the minting
    Chrome, e.g.
    `obscura serve --port 9222 --stealth --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"`.
+> **Sensitive state — get approval and handle it as a credential.** An exported
+> browser jar holds reusable bearer credentials (session cookies, often
+> HttpOnly). Move state only for a session the user owns and has explicitly
+> approved; keep it on this machine, never paste it into chat/logs, never route
+> it through a third-party proxy, and delete the export when done. Prefer
+> importing into the `session_id` that will run the batch; if you import into the
+> default connection (no `session_id`), anything else sharing that connection can
+> use those cookies.
+
 2. Solve the challenge in headed Chrome (`webrain launch <svc> <profile> <url> --port 9235`),
    open a session on it, and export cookies:
    `webrain_session{op:"cookies", session_id:"<chrome-session>"}`.
-3. Keep the target-domain cookies (notably `cf_clearance`) and import them into
-   the **default** connection — no `session_id`:
-   `webrain_session{op:"setcookies", cookies:[...]}`.
+3. Keep only the target-domain cookies (notably `cf_clearance`) and import them
+   into the session that will do the work — normally
+   `webrain_session{op:"setcookies", session_id:"<worker-session>", cookies:[...]}`;
+   the deliberate no-`session_id` variant writes the MCP **default** connection,
+   which is fine only when nothing else shares it.
 4. Run `webrain_batch` **without `cdp_urls`** so it uses that same connection.
 
 Measured (2026-11-25): a 20-recipe batch on obscura went
@@ -190,9 +212,11 @@ Limits that matter:
   minted the cookie. If it still shows "Just a moment…", re-check the UA
   (`--user-agent`), the exit IP, and the cookie domain; otherwise batch on
   Chrome — the supported path.
-- `challenge` is `null` on the Cloudflare interstitial too (it is a
-  `crippled:true` block page). Judge success by the **title** (not
-  "Just a moment…") and by extracted fields.
+- `challenge` is **not** `null` on the Cloudflare interstitial: "Just a moment" /
+  "checking your browser" / "verify you are human" map to `cloudflare_challenge`
+  (`webrain-core/src/browser.rs`). `crippled:true` is the separate hard-block
+  signal (`challenges.md` §5b). A `challenge:null` interstitial means the
+  classifier missed it — report it, do not extract.
 
 ## 6. Verification checklist
 

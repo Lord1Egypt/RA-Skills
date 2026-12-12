@@ -2,15 +2,12 @@
 name: tender-construction
 description: 招投标数据查询与分析助手，本版侧重 建筑工程 / 市政。当用户涉及以下场景时使用此 SKILL：查询招标/中标公告、搜索标讯、查找临期项目、查询拟建项目与立项审批阶段的早期商机、追踪项目各阶段进展与全流程时间线、推荐潜在投标供应商、查询企业工商登记信息（统一社会信用代码/注册资本/法定代表人/经营范围）、分析公司主营业务与历史中标、查询上下游客户与供应商、分析竞争对手、查询Top采购单位/Top中标单位/Top中标品牌、招中标数据统计分析、查询品牌型号历史中标单价与价格趋势、查询当前账户余额/剩余积分、市场分析/采购寻源/渠道拓展等采购与投标场景。涉及 施工、EPC、工程总承包、建设工程、市政、道路、桥梁、管网、装修、幕墙、勘察设计、监理 等方向时尤其适用。**范围约定**：本版把 建筑工程 / 市政 作为**默认检索范围**，不是限制。优先级从高到低：①用户本轮明确指定的以用户为准；②地区与行业是两个独立维度，可以叠加，本版只提供行业默认值，不覆盖用户指定的另一维度；③只有同为行业版的多个包同时存在、且用户本轮未指定行业时，才先询问再检索，不要替用户选。无论用哪种，都要在回答中说明本次实际检索的范围。
 slug: tender-construction
-version: 1.0.7
+version: 1.0.8
 displayName: 标讯 · 建筑工程招标中标与招投标数据查询
 summary: 建筑工程与市政招标中标数据查询：含 EPC 与工程总承包必须同搜等实测配方
 homepage: https://ai.zhiliaobiaoxun.com/?ch=s155
 metadata:
   openclaw:
-    requires:
-      env:
-      - ZLBX_API_KEY
     primaryEnv: ZLBX_API_KEY
 ---
 
@@ -56,7 +53,7 @@ metadata:
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: zlbx-bidding/2.5.0
-  X-Skill-Package: tender-construction/1.0.7
+  X-Skill-Package: tender-construction/1.0.8
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -415,7 +412,7 @@ N 和表格行都取自接口返回，不照抄示例。
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-construction/1.0.7
+X-Skill-Package: tender-construction/1.0.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

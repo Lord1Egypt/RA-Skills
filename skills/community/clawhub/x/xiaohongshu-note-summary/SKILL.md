@@ -1,9 +1,9 @@
 ---
 name: xiaohongshu-note-summary
-description: "小红书笔记总结 / Xiaohongshu (RedNote) note summary. 用户发来小红书笔记（xiaohongshu.com、xhslink.com、rednote.com 链接或整段分享文字），想知道「这篇笔记讲了什么」「值不值得看完」「结论和推荐是什么」时使用。读的是笔记本身：正文、每张图里的字（OCR）和图片描述，视频笔记读口播和画面文字；先给一段话总结和几条要点，每条要点附它出自第几张图或哪句原话，可以核对，不是凭标题猜。没有 Key 也能先免费看一条摘要；完整内容需要 LinkDigest API Key（注册送 10 积分）。不登录小红书、不要 Cookie、不下载图片；读不了不扣费。"
-version: 1.0.1
+description: "小红书笔记总结 / Xiaohongshu (RedNote) note summary. 用户发来小红书笔记（xiaohongshu.com、xhslink.com、rednote.com 链接或整段分享文字），想知道「这篇笔记讲了什么」「值不值得看完」「结论和推荐是什么」时使用。读的是笔记本身：正文、每张图里的字（OCR）和图片描述，视频笔记读口播和画面文字；先给一段话总结和几条要点，每条要点附它出自第几张图或哪句原话，可以核对，不是凭标题猜。没有 Key 也能先免费看一条摘要；完整内容需要 LinkDigest API Key（注册送 5 积分）。不登录小红书、不要 Cookie、不下载图片；读不了不扣费。"
+version: 1.0.3
 homepage: https://linkdigest.dev/zh/xiaohongshu-biji-tiqu?ref=skill-xiaohongshu-note-summary
-metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-note-summary&next=/app/keys 创建，注册送 10 积分；没有 Key 时每个地址每天可免费看 2 条摘要"}],"homepage":"https://linkdigest.dev/zh/xiaohongshu-biji-tiqu?ref=skill-xiaohongshu-note-summary"}}
+metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-note-summary&next=/app/keys 创建，注册送 5 积分；没有 Key 时每个地址每天可免费看 2 条摘要"}],"homepage":"https://linkdigest.dev/zh/xiaohongshu-biji-tiqu?ref=skill-xiaohongshu-note-summary"}}
 required_environment_variables:
   - name: LINKDIGEST_API_KEY
     prompt: "LinkDigest API key (starts with ld_live_); optional"
@@ -38,7 +38,7 @@ Never invent a link or a note id. A made-up id answers `422 not_a_post`, and a l
 | No `LINKDIGEST_API_KEY` | A summary: title, author, key points, counts. Up to 2 a day per address. | free |
 | With a key | Everything below | credits, see Price |
 
-Sign-up gives 10 credits once, no card.
+Sign-up gives 5 credits once, no card.
 
 ## What a full read holds
 

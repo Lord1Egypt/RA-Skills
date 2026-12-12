@@ -1,0 +1,31 @@
+{
+  "name": "matchem-mlip-validation-workflow",
+  "type": "workflow",
+  "domain": "matchem",
+  "version": "1.0.1",
+  "visibility": "public",
+  "created_at": "2026-09-21",
+  "updated_at": "2026-11-23",
+  "description": "机器学习原子势（MLIP）验证工作流，覆盖数据审计、能量与力微调、元素参考能校准、模型评估以及按任务需要开展的分子动力学验证",
+  "tags": ["machine-learning", "interatomic-potential", "validation", "workflow", "layered-materials", "molecular-dynamics"],
+  "aliases": ["MLIP验证", "机器学习势验证", "层状材料MLIP"],
+  "harvested": true,
+  "harvest_source": "onescience-knowledge-harvester",
+  "harvest_query": "层状材料可迁移机器学习原子势验证的标准工作流步骤定义",
+  "evidence_papers": [
+    {
+      "title": "Crash testing machine learning force fields for molecules, materials, and interfaces: molecular dynamics in the TEA challenge 2023",
+      "doi": "10.1039/d4sc06530a",
+      "year": 2025
+    },
+    {
+      "title": "Machine learning interatomic potential with DFT accuracy for general grain boundaries in α-Fe",
+      "doi": "10.1038/s41524-024-01451-y",
+      "year": 2024
+    }
+  ],
+  "evidence_docs": [],
+  "evidence_user": [],
+  "merged_batches": [],
+  "conflicts": []
+}

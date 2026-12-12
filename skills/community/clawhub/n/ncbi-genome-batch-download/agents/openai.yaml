@@ -1,0 +1,4 @@
+interface:
+  display_name: "NCBI Genome Batch Download"
+  short_description: "Batch-download NCBI genomes by species name as <name>.fna"
+  default_prompt: "Batch download representative genomes from NCBI Datasets for a list of organism names and save as <Organism>.fna with a manifest."

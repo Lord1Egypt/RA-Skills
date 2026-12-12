@@ -1,0 +1,59 @@
+# =====================================================================
+# DocGuard AI - 依赖清单
+# 验证环境：Python 3.13 (亦兼容 3.11 / 3.12)
+#
+# 重要：本项目支持「无模型降级运行」——
+#   未安装 openvino-genai / sentence-transformers / paddleocr 时，
+#   自动切换为 哈希向量嵌入(FAISS) + 确定性规则引擎，
+#   所有审查/检索/报告功能仍真实可用（见 e2e_verify.py）。
+#   因此「可选模型依赖」不安装也能完整运行核心流程，
+#   适合无 GPU / 离线 / 隐私优先的 AI PC 场景。
+# =====================================================================
+
+# ---------------- 核心依赖（必需，已验证可运行） ----------------
+fastapi==0.141.1
+uvicorn==0.52.1
+pydantic==2.13.4
+python-multipart==0.0.20
+PyYAML==6.0.3
+numpy==2.5.1
+faiss-cpu==1.15.0
+markdown==3.10.3
+python-docx==1.2.0
+beautifulsoup4==4.12.3
+pdfplumber==0.11.4
+PyPDF2==3.0.1
+fpdf2==2.8.7           # 实测 5：本地生成中文测试 PDF（代码中 import fpdf）
+
+# ---------------- 可选：语义向量模型（默认降级为哈希嵌入） ----------------
+# 安装后启用真实语义检索，否则使用确定性哈希嵌入（FAISS 仍可用）
+# sentence-transformers==3.3.1
+# torch==2.5.1
+
+# ---------------- OpenVINO 本地推理（正式依赖：库≠权重） ----------------
+# 赛事官方规范硬性要求：requirements.txt 必须声明 OpenVINO 推理引擎（库，非模型权重）。
+# LLM 增强另需 openvino-genai（见下方可选块）；二者未安装时自动降级为
+# 确定性规则引擎，核心审查/检索/报告功能仍真实可用。
+# 版本说明：原锁定 2024.6.0，但在 PyPI / 清华源上已下架（现存最低为 2025.0.0），
+# 导致 `pip install -r requirements.txt` 直接失败。2026.3.1 的约束为 numpy<2.6.0，
+# 与上方 numpy==2.5.1 兼容，不会触发降级（旧版 2025.4.1 会强制把 numpy 降到 2.3.5）。
+openvino==2026.3.1
+
+# ---------------- 可选：OpenVINO GenAI 本地大模型推理 ----------------
+# 提供本地 LLM 增强摘要与解释（openvino_gen_server 直接 import openvino_genai）。
+# 不安装则仅用规则引擎。版本说明：2025.4.1 曾强制约束 numpy<2.4.0（与上方 numpy==2.5.1
+# 冲突）；2026.3.1 起已放开为 numpy<2.6.0，与 numpy 2.5.x 兼容，可直接安装。
+# 仍建议装进独立 venv（.openvino/venv/dataanalysis），避免重型依赖污染主环境；
+# scripts/install-env.ps1 -WithConvert 可自动完成该独立环境的装配。
+# openvino-genai==2026.3.1.0
+
+# ---------------- 可选：OCR（扫描件 PDF / 图片） ----------------
+# 提供后启用 OCR 文本提取；不安装则跳过扫描件 OCR（规则引擎仍运行）
+# paddlepaddle
+# paddleocr
+
+# ---------------- 测试 ----------------
+pytest==8.3.4
+pytest-asyncio==0.25.2
+httpx==0.28.1
+requests==2.32.3

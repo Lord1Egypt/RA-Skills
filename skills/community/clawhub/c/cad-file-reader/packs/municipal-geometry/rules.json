@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 1,
   "confidence": {
     "direct_label": 0.95,
@@ -1224,7 +1225,7 @@
   "dimension_pattern": "(?:宽|厚|高|长|半径|坡度|i)\\s*[=：]?\\s*[-+]?\\d+(?:\\.\\d+)?",
   "pipe_size_pattern": "(?:DN|De|D|d|Φ|φ)\\s*\\d{2,4}",
   "slope_pattern": "(?:i|坡度)\\s*[=：]?\\s*[-+]?\\d+(?:\\.\\d+)?\\s*[%‰]?",
-  "scale_pattern": "(?:1\\s*[:：]\\s*\\d{1,4})",
+
   "unit_patterns": {
     "mm": [
       "毫米",

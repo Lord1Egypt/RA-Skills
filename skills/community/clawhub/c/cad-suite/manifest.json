@@ -1,0 +1,64 @@
+{
+  "name": "cad-suite",
+  "slug": "cad-suite",
+  "displayName": "CAD 综合识图与批量证据提取",
+  "version": "0.4.13",
+  "schema": "cad-suite/manifest-v2",
+  "description": "云端综合识图、批量图纸核对、碰撞提示与候选台账，按图付费，不替代结算。",
+  "summary": "云端综合识图、批量识图、跨图核对、碰撞提示和专业派发；按图计费，final_quantity 恒 false。",
+  "cloud_only": true,
+  "distribution": "client-only",
+  "platform": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "runtime": {
+    "node": ">=18",
+    "alipay_bot": "optional-for-automatic-payment"
+  },
+  "entry": {
+    "driver": "scripts/pay-driver.mjs"
+  },
+  "public_service": {
+    "base_url": "https://43-132-217-234.sslip.io",
+    "paid_resource": "/v1/run",
+    "result_resource": "/v1/result/{out_trade_no}",
+    "order_resource": "/v1/order/{out_trade_no}",
+    "price_cny_per_file": "0.50",
+    "result_ttl_seconds": 1800,
+    "operations": [
+      "recognize",
+      "batch",
+      "compare",
+      "clash",
+      "dispatch"
+    ]
+  },
+  "package": {
+    "includes": [
+      "SKILL.md",
+      "README.md",
+      "README.en.md",
+      "manifest.json",
+      "CHANGELOG.md",
+      "LICENSE.md",
+      "scripts/pay-driver.mjs",
+      "references/pay-protocol.md",
+      "references/privacy.md",
+      "references/boundaries.md"
+    ],
+    "excludes": [
+      "本机识图入口与专业模块源码",
+      "vendor 二进制与样例图纸",
+      "订单库、密钥、支付凭证和生产配置"
+    ]
+  },
+  "red_lines": [
+    "下载/安装免费；正式处理按 402 账单收费",
+    "付款前不接收图纸字节",
+    "公司图纸、施工资料、客户信息禁止上传云端",
+    "final_quantity=false，不替代结算",
+    "只承诺应用层请求工作区删除和结果 TTL 清理，不宣称物理阅后即焚"
+  ]
+}

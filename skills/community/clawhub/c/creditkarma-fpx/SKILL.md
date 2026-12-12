@@ -28,22 +28,20 @@ remote endpoint to reproduce for those.
 
 ## One-time setup
 
+Install `fpx`, the ContextMint Bridge extension, and pair, as
+[`references/fpx-setup.md`](references/fpx-setup.md) describes (the shared
+setup text shipped in `@fetchproxy/cli`). The Credit Karma profile:
+
 ```sh
-npm install -g @fetchproxy/cli                                  # provides `fpx`
 fpx profile add creditkarma --domain creditkarma.com
-fpx profile declare creditkarma --cookie CKAT --cookie CKTRKID   # widen scope to these cookies
-fpx pair -p creditkarma                                          # prints a pair code → approve in ContextMint Bridge
+fpx profile declare creditkarma --cookie CKAT --cookie CKTRKID   # declare before pairing
+fpx pair -p creditkarma --subdomain www                          # 8-digit pair code → approve in the popup
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-([releases](https://github.com/nullnet-app/contextmint-bridge/releases); it is the
-fetchproxy extension renamed, same maintainer — public source, verify a release
-zip with `shasum -a 256 -c <zip>.sha256`), with an open
-`www.creditkarma.com` tab you're signed into, and its Chrome **Site access**
-allowing `creditkarma.com`. `CKAT`/`CKTRKID` are `HttpOnly` (invisible to page
-JS) but `fpx cookies` reads them via the extension's `chrome.cookies.get`,
-same as `@fetchproxy/bootstrap` does inside the MCP. Pairing persists across
-invocations.
+Pair with a signed-in `www.creditkarma.com` tab open (`fpx pair` checks the
+connection with a `HEAD /` through it). `CKAT`/`CKTRKID` are `HttpOnly`
+(invisible to page JS), but `fpx cookies` reads them through the extension's
+`chrome.cookies.get`, as `@fetchproxy/bootstrap` does inside the MCP.
 
 ## Capture the session (once per shell / once the token goes stale)
 
@@ -148,15 +146,16 @@ session: re-sign into `creditkarma.com` in the browser and re-run
 ROTATES the refresh token and signs the browser tab out, so refresh only when
 the access token has actually expired.
 
-## Output / exit-code contract
+## Exit codes
 
-- `fpx cookies`/`fpx session`/`fpx pair` are bridge round-trips: they exit
-  `0` on a successful read regardless of upstream status, `1` on a usage
-  error (e.g. an undeclared cookie key), `2` if the bridge/extension is
-  unreachable or pairing is still pending.
-- Reads and the refresh call go through plain `curl` — there's no fetchproxy
-  bot-wall exit code (`3`) to check on them. Check the HTTP status yourself
-  and, for the GraphQL call, the in-body `errorCode` above.
+`fpx cookies` and `fpx pair` follow the shared exit-code table in
+[`references/fpx-setup.md`](references/fpx-setup.md) (`0` read OK, `1` usage
+such as an undeclared cookie key, `2` bridge unreachable or pairing pending).
+Reads and the refresh call go through plain `curl`, so there is no fetchproxy
+bot-wall code (`3`) to check on them: check the HTTP status yourself and, for
+the GraphQL call, the in-body `errorCode` above. When a capture fails, run
+`fpx pair -p creditkarma --subdomain www`, not `fpx health` (which never
+connects to the bridge).
 
 ## Notes
 

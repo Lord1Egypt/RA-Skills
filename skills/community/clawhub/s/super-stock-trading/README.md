@@ -6,6 +6,8 @@
 
 ## 一、功能介绍
 
+> **v1.3.0 更新**：深度学习吸收 10 份附件（含 3 部合集共 20+ 册，EPUB 全文解析 + 228 页扫描 PDF 经 OCR，约 160 万字符），新增五大实战知识库（风险管理/卖出复盘/主力跟庄/波段技法/新闻产业周期），详见 `references/` 与 SKILL.md §八。
+
 本 Skill 包面向 A 股（沪深京）个人投资者，将「投研—交易—风控—复盘」四大环节抽象为可被智能体调用的能力组合，核心特性：
 
 - **全流程覆盖**：从盘前 07:00 隔夜复盘，到盘后 22:00 次日计划，再到周末选股、月末组合再平衡，形成闭环。
@@ -65,6 +67,14 @@ super-stock-trading-skill/
 │   ├── skills_registry.json          # 137 个 Skill 注册表（name/category/tier/data_source/trigger）
 │   ├── experts_registry.json         # 31 位数字人专家注册表（role/research_area/priority）
 │   ├── short_line_mastery.md         # 《短线金手》七册实战战法知识库（v1.1.0 新增）
+│   ├── concentrated_investing.md     # 集中投资知识库（v1.2.0，《下重注的选股智慧》）
+│   ├── statistics_defense.md         # 统计防欺诈知识库（v1.2.0，《统计操控的真相与谎言》）
+│   ├── slow_variables_system.md      # 慢变量投资体系（v1.2.0，《投资的慢变量》）
+│   ├── risk_money_management.md      # 风险管理与资金管理（v1.3.0，佩兹姆/埃尔德/交易员修养）
+│   ├── exit_review_psychology.md     # 卖出艺术与复盘心理（v1.3.0，卖出艺术Ⅱ/暴虐式复盘/12条铁律）
+│   ├── main_force_tactics.md         # 主力追踪与跟庄战术（v1.3.0，短线金手1/私募老总/我只跟主力股）
+│   ├── swing_techniques_13.md        # 波段技术与13招交易法（v1.3.0，波段高级技术/13招/99系列）
+│   ├── news_theme_sector.md          # 新闻题材与产业周期（v1.3.0，看新闻买飙股OCR/外资买半导体）
 │   ├── daily_workflow.md             # 盘前/盘中/盘后/周末/月度/事件驱动六阶段工作流
 │   ├── risk_rules.md                 # 7 条风控规则详表（触发条件/执行动作/关联 Skill）
 │   └── wealth_reports/               # 3 份 2026 全球财富报告（莱坊/瑞银/BCG）

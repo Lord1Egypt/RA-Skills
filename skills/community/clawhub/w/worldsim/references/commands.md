@@ -13,13 +13,12 @@
 | read（默认·核心集） | `python3 {skill_dir}/scripts/worldctl.py <世界> read` | 加载世界必读：world_state/conflicts/焦点场景 scene_state/焦内 CHAR_state（CHAR 按需补读） |
 | read（指定文件） | `python3 {skill_dir}/scripts/worldctl.py <世界> read world_state conflicts` | 位置参数=文件 key 过滤（或 `--files a,b,c`） |
 | read（全量） | `python3 {skill_dir}/scripts/worldctl.py <世界> read --all` | 调试用全量（含全部已发现状态文件） |
-| write（增量合并） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write` | YAML diff 递归合并——world_map/结构化短字段通道；**输出变更摘要**（新增/覆盖/清除键路径——路径笔误在下盘前显形）；`--dry-run` 只出摘要不落盘 |
+| write（增量合并） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write` | YAML diff 递归合并——world_map/结构化短字段通道；**输出变更摘要**（新增/覆盖/清除键路径——路径笔误在下盘前显形）；`audit` 子命令可只查不写（`write` 本身是增量合并通道·无需预演参数） |
 | write（全量覆写） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write --full` | 整文件覆写（少用） |
 | write-raw（单字段） | `python3 {skill_dir}/scripts/worldctl.py <世界> write-raw <文件key> <YAML键> "内容"` | 仅限短 ASCII 值；**中文/多行一律走 `--batch`**（通道见 references/write_protocol.md §批次文本双通道——CLI 参数传中文随 locale 解码会损坏文件） |
-| write-raw（批量·推荐） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch` | **change set 写入通道**——内置 audit 语义检查（硬性违规单字段顶回·软性警告 validate 汇总）+ 写入后自动轻量校验。**实跑前必先过 `--dry-run`**（见下条） |
-| write-raw（批量·预演） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch --dry-run` | **实跑前的硬性闸·判据=退出码**——解析+audit+段级闸门+op 级形态预检+对比磁盘差异，**不落盘**。`exit 1`=实跑必失败（段级闸门拦截·整段零副作用 或 op 级失败·部分写入）→ **禁提交**；`exit 0`=通过（**必要条件非充分**·不模拟磁盘异常）。重跑批次/脚本改过 change set 后必跑 |
+| write-raw（批量·唯一通道） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch` | **change set 写入通道**——**内部先预演再落盘**（一次调用完成：解析+audit+段级闸门+op 级形态预检 → 通过即落盘 / 不通过即整批零副作用中止并打印清单）+ 内置 audit 语义检查（硬性违规单字段顶回·软性警告 validate 汇总）+ 写入后自动轻量校验。**不需要也不会提供 `--dry-run`**——预演是内部步骤（2026-12-04） |
 | write-raw（批量·回退） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch --force` | **显式回退专用**——绕过 audit 轮次单调/轨迹覆盖写（无快照手工重建时用·见 rollback.md）；其余硬性检查照常·非幂等同前·回退后必做残留扫描+validate |
-| write-raw（批量·重提） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch --resume-from <段N>` | **合并批失败后重提**：只执行段 N 及其后（段号按原始批次 1 起始·免重跑已成功段）；须先按 stderr 的 `[BATCH-FAIL]` 报告，把已落盘的 `###STORYLINE/###BEAT` 从重提内容中剔除，再跑一次 `--dry-run` 预演确认无 `[无变化]` 误报 |
+| write-raw（批量·重提） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch --resume-from <段N>` | **合并批失败后重提**：只执行段 N 及其后（段号按原始批次 1 起始·免重跑已成功段）；须先按 stderr 的 `[BATCH-FAIL]` 报告，把已落盘的 `###STORYLINE/###BEAT` 从重提内容中剔除，重提后以 read/validate 确认无 `[无变化]` 误报 |
 | write-raw（批量·维护） | `python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch --maintenance --file <临时文件>` | **同轮续批/字段修复/数据归一专用**——豁免段级完整性闸（角色覆盖/ACTION↔decision 共现/必含项/施压方向/轨道/cast），op 级合法性照常（格式/白名单/单写者/结构化 APPEND/轮次单调）。一批只含增量 op（已落盘 KEY 幂等重写、APPEND 靠查重）·不得用于常规六阶段推进 |
 | append-raw（单字段追加） | `python3 {skill_dir}/scripts/worldctl.py <世界> append-raw <文件key> <YAML键> "内容"` | 字段末尾追加——仅短 ASCII 值·中文/多行走 `--batch` |
 | audit（预检） | `cat <<'EOF' \| python3 {skill_dir}/scripts/worldctl.py <世界> audit` | 只校验不落盘；通过 → `AUDIT OK`；硬性违规 → 列出全部 exit 1；仅软性警告 → 打印警告 exit 0 |
@@ -39,7 +38,7 @@
 | beat advance | `python3 {skill_dir}/scripts/worldctl.py <世界> beat advance SL-XX 拍名` | 推进指针（校验拍名在拍序中·**禁回退**·顶点出线=advance SL-XX 余波 受 gate director 收束核验；尚不推进时用 deepen 续演当前拍·**进入新拍时时间窗口重置：`预算` 默认←该拍拍序 `预估时长`（缺则清空待③重估）·`起点`=当前世界时间**） |
 | in-track | `python3 {skill_dir}/scripts/worldctl.py <世界> in-track` | 只读查询——按各 CHAR_.md「默认循环时间线」表+world_state 当前时间，输出此刻各循环角色应在哪/做什么（③导演调度单输入之一·循环世界用；无时间线角色报「无可用时间线」·不改任何状态）。**已并入 precheck SNAPSHOT §1b·保留为独立查询手段** |
 | **precheck** | `python3 {skill_dir}/scripts/worldctl.py <世界> precheck` | **本轮调度信号导出器（只读·exit 0 恒过·不拦截）**——机械义务前置暴露 ＋ 唤醒判定 ＋ SNAPSHOT 数据快照。**细则见下方「precheck 细则」** |
-| **context** | `python3 {skill_dir}/scripts/worldctl.py <世界> context [角色]` | **Runtime Context 机械导出（v0.28·只读）**——direction 拍级字段编译（当前拍戏剧问题/guidance/调度单/时间窗口）+ 推进池CT摘要 + 环境压力项 + **W0 摘要/世界态势** + 该角色相关事件/可观察行动；④角色子 agent 组装通道优先引用（省重复读多文件 token）；无 context 则按 phase_actor 数据就绪逐项读 |
+| **context** | `python3 {skill_dir}/scripts/worldctl.py <世界> context [角色]` | **Runtime Context 机械导出（v0.28·只读）**——direction 拍级字段编译（当前拍戏剧问题/guidance/调度单/时间窗口/演出焦点）+ 冲突态势摘要 + 环境压力项 + **W0 摘要/世界态势** + 该角色相关事件/可观察行动；④角色子 agent 组装通道优先引用（省重复读多文件 token）；无 context 则按 phase_actor 数据就绪逐项读 |
 | round-check | `python3 {skill_dir}/scripts/worldctl.py <世界> round-check` | **⑤场记轮完整性收尾**——direction/世界三件套/场景时间线/区域一致性（POV 位置节点 vs 焦点场景区域节点·空间已变未切即 FAIL·途经节点豁免）/引用对账/**到期世界进程未结算**逐项核对·FAIL exit 1 |
 | **cast-baseline** | `python3 {skill_dir}/scripts/worldctl.py <世界> cast-baseline` | **场景 cast 基线查询（只读·exit 0 恒过）**——输出当前焦点场景的基线名单与 scene_card 两栏覆盖/缺失情况（口径与 gate keeper cast 硬拦同源：调度单四层点名无条件入基线·常驻NPC/关联角色按当前时刻时间线命中本场者入基线·子区域位置命中计入本场）；**场景切换时 init_scene 焦点切换后、写 scene_card 前运行一次，基线名单照填「出场角色」/「焦外/在场」两栏**（scene_management §6） |
 | **ledger** | `python3 {skill_dir}/scripts/worldctl.py <世界> ledger [轮次] [--full]` | **批次原文账本查询（只读·三类读用面）**——文件＝HTML 注释注记头（轮次/场景/阶段/拦截/结构/指针/回填）＋本段提交原文逐字（post-stitch·不解析、不重排、不改写；`###MUSE/###ACTION` 环序、缩进、空行、行尾空格保持提交时状态）（脚本在各段落盘成功后自动写 `scenes/{段所属场景}/.ledger_r{轮次}.{阶段}.{时间戳}.txt`·点前缀不进 discover/read/加载面）。默认读面跳过 `###FILE/###KEY/###APPEND/###DELETE` 写入段、保留 `###META/###CD/###STORYLINE/###BEAT/###WORLD/###MUSE/###ACTION/###SCHEDULE`；`--full` 打全文。旧 `.yaml`/`.md` 账本原样输出（兼容）。跨场景轮焦点场景未命中时自动回退扫全部场景；缺轮次=列出全部账本。用途＝⑥创作取④批原文／标准模式审计取证／续驱动恢复；口径见 write_protocol.md「批次账本」 |
@@ -58,7 +57,7 @@
 - **机械义务**：结构基线缺失（最高优先级·必须先行初始化）＋ `escalation_flags.CT待结算`（①必含 CT op）＋ 时间窗口已耗导出。**只覆盖状态可导出的机械义务**——用户指令/重大事件/回判张力等推断类触发仍由 LLM 判定（输出末尾明示）；
 - **SNAPSHOT 数据快照**（参考数据·非义务）：§1a 临近互锁事件（LOOPS 跨场景互锁时刻表·与窗口重叠·窗口＝time_window 缺省 30min·③调度单分档依据·见 phase_director.md D5）· §1b 循环角色轨道（④偏离登记尾条导出：未闭合偏离名单·范围＝调度单点名循环角色 ∪ 当前焦点区 REGION 常驻NPC ∪ §1a互锁涉及角色）· §2 元素注册索引（scene_state 元素名·替代⑥多次 grep）· §3 骨架待物化角色（本轮相关）。
 
-**用法**：各阶段取数优先引用快照·上下文已有→跳过重复读/grep；本轮编排前跑。与 `--dry-run`（批内预演）/ `gate --check`（单段复验）互补。
+**用法**：各阶段取数优先引用快照·上下文已有→跳过重复读/grep；本轮编排前跑。与 `gate --check`（单段复验）互补。
 
 > **批次自动执行（硬性）：** 批次中的 `###STORYLINE:`（②编剧·结构）与 `###BEAT:`（③导演·指针）由 write-raw --batch 自动执行对应子命令落盘（`add`/`rewrite` 后直接跟事件线 YAML 块直到下一个 `###` 行·失败=批次拦截 exit 1）——**LLM 不手动调用 storyline/beat 写命令**；下表命令保留用于查询（show）与维护。
 > **每轮触发（硬性·条件跳过）：**
@@ -67,6 +66,7 @@
 >   - 已兑现 → `###BEAT: advance SL-XX 下一拍`（顶点＝advance 余波·受 gate director 收束核验）；
 >   - 未兑现且窗口未耗尽 → `###BEAT: deepen SL-XX` ＋ `节拍决策=继续当前拍`（窗口＝拍发育期；承接判断点名调度单各角色的未完成意图；验收点＝窗口耗尽：已答→advance；未答且意图仍在推进本拍问题→续演并批内重设时间窗口 `{起点=当前世界时间·新拍级预算}`；未答且意图已不再推进→`escalation_flags.停滞`·gate 核验→①次轮加压/兜底）；
 >   - 不承接/意外事件 → escalation flag → ②次轮三问定原线去向（保留＋建新线接焦 / rewrite / clear·判据见 phase_storyliner.md「不承接归位」）。
+>   - 现场后果 ≥ 预设但形态不同（走通道 B 推进）→ `escalation_flags.偏离`（值=`超额兑现`）→ ②次轮 rewrite 追认（判据见 phase_director.md D4「后果等价性」／phase_storyliner.md D2b）。
 > - **查询轮/维护轮豁免。**
 
 ## Shell 脚本

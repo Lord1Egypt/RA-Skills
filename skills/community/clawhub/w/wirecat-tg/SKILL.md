@@ -24,7 +24,7 @@ metadata:
 > sync`, `import`), to read around a message and to act (send, edit, delete, react). `tg`'s own search is the
 > fallback when `wcat` is not installed (`command -v wcat` prints nothing).
 
-**The first word is the profile when it is not a command:** `tg work chats list` is profile `work`; `TG_PROFILE`
+**The first word is the profile when it is not a command:** `tg work chats list` is profile `work`; `WCTG_PROFILE`
 does the same, and there is no `--profile`. Without one an account command exits `2` and lists the profiles. **Never
 pick one for the owner**; ask which. `personal` below stands for the profile the owner chose.
 

@@ -6,13 +6,13 @@ slug: use-cnb-release-version
 
 displayName: CNB Release 处理版本插件使用
 
-version: "1.0.10"
+version: '1.1.1'
 
-summary: "在 CNB 流水线中解析发版版本号、空版本自动生成时间戳、推导 nightly，并校验版本号与 Git Tag。"
+summary: "在 CNB 流水线中解析发版版本号、空版本自动生成时间戳、推导 nightly，支持带名称前缀的子项目版本号，并校验版本号与 Git Tag。"
 
 license: MIT
 
-description: "帮助用户在 CNB 项目的流水线中配置 release-version 插件，解析正式版和 rc、beta、alpha、nightly 版本，空版本按本地时区生成 vYYYYMMDDHHmmss 时间戳版本号，推导 nightly 版本号，并校验版本号与 Git Tag。适用于版本参数选择、空版本默认策略、nightly 基版本与回退策略配置、输出映射、重复 Tag 校验及权限和 Git 失败排障。"
+description: "帮助用户在 CNB 项目的流水线中配置 release-version 插件，解析正式版和 rc、beta、alpha、nightly 版本，空版本按本地时区生成 vYYYYMMDDHHmmss 时间戳版本号，推导 nightly 版本号，支持 lib-v1.2.3 这类带名称前缀的子项目版本号（parse-prefix / validate-prefix 模式，nightly 推导与正式版比较只看同前缀 Tag），并校验版本号与 Git Tag。适用于版本参数选择、空版本默认策略、nightly 基版本与回退策略配置、输出映射、重复 Tag 校验及权限和 Git 失败排障。"
 
 ---
 
@@ -26,13 +26,26 @@ description: "帮助用户在 CNB 项目的流水线中配置 release-version �
 
 - `mode: parse`：归一化版本号、识别预发布渠道、推导 nightly，并输出版本和提交信息；`version` 为空时自动生成时间戳版本号。
 - `mode: validate`：校验具体版本号与 Git Tag，检查重复 Tag 和正式版新旧关系。
+- `mode: parse-prefix`：解析「名称-版本」形式的子项目版本号（如 `lib-v1.2.3`、`lib-nightly`），nightly 推导只看同前缀 Tag；`version` 为空直接报错。
+- `mode: validate-prefix`：校验带名称前缀的版本号，重复 Tag 检测与正式版新旧比较只看同前缀 Tag。
 
 只处理插件配置和使用，不涉及源码构建或插件开发。如需在 Go 代码中直接引用解析/校验能力，核心逻辑位于仓库的 `pkg/version` 包，用法见 README 的「作为 Go 库使用」。
+
+## 模式示例
+
+每个模式的完整配置示例见 `examples/` 目录：
+
+| 模式             | 示例文档                                        |
+|------------------|-------------------------------------------------|
+| `parse`          | [examples/parse.md](examples/parse.md)          |
+| `parse-prefix`   | [examples/parse-prefix.md](examples/parse-prefix.md) |
+| `validate`       | [examples/validate.md](examples/validate.md)    |
+| `validate-prefix`| [examples/validate-prefix.md](examples/validate-prefix.md) |
 
 ## 配置前确认
 
 - 确认目标 CNB 仓库、版本号来源和发布渠道。
-- 可选配置文件 `.cnb/release-version.yml`（默认路径，可用 `config_file` 覆盖）：全局参数放顶层，`parse:` / `validate:` 分段按模式细分；优先级为流水线 settings > mode 分段 > 全局段 > 默认值。
+- 可选配置文件（不是必需）：未传 `config_file` 时依次探测 `.cnb/release-version.yml`、`.cnb/release-version.yaml`，只支持 `.yml` / `.yaml`；全局参数放顶层，`parse:` / `validate:` 分段按模式细分；优先级为流水线 settings > mode 分段 > 全局段 > 默认值。
 - `version` 为空或全是空白时：默认（`default_nightly: false`）按本地时区生成 `vYYYYMMDDHHmmss`；设置 `default_nightly: true` 则推导 nightly（等价于显式传 `version: nightly`）。
 - 自动推导 nightly 前，确认使用最近正式版 Tag，还是显式指定 `nightly_base_version`。
 - 没有正式版 Tag 时，确认 `nightly_fallback` 策略；不确定基准时使用 `error`。
@@ -52,23 +65,23 @@ description: "帮助用户在 CNB 项目的流水线中配置 release-version �
 
 CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。布尔值常见写法为 `true` / `false`。
 
-| 参数                     | 类型    | 默认值                     | 说明                                                                                                                                                                                             |
-|--------------------------|---------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mode`                   | string  | 无，必填                   | `parse` / `validate`                                                                                                                                                                             |
-| `version`                | string  | 自动生成                   | 待解析或校验的版本号；为空或全是空白时：`default_nightly: false`（默认）按本地时区生成 `vYYYYMMDDHHmmss`（如 `v20260407144938`）；`default_nightly: true` 推导 nightly（等价于显式传 `nightly`） |
-| `commit`                 | string  | `""`                       | 仅 `parse`：透传上游提交，只接受 40 位小写十六进制 SHA；非法值按空字符串输出                                                                                                                     |
-| `default_nightly`        | boolean | `false`                    | 仅影响空版本：为 `true` 时空版本等价于显式传 `version: nightly`；版本号非空时原样解析，不受该开关影响                                                                                            |
-| `nightly_base_version`   | string  | `""`                       | nightly 基版本 `X.Y.Z`；设置后不再读取 Git Tag，并在其后补丁号加一                                                                                                                               |
-| `nightly_date`           | string  | `""`                       | 覆盖 nightly 日期，格式为 8 位数字 `YYYYMMDD`；未设置时取 `nightly.YYYYMMDD` 中的日期，再回退到本地时区当天（默认北京时间）                                                                      |
-| `nightly_fallback`       | string  | `zero`                     | 找不到正式版 Tag 时的策略：`zero` / `prerelease` / `prerelease_bump` / `prerelease_or_zero` / `error`                                                                                            |
-| `fetch_tags`             | boolean | `true`                     | 是否尽力执行 `git fetch --tags --quiet --force`；失败只告警，继续使用本地 Tag                                                                                                                    |
-| `allow_existing_nightly` | boolean | `false`                    | 校验时是否允许同名 nightly Tag 已存在；对其他渠道无效                                                                                                                                            |
-| `workspace`              | string  | 当前工作目录               | Git 仓库路径；CNB 默认工作区无需设置                                                                                                                                                             |
-| `config_file`            | string  | `.cnb/release-version.yml` | 配置文件路径；文件不存在时按默认值继续，存在但内容非法时失败                                                                                                                                     |
+| 参数                     | 类型    | 默认值       | 说明                                                                                                                                                                                             |
+|--------------------------|---------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mode`                   | string  | 无，必填     | `parse` / `parse-prefix` / `validate` / `validate-prefix`                                                                                                                                        |
+| `version`                | string  | 自动生成     | 待解析或校验的版本号；为空或全是空白时：`default_nightly: false`（默认）按本地时区生成 `vYYYYMMDDHHmmss`（如 `v20260407144938`）；`default_nightly: true` 推导 nightly（等价于显式传 `nightly`）。前缀模式（`*-prefix`）不接受空版本，直接报错 |
+| `commit`                 | string  | `""`         | 仅 `parse`：透传上游提交，只接受 40 位小写十六进制 SHA；非法值按空字符串输出                                                                                                                     |
+| `default_nightly`        | boolean | `false`      | 仅影响空版本：为 `true` 时空版本等价于显式传 `version: nightly`；版本号非空时原样解析，不受该开关影响                                                                                            |
+| `nightly_base_version`   | string  | `""`         | nightly 基版本 `X.Y.Z`；设置后不再读取 Git Tag，并在其后补丁号加一                                                                                                                               |
+| `nightly_date`           | string  | `""`         | 覆盖 nightly 日期，格式为 8 位数字 `YYYYMMDD`；未设置时取 `nightly.YYYYMMDD` 中的日期，再回退到本地时区当天（默认北京时间）                                                                      |
+| `nightly_fallback`       | string  | `zero`       | 找不到正式版 Tag 时的策略：`zero` / `prerelease` / `prerelease_bump` / `prerelease_or_zero` / `error`                                                                                            |
+| `fetch_tags`             | boolean | `true`       | 是否尽力执行 `git fetch --tags --quiet --force`；失败只告警，继续使用本地 Tag                                                                                                                    |
+| `allow_existing_nightly` | boolean | `false`      | 校验时是否允许同名 nightly Tag 已存在；对其他渠道无效                                                                                                                                            |
+| `workspace`              | string  | 当前工作目录 | Git 仓库路径；CNB 默认工作区无需设置                                                                                                                                                             |
+| `config_file`            | string  | 见下方说明   | 配置文件路径，只支持 `.yml` / `.yaml`；未传值时依次探测 `.cnb/release-version.yml`、`.cnb/release-version.yaml`，都不存在则按默认值继续，不报错                                                  |
 
 ### 配置文件
 
-通过 `config_file` 指定配置文件路径，默认 `.cnb/release-version.yml`。文件不存在时跳过，按默认值继续；存在但内容非法（未知键、无法解析的行）时直接失败。配置内容分两层：顶层为全局参数，`parse:` / `validate:` 分段只对对应模式生效，键名与全局一致。
+通过 `config_file` 指定配置文件路径，只支持 `.yml` / `.yaml` 后缀，其他后缀直接报错。未传 `config_file` 时依次探测 `.cnb/release-version.yml`、`.cnb/release-version.yaml`，使用第一个存在的文件；都找不到时按内置默认值继续，不报错（配置文件不是必需的）。文件存在但内容非法（未知键、无法解析的行）时直接失败。配置内容分两层：顶层为全局参数，`parse:` / `validate:` 分段只对对应模式生效（前缀模式沿用同名分段：`parse-prefix` 读 `parse:`，`validate-prefix` 读 `validate:`），键名与全局一致。
 
 优先级（从高到低，逐级覆盖）：流水线 `settings` > 配置文件 `mode` 分段 > 配置文件全局段 > 内置默认值。
 
@@ -122,6 +135,27 @@ validate:
 
 普通版本解析不需要 Git 仓库。只有输入为 `nightly` / `nightly.YYYYMMDD` 且未设置 `nightly_base_version` 时，才会读取仓库 Tag。`head_commit` / `commit_full` / `commit_short` 是尽力输出：工作区不是 Git 仓库或读取 HEAD 失败时省略，不影响普通版本解析。
 
+## 前缀模式（parse-prefix / validate-prefix）
+
+用于子项目 / monorepo 场景，支持 `lib-v1.2.3` 这类带名称前缀的版本号。除以下规则外，逻辑与输出规则和 `parse` / `validate` 一致：
+
+- 输入必须能拆成「名称-版本」两部分：名称在前，版本部分为 `[vV]X.Y.Z` 或 `X.Y.Z`（至少两段数字），可带 `-rc.1` / `+build` 等后缀；名称只允许字母、数字以及 `.`、`_`、`+`、`-`。
+- 版本部分不以 `v` / `V` 开头时补充小写 `v`；`tag` 输出保留完整前缀 Tag，`version` / `version_base` / `version_pkg` 只含版本部分。
+- 输入为 `lib-nightly` / `lib-nightly.YYYYMMDD` 时推导 nightly，基版本只从同前缀（`lib-vX.Y.Z`）的 Tag 中查找；`nightly_base_version` 仍传裸版本 `X.Y.Z`。
+- `validate-prefix` 的重复 Tag 检测与正式版新旧比较只看同前缀 Tag：`lib-v9.9.9` 只与 `lib-vX.Y.Z` 比较，`app-v*` 等其他前缀不参与。
+- `version` 为空直接报错，不会生成时间戳或 `nightly`。
+
+| 输入                   | 输出 Tag                    | prerelease | channel   | name |
+|------------------------|-----------------------------|------------|-----------|------|
+| `lib-v1.2.3`           | `lib-v1.2.3`                | `false`    | `stable`  | `lib` |
+| `lib-1.2.3`            | `lib-v1.2.3`                | `false`    | `stable`  | `lib` |
+| `lib-1.2.3-rc.1`       | `lib-v1.2.3-rc.1`           | `true`     | `rc`      | `lib` |
+| `my-app-v1.2.3`        | `my-app-v1.2.3`             | `false`    | `stable`  | `my-app` |
+| `lib-nightly`          | 自动推导（只看 `lib-v*`）   | `true`     | `nightly` | `lib` |
+| `lib-nightly.20261127` | 指定日期自动推导            | `true`     | `nightly` | `lib` |
+
+前缀模式在 `parse` / `validate` 全部输出的基础上额外输出 `name`（名称前缀，例如 `lib`）。
+
 ## 输出
 
 两种模式都会在开始执行前把解析后的输入参数打印到标准错误输出，便于核对流水线注入的配置；标准输出只用于解析结果摘要和 `##[set-output ...]` 协议。空版本会显示为解析后的默认值（时间戳或 `nightly`）。
@@ -157,108 +191,7 @@ validate:
 | `latest_stable` | 数值最大的严格正式版 Tag；没有时为 `""`             |
 | `tag_commit`    | 同名 Tag 指向的完整提交 SHA；Tag 不存在时为 `""`    |
 | `head_commit`   | 当前 `HEAD` 的完整提交 SHA                          |
-
-## 配置示例
-
-将阶段合并到项目 `.cnb.yml` 现有事件的 `stages` 中，不要覆盖其他阶段。通过 `exports` 将插件输出映射为后续 stage 的环境变量。
-
-### 解析并校验正式版
-
-```yaml
-- name: 解析版本号
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: parse
-    version: ${version}
-    fetch_tags: false
-  exports:
-    tag: INTERIOR_VERSION
-    prerelease: INTERIOR_PRERELEASE
-    version_base: INTERIOR_VERSION_BASE
-    version_pkg: INTERIOR_VERSION_PKG
-
-- name: 校验版本号与 Tag
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: validate
-    version: ${INTERIOR_VERSION}
-    fetch_tags: true
-  exports:
-    validated: VERSION_VALIDATED
-    latest_stable: LATEST_STABLE
-```
-
-### 空版本自动生成时间戳版本号
-
-`version` 未设置或传入空值时，`parse` 默认生成 `vYYYYMMDDHHmmss`；设置 `default_nightly: true` 可改为推导 nightly。后续 `validate` 必须使用 `parse` 输出的 `${INTERIOR_VERSION}`，不要在校验阶段继续留空。
-
-```yaml
-- name: 解析版本号
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: parse
-    version: ${version}
-    fetch_tags: false
-  exports:
-    tag: INTERIOR_VERSION
-    prerelease: INTERIOR_PRERELEASE
-
-- name: 校验版本号与 Tag
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: validate
-    version: ${INTERIOR_VERSION}
-    fetch_tags: true
-  exports:
-    validated: VERSION_VALIDATED
-```
-
-例如本地时间为 `2026-04-07 14:49:38` 时，输出 `tag` 为 `v20260407144938`。
-
-### 显式 nightly
-
-需要推导 nightly 时，可在 `parse` 阶段显式设置 `version: nightly`；或对定时流程设置 `default_nightly: true`，让空版本自动走 nightly。
-
-```yaml
-- name: 解析 nightly
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: parse
-    version: nightly
-    fetch_tags: true
-    nightly_fallback: error
-  exports:
-    tag: INTERIOR_VERSION
-    prerelease: INTERIOR_PRERELEASE
-
-- name: 校验 nightly
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: validate
-    version: ${INTERIOR_VERSION}
-    fetch_tags: true
-    allow_existing_nightly: true
-```
-
-`nightly_fallback: error` 表示没有严格正式版 Tag 时拒绝推导 nightly。`allow_existing_nightly: true` 仅允许校验通过。插件本身不会删除或重建 Release/Tag，覆盖动作仍由后续发布步骤负责。
-
-### 固定 nightly 基版本和日期
-
-```yaml
-- name: 解析固定 nightly
-  image: docker.cnb.cool/dtapp/plugins/release-version:latest
-  settings:
-    mode: parse
-    version: nightly
-    nightly_base_version: 1.2.9
-    nightly_date: 20261127
-    fetch_tags: false
-  exports:
-    tag: NIGHTLY_TAG
-    nightly_base: NIGHTLY_BASE
-```
-
-输出为 `v1.2.10-nightly.20261127`，`nightly_base` 为 `1.2.10`。
+| `name`          | 仅 `validate-prefix`：名称前缀，例如 `lib`          |
 
 ## 校验规则
 
@@ -268,6 +201,7 @@ validate:
 - “最近正式版”只认严格的 `vX.Y.Z` / `VX.Y.Z` Tag，忽略预发布、四段版本及格式不完整的历史 Tag。
 - 预发布版本不与正式版比较新旧，例如已有 `v2.0.0` 时仍可发布 `v1.0.0-rc.1`。
 - 自动生成的时间戳版本按正式版处理；它不是严格的 `vX.Y.Z`，因此不与最近正式版做新旧比较。
+- `validate-prefix` 的重复 Tag 检测与正式版新旧比较只看同前缀 Tag；其他前缀的 Tag 不参与。
 - 参数非法、Git 命令失败、Tag 重复或正式版版本过旧都会以非零退出码结束。
 
 ## 排障

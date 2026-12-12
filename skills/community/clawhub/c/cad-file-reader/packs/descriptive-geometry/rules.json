@@ -1,4 +1,5 @@
 {
+  "extends": "../_common.json",
   "schema_version": 7,
   "source_scope": "原创蒸馏；不复制原书全文，仅使用画法几何通识和工程识图规则",
   "view_types": {
@@ -120,7 +121,7 @@
   },
   "practice_code_pattern": "(?:地|楼|内墙|外墙|顶棚|顶|棚|踢脚|踢|防水|屋面)\\s*[0-9]{1,3}",
   "dimension_pattern": "(\\d{2,6}(?:\\.\\d+)?)\\s*[xX×*]\\s*(\\d{2,6}(?:\\.\\d+)?)",
-  "scale_pattern": "1\\s*[:：]\\s*(\\d+(?:\\.\\d+)?)",
+
   "unit_patterns": {
     "mm": [
       "单位\\s*(?:均为|为|是)?\\s*[:：]?\\s*(?:毫米|mm)",

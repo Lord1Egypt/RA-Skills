@@ -1,0 +1,17 @@
+{
+  "display_name": "Local Privacy Guard / 本地文档脱敏",
+  "display_description": "本地多模态文档脱敏 Skill：规则 + 可选本地 LLM + OpenVINO OCR，检测—确认—不可逆处置—复检—审计全流程在本机完成，文档不出本机。",
+  "detail_describe": "面向 Qoder、WorkBuddy、TRAE Work 等生产力 Agent 的文档脱敏技能。对 TXT/Word/PPT/PDF 做三层识别（零依赖正则规则、可选 localhost LLM、OpenVINO 优先的本地 OCR），存疑项逐条交用户确认后执行不可逆处置（文本打码/角色替换、图片像素级替换或 PDF redact 重写），最后自动复检输出并生成审计报告。OCR 支持 OpenVINO AUTO 设备（NPU/GPU 优先）与 ONNX/CPU、纯文本三档回退；LLM 与 OCR 端点默认仅允许 localhost。适合合同外发、HR 资料匿名化、财务/客服/医疗文档隐私保护等场景。",
+  "name": "local-doc-desensitize",
+  "icon": "assets/icon.svg",
+  "use_cases": [
+    "合同和法务文件外发前脱敏",
+    "HR 简历与员工资料匿名化",
+    "财务、客服和医疗文档隐私保护"
+  ],
+  "author": "vcbb",
+  "version": "2.1.0",
+  "license": "MIT",
+  "category": "Office Productivity & Privacy",
+  "tags": ["AI PC", "OpenVINO", "NPU", "OCR", "privacy", "document", "offline", "redaction"]
+}

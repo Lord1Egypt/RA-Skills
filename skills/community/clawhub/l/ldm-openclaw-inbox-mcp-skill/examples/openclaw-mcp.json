@@ -2,10 +2,12 @@
   "mcpServers": {
     "inbox-check": {
       "command": "npx",
-      "args": ["-y", "ldm-inbox-check-mcp"],
+      "args": [
+        "-y",
+        "ldm-inbox-check-mcp@1.1.3"
+      ],
       "env": {
-        "INBOX_CHECK_API_KEY": "icp_live_xxxxxxxxxxxxxxxxxxxxxxxx",
-        "INBOX_CHECK_BASE_URL": "https://check.live-direct-marketing.online"
+        "INBOX_CHECK_API_KEY": "<configured private key>"
       }
     }
   }

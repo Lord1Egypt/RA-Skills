@@ -8,10 +8,10 @@ This file holds the technical details that ordinary users don't need. For daily 
 
 | Software | Windows script | Cross-platform script | Verify |
 |---|---|---|---|
-| SPSS Statistics | `scripts/windows-only/SPSS/setup_spss.ps1` | — | `stats.com -production silent -nologo "exit.spj"` |
-| R | `scripts/windows-only/statsoft-r.ps1` | `scripts/cross-platform/R/setup_r.sh` | `Rscript --version` |
-| Stata | — | `scripts/cross-platform/Stata/setup_stata.sh` | `stata-mp -b do "exit"` |
-| SAS | `scripts/windows-only/statsoft-sas.ps1` | `scripts/cross-platform/SAS/setup_sas.sh` | `sas -version` |
+| SPSS Statistics | `scripts/wo-SPSS-setup_spss.ps1` | — | `stats.com -production silent -nologo "exit.spj"` |
+| R | `scripts/statsoft-r.ps1` | `scripts/cp-R-setup_r.sh` | `Rscript --version` |
+| Stata | — | `scripts/cp-Stata-setup_stata.sh` | `stata-mp -b do "exit"` |
+| SAS | `scripts/statsoft-sas.ps1` | `scripts/cp-SAS-setup_sas.sh` | `sas -version` |
 
 (Full routing table for all additional packages — see `ADDITIONAL_SOFTWARE.md`.)
 

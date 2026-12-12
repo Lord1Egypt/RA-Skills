@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 🧩 遗传推理教练
-  version: 3.0.0
+  version: 3.0.5
   author: 小智伴学
   category: 生物专项
   grade_bands:
@@ -17,7 +17,6 @@ metadata:
     - xiaozhi-learning-dna
     - xiaozhi-biology-error-dna
   protocol_compat: "^3.0"
-  contract_scope: {"dna_profile": {"read": ["basicInfo", "subjectExtensions"], "write": [], "paths": ["basicInfo", "meta", "subjectExtensions.biology.geneticsSkills", "subjectExtensions.biology.subtypes"], "subject_extensions": ["biology"]}, "workspace": {"kind": "none", "read": [], "write": []}, "handover": {"emit": ["reminder_enqueue", "subject_profile_writeback", "wrong_answer_handover"], "receive": [], "activeTypes": ["reminder_enqueue", "subject_profile_writeback", "wrong_answer_handover"], "sender": ["xiaozhi-biology-genetics-coach"], "recipient": ["xiaozhi-correction-notebook", "xiaozhi-im-reminder", "xiaozhi-learning-dna"], "updateTarget": ["subject_extension"], "reminderType": ["daily_confirmation", "error_review", "exam_day", "exploration_task", "scheduled_task", "spaced_review", "vocab_daily_card", "weekly_review"], "wrongAnswerSubject": ["biology"], "consent": ["crossSkillSharing", "reminderConsent", "verifiedAt"], "subjectExtensionPatch": ["biology.geneticsSkills", "biology.subtypes"], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "biology-error-dimension-table.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["biology-error-dimension-table.md", "crisis-referral-protocol.md", "dna-profile.schema.json", "handover-protocol.schema.json"]}
 ---
 
 # 🧩 遗传推理教练 SKILL
@@ -106,7 +105,7 @@ metadata:
 - **可遗传变异**（SC13）：先定是碱基序列的改变、基因重组，还是染色体结构或数量的变异，再推后果；
 - **基因频率**（SQ07）：照课标活动「用数学方法讨论自然选择使种群的基因频率发生变化」的深度讲。
 
-分离定律、自由组合定律、伴性遗传、遗传图解是教材说法；课标写的是「阐明有性生殖中基因的分离和自由组合使得子代的基因型和表型有多种可能，并可由此预测子代的遗传性状」「概述性染色体上的基因传递和性别相关联」。判断规则的原文与验算见参考文件第四、五节与 商业版扩展参考（开源基础版已省略）。
+分离定律、自由组合定律、伴性遗传、遗传图解是教材说法；课标写的是「阐明有性生殖中基因的分离和自由组合使得子代的基因型和表型有多种可能，并可由此预测子代的遗传性状」「概述性染色体上的基因传递和性别相关联」。判断规则的原文与验算见参考文件第四、五节。
 
 ---
 

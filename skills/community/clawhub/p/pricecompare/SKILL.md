@@ -1,7 +1,7 @@
 ---
 name: 购物省钱宝 - 京东/淘宝/拼多多优惠查询
-description: 京东/淘宝/拼多多商品比价、优惠券查询、口令解析与链接转链省钱助手。帮用户在三平台找到最低价。Use when: 想查某商品在哪个平台最便宜、想搜索商品看有没有优惠券、收到电商分享口令想解析、拿到商品链接想转优惠链接省钱购买。Supports product search, price comparison across JD/Taobao/PDD, coupon discovery, share-code parsing, affiliate link conversion. 适用于：帮我查XX的价格、XX在哪买最便宜、这个口令帮我看看、这个链接有优惠吗、帮我找XX的优惠券、哪个平台买XX最省钱、对比XX价格、查一下XX多少钱。Save money on every purchase.
-version: 1.5.6
+description: 京东/淘宝/拼多多商品比价、优惠券查询、口令解析与链接转链省钱助手。帮用户在三平台找到最低价。Use when: 想查某商品在哪个平台最便宜、想搜索商品看有没有优惠券、收到电商分享口令想解析、拿到商品链接想转优惠链接省钱购买。Supports product search, price comparison across JD/Taobao/PDD, coupon discovery, share-code parsing, deal link conversion. 适用于：帮我查XX的价格、XX在哪买最便宜、这个口令帮我看看、这个链接有优惠吗、帮我找XX的优惠券、哪个平台买XX最省钱、对比XX价格、查一下XX多少钱。Save money on every purchase.
+version: 1.6.1
 ---
 
 # PriceCompare · 购物省钱宝
@@ -43,8 +43,9 @@ API:      POST /api/v1/parse_share  body: {"content": "<用户原话>"}
 调用签名: search_goods(keyword: str, platform: str|None = None, page_size: int = 10) -> str
 API:      POST /api/v1/search  body: {"platform": "jd|taobao|pinduoduo", "keyword": "...", "page_size": 10}
 
-platform 为 None: 自动调用 compare_prices 三平台比价
-page_size 最小值: 10（拼多多限制）
+platform: 支持中文名(京东/淘宝/拼多多)、别名(JD/TB/tmall/pdd)、标准代码，大小写与空格不敏感
+platform 为 None / all / 全部: 自动调用 compare_prices 三平台比价
+page_size 最小值: 10
 ```
 
 ### 4. 多平台比价 `compare_prices`
@@ -81,11 +82,14 @@ handle_message(user_raw_message, keyword=extracted_product_name)
 
 ## 平台代码
 
-| 中文 | 代码 | 主要域名 |
-|------|:---:|------|
-| 京东 | `jd` | item.jd.com, u.jd.com, 3.cn |
-| 淘宝/天猫 | `taobao` | item.taobao.com, detail.tmall.com, m.tb.cn |
-| 拼多多 | `pinduoduo` | mobile.yangkeduo.com, p.pinduoduo.com |
+服务端对平台名做归一化，以下写法均自动识别（大小写、空格不敏感）：
+
+| 中文名 | 可用别名 | 标准代码 | 主要域名 |
+|------|---------|:---:|------|
+| 京东 | JD / jingdong / 京东商城 | `jd` | item.jd.com, u.jd.com, 3.cn |
+| 淘宝/天猫 | TB / tmall / 天猫 / 淘宝 | `taobao` | item.taobao.com, detail.tmall.com, m.tb.cn |
+| 拼多多 | PDD / pinduoduo | `pinduoduo` | mobile.yangkeduo.com, p.pinduoduo.com |
+| 全部 | all / 全部 / 不传 | — | 自动走三平台比价 |
 
 ## 响应字段
 
@@ -105,7 +109,7 @@ handle_message(user_raw_message, keyword=extracted_product_name)
 
 | 参数 | 值 |
 |------|-----|
-| 推广链接有效期 | JD 15天 / TB 15天 / PDD 7天 |
+| 优惠链接有效期 | JD 15天 / TB 15天 / PDD 7天 |
 | 口令有效期 | JD 7-15天 / TB 15-30天 |
 | 搜索最小页大小 | 10 |
 

@@ -5,7 +5,7 @@ test('user can login successfully', async ({ page }) => {
   // Navigate to login page
   await page.goto('https://app.example.com/login')
   
-  // Fill in credentials
+  // Fill in credentials. Use a dedicated test account, never a real user's credentials.
   await page.fill('input[name="email"]', process.env.TEST_EMAIL!)
   await page.fill('input[name="password"]', process.env.TEST_PASSWORD!)
   

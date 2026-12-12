@@ -6,7 +6,7 @@ slug: use-cnb-release-changelog
 
 displayName: CNB Release 生成正文插件使用
 
-version: "1.0.14"
+version: '1.1.6'
 
 summary: "在 CNB 流水线中生成分组变更日志、Issue 正文或完整 Release 正文。"
 
@@ -47,31 +47,33 @@ description: "帮助用户在 CNB 流水线中配置 release-changelog 插件，
 
 CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。布尔值常用 `true` / `false`。
 
-| 参数              | 默认值                       | 说明                                                                                                                                                                         |
-|-------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mode`            | 无，必填                     | 输出模式：`changelog`（仅变更内容）/ `release`（完整正文）/ `issue`（发布信息 + 变更内容），详见「配置前确认」                                                               |
-| `version`         | 无，必填                     | `vX.Y.Z` 或 `vX.Y.Z-rc.N`、`-beta.N`、`-alpha.N`、`-nightly.YYYYMMDD`、`vYYYYMMDDHHmmss`；可省略 `v`                                                                         |
-| `config_file`     | `.cnb/release-changelog.yml` | 配置文件路径，相对 `workspace`；默认路径不存在时静默跳过，显式指定但不存在时失败                                                                                             |
-| `workspace`       | `.`                          | Git 仓库路径；相对产物路径和输出文件相对于该路径                                                                                                                             |
-| `out_file`        | `release_body.md`            | 正文文件路径，可为绝对路径                                                                                                                                                   |
-| `repo_url`        | `CNB_REPO_URL_HTTPS`         | CNB 仓库地址，用于生成提交、下载和稳定版链接                                                                                                                                 |
-| `download_base`   | 自动生成                     | 制品下载基础地址，默认 `${repo_url}/-/releases/download/${version}`                                                                                                          |
-| `stable_url`      | 自动生成                     | 预发布正文的稳定版入口，默认 `${repo_url}/-/releases`                                                                                                                        |
-| `commit_url`      | 自动生成                     | 提交链接基础地址，默认 `${repo_url}/-/commit`                                                                                                                                |
-| `commit`          | `""`                         | 正文显示的 40 位小写提交 SHA；未设置时读取 HEAD                                                                                                                              |
-| `build_time`      | 当前本地时间（默认北京时间） | 构建时间；支持 RFC3339 或本地日期时间，统一输出 `YYYY-MM-DD HH:mm:ss ±HH:MM (时区名)`，例如 `2026-11-28 13:11:46 +08:00 (Asia/Shanghai)`、`2026-11-28 05:11:46 +00:00 (UTC)` |
-| `artifact_dir`    | `dist`                       | `release` 模式的制品目录，只读取第一层文件                                                                                                                                   |
-| `artifact_layout` | `single`                     | `single` 或 `triplet`                                                                                                                                                        |
-| `changelog_limit` | `50`                         | 每组最多列出的提交数；`0` 表示不限制                                                                                                                                         |
-| `first_release`   | `首次发布`                   | 首次发布（没有更早的基准 Tag）时的正文文案，支持多行文本；留空使用内置「首次发布」                                                                                           |
-| `fetch_tags`      | `true`                       | 是否尽力拉取远端 Tag，失败只告警                                                                                                                                             |
-| `fetch_history`   | `true`                       | 是否尽力补全浅克隆历史                                                                                                                                                       |
+| 参数                      | 默认值                                                               | 说明                                                                                                                                                                         |
+|---------------------------|----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mode`                    | 无，必填                                                             | 输出模式：`changelog`（仅变更内容）/ `release`（完整正文）/ `issue`（发布信息 + 变更内容），详见「配置前确认」                                                               |
+| `version`                 | 无，必填                                                             | `vX.Y.Z` 或 `vX.Y.Z-rc.N`、`-beta.N`、`-alpha.N`、`-nightly.YYYYMMDD`、`vYYYYMMDDHHmmss`；可省略 `v`                                                                         |
+| `config_file`             | 依次查找 `.cnb/release-changelog.yml`、`.cnb/release-changelog.yaml` | 配置文件路径，相对 `workspace`，只支持 `.yml` / `.yaml`；文件不存在按没有配置处理，不报错                                                                                    |
+| `workspace`               | `.`                                                                  | Git 仓库路径；相对产物路径和输出文件相对于该路径                                                                                                                             |
+| `out_file`                | `release_body.md`                                                    | 正文文件路径，可为绝对路径                                                                                                                                                   |
+| `repo_url`                | `CNB_REPO_URL_HTTPS`                                                 | CNB 仓库地址，用于生成提交、下载和稳定版链接                                                                                                                                 |
+| `download_base`           | 自动生成                                                             | 制品下载基础地址，默认 `${repo_url}/-/releases/download/${version}`                                                                                                          |
+| `stable_url`              | 自动生成                                                             | 预发布正文的稳定版入口，默认 `${repo_url}/-/releases`                                                                                                                        |
+| `commit_url`              | 自动生成                                                             | 提交链接基础地址，默认 `${repo_url}/-/commit`                                                                                                                                |
+| `commit`                  | `""`                                                                 | 正文显示的 40 位小写提交 SHA；未设置时读取 HEAD                                                                                                                              |
+| `build_time`              | 当前本地时间（默认北京时间）                                         | 构建时间；支持 RFC3339 或本地日期时间，统一输出 `YYYY-MM-DD HH:mm:ss ±HH:MM (时区名)`，例如 `2026-11-28 13:11:46 +08:00 (Asia/Shanghai)`、`2026-11-28 05:11:46 +00:00 (UTC)` |
+| `artifact_dir`            | `dist`                                                               | `release` 模式的制品目录，只读取第一层文件                                                                                                                                   |
+| `artifact_layout`         | `single`                                                             | `single` 或 `triplet`                                                                                                                                                        |
+| `artifact_exclude`        | `SHA256SUMS,BUILD_TIME,GIT_COMMIT`                                   | 不进下载表格的完整文件名，多个用英文逗号分隔；只做精确匹配，未配置或为空时使用默认值                                                                                         |
+| `artifact_exclude_prefix` | `updater-`                                                           | 不进下载表格的文件名前缀，多个用英文逗号分隔；文件名以任一项开头即排除，未配置或为空时使用默认值                                                                             |
+| `changelog_limit`         | `50`                                                                 | 每组最多列出的提交数；`0` 表示不限制                                                                                                                                         |
+| `first_release`           | `首次发布`                                                           | 首次发布（没有更早的基准 Tag）时的正文文案，支持多行文本；留空使用内置「首次发布」                                                                                           |
+| `fetch_tags`              | `true`                                                               | 是否尽力拉取远端 Tag，失败只告警                                                                                                                                             |
+| `fetch_history`           | `true`                                                               | 是否尽力补全浅克隆历史                                                                                                                                                       |
 
 `release` 模式需要 `repo_url`，或者同时提供 `download_base` 和 `commit_url`。`issue` 模式不读取产物目录，`repo_url` 可选（用于生成提交与稳定版链接）。
 
 ## 配置文件
 
-除 `settings` 参数外，插件支持 YAML 配置文件，默认路径 `.cnb/release-changelog.yml`，可通过 `config_file` 参数指定其它路径。
+除 `settings` 参数外，插件支持 YAML 配置文件。未传 `config_file` 时依次查找 `.cnb/release-changelog.yml`、`.cnb/release-changelog.yaml`，也可通过 `config_file` 指定其它路径（只支持 `.yml` / `.yaml` 后缀）。配置文件不是必需的：候选文件都不存在时直接使用内置默认值，不报错。
 
 - 顶层键为全局配置，对所有模式生效；`changelog` / `release` / `issue` 为模式细分配置，只在对应模式下生效。
 - 优先级：CI `settings` 参数 > 配置文件的 mode 细分 > 配置文件全局 > 内置默认值。
@@ -111,76 +113,17 @@ CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。�
 
 ## 配置示例
 
-将 stage 合并到项目 `.cnb.yml` 现有事件的 `stages` 中，不要覆盖其他阶段。
+各模式的完整流水线配置与输出示例见 [examples/](examples/) 目录：
 
-### 完整 Release 正文
+- [examples/changelog-mode.md](examples/changelog-mode.md)：changelog 模式，含导出文件、首次发布、浅克隆、配置文件等场景
+- [examples/release-mode.md](examples/release-mode.md)：release 模式，含标准发布、预发布、triplet 多组件、排除制品、覆盖下载地址等场景
+- [examples/issue-mode.md](examples/issue-mode.md)：issue 模式，含发布 Issue、预发布、无提交链接、自定义构建时间等场景
 
-放在产物构建之后、Release 发布之前：
-
-```yaml
-- name: 生成 Release 正文
-  image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
-  settings:
-    mode: release
-    version: ${INTERIOR_VERSION}
-    artifact_dir: dist
-    artifact_layout: single
-    out_file: release_body.md
-    fetch_tags: true
-    fetch_history: true
-  exports:
-    body_file: RELEASE_BODY_FILE
-    previous_tag: PREVIOUS_TAG
-    commit_count: RELEASE_COMMIT_COUNT
-    artifact_count: RELEASE_ARTIFACT_COUNT
-```
-
-后续 `git:release` 的 `descriptionFromFile` 必须填写与 `out_file` 相同的相对路径（本例 `release_body.md`），不要填写 `${RELEASE_BODY_FILE}`；插件导出的 `body_file` 是绝对路径，`git:release` 会再拼到工作区目录。
-
-### 只生成变更日志
-
-```yaml
-- name: 生成变更日志
-  image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
-  settings:
-    mode: changelog
-    version: ${INTERIOR_VERSION}
-    out_file: LATEST_CHANGELOG.md
-    changelog_limit: 50
-  exports:
-    body_file: CHANGELOG_FILE
-    previous_tag: PREVIOUS_TAG
-    commit_count: CHANGELOG_COMMIT_COUNT
-```
-
-### 多组件产物
-
-```yaml
-- name: 生成完整正文
-  image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
-  settings:
-    mode: release
-    version: ${INTERIOR_VERSION}
-    artifact_dir: dist
-    artifact_layout: triplet
-```
-
-### 覆盖下载地址
-
-```yaml
-- name: 生成完整正文
-  image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
-  settings:
-    mode: release
-    version: ${INTERIOR_VERSION}
-    artifact_dir: dist
-    repo_url: ${CNB_REPO_URL_HTTPS}
-    download_base: https://downloads.example.com/${INTERIOR_VERSION}
-```
+使用方式：将示例中的 stage 合并到项目 `.cnb.yml` 现有事件的 `stages` 中，不要覆盖其他阶段。
 
 ## 制品命名
 
-支持 `.pkg.tar.zst`、`.exe.zip`、`.tar.gz`、`.AppImage`、`.deb`、`.rpm`、`.apk`、`.ipk`、`.fpk`、`.zip`、`.exe`。
+归档：`.tar`、`.tar.gz` / `.tgz`、`.tar.xz` / `.txz`、`.tar.zst` / `.tzst`、`.tar.bz2` / `.tbz2`、`.tar.br`、`.tar.lz4`、`.zip`、`.exe.zip`；Linux 包：`.deb`、`.rpm`、`.srpm`、`.apk`、`.ipk`、`.pkg.tar.zst`、`.AppImage`、`.snap`、`.xbps`；macOS：`.dmg`、`.pkg`；Windows：`.exe`、`.msi`、`.msix`；fnOS：`.fpk`
 
 推荐命名：
 
@@ -188,12 +131,30 @@ CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。�
 App-linux-amd64.tar.gz
 App-linux-arm64.tar.gz
 App-windows-amd64.exe.zip
+App-windows-amd64-install.exe
+App-windows-amd64-installer.exe
+App-windows-amd64.exe
 App-darwin-arm64.zip
+App-darwin-arm64.dmg
 App-arm64.fpk
 backend-linux-amd64.tar.gz
 ```
 
-`SHA256SUMS` 不进入下载表格；存在时正文会追加校验命令。插件只检测其是否存在，不验证哈希内容。
+`SHA256SUMS` 不进入下载表格；存在时正文会按实际存在的平台追加校验命令（Linux 含 fnOS、macOS、Windows），插件只检测其是否存在，不验证哈希内容。
+
+`.fpk` 一律识别为 fnOS 应用包并显示 `fnOS` 平台，即使文件名写的是 `linux`；`.dmg` 识别为 macOS 平台；`.exe` 带 `-install` / `-installer` 后缀识别为安装程序，裸 `.exe` 为可直接运行的可执行程序。没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底，说明列不会为空。
+
+需要隐藏部分产物时用 `artifact_exclude`（完整文件名，精确匹配）或 `artifact_exclude_prefix`（文件名前缀），多个值用英文逗号分隔：
+
+```yaml
+settings:
+  artifact_exclude: App-linux-amd64.tar.gz
+  artifact_exclude_prefix: App-debug,App-internal-
+```
+
+排除规则只影响下载表格，不会删除或移动制品；全部产物都被排除时 `release` 模式会报错。
+
+默认 `artifact_exclude` 为 `SHA256SUMS,BUILD_TIME,GIT_COMMIT`，默认 `artifact_exclude_prefix` 为 `updater-`；未配置或配置为空时自动使用，显式配置会整体替换默认值。
 
 ## 上线前检查
 
@@ -209,7 +170,7 @@ backend-linux-amd64.tar.gz
 
 ### 提示没有可发布制品
 
-检查 `artifact_dir` 和文件名。`release` 模式至少需要一个支持的制品；只生成变更日志时改用 `changelog`，只需发布信息时改用 `issue`。
+检查 `artifact_dir` 和文件名。`release` 模式至少需要一个支持的制品；若提示被 `artifact_exclude` / `artifact_exclude_prefix` 全部排除，减少或调整排除规则；只生成变更日志时改用 `changelog`，只需发布信息时改用 `issue`。
 
 ### 提示找不到更早基准
 

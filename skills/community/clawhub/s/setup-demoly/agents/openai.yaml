@@ -1,0 +1,6 @@
+interface:
+  display_name: "Set up Demoly"
+  short_description: "Connect your agent to Demoly by signing in"
+  default_prompt: "Use $setup-demoly to connect this agent to Demoly."
+policy:
+  allow_implicit_invocation: true

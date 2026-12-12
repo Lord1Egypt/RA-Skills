@@ -16,7 +16,7 @@
 `store gaps repair <чат> --fingerprint <хеш>`; ограничивайте `--max-gaps`, `--limit`,
 `--repair-time`, `--page-size`, `--pause`. `--background` использует обычные задания.
 В MCP найдите `store gaps show` и `store gaps repair` и `store jobs show` и `store jobs list` через `max_tools_search`,
-затем используйте `max_read` или `max_write` для соответствующей команды. Не трактуйте неизвестные края или
+затем вызывайте их через `max_read`: они меняют только этот компьютер. Не трактуйте неизвестные края или
 пропущенные номера сообщений как доказательство потерянной истории.
 
 ## Выгрузка

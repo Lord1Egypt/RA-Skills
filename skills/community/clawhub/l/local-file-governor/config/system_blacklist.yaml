@@ -1,0 +1,62 @@
+# Windows 系统核心资源全局黑名单
+# 以下目录全程跳过，不读取、不遍历、不删除任何内部文件
+
+# 系统盘核心目录（绝对路径，不区分大小写）
+system_core_dirs:
+  - "Windows"
+  - "Program Files"
+  - "Program Files (x86)"
+  - "ProgramData"
+  - "$Recycle.Bin"
+  - "System Volume Information"
+  - "Recovery"
+
+# Windows 子目录核心保护列表
+windows_subdirs:
+  - "Windows\\System32"
+  - "Windows\\SysWOW64"
+  - "Windows\\Boot"
+  - "Windows\\Recovery"
+  - "Windows\\WinSxS"
+  - "Windows\\assembly"
+  - "Windows\\Microsoft.NET"
+  - "Windows\\servicing"
+  - "Windows\\WinSxS"
+  - "Windows\\Logs"
+  - "Windows\\Prefetch"
+  - "Windows\\SoftwareDistribution"
+
+# Users 目录下受保护的系统级子目录
+users_protected_subdirs:
+  - "AppData"
+  - "Application Data"
+  - "Local Settings"
+  - "Cookies"
+
+# C 盘允许访问的用户个人目录（仅当系统盘为 C 时）
+system_drive_allowed_dirs:
+  - "Users\\{username}\\Desktop"
+  - "Users\\{username}\\Documents"
+  - "Users\\{username}\\Downloads"
+  - "Users\\{username}\\Pictures"
+  - "Users\\{username}\\Videos"
+  - "Users\\{username}\\Music"
+
+# 永久排除的文件/目录（不做任何清理操作）
+permanent_exclude:
+  - "Windows.old"
+  - "*.dmp"          # 系统错误 dump 文件
+  - "hiberfil.sys"   # 休眠文件
+  - "pagefile.sys"   # 页面文件
+  - "swapfile.sys"   # 交换文件
+
+# 受保护的文件后缀（系统组件、驱动相关）
+protected_extensions:
+  - ".sys"
+  - ".dll"
+  - ".drv"
+  - ".ocx"
+  - ".msi"
+  - ".msp"
+  - ".cat"
+  - ".inf"

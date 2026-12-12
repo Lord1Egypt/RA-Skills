@@ -28,17 +28,16 @@ is exactly the failure this ends.
 
 This neither relaxes the citation bar nor licenses guessing. The
 asserted-negative booleans (`open_source=false`, `self_hostable=false`,
-`no_proprietary_sdk`, `documented_provider_swap`, `account_required=false`) stay
-**unset unless you actually checked** — either leave them unknown, or, when a
-scoped look at the page that would carry the capability came up empty, record a
-confirmed absence via `absence_attestations` (see
-[confirmed absences](source-evidence.md)). Prefer the attestation: a confirmed
-absence counts toward `coverage_score` (the Unrated/40% bar) exactly like a
-positive, so a product with few citable positives — a hosted service that is not
-open source, not self-hostable, exposes no A2A server — can still clear the bar
-by attesting the absences you actually checked; leaving those fields merely
-unset keeps it Unrated. What changes is the citable-but-habitually-skipped
-fields.
+`no_proprietary_sdk`, `documented_provider_swap`) stay **unset unless you
+actually checked** — either leave them unknown, or, when a scoped look at the
+page that would carry the capability came up empty, record a confirmed absence
+via `absence_attestations` (see [confirmed absences](source-evidence.md)).
+Prefer the attestation: a confirmed absence counts toward `coverage_score` (the
+Unrated/40% bar) exactly like a positive, so a product with few citable
+positives — a hosted service that is not open source, not self-hostable, exposes
+no A2A server — can still clear the bar by attesting the absences you actually
+checked; leaving those fields merely unset keeps it Unrated. What changes is the
+citable-but-habitually-skipped fields.
 
 **The decision-axis field set.** These are the signals that feed
 `ai_native_score` (see `catalog/scoring.py`) plus cost — a product that leaves

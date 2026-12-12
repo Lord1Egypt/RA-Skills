@@ -133,13 +133,12 @@ pages:
   a documentation-only server counts for `has_mcp` but not `has_mcp_url`. If a
   server has a null `url`, open its `documentation_url` for setup instructions,
   which may provide an account-specific endpoint.
-- Product affordances describe the interfaces recorded for the product. A
-  documented task completion's `route_kind` identifies one assessed route for
-  one job. A product can have an MCP server and a job assessed through a native
-  connector, so `has_mcp=true` does not establish that the job works through
-  MCP. A null `route_interface` means no specific interface record is linked.
-  Follow the workflow described by its `route_kind`, scope, and conditions, and
-  do not substitute another product interface without evidence for that job.
+- Product affordances describe interfaces recorded for the product. A documented
+  task completion's `interfaces` names the selected workflow interface for one
+  shared job. Read `description`, `completion`, `human_work` and
+  `human_approval` together. Initial agent connection is assumed complete;
+  unknown never means none. Other product interfaces do not establish this
+  workflow's capabilities.
 - `free_plan` reads true when the product has an active offer with a structured
   free pricing option, so you can rank a shortlist by cost without opening each
   product. It is tri-state and never false — null means no free offer is

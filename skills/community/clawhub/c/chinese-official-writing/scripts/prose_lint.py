@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import argparse
 from bisect import bisect_right
+import calendar
 from collections import deque
+from datetime import date, timedelta
+from difflib import SequenceMatcher
 import json
 import re
 import sys
@@ -50,7 +53,7 @@ PAIRED_SUMMARY_ADVICE = "单次出现仅作复核线索；多次出现时核对�
 
 PATTERNS: list[PatternSpec] = [
     ("high", "side-commentary", r"本方案重点说明", "删除写作说明，改成方案正文判断。"),
-    ("high", "side-commentary", r"(?:重点|主要)说明[^。！？；;\n]{0,16}(?:用在哪里|用在何处|用在哪些方面|花在哪里|怎么用|如何使用|用来做什么)", "改为具体用途、需求来源或预期效果描述，不复述写作任务。"),
+    ("high", "side-commentary", r"(?:^|本(?:文|稿|报告|方案|材料|说明|请示)[^。！？；;\n]{0,4})(?:重点|主要)说明[^。！？；;\n]{0,16}(?:用在哪里|用在何处|用在哪些方面|花在哪里|怎么用|如何使用|用来做什么)", "改为具体用途、需求来源或预期效果描述，不复述写作任务。"),
     ("medium", "side-commentary", r"以下(直接)?列出", "改为正文承接，不写提示语。"),
     ("medium", "side-commentary", r"本文将从", "改为直接进入结论或事实。"),
     ("medium", "side-commentary", r"本节主要(介绍|说明)", "改为正文判断。"),
@@ -513,14 +516,16 @@ MARKUP_COMPATIBILITY_NAMESPACE = "{http://schemas.openxmlformats.org/markup-comp
 FORMAT_PATTERNS: list[PatternSpec] = [
     ("medium", "halfwidth-punctuation", r"[\u4e00-\u9fff][,;:!?][\u4e00-\u9fff]", "中文正文中通常改用全角标点。"),
     ("medium", "mixed-brackets", r"（[^（）\n]{1,30}\)|\([^()\n]{1,30}）", "括号全半角混配，正式中文正文应统一使用全角括号“（）”。"),
-    ("medium", "non-hex-docno-brackets", r"[\u4e00-\u9fff]{1,6}\s*[\[(【]20\d{2}[\])】]\s*第?0?\d+号|〔20\d{2}〕(?:第\d+|0\d+)号", "发文字号年份应使用六角括号“〔〕”，序号不加“第”且不补零（如“××发〔2026〕5号”）。"),
+    ("medium", "non-hex-docno-brackets", r"[\u4e00-\u9fff]{1,6}\s*[\[(【（]20\d{2}[\])】）]\s*第?0?\d+号|〔20\d{2}〕(?:第\d+|0\d+)号", "发文字号年份应使用六角括号“〔〕”，序号不加“第”且不补零（如“××发〔2026〕5号”）。"),
     ("low", "ascii-ellipsis-dash", r"[\u4e00-\u9fff]\s*(?:\.{3,}|-{3,})\s*[\u4e00-\u9fff]", "中文正文中省略号应使用“……”，破折号应使用“——”，避免使用半角“...”或“---”。"),
     ("medium", "jiezhi-date-misuse", r"截止(?=(?:20\d{2}年|\d{1,2}月|\d{1,2}日|目前|当前|年底|月底|今日))", "“截止”后一般不直接接时间点；表截至某时点改用“截至”，或改为“××日截止”。"),
     ("medium", "jiezhi-redundancy", r"截至到", "“截至”已含“到”义，避免叠写“截至到”；改用“截至……”或“到……为止”。"),
+    ("medium", "confusable-bushu", r"布署", "公文规范用词为“部署”，请将“布署”改为“部署”。"),
+    ("medium", "confusable-official-typo", r"担误|合法权力|一如即往|再接再励|迫不急待|不径而走|按步就班|走头无路|融汇贯通|穿流不息", "疑似常见公文错别字或混用词（如担误→耽误、合法权力→合法权利/权益、一如即往→一如既往、再接再励→再接再厉、按步就班→按部就班），请核改。"),
     ("low", "date-leading-zero", r"(?:20\d{2}年0[1-9]月|(?:20\d{2}年\d{1,2}月|\d{1,2}月)0[1-9]日)", "正式公文日期的月、日一般不补零（如“2026年9月5日”）。"),
     ("low", "missing-subject-through-make", r"(?:^|[。！？；;，,])\s*(?:通过|经过|随着)[^。！？；;\n]{2,28}[，,]\s*(?:使|让)(?=[\u4e00-\u9fff])", "核对“通过/经过……，使……”是否缺少主语；删去“通过”或“使”通常更通顺。"),
     ("low", "number-grouping-comma", r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", "确认正式中文材料中是否应取消千位分隔符。"),
-    ("low", "cn-number-space", r"[\u4e00-\u9fff][ \t\u00a0]+\d|\d[ \t\u00a0]+[\u4e00-\u9fff]", "检查中文和数字之间是否误加空格。"),
+    ("low", "cn-number-space", r"[\u4e00-\u9fff][ \u00a0]+\d|\d[ \u00a0]+[\u4e00-\u9fff]", "检查中文和数字之间是否误加空格。"),
     ("medium", "emoji-marker", r"[\U0001F300-\U0001FAFF]", "正式公文正文避免使用 Emoji。"),
     (
         "low",
@@ -735,6 +740,8 @@ def read_docx(
                 xml_names.extend((
                     "word/footnotes.xml", "word/endnotes.xml", "word/comments.xml",
                 ))
+            elif count_residue and "word/comments.xml" in part_names:
+                xml_names.append("word/comments.xml")
             for name in xml_names:
                 if name not in part_names:
                     continue
@@ -751,8 +758,24 @@ def read_docx(
                 if dtd_payload_present(data):
                     raise InputReadError(f"DOCX 部件含 DTD，拒绝解析: {name}")
                 root = ElementTree.fromstring(data)
+                if format_findings is not None and name == "word/document.xml":
+                    format_findings.extend(_scan_docx_tables_from_root(root, str(path)))
+                if name == "word/comments.xml":
+                    if count_residue:
+                        for elem in docx_content_elements(root):
+                            tag = elem.tag.rsplit("}", 1)[-1]
+                            namespace = elem.tag.rsplit("}", 1)[0] + "}" if "}" in elem.tag else ""
+                            if namespace in WORD_MAIN_NAMESPACES and tag == "comment":
+                                residue["comments"] += 1
+                    continue
                 run_number = 0
                 hidden_run_children: set[ElementTree.Element] = set()
+                in_table_cell_elems: set[ElementTree.Element] = set()
+                if name == "word/document.xml":
+                    for tbl_elem in root.iter():
+                        if tbl_elem.tag.rsplit("}", 1)[-1] == "tbl":
+                            for sub in tbl_elem.iter():
+                                in_table_cell_elems.add(sub)
                 for elem in docx_content_elements(root):
                     tag = elem.tag.rsplit("}", 1)[-1]
                     namespace = elem.tag.rsplit("}", 1)[0] + "}" if "}" in elem.tag else ""
@@ -784,10 +807,21 @@ def read_docx(
                             continue
                         pieces.append("\n")
                         line_number += 1
-                    elif tag == "p":
-                        if pieces:
+                    elif tag == "tr":
+                        if pieces and pieces[-1] != "\n":
                             pieces.append("\n")
                             line_number += 1
+                    elif tag == "tc":
+                        if pieces and pieces[-1] not in ("\n", "\t"):
+                            pieces.append("\t")
+                    elif tag == "p":
+                        if pieces:
+                            if elem in in_table_cell_elems:
+                                if pieces[-1] not in ("\n", "\t"):
+                                    pieces.append(" ")
+                            else:
+                                pieces.append("\n")
+                                line_number += 1
                     elif tag == "tab":
                         if skip_hidden and elem in hidden_run_children:
                             continue
@@ -813,6 +847,165 @@ def read_docx(
             )
         )
     return "".join(pieces)
+
+
+def scan_docx_public_aux_parts(
+    path: Path,
+    *,
+    include_headers_footers: bool = True,
+    include_notes: bool = True,
+    include_hidden_main: bool = True,
+) -> list[Finding]:
+    """对外公开模式（--public）单独扫描 DOCX 批注、修订删除(<w:delText>)、隐藏文字(<w:vanish>)、脚注尾注、页眉页脚与文档属性(core/app/custom)中的未脱敏隐私/密级信息，不污染正文文风与字数。"""
+
+    findings: list[Finding] = []
+    seen_aux: set[tuple[str, str]] = set()
+
+    def _scan_labeled_text(raw_text: str, tag_label: str, part_basename: str) -> None:
+        cleaned = raw_text.strip()
+        if not cleaned:
+            return
+        part_source = prepare_scan_source(cleaned, "generic")
+        for hit in public_release_leak_findings(str(path), part_source):
+            dedup_key = (hit.label, hit.match)
+            if dedup_key in seen_aux:
+                continue
+            seen_aux.add(dedup_key)
+            findings.append(
+                Finding(
+                    path=hit.path,
+                    line=hit.line,
+                    severity=hit.severity,
+                    label=hit.label,
+                    match=hit.match,
+                    excerpt=f"[{tag_label} {part_basename}] {hit.excerpt}",
+                )
+            )
+
+    def _extract_del_and_hidden(root: ElementTree.Element, *, want_hidden: bool) -> tuple[str, str]:
+        del_lines: list[str] = []
+        hidden_lines: list[str] = []
+        for elem in docx_content_elements(root):
+            tag = elem.tag.rsplit("}", 1)[-1]
+            if tag == "p":
+                has_del = False
+                pre_del_chunks: list[str] = []
+                del_only_chunks: list[str] = []
+                for sub in elem.iter():
+                    st = sub.tag.rsplit("}", 1)[-1]
+                    if st == "del":
+                        has_del = True
+                        for d_el in sub.iter():
+                            if d_el.tag.rsplit("}", 1)[-1] == "delText" and d_el.text:
+                                del_only_chunks.append(d_el.text)
+                if has_del:
+                    if del_only_chunks:
+                        del_lines.append("".join(del_only_chunks))
+                    # Reconstruct pre-revision paragraph (non-<w:ins> <w:t> + <w:delText>) to catch partial tracked edits of phones/IDs
+                    ins_desc: set[ElementTree.Element] = set()
+                    for sub in elem.iter():
+                        if sub.tag.rsplit("}", 1)[-1] == "ins":
+                            ins_desc.update(sub.iter())
+                    for sub in elem.iter():
+                        st = sub.tag.rsplit("}", 1)[-1]
+                        if st == "delText" and sub.text:
+                            pre_del_chunks.append(sub.text)
+                        elif st == "t" and sub.text and sub not in ins_desc:
+                            pre_del_chunks.append(sub.text)
+                    if pre_del_chunks:
+                        del_lines.append("".join(pre_del_chunks))
+                if want_hidden:
+                    p_hid: list[str] = []
+                    for r_el in elem.iter():
+                        if r_el.tag.rsplit("}", 1)[-1] == "r" and run_is_hidden(r_el):
+                            for child in r_el:
+                                ct = child.tag.rsplit("}", 1)[-1]
+                                if ct in ("t", "delText") and child.text:
+                                    p_hid.append(child.text)
+                    if p_hid:
+                        hidden_lines.append("".join(p_hid))
+        return "\n".join(del_lines), "\n".join(hidden_lines)
+
+    try:
+        with zipfile.ZipFile(path) as zf:
+            part_names = set(zf.namelist())
+            aux_parts: list[tuple[str, str]] = []
+            if "word/comments.xml" in part_names:
+                aux_parts.append(("word/comments.xml", "批注"))
+            if include_notes:
+                if "word/footnotes.xml" in part_names:
+                    aux_parts.append(("word/footnotes.xml", "脚注"))
+                if "word/endnotes.xml" in part_names:
+                    aux_parts.append(("word/endnotes.xml", "尾注"))
+            if include_headers_footers:
+                for name in sorted(part_names):
+                    if name.startswith("word/header") and name.endswith(".xml"):
+                        aux_parts.append((name, "页眉"))
+                    elif name.startswith("word/footer") and name.endswith(".xml"):
+                        aux_parts.append((name, "页脚"))
+            for prop_name, prop_zh in (
+                ("docProps/core.xml", "文档属性"),
+                ("docProps/app.xml", "文档扩展属性"),
+                ("docProps/custom.xml", "文档自定义属性"),
+            ):
+                if prop_name in part_names:
+                    aux_parts.append((prop_name, prop_zh))
+
+            def _read_xml_part(part_name: str) -> ElementTree.Element | None:
+                info = zf.getinfo(part_name)
+                if info.file_size > DOCX_MAX_PART_BYTES or (
+                    info.compress_size and info.file_size / info.compress_size > DOCX_MAX_COMPRESSION_RATIO
+                ):
+                    return None
+                data = zf.read(part_name)
+                if dtd_payload_present(data):
+                    return None
+                try:
+                    return ElementTree.fromstring(data)
+                except ElementTree.ParseError:
+                    return None
+
+            # 1. Scan auxiliary XML parts (comments / notes / headers / footers / docProps)
+            for name, label_zh in aux_parts:
+                root = _read_xml_part(name)
+                if root is None:
+                    continue
+                part_pieces: list[str] = []
+                if name.startswith("docProps/"):
+                    for elem in root.iter():
+                        if elem.text and elem.text.strip():
+                            part_pieces.append(elem.text.strip() + "\n")
+                else:
+                    for elem in docx_content_elements(root):
+                        tag = elem.tag.rsplit("}", 1)[-1]
+                        if tag in ("t", "delText") and elem.text:
+                            part_pieces.append(elem.text)
+                        elif tag in ("p", "br"):
+                            if part_pieces and not part_pieces[-1].endswith("\n"):
+                                part_pieces.append("\n")
+                _scan_labeled_text("".join(part_pieces), label_zh, Path(name).name)
+
+            # 2. Scan tracked deletions (<w:delText>) across all Word story parts, and hidden text (<w:vanish>) where caller skipped it
+            story_parts: list[str] = []
+            for cand in ("word/document.xml", "word/comments.xml", "word/footnotes.xml", "word/endnotes.xml"):
+                if cand in part_names:
+                    story_parts.append(cand)
+            for name in sorted(part_names):
+                if (name.startswith("word/header") or name.startswith("word/footer")) and name.endswith(".xml"):
+                    story_parts.append(name)
+            for name in story_parts:
+                root = _read_xml_part(name)
+                if root is None:
+                    continue
+                want_hidden = include_hidden_main if name == "word/document.xml" else True
+                del_text, hid_text = _extract_del_and_hidden(root, want_hidden=want_hidden)
+                if del_text:
+                    _scan_labeled_text(del_text, "修订删除文本", Path(name).name)
+                if hid_text:
+                    _scan_labeled_text(hid_text, "隐藏文字", Path(name).name)
+    except (zipfile.BadZipFile, OSError):
+        return findings
+    return findings
 
 
 def read_text(
@@ -1160,8 +1353,12 @@ def external_note_heading(line: str) -> re.Match[str] | None:
     heading_end = r"(?=\s*(?:[：:]|[）)】\]]?\s*$))"
     explicit_note_start = re.compile(
         heading_prefix
-        + r"(?:文后提示|影响正式报送的待确认事项|待用户确认事项|补充以下信息后(?:，文章会更完整)?|正文外待确认|正文外提示)"
+        + r"(?:文后提示|补充提醒|待核提示|核对提示|影响正式报送的待确认事项|待用户确认事项|补充以下信息后(?:，文章会更完整)?|正文外待确认|正文外提示)"
         + heading_end
+    )
+    bare_trailing_tip = re.compile(
+        heading_prefix
+        + r"提示(?=\s*[：:])"
     )
     marked_legacy_note_start = re.compile(
         heading_prefix
@@ -1174,11 +1371,20 @@ def external_note_heading(line: str) -> re.Match[str] | None:
         + r"(?P<emphasis>\*{1,3}|_{1,3})文后提示(?P=emphasis)"
         r"(?:\s*[）)】\]])?\s*[：:]?\s*$"
     )
-    return (
+    hit = (
         explicit_note_start.search(line)
         or marked_legacy_note_start.search(line)
         or wrapped_standard_note_start.search(line)
     )
+    if hit is not None:
+        return hit
+    tip_hit = bare_trailing_tip.search(line)
+    if tip_hit is not None and re.search(
+        r"待补|待核|拟生成|核对|补充|确认|参考样稿|落款|成文日期|主送|单位|文号|缺项|补齐",
+        line,
+    ):
+        return tip_hit
+    return None
 
 
 def fence_marker_length(line: str) -> int:
@@ -1203,16 +1409,27 @@ def fence_marker_transition(current_marker: str | None, line: str) -> tuple[bool
 
 
 def body_lines(lines: list[str]) -> list[str]:
-    """返回明确文后提示区之前的正文行；通用章节标题不构成截断依据。"""
+    """返回文末明确文后提示区之前的正文行；仅允许在文末尾部（剩余非空行 ≤ 7 且其后无正文大节/条文/结语/落款日期）截断，杜绝正文前部夹带绕过检查。"""
     result: list[str] = []
     fence_marker: str | None = None
-    for line in lines:
+    seen_nonempty = 0
+    _later_body_re = re.compile(
+        r"^(?:[一二三四五六七八九十]+、|第[一二三四五六七八九十百零〇0-9]+[章节条]|"
+        r"\d{4}年\d{1,2}月\d{1,2}日$|"
+        r"(?:妥否，请批示|特此通知|特此报告|特此函告|特此复函|此复|请予批复)[。]?$)"
+    )
+    for idx, line in enumerate(lines):
         is_marker, fence_marker = fence_marker_transition(fence_marker, line)
         if is_marker:
             result.append(line)
             continue
-        if fence_marker is None and external_note_heading(line):
-            break
+        if fence_marker is None and external_note_heading(line) and seen_nonempty >= 1:
+            tail = [ln.strip() for ln in lines[idx + 1 :] if ln.strip()]
+            has_later_body = any(_later_body_re.match(ln) for ln in tail)
+            if len(tail) <= 7 and not has_later_body:
+                break
+        if line.strip():
+            seen_nonempty += 1
         result.append(line)
     return result
 
@@ -1343,18 +1560,42 @@ def _normalized_tier_thresholds(text: str) -> set[str]:
     return out
 
 
-def is_distinct_statutory_boilerplate(prev_text: str, text: str, ratio: float) -> bool:
-    """豁免实质内容不同的法定列举与分级标准（阈值数字不同）的模板相似。"""
+STATUTORY_LIABILITY_RE = re.compile(
+    r"违反本|有下列情形|由[\u4e00-\u9fff]{2,18}(?:主管部门|部门|机关|人民政府)|"
+    r"责令(?:限期)?改正|处[\u4e00-\u9fff\d]+(?:以上|以下)?罚款|依法给予处分|依法追究|构成犯罪的|予以警告|没收违法所得|吊销"
+)
+STATUTORY_AUTHORITY_CLAUSE_RE = re.compile(
+    r"应当报[\u4e00-\u9fff]{2,16}批准|负责统筹协调|依据职责开展|监督管理工作|不得自行开展|由[\u4e00-\u9fff]{2,12}负责"
+)
 
+
+def is_distinct_statutory_boilerplate(prev_text: str, text: str, ratio: float) -> bool:
+    """豁免实质内容不同的法定列举、法律责任/分权审批对称条文与分级标准（阈值数字不同）的模板相似。"""
+
+    prev_s = prev_text.lstrip()
+    curr_s = text.lstrip()
+    prev_m = STATUTORY_ARTICLE_LINE_PATTERN.match(prev_s)
+    curr_m = STATUTORY_ARTICLE_LINE_PATTERN.match(curr_s)
+    prev_body = STATUTORY_ARTICLE_LINE_PATTERN.sub("", prev_s).strip()
+    curr_body = STATUTORY_ARTICLE_LINE_PATTERN.sub("", curr_s).strip()
+    if prev_m and curr_m and prev_m.group(0).strip() != curr_m.group(0).strip() and prev_body != curr_body:
+        if STATUTORY_LIABILITY_RE.search(prev_body) and STATUTORY_LIABILITY_RE.search(curr_body) and ratio < 0.88:
+            return True
+        lead_a = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", prev_body)[:18]
+        lead_b = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", curr_body)[:18]
+        if lead_a and lead_b and ratio < 0.78:
+            if SequenceMatcher(None, lead_a, lead_b).ratio() < 0.55:
+                return True
+    # 同一规章内无“第X条”前缀的多款对称分权/审批条文（如“修复馆藏…”vs“复制、拓印馆藏…”，“国家网信部门…”vs“地方网信部门…”）
     if (
-        STATUTORY_ARTICLE_LINE_PATTERN.match(prev_text.lstrip())
-        and STATUTORY_ARTICLE_LINE_PATTERN.match(text.lstrip())
-        and "有下列情形之一" in prev_text
-        and "有下列情形之一" in text
+        prev_body != curr_body
+        and ratio < 0.88
+        and STATUTORY_AUTHORITY_CLAUSE_RE.search(prev_body)
+        and STATUTORY_AUTHORITY_CLAUSE_RE.search(curr_body)
     ):
-        prev_body = STATUTORY_ARTICLE_LINE_PATTERN.sub("", prev_text.lstrip()).strip()
-        curr_body = STATUTORY_ARTICLE_LINE_PATTERN.sub("", text.lstrip()).strip()
-        if prev_body != curr_body and ratio < 0.80:
+        head_a = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", prev_body)[:8]
+        head_b = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", curr_body)[:8]
+        if head_a and head_b and (head_a[:4] != head_b[:4] or SequenceMatcher(None, head_a, head_b).ratio() < 0.65):
             return True
     prev_tiers = _normalized_tier_thresholds(prev_text)
     curr_tiers = _normalized_tier_thresholds(text)
@@ -1616,6 +1857,76 @@ def state_paragraph_blocks(lines: list[str]) -> list[tuple[int, str]]:
         current.append(line.strip())
     flush()
     return blocks
+
+
+OVERUSED_SAFE_WORD_RULES: tuple[tuple[str, int, float], ...] = (
+    ("逐项", 4, 3.5),
+    ("环节", 4, 3.5),
+    ("同步", 4, 3.5),
+    ("到位", 4, 3.5),
+    ("及时", 4, 3.5),
+    ("进一步", 5, 6.0),
+)
+OVERUSED_SAFE_WORD_MIN_CHARS = 400
+OVERUSED_SAFE_WORD_CLUSTER_MIN_COUNT = 7
+OVERUSED_SAFE_WORD_CLUSTER_MIN_RATE = 8.0
+
+
+def overused_safe_word_findings(path_label: str, source: ScanSource) -> list[Finding]:
+    """稳妥型高频模型词超频检测（仅 low，单次/常规使用零误报）。"""
+
+    full_body = "\n".join(source.lines_to_scan)
+    nonws_len = len(re.sub(r"\s+", "", full_body))
+    if nonws_len < OVERUSED_SAFE_WORD_MIN_CHARS:
+        return []
+    findings: list[Finding] = []
+    counts: dict[str, int] = {}
+    first_lines: dict[str, int] = {}
+    for word, min_cnt, min_rate in OVERUSED_SAFE_WORD_RULES:
+        cnt = full_body.count(word)
+        counts[word] = cnt
+        if cnt == 0:
+            continue
+        for line_no, line in enumerate(source.lines_to_scan, start=1):
+            if word in line:
+                first_lines[word] = line_no
+                break
+        rate = cnt * 1000.0 / nonws_len
+        if cnt >= min_cnt and rate >= min_rate:
+            advice = (
+                f"“{word}”全篇高频出现 {cnt} 次（{rate:.1f} 次/千字），建议改用具体业务动词或直接写明结果，避免稳妥型安全词连段刷屏。"
+            )
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=first_lines.get(word, 1),
+                    severity="low",
+                    label="overused-safe-word",
+                    match=f"{word}×{cnt}",
+                    excerpt=advice,
+                )
+            )
+    if not findings:
+        total_cnt = sum(counts.values())
+        cluster_rate = total_cnt * 1000.0 / nonws_len
+        if total_cnt >= OVERUSED_SAFE_WORD_CLUSTER_MIN_COUNT and cluster_rate >= OVERUSED_SAFE_WORD_CLUSTER_MIN_RATE:
+            top_items = sorted(((c, w) for w, c in counts.items() if c > 0), reverse=True)[:4]
+            detail = "、".join(f"{w}×{c}" for c, w in top_items)
+            first_line = min(first_lines.values()) if first_lines else 1
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=first_line,
+                    severity="low",
+                    label="overused-safe-word",
+                    match=detail,
+                    excerpt=(
+                        f"稳妥型安全词集群偏密（合计 {total_cnt} 次，{cluster_rate:.1f} 次/千字：{detail}），"
+                        "建议改用具体实动词或落定结果表述。"
+                    ),
+                )
+            )
+    return findings
 
 
 def protective_state_findings(path_label: str, source: ScanSource) -> list[Finding]:
@@ -2129,6 +2440,68 @@ def plain_line_findings(
                 source, line_index, match.start(), match.end(), quoted_spans, quoted_starts
             ):
                 continue
+            if label == "thought-leak" and "AI" in match.group(0):
+                pre_ctx = line[max(0, match.start() - 16) : match.start()]
+                if re.search(r"(?:严禁|禁止|不得|杜绝|防范|规范|治理|审核|核实|识别|治理|监管|报送)", pre_ctx):
+                    continue
+            if label in {"markdown-bold", "markdown-emphasis"} and match.group(0).startswith("*"):
+                # 豁免“张*、李*”“张*明同志、李*华同志”“江城**公司、临江**集团”及同行多处脱敏手机号/身份证/住址（如 138****2198、110101********7758）跨分隔符误连
+                m_txt = match.group(0)
+                inner = m_txt.strip("*")
+                # 1. Pre-check numeric/address redaction masks (e.g. 138****2198, 110101********7758, 翠竹花园****)
+                _redaction_star_re = re.compile(
+                    r"(?:\d{2,6}\*{2,12}[\dXx]{2,4}|[\u4e00-\u9fff0-9]\*{3,12}(?=[、，,。；;：:\s\t）)\]|]|$))"
+                )
+                redaction_spans = [rm.span() for rm in _redaction_star_re.finditer(line)]
+                if redaction_spans:
+                    m_open = match.start()
+                    m_close = match.end() - 1
+                    open_in_mask = any(rs <= m_open < re_ for rs, re_ in redaction_spans)
+                    close_in_mask = any(rs <= m_close < re_ for rs, re_ in redaction_spans)
+                    if open_in_mask or close_in_mask:
+                        continue
+                prev_is_cn = match.start() > 0 and "\u4e00" <= line[match.start() - 1] <= "\u9fff"
+                next_tail = line[match.end() :]
+                next_ch = next_tail[0] if next_tail else ""
+                next_is_cn_or_sep = (not next_ch) or ("\u4e00" <= next_ch <= "\u9fff") or (next_ch in "、，,。；;：: \t等及与和）)]】")
+                _org_tail_re = re.compile(
+                    r"^(?:公司|集团|有限|企业|银行|医院|学校|中学|小学|大学|学院|社区|街道|单位|中心|分局|支队|大队|处|室|科|所|站|厂|矿|场|店|行|社|局|委|厅|部)"
+                )
+                if prev_is_cn and next_is_cn_or_sep and inner:
+                    if inner[0] in "、，,。；;：: \t等及与和）)]】":
+                        continue
+                    if re.search(r"[、，,和与及]", inner) and len(inner) <= 18:
+                        parts_m = re.split(r"[、，,和与及]", inner, maxsplit=1)
+                        if len(parts_m) == 2 and parts_m[0] and parts_m[1]:
+                            if m_txt.startswith("**"):
+                                if (
+                                    len(parts_m[0]) <= 4
+                                    and len(parts_m[1]) <= 4
+                                    and (
+                                        next_tail.startswith(parts_m[0])
+                                        or (bool(_org_tail_re.match(parts_m[0])) and bool(_org_tail_re.match(next_tail)))
+                                    )
+                                ):
+                                    continue
+                            else:
+                                if (
+                                    len(parts_m[0]) <= 4
+                                    and len(parts_m[1]) <= 3
+                                    and re.fullmatch(r"[\u4e00-\u9fff]+", parts_m[0])
+                                    and re.fullmatch(r"[\u4e00-\u9fff]+", parts_m[1])
+                                ):
+                                    continue
+            if label == "unfinished-placeholder" and match.group(0) == "XX":
+                # 豁免突发事件应急预案中的法定模板占位（如“应对XX事件应急工作领导小组”）
+                head_sample = "\n".join(source.lines[:20])
+                local_ctx = line[max(0, match.start() - 6) : match.end() + 8]
+                if "应急预案" in head_sample and re.search(r"(?:应对|处置)XX事件|XX突发事件", local_ctx):
+                    continue
+            if label == "inflated-elevation-tail":
+                # 豁免人民代表大会年度《政府工作报告》法定报告语体
+                head_15 = "\n".join(source.lines[:15])
+                if "政府工作报告" in head_15 and "各位代表" in head_15:
+                    continue
             if label == "unfinished-entity-placeholder":
                 context = "\n".join(source.lines[max(0, line_index - 1):line_index + 1])
                 if inside_sorted_spans(quoted_spans, quoted_starts, match.start(), match.end()):
@@ -2149,6 +2522,12 @@ def plain_line_findings(
                 or bool(
                     re.match(
                         r"^[，,；;]*不代表[^。！？；;\n]{0,10}(?:利益|人民|群众|立场|方向)",
+                        match.group(0),
+                    )
+                )
+                or bool(
+                    re.search(
+                        r"不意味着[^。！？；;\n]{1,32}[，,]\s*而是",
                         match.group(0),
                     )
                 )
@@ -2377,6 +2756,10 @@ def official_idiom_overuse_findings(
             para_findings.append((para_hits[0][0], para_hits[0][3], terms_used))
         para_hits.clear()
 
+    nonempty_count = sum(1 for ln in source.lines_to_scan if ln.strip())
+    blank_count = sum(1 for ln in source.lines_to_scan if not ln.strip())
+    single_newline_paras = path_label.lower().endswith(".docx") and nonempty_count >= 4 and blank_count == 0
+
     for line_index, line in enumerate(source.lines_to_scan):
         is_marker, fence_marker = fence_marker_transition(fence_marker, line)
         if is_marker:
@@ -2387,6 +2770,8 @@ def official_idiom_overuse_findings(
         if not line.strip():
             flush_para()
             continue
+        if single_newline_paras:
+            flush_para()
         inline_spans = inline_code_spans(line)
         inline_starts = span_starts(inline_spans)
         quoted_spans = source.quoted_spans[line_index]
@@ -2625,7 +3010,10 @@ def chinese_numeral_to_int(text: str) -> int | None:
                 current = 1
             total += current * unit
             current = 0
-    total += current
+    if current > 0 and len(text) >= 2 and text[-2] == "百":
+        total += current * 10
+    else:
+        total += current
     return total if total > 0 else None
 
 
@@ -2636,8 +3024,8 @@ def numbering_sequence_findings(path_label: str, lines: list[str]) -> list[Findi
     heading_re = re.compile(r"^\s*([一二三四五六七八九十]+)、\s*\S")
     h2_re = re.compile(r"^\s*（([一二三四五六七八九十]+)）\s*\S")
     h3_re = re.compile(r"^\s*([1-9][0-9]?)\.\s*\S")
-    article_re = re.compile(r"^\s*第([一二三四五六七八九十百]+)条(?:\s|　|[\u4e00-\u9fff]|$)")
-    chapter_re = re.compile(r"^\s*第([一二三四五六七八九十百]+)章(?:\s|　|$)")
+    article_re = re.compile(r"^\s*第([一二三四五六七八九十百零〇]+)条(?:\s|　|[\u4e00-\u9fff]|$)")
+    chapter_re = re.compile(r"^\s*第([一二三四五六七八九十百零〇]+)章(?:\s|　|$)")
     att_hdr_re = re.compile(r"^\s*附件(?:\s*[一二三四五六七八九十0-9]*)?\s*[：:]")
 
     for label, pattern, kind_name in (
@@ -2762,6 +3150,17 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                     excerpt="标题存在语意重复（如“请求批准……的请示”或“报告的请示”）；请精简为规范文种标题。",
                 )
             )
+        if len(s) <= 64 and re.search(r"关于[^。\n]*(?:召开|开展|征集|公开|招募|举办|印发|报送|调整)[^。\n]*的启示$", s):
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=idx + 1,
+                    severity="medium",
+                    label="title-qishi-typo",
+                    match=s,
+                    excerpt="事务性标题误用“启示”；公开征集或布告类应为“启事”，会议或工作部署应改用“通知”。",
+                )
+            )
         break
 
     # 2. 纯文本落款单位与成文日期间多余空行
@@ -2864,24 +3263,71 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                 )
             )
 
-    # 5. 文种与结语/用语错配及叠床请批尾语
-    if first_title and len(first_title) <= 64 and not re.search(r"[，,。！？；;：:]", first_title):
-        is_report = first_title.endswith("的报告") and "请示" not in first_title
-        is_letter = first_title.endswith("的函")
-        is_minutes = first_title.endswith("纪要")
-        is_request = first_title.endswith("的请示")
-        if is_report or is_letter or is_minutes or is_request:
+    # 5. 文种与结语/用语错配、请示多头主送及叠床请批尾语
+    title_clean = re.sub(r"[（(]第?\d+期[）)]$", "", first_title).strip()
+    if title_clean and len(title_clean) <= 64 and not re.search(r"[，,。！？；;：:]", title_clean):
+        is_report = title_clean.endswith(("的报告", "情况报告", "工作总结", "年度总结", "总结", "专报", "初报", "续报", "终报")) and "请示" not in title_clean
+        is_notice = title_clean.endswith(("的通知", "的通告", "的公告", "的通报"))
+        is_letter = title_clean.endswith(("的函", "复函", "答复"))
+        is_minutes = title_clean.endswith("纪要")
+        is_request = title_clean.endswith("的请示")
+
+        if is_request:
+            # 请示一文一主送核验（扫描标题后前 5 行首个以冒号结尾的主送机关行）
+            single_agency_compounds = (
+                "发展和改革委员会", "发展和改革委", "发展改革委",
+                "工业和信息化厅", "工业和信息化局", "工业和信息化部",
+                "自然资源和规划局", "自然资源和规划厅",
+                "人力资源和社会保障厅", "人力资源和社会保障局", "人力资源和社会保障部",
+                "住房和城乡建设厅", "住房和城乡建设局", "住房和城乡建设部",
+                "文化和旅游厅", "文化和旅游局", "文化和旅游部",
+                "科技和信息化局", "应急管理和安全生产",
+            )
+            agency_suffix_re = re.compile(r"(?:人民政府|政府|办公厅|办公室|委员会|委|厅|局|部|办|司|院|公司|集团|处|科|中心)$")
+            for ridx in range(title_idx + 1, min(title_idx + 6, len(lines))):
+                rline = lines[ridx].strip()
+                if not rline:
+                    continue
+                if re.search(r"〔\d{4}〕\d+号$", rline):
+                    continue
+                if rline.endswith(("：", ":")) and len(rline) <= 60:
+                    rec_body = rline[:-1].strip()
+                    for comp in single_agency_compounds:
+                        rec_body = rec_body.replace(comp, "某委")
+                    parts = [p.strip() for p in re.split(r"[、，,]", rec_body) if p.strip()]
+                    if len(parts) >= 2 and sum(1 for p in parts if agency_suffix_re.search(p)) >= 2:
+                        findings.append(
+                            Finding(
+                                path=path_label,
+                                line=ridx + 1,
+                                severity="medium",
+                                label="qingshi-multi-recipient",
+                                match=rline[:48],
+                                excerpt="请示须遵循一文一主送原则，不得多头主送两个及以上机关；如需相关部门知悉，应在版记抄送。",
+                            )
+                        )
+                break
+
+        if is_report or is_notice or is_letter or is_minutes or is_request:
             report_qingshi_re = re.compile(
                 r"(?:妥否|当否)[，,]?\s*请批[示复]|请予(?:审批|批复|核准|批准)|"
-                r"(?:^|[，,。；;\s])请(?:审批|批复|核准|批准)(?=[。！？\s]|$)"
+                r"(?:^|[，,。；;\s])(?:特此请示|请(?:审批|批复|核准|批准))(?=[。！？\s]|$)"
             )
-            letter_qingshi_re = re.compile(r"^\s*(?:以上[^，,]{0,6}[，,])?(?:妥否|当否)[，,]?\s*请批示[。.]?\s*$")
+            notice_qingshi_re = re.compile(
+                r"^\s*(?:以上[^，,]{0,6}[，,])?(?:(?:妥否|当否)[，,]?\s*请批[示复]|特此请示|请批[示复])[。.]?\s*$"
+            )
+            letter_qingshi_re = re.compile(
+                r"^\s*(?:以上[^，,]{0,6}[，,])?(?:(?:妥否|当否)[，,]?\s*请批[示复]|特此请示)[。.]?\s*$"
+            )
             letter_baoqing_re = re.compile(
-                r"报请贵(?:单位|局|厅|委|部|办|司|院|行|公司)|"
+                r"报请(?:贵|你)(?:单位|局|厅|委|部|办|司|院|行|公司)|"
                 r"(?<![已曾正经])(?<!正在)(?<!曾向)(?<!已向)报请"
-                r"(?!(?:本级|上级)?(?:党委|市委|省委|县委|区委|市政府|省政府|县政府|区政府|国务院|人民政府|董事会|集团(?:公司)?|党组|省厅|市局|区局|县局|主管部门|上级机关|上级部门|省政府办公厅|市政府办公厅|办公厅))"
+                r"(?!(?:本级|上级)?(?:党委|市委|省委|县委|区委|市政府|省政府|县政府|区政府|国务院|人民政府|董事会|集团(?:公司)?|党组|省厅|市局|区局|县局|主管部门|上级机关|上级部门|财政部门|发改部门|有关部门|相关部门|省政府办公厅|市政府办公厅|办公厅))"
             )
-            minutes_bad_closer_re = re.compile(r"^\s*(?:特此通知|特此报告|(?:妥否|当否)[，,]?\s*请批示)[。.]?\s*$")
+            minutes_bad_closer_re = re.compile(
+                r"^\s*(?:特此通知|特此报告|特此请示|(?:妥否|当否)[，,]?\s*请批[示复])[。.]?\s*$"
+            )
+            request_bad_closer_re = re.compile(r"^\s*(?:特此通知|特此报告|特此函告)[。.]?\s*$")
             stacked_qingshi_re = re.compile(r"^\s*以上请示[，,]\s*(?:妥否|当否)[，,]?\s*请批示[。.]?\s*$")
             for idx in range(title_idx + 1, len(lines)):
                 line = lines[idx]
@@ -2897,11 +3343,11 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                             severity="medium",
                             label="genre-closer-mismatch",
                             match=line.strip()[:32],
-                            excerpt="报告不带请批语；如需请批请改用请示或另行行文。",
+                            excerpt="报告/总结不带请批语或“特此请示”；如需请批请改用请示或另行行文。",
                         )
                     )
                     break
-                if is_letter and (letter_baoqing_re.search(masked) or letter_qingshi_re.match(masked)):
+                if is_notice and notice_qingshi_re.match(masked):
                     findings.append(
                         Finding(
                             path=path_label,
@@ -2909,7 +3355,22 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                             severity="medium",
                             label="genre-closer-mismatch",
                             match=line.strip()[:32],
-                            excerpt="平行函件禁用上行用语“报请/请批示”；改用“商请/函请/特此函商/盼复”。",
+                            excerpt="下行通知/通报/公告结尾禁用上行请批语（如“妥否，请批示/特此请示”）。",
+                        )
+                    )
+                    break
+                if is_letter and (
+                    (title_clean.endswith("的函") and letter_baoqing_re.search(masked))
+                    or letter_qingshi_re.match(masked)
+                ):
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=idx + 1,
+                            severity="medium",
+                            label="genre-closer-mismatch",
+                            match=line.strip()[:32],
+                            excerpt="函件/答复禁用上行用语“报请/请批示/请批复”；改用“商请/函请/特此复函/盼复”。",
                         )
                     )
                     break
@@ -2925,6 +3386,18 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                         )
                     )
                     break
+                if is_request and request_bad_closer_re.match(masked):
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=idx + 1,
+                            severity="medium",
+                            label="genre-closer-mismatch",
+                            match=line.strip()[:32],
+                            excerpt="请示属上行文，结尾应使用“妥否，请批示。”等请批语，不应误用“特此通知/报告/函告”。",
+                        )
+                    )
+                    break
                 if is_request and stacked_qingshi_re.match(masked):
                     findings.append(
                         Finding(
@@ -2937,6 +3410,1337 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                         )
                     )
                     break
+    return findings
+
+
+def calendar_and_pct_findings(path_label: str, source: ScanSource) -> list[Finding]:
+    """零误报数学级检测：无效公历日期（如2月29日非闰年、4/6/9/11月31日）与精确差值型百分点误用。"""
+
+    findings: list[Finding] = []
+    full_date_re = re.compile(r"(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日")
+    md_only_re = re.compile(r"(?<!\d)(?<!年)(\d{1,2})月(\d{1,2})日")
+    pct_diff_re = re.compile(
+        r"(?:由|从)[^。！？；;\n]{0,14}?(\d+(?:\.\d+)?)\s*[%％]"
+        r"[^。！？；;\n]{0,14}?(?:提高|提升|增长|增加|上升|下降|降低|回落)(?:至|到)\s*(\d+(?:\.\d+)?)\s*[%％]"
+        r"[^。！？；;\n]{0,20}?(?:提高|提升|增长|增加|上升|下降|降低|减少|回落)(?:了)?\s*(\d+(?:\.\d+)?)\s*[%％]"
+    )
+    for idx, line in enumerate(source.lines_to_scan):
+        if not line.strip():
+            continue
+        quoted = source.quoted_spans[idx] if idx < len(source.quoted_spans) else None
+        masked = _mask_non_prose_spans(line, quoted)
+        checked_spans: list[tuple[int, int]] = []
+        for m in full_date_re.finditer(masked):
+            y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            checked_spans.append((m.start(), m.end()))
+            if not (1900 <= y <= 2100):
+                continue
+            bad = mo < 1 or mo > 12 or d < 1 or d > calendar.monthrange(y, mo)[1]
+            if bad:
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=idx + 1,
+                        severity="high",
+                        label="invalid-calendar-date",
+                        match=m.group(0),
+                        excerpt=f"无效日历日期“{m.group(0)}”（当月无该日或非闰年无2月29日）；请对照实际日历核正。",
+                    )
+                )
+        for m in md_only_re.finditer(masked):
+            if any(s <= m.start() and m.end() <= e for s, e in checked_spans):
+                continue
+            mo, d = int(m.group(1)), int(m.group(2))
+            if (mo in (4, 6, 9, 11) and d >= 31) or (mo == 2 and d >= 30) or d >= 32 or mo > 12 or mo == 0 or d == 0:
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=idx + 1,
+                        severity="high",
+                        label="invalid-calendar-date",
+                        match=m.group(0),
+                        excerpt=f"无效日历日期“{m.group(0)}”（当月无该日）；请对照实际日历核正。",
+                    )
+                )
+        for m in pct_diff_re.finditer(masked):
+            a, b, c = float(m.group(1)), float(m.group(2)), float(m.group(3))
+            diff = abs(b - a)
+            rel = (diff / a * 100.0) if a > 0 else -1.0
+            if diff >= 0.1 and abs(diff - c) <= 0.15 and (rel < 0 or abs(rel - c) >= 0.5):
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=idx + 1,
+                        severity="medium",
+                        label="pct-vs-pp-misuse",
+                        match=m.group(0)[:48],
+                        excerpt=f"百分数之差（{a:g}%至{b:g}%）应表述为“{c:g}个百分点”，而非“{c:g}%”。",
+                    )
+                )
+    return findings
+
+
+def _safe_date(y: int, m: int, d: int) -> date | None:
+    try:
+        if 1900 <= y <= 2100:
+            return date(y, m, d)
+    except ValueError:
+        return None
+    return None
+
+
+def _count_weekdays_inclusive(start: date, end: date) -> int:
+    if end < start:
+        return -1
+    days = 0
+    cur = start
+    while cur <= end:
+        if cur.weekday() < 5:
+            days += 1
+        cur += timedelta(days=1)
+    return days
+
+
+def _find_signoff_date(lines: list[str]) -> tuple[int, date] | None:
+    """定位文末独立成行的成文日期（忽略附注与抄送行）。"""
+    date_line_re = re.compile(r"^\s*(20\d{2})年(\d{1,2})月(\d{1,2})日\s*$")
+    non_empty = [(idx, l.strip()) for idx, l in enumerate(lines) if l.strip()]
+    for idx, text in reversed(non_empty[-10:]):
+        m = date_line_re.match(text)
+        if m:
+            dt = _safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            if dt is not None:
+                return idx + 1, dt
+    return None
+
+
+def arithmetic_deadline_and_authority_findings(path_label: str, source: ScanSource) -> list[Finding]:
+    """高精度确定性硬逻辑核查：算账冲突、截止日早于落款日、任前公示不足5工作日、平级试用期、越权吊销执照及同段状态自相矛盾。"""
+
+    findings: list[Finding] = []
+    lines = source.lines_to_scan
+    full_text = "\n".join(lines)
+
+    # 1. 算账一致性核查（A: 总数+其中/中分项；B: 数量×单价=合计；C: 分项之和+合计；D: 完成数/总数=完成率%）
+    units_pat = r"(?:亿元|万元|元|万人|人|名|项|个|座|户|家|台|套|条|亩|公里|处|件|辆|间|批|张)"
+    num_approx_guard_re = re.compile(r"(?:以上|以下|约\d|左右|\d+(?:\.\d+)?多|\d+(?:\.\d+)?余|近\d|不低于|不超过|超过\d|超\d|至少\d)")
+    qty_price_guard_re = re.compile(r"(?:约\d|左右|含税|另含|运费|折扣|优惠|核减|扣减)")
+    partial_guard_re = re.compile(r"(?:等[，,。；;\s]|等\d|以上|以下|约\d|左右|\d+(?:\.\d+)?余|含\d|包括|不限于|超过\d|各\d|分别占|占比|同比增长|环比|较上年|分别增长|突破)")
+    qty_item_re = re.compile(rf"(\d+(?:\.\d+)?)\s*({units_pat})")
+    total_where_re = re.compile(
+        rf"(\d+(?:\.\d+)?)\s*({units_pat})([^。！？；;\n]{{0,18}}?(?:[，,：:]\s*其中|中[，,：:])[^。！？\n]{{4,180}})"
+    )
+    qty_price_re = re.compile(
+        r"(\d+(?:\.\d+)?)\s*(台|套|件|辆|部|个|座|间|条|箱|批|名|人|亩|平方米|平米)"
+        r"[^。！？；;\n]{0,30}?单价(?:为|约)?\s*(\d+(?:\.\d+)?)\s*(万元|元)\s*/\s*\2"
+        r"[^。！？；;\n]{0,30}?(?:合计|总计|共需|共计|总价|购置费|经费|费用|金额)(?:为|合计|共计)?\s*(\d+(?:\.\d+)?)\s*(万元|元)"
+    )
+    rate_check_re = re.compile(
+        r"(?:共|总计|合计|交办|反馈|计划)[^，。；\n]{0,12}?(\d+)\s*(项|个|户|家|座|处|件|条)"
+        r"[^。！？\n]{0,28}?(?:已完成|已销号|已整改|已办结|已完工|实际开放|仅完工)\s*(\d+)\s*\2"
+        r"[^。！？\n]{0,18}?(?:完成率|销号率|办结率|达标率|占比|进度)(?:为|达)?\s*(\d+(?:\.\d+)?)\s*[%％]"
+    )
+    items_then_total_re = re.compile(
+        rf"([^。！？；;\n]{{4,140}}?)[，,]\s*(?:合计|共计|总计)(?:为)?\s*(\d+(?:\.\d+)?)\s*({units_pat})"
+    )
+
+    # 2. 未来行动截止日早于文末成文日期
+    signoff_info = _find_signoff_date(lines)
+    signoff_date = signoff_info[1] if signoff_info else None
+    future_deadline_re = re.compile(
+        r"(?:请|须|务必|务于|须于|应于|请于|请务于|请在)[^。！？；;\n]{0,14}?"
+        r"(20\d{2})年(\d{1,2})月(\d{1,2})日[^。！？；;\n]{0,16}?"
+        r"(?:前|之前|以前)[^。！？；;\n]{0,26}?(?:反馈|报送|提交|上报|回复|送达|报名|完成|汇总|寄出|交回|上传|发至|报我|反映|提出|申辩)"
+    )
+    past_tense_guard_re = re.compile(r"(?:已于|已完成|此前|原定|截至|补报|已报)")
+
+    # 3. 任前公示不足法定 5 个工作日
+    pub_range_re = re.compile(
+        r"(20\d{2})年(\d{1,2})月(\d{1,2})日\s*(?:至|到|—|-|~)\s*(?:(20\d{2})年)?(?:(\d{1,2})月)?(\d{1,2})日"
+    )
+    pub_short_num_re = re.compile(r"任前公示[^。！？；;\n]{0,12}?(?:仅|为|共)?\s*([1-4])\s*(?:个工作日|天|日)")
+
+    # 4. 平级转任误设试用期
+    same_level_re = re.compile(r"(?:平级转任|同级转任|平级调任|同级调整)")
+    no_probation_re = re.compile(r"(?:不设|不实行|不再实行|无|无需|免予)[^，。；\n]{0,4}试用期")
+
+    # 5. 非市场监管/立法机关规范性文件擅设“吊销营业执照”
+    non_amr_dept_re = re.compile(
+        r"(?:体育|教育|文旅|文化和旅游|住建|住房和城乡建设|农业农村|水利|水务|卫健|卫生健康|交通|交通运输|民政|人社|人力资源和社会保障|商务|工信|工业和信息化|林业|园林|城管|城市管理|生态环境)(?:局|委|厅|办)"
+    )
+    amr_or_law_re = re.compile(r"(?:市场监管|市场监督管理|工商|人民代表大会|人大常委会|国务院令|移交市场监管|由市场监管)")
+
+    # 6. 同段状态自相矛盾（未完/未开工/未评审/搜救/试运行 vs 全部销号/全面竣工/全面结束/正式竣工验收）
+    pending_cue_re = re.compile(
+        r"(?:(?:尚在|仍在|正在|尚未)(?:制定|编制|推进|改造|整改|施工|搜救|核查|开展|办理|研究)|"
+        r"尚未完成(?:财政投资评审|审批|立项|招标|验收)|"
+        r"预计(?:将于)?[^，。；\n]{0,10}开工|"
+        r"仍有\s*\d+[^，。；\n]{0,16}(?:尚在|仍在|尚未|正在|未完成|失联))"
+    )
+    all_done_re = re.compile(
+        r"(?:已全部完成整改销号|已全部整改销号|已全部完成|已全部办结|已全面结束|已全部整改到位|已全面竣工|已全面完成正式竣工验收)"
+    )
+    trial_unchecked_re = re.compile(
+        r"(?:(?:局部|尚处于|仍处于)?试运行(?:阶段)?|"
+        r"(?:压力测试|等保测评|安全测评|消防验收|专项验收)[^，。；\n]{0,8}尚未开展|"
+        r"经(?:承建方|施工方|施工单位|开发商)自查)"
+    )
+    formal_accept_re = re.compile(r"(?:已通过正式竣工验收|已通过正式验收|已完成正式竣工验收|已全面完成正式竣工验收)")
+
+    is_non_amr_doc = bool(non_amr_dept_re.search(full_text[:300]) or non_amr_dept_re.search(full_text[-200:])) and not bool(
+        amr_or_law_re.search(full_text[:300])
+    )
+
+    for idx, line in enumerate(lines):
+        if not line.strip():
+            continue
+        quoted = source.quoted_spans[idx] if idx < len(source.quoted_spans) else None
+        masked = _mask_non_prose_spans(line, quoted)
+        line_no = idx + 1
+
+        # 1A: 总数 + 其中/中分项
+        for m in total_where_re.finditer(masked):
+            head_ctx = masked[max(0, m.start() - 12) : m.start() + 14]
+            if num_approx_guard_re.search(head_ctx):
+                continue
+            total_val = float(m.group(1))
+            total_unit = m.group(2)
+            tail = m.group(3)
+            # 排除“在选定的3个试点社区中，新建养老站5个、托育点4个”类范围容器基数
+            if re.search(r"中[，,：:]", tail) and "其中" not in tail and re.search(r"(?:在|对|从|于)[^，。；\n]{0,12}$", masked[max(0, m.start() - 14) : m.start()]):
+                continue
+            # 只截取“其中”或“中，”之后的明细子句（止于下一句号/分号，且遇独立进度/状态转换子句截断）
+            sub_m = re.search(r"(?:[，,：:]\s*其中|中[，,：:])([^。！？；;\n]{4,160})", tail)
+            if not sub_m:
+                continue
+            breakdown = re.split(r"[，,]\s*(?:已(?:完成|整改|办结|销号|完工|建成|解决|投运|处置)|目前|另有|其余)", sub_m.group(1), maxsplit=1)[0]
+            if partial_guard_re.search(breakdown) or "其中" in breakdown:
+                continue
+            currency_units = ("亿元", "万元", "元")
+            if total_unit in currency_units:
+                tot_norm, _, tot_scale = _normalize_table_unit_val(total_val, total_unit)
+                conv_vals = [
+                    _normalize_table_unit_val(float(v), u)[0]
+                    for v, u in qty_item_re.findall(breakdown)
+                    if u in currency_units
+                ]
+                if len(conv_vals) < 2:
+                    continue
+                subtotal_norm = sum(conv_vals)
+                subtotal = subtotal_norm / tot_scale
+                tol = max(0.05, 0.005 * total_val)
+            else:
+                same_unit_vals = [float(v) for v, u in qty_item_re.findall(breakdown) if u == total_unit]
+                if len(same_unit_vals) < 2:
+                    continue
+                subtotal = sum(same_unit_vals)
+                tol = max(0.05, 0.005 * total_val)
+            # 仅显式穷尽表述（分别/构成/其余/全部为等）才检查 subtotal < total_val；非穷尽列举仅拦 subtotal > total_val
+            is_exhaustive = bool(re.search(r"(?:分别|具体为|其余|剩余|构成|共分|分为|全部为|依次为)", breakdown))
+            if subtotal > total_val + tol or (is_exhaustive and subtotal < total_val - tol):
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=line_no,
+                        severity="high",
+                        label="math-sum-conflict",
+                        match=m.group(0)[:56],
+                        excerpt=f"分项之和（{subtotal:g}{total_unit}）与总计（{total_val:g}{total_unit}）不符，请复核算账口径。",
+                    )
+                )
+
+        # 1B: 数量 × 单价 ≠ 合计
+        for m in qty_price_re.finditer(masked):
+            if qty_price_guard_re.search(m.group(0)):
+                continue
+            qty = float(m.group(1))
+            uprice = float(m.group(3)) * (10000.0 if m.group(4) == "万元" else 1.0)
+            stated = float(m.group(5)) * (10000.0 if m.group(6) == "万元" else 1.0)
+            expected = qty * uprice
+            if expected > 0 and abs(expected - stated) > max(0.02 * expected, 1.0):
+                exp_disp = f"{expected / 10000.0:g}万元" if m.group(6) == "万元" else f"{expected:g}元"
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=line_no,
+                        severity="high",
+                        label="math-sum-conflict",
+                        match=m.group(0)[:56],
+                        excerpt=f"数量×单价应为 {exp_disp}，与文中合计 {m.group(5)}{m.group(6)} 不符，请复核计算。",
+                    )
+                )
+
+        # 1C: 完成数 / 总数 ≠ 完成率%（排除投资完成率/按期办结率等异口径比率）
+        diff_rate_guard_re = re.compile(
+            r"(?:投资|资金|预算|经费|产值|营收|收益|按期|按时|及时|满意|合格|优良|抽检|覆盖)(?:完成率|办结率|达标率|销号率|进度|占比)"
+        )
+        for m in rate_check_re.finditer(masked):
+            if diff_rate_guard_re.search(m.group(0)):
+                continue
+            tot_n, part_n, stated_pct = int(m.group(1)), int(m.group(3)), float(m.group(4))
+            if tot_n > 0 and 0 < part_n <= tot_n:
+                exp_pct = part_n / tot_n * 100.0
+                if abs(exp_pct - stated_pct) > 1.0:
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=line_no,
+                            severity="high",
+                            label="math-sum-conflict",
+                            match=m.group(0)[:56],
+                            excerpt=f"{part_n}/{tot_n} 实际占比约 {exp_pct:.1f}%，与文中“{stated_pct:g}%”不符，请核对分母与比例。",
+                        )
+                    )
+
+        # 1D: 同句前项之和 + 合计/总计（排除每组乘法、核减扣减及前导摸排总数子句）
+        deduct_or_mul_re = re.compile(r"(?:每(?:组|人|户|家|台|批|次|日|月|年)|各组|核减|扣减|扣除|减去|收回|退回|压减|调减|结余)")
+        lead_base_split_re = re.compile(r"(?:针对|围绕|对|摸排的|排查的|发现的|拟对)[^，,。；;\n]{1,24}[，,]")
+        for m in items_then_total_re.finditer(masked):
+            prefix = m.group(1)
+            if "其中" in prefix or num_approx_guard_re.search(m.group(0)) or partial_guard_re.search(prefix):
+                continue
+            if deduct_or_mul_re.search(prefix):
+                continue
+            if "单价" in prefix or "/" in prefix:
+                continue
+            # 若句首是“针对摸排的20处积水点，实施清淤12处、改造8处”，剥离前导基数子句再求分项和
+            m_lead = lead_base_split_re.match(prefix.strip())
+            if m_lead:
+                prefix = prefix.strip()[m_lead.end() :]
+            total_val = float(m.group(2))
+            total_unit = m.group(3)
+            # 同义量词归一（人/名视作同单位）；金额支持万元/元混合归一
+            if total_unit in ("亿元", "万元", "元"):
+                _, _, tot_scale = _normalize_table_unit_val(total_val, total_unit)
+                items = [
+                    _normalize_table_unit_val(float(v), u)[0] / tot_scale
+                    for v, u in qty_item_re.findall(prefix)
+                    if u in ("亿元", "万元", "元")
+                ]
+            else:
+                compat = {"人", "名"} if total_unit in ("人", "名") else {total_unit}
+                items = [float(v) for v, u in qty_item_re.findall(prefix) if u in compat]
+            if len(items) >= 2:
+                subtotal = sum(items)
+                tol = max(0.05, 0.005 * total_val)
+                if abs(subtotal - total_val) > tol and (subtotal > total_val + tol or re.search(r"[、和及]|另加", prefix)):
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=line_no,
+                            severity="high",
+                            label="math-sum-conflict",
+                            match=m.group(0)[-56:],
+                            excerpt=f"前文分项之和（{subtotal:g}{total_unit}）与合计（{total_val:g}{total_unit}）不符，请复核。",
+                        )
+                    )
+
+        # 2. 截止/反馈日早于成文日期（仅对表格行或当前截止日所在分句的“已完成/已办结”历史记录豁免，不致盲同段后续新限期）
+        if signoff_date is not None:
+            _completed_task_re = re.compile(r"已完成|已办结|已报送|已销号|已通过|已验收|已竣工|已落实|已归档|已按期")
+            is_table_row = masked.lstrip().startswith("|") or ("\t" in masked)
+            for m in future_deadline_re.finditer(masked):
+                if past_tense_guard_re.search(m.group(0)):
+                    continue
+                if is_table_row:
+                    if _completed_task_re.search(masked):
+                        continue
+                else:
+                    c_start = max((masked.rfind(ch, 0, m.start()) for ch in "。；;！？!，,\n"), default=-1) + 1
+                    c_end_candidates = [masked.find(ch, m.end()) for ch in "。；;！？!，,\n"]
+                    c_end_valid = [pos for pos in c_end_candidates if pos != -1]
+                    c_end = min(c_end_valid) if c_end_valid else len(masked)
+                    local_clause = masked[c_start:c_end]
+                    if _completed_task_re.search(local_clause):
+                        continue
+                    # Also handle "于11月1日前报送的清单，已按期办结" (only when local_clause itself is NOT an imperative mandate like "请…于…前报送")
+                    sent_end_valid = [masked.find(ch, m.end()) for ch in "。；;！？!\n" if masked.find(ch, m.end()) != -1]
+                    sent_end = min(sent_end_valid) if sent_end_valid else len(masked)
+                    after_seg = masked[m.end() : min(sent_end, m.end() + 20)]
+                    if (
+                        not re.search(r"请|须|应|务必", local_clause)
+                        and _completed_task_re.search(after_seg)
+                        and not re.search(r"请|须|应|务必|于\s*\d", after_seg)
+                    ):
+                        continue
+                dl = _safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+                if dl is not None and dl < signoff_date:
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=line_no,
+                            severity="high",
+                            label="deadline-before-signoff",
+                            match=m.group(0)[:48],
+                            excerpt=f"要求反馈/报送截止日期（{dl.year}年{dl.month}月{dl.day}日）早于文末成文日期（{signoff_date.year}年{signoff_date.month}月{signoff_date.day}日），请核正。",
+                        )
+                    )
+
+        # 3. 任前公示不足法定 5 个工作日
+        if "任前公示" in masked or "任职公示" in masked:
+            flagged_pub = False
+            for m in pub_range_re.finditer(masked):
+                y1, mo1, d1 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                y2 = int(m.group(4)) if m.group(4) else y1
+                mo2 = int(m.group(5)) if m.group(5) else mo1
+                d2 = int(m.group(6))
+                dt1, dt2 = _safe_date(y1, mo1, d1), _safe_date(y2, mo2, d2)
+                if dt1 and dt2:
+                    wd = _count_weekdays_inclusive(dt1, dt2)
+                    if 0 <= wd < 5:
+                        findings.append(
+                            Finding(
+                                path=path_label,
+                                line=line_no,
+                                severity="high",
+                                label="renmian-publicity-short",
+                                match=m.group(0),
+                                excerpt=f"任前公示期（{m.group(0)}）最多仅 {wd} 个工作日，未满法定不少于 5 个工作日的硬性要求。",
+                            )
+                        )
+                        flagged_pub = True
+            if not flagged_pub:
+                m_sn = pub_short_num_re.search(masked)
+                if m_sn and "不少于" not in masked:
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=line_no,
+                            severity="high",
+                            label="renmian-publicity-short",
+                            match=m_sn.group(0),
+                            excerpt="干部任前公示期不少于 5 个工作日，请核查公示时长是否合规。",
+                        )
+                    )
+
+        # 4. 平级转任误设试用期
+        for sent in re.split(r"[。！？；;]", masked):
+            if same_level_re.search(sent) and "试用期" in sent and not no_probation_re.search(sent):
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=line_no,
+                        severity="high",
+                        label="same-level-probation",
+                        match=sent.strip()[:48],
+                        excerpt="平级转任同类同级领导职务依法不设任职试用期，请核查“平级转任”与“试用期”表述是否冲突。",
+                    )
+                )
+
+        # 5. 非市场监管部门规范性文件擅设吊销营业执照
+        if is_non_amr_doc and "吊销" in masked and "营业执照" in masked and not amr_or_law_re.search(masked):
+            m_ov = re.search(r"[^。！？；;\n]{0,24}吊销(?:其)?营业执照", masked)
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=line_no,
+                    severity="high",
+                    label="overreach-penalty-clause",
+                    match=(m_ov.group(0) if m_ov else "吊销营业执照")[:48],
+                    excerpt="吊销营业执照属市场监管部门法定职权且须有法律/行政法规依据，普通部门规范性文件无权擅设。",
+                )
+            )
+
+        # 6. 同段状态自相矛盾
+        if not re.search(r"除[^。；\n]{0,20}(?:外|以外)", masked):
+            m_pend = pending_cue_re.search(masked)
+            m_done = all_done_re.search(masked)
+            if m_pend and m_done:
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=line_no,
+                        severity="high",
+                        label="status-self-contradiction",
+                        match=masked[min(m_pend.start(), m_done.start()):max(m_pend.end(), m_done.end())][:56],
+                        excerpt=f"同段既称“{m_pend.group(0)}”又断定“{m_done.group(0)}”，状态自相矛盾，请核实口径。",
+                    )
+                )
+            m_trial = trial_unchecked_re.search(masked)
+            m_acc = formal_accept_re.search(masked)
+            if m_trial and m_acc:
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=line_no,
+                        severity="high",
+                        label="status-self-contradiction",
+                        match=masked[min(m_trial.start(), m_acc.start()):max(m_trial.end(), m_acc.end())][:56],
+                        excerpt=f"同段既称“{m_trial.group(0)}”又宣称“{m_acc.group(0)}”，阶段状态越级矛盾，请核实。",
+                    )
+                )
+
+    findings.extend(_markdown_table_arithmetic_findings(path_label, lines))
+    findings.extend(cross_paragraph_data_conflict_findings(path_label, source))
+    return findings
+
+
+_TABLE_MD_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
+_TABLE_SUMMARY_LABEL_RE = re.compile(
+    r"^(?:合计|总计|总计金额|费用合计|经费合计|预算合计|金额合计|[^。\n]{0,10}小计|汇总)(?:[（(][^）)\n]{1,12}[）)])?$"
+)
+_TABLE_SUBTOTAL_LABEL_RE = re.compile(r"^[^。\n]{0,10}小计(?:[（(][^）)\n]{1,12}[）)])?$")
+_TABLE_SUBDETAIL_LABEL_RE = re.compile(r"^(?:其中|含|——\s*其中|-\s*其中|[（(]其中)")
+_TABLE_PARTIAL_LABEL_RE = re.compile(r"(?:等$|其他未列|示例|仅列|部分|其余略)")
+_TABLE_NON_ADDITIVE_HDR_RE = re.compile(
+    r"(?:序号|编号|代码|年份|年度|日期|时间|占比|比例|比重|百分比|[\u4e00-\u9fff]率|增速|增幅|"
+    r"[（(]\s*[%％]\s*[）)]|同比|环比|单价|均价|平均|均值|标准|得分|评分|分值|指数|系数|排名|名次|等级|"
+    r"电话|手机号|备注|说明|负责人|型号|规格|来源|状态|进度)"
+)
+_TABLE_PARENT_TIER_RE = re.compile(r"^[一二三四五六七八九十]+、")
+_TABLE_CHILD_TIER_RE = re.compile(r"^(?:\d+[.、]|（[一二三四五六七八九十]+）|\(\d+\))")
+_TABLE_QTY_HDR_RE = re.compile(r"(?:^数量$|数量[（(]|采购数量|拟购数量|件数|台数|套数|人数|购置数量)")
+_TABLE_PRICE_HDR_RE = re.compile(r"(?:单价|单位造价|单位成本|(?:补助|补贴|资助|奖励|收费)标准)")
+_TABLE_PRICE_GUARD_HDR_RE = re.compile(r"(?:均价|最高|最低|限价|区间|参考|指导)")
+_TABLE_AMT_HDR_RE = re.compile(r"(?:金额|总价|预算|费用|经费|小计|合计|测算金额|投资额|总金额)")
+_TABLE_AMT_GUARD_HDR_RE = re.compile(r"(?:折后|差额|核减|自筹|补贴|补助|拨款|配套)")
+_TABLE_EXTRA_FACTOR_HDR_RE = re.compile(
+    r"(?:天数|月数|年数|期数|课时|小时|次|折扣|系数|税率|比例|补贴率|补助率|人天|人月|面积|重量|里程|时长)"
+)
+_TABLE_COUNT_HDR_HINT_RE = re.compile(
+    r"(?:数量|人数|金额|费用|经费|预算|合计|总计|小计|条数|件数|个数|台数|套数|项数|家数|户数|座数|辆|库容|面积|投资)"
+)
+_TABLE_CELL_NUM_RE = re.compile(
+    r"^([+-]?)[￥¥]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*"
+    r"(亿元|万元|元|万人|人|名|项|个|座|户|家|台|套|条|亩|公里|处|件|辆|间|批|张|次|万吨|吨|万千瓦|千瓦|平方米|平米|P|T|GB|TB)?$"
+)
+_TABLE_ZERO_PLACEHOLDER_RE = re.compile(r"^(?:—+|--|-|无|/|／|暂无)$")
+_TABLE_HDR_UNIT_RE = re.compile(
+    r"[（(]\s*(亿元|万元|元|万人|人|名|项|个|座|户|家|台|套|条|亩|公里|处|件|辆|间|批|张|次|万吨|吨|万千瓦|千瓦|平方米|平米)\s*(?:/[^）)]*)?[）)]"
+)
+_TABLE_APPROX_CHAR_RE = re.compile(r"[%％~～±约左右余超含第年日月倍]|以上|以下|待定|按实")
+_TABLE_BOLD_RE = re.compile(r"\*\*([^*\n]+?)\*\*")
+
+
+def _clean_table_cell(raw: str) -> str:
+    text = _TABLE_BOLD_RE.sub(r"\1", raw or "")
+    return re.sub(r"[\s\u3000]+", " ", text).strip()
+
+
+def _extract_table_header_unit(header: str) -> str:
+    m = _TABLE_HDR_UNIT_RE.search(header)
+    return m.group(1) if m else ""
+
+
+def _parse_table_number(raw_cell: str, header: str, header_unit: str) -> tuple[str, float, str]:
+    cleaned = _clean_table_cell(raw_cell)
+    if not cleaned:
+        return ("blank", 0.0, "")
+    if _TABLE_ZERO_PLACEHOLDER_RE.match(cleaned):
+        return ("zero_dash", 0.0, header_unit)
+    if _TABLE_APPROX_CHAR_RE.search(cleaned):
+        return ("text", 0.0, "")
+    m = _TABLE_CELL_NUM_RE.match(cleaned)
+    if not m:
+        return ("text", 0.0, "")
+    sign_s, int_part, frac_part, cell_unit = m.group(1), m.group(2), m.group(3), m.group(4) or ""
+    val = float(int_part.replace(",", "") + (f".{frac_part}" if frac_part else ""))
+    if sign_s == "-":
+        val = -val
+    eff_unit = cell_unit or header_unit
+    if (
+        not eff_unit
+        and not sign_s
+        and frac_part is None
+        and "," not in int_part
+        and 1900 <= val <= 2100
+        and not _TABLE_COUNT_HDR_HINT_RE.search(header)
+    ):
+        return ("text", 0.0, "")
+    return ("num", val, eff_unit)
+
+
+def _normalize_table_unit_val(val: float, unit: str) -> tuple[float, str, float]:
+    scale_map = {
+        "亿元": (1e8, "元"),
+        "万元": (1e4, "元"),
+        "元": (1.0, "元"),
+        "万人": (1e4, "人"),
+        "人": (1.0, "人"),
+        "名": (1.0, "人"),
+        "万吨": (1e4, "吨"),
+        "吨": (1.0, "吨"),
+        "万千瓦": (1e4, "千瓦"),
+        "千瓦": (1.0, "千瓦"),
+    }
+    if unit in scale_map:
+        scale, base = scale_map[unit]
+        return val * scale, base, scale
+    return val, unit, 1.0
+
+
+def _audit_table_rows(
+    path_label: str,
+    headers: list[str],
+    rows: list[tuple[int, list[str]]],
+    *,
+    table_tag: str = "",
+) -> list[Finding]:
+    """对单张表格执行高精度列合计（小计/合计/总计）与同行数量×单价=金额核验。"""
+
+    findings: list[Finding] = []
+    clean_headers = [_clean_table_cell(h) for h in headers]
+    ncols = len(clean_headers)
+    if ncols < 2 or len(rows) < 1:
+        return findings
+
+    header_units = [_extract_table_header_unit(h) for h in clean_headers]
+
+    # A. 纵向列汇总核验（小计 / 合计 / 总计）
+    detail_since_subtotal: list[list[str]] = []
+    subtotal_rows: list[list[str]] = []
+    all_detail_rows: list[list[str]] = []
+    has_partial_row = False
+
+    def _row_label(cells: list[str]) -> str:
+        for cell in cells[:2]:
+            c = _clean_table_cell(cell)
+            if c and not _TABLE_CELL_NUM_RE.match(c):
+                return c
+        return _clean_table_cell(cells[0]) if cells else ""
+
+    for line_no, raw_cells in rows:
+        cells = list(raw_cells[:ncols]) + [""] * max(0, ncols - len(raw_cells))
+        label = _row_label(cells)
+        if not any(_clean_table_cell(c) for c in cells):
+            continue
+        if _TABLE_PARTIAL_LABEL_RE.search(label):
+            has_partial_row = True
+            continue
+        if _TABLE_SUBDETAIL_LABEL_RE.match(label):
+            continue
+
+        if _TABLE_SUMMARY_LABEL_RE.match(label):
+            is_sub = bool(_TABLE_SUBTOTAL_LABEL_RE.match(label))
+            if is_sub:
+                slice_rows = list(detail_since_subtotal)
+                detail_since_subtotal = []
+                subtotal_rows.append(cells)
+            else:
+                if has_partial_row:
+                    continue
+                if subtotal_rows:
+                    slice_rows = list(subtotal_rows) + list(detail_since_subtotal)
+                else:
+                    slice_rows = list(all_detail_rows)
+
+            if len(slice_rows) < 2:
+                continue
+
+            # 分层预算表防双倍累加：若明细行同时包含“一、大类”与“1./（一）子项”，仅按顶层大类行求和
+            if not subtotal_rows or is_sub:
+                row_labels = [_row_label(r) for r in slice_rows]
+                has_parent = any(_TABLE_PARENT_TIER_RE.match(lb) for lb in row_labels)
+                has_child = any(_TABLE_CHILD_TIER_RE.match(lb) for lb in row_labels)
+                if has_parent and has_child:
+                    parent_only = [r for r, lb in zip(slice_rows, row_labels) if _TABLE_PARENT_TIER_RE.match(lb)]
+                    if len(parent_only) >= 1:
+                        slice_rows = parent_only
+                        if len(slice_rows) < 2:
+                            continue
+
+            for col_i in range(1, ncols):
+                hdr = clean_headers[col_i]
+                if _TABLE_NON_ADDITIVE_HDR_RE.search(hdr):
+                    continue
+                st_kind, st_val, st_unit = _parse_table_number(cells[col_i], hdr, header_units[col_i])
+                if st_kind != "num":
+                    continue
+                st_norm, st_base_unit, st_scale = _normalize_table_unit_val(st_val, st_unit)
+
+                num_count = 0
+                norm_sum = 0.0
+                aborted = False
+                for r_cells in slice_rows:
+                    c_kind, c_val, c_unit = _parse_table_number(r_cells[col_i], hdr, header_units[col_i])
+                    if c_kind in ("text", "blank"):
+                        aborted = True
+                        break
+                    if c_kind == "zero_dash":
+                        continue
+                    c_norm, c_base_unit, _ = _normalize_table_unit_val(c_val, c_unit)
+                    if c_base_unit != st_base_unit:
+                        aborted = True
+                        break
+                    norm_sum += c_norm
+                    num_count += 1
+                if aborted or num_count < 2:
+                    continue
+
+                tol = max(0.02 * st_scale, 0.005 * abs(st_norm))
+                if abs(norm_sum - st_norm) > tol:
+                    calc_disp = norm_sum / st_scale
+                    prefix = f"{table_tag}·" if table_tag else ""
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=line_no,
+                            severity="high",
+                            label="table-sum-conflict",
+                            match=f"{prefix}{label}·{hdr}（{_clean_table_cell(cells[col_i])}）"[:56],
+                            excerpt=f"表格“{hdr}”列分项之和（{calc_disp:g}{st_unit}）与“{label}”行（{st_val:g}{st_unit}）不符，请复核表格算账。",
+                        )
+                    )
+        else:
+            detail_since_subtotal.append(cells)
+            all_detail_rows.append(cells)
+
+    # B. 横向同行 数量 × 单价 = 金额 核验（存在天数/折扣/比例等第三因子列时自动跳过）
+    if not any(_TABLE_EXTRA_FACTOR_HDR_RE.search(h) for h in clean_headers):
+        qty_cols = [i for i, h in enumerate(clean_headers) if _TABLE_QTY_HDR_RE.search(h)]
+        price_cols = [
+            i for i, h in enumerate(clean_headers)
+            if _TABLE_PRICE_HDR_RE.search(h) and not _TABLE_PRICE_GUARD_HDR_RE.search(h)
+        ]
+        amt_cols = [
+            i for i, h in enumerate(clean_headers)
+            if _TABLE_AMT_HDR_RE.search(h) and not _TABLE_AMT_GUARD_HDR_RE.search(h)
+        ]
+        if len(qty_cols) == 1 and len(price_cols) == 1 and len(amt_cols) == 1:
+            qc, pc, ac = qty_cols[0], price_cols[0], amt_cols[0]
+            if len({qc, pc, ac}) == 3:
+                for line_no, raw_cells in rows:
+                    cells = list(raw_cells[:ncols]) + [""] * max(0, ncols - len(raw_cells))
+                    label = _row_label(cells)
+                    if not label or _TABLE_SUMMARY_LABEL_RE.match(label) or _TABLE_SUBDETAIL_LABEL_RE.match(label):
+                        continue
+                    q_k, q_v, q_u = _parse_table_number(cells[qc], clean_headers[qc], header_units[qc])
+                    p_k, p_v, p_u = _parse_table_number(cells[pc], clean_headers[pc], header_units[pc])
+                    a_k, a_v, a_u = _parse_table_number(cells[ac], clean_headers[ac], header_units[ac])
+                    if q_k != "num" or p_k != "num" or a_k != "num" or q_v <= 0 or p_v <= 0 or a_v <= 0:
+                        continue
+                    q_norm, _, _ = _normalize_table_unit_val(q_v, q_u)
+                    p_norm, p_base, _ = _normalize_table_unit_val(p_v, p_u)
+                    a_norm, a_base, a_scale = _normalize_table_unit_val(a_v, a_u)
+                    if p_base != a_base:
+                        continue
+                    expected = q_norm * p_norm
+                    tol = max(0.02 * expected, 0.02 * a_scale, 1.0 if a_base == "元" else 0.02)
+                    if abs(expected - a_norm) > tol:
+                        exp_disp = expected / a_scale
+                        prefix = f"{table_tag}·" if table_tag else ""
+                        findings.append(
+                            Finding(
+                                path=path_label,
+                                line=line_no,
+                                severity="high",
+                                label="table-sum-conflict",
+                                match=f"{prefix}{label}（{q_v:g}{q_u}×{p_v:g}{p_u}≠{a_v:g}{a_u}）"[:56],
+                                excerpt=f"表格“{label}”行数量×单价应为 {exp_disp:g}{a_u}，与“{clean_headers[ac]}”列（{a_v:g}{a_u}）不符，请复核。",
+                            )
+                        )
+
+    return findings
+
+
+def _split_md_pipe_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    placeholder = "\x00PIPE\x00"
+    s = s.replace("\\|", placeholder)
+    return [cell.replace(placeholder, "|").strip() for cell in s.split("|")]
+
+
+def _markdown_table_arithmetic_findings(path_label: str, lines: list[str]) -> list[Finding]:
+    """扫描 Markdown 管道表格的列汇总与同行乘法一致性。"""
+
+    findings: list[Finding] = []
+    idx = 0
+    total = len(lines)
+    while idx + 1 < total:
+        line = lines[idx]
+        if "|" in line and _TABLE_MD_SEP_RE.match(lines[idx + 1]):
+            headers = _split_md_pipe_row(line)
+            if len(headers) >= 2:
+                cursor = idx + 2
+                rows: list[tuple[int, list[str]]] = []
+                while cursor < total and "|" in lines[cursor] and not _TABLE_MD_SEP_RE.match(lines[cursor]):
+                    row_cells = _split_md_pipe_row(lines[cursor])
+                    rows.append((cursor + 1, row_cells))
+                    cursor += 1
+                findings.extend(_audit_table_rows(path_label, headers, rows))
+                idx = cursor
+                continue
+        idx += 1
+    return findings
+
+
+def _docx_cell_visible_text(tc: ElementTree.Element) -> str:
+    """提取 DOCX 单元格可见文本（忽略修订删除 w:del 与隐藏文字 w:vanish）。"""
+
+    parts: list[str] = []
+
+    def _walk(node: ElementTree.Element) -> None:
+        tag = node.tag.rsplit("}", 1)[-1]
+        ns = node.tag.rsplit("}", 1)[0] + "}" if "}" in node.tag else ""
+        if ns in WORD_MAIN_NAMESPACES and tag in {"del", "delText", "tbl"}:
+            return
+        if ns in WORD_MAIN_NAMESPACES and tag == "r" and run_is_hidden(node):
+            return
+        if ns in WORD_MAIN_NAMESPACES and tag == "t" and node.text:
+            parts.append(node.text)
+            return
+        if ns in WORD_MAIN_NAMESPACES and tag == "p" and parts:
+            parts.append(" ")
+        for child in node:
+            _walk(child)
+
+    _walk(tc)
+    return "".join(parts).strip()
+
+
+def _scan_docx_tables_from_root(root: ElementTree.Element, path_label: str) -> list[Finding]:
+    """扫描 word/document.xml 中的顶层 <w:tbl> 表格算账一致性（零外部依赖）。"""
+
+    findings: list[Finding] = []
+    ns = root.tag.rsplit("}", 1)[0] + "}" if "}" in root.tag else ""
+    if ns not in WORD_MAIN_NAMESPACES:
+        return findings
+    body = root.find(f"{ns}body")
+    if body is None:
+        return findings
+
+    top_tables: list[tuple[int, ElementTree.Element]] = []
+    para_counter = 1
+
+    def _collect(container: ElementTree.Element) -> None:
+        nonlocal para_counter
+        for child in container:
+            tag = child.tag.rsplit("}", 1)[-1]
+            if tag == "p":
+                para_counter += 1
+            elif tag == "tbl":
+                top_tables.append((para_counter, child))
+                para_counter += sum(1 for _ in child.iter(f"{ns}p"))
+            elif tag == "sdt":
+                sdt_c = child.find(f"{ns}sdtContent")
+                if sdt_c is not None:
+                    _collect(sdt_c)
+
+    _collect(body)
+
+    for tbl_idx, (approx_line, tbl) in enumerate(top_tables, start=1):
+        # 跳过含纵向合并单元格的复杂版式表
+        if any(elem.tag == f"{ns}vMerge" for elem in tbl.iter()):
+            continue
+        parsed_rows: list[tuple[list[str], list[int]]] = []
+        for tr in tbl.findall(f"{ns}tr"):
+            row_texts: list[str] = []
+            row_spans: list[int] = []
+            for tc in tr.findall(f"{ns}tc"):
+                tc_pr = tc.find(f"{ns}tcPr")
+                span = 1
+                if tc_pr is not None:
+                    gs = tc_pr.find(f"{ns}gridSpan")
+                    if gs is not None:
+                        val = gs.get(f"{ns}val") or ""
+                        if val.isdigit() and int(val) >= 1:
+                            span = int(val)
+                row_texts.append(_docx_cell_visible_text(tc))
+                row_spans.append(span)
+            if row_texts:
+                parsed_rows.append((row_texts, row_spans))
+        if len(parsed_rows) < 3:
+            continue
+        header_idx = 0
+        if len(parsed_rows[0][0]) == 1 and parsed_rows[0][1][0] > 1 and len(parsed_rows) >= 4:
+            header_idx = 1
+        hdr_texts, hdr_spans = parsed_rows[header_idx]
+        if any(sp > 1 for sp in hdr_spans) or len(hdr_texts) < 2:
+            continue
+        ncols = len(hdr_texts)
+        data_rows: list[tuple[int, list[str]]] = []
+        invalid_merge = False
+        for r_offset, (r_texts, r_spans) in enumerate(parsed_rows[header_idx + 1 :], start=1):
+            expanded: list[str] = []
+            for c_i, (txt, sp) in enumerate(zip(r_texts, r_spans)):
+                expanded.append(txt)
+                if sp > 1:
+                    if c_i == 0 and _TABLE_SUMMARY_LABEL_RE.match(_clean_table_cell(txt)):
+                        expanded.extend([""] * (sp - 1))
+                    else:
+                        invalid_merge = True
+                        break
+            if invalid_merge or len(expanded) != ncols:
+                invalid_merge = True
+                break
+            data_rows.append((approx_line + r_offset, expanded))
+        if invalid_merge or len(data_rows) < 2:
+            continue
+        findings.extend(_audit_table_rows(path_label, hdr_texts, data_rows, table_tag=f"表{tbl_idx}"))
+    return findings
+
+
+def scan_docx_tables(path: Path, *, path_label: str | None = None) -> list[Finding]:
+    """对外公开接口：直接核验单个 DOCX 文件主文档表格的算账一致性。"""
+
+    label = path_label or str(path)
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            if "word/document.xml" not in set(zf.namelist()):
+                return []
+            data = zf.read("word/document.xml")
+            if dtd_payload_present(data):
+                raise InputReadError("DOCX 部件含 DTD，拒绝解析: word/document.xml")
+            root = ElementTree.fromstring(data)
+    except (zipfile.BadZipFile, ElementTree.ParseError, OSError) as exc:
+        raise InputReadError(f"无法解析 DOCX 表格: {path}") from exc
+    return _scan_docx_tables_from_root(root, label)
+
+
+_CP_SCALAR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "总投资",
+        re.compile(
+            r"(?:项目|工程|建设|本项目)?总投资(?:额)?(?:为|达|达到|共计|合计|共|总计)?\s*(\d+(?:\.\d+)?)\s*(亿元|万元|元)"
+        ),
+    ),
+    (
+        "总预算",
+        re.compile(
+            r"(?:项目|本次|本项目)?(?:总预算|预算总额|经费预算|总经费|经费总额|采购预算|预算总金额|资金总额|总费用)"
+            r"(?:为|达|达到|共计|合计|共|总计)?\s*(\d+(?:\.\d+)?)\s*(亿元|万元|元)"
+        ),
+    ),
+    (
+        "合同总价",
+        re.compile(
+            r"(?:合同总价|合同总额|合同金额|中标金额|成交金额|签约金额|采购总价)"
+            r"(?:为|达|达到|共计|合计|共|总计)?\s*(\d+(?:\.\d+)?)\s*(亿元|万元|元)"
+        ),
+    ),
+    (
+        "总占地面积",
+        re.compile(
+            r"(?:项目|规划|本工程)?(?:总占地面积|总用地面积|占地总面积|用地总面积|项目占地面积|项目用地面积)"
+            r"(?:为|达|达到|共计|合计)?\s*(\d+(?:\.\d+)?)\s*(万平方米|平方米|平米|公顷|亩)"
+        ),
+    ),
+    (
+        "总建筑面积",
+        re.compile(
+            r"(?:项目|规划|本工程)?(?:总建筑面积|建筑总面积|项目建筑面积)"
+            r"(?:为|达|达到|共计|合计)?\s*(\d+(?:\.\d+)?)\s*(万平方米|平方米|平米|公顷|亩)"
+        ),
+    ),
+    (
+        "总工期",
+        re.compile(
+            r"(?:项目|工程|建设|合同)?(?:总工期|工期)(?:为|达|达到|共计|合计|共)?\s*(\d+(?:\.\d+)?)\s*(年|个月|天|日)"
+        ),
+    ),
+    (
+        "总装机容量",
+        re.compile(
+            r"(?:总装机容量|总装机规模)(?:为|达|达到|共计|合计)?\s*(\d+(?:\.\d+)?)\s*(万千瓦|千瓦|兆瓦|MW|GW|kW)"
+        ),
+    ),
+    (
+        "总算力规模",
+        re.compile(
+            r"(?:总算力规模|算力总规模)(?:为|达|达到|共计|合计)?\s*(\d+(?:\.\d+)?)\s*(EFLOPS|PFLOPS|TFLOPS|P(?![A-Za-z]))"
+        ),
+    ),
+    (
+        "总库容",
+        re.compile(
+            r"(?:总库容|库容总量)(?:为|达|达到|共计|合计)?\s*(\d+(?:\.\d+)?)\s*(亿立方米|万立方米|立方米|万吨|吨)"
+        ),
+    ),
+    (
+        "总里程",
+        re.compile(
+            r"(?:总里程|总长度|全长)(?:为|达|达到|共计|合计)?\s*(\d+(?:\.\d+)?)\s*(公里|千米|米)"
+        ),
+    ),
+    (
+        "参会人数",
+        re.compile(r"(?:参会总?人数)(?:为|达|达到|共计|合计|共)?\s*(\d+(?:\.\d+)?)\s*(万人|人|名)"),
+    ),
+    (
+        "参训人数",
+        re.compile(r"(?:参训总?人数)(?:为|达|达到|共计|合计|共)?\s*(\d+(?:\.\d+)?)\s*(万人|人|名)"),
+    ),
+    (
+        "编制总数",
+        re.compile(r"(?:编制总数|核定编制总数)(?:为|达|达到|共计|合计|共)?\s*(\d+(?:\.\d+)?)\s*(名|人)"),
+    ),
+    (
+        "招聘人数",
+        re.compile(r"(?:拟?招录总?人数|拟?招聘总?人数)(?:为|达|达到|共计|合计|共)?\s*(\d+(?:\.\d+)?)\s*(名|人)"),
+    ),
+    (
+        "总人数",
+        re.compile(r"(?<![参训会录聘编])(?:总人数|实有总人数)(?:为|达|达到|共计|合计|共)?\s*(\d+(?:\.\d+)?)\s*(万人|人|名)"),
+    ),
+)
+_CP_CASUALTY_A_RE = re.compile(
+    r"(?:造成|致|已致|共|累计|核实|现有|目前|导致)[^。！？；;\n]{0,10}?"
+    r"(死亡|遇难|受伤|重伤|轻伤|失联|被困|紧急转移安置|转移安置)\s*(\d+)\s*(人|名)"
+)
+_CP_CASUALTY_B_RE = re.compile(
+    r"(?:造成|致|已致|共|累计|核实|现有|目前|导致)[^。！？；;\n]{0,10}?"
+    r"(\d+)\s*(人|名)(死亡|遇难|受伤|重伤|轻伤|失联|被困)"
+)
+_CP_AGG_COUNT_RE = re.compile(
+    r"(?:全[市省县区]|本[市省县区次轮项]|专项行动|累计|共|共计)(?:共|累计)?"
+    r"(排查|检查|抽查|巡查|走访|发现|查处|立案|办结|整改|销号|覆盖|建成|开工|改造)"
+    r"(?:各类|重点|有关|相关)?([\u4e00-\u9fff]{1,6}?)\s*(\d+(?:\.\d+)?)\s*(家|户|个|座|处|项|条|件|台|套|辆|人|名|起|宗)"
+)
+_CP_RATE_RE = re.compile(
+    r"([\u4e00-\u9fff]{2,6}?(?:完成率|销号率|办结率|达标率|覆盖率|合格率|整改率|满意率|通过率|签约率|开工率|竣工率|投产率|上线率))"
+    r"(?:为|达|达到)?\s*(\d+(?:\.\d+)?)\s*[%％]"
+)
+_CP_BOUND_OR_CHANGE_RE = re.compile(
+    r"(?:以上|以下|以内|以外|约\d|左右|\d+(?:\.\d+)?[多余]|超过?\d|不低于|不超过|不少于|至少|最高|最低|上限|下限|"
+    r"可能|控制在|突破|估算|概算|决算|计划|预计|力争|目标|原[有定报批]|初报|此前|调[整增减]|核减|压减|"
+    r"由\s*\d|从\s*\d|增至|升至|降至|减少至|变更|修正|更正|修订|新增|另含|另加|不含|其中|分项|分别|各为|依次为|推介|民间|拉动|带动|吸引)"
+)
+_CP_SCOPE_QUAL_RE = re.compile(
+    r"(?:(?:19|20)\d{2}年度?|(?:19|20)\d{2}年|上年|去年|今年|明年|上半年|下半年|[一二三四]季度|首季|"
+    r"一期|二期|三期|第[一二三四五][期批轮阶段]|中央|省级|市级|县级|区级|地方|自筹|配套|补助|补贴|贷款|"
+    r"专项(?!行动|检查|排查|整治|治理|工作|督查)|单[个项台])"
+)
+_CP_RATE_LEAD_STRIP_RE = re.compile(
+    r"^(?:当前|目前|现阶段|今年|本轮|本次|全市|全省|全区|全县|我市|我省|总体|整体|累计|实际|已|现)+"
+)
+_CP_CLAUSE_DATE_RE = re.compile(r"(?:20\d{2}年)?\d{1,2}月\d{1,2}日")
+_CP_LOCAL_ENTITY_RE = re.compile(
+    r"([\u4e00-\u9fffA-Za-z0-9]{2,10}(?:项目|工程|园区|中心|基地|公司|集团|企业|厂|医院|学校|标段|片区|区|县|镇|乡|街道|村|局|委|厅))"
+)
+_CP_GENERIC_ENTITY_RE = re.compile(
+    r"^(?:该项目|本项目|该工程|本工程|本次|本轮|该中心|本中心|全市|我市|全省|我省|全区|我区|全县|我县|有关|相关|重点|各类)"
+)
+_CP_ENTITY_HEADING_RE = re.compile(
+    r"^\s*(?:[一二三四五六七八九十]+、|（[一二三四五六七八九十]+）|\d+\.)\s*(.+)$"
+)
+_CP_ENTITY_HEADING_TAIL_RE = re.compile(
+    r"(?:项目|工程|公司|企业|单位|中心|园区|基地|案例|标段|片区|县|区|市|镇|街|村|局|委|厂|院|校)(?:情况)?[。：:]?$"
+)
+_CP_DEADLINE_RE = re.compile(
+    r"(?:请|须|务必|务于|须于|应于|请于|请务于|请在)[^。！？；;\n]{0,16}?"
+    r"((?:(20\d{2})年)?(\d{1,2})月(\d{1,2})日)[^。！？；;\n]{0,16}?"
+    r"(?:前|之前|以前)([^。！？；;\n]{0,24}?)"
+    r"(反馈|报送|提交|上报|回复|送达|报名|汇总|寄出|交回|上传|发至)([^。！？；;\n]{0,18})"
+)
+_CP_DEADLINE_STAGE_GUARD_RE = re.compile(
+    r"(?:第一|第二|第三|初[报审评]|复[核审]|终[报审评]|试运行|正式|抽查|总结|验收|中期|末期|"
+    r"每[月季周半年]|按[月季周]|分批|分别|各阶段|节点|时间表|先行|后续|另行|逾期|阶段|批次|原定|顺延|调整)"
+)
+_CP_DEADLINE_GENERIC_OBJ_RE = re.compile(
+    r"^(?:有关|相关|上述|本单位|各单位)?(?:材料|情况|意见|反馈意见|电子版|纸质版|盖章版|回执|数据|信息|文档|文件|至|我局|我委|我办|邮箱)$"
+)
+_CP_DEADLINE_OBJ_SUFFIX_RE = re.compile(r"(?:台账|清单|汇总表|统计表|登记表|报表|表格|报告|方案|名单|材料|情况|表|件)$")
+
+
+def _normalize_cross_unit(val: float, unit: str) -> tuple[float, str, float]:
+    table = {
+        "亿元": (1e8, "元"),
+        "万元": (1e4, "元"),
+        "元": (1.0, "元"),
+        "万人": (1e4, "人"),
+        "人": (1.0, "人"),
+        "名": (1.0, "人"),
+        "万平方米": (1e4, "平方米"),
+        "平方米": (1.0, "平方米"),
+        "平米": (1.0, "平方米"),
+        "公顷": (15.0, "亩"),
+        "亩": (1.0, "亩"),
+        "年": (12.0, "个月"),
+        "个月": (1.0, "个月"),
+        "天": (1.0, "天"),
+        "日": (1.0, "天"),
+        "GW": (1e6, "千瓦"),
+        "万千瓦": (1e4, "千瓦"),
+        "兆瓦": (1e3, "千瓦"),
+        "MW": (1e3, "千瓦"),
+        "千瓦": (1.0, "千瓦"),
+        "kW": (1.0, "千瓦"),
+        "亿立方米": (1e8, "立方米"),
+        "万立方米": (1e4, "立方米"),
+        "立方米": (1.0, "立方米"),
+        "万吨": (1e4, "吨"),
+        "吨": (1.0, "吨"),
+        "公里": (1e3, "米"),
+        "千米": (1e3, "米"),
+        "米": (1.0, "米"),
+        "%": (1.0, "%"),
+        "％": (1.0, "%"),
+    }
+    if unit in table:
+        scale, base = table[unit]
+        return val * scale, base, scale
+    return val, unit, 1.0
+
+
+def _extract_clause_bounds(line: str, pos: int) -> str:
+    left = max((line.rfind(ch, 0, pos) for ch in "。！？；;\n"), default=-1)
+    right_candidates = [idx for ch in "。！？；;\n" if (idx := line.find(ch, pos)) != -1]
+    right = min(right_candidates) if right_candidates else len(line)
+    return line[left + 1 : right]
+
+
+def _extract_local_entity(prefix: str) -> str:
+    hits = _CP_LOCAL_ENTITY_RE.findall(prefix[-64:])
+    for ent in reversed(hits):
+        if not _CP_GENERIC_ENTITY_RE.match(ent):
+            return ent
+    return ""
+
+
+def _extract_deadline_obj(pre_verb: str, post_verb: str) -> str:
+    m_jiang = re.search(r"将([^，,。；;\s]{2,14})$", pre_verb.strip())
+    if m_jiang:
+        return m_jiang.group(1)
+    m_post = re.match(r"^(?:有关|相关|上述|本单位|各单位)?([\u4e00-\u9fffA-Za-z0-9《》]{2,14})", post_verb.strip())
+    return m_post.group(1) if m_post else ""
+
+
+def _deadline_objects_compatible(obj_a: str, obj_b: str) -> bool:
+    if not obj_a or not obj_b:
+        return True
+    if _CP_DEADLINE_GENERIC_OBJ_RE.match(obj_a) or _CP_DEADLINE_GENERIC_OBJ_RE.match(obj_b):
+        return True
+    # 若两者结尾都是明确不同的交付物类型（如“联络员名单” vs “治理台账”），属不同报送事项
+    suf_a = _CP_DEADLINE_OBJ_SUFFIX_RE.search(obj_a)
+    suf_b = _CP_DEADLINE_OBJ_SUFFIX_RE.search(obj_b)
+    if suf_a and suf_b and suf_a.group(0) != suf_b.group(0):
+        return False
+    core_a = _CP_DEADLINE_OBJ_SUFFIX_RE.sub("", obj_a) or obj_a
+    core_b = _CP_DEADLINE_OBJ_SUFFIX_RE.sub("", obj_b) or obj_b
+    if len(core_a) < 2 or len(core_b) < 2:
+        return core_a == core_b
+    for i in range(len(core_a) - 1):
+        if core_a[i : i + 2] in core_b:
+            return True
+    return False
+
+
+_CP_AGENDA_HEADING_RE = re.compile(r"^\s*(?:议题[一二三四五六七八九十0-9]+|第[一二三四五六七八九十0-9]+议题|（[一二三四五六七八九十]+）\s*研究)[：:、\s]?")
+
+
+def cross_paragraph_data_conflict_findings(path_label: str, source: ScanSource) -> list[Finding]:
+    """高精度跨段落数据口径一致性核查：同指标数值冲突、正文总额与表格合计冲突、同动作报送截止日冲突。"""
+
+    findings: list[Finding] = []
+    lines = source.lines_to_scan
+    # 记录项：(line_no, norm_val, base_unit, scale, raw_disp, scope_quals, clause_date, entity_section, local_entity)
+    records: dict[tuple[str, str], list[tuple[int, float, str, float, str, frozenset[str], str, str, str]]] = {}
+    entity_section = ""
+
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if "|" in stripped and (stripped.startswith("|") or _TABLE_MD_SEP_RE.match(stripped)):
+            continue
+        m_ag = _CP_AGENDA_HEADING_RE.match(stripped)
+        if m_ag:
+            entity_section = f"AGENDA:{m_ag.group(0).strip()}@{idx + 1}"
+        else:
+            m_hd = _CP_ENTITY_HEADING_RE.match(stripped)
+            if m_hd and len(stripped) <= 42:
+                htext = m_hd.group(1).strip()
+                entity_section = htext if _CP_ENTITY_HEADING_TAIL_RE.search(htext) else ""
+
+        quoted = source.quoted_spans[idx] if idx < len(source.quoted_spans) else None
+        masked = _mask_non_prose_spans(line, quoted)
+        line_no = idx + 1
+
+        def _record(metric_label: str, raw_num: str, raw_unit: str, match_start: int, match_end: int) -> None:
+            clause = _extract_clause_bounds(masked, match_start)
+            clause_start = max((masked.rfind(ch, 0, match_start) for ch in "。！？；;\n"), default=-1) + 1
+            clause_pre = masked[clause_start:match_start]
+            pre = masked[max(0, match_start - 18) : match_start]
+            post = masked[match_end : min(len(masked), match_end + 10)]
+            if _CP_BOUND_OR_CHANGE_RE.search(pre + " " + post) or _CP_BOUND_OR_CHANGE_RE.search(clause):
+                return
+            quals = frozenset(_CP_SCOPE_QUAL_RE.findall(pre))
+            c_dates = _CP_CLAUSE_DATE_RE.findall(clause)
+            c_date = c_dates[0] if len(c_dates) == 1 else ""
+            l_ent = _extract_local_entity(clause_pre)
+            val = float(raw_num)
+            norm_v, base_u, scale = _normalize_cross_unit(val, raw_unit)
+            records.setdefault((metric_label, base_u), []).append(
+                (line_no, norm_v, base_u, scale, f"{raw_num}{raw_unit}", quals, c_date, entity_section, l_ent)
+            )
+
+        # 1A: 全文单一口径标量指标
+        for label, pat in _CP_SCALAR_PATTERNS:
+            for m in pat.finditer(masked):
+                _record(label, m.group(1), m.group(2), m.start(), m.end())
+
+        # 1B: 突发事件伤亡/失联/转移人数（兼容“死亡2人”与“2人死亡”两种语序）
+        for m in _CP_CASUALTY_A_RE.finditer(masked):
+            cat = "转移安置" if "转移安置" in m.group(1) else m.group(1)
+            _record(f"{cat}人数", m.group(2), m.group(3), m.start(), m.end())
+        for m in _CP_CASUALTY_B_RE.finditer(masked):
+            _record(f"{m.group(3)}人数", m.group(1), m.group(2), m.start(), m.end())
+
+        # 1C: 同口径排查/整改/发现/覆盖等聚合总数
+        for m in _CP_AGG_COUNT_RE.finditer(masked):
+            verb, noun, num_s, unit_s = m.group(1), m.group(2), m.group(3), m.group(4)
+            _record(f"{verb}{noun}", num_s, unit_s, m.start(), m.end())
+
+        # 1D: 同口径具名百分率（整改完成率/覆盖率/达标率等）
+        for m in _CP_RATE_RE.finditer(masked):
+            rate_label = _CP_RATE_LEAD_STRIP_RE.sub("", m.group(1))
+            if len(rate_label) >= 4:
+                _record(rate_label, m.group(2), "%", m.start(), m.end())
+
+    for (metric_label, base_u), occs in records.items():
+        if len(occs) < 2:
+            continue
+        for i in range(len(occs)):
+            l1, v1, _, s1, disp1, q1, d1, sec1, ent1 = occs[i]
+            found_pair = False
+            for j in range(i + 1, len(occs)):
+                l2, v2, _, s2, disp2, q2, d2, sec2, ent2 = occs[j]
+                if l1 == l2:
+                    continue
+                if q1 != q2:
+                    continue
+                if d1 and d2 and d1 != d2:
+                    continue
+                if sec1 and sec2 and sec1 != sec2:
+                    continue
+                if ent1 and ent2 and ent1 != ent2:
+                    continue
+                min_s = min(s1, s2)
+                tol = max(0.2, 0.01 * max(abs(v1), abs(v2))) if base_u == "%" else max(0.01 * max(abs(v1), abs(v2)), 0.05 * min_s)
+                if abs(v1 - v2) > tol:
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=l2,
+                            severity="high",
+                            label="cross-para-data-conflict",
+                            match=f"{metric_label}（第{l1}行 {disp1} ≠ 第{l2}行 {disp2}）"[:56],
+                            excerpt=f"跨段落“{metric_label}”口径不一致：第 {l1} 行为 {disp1}，第 {l2} 行为 {disp2}，请核实统一全文口径。",
+                        )
+                    )
+                    found_pair = True
+                    break
+            if found_pair:
+                break
+
+    # 2. 正文唯一总额（总投资/总预算/合同总价）vs 唯一带金额合计的 Markdown 表格“合计”行冲突
+    md_tables: list[tuple[list[str], list[tuple[int, list[str]]]]] = []
+    t_idx = 0
+    while t_idx + 1 < len(lines):
+        if "|" in lines[t_idx] and _TABLE_MD_SEP_RE.match(lines[t_idx + 1]):
+            hdrs = _split_md_pipe_row(lines[t_idx])
+            if len(hdrs) >= 2:
+                cur = t_idx + 2
+                t_rows: list[tuple[int, list[str]]] = []
+                while cur < len(lines) and "|" in lines[cur] and not _TABLE_MD_SEP_RE.match(lines[cur]):
+                    t_rows.append((cur + 1, _split_md_pipe_row(lines[cur])))
+                    cur += 1
+                md_tables.append((hdrs, t_rows))
+                t_idx = cur
+                continue
+        t_idx += 1
+
+    all_money_tbl_totals: list[tuple[int, float, str]] = []
+    for hdrs, t_rows in md_tables:
+        clean_h = [_clean_table_cell(h) for h in hdrs]
+        h_units = [_extract_table_header_unit(h) for h in clean_h]
+        amt_cols = [
+            c_i for c_i, h in enumerate(clean_h)
+            if _TABLE_AMT_HDR_RE.search(h) and not _TABLE_AMT_GUARD_HDR_RE.search(h)
+        ]
+        if len(amt_cols) != 1:
+            continue
+        ac = amt_cols[0]
+        tbl_totals: list[tuple[int, float, str]] = []
+        for r_lno, r_cells in t_rows:
+            if not r_cells:
+                continue
+            rlab = _clean_table_cell(r_cells[0])
+            if _TABLE_SUMMARY_LABEL_RE.match(rlab) and not _TABLE_SUBTOTAL_LABEL_RE.match(rlab) and ac < len(r_cells):
+                k, v, u = _parse_table_number(r_cells[ac], clean_h[ac], h_units[ac])
+                if k == "num" and u in ("元", "万元", "亿元"):
+                    tv, tb, _ = _normalize_table_unit_val(v, u)
+                    if tb == "元":
+                        tbl_totals.append((r_lno, tv, f"{v:g}{u}"))
+        if len(tbl_totals) == 1:
+            all_money_tbl_totals.append(tbl_totals[0])
+
+    if len(all_money_tbl_totals) == 1:
+        t_lno, t_yuan, t_disp = all_money_tbl_totals[0]
+        for prose_label in ("总预算", "总投资", "合同总价"):
+            prose_occs = [
+                o for o in records.get((prose_label, "元"), [])
+                if not o[5] and not o[7] and not o[8]
+            ]
+            if len(prose_occs) == 1:
+                p_lno, p_yuan, _, _, p_disp, *_ = prose_occs[0]
+                if abs(p_yuan - t_yuan) > max(0.01 * max(p_yuan, t_yuan), 1.0):
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=t_lno,
+                            severity="high",
+                            label="cross-para-data-conflict",
+                            match=f"正文{prose_label}（{p_disp}）≠ 表格合计（{t_disp}）"[:56],
+                            excerpt=f"第 {p_lno} 行正文“{prose_label}”（{p_disp}）与第 {t_lno} 行表格“合计”（{t_disp}）不符，请核对统一。",
+                        )
+                    )
+                    break
+
+    # 3. 跨段落同动作报送/反馈截止日期冲突
+    dl_buckets: dict[str, list[tuple[int, int | None, int, int, str, str]]] = {}
+    for idx, line in enumerate(lines):
+        if not line.strip():
+            continue
+        quoted = source.quoted_spans[idx] if idx < len(source.quoted_spans) else None
+        masked = _mask_non_prose_spans(line, quoted)
+        for m in _CP_DEADLINE_RE.finditer(masked):
+            clause = _extract_clause_bounds(masked, m.start())
+            if _CP_DEADLINE_STAGE_GUARD_RE.search(clause):
+                continue
+            raw_d, y_s, mo_s, d_s, pre_v, verb, post_v = m.groups()
+            y_v = int(y_s) if y_s else None
+            mo_v, d_v = int(mo_s), int(d_s)
+            if not (1 <= mo_v <= 12 and 1 <= d_v <= 31):
+                continue
+            action_fam = "register" if verb == "报名" else ("aggregate" if verb == "汇总" else "submit")
+            obj_hint = _extract_deadline_obj(pre_v, post_v)
+            dl_buckets.setdefault(action_fam, []).append((idx + 1, y_v, mo_v, d_v, raw_d, obj_hint))
+
+    for fam, d_occs in dl_buckets.items():
+        if len(d_occs) < 2:
+            continue
+        reported_dl = False
+        for i in range(len(d_occs)):
+            l1, y1, m1, d1, raw1, obj1 = d_occs[i]
+            for j in range(i + 1, len(d_occs)):
+                l2, y2, m2, d2, raw2, obj2 = d_occs[j]
+                if l1 == l2:
+                    continue
+                if not _deadline_objects_compatible(obj1, obj2):
+                    continue
+                same_date = (m1 == m2 and d1 == d2) and (y1 is None or y2 is None or y1 == y2)
+                if not same_date:
+                    fam_cn = {"submit": "报送/反馈", "register": "报名", "aggregate": "汇总"}[fam]
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=l2,
+                            severity="high",
+                            label="cross-para-data-conflict",
+                            match=f"{fam_cn}截止日（第{l1}行 {raw1} ≠ 第{l2}行 {raw2}）"[:56],
+                            excerpt=f"跨段落同一{fam_cn}截止日期不一致：第 {l1} 行为 {raw1}，第 {l2} 行为 {raw2}，请核实统一。",
+                        )
+                    )
+                    reported_dl = True
+                    break
+            if reported_dl:
+                break
+
     return findings
 
 
@@ -3067,6 +4871,16 @@ def hierarchy_balance_findings(path_label: str, lines: list[str]) -> list[Findin
     return findings
 
 
+def _is_valid_cn_idcard(code: str) -> bool:
+    """校验 18 位中国居民身份证号 ISO 7064:1983 MOD 11-2 校验位，过滤普通 18 位办件编号。"""
+    if len(code) != 18 or not code[:17].isdigit():
+        return False
+    weights = (7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
+    check_map = "10X98765432"
+    total = sum(int(code[i]) * weights[i] for i in range(17))
+    return code[17].upper() == check_map[total % 11]
+
+
 def public_release_leak_findings(path_label: str, source: ScanSource) -> list[Finding]:
     """对外公开发布稿件（--public）的常见未脱敏隐私与显式密级标头线索辅助检查。"""
 
@@ -3074,13 +4888,20 @@ def public_release_leak_findings(path_label: str, source: ScanSource) -> list[Fi
     phone_re = re.compile(r"(?<!\d)1[3-9]\d(?:[\s-]?\d{4}){2}(?!\d)")
     idcard_re = re.compile(r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)")
     addr_re = re.compile(r"[\u4e00-\u9fff]{2,8}\d+(?:号|栋|幢|楼)(?:\d+(?:栋|幢|楼))?(?:\d+单元)?\d+室")
+    public_office_addr_re = re.compile(
+        r"(?:政务大楼|政务大厅|政务服务中心|行政服务中心|市民中心|便民服务中心|办公楼|综合楼|行政楼|信息中心|教学楼|实验楼|科研楼|门诊楼|住院部)"
+    )
     internal_re = re.compile(
         r"(?:仅供内部(?:掌握|参考|使用)?|内部掌握|勿对外公开|勿公开|不得外传|"
         r"密级\s*[：:]\s*(?:绝密|机密|秘密|国家秘密|工作秘密)|"
         r"(?:绝密|机密|秘密|国家秘密|工作秘密)\s*[★▲●]\s*(?:\d+\s*[年月]|长期|永久)?|"
         r"^\s*(?:国家秘密|工作秘密|内部秘密)\s*$|"
-        r"绝密|机密|"
-        r"(?<!国家)(?<!商业)(?<!工作)(?<!保守)秘密(?!保护|法|或者|、商业秘密|义务))"
+        r"绝密|(?<!商业)(?<!技术)机密|"
+        r"(?<!国家)(?<!商业)(?<!技术)(?<!工作)(?<!保守)秘密(?!保护|法|或者|、商业秘密|义务|投票|选举|侦查|渠道))"
+    )
+    idcard_ctx_re = re.compile(r"(?:身份证(?:号|号码)?|公民身份号码|证件(?:号|号码)|身份号码)\s*[：:为是]?\s*$")
+    non_id_code_ctx_re = re.compile(
+        r"(?:统一社会信用代码|信用代码|项目代码|项目编号|办件编号|受理编号|备案号|登记号|批准文号|许可证号|证书编号|流水号|订单号|合同编号|银行账号|账号|卡号)\s*[：:为是]?\s*$"
     )
     for idx, line in enumerate(source.lines_to_scan):
         line_no = idx + 1
@@ -3091,6 +4912,16 @@ def public_release_leak_findings(path_label: str, source: ScanSource) -> list[Fi
             ("high", "public-leak-internal-marker", internal_re, "对外公开稿件疑似残留内部掌握/密级标记，请剥离并按保密流程人工复核。"),
         ):
             for m in pat.finditer(line):
+                if label == "public-leak-idcard":
+                    prefix = line[max(0, m.start() - 16) : m.start()]
+                    if non_id_code_ctx_re.search(prefix):
+                        continue
+                    if not idcard_ctx_re.search(prefix) and not _is_valid_cn_idcard(m.group(0)):
+                        continue
+                if label == "public-leak-address" and public_office_addr_re.search(
+                    line[max(0, m.start() - 8) : m.end()]
+                ):
+                    continue
                 findings.append(
                     Finding(
                         path=path_label,
@@ -3255,6 +5086,8 @@ def aggregate_findings(
 
     findings: list[Finding] = []
     if include_format:
+        findings.extend(calendar_and_pct_findings(path_label, source))
+        findings.extend(arithmetic_deadline_and_authority_findings(path_label, source))
         findings.extend(
             frequent_list_marker_findings(
                 path_label,
@@ -3264,8 +5097,9 @@ def aggregate_findings(
                 decimal_chapters=decimal_chapters,
             )
         )
-        if not allow_markdown and delivery_mode in {"draft-body", "gap-note-allowed"}:
-            findings.extend(postscript_heading_format_findings(path_label, source))
+        if delivery_mode in {"draft-body", "gap-note-allowed"}:
+            if not allow_markdown:
+                findings.extend(postscript_heading_format_findings(path_label, source))
             findings.extend(title_and_signoff_findings(path_label, source))
     if include_structure:
         findings.extend(duplicate_findings(path_label, source.lines_to_scan))
@@ -3358,6 +5192,7 @@ def scan(
     if delivery_mode in {"draft-body", "gap-note-allowed"}:
         findings.extend(protective_state_findings(path_label, source))
         findings.extend(cross_line_stacked_hedging_findings(path_label, source))
+        findings.extend(overused_safe_word_findings(path_label, source))
     findings.extend(
         aggregate_findings(
             path_label,
@@ -3447,7 +5282,16 @@ def scan_input_files(
             continue
         all_findings.extend(findings)
         all_findings.extend(docx_format_findings)
-    return all_findings, had_read_error
+        if public_release and file_arg != "-" and Path(file_arg).suffix.lower() == ".docx":
+            all_findings.extend(
+                scan_docx_public_aux_parts(
+                    Path(file_arg),
+                    include_headers_footers=False,
+                    include_notes=False,
+                    include_hidden_main=False,
+                )
+            )
+    return unique_findings(all_findings), had_read_error
 
 
 def emit_findings(findings: list[Finding], emit_json: bool, had_read_error: bool) -> None:
@@ -3495,17 +5339,26 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     args = build_argument_parser().parse_args(argv)
-    all_findings, had_read_error = scan_input_files(
-        args.files,
-        args.encoding,
-        args.format,
-        args.structure,
-        args.delivery_mode,
-        args.allow_markdown,
-        args.public,
-    )
-    emit_findings(all_findings, args.json, had_read_error)
-    return determine_exit_code(all_findings, had_read_error, args.strict, args.fail_on)
+    try:
+        all_findings, had_read_error = scan_input_files(
+            args.files,
+            args.encoding,
+            args.format,
+            args.structure,
+            args.delivery_mode,
+            args.allow_markdown,
+            args.public,
+        )
+        emit_findings(all_findings, args.json, had_read_error)
+        return determine_exit_code(all_findings, had_read_error, args.strict, args.fail_on)
+    except BrokenPipeError:
+        return EXIT_SUCCESS
+    except KeyboardInterrupt:
+        print("ERROR: interrupted by user", file=sys.stderr)
+        return 130
+    except Exception as exc:
+        print(printable(f"ERROR: {type(exc).__name__}: {exc}"), file=sys.stderr)
+        return EXIT_INPUT_ERROR
 
 
 if __name__ == "__main__":

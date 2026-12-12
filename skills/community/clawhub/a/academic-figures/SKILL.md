@@ -1,8 +1,8 @@
 ---
 name: academic-figures
 description: >-
-  Publication-ready scientific figures from one command — 42 chart types (bar, slope,
-  volcano, ridgeline, dumbbell, grouped bar, scatter, heatmap, lollipop,
+  Publication-ready scientific figures from one command — 42 chart types (+3 aliases) (slope,
+  volcano, ridgeline, dumbbell, scatter, heatmap, lollipop,
   forest plot (incl. Cox), KM survival curve with risk table,
   competing-risk cumulative incidence (Aalen-Johansen),
   ROC, calibration curve, decision curve (DCA), nomogram, RCS spline, subgroup forest, violin, box, composite panels,
@@ -35,8 +35,8 @@ ZCode skill auto-discovery reads ONLY the frontmatter whitelist keys
 (name / description / when_to_use / license / metadata); a description over
 1024 chars is silently dropped (root cause of the v2.x discovery failure).
 Keys moved out of frontmatter (info preserved):
-  version: 8.2.3
-  date: 2026-12-04
+  version: 8.3.3
+  date: 2026-12-10
   author: docsor1212
   metadata: {clawdbot: {emoji: "📊", category: visualization}}
   requires: {python: ">=3.8", pip: [matplotlib, numpy, pymupdf, scipy, openpyxl]}
@@ -51,12 +51,14 @@ Generate figures from JSON/CSV/Excel data. Local execution, no data leaves the m
 > to 2000. FAQ for every error: `references/faq.md` (exit codes, formats, flag scoping).
 > **Problem-first gate**: if the user provides data but no scientific question, ask back (or route through `--suggest`) BEFORE rendering — a figure without a question is noise, not evidence.
 
+> 💰 Token-saving: JSON in → publication figure out; 62 real-data cases (`query_case`) first try.
+
 **One command, verified output:**
 ```bash
 python3 scripts/gen_figure.py -t bar -d data.json -o fig.pdf --theme okabe-ito --verify
 # 或一键投稿包（自动加 --verify + 色盲安全主题 + pdf,png 多格式，v3.8）
 python3 scripts/gen_figure.py -t bar -d data.json -o fig --pub-ready
-# exit codes: see "Data Validation & Exit Codes" below; --verify overlap = exit 2 (fix, don't ship)
+# exit codes: below; --verify overlap = exit 2 (fix, don't ship)
 ```
 
 ## Section Nav
@@ -399,13 +401,13 @@ announced on stderr with an `[auto]` prefix. Debug switches and demo temp-dir de
 
 Code layout: `scripts/gen_figure.py` (main, 42 types) + `gen_legend.py` (journal legends) +
 `audit_pdf.py` (font gate) + `verify_overlap_pixel.py` (overlap verifier) + `setup_env.py` +
-`journal/*.json` (9 presets, named above); `templates/` (78, each with `_command`+`_insight` case guidance; index: `references/case-gallery.md`, MCP `query_case`), `examples/`
+`journal/*.json` (9 presets, named above); `templates/` (120, each with `_command`+`_insight` case guidance; index: `references/case-gallery.md`, MCP `query_case`), `examples/`
 (incl. `realworld/`), `tests/run_tests.py` (full suite). Remaining references:
 `clinical-lab-trends.md`, `reverse-engineering-colors.md`, `v1.5-upgrade-analysis.md` (archive).
 
 ## Version History
 
-Full bilingual history: `references/changelog.md` (index + recent details; full archive: `references/changelog-full.md`). Recent: **v8.2.3** 20 real-data clinical cases; **v8.2.2** `_insight`+`query_case`; **v8.2.1** volcano `highlight_genes`; **v8.2.0** lollipop (#42); **v8.1.9** `--to-mermaid`
+Full bilingual history: `references/changelog.md` (index + recent details; full archive: `references/changelog-full.md`). Recent: v8.2.9 PRISMA other-methods+venn auto-area; v8.2.8 eval fixes; v8.2.7 case library; v8.2.6 variants; v8.2.5 omics cases
 
 ## 🚀 Pro Edition
 

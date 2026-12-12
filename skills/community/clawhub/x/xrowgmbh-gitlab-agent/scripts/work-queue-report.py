@@ -85,7 +85,7 @@ def report():
 
     records = active.order_items(records)
     todos = []
-    # All pending to-dos are visible, not only owner mentions used by automation.
+    # Show the full pending inbox; refreshing this report never applies triage.
     for todo in active.paginated("todos?state=pending"):
         if todo.get("state") != "pending":
             continue
@@ -104,7 +104,7 @@ def report():
     sources = []
     for name, description in (
         ("list-active-items.py", "Assigned work, owner membership checks, incident adoption and priority ordering."),
-        ("list-directly-addressed-todos.py", "Pending direct mentions from the configured owner, in GitLab order."),
+        ("triage-pending-todos.py", "All pending to-dos; checks author membership before the agent processes or dismisses a notification."),
         ("work-queue-report.py", "This read-only report; reuses the discovery gates and ordering without adopting or updating items."),
     ):
         source_prefix = "skills/gitlab-agent/scripts" if "skills" in SCRIPT_DIR.parts else "gitlab-agent/scripts"

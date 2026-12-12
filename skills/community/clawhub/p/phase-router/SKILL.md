@@ -1,17 +1,17 @@
 ---
 name: phase-router
-description: Call LLMs and media models through Phase Router (router.phase.xyz), an OpenAI-compatible router with about 400 models, the price of each call in the answer and a signed receipt. Use when the user wants to call a model through Phase Router, pick the cheapest suitable model, compare model prices, embed text, generate images or speech, check a Phase API key's balance, or pay per request in USDT (x402) without an account.
+description: Call LLMs and media models through Phase Router (router.phase.xyz), an OpenAI-compatible router with 350+ models, the price of each call in the answer and a signed receipt. Use when the user wants to call a model through Phase Router, pick the cheapest suitable model, compare model prices, embed text, generate images or speech, check a Phase API key's balance, or pay per request in USDT (x402) without an account.
 ---
 
 # Phase Router
 
-OpenAI-compatible API for about 400 models. One key, one base URL; every answer says which model ran and what it cost.
+OpenAI-compatible API for 350+ models. One key, one base URL; every answer says which model ran and what it cost.
 
 ## Connect
 
 - Base URL: `https://router.phase.xyz/v1`
 - Key: `PHASE_API_KEY` (starts with `phk_`), sent as `Authorization: Bearer $PHASE_API_KEY`. If the user has none, send
-  them to https://router.phase.xyz/dashboard; never invent or print a key.
+  them to https://router.phase.xyz/dashboard?utm_source=skill-md&utm_medium=registry&utm_campaign=distribution; never invent or print a key.
 - Anthropic Messages format is also served at `/v1/messages` (same key as `x-api-key` or Bearer).
 - Remote MCP server with the same key: `https://mcp.ai.phase.xyz/mcp` (tools `list_models`, `quote`, `chat`, `embed`,
   `receipt`, `key`, `session`).
@@ -20,7 +20,7 @@ OpenAI-compatible API for about 400 models. One key, one base URL; every answer 
 
 1. `GET https://router.phase.xyz/v1/models` (no key needed). Each item has `id` and a `phase` object:
    `input_per_m` / `output_per_m` (micro-USD per 1M tokens: divide by 1,000,000 for USD), `per_call` (micro-USD fixed
-   fee per call), `kind` (`chat`, `embeddings`, `image`, `image_edit`, `video`, `tts`, `asr`, `rerank`, `music`),
+   fee per call, charged only when paying per request from a wallet via x402; a prepaid key pays no per-call fee), `kind` (`chat`, `embeddings`, `image`, `image_edit`, `video`, `tts`, `asr`, `rerank`, `music`),
    `context_window`, `max_output`, `capabilities` (`tools`, `json_mode`, `vision`, `streaming`, ...).
 2. Not sure which model: use `auto` (the router picks the cheapest model that can do the task well), `eco` (cheapest),
    `premium` (strongest) or `agentic` (tool use, long multi-step work).
@@ -78,4 +78,4 @@ consent and a spending limit. Working example: https://github.com/devcells/phase
 - Send `PHASE_API_KEY` only to Phase Router's own HTTPS endpoints (`https://router.phase.xyz` and
   `https://mcp.ai.phase.xyz`), the service that issued it. Never send it to any other host, URL or tool.
 - Tell the user the price when a call is expensive (check `input_per_m` / `output_per_m` before long jobs).
-- Docs: https://router.phase.xyz/docs; short index for agents: https://router.phase.xyz/llms.txt
+- Docs: https://router.phase.xyz/docs?utm_source=skill-md&utm_medium=registry&utm_campaign=distribution; short index for agents: https://router.phase.xyz/llms.txt

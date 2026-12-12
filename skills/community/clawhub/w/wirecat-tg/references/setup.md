@@ -78,7 +78,7 @@ the owner before `tg personal messages sync <chat> --last 100`; setup starts no 
 
 ## Environment traps
 
-- **`TG_CONFIG_DIR`, `TG_STATE_DIR` and `TG_CACHE_DIR` also change the keyring entry.** With them
+- **`WCTG_CONFIG_DIR`, `WCTG_STATE_DIR` and `WCTG_CACHE_DIR` also change the keyring entry.** With them
   the profile looks for another login and may answer "no session" although the owner is logged
   in. `tg config show` says whether they are set.
 - **"No app credentials … although it has logged in on this machine"** means the keyring is out

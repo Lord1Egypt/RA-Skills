@@ -1,17 +1,29 @@
 ---
 name: checkly-deploy
-description: Deploy Checkly checks to production with npx checkly deploy, including force deployment, preview changes, and CI/CD integration strategies. Use when deploying monitoring checks, updating production configuration, or integrating with deployment pipelines. Triggers on checkly deploy, deploy checks, production deployment, CI/CD deployment.
+description: Deploy Checkly checks to production with checkly deploy, including force deployment, preview changes, and CI/CD integration strategies. Use when deploying monitoring checks, updating production configuration, or integrating with deployment pipelines. Triggers on checkly deploy, deploy checks, production deployment, CI/CD deployment.
+allowed-tools: Read Bash(checkly whoami:*) Bash(checkly checks list:*) Bash(checkly checks get:*) Bash(checkly account plan:*) Bash(checkly account usage:*)
 ---
 
 # checkly deploy
 
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
+
 Deploy project definitions to Checkly with a reviewed, property-level plan. These commands contact Checkly; `validate` checks configuration but is not a deploy preview.
 
-`npx checkly validate` authenticates, reads account/runtime APIs, and loads and executes project/config code. It does not deploy resources or run checks, but it is not isolated, offline, or universally side-effect-free. Review project code and authorize its execution and API access before invoking it.
+`checkly validate` authenticates, reads account/runtime APIs, and loads and executes project/config code. It does not deploy resources or run checks, but it is not isolated, offline, or universally side-effect-free. Review project code and authorize its execution and API access before invoking it.
 
 CLI **10.5.0+** refuses managed alert channels with `Integration not included in your plan` when the account reports their integration as `entitled: false`, including previously deployed channels. This blocks `validate`, `test`, `pw-test`, `deploy` (including `--no-plan`) and normal `import plan` execution (including `--preview`, when the existing local project contains an unentitled managed channel). Slack `connected` and `entitled` are separate: a connected app can still be refused, and a disconnected, unentitled app can report both errors. Email, plain webhook channels and `AlertChannel.fromId()` references are exempt from this entitlement check. An omitted integration or `entitled` field skips it; absence of a diagnostic is not proof that alerts work. Never bypass the gate by changing channel type, reference style or validation behavior. Obtain explicit approval before removing alert channels or changing plans; never automatically upgrade or pay.
 
 [Immutable validation source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/commands/validate.ts) and [entitlement source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/constructs/alert-channel.ts).
+
+
+CLI **10.7.0+** rejects `undefined`/`null` required channel values as not set and empty/whitespace-only strings as invalid, without reporting their values. This covers incident.io/Opsgenie/Telegram `apiKey`, PagerDuty `serviceKey`, Rootly `secret`, and Slack/webhook `url` (including inherited Rootly, incident.io and Teams URLs). `deploy` (including `deploy --preview`) and `validate` check them; `test`, `pw-test` and normal `import plan` (including `--preview`) skip only this new presence check before config loads. Entitlement and Slack connection checks still apply, as do user-written module-load guards. TypeScript `!` is not a runtime guard. Supply approved values where deployment runs; never print secrets to diagnose this error. [Immutable predicate](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/constructs/alert-channel.ts), [command scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/import/plan.ts), [test scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/test.ts), [pw-test scope](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/commands/pw-test.ts).
+
+CLI **10.9.0+** always sends `MaintenanceWindow.statusPageVisibility`: omission hides the window and clears its page/service/component links. Preserve intended web settings before deploying. CLI **10.10.0+** supports v2 page links and extends write-back from scalar/reminder leaves to references, grouped `affectAllServices` changes and missing visibility blocks. Unsafe references, unknown page generation, invalid scope and local conflicts can still be refused; null scalar removals remain manual. Review partial edits/skips; accepting write-back writes local files and stops without deploying. See [reference write-back](references/reference-writeback.md) for the exact supported properties and consent. [Immutable synthesis](https://github.com/checkly/checkly-cli/blob/fa9a7426efad40b94bafc6c5ecb262cf6d2ae419/packages/cli/src/constructs/maintenance-window.ts); [write-back rules](https://github.com/checkly/checkly-cli/blob/fa9a7426efad40b94bafc6c5ecb262cf6d2ae419/packages/cli/src/services/write-back/plan.ts).
+
+CLI **10.8.0+** always sends maintenance descriptions; omission sends `null` and can clear a web description on the first deploy. Preserve intended text in code and review the plan. Write-back supports supplied descriptions but skips web-cleared/null descriptions for manual editing. It also writes legacy `triggerIncident` scalar leaves (`severity`, `name`, `description`, `notifySubscribers`); service changes require CLI **10.10.0+** reference write-back, while remote-only whole-trigger additions/removals remain manual. Legacy boolean settings, shared/computed values and separately reported `origin: code` conflicts are refused. An `origin: both` leaf with a reported remote value can replace a local edit, including when both sides added the trigger; missing remote values are refused. Review partial edits/skips and any replacement of local edits; accepting write-back stops without deploying. Triggers remain v2-only and deprecated with a warning; v3 automation uses component/tag rules, not a service substitution. [Synthesis](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/constructs/maintenance-window.ts); [write-back semantics](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/src/services/write-back/plan.ts).
+
+For `Illegal instruction` / exit 132 during TypeScript parsing on non-BMI2 x86-64 GNU/Linux, use CLI **10.8.1+**: it pins `oxc-parser` to **0.159.0**, fixing the regression introduced in **10.5.0**. Verify the effective project CLI and lockfile because launchers can delegate locally. This is a host parser failure, not a remote test outcome; the Node 22.13.0 minimum is unchanged. [Exact dependency](https://github.com/checkly/checkly-cli/blob/615054d3a8b91f594ea2f4b1e53ddcd3313b4e9d/packages/cli/package.json); [official compatibility notes](https://github.com/checkly/checkly-cli/releases/tag/10.8.1).
 
 ## Review and apply
 
@@ -20,12 +32,12 @@ Validation can stop planning: a `SlackAppAlertChannel` with destinations require
 Checks and monitors send their default degraded/max limits explicitly, matching existing backend defaults rather than changing unset deployed limits. Review any baseline or payload-format changes in the plan; ICMP and traceroute validation compares explicit values with effective defaults (see `checkly-monitors`).
 
 ```bash
-npx checkly validate
-npx checkly deploy --preview
+checkly validate
+checkly deploy --preview
 # Machine-readable plan (does not deploy)
-npx checkly deploy --dry-run > deploy-plan.json
+checkly deploy --dry-run > deploy-plan.json
 # Apply a reviewed plan using the token returned by the preview
-npx checkly deploy --plan-token <plan-token>
+checkly deploy --plan-token <plan-token>
 ```
 
 These are command examples, not captured terminal output. A preview or dry run uploads neither code bundles nor Playwright snapshots. An ordinary deploy parses, validates and bundles locally, requests a plan, asks for confirmation, then uploads and applies that plan. The plan marks `+` creates, `~` updates, `-` deletes and `=` baseline writes, and shows property and script diffs without revealing secrets.
@@ -33,6 +45,8 @@ These are command examples, not captured terminal output. A preview or dry run u
 Planning is on by default. Unchanged resources are not written. If the account changes between planning and applying, the CLI refuses the stale plan. An unpinned `--force` run can make a new plan and retry; a run pinned with `--plan-token` stops instead. Preview again and review the new changes before retrying.
 
 The first planned deploy, including the first after `--no-plan`, writes existing resources once to establish a baseline. Identical resources show `=` and count under “to set a baseline”; changed resources show `~`. Payload changes can also produce updates with the note `payload format changed (CLI upgrade)`. Review resets carefully.
+
+CLI **10.7.0+** shares the construct-diff renderer with the experimental codegen drift export. Preview keeps its existing masked-value behavior, project defaults and origin labels. Unrenderable/oversized comparisons can fall back to property notes; a value that cannot be serialized is noted as changed. Older status-page versions no longer require a registered reference variable to render their diff. [Shared renderer](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/services/deploy-diff/construct-diff.ts), [reference registration](https://github.com/checkly/checkly-cli/blob/d166bcbb812eaa397da4d8df762c39ec777a3d1a/packages/cli/src/services/deploy-diff/import-shape.ts).
 
 A plan with nothing to apply exits 0 without confirmation, including in CI/agent mode without `--force`. It prints `No changes.` and `Project "<name>" is up to date.` In CLI 10.6.0+, Node request lines can follow that result. It still records deployment state and renews the comparison baseline. Explicit scheduling with scope `all` can run unchanged checks subject to frequency/threshold filters.
 
@@ -76,16 +90,18 @@ If planning is unavailable, ordinary deploys may fall back with a warning. `--pl
 
 ## Drift protection and writing web changes into code
 
+**Warning:** `checkly deploy --force` changes hosted monitoring without a confirmation prompt. Use it only in an already authorized pipeline.
+
 ```bash
 # For an authorized pipeline: protect web edits and preserve removed resources/history
-npx checkly deploy --force --fail-on-drift --preserve-resources
+checkly deploy --force --fail-on-drift --preserve-resources
 # Review drift without applying
-npx checkly deploy --preview --fail-on-drift
+checkly deploy --preview --fail-on-drift
 ```
 
 `--fail-on-drift` exits 1 and writes nothing if the deploy would overwrite externally edited or deleted resources. `CHECKLY_FAIL_ON_DRIFT=1` enables it across a pipeline; `--no-fail-on-drift` overrides the environment. It cannot be used with `--no-plan`. `--preview` prints the plan before failing on drift; `--dry-run` ignores this guard and reports changes in JSON. Baseline-only writes have no previous baseline to compare, so produce a warning instead.
 
-When web edits can be represented in code, the interactive prompt offers **Update my code with the changes made in Checkly**. This edits construct files in place, preserves style and emits helpers such as `Frequency`, `RetryStrategyBuilder` and `AssertionBuilder`. It then stops without deploying. Review `git diff` before another deploy. References, secrets and computed values that cannot be safely rewritten are listed for manual migration; a write-back error may leave some files updated, so review them even on failure.
+When web edits can be represented in code, the interactive prompt offers **Update my code with the changes made in Checkly**. This edits construct files in place, preserves style and emits helpers such as `Frequency`, `RetryStrategyBuilder` and `AssertionBuilder`. It then stops without deploying. Review `git diff` before another deploy. See [reference write-back](references/reference-writeback.md) for CLI **10.10.0+** support. References, secrets and computed values that cannot be safely rewritten are listed for manual migration; a write-back error may leave some files updated, so review them even on failure.
 
 ## Properties owned by the deployment
 
@@ -99,7 +115,7 @@ The following properties have explicit omission resets. Dashboard resets apply o
 | Alert channels | `sendRecovery: true`, `sendFailure: true`, `sendDegraded: false`, `sslExpiry: false`, `sslExpiryThreshold: 30`. |
 | `PrivateLocation` | No `proxyUrl`. |
 | `Dashboard` | Only the text properties are cleared: `logo` and `header` to `''`; `customUrl`, `customDomain`, `favicon`, `link`, `description` to `null`. All other omitted Dashboard properties preserve stored values (web edits included): tags, layout, refresh/pagination, display/privacy booleans and custom CSS. Set intended values explicitly. [Immutable synthesis and bundle sources](https://github.com/checkly/checkly-cli/tree/34833c407768368d6ce64c759a979aec029b732f/packages/cli/src/constructs). |
-| `MaintenanceWindow` | `timezone: 'UTC'`, no `repeatEndsAt` or (CLI 10.6.0+) `repeatCron`; changing timezone while active fails until it ends. |
+| `MaintenanceWindow` | `timezone: 'UTC'`, no `repeatEndsAt` or (CLI 10.6.0+) `repeatCron`, and (CLI 10.8.0+) `description: null`, clearing stored text. In CLI 10.9.0+, omitted `statusPageVisibility` hides the window and unlinks all pages/services/components, resetting visibility settings to their defaults. v2 links require CLI 10.10.0+ and use services/all-services; component configs stay v3-only. Preserve intended descriptions and visibility in code; changing timezone while active fails until it ends. |
 
 Removing `group` from a `PlaywrightCheck` also removes the deployed group membership. See `checkly-constructs` for removed-property migration and `shouldFail` restrictions.
 
@@ -118,24 +134,26 @@ Threshold and minimum-frequency values must be non-negative whole numbers or `au
 
 ```bash
 # Explicitly schedule all eligible checks, including frequent ones, after deployment
-npx checkly deploy --schedule-on-deploy --schedule-on-deploy-scope=all --schedule-on-deploy-min-frequency=0
+checkly deploy --schedule-on-deploy --schedule-on-deploy-scope=all --schedule-on-deploy-min-frequency=0
 ```
 
 ## Authorized CI deployment
 
 Set `CHECKLY_API_KEY` and `CHECKLY_ACCOUNT_ID` before starting the CLI. Use a supported Node.js runtime **22.13.0 or later**, install the locked project dependencies, run the intended tests, and apply only after they pass.
 
-`--force` skips confirmation, including approval of deletions in the plan; `--fail-on-drift` protects web edits, not resources removed from code. The examples below use `--preserve-resources` to detach removed resources and keep their history. Review the plan and intentionally authorize the pipeline's creates, updates, resets and detachments. If deletion is intended, review a preview without preservation and pin its `--plan-token` when applying that exact approved plan; do not rely on drift protection as a deletion guard.
+**Warning:** `--force` skips confirmation, including approval of deletions in the plan; `--fail-on-drift` protects web edits, not resources removed from code. The examples below use `--preserve-resources` to detach removed resources and keep their history. Review the plan and intentionally authorize the pipeline's creates, updates, resets and detachments. If deletion is intended, review a preview without preservation and pin its `--plan-token` when applying that exact approved plan; do not rely on drift protection as a deletion guard.
 
 ```bash
 # Run only in already authorized automation; preservation does not make updates harmless.
 npm ci
-npx checkly test && npx checkly deploy --force --fail-on-drift --preserve-resources
+npx --no-install checkly test && npx --no-install checkly deploy --force --fail-on-drift --preserve-resources
 ```
 
 ### Minimal GitLab CI example
 
 Store `CHECKLY_API_KEY` and `CHECKLY_ACCOUNT_ID` as masked/protected GitLab CI/CD variables, scoped to the intended account/environment; never put their values in YAML. The manual default-branch job is an approval gate for the reviewed changes, not permission for an agent to start it. The Node image is above the CLI's minimum runtime floor. Use a deployment-stage job in the project's existing stage list.
+
+**Warning:** this job deploys with `--force`, which skips confirmation; keep it manual and restricted to the protected default branch.
 
 ```yaml
 deploy-checks:
@@ -147,8 +165,8 @@ deploy-checks:
       when: manual
   script:
     - npm ci
-    - npx checkly test
-    - npx checkly deploy --force --fail-on-drift --preserve-resources
+    - npx --no-install checkly test
+    - npx --no-install checkly deploy --force --fail-on-drift --preserve-resources
 ```
 
 The job inherits the two protected variables. Restrict default-branch and deployment approval permissions, and use the same locked code and account when reviewing the plan and running the approved job.
@@ -163,13 +181,15 @@ An empty test selection fails by default. Do not suppress it in a gate intended 
 
 Normal deployment deletes resources removed from code and their run history. Use `--preserve-resources` to detach them instead. Review deletions in the plan before authorizing deployment.
 
+**Warning:** `checkly destroy` deletes the project and, unless `--preserve-resources` is given, every resource in it. Run it only on an explicit request to decommission the project.
+
 ```bash
-npx checkly deploy --preview --preserve-resources
-npx checkly deploy --preserve-resources
+checkly deploy --preview --preserve-resources
+checkly deploy --preserve-resources
 # Decommission a project only when explicitly intended
-npx checkly destroy
+checkly destroy
 # Keep its resources as account-level resources
-npx checkly destroy --preserve-resources
+checkly destroy --preserve-resources
 ```
 
 `destroy` also accepts `--force`, `--config` and `--cancel-in-progress-deployment`. It follows asynchronous progress, waits on concurrent operations and treats an already-missing project as deleted. `validate` is not a preview of deletion. A transient lock while verifying a deployment is retried up to three times. Failure to retrieve a heartbeat ping URL after success produces a warning rather than invalidating the deployment.

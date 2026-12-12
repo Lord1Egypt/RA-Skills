@@ -4,13 +4,13 @@
 
 ## 概述
 
-此技能提供了查询 G/D/C 字头列车车票、查看列车时刻表、查询座位可用性以及规划城市间铁路旅行的工具。支持按日期、时间段、列车类型过滤以及结果排序。
+此技能提供了查询车票、查看列车时刻表、查询座位可用性以及规划城市间铁路旅行的工具。支持按日期、时间段、列车类型过滤以及结果排序。车次字头遵循 **2026 版《列车车次编排规定》**（X/G/T/K/D/C/S/Z/N/V/Y 各类旅客列车），详见 `references/train-numbering.md`。
 
 ## 项目结构
 
 mcporter-railway-query/
-├── scripts/              # Shell helper scripts
-├── references/           # Station code reference
+├── scripts/              # Shell helper scripts（含 query-station-exact.sh 按站精确查询）
+├── references/           # 车站代码、查询示例、2026 版车次编号规则
 ├── README.md
 ├── README_zh.md
 ├── SKILL.md
@@ -28,7 +28,7 @@ mcporter-railway-query/
               "type": "sse",
                "url": "http://127.0.0.1:8080/sse",
               "name": "12306 高铁动车查询",
-              "description": "查询高铁（G开头）和动车（D开头）余票，支持出发站、到达站、日期、时间段过滤。只返回G/D车次。",
+              "description": "查询铁路余票，支持出发站、到达站、日期、车次类型过滤。默认返回全部字头车次（2026版车次编排规则）。",
               "enabled": true
             }
         }
@@ -48,12 +48,12 @@ openclaw skills install mcporter-railway-query.skill
 
 技能提供了几个辅助脚本：
 
-### 查询下午班次 (12:00-18:00，含 G/D/C 全部车型)
+### 查询下午班次 (12:00-18:00，返回全部车次)
 ```bash
 ./scripts/query-afternoon.sh 2026-02-18 SHH KYH
 ```
 
-### 查询全天班次（含 G/D/C 全部车型）
+### 查询全天班次（返回全部车次）
 ```bash
 ./scripts/query-tickets.sh 2026-02-18 AOH HZH
 ```
@@ -61,6 +61,12 @@ openclaw skills install mcporter-railway-query.skill
 ### 获取车站代码
 ```bash
 ./scripts/get-station-code.sh "上海虹桥"
+```
+
+### 按具体车站精确查询（县级站/多站城市必用）
+```bash
+# 江阴→上海：只返回真正从江阴站出发的车次（旧接口会错误返回无锡车次）
+./scripts/query-station-exact.sh 江阴 上海 2026-12-11
 ```
 
 ### 直接使用 mcporter 命令
@@ -79,10 +85,11 @@ mcporter call 12306.get-tickets \
 ## 功能
 
 - 按出发时间过滤查询列车
-- 支持 G (高铁), D (动车), 和 C (城际) 列车
+- 支持 2026 版车次体系全部车型 (X/G/T/K/D/C/S/Z/N/V/Y)
 - 座位可用性检查 (商务座, 一等座, 二等座, 等)
 - 车站代码查询
 - 全面的车站代码参考表
+- 2026 版车次编号参考（字头含义、号段、新旧车次对照），见 `references/train-numbering.md`
 
 ## 常用车站代码
 

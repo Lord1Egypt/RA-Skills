@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "asOfDate": "2026-12-07",
+  "sourceName": "Project Eleven — Bitcoin Risq List & The Quantum Threat to Blockchains",
+  "sourceUrls": [
+    "https://www.projecteleven.com/blog/tracking-quantum-vulnerable-bitcoin---part-2",
+    "https://github.com/p-11/bitcoin-risq-list-query"
+  ],
+  "methodologyNote": "引用的第三方公开统计口径：按已暴露公钥的未花费 UTXO 金额占流通总量比例统计，结构性暴露（P2PK、P2TR）与历史花费复用暴露去重后汇总。本数字为公开基准快照，并非本工具实时全节点索引结果。",
+  "circulatingSupplyBtc": 19950000,
+  "exposedTotalBtc": 6900000,
+  "exposedPercent": 34.6,
+  "breakdown": [
+    {
+      "id": "address_reuse",
+      "label": "地址复用（历史花费已揭露公钥）",
+      "shortLabel": "地址复用",
+      "btc": 4990000,
+      "shareOfExposedPct": 72.3,
+      "severity": "exposed",
+      "note": "P2PKH / P2WPKH / P2SH 等地址在花费过一次后，原始公钥或赎回脚本已永久留在链上，再次收款或留有余额即处于长期暴露状态。"
+    },
+    {
+      "id": "legacy_p2pk",
+      "label": "远古 P2PK（含中本聪时代早期挖矿输出）",
+      "shortLabel": "远古 P2PK",
+      "btc": 1720000,
+      "shareOfExposedPct": 24.8,
+      "severity": "exposed",
+      "note": "2009–2011 年早期矿工产出直接将未压缩公钥写入 scriptPubKey，无需花费即永久暴露。"
+    },
+    {
+      "id": "taproot_p2tr",
+      "label": "Taproot（P2TR / bc1p 结构性暴露）",
+      "shortLabel": "Taproot (P2TR)",
+      "btc": 198000,
+      "shareOfExposedPct": 2.9,
+      "severity": "exposed",
+      "note": "BIP-341 输出脚本本身包含 32 字节 x-only 输出公钥，从创建即面临长期暴露；BIP-360 (P2MR) 草案拟通过新输出类型移除 key-path 入口。"
+    }
+  ]
+}

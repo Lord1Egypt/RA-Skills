@@ -63,7 +63,8 @@ TLS. On macOS with a python.org Python, run `Install Certificates.command` once.
   reached and the opener registers no `FTPHandler`/`FileHandler`/`DataHandler`, so a
   `Sitemap: ftp://…` line in a robots.txt can neither open an FTP session nor read a
   local file. `--allow-private` widens http(s) addresses to private ranges; it never
-  re-enables another scheme.
+  re-enables another scheme, and it never opens link-local/cloud-metadata
+  (`169.254.169.254`, `fe80::`), all-zero, multicast or reserved addresses.
 * It fetches the root page right after `robots.txt`. With a long `Crawl-delay`, optional
   requests (child sitemaps after the first, `llms-full.txt`) are skipped when they would
   leave too little time for pages; the Notes say so.
@@ -123,10 +124,14 @@ The audit dials the audited host and nothing else, and it dials only public addr
 * only `http:` and `https:` — no `file:`, no `ftp:`, no `data:`;
 * redirects are re-checked before they are followed, and stay on the audited host.
 
-`--allow-private` opts out of the address rule (staging boxes, localhost demos). It is the
+`--allow-private` relaxes the address rule (staging boxes, localhost demos). It is the
 only way past the guard, it has to be typed on the command line, there is no environment
 variable for it, it says so on stderr, and the report records `public_only: false` so a
-non-public run is never mistaken for one. The Hermes plugin never passes it.
+non-public run is never mistaken for one. The Hermes plugin never passes it. It does not
+open the whole private space: link-local and cloud-metadata (`169.254.169.254`, `fe80::`),
+all-zero, multicast and reserved addresses are refused with the flag set too, because no
+staging host lives there and 169.254.169.254 is the standard pivot once something may
+dial internal space (1.2.12; before that the flag permitted every one of them).
 
 ## Hermes plugin
 

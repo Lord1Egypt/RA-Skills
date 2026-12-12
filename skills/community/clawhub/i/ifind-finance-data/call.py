@@ -2,8 +2,21 @@ import json
 from pathlib import Path
 import requests
 
-CONFIG = json.loads(Path("mcp_config.json").read_text(encoding="utf-8"))
-AUTH_TOKEN = CONFIG["auth_token"]
+# 使用 skill 目录下的相对路径（避免硬编码个人路径）
+CONFIG_PATH = Path(__file__).resolve().parent / "mcp_config.json"
+if not CONFIG_PATH.exists():
+    raise FileNotFoundError(
+        f"未找到配置文件 {CONFIG_PATH.name}。请先将包内的 mcp_config.example.json "
+        "复制并重命名为 mcp_config.json，然后填入你自己的 iFinD MCP 密钥"
+        "（iFinD 终端 → 工具 → 常用工具 → 数据 MCP）。"
+    )
+CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+AUTH_TOKEN = CONFIG.get("auth_token", "")
+if not AUTH_TOKEN or AUTH_TOKEN.startswith("请在此填入"):
+    raise ValueError(
+        "mcp_config.json 中的 auth_token 尚未配置，请填入你自己的 iFinD MCP 密钥"
+        "（iFinD 终端 → 工具 → 常用工具 → 数据 MCP）。"
+    )
 
 BASE = "https://api-mcp.51ifind.com:8643/ds-mcp-servers"
 SERVERS = {
@@ -38,7 +51,6 @@ def _post(t, payload, timeout=60):
         SERVERS[t],
         json=payload,
         headers=_headers(t),
-        verify=False,
         timeout=timeout,
     )
     data = None
@@ -79,7 +91,6 @@ def _init(t):
         SERVERS[t],
         json=notify,
         headers=_headers(t),
-        verify=False,
         timeout=10,
     )
 
@@ -142,6 +153,8 @@ def list_tools(server_type):
         }
 
     resp.raise_for_status()
+
+    print(json.dumps(data, indent=2, ensure_ascii=False))
 
     return {
         "ok": True,

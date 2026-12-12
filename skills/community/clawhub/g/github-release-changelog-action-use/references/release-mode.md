@@ -49,5 +49,14 @@
 ## 说明
 
 - `triplet` 布局的下载表格为「组件 / 平台 / 架构 / 文件 / 大小 / 说明」六列；无制品时「## 下载」下显示「> 本次未产出可下载的附件。」。
+- `artifact_exclude` 按完整文件名精确排除，`artifact_exclude_prefix` 按文件名前缀排除，多个值用英文逗号分隔；规则只影响下载表格，不删除文件，全部排除时 `release` 模式报错。
+- 默认排除 `SHA256SUMS`、`BUILD_TIME`、`GIT_COMMIT` 和以 `updater-` 开头的文件；未配置或配置为空时使用默认值，显式配置整体替换默认值。
 - 构建时间格式为 `YYYY-MM-DD HH:mm:ss ±HH:MM (时区名)`，默认 Runner 本地时区（无法获取时 UTC）；可用 `build_time` 显式指定。
+- 校验命令只列出实际存在的平台：Linux（含 fnOS）用 `sha256sum`，macOS 用 `shasum`，Windows 按文件列出 `Get-FileHash`；没有对应制品时不会出现该系统。
+- `.fpk` 固定按 fnOS 展示，文件名即使包含 `linux` 段也不会被判成 Linux。
+- 没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底（默认 `{APP} 安装包（{EXT}）`），可用 `DESC_*` 环境变量按组合覆盖，说明列不会为空。
+- `.exe` 文件名带 `-install` / `-installer` 后缀时按 Windows 安装程序展示（`DESC_WINDOWS_INSTALLER`），否则按普通可执行程序展示（`DESC_WINDOWS_EXE`）。
+- `.dmg` 按 macOS 安装镜像展示（`DESC_MACOS_DMG`，默认「macOS 安装镜像（dmg，拖入 Applications）」）。
+- `.msix` / `.msi` / `.nupkg` 按 Windows 展示（`DESC_WINDOWS_MSIX` / `DESC_WINDOWS_MSI` / `DESC_WINDOWS_NUPKG`），`.snap` / `.xbps` 按 Linux 展示（`DESC_LINUX_SNAP` / `DESC_LINUX_XBPS`），`.pkg` 按 macOS 展示（`DESC_MACOS_PKG`）。
+- 归档类 `.tar.gz`、`.tgz`、`.tar.xz`、`.txz`、`.tar.zst`、`.tzst`、`.tar`、`.gz`、`.xz` 没有专门文案时使用 `DESC_FALLBACK`；架构识别覆盖 GoReleaser 的 `386`、`arm`、`armv6`、`armv7`、`ppc64`、`ppc64le`、`s390x`、`riscv64`、`loong64`、`mips*`，无法识别时显示 `-`。
 - 变更内容的渲染规则与 `changelog` 模式完全一致，详见 [changelog-mode.md](changelog-mode.md)。

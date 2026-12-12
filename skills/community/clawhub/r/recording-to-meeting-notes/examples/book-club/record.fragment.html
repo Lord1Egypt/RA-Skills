@@ -1,0 +1,98 @@
+<record-meta>
+{"title": "讀書會網站搬到 Cloudflare，三月讀《原子習慣》", "summary": "網站三月中前上線測試版，三四月書單定案，錄音整理先用新工具試兩場，紀錄要不要公開下次投票。", "eventDate": null, "lang": "zh-Hant-TW", "genre": "meeting"}
+</record-meta>
+<record-style>
+/* direction: 社團例會的公告欄，清楚、俐落，決議一眼看得到; colors: 墨綠呼應讀書會的書皮 */
+:root{--vermilion:#2F6B4F;--vermilion-ink:#24543E;--measure:760px}
+@media (prefers-color-scheme:dark){:root{--vermilion:#6DBE95;--vermilion-ink:#8FD0AE}}
+.record-page .decisions{width:100%}
+.record-page .decisions td:first-child{white-space:nowrap;color:var(--muted)}
+.record-page .votes text{font:12px var(--sans);fill:var(--ink)}
+.record-page .votes .bar-a{fill:var(--vermilion)}
+.record-page .votes .bar-b{fill:var(--rule)}
+</record-style>
+<article class="record-page" data-mood="broadsheet">
+  <h1>讀書會網站搬到 Cloudflare，三月讀《原子習慣》</h1>
+  <p class="meta">幹部例會・主持人、阿哲、Mia・4 分 46 秒</p>
+
+  <div class="tldr">
+    <section><h3>定了什麼</h3><ul>
+      <li>網站搬到 Cloudflare Workers，3 月 15 日前測試版</li>
+      <li>三月讀《原子習慣》，12 票比 7 票</li>
+      <li>四月改成 agent 實作分享</li>
+      <li>錄音整理先用新工具試兩場</li>
+    </ul></section>
+    <section><h3>要做的事</h3><ul>
+      <li><span class="who">阿哲</span>搬網站，舊網址轉址</li>
+      <li><span class="who">Mia</span>測手機版報名表</li>
+      <li><span class="who">阿哲</span>三月底前確認四月講者</li>
+      <li><span class="who">Mia</span>試兩場錄音整理</li>
+    </ul></section>
+    <section><h3>還沒定</h3><ul>
+      <li>紀錄要不要公開，下次投票</li>
+      <li>四月講者能不能來</li>
+    </ul></section>
+  </div>
+
+  <p class="ink-kicker"><span class="ts">0:00:14–0:01:26</span></p>
+  <h2 id="website">網站搬到 Cloudflare</h2>
+  <p>讀書會網站現在放在一台每個月 300 元的小主機上。<span class="who">阿哲</span>說上個月掛了兩次，其中一次整整半天打不開報名表。<span class="who">Mia</span>那天還以為是自己家的網路壞了，重開了三次路由器。</p>
+  <p>搬到 Cloudflare Workers 的話，以讀書會的流量基本上不用錢。阿哲估算每天大約兩百個瀏覽，連免費額度的千分之一都不到。<span class="ts">0:00:34</span></p>
+  <p>主持人擔心搬家要多久、舊的報名連結會不會壞掉。阿哲會把舊網址都轉到新的地方，短網址保留，自己估兩個週末，最晚 3 月 15 日前上線測試版。<span class="ts">0:00:54</span></p>
+  <p>Mia 自願測手機版：上次報名表在 iPhone 上，送出按鈕被鍵盤擋住，有三個人私訊問她怎麼送出。<span class="ts">0:01:05</span></p>
+
+  <p class="ink-kicker"><span class="ts">0:01:26–0:02:30</span></p>
+  <h2 id="books">三月和四月的書單</h2>
+  <figure>
+    <svg class="votes" viewBox="0 0 360 96" role="img" aria-label="三月書單票數：原子習慣 12 票，agent 那本 7 票">
+      <title>三月書單票數</title>
+      <text x="0" y="30">《原子習慣》</text>
+      <rect class="bar-a" x="96" y="16" width="216" height="20" rx="3"/>
+      <text x="318" y="30">12</text>
+      <text x="0" y="70">agent 那本</text>
+      <rect class="bar-b" x="96" y="56" width="126" height="20" rx="3"/>
+      <text x="228" y="70">7</text>
+    </svg>
+    <figcaption>上次投票的結果，Mia 在 <span class="ts">0:01:26</span> 報告</figcaption>
+  </figure>
+  <p>阿哲投的是 agent 那本，因為四月剛好有人可以來做實作分享，兩個接在一起比較順。主持人覺得 12 比 7 差得不少，提議三月讀《原子習慣》，四月改成 agent 實作分享，不一定要讀完整本書。<span class="ts">0:01:46</span></p>
+  <p>Mia 同意，理由是《原子習慣》比較好帶新朋友，上次有四位新人是看到這本才報名的。</p>
+  <p>四月的講者由阿哲邀。他問過一位做客服 agent 的工程師，對方答應了，但四月可能出國，時間還不確定。主持人請他三月底前確認，不行的話就自己做一個小 demo。<span class="ts">0:02:20</span></p>
+
+  <p class="ink-kicker"><span class="ts">0:02:30–0:03:36</span></p>
+  <h2 id="recordings">錄音整理交給新工具試兩場</h2>
+  <p>這學期錄了六場，到現在只整理了一場，因為每場要花 Mia 大約四個小時。最花時間的是聽打加上對人名，上次有人講了三個書名、兩個英文縮寫，她來回聽了快十遍。<span class="ts">0:02:47</span></p>
+  <p>阿哲最近試了一個工具：丟錄音進去，用兩個轉錄引擎對照，把人名和數字對不上的地方標出來，最後排成一份網頁。對不上的地方不會自己猜，會列在最後一段請人確認。他試了一場一個半小時的錄音，費用大約台幣 40 元。</p>
+  <blockquote class="pull"><p>比我花一個晚上划算。</p><p><span class="who">阿哲</span><span class="ts">0:03:14</span></p></blockquote>
+  <p>錄音整理先交給 Mia，用這個工具試兩場，四月初看效果再決定要不要全部改用。<span class="ts">0:03:25</span></p>
+
+  <p class="ink-kicker"><span class="ts">0:03:36–0:04:46</span></p>
+  <h2 id="publishing">紀錄要不要公開</h2>
+  <p>Mia 提醒，有些人會講到自己公司的事，可能不想被放到網路上。阿哲建議只分享給成員、不公開索引，或是每份發出前先給有發言的人看。<span class="ts">0:03:46</span></p>
+  <p>今天先不決定，下次投票，主持人會先在群組問大家的意見。Mia 整理三個選項：全部公開、只給成員、每份先給發言者確認。<span class="ts">0:04:03</span></p>
+  <p>最後還有一件小事：新網站的網域五月續約，一年大約 600 元。阿哲說他先墊，主持人決定從讀書會的公基金出。<span class="ts">0:04:38</span></p>
+
+  <h2 id="decisions">定下來的事和要做的事</h2>
+  <table class="decisions">
+    <thead><tr><th>誰</th><th>做什麼</th><th>期限</th></tr></thead>
+    <tbody>
+      <tr><td>阿哲</td><td>網站搬到 Cloudflare Workers，舊網址轉址、短網址保留</td><td>3 月 15 日前測試版</td></tr>
+      <tr><td>Mia</td><td>測手機版報名表</td><td>測試版上線後</td></tr>
+      <tr><td>阿哲</td><td>確認四月 agent 實作分享的講者，不行就自己做 demo</td><td>3 月底前</td></tr>
+      <tr><td>Mia</td><td>用新工具試整理兩場錄音</td><td>4 月初檢討</td></tr>
+      <tr><td>Mia</td><td>整理紀錄公開方式的三個選項</td><td>下次投票前</td></tr>
+      <tr><td>主持人</td><td>在群組問大家對公開方式的意見</td><td>下次投票前</td></tr>
+    </tbody>
+  </table>
+  <p>網域續約費一年約 600 元，從讀書會公基金出。</p>
+
+  <h2 id="unsure">沒把握的地方</h2>
+  <ul>
+    <li>主持人的名字錄音裡沒有出現，這份紀錄寫成「主持人」。<mark class="unsure" title="錄音裡沒有人叫主持人的名字">待確認</mark></li>
+  </ul>
+
+  <h2 id="fact-notes">查證備註</h2>
+  <ul>
+    <li>阿哲提到每天約兩百個瀏覽「連免費額度的千分之一都不到」（0:00:34）。Cloudflare 官方定價頁寫 Workers 免費方案每天 10 萬次請求，兩百次約是千分之二，仍在免費額度內。來源：<a href="https://developers.cloudflare.com/workers/platform/pricing/">Cloudflare Workers Pricing</a>，2026-12-11 查詢。</li>
+  </ul>
+</article>

@@ -1,0 +1,46 @@
+{
+  "name": "localshield",
+  "display_name": "LocalShield 本地出站隐私与合规预检",
+  "version": "1.0.2",
+  "venv_name": "localshield",
+  "python_version": "3.11",
+  "mem_need_gb": 1.5,
+  "server_alive_timeout": 300,
+  "primary_host": "WorkBuddy",
+  "primary_policy": "workbuddy_contract_policy",
+  "runtime": {
+    "os": ["windows"],
+    "python": ">=3.10,<3.14",
+    "entry_point": "scripts/run.ps1",
+    "setup_entry_point": "scripts/setup.ps1",
+    "architecture": "client-server",
+    "transport": "localhost-http",
+    "bind_address": "127.0.0.1",
+    "network_required_after_setup": false
+  },
+  "models": [
+    {
+      "name": "localshield-context-risk-v2",
+      "model_id": "local-artifact/localshield-context-risk-v2",
+      "dir_name": "models",
+      "path": "models/context-risk-v2.json",
+      "required_files": [
+        "models/context-risk-v2.json",
+        "data/context_risk_train.jsonl",
+        "scripts/train_context_model.py"
+      ],
+      "local_only": true,
+      "role": "confidential-context-classification",
+      "reproducible_training": true
+    }
+  ],
+  "acceleration": {
+    "framework": "OpenVINO",
+    "devices": ["CPU", "GPU", "NPU"],
+    "selection": "AUTO with explicit CPU fallback",
+    "probe": "scripts/device_probe.py",
+    "executor": "scripts/openvino_semantic.py"
+  },
+  "supported_inputs": ["txt", "md", "json", "csv", "source", "text-pdf", "docx"],
+  "risk_types": ["credential", "personal", "financial", "confidential"]
+}

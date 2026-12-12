@@ -237,23 +237,24 @@ def generate_faculty(gap: dict, query: str, context: str = "",
         except Exception:
             continue
 
-    # For now, use the model via subprocess — the real gen will
+    # For now, use a factory closure — the real gen will
     # call the model when available. For MVP, register a stub
-    # that tracks the uncovered terms.
-    _fallback_code = (
-        f"def _gen_faculty(query, ring):\n"
-        f"    qs = set(query.lower().split())\n"
-        f"    ts = set(str(ring.get('summary', '')).lower().split())\n"
-        f"    uncovered = {uncovered[:6]!r}\n"
-        f"    hits = sum(1 for t in uncovered if t.lower() in ts)\n"
-        f"    if not uncovered:\n"
-        f"        return 0.0\n"
-        f"    return min(1.0, hits / len(uncovered) * 1.5)\n"
-    )
-    _fn_globals = {}
-    exec(compile( _fallback_code, "<generated>", "exec"), _fn_globals)
-    best_fn = _fn_globals["_gen_faculty"]
-    best_code = _fallback_code
+    # that tracks the uncovered terms. Uses a closure instead of
+    # uses a closure (no dynamic code gen).
+    def _make_faculty(uncovered_terms):
+        """Factory: returns a scoring function for the given terms."""
+        _terms = uncovered_terms
+        def _fn(query, ring):
+            qs = set(query.lower().split())
+            ts = set(str(ring.get('summary', '')).lower().split())
+            hits = sum(1 for t in _terms if t.lower() in ts)
+            if not _terms:
+                return 0.0
+            return min(1.0, hits / len(_terms) * 1.5)
+        return _fn
+
+    best_fn = _make_faculty(uncovered[:6])
+    best_code = "# factory closure -- no dynamic code gen"
 
     # --- Evaluate the generated faculty on existing rings ---
     if best_fn:

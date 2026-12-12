@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .linter import DIALOGUE_QUOTE_PATTERN
+
 
 PIPELINE_PROFILES = [
     "logic",
@@ -189,19 +191,23 @@ def _voice_reason(text: str, context_active: bool = False) -> tuple[bool, str]:
     if has_directed_interaction(text):
         return True, "Directed interpersonal action requires recipient and bidirectional uptake review."
     dialogue_marks = len(DIALOGUE_MARK_PATTERN.findall(text))
+    closed_quotes = len(DIALOGUE_QUOTE_PATTERN.findall(text))
     attributions = len(DIALOGUE_ATTRIBUTION_PATTERN.findall(text))
     sustained = dialogue_marks >= 4 and attributions >= 2
     paired = dialogue_marks >= 2 and attributions >= 2
     context_backed = context_active and dialogue_marks >= 2 and attributions >= 1
-    selected = sustained or paired or context_backed
+    unattributed_multi_turn = closed_quotes >= 4
+    selected = sustained or paired or context_backed or unattributed_multi_turn
     if not selected:
         return False, "No sustained or context-backed multi-speaker dialogue cues found in the draft."
     if sustained:
         basis = "sustained"
     elif paired:
         basis = "paired"
-    else:
+    elif context_backed:
         basis = "context-backed"
+    else:
+        return True, f"Detected unattributed multi-turn dialogue: {closed_quotes} quoted turns."
     return True, (
         f"Detected {basis} dialogue: {dialogue_marks} openings and "
         f"{attributions} attribution cues."

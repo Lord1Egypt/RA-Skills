@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""arxiv_scan: daily triage of fresh arXiv listings into a scored digest.
+
+Fetches the newest N entries in the given categories from the arXiv export
+API, scores title+abstract against keyword groups, drops entries already in
+a seen-file (one arXiv id per line), and writes a Markdown digest. New ids
+are appended to the seen file so the next run dedupes automatically.
+
+Sampling note: entries are sorted by submission date, so --max must cover a
+full day of submissions in the chosen categories (busy categories like
+cs.AI/cs.CL get 100+ per day — default 200 covers that; a smaller --max on a
+daily cadence silently misses older submissions of the same day).
+
+Usage:
+  arxiv_scan.py --out digest.md --seen seen.txt [--categories cs.AI,cs.CL]
+      [--max 40] [--keywords "agent,harness,eval"] [--exclude "survey,survey"]
+      [--snippets 110]
+
+Exit codes: 0 ok, 1 fetch error, 2 usage error.
+"""
+import argparse
+import datetime as dt
+import re
+import sys
+import urllib.request
+
+API = ("http://export.arxiv.org/api/query?search_query={query}"
+       "&sortBy=submittedDate&sortOrder=descending&max_results={maxi}&start=0")
+
+
+def fetch(categories, maxi):
+    q = "+OR+".join("cat:%s" % c for c in categories)
+    url = API.format(query=q, maxi=maxi)
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            return r.read().decode("utf-8", "replace")
+    except Exception as e:
+        sys.stderr.write("fetch failed: %s\n" % e)
+        sys.exit(1)
+
+
+def parse(xml):
+    out = []
+    for e in re.findall(r"<entry>(.*?)</entry>", xml, re.S):
+        title = re.sub(r"\s+", " ", re.search(r"<title>(.*?)</title>", e, re.S).group(1)).strip()
+        aid = re.search(r"<id>http://arxiv.org/abs/(.*?)</id>", e).group(1)
+        date = re.search(r"<published>(.*?)T", e).group(1)
+        summ = re.sub(r"\s+", " ", re.search(r"<summary>(.*?)</summary>", e, re.S).group(1)).strip()
+        out.append((aid, date, title, summ))
+    return out
+
+
+def load_seen(path):
+    if not path or not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as f:
+        return {l.strip().split("v")[0] for l in f if l.strip()}
+
+
+import os
+
+
+def score(title, summ, groups):
+    text = (title + " " + summ).lower()
+    return sum(1 for g in groups for k in g.split("|") if k.lower() in text)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="score and dedupe fresh arXiv entries")
+    ap.add_argument("--out", required=True, help="digest output path (.md)")
+    ap.add_argument("--seen", default=None, help="seen-file: one arXiv id per line")
+    ap.add_argument("--categories", default="cs.AI,cs.CL")
+    ap.add_argument("--max", dest="maxi", type=int, default=200,
+                    help="entries to fetch; must cover a full day of "
+                         "submissions in the categories (default 200)")
+    ap.add_argument("--keywords", default="agent,llm,harness,safety,memory")
+    ap.add_argument("--exclude", default="")
+    ap.add_argument("--snippets", type=int, default=110)
+    a = ap.parse_args()
+
+    cats = [c.strip() for c in a.categories.split(",") if c.strip()]
+    if not cats:
+        sys.stderr.write("empty categories\n")
+        sys.exit(2)
+    groups = [g for g in a.keywords.split(",") if g.strip()]
+    excludes = [g for g in a.exclude.split(",") if g.strip()]
+
+    entries = parse(fetch(cats, a.maxi))
+    seen = load_seen(a.seen)
+    fresh, skipped = [], 0
+    for aid, date, title, summ in entries:
+        if aid.split("v")[0] in seen:
+            skipped += 1
+            continue
+        if any(x.lower() in (title + " " + summ).lower() for x in excludes):
+            continue
+        s = score(title, summ, groups)
+        if s <= 0:
+            continue
+        fresh.append((s, aid, date, title, summ))
+
+    fresh.sort(reverse=True)
+    lines = ["# arXiv digest %s\n" % dt.date.today().isoformat(),
+             "fetched %d, deduped %d (seen), scored %d\n" % (len(entries), skipped, len(fresh)), ""]
+    for s, aid, date, title, summ in fresh:
+        lines.append("- **%s** (%s, %s) — %s :: %s" % (title, aid, date, "★" * min(s, 5), summ[: a.snippets]))
+    digest = "\n".join(lines) + "\n"
+    with open(a.out, "w", encoding="utf-8") as f:
+        f.write(digest)
+    if a.seen:
+        with open(a.seen, "a", encoding="utf-8") as f:
+            for _, aid, *_ in [(0, e[0], 0, 0, 0) for e in entries]:
+                f.write(aid + "\n")
+    print("digest: %s  (fresh scored: %d, deduped: %d)" % (a.out, len(fresh), skipped))
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

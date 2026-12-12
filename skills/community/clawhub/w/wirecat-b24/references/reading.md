@@ -26,7 +26,7 @@ the detail behind them.
 - **Ask by meaning before reading every comment.** «Кто жаловался, что монтаж перенесли» or "who got a cheaper offer" is
   one `wcat search all "<the question in plain words>" --json` (without wcat, `b24 <profile> search all`): with the
   `activities` setting on, it finds deals and leads by what their timeline comments, e-mails, calls and tasks mean, in
-  Russian or any language, once `sync --embed` has built their vectors (it says so when they are missing; run it again
+  Russian or any language, once `sync` has built their vectors (it says so when they are missing; run it again
   while it offers to).
 - It also corrects a misspelt name or a Russian name typed in Latin letters (and the reverse) and lists
   near-duplicate names after the exact ones (`match: corrected`): check those before you answer from the first hit.

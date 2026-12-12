@@ -1,0 +1,58 @@
+{
+  "name": "default_policy",
+  "version": "1.0",
+  "description": "通用企业出站预检策略：高风险凭据直接阻断，中风险内容需要确认。",
+  "require_local_model": true,
+  "semantic_min_probability": 0.85,
+  "semantic_auto_redact": false,
+  "block_score": 4.5,
+  "warn_score": 1.8,
+  "severity_weights": {
+    "critical": 6.0,
+    "high": 4.0,
+    "medium": 2.0,
+    "low": 1.0
+  },
+  "action_factors": {
+    "audit": 0.8,
+    "summarize": 0.8,
+    "upload": 1.2,
+    "publish": 1.25,
+    "share": 1.2,
+    "send": 1.2,
+    "commit": 1.2
+  },
+  "destination_factors": {
+    "local": 0.55,
+    "internal": 0.65,
+    "unknown": 1.0,
+    "external_cloud": 1.35,
+    "external_partner": 1.3,
+    "public_web": 1.5,
+    "public_repo": 1.5
+  },
+  "confidential_keywords": [
+    "内部资料",
+    "内部项目",
+    "内部系统",
+    "机密",
+    "保密",
+    "客户名称",
+    "客户名单",
+    "供应商",
+    "项目代号",
+    "未公开"
+  ],
+  "allowlist": [
+    "example.com",
+    "example_api_key",
+    "test@example.com",
+    "测试号码"
+  ],
+  "redaction_tokens": {
+    "credential": "*",
+    "personal": "*",
+    "financial": "*",
+    "confidential": "*"
+  }
+}

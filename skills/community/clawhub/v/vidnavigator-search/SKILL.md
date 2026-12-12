@@ -1,10 +1,10 @@
 ---
 name: search
-description: Searches online videos - TikTok by keyword (latest, most liked, by country and period) or by account, and YouTube for the videos and the exact passage that match a request, including videos for or against a claim or a post on X/Twitter. Use when the user asks to search or find videos, asks what is trending or viral on TikTok about a topic, wants the videos of a TikTok account, wants a video where someone says or explains something, or wants video sources for a statement. Called as /search tiktok <keywords> or /search youtube <request>. For a table of what the videos say (products, prices, claims, opinions), use the video-dataset skill instead; for TikTok LIVE rooms, the tiktok-live skill.
+description: Searches online videos - TikTok by keyword (latest, most liked, by country and period) or by account; YouTube's own results for a query (recent uploads, Shorts, long videos, by country) or the videos of a YouTube channel; and YouTube for the videos and the exact passage that match a request, including videos for or against a claim or a post on X/Twitter. Use when the user asks to search or find videos, asks what is trending or viral on TikTok about a topic, wants the latest YouTube videos on a topic, wants the videos of a YouTube channel or a TikTok account, wants a video where someone says or explains something, or wants video sources for a statement. Called as /search tiktok <keywords> or /search youtube <request>. For a table of what the videos say (products, prices, claims, opinions), use the video-dataset skill instead; for live broadcasts, the tiktok-live and youtube-live skills.
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.4.2"
+  version: "1.7.0"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -28,24 +28,26 @@ Usage: `/search tiktok <keywords>` or `/search youtube <what to find>`. The sour
 | The request | Source |
 |---|---|
 | Starts with `tiktok`, or names TikTok, a hashtag, a TikTok account, a trend or what is viral | [TikTok](#tiktok) |
-| Starts with `youtube`, or asks for a video where someone says, explains or shows something, or for videos for or against a statement | [YouTube](#youtube) |
+| Starts with `youtube`, names YouTube or a YouTube channel, or asks for a video where someone says, explains or shows something, or for videos for or against a statement | [YouTube](#youtube) |
 | A link to a post on X/Twitter to check | [A post on X/Twitter](#a-post-on-xtwitter) |
 
-When the request names no source and fits both, search YouTube for something said or explained and TikTok for what is popular, and say which one you searched. The LIVE rooms broadcasting right now are the `tiktok-live` skill.
+When the request names no source and fits both, search YouTube for something said or explained and TikTok for what is popular, and say which one you searched. The TikTok LIVE rooms broadcasting right now are the `tiktok-live` skill, and the YouTube lives the `youtube-live` skill.
 
 ## Calling VidNavigator
 
 Each step names a VidNavigator tool and its arguments. Call it in whichever way this session offers:
 
-- **MCP tools.** If tools such as `search_tiktok` are in your tool list (their names may carry a prefix, for example `mcp__vidnavigator__search_tiktok`), call them directly. A tool that starts a background task returns a `task_id` and a `task_type`: call `get_task_status` with both until `task_status` is `completed` or `failed`. That call waits for the task, so make it again whenever it still answers `processing`. TikTok results come 50 per page: pass `pagination.next_cursor` as `cursor` for the next page.
+- **MCP tools.** If tools such as `search_tiktok` are in your tool list (their names may carry a prefix, for example `mcp__vidnavigator__search_tiktok`), call them directly. A tool that starts a background task returns a `task_id` and a `task_type`: call `get_task_status` with both until `task_status` is `completed` or `failed`. That call waits for the task, so make it again whenever it still answers `processing`. TikTok results come 50 per page: pass `pagination.next_cursor` as `cursor` for the next page. The YouTube tools answer at once, without a task.
 - **The bundled CLI.** Otherwise run the script that sits beside this file, where `SKILL_DIR` is the directory containing this SKILL.md:
 
   ```bash
   node "$SKILL_DIR/scripts/vn.mjs" search_tiktok query="creatine gummies" sort_by=most_liked published_within=this_week max_results=20 --out tiktok.json
+  node "$SKILL_DIR/scripts/vn.mjs" search_youtube query="street food" upload_date=week type=videos max_results=50 --out youtube-list.json
+  node "$SKILL_DIR/scripts/vn.mjs" get_youtube_channel_videos channel="https://www.youtube.com/@FRANCE24" sort=popular max_results=100 --out channel.json
   node "$SKILL_DIR/scripts/vn.mjs" search_videos query="how mRNA vaccines work" purpose=explain max_results=5 --out youtube.json
   ```
 
-  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. The CLI waits for background tasks and gathers every page. `--out FILE` writes the full result to a file and prints what it holds: use it, then read the file. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
+  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. A value that starts with `@` is read from a file, so give a channel to the CLI as its link or its `UC...` ID, not as `@name`. A list such as `features` is written with commas: `features=hd,subtitles`. The CLI waits for background tasks and gathers every page of a TikTok search; a YouTube list comes a page at a time. `--out FILE` writes the full result to a file and prints what it holds: use it, then read the file. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
 
 ## TikTok
 
@@ -61,7 +63,7 @@ Always set `max_results` to what the request needs (20 for a quick look, 100 for
 | Popular or viral videos | `sort_by=most_liked`, or a floor with `min_likes` / `min_views` |
 | Popular over a period | `sort_by=most_liked` with `published_within`: `past_24_hours`, `this_week`, `this_month`, `last_3_months` or `last_6_months` |
 | A topic, with no time or popularity angle | the query alone |
-| A market | `country`: two letters, about 130 countries, default `gb`. `us` is not available. |
+| A market | `country`: two letters, about 130 countries, default `ca`. `us` is not available. |
 
 Do not combine `published_within` with `after_datetime`. Leave `parallel_search_slices` alone unless the user needs more than about 120 videos.
 
@@ -79,6 +81,49 @@ Pass `profile_url` (`https://www.tiktok.com/@username`) and bound the run with `
 - A caption is what the creator typed under the video, not what is said in it. For anything about the content of the videos (what they claim, recommend, review or explain), read the videos: `get_video_transcript` for one or two (the `watch` skill), the `video-dataset` skill for a table. Never fill a column about a video's content from its caption.
 
 ## YouTube
+
+Three tools, for three kinds of request:
+
+| The user wants | Tool |
+|---|---|
+| What YouTube shows for a query: the latest uploads, Shorts or long videos, videos with subtitles, in a given country. A plain, fast list: the videos are not read | `search_youtube` |
+| The videos of one channel: the latest, the most viewed or the oldest | `get_youtube_channel_videos` |
+| The video, and the passage in it, where something is said or explained; videos for or against a claim | `search_videos`: VidNavigator reads each candidate and ranks them by what they say |
+
+### YouTube's own results: `search_youtube`
+
+The results YouTube gives for a query, as YouTube lists them. Nothing is read or ranked by content, so it is fast and costs little.
+
+- `query`: the keywords, as a YouTube user types them.
+- `max_results`: 1 to 100 (20 by default). For more, pass the `next_cursor` of the answer as `cursor`; it is `null` when YouTube has no more. YouTube may return a video again on a later page: drop the repeats by `id`.
+- Then the filters the request asks for, and nothing more:
+
+| The user asks for | Set |
+|---|---|
+| Recent videos: "this week", "today", "in the last hour" | `upload_date`: `hour`, `today`, `week`, `month` or `year` |
+| The most viewed | `focus=popularity` (`relevance`, YouTube's own order, by default) |
+| No Shorts, or Shorts only | `type=videos` or `type=shorts` (`all` by default: YouTube mixes them). `include_shorts=false` also leaves Shorts out |
+| Short or long videos | `length`: `short` (under 3 minutes), `medium` (3 to 20 minutes) or `long` (over 20 minutes) |
+| Videos with subtitles, in HD or 4K, under Creative Commons | `features`, for example `subtitles`, `hd`, `4k` or `creative_commons`: a video must have them all |
+| A market | `country`: two letters, `us` by default. YouTube ranks its results for that country |
+
+Each result has `id`, `title`, `url`, `channel`, `channel_url`, `duration` (seconds), `views`, `published_text`, `description` (the excerpt YouTube shows) and the flags `is_short`, `is_live` and `is_upcoming`. `views` is rounded above 1,000, as YouTube shows it. `published_text` is the age YouTube writes, in English and relative to now (`3 days ago`); for the exact date of one video, call `get_video_transcript` with `metadata_only=true`. A Short found by a search has no `duration` and no `channel`.
+
+### One channel: `get_youtube_channel_videos`
+
+- `channel`: the channel's link (`https://www.youtube.com/@FRANCE24`), its `@handle` or its `UC...` ID.
+- `sort`: `latest` (newest first, the default), `popular` (most viewed first) or `oldest`.
+- `max_results`: 1 to 300 (30 by default). For more, pass `next_cursor` as `cursor`.
+
+The answer holds the channel (`title`, `handle`, `subscriber_count` and `video_count`, rounded as YouTube shows them) and its videos, with the fields of a `search_youtube` result except `description`. Only the channel's Videos tab is listed: not its Shorts, nor the recordings of its lives. A channel that does not exist returns `channel_not_found`: report it as it is.
+
+### Answer, for the two lists
+
+- Give a table: link, channel, views, age, length. Keep YouTube's numbers as they are, and say that views are rounded.
+- State the query or the channel, the filters and the country, and how many videos came back. A list can be short or empty: say so instead of widening it silently.
+- A title or an excerpt is not what is said in a video. For anything about their content, read the videos: `get_video_transcript` for one or two (the `watch` skill), the `video-dataset` skill for a table.
+
+### By content: `search_videos`
 
 VidNavigator searches YouTube, reads the transcript of each candidate and ranks them. Every result comes back with a summary and the timestamp of the passage that best matches the request.
 
@@ -103,4 +148,4 @@ A search that returns nothing useful is an answer: say so, and offer one other w
 
 ## Credits
 
-A TikTok search is billed per 30 videos returned, at least 1 per search and 1 per 5 TikTok pages read (videos the filters drop are not billed), and a profile by the page: `max_results`, `max_posts` and a date bound are what keep a run small. A YouTube search is the most expensive call here: it is billed for each candidate it reads, plus one analysis, so keep `max_results` low and tell the user before running more than two searches for one question. Checking a task is free.
+A TikTok search is billed per 30 videos returned, at least 1 per search and 1 per 5 TikTok pages read (videos the filters drop are not billed), and a profile by the page: `max_results`, `max_posts` and a date bound are what keep a run small. A YouTube list (`search_youtube`, `get_youtube_channel_videos`) is billed the same way: per 30 videos returned, at least 1 per call and 1 per 5 YouTube pages read. A YouTube search by content (`search_videos`) is the most expensive call here: it is billed for each candidate it reads, plus one analysis, so keep `max_results` low and tell the user before running more than two searches for one question. Checking a task is free.

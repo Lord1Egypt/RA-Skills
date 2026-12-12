@@ -1,6 +1,6 @@
 ---
 name: deepseek
-description: Call the DeepSeek API through RunAPI using OpenAI-compatible clients. Use deepseek-flash for the current V4.1 Flash revision, deepseek-v4.1-flash-1017 for the pinned Flash revision through Chat Completions or Anthropic Messages, or deepseek-v4-pro-0813 for the pinned V4 Pro revision; other models retain their documented protocol support.
+description: Call the DeepSeek API and DeepSeek Search through RunAPI using OpenAI-compatible clients. Use deepseek-flash for the current V4.1 Flash revision, deepseek-v4.1-flash-1017 for the pinned Flash revision through Chat Completions or Anthropic Messages, or deepseek-v4-pro-0813 for the pinned V4 Pro revision; other models retain their documented protocol support.
 documentation: https://runapi.ai/models/deepseek.md
 provider_page: https://runapi.ai/providers/deepseek.md
 catalog: https://runapi.ai/models.md
@@ -68,6 +68,16 @@ only before any response or Usage and when replay is safe. Record a terminal
 error and stop without changing model or protocol. Add tools, reasoning,
 storage, cache controls, documents, or multimodal input only when the current
 RunAPI contract verifies the exact model/protocol shape.
+
+## Web search
+
+Run synchronous web search through `POST /v1/tools/search` with
+`Authorization: Bearer $OPENAI_API_KEY` (no `model` field; the path selects
+DeepSeek Search). Required: `query` (1–128 Unicode characters, non-blank).
+Optional: `count` (integer 1–50), `ori_question` (1–128 characters or `null`),
+`localization` (string), and `need_content` (boolean). Unknown fields are
+ignored; streaming is not supported. Returns HTTP 200 with `{"results": [...]}`;
+an empty `results` array is a valid response and incurs no charge.
 
 ## Compatibility protocols
 

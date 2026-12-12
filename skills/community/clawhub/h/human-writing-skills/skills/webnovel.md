@@ -35,7 +35,8 @@ Write serialized genre fiction with momentum, continuity, and memorable scene tu
 - Use short scene blocks when pressure turns quickly, but make every block inherit a
   residue and leave a new complication.
 - Let dialogue transact: alter permission, knowledge, leverage, risk, debt, trust, or
-  commitment instead of merely confirming the mood.
+  commitment instead of merely confirming the mood. Keep spoken cadence natural—avoid
+  stiff zero-particle binary cuts (`「我不是 A。我自己/我只是 B。」`) or essay-register speech.
 - Preserve speaker baselines while letting audience, urgency, deception, and status
   motivate register shifts; do not turn occupation or temperament into a fixed voice mask.
 - Check both sides' speech/action uptake; replies may leave actions pending.

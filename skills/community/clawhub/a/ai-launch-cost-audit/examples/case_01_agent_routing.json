@@ -1,0 +1,26 @@
+{
+  "project_name": "客服工单智能路由 Agent（方案优化对照）",
+  "currency": "CNY",
+  "daily_requests": 2000,
+  "avg_input_tokens": 3500,
+  "avg_output_tokens": 600,
+  "cache_hit_rate": 0.45,
+  "retry_multiplier": 1.15,
+  "input_price_per_1m": 4.0,
+  "output_price_per_1m": 16.0,
+  "cached_input_price_per_1m": 1.0,
+  "pass_rate": 0.92,
+  "human_rework_cost_per_fail": 2.5,
+  "checklist": {
+    "destructive_confirm_gate": true,
+    "least_privilege_and_secret_isolation": true,
+    "golden_eval_set_20": true,
+    "rollback_and_fallback_tested": true,
+    "readback_verification": true,
+    "budget_hard_cap": true,
+    "no_redundant_agent_layers": true,
+    "observability_trace": true,
+    "prompt_and_contract_git": true,
+    "exit_migration_drill": false
+  }
+}

@@ -19,7 +19,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("list_active_items_collaborators", SCRIPT_DIR / "list-active-items.py")
+spec = importlib.util.spec_from_file_location("list_active_items_collaborators", SCRIPT_DIR / "gitlab_queue" / "active_items.py")
 assert spec and spec.loader
 active = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(active)
@@ -413,8 +413,9 @@ class CandidateTests(unittest.TestCase):
         ), patch.object(active, "root_cause_flags", side_effect=lambda rows: [False] * len(rows)):
             output, errors = io.StringIO(), io.StringIO()
             with redirect_stdout(output), redirect_stderr(errors):
-                self.assertEqual(active.main(), 0)
-        self.assertEqual({row["iid"] for row in json.loads(output.getvalue())}, {7, 8})
+                rows = active.discover_items()
+        self.assertEqual({row["iid"] for row in rows}, {7, 8})
+        self.assertEqual(output.getvalue(), "")
         self.assertEqual(errors.getvalue(), "")
         self.assertIn("collaborator-scan-failed", [p["code"] for p in active.PROBLEMS])
 

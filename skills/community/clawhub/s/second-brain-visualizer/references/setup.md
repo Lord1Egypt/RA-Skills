@@ -136,6 +136,15 @@ That's the system working. The surprise is the signal.
 
 ---
 
+## Keeping your data safe
+
+- Lock down the credentials file: `chmod 600 ~/.openclaw/credentials/openclaw-gateway.json` (and any Slack or Telegram credential files).
+- Keep the gateway host at 127.0.0.1. A remote host requires `SBV_ALLOW_REMOTE=1` and HTTPS.
+- Rotate your gateway key if it was ever shared or committed, and update the credentials file.
+- Your ledger and the files in `data/` hold personal notes. Delete old `data/*.json` outputs and prune `memory/second-brain.md` whenever you like; nothing else keeps a copy.
+
+---
+
 ## Troubleshooting
 
 **"Not enough atoms to cluster"** — You need at least 9. Add more manually or run ingestion.

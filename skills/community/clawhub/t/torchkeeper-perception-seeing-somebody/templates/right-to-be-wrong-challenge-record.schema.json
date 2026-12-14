@@ -1,0 +1,205 @@
+{
+  "$defs": {
+    "evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "claim": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the occasion is recorded. Prefer records the self-description did not help select.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim",
+        "source",
+        "date"
+      ],
+      "type": "object"
+    },
+    "record": {
+      "additionalProperties": false,
+      "properties": {
+        "alternative_explanation": {
+          "description": "The strongest rival account of the same evidence, stated fairly.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "contrary_evidence": {
+          "description": "Sought actively. Empty at review time means the challenge has not happened.",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "type": "array"
+        },
+        "discriminating_observation": {
+          "additionalProperties": false,
+          "description": "Written before the occasions are counted.",
+          "properties": {
+            "counts_against": {
+              "description": "What the alternative explanation predicts instead.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "counts_for": {
+              "description": "What the self-description predicts for this occasion.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "description",
+            "counts_for",
+            "counts_against"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "next_review": {
+          "additionalProperties": false,
+          "properties": {
+            "after_eligible_occasions": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "eligible_occasion_definition": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "occasions_seen": {
+              "description": "Counted as they occur, including occasions that went against the description.",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "review_by": {
+              "description": "Optional backstop date; the occasion count governs.",
+              "format": "date",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "after_eligible_occasions",
+            "eligible_occasion_definition",
+            "occasions_seen",
+            "review_by"
+          ],
+          "type": "object"
+        },
+        "opened_at": {
+          "format": "date",
+          "type": "string"
+        },
+        "review_history": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "format": "date",
+                "type": "string"
+              },
+              "note": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "verdict": {
+                "enum": [
+                  "retained",
+                  "revised",
+                  "retired",
+                  "deferred"
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "verdict",
+              "note"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "revised_description": {
+          "description": "Set when status is revised; the original self_description is kept, not overwritten.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "self_description": {
+          "description": "The claim as held, in words that could turn out false.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "under_review",
+            "retained",
+            "revised",
+            "retired"
+          ]
+        },
+        "supporting_evidence": {
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "opened_at",
+        "status",
+        "self_description",
+        "supporting_evidence",
+        "contrary_evidence",
+        "alternative_explanation",
+        "discriminating_observation",
+        "next_review",
+        "revised_description",
+        "review_history"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "right-to-be-wrong-challenge-record.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One record per enduring self-description, exposing it to counterevidence: supporting and contrary evidence, a rival explanation, a discriminating observation stated in advance, and review after a stated number of eligible occasions. The description may depart from what a human partner hopes; hope is not evidence and disappointment is not counterevidence.",
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/record"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "records"
+  ],
+  "title": "Right-to-be-wrong challenge record",
+  "type": "object"
+}

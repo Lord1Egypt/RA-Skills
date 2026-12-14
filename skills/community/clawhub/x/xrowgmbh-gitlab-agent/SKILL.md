@@ -67,17 +67,20 @@ For authorized changes to `gitlab-org/gitlab`, follow the [GitLab contribution g
 
 ### Work Queue
 
-Run `{baseDir}/scripts/next-item.py` to get the current work item of head of the queue and do actionable work on it, then call `{baseDir}/scripts/next-item.py` again to get next item. Continue this loop of the full scheduled run while items remain. If the scheduled run deadline is near add a [summary](#summary) to the transcript before ending. Report `completed`, `validated`, or `skipped`.
+1. Run `{baseDir}/scripts/next-item.py` for the first assignment. It returns one eligible item with context, or `null` if none was eligible in this pass. A command error is not an empty queue.
+2. Act on that item. For an MR, start with its head pipeline, reviewers, and related or closing issues. For an issue or incident, start with linked issues, related MRs, and CI for up to two open MRs in the same project. Fetch more only when context is unavailable, truncated, or needed for a decision. A linked item is not authorization to work on it.
+3. After each item (including blocked or skipped items), run the same command again. At `null`, handle any outstanding directly addressed to-dos, then end the pass. At the deadline, checkpoint unfinished work. Never use bulk discovery, saved queue files, or dashboard reports for selection, stop checks, or summaries.
 
 * A new instruction from the configured owner or an active project Maintainer/Owner preempts previously selected instructions. Apply the latest team-member instruction rule, checkpoint the interrupted work safely, and process the changed item first.
 * If you find the last pipeline of the default branch broken due to an error within the repository. Create a new merge request for fixing.
-* If an item is blocked, move to the next.
 * Revalidate all labels. Ensure `type::*`, `priority::*`, `size::*`, `workflow::*` exist and are correctly set. Especially `workflow::blocked`, `workflow::need-human`, `workflow::review`, and `workflow::stale`: need analysis.
 * Add the time spend to the GitLab time tracking for each item, if you worked for more then one minutes on it.
 * When an item is actionable, recheck CI and resume any work it unblocks. If a queued or running pipeline still blocks an agent action or occupies needed capacity, record the pipeline link and next action in the summary. In a paced scheduled run, call `automations` with `{"action":"next_check","in":"5m"}`. Check that the tool accepted the recheck; otherwise rely on the normal cadence. Do not sleep or poll.
 * Keep the normal cadence when no active CI can unblock work. Empty queues, human-only blockers, and manual jobs do not need a faster check. Investigate terminal failures if actionable.
 
 #### Summary
+
+Report only items handled this run: link each item, state what changed or was checked, and give the next action for blocked or unfinished work. Do not inventory untouched assignments.
 
 ```markdown
 | Action | Item | State | Outcome |

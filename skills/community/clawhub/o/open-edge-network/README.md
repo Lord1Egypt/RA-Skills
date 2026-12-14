@@ -56,7 +56,7 @@ https://edge.caelaralabs.com/.well-known/jwks.json. No page content is kept.
 | `mcp.json` | The MCP server definitions (local stdio server, firewall server, optional remote and intelligence servers) |
 | `scripts/setup.mjs` | Zero-dependency setup: key, secure storage, server registration |
 | `scripts/verify.mjs` | Zero-dependency offline verifier for receipts, header receipts and Execution Passports (`--self-test` included) |
-| `examples/clearinghouse-loop.mjs` | Reference loop: delegate a capped sub-key, run work, verify the receipt offline |
+| `examples/clearinghouse-loop.mjs` | Reference loop: delegate a capped sub-key, run work (sandbox, OSINT or an optional proof-gated bounty claim), verify the receipt offline. Dry run unless `--live` |
 | `glama.json` | Glama listing metadata |
 | `registry/server.json` | MCP Registry entry for `com.caelaralabs/mcp` (npm stdio and Streamable HTTP) |
 | `registry/smithery.yaml` | Smithery listing: start command and connection settings |

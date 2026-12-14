@@ -15,7 +15,11 @@ metadata:
 
 Use `impact` to explain how code changes affect callers, tests, and public contracts. It supports Go, Java, JavaScript, TypeScript, Rust, and Python. Go has deeper type-aware analysis; other languages primarily use syntax-based analysis.
 
+For a pull request, a typical result is a prioritized review summary: breaking changes and warnings first, then affected tests, public contract differences, and the exact diff used for analysis. Start with `impact analyze --diff origin/main...HEAD`, or follow the full review workflow below.
+
 Impact analyzes repositories but does not edit source code. Treat its risk classification as review guidance, not proof that a change is safe.
+
+Install a [prebuilt release](https://github.com/nano-harness/impact-analyzer/releases) or build from source below. The [source repository](https://github.com/nano-harness/impact-analyzer) contains output examples and language-specific limitations.
 
 ## Install from source
 

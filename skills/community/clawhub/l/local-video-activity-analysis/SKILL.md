@@ -1,8 +1,8 @@
 ---
 name: local-video-activity-analysis
-description: Review a user-selected local video for brightness and visible changes without uploading it or saving frames. | 经用户同意在本机分析自选视频中的亮度与画面变化，不上传视频或保存帧。
-version: 1.0.2
-displayName: Local Video Activity Analysis | 本地视频画面变化分析
+description: "Find brightness and visible image changes in an authorized local clip for timestamped playback review. | 在授权本地视频中定位画面变亮、变暗和画面变化，按时间回看片段。"
+version: "1.0.3"
+displayName: "Local Video Activity Analysis | 本地视频亮度与画面变化"
 license: MIT-0
 metadata:
   processing-mode: local-file
@@ -10,6 +10,10 @@ metadata:
 ---
 
 # Local Video Activity Analysis | 本地视频画面变化分析
+
+Use a downloadable input and recorded result in the [reproducible example](https://lifeemergence.com/skills/video-review/).
+
+[下载样例输入并查看实测输出](https://lifeemergence.com/skills/video-review/)。
 
 Review when a fixed-camera clip becomes brighter, darker, or changes visually. Use this for an initial walkthrough of a clip and to identify segments for manual review. / 查看固定机位视频何时变亮、变暗或发生画面变化，用于初步浏览和定位人工复看的时段。
 

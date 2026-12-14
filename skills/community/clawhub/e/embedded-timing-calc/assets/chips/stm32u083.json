@@ -1,0 +1,83 @@
+{
+  "chip": "STM32U083",
+  "aliases": [
+    "STM32U083",
+    "STM32U073",
+    "STM32U031",
+    "STM32U0"
+  ],
+  "family": "STM32U0",
+  "model": "u0",
+  "solve": true,
+  "sources": [
+    "DS14463 Rev 2 Table 56/57：PLL 输入 2.66–16 MHz；VCO 96–344 MHz (range 1)、96–128 MHz (range 2)",
+    "真实 .ioc 观测：U083 跑到 56 MHz，VCO 112 MHz，AHB/APB 56 MHz",
+    "RM0503 Rev 4 Table 9：Range1 0–24/48/56 MHz → 0–2 WS",
+    "RM0503 PLL 寄存器：M 1–8、N 4–127、P 2–32、Q/R 2–8；VCO 96–344 MHz"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 32000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 56000000,
+  "bus": {
+    "AHB_max": 56000000,
+    "APB1_max": 56000000,
+    "APB2_max": 56000000
+  },
+  "pll": {
+    "input": [
+      2660000,
+      16000000
+    ],
+    "m": [
+      1,
+      8
+    ],
+    "n": [
+      4,
+      127
+    ],
+    "p": [
+      2,
+      32
+    ],
+    "q": [
+      2,
+      8
+    ],
+    "r": [
+      2,
+      8
+    ],
+    "vco": [
+      96000000,
+      344000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "VCORE Range 1",
+    "table": [
+      [
+        24000000.0,
+        0
+      ],
+      [
+        48000000.0,
+        1
+      ],
+      [
+        56000000.0,
+        2
+      ]
+    ]
+  },
+  "flash_note": "按 VCORE Range 1 表；Range 2 的等待周期见 RM0503 Table 9。",
+  "notes": "U0 的 .ioc 只有 PLLN + VCOInput/VCOOutput，没有 PLLM；M 由源频率/VCOInput 反推。",
+  "usb": {
+    "source": "hsi48_or_pll3",
+    "skip_check": true,
+    "note": "USB 由 HSI48/PLL3 提供，不走主 PLL Q；本工具不校验 USB 时钟"
+  }
+}

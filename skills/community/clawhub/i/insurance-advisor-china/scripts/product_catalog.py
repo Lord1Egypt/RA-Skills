@@ -6,6 +6,7 @@ The public script interfaces remain unchanged: callers still receive the same
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 
@@ -67,11 +68,32 @@ def load_product_catalog(product_file):
         raise ProductCatalogError("产品库分片清单格式错误")
 
     base_dir = os.path.dirname(product_file)
+    # Older v1 manifests remain readable. New manifests carry per-shard SHA-256
+    # values so same-length, syntactically valid shard tampering is detected.
+    shard_hashes = data.get("product_shard_sha256")
+    if shard_hashes is not None and (
+        not isinstance(shard_hashes, dict)
+        or set(shard_hashes) != set(shard_names)
+        or any(
+            not isinstance(value, str)
+            or len(value) != 64
+            or any(char not in "0123456789abcdef" for char in value.lower())
+            for value in shard_hashes.values()
+        )
+    ):
+        raise ProductCatalogError("产品分片 SHA-256 清单格式错误")
+
     products = []
     for index, shard_name in enumerate(shard_names, 1):
         shard_path = os.path.join(base_dir, shard_name)
-        with open(shard_path, "r", encoding="utf-8") as stream:
-            shard = json.load(stream)
+        with open(shard_path, "rb") as stream:
+            shard_raw = stream.read()
+        if shard_hashes is not None and hashlib.sha256(shard_raw).hexdigest() != shard_hashes[shard_name]:
+            raise ProductCatalogError(f"分片 {shard_name} SHA-256 校验失败")
+        try:
+            shard = json.loads(shard_raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ProductCatalogError(f"分片 {shard_name} 无法解析: {exc}") from exc
         if not isinstance(shard, dict) or not isinstance(shard.get("_shard"), dict):
             raise ProductCatalogError(f"分片 {shard_name} 缺少元数据")
         shard_meta = shard["_shard"]
@@ -96,4 +118,5 @@ def load_product_catalog(product_file):
     result.pop("_catalog_format", None)
     result.pop("product_shards", None)
     result.pop("product_count", None)
+    result.pop("product_shard_sha256", None)
     return result

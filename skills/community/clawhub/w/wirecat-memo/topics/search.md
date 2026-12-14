@@ -60,7 +60,8 @@ wcat search messages 'content:invoice' --json    # inside files
 wcat search mail '<words>' --source email:<name> --json # add NOT mailbox:bulk when newsletters crowd it
 wcat commands search messages --json             # one command's contract, by its path
 wcat show msg:<ref> note:<id>                    # what any reference is, with its text and the wcat command that opens it
-wcat messages show msg:<ref> --before-n 5 --after-n 5 # a message with the stored messages around it
+wcat messages show msg:<ref> --compact           # a message with the conversation around it; next says if the chat goes on
+wcat search all 'from:me <a word or two>' --compact # what the owner himself wrote; every word must be in it
 wcat messages list chat:<ref> 'date>=7d'        # a chat's or email thread's stored messages, oldest first
 wcat search messages '<words>' --compact         # one line per hit, each with its reference
 wcat projects evidence <project> --source all --compact # the evidence as rows, every reference kept

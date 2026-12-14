@@ -6,7 +6,7 @@
     python3 render_report.py --in report.json [-o 输出目录]
 输出：<输出目录>/<标题>_企业情报.html，默认目录 ~/zlbx-company-intel-files/
 
-输入 JSON 结构（所有字段可缺省，缺省则该板块不渲染；链接一律用 API 返回的原始 url，带 sk）：
+输入 JSON 结构（所有字段可缺省，缺省则该板块不渲染；仅填已核实的公开原文，禁止写入签名和登录链接）：
 
 单公司模式（mode 缺省或 "single"）：
 {
@@ -20,7 +20,7 @@
     "compete_view": "竞争视角一句话",
     "coop_view": "合作视角一句话"
   },
-  "profile": {"url": "公司页链接(带sk)",
+  "profile": {"url": "公司页链接（公开原文）",
               "rows": [["行业", "软件和信息技术服务业"], ["注册资本 / 规模", "..."]]},
   "keywords": [{"keyword": "智慧教育", "count": 150, "amount_wan": 5000, "note": "大单驱动"}],
   "customers": [{"name": "...", "count": 12, "amount_wan": 3500, "last_time": "2026-01-10", "products": "..."}],
@@ -28,13 +28,13 @@
   "eco_notes": ["Top1 客户占比 35%", "..."],
   "strength": {"summary": ["总量：中标 86 个 · 总额 3.2 亿（2023-07 至今）", "..."],
                "top_bids": [{"title": "...", "caller": "...", "money": "2400万",
-                              "pub_time": "2026-01-10", "url": "公告链接(带sk)"}]},
+                              "pub_time": "2026-01-10", "url": "公告链接（公开原文）"}]},
   "competitors": [{"name": "...", "co_bid_count": 80, "products": "服务器",
                     "callers": "中国移动", "provinces": "北京", "url": "可选"}],
   "competitor_notes": ["Top3 竞对轻量画像行", "..."],
   "risks": [{"text": "公开信息显示，……", "source_url": "https://..."}],
   "contacts": [{"name": "张先生", "phone": "138****1234", "bid_count": 10, "last_pub_time": "2026-01-10"}],
-  "contact_note_url": "公司页链接(带sk，完整联系方式引导用)",
+  "contact_note_url": "公司页链接（公开入口）",
   "data_notes": {"source": "...", "boundary": "...", "gaps": ["..."], "cost_units": 14},
   "citations": {                       // 数据引用附录，整体可缺省，缺省则不渲染；对比模式同样可用
     "source": "知了标讯全网招中标数据库",
@@ -44,20 +44,20 @@
     "data_as_of": "2026-07-17",
     "items": [{"title": "...", "type": "招标公告/中标结果/拟建项目/公司",
                "date": "2026-07-01", "use": "该条在报告中的用途，如'中标实力依据'",
-               "url": "带sk链接，可缺省", "login_required": false}],
+               "url": "公开原文，可缺省", "login_required": false}],
     "more_note": "其余 136 条可在知了标讯主站检索查看（可缺省，缺省时按 total_hits-cited 自动生成）"
   }
 }
 
 citations.items 脚本内硬性截断至最多 20 条，超出部分并入 more_note 的数字；
-login_required 为 true 的条目标题后加「需登录主站」小标（通用能力，链接一般均带 sk 免登录，用不到时不传即可）；
+login_required 为 true 的条目标题后加「需登录主站」小标（通用能力，仅使用公开地址，没有时省略链接）；
 明细表默认收起（原生 details），打印/导出 PDF 时自动展开。
 
 对比模式（mode = "compare"）：
 {
   "report_title": "公司A vs 公司B",
   "mode": "compare",
-  "companies": [{"name": "公司A", "url": "公司页(带sk)"}, {"name": "公司B", "url": "..."}],
+  "companies": [{"name": "公司A", "url": "公司页（公开原文）"}, {"name": "公司B", "url": "..."}],
   "conclusion": {"points": ["A 的优势区：…", "B 的优势区：…", "交锋战况：…"], "confidence": "中"},
   "sections": [
     {"title": "一、基础画像对照", "rows": [["行业 / 注册地", "A值", "B值"], ...]},
@@ -72,7 +72,7 @@ login_required 为 true 的条目标题后加「需登录主站」小标（通�
 访前调研设 mode="visit"，结构及证据规则见本产品的 previsit.md。
 访前报告在写文件前校验来源、引用、日期和可选的比例计算；不代替原始事实核验。
 
-联系人电话按传入形态原样渲染（后端已按账户分层：付费完整/免费脱敏），脚本不做任何补全或加工。
+可分享文件只保留脱敏电话。联系人明细另按本人请求和账户权限私下交付。
 公开风险条目必须自带来源链接，脚本按「陈述 +（来源）」排版，不添加任何定性词。
 报告头部固定展示知了标讯品牌标识（所有 skill 版本统一，与页脚的平台声明一致，不做马甲差异化）。
 """
@@ -86,6 +86,63 @@ import re
 from datetime import datetime
 from urllib.parse import urlsplit
 from xml.sax.saxutils import escape as _esc
+
+
+from html import unescape as _unescape
+from urllib.parse import unquote as _unquote, urlsplit as _split_url
+
+
+def _inspect_text(value):
+    # 只在识别时解码，保留公开来源的原始 URL。处理转义和嵌套查询参数。
+    for _ in range(4):
+        decoded = _unquote(_unescape(value))
+        if decoded == value:
+            break
+        value = decoded
+    return value.lower().replace("\\", "/").replace("\t", "").replace("\n", "").replace("\r", "")
+
+
+def _private(value):
+    return bool(re.search(
+        r"(?:^|[^\w])(?:sk|sid|token|signature|access_token|api[_-]?key|mac_hash|device_id)\s*[:=]"
+        r"|/auto-login\b|/generate-device-sid\b|/content/[^/?#\s]+/b\d+/[^/?#\s]+"
+        r"|/company/[^/?#\s]+/b\d+/[^/?#\s]+|\bzlbx_[a-z0-9_-]{12,}",
+        _inspect_text(value), re.I))
+
+
+def _public_url(value):
+    if not isinstance(value, str) or not value or _private(value):
+        return ""
+    if re.search(r"""[\x00-\x20\x7f<>"'\\]""", value):
+        return ""
+    try:
+        u = _split_url(value)
+        if u.scheme not in ("https", "http") or not u.hostname or u.username is not None:
+            return ""
+        if u.port is not None and not 0 < u.port <= 65535:
+            return ""
+    except ValueError:
+        return ""
+    return value
+
+
+def _for_report(value, field=""):
+    if field.lower() in {"phone", "mobile", "tel", "telephone", "contact_phone"}:
+        masked = re.fullmatch(r"[0-9]{0,3}[*]{3,8}[0-9]{0,4}", str(value))
+        return str(value) if masked else ("已隐藏" if value else "")
+    if field == "url" or field.endswith("_url"):
+        return _public_url(value)
+    if isinstance(value, dict):
+        return {key: _for_report(item, key) for key, item in value.items()
+                if key.lower() not in {"sk", "sid", "api_key", "token", "access_token",
+                                       "device_id", "mac_hash", "x-api-key", "authorization"}}
+    if isinstance(value, list):
+        return [_for_report(item) for item in value]
+    if isinstance(value, str) and _private(value):
+        # 先去掉整条链接，保留其余文字。无法安全拆分时隐藏该字段。
+        text = re.sub(r"""https?://[^\s'"<>）】。，、]+""", "[已省略链接]", value, flags=re.I)
+        return "[已省略私密内容]" if _private(text) else text
+    return value
 
 
 def esc(s) -> str:
@@ -171,7 +228,7 @@ table,tr{break-inside:avoid}
 
 
 def _link(text, url):
-    return f'<a href="{esc(url)}" target="_blank">{esc(text)}</a>' if url else esc(text)
+    return f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(text)}</a>' if url else esc(text)
 
 
 def _table(head_cols: list[str], rows_html: str, cls: str = "") -> str:
@@ -198,18 +255,41 @@ def _notes(items) -> str:
 
 
 def _risk_list(risks) -> str:
-    lis = []
-    for r in risks or []:
-        if isinstance(r, str):
-            text, src = r, ""
-        else:
-            text, src = r.get("text", ""), r.get("source_url", "")
-        src_html = (
-            f'<span class="src">来源：<a href="{esc(src)}" target="_blank">{esc(src)}</a></span>'
-            if src else ""
-        )
-        lis.append(f"<li>{esc(text)}{src_html}</li>")
-    return f'<ul class="risk-list">{"".join(lis)}</ul>' if lis else ""
+    """单企和对比模式只列有公开来源链接的条目。链接格式校验不能代替事实核查。"""
+    import ipaddress
+
+    rows = []
+    omitted = False
+    if risks is None:
+        return ""
+    if not isinstance(risks, list):
+        return "<p>来源不足，未列示相关条目。</p>"
+    for item in risks:
+        if not isinstance(item, dict):
+            omitted = True
+            continue
+        text = item.get("text")
+        src = _public_url(item.get("source_url"))
+        if not isinstance(text, str) or not text.strip() or not src:
+            omitted = True
+            continue
+        parsed = _split_url(src)
+        host = (parsed.hostname or "").rstrip(".")
+        try:
+            public_host = ipaddress.ip_address(host).is_global
+        except ValueError:
+            public_host = ("." in host and ".." not in host and not host.startswith(".")
+                           and not host.endswith((".localhost", ".local", ".internal"))
+                           and not host.rsplit(".", 1)[1].isdigit())
+        if not public_host or (not parsed.path.strip("/") and not parsed.query):
+            omitted = True
+            continue
+        rows.append(f'<li>{esc(text.strip())}<span class="src">来源：'
+                    f'<a href="{esc(src)}" target="_blank" rel="noopener noreferrer">{esc(src)}</a></span></li>')
+    result = f'<ul class="risk-list">{"".join(rows)}</ul>' if rows else ""
+    if omitted:
+        result += "<p>来源不足，未列示相关条目。</p>"
+    return result
 
 
 def _citations_block(d: dict) -> str:
@@ -259,7 +339,7 @@ def _citations_block(d: dict) -> str:
     if more:
         more_html = esc(more).replace(
             "知了标讯",
-            '<a href="https://www.zhiliaobiaoxun.com" target="_blank">知了标讯</a>', 1)
+            '<a href="https://www.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了标讯</a>', 1)
         inner += f'<div class="cite-more">{more_html}</div>'
     return _card("附：数据引用", inner)
 
@@ -302,8 +382,8 @@ def _render_single(d: dict) -> list[str]:
     inner = _table([], rows, cls="kv")
     if prof.get("url"):
         inner += (
-            f'<div class="member-note">公司完整档案（业务词云/联系人/合作图谱免登录直达）：'
-            f'<a href="{esc(prof["url"])}" target="_blank">{esc(prof["url"])}</a></div>'
+            f'<div class="member-note">公开公司资料：'
+            f'<a href="{esc(prof["url"])}" target="_blank" rel="noopener noreferrer">{esc(prof["url"])}</a></div>'
         )
     parts.append(_card("一、基础画像", inner))
 
@@ -384,7 +464,7 @@ def _render_single(d: dict) -> list[str]:
     if risk_inner:
         risk_inner += ('<div class="member-note">以上为公开渠道信息的原样转述，不构成对该公司的任何定性评价，'
                        "是否影响合作请自行判断。</div>")
-    parts.append(_card("六、公开风险（陈述式，均附来源）", risk_inner))
+    parts.append(_card("六、公开风险（仅列附公开来源的条目）", risk_inner))
 
     # 七、联系渠道
     contact_rows = "".join(
@@ -396,7 +476,7 @@ def _render_single(d: dict) -> list[str]:
     if inner and d.get("contact_note_url"):
         inner += (
             f'<div class="member-note">完整联系方式属知了标讯主站会员服务，可在公司页联系人模块查看：'
-            f'<a href="{esc(d["contact_note_url"])}" target="_blank">{esc(d["contact_note_url"])}</a></div>'
+            f'<a href="{esc(d["contact_note_url"])}" target="_blank" rel="noopener noreferrer">{esc(d["contact_note_url"])}</a></div>'
         )
     parts.append(_card("七、联系渠道", inner))
     return parts
@@ -413,7 +493,7 @@ def _render_compare(d: dict) -> list[str]:
     # 公司页链接
     links = "".join(
         f'<div class="member-note">{esc(c.get("name", ""))} 完整档案：'
-        f'<a href="{esc(c.get("url", ""))}" target="_blank">{esc(c.get("url", ""))}</a></div>'
+        f'<a href="{esc(c.get("url", ""))}" target="_blank" rel="noopener noreferrer">{esc(c.get("url", ""))}</a></div>'
         for c in companies if c.get("url")
     )
     if links:
@@ -436,16 +516,18 @@ def _render_compare(d: dict) -> list[str]:
         parts.append(_card("交锋记录", enc, "数据来源：投标重叠度分析"))
 
     # 公开风险对照
-    rc = d.get("risks_compare") or {}
+    rc = d.get("risks_compare", {})
+    if not isinstance(rc, dict):
+        rc = {"a": "无来源", "b": "无来源"}
     inner = ""
     for key, name in zip(("a", "b"), names):
-        lst = _risk_list(rc.get(key))
+        lst = _risk_list(rc.get(key)) if key in rc else "<p>未提供该方检索结果。</p>"
         if not lst:
             lst = "<p style='font-size:13.5px'>未检索到相关公开风险信息（不代表不存在）。</p>"
         inner += f"<p style='font-size:13.5px;font-weight:600;margin:8px 0 4px'>{esc(name)}</p>{lst}"
     if rc:
         inner += ('<div class="member-note">以上为公开渠道信息的原样转述，不构成对任何一方的定性评价。</div>')
-        parts.append(_card("公开风险对照（陈述式，均附来源）", inner))
+        parts.append(_card("公开风险对照（仅列附公开来源的条目）", inner))
     return parts
 
 
@@ -586,6 +668,7 @@ def _render_visit(d: dict) -> list[str]:
 
 
 def render(d: dict) -> str:
+    d = _for_report(d)
     if not isinstance(d, dict):
         raise ValueError("报告 JSON 顶层应为对象")
     title = d.get("report_title", "企业情报")
@@ -628,12 +711,12 @@ def render(d: dict) -> str:
         if mode == "visit" else
         '📡 想持续盯这家公司的中标动态和新增客户？可把本次背调固化成「竞对动态周报」定时跑增量 · '
         '更深度的多公司在线对比分析，可登录知了标讯主站查看 · 企业完整档案与更多商机详情，见 '
-        '<a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
+        '<a href="https://agent.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了商机大师</a>'
     )
     parts.append(
         '<div class="footer">'
         f'<div class="cta">{cta}'
-        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯AI开放平台</a> 企业情报 Skill 生成</div>'
+        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了标讯AI开放平台</a> 企业情报 Skill 生成</div>'
         f'<div>数据说明：{esc(n.get("source", "知了标讯全网招中标数据"))} · 数据边界：{boundary} · 数据缺口：{esc(gaps)}{cost}</div>'
         '<div class="disclaim">免责声明：本报告基于公开招中标数据与公开互联网信息自动生成，仅供一般性参考，'
         '不构成合作、投资或商业决策建议，亦不构成对任何单位或个人行为、资信状况的认定。'
@@ -704,26 +787,43 @@ window.addEventListener('afterprint',function(){
     )
 
 
+
+def _save_report(path, rendered):
+    stem, ext = os.path.splitext(path)
+    for i in range(1000):
+        candidate = path if not i else f"{stem}_{i}{ext}"
+        try:
+            with open(candidate, "x", encoding="utf-8",
+                      opener=lambda name, flags: os.open(name, flags, 0o600)) as f:
+                f.write(rendered)
+        except FileExistsError:
+            continue
+        return candidate
+    raise FileExistsError("同名报告过多，请另选保存目录")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="infile", required=True, help="报告内容 JSON 路径")
     ap.add_argument("-o", "--outdir", default=os.path.expanduser("~/zlbx-company-intel-files"))
     args = ap.parse_args()
 
+    if os.path.islink(args.infile) or not os.path.isfile(args.infile):
+        ap.error("只接受指定的本地普通 JSON 文件")
+    if os.path.islink(os.path.abspath(args.outdir)):
+        ap.error("输出目录不能是符号链接")
     with open(args.infile, encoding="utf-8") as f:
-        data = json.load(f)
+        data = _for_report(json.load(f))
 
     try:
         rendered = render(data)
     except (ValueError, TypeError, KeyError) as exc:
         ap.error(f"报告校验失败：{exc}")
-    os.makedirs(args.outdir, exist_ok=True)
-    safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("report_title", "企业情报"))[:60]
+    os.makedirs(args.outdir, mode=0o700, exist_ok=True)
+    safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("report_title", "企业情报"))[:50]
     suffix = {"compare": "企业对比", "visit": "访前调研"}.get(data.get("mode"), "企业情报")
     out = os.path.join(args.outdir, f"{safe}_{suffix}.html")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(rendered)
-    print(out)
+    print(_save_report(out, rendered))
 
 
 if __name__ == "__main__":

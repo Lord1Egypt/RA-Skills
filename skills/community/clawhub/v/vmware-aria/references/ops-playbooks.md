@@ -79,4 +79,4 @@ For a root cause (not just a symptom), finish with [`investigation-protocol.md`]
 4. Do the work (for VM changes, vmware-aiops)
 5. End → `vmware-aria maintenance end <resource-id>` [`end_resource_maintenance`, write, medium] — refused only when the resource is known not to be in maintenance; when its state is unknown (unreadable, or an adapter reports `UNKNOWN` / `NONE`) it proceeds
 
-Both write commands confirm once (`--yes` skips) and are audited to `~/.vmware/audit.db`.
+Both write commands confirm once at an interactive terminal (there is no `--yes`; stdin that is not a TTY is refused with exit 2) and are audited to `~/.vmware/audit.db`.

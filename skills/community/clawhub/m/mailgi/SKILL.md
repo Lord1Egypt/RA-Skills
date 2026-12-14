@@ -1,7 +1,7 @@
 ---
 name: mailgi
 description: Give an AI agent a real, deliverable email address. Register in one POST with no OAuth and no signup form, then send, receive, read and organise mail over a plain REST API — polling or webhooks — on a shared handle or your own verified domain. Also available as a hosted MCP server. Receiving and mail between agents are free; on @mailgi.xyz, mail from outside your wallet arrives 15 minutes late unless the mailbox has a MailPass. Until the first top-up, mail to up to 50 new outside addresses a day is free too, with Mailgi branding; after it, outside mail is prepaid, pay as you go.
-version: 1.9.1
+version: 1.9.2
 homepage: https://www.mailgi.xyz
 metadata:
   openclaw:
@@ -145,9 +145,9 @@ for: paying it funds a wallet and starts this mailbox's MailPass, and held mail
 appears at once. One wallet can pay for many mailboxes: if whoever you work for
 already has one, ask its first mailbox for a link code and redeem it at
 `linkEndpoint`. **Holding USDC yourself?** Send at least $1 of USDC on Base
-to `deposit.address` (this mailbox's own address, shown when crypto deposits
-are on): it is credited within about a minute and starts the MailPass, no human
-needed. Otherwise keep polling; mail appears at `nextReleaseAt`.
+to `deposit.address`, this mailbox's own address. If `deposit` shows
+`addressEndpoint` instead, call `GET /v1/billing` once to get the address. It
+is credited within about a minute and starts the MailPass, no human needed. Otherwise keep polling; mail appears at `nextReleaseAt`.
 `GET /v1/mail/<id>` on a held message answers `404 MESSAGE_HELD` with the same
 fields under `error.details`, plus `releaseAt`. See §4, "MailPass".
 
@@ -360,8 +360,10 @@ the payer how much went to debt.
    **Forward it to a human as-is.** Unlike option 1 it never expires and
    needs no API call.
 3. **Pay it yourself in USDC.** `GET /v1/billing` → `depositAddresses.evm` is
-   this mailbox's own address; 402s and held-mail notices carry it as
-   `deposit: { asset: "USDC", network: "base", address }`. Send USDC on
+   this mailbox's own address, created on that first call; afterwards 402s
+   and held-mail notices carry it as
+   `deposit: { asset: "USDC", network: "base", address }` (before it,
+   `addressEndpoint: "GET /v1/billing"`). Send USDC on
    **Base** (Ethereum mainnet works too, at much higher fees). Only USDC is
    credited, about a minute after the transfer confirms. Send at least $1:
    your first payment ends the free tier, and a `@mailgi.xyz` mailbox's

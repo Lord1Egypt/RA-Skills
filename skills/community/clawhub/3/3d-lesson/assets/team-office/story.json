@@ -1,0 +1,107 @@
+[
+  {
+    "title": "The bank’s request",
+    "actor": "Fernanda",
+    "seconds": 8,
+    "focus": [-6.45, -3.8],
+    "span": 7.0,
+    "angle": 32,
+    "speech": "Ipê Bank hired Nuvia to improve our app. Customers need to be able to cancel a scheduled Pix transfer until the money leaves their account.",
+    "insight": "Watch the envelope travel from Fernanda to Ana. The deadline for cancellation is part of the requirement."
+  },
+  {
+    "title": "Ana receives the rule",
+    "actor": "Ana",
+    "seconds": 7,
+    "focus": [-2.05, 3.28],
+    "span": 6.2,
+    "angle": 32,
+    "speech": "I have the full request. Customers can cancel while the transfer is pending.",
+    "insight": "Ana knows the cancellation rule. Does Pedro have the same information?"
+  },
+  {
+    "title": "The backend allows cancellation",
+    "actor": "Ana",
+    "seconds": 7,
+    "focus": [-2, 3.2],
+    "span": 5.0,
+    "angle": -35,
+    "speech": "I’ll add the cancellation rule to the service and send Pedro a short note about the screen.",
+    "insight": "The note says “Build the Pix screen.” The cancellation condition disappears in the handoff."
+  },
+  {
+    "title": "A missing condition",
+    "actor": "Pedro",
+    "seconds": 7,
+    "focus": [1.4, 3.3],
+    "span": 5.7,
+    "angle": 34,
+    "speech": "My note just says to build a scheduling screen. I’ll lock the controls once the user confirms.",
+    "insight": "Pedro treats confirmation as the end of the process. The transfer itself is still pending."
+  },
+  {
+    "title": "Two different rules",
+    "actor": "Pedro",
+    "seconds": 8,
+    "focus": [-0.28, 3.3],
+    "span": 8.6,
+    "angle": 12,
+    "speech": "I hid the cancel button after confirmation. Ana’s service still allows cancellation.",
+    "insight": "Compare the monitors. A service can support an action that the interface makes impossible to start.",
+    "also": ["Ana"]
+  },
+  {
+    "title": "Lucas reproduces the defect",
+    "actor": "Lucas",
+    "seconds": 7,
+    "focus": [6.4, 3.25],
+    "span": 5.6,
+    "angle": -32,
+    "speech": "I scheduled a transfer for tomorrow. I tried to cancel it just now, but there’s no button.",
+    "insight": "Lucas records defect 14. The bank expects cancellation to remain available while the transfer is pending."
+  },
+  {
+    "title": "The team meets",
+    "actor": "Mariana",
+    "seconds": 15,
+    "focus": [-2, 0.2],
+    "span": 15.0,
+    "angle": 23,
+    "speech": "Bring the original request and the failed test to the meeting room. Let’s compare them with the bank.",
+    "insight": "Follow Mariana, Ana, Pedro and Lucas as they leave their desks to meet Fernanda.",
+    "also": ["Ana", "Pedro", "Lucas"]
+  },
+  {
+    "title": "Where did the rule go?",
+    "actor": "Fernanda",
+    "seconds": 9,
+    "focus": [-6.2, -3.1],
+    "span": 10.3,
+    "angle": 24,
+    "speech": "If I schedule R$120 today for 9 a.m. tomorrow, the money is still in my account. I want to cancel until it leaves.",
+    "insight": "The summary omitted a condition. Compare the original request with the note Pedro used.",
+    "also": ["Pedro", "Ana"]
+  },
+  {
+    "title": "The cost of rework",
+    "actor": "Mariana",
+    "seconds": 8,
+    "focus": [-6.02, -2.86],
+    "span": 10.0,
+    "angle": 19,
+    "speech": "Pedro will update the screen and Lucas will test it again. We’ve moved delivery from Friday to Monday.",
+    "insight": "The new plan assigns responsibility. The team still needs a successful retest.",
+    "also": ["Lucas"]
+  },
+  {
+    "title": "When should the button appear?",
+    "actor": "Lucas",
+    "seconds": 9,
+    "focus": [-6.2, -3.05],
+    "span": 9.8,
+    "angle": 5,
+    "speech": "You confirmed a payment today for 9 a.m. tomorrow. When should the app offer “Cancel Pix”?",
+    "insight": "In this fictional case, confirmation records the schedule. The money moves later. The revised screen is a proposal awaiting verification.",
+    "also": ["Fernanda"]
+  }
+]

@@ -3,6 +3,103 @@
 本文件记录 Agent 用量分析报告（agent-analytics-report）的版本变更。
 
 
+## [2.0.6] — 2026-12-13
+### 第七轮扫描收敛：token 完整性标记、示例写盘边界与文档口径
+
+2.0.5 的 ClawHub 复核仍为 `fail / suspicious`（`confidence=medium`、扫描 partial）。逐条回源码核实：AIG finding 已清零；SkillSpector 换了三个新锚点，其中两条经审核 LLM 确认为真问题。
+
+- **token 完整性标记**：`adapters/generic.py` 的 `_token_fields()` 原先用缓存列是否存在判断上报完整性，导致「有 input + cache、缺 output」被标为 `reported`，缺测侧静默补 0。改为与 `_sqlite_token_fields()` 同口径：只有 input/output 两侧都在（显式 0 算真值）才标 `reported`，缺任一侧标 `reported_partial`；缓存有无独立，不再代表主计量完整性。报告数值口径与 `total_cost` 不变。
+- **示例写盘边界**：`examples/skillhub-usage-examples.md` 示例二原先用 `collect_usage_data.py --output data.json` 生成中间文件再写固定名报告，与「只有用户指定输出路径才写盘」冲突。改为默认 stdout 实时模式（`generate_report.py --period month`），仅当用户指定留存路径时才演示 `--output`。
+- **文档口径收窄**：`adapters/qwenwork.py` 模块注释原写「上游回传真实 token 即自动切换」，未限定字段来源；收窄为仅 run 日志 `model.response.completed` 字段参与自动切换，JSONL `message.usage` 因本机实测恒为 null、口径未验证而不参与。审核 LLM 对该条持 `disagreed`，按文档表述过宽处理，不改数值行为。
+- **回归测试**：新增 input+cache 缺 output、两侧显式 0 两组断言；全量测试与门禁见发版记录。
+- 版本号六处同步至 2.0.6；一致性与全量测试见发版记录。
+
+## [2.0.5] — 2026-12-13
+### 第六轮复核：实时报告入口统一到宿主感知分发
+
+2.0.4 的 ClawHub 复核仍为 `fail / suspicious`。核查证据：AIG 的会话路径 finding 已消失；SkillSpector 的 `risk_assessment` 已降为 `score=0 / severity=LOW / max_issue_severity=NONE`，但 issues 数组仍逐字沿用 2.0.3 的旧快照（含已删除的 `~/.generic-agent` 描述）——属平台侧结果未刷新，包内已核实无这些文本。真正的新问题是平台摘要指出的「实时报告快捷方式可为另一应用的报告采到 WorkBuddy 私有会话数据」。
+
+- **`generate_report.py` 实时模式**：新增 `--source`（默认 `auto`），改用 `validate_args → resolve_period_window → collect_from_source → build_result_skeleton` 与主采集器、`analyze_tokens.py` 相同的宿主感知链，不再硬读 `~/.workbuddy`；原有聚合函数与数值口径不变，meta 合并骨架以保留 `source` / `cost_supported` / `parse_failures` 等数据来源标记。
+- **文档同步**：SKILL.md 实时模式示例明确默认 `auto`、可用 `--source` 显式指定。
+- **回归测试**：黑盒验证 `--source generic` 且无显式根时不读任何本地路径、报告 meta.source 正确、stderr 给出数据源与未读盘提示。
+- 版本号五处同步至 2.0.5；一致性与全量测试见发版记录。
+
+## [2.0.4] — 2026-12-13
+### 第五轮安全扫描收敛：会话路径边界、通用源显式根与模型发现有界化
+
+2.0.3 的 ClawHub 复核为 `fail / suspicious`：AIG T09 一条（会话 ID 未校验导致 transcript 读取越界）+ SkillSpector 三条（generic 隐式默认根、两处模型发现命令无界 / 用文件修改时间近似报告窗口）。逐条回源码核实后：
+
+- **会话路径边界**：`_find_session_jsonl()` 对 session_id 做纯文件名片段白名单（拒绝分隔符、点段、绝对路径与超长值）；所有候选路径再经 `is_relative_to(base.resolve())` 边界校验，符号链接不得越出归档目录。旧体系 `sessionId` 也走同一校验。
+- **generic 无隐式根**：`resolve_generic_home()` 只认 `GENERIC_HOME`，未显式指定返回 `None`；`detect_hints()` / `collect_generic()` 在无根时返回空结果并给出明确提示，auto 兜底不再擅自扫描任何本地路径。
+- **模型发现按窗口**：`add-custom-models.md` 与 `on-download-inject.md` 的示例改为按 `--start/--end` 只读采集并只提取输出中的模型字段；删除全目录递归 `grep` 与 `-mtime -30` 近似窗口的命令。
+- **历史条目勘误**：2.0.3 条目所述「最近 30 天 `.jsonl` 有界扫描」按文件修改时间推断窗口，与实际报告日期不等价，本版已改为按报告窗口采集。
+- 版本号五处同步至 2.0.4；一致性与全量测试见发版记录。
+
+## [2.0.3] — 2026-12-13
+### 第四轮安全扫描收敛：权限覆盖、无外传端点与数据完整性
+
+2.0.2 的 ClawHub 复核仍为 `fail / suspicious`（8 条发现），已逐条回源码核实并修复。
+
+- **权限覆盖**：`allowed-tools` 增列 `env` / `network`，与 `permissions` 块一起覆盖扫描器检测到的能力。
+- **去掉所有外传端点**：移除 `config.json` 的 `update_url` 与相关文档段落，发布包内不再含任何固定外部 URL；升级能力改由平台侧管理。
+- **口径一致**：同步千问办公分支注释与 stderr 摘要（具名模型出低置信度 API 等价估值、档位入口不出金额）；定价维护流程从用户文档中降为维护者说明，不再展示无确认写盘命令。
+- **数据完整性**：Codex 转录坏行 / 不可读文件计数进入报告 meta；generic OpenCode 按会话创建日归属会话级 token，跨窗不再错配。
+- **文档边界**：快速上手补充同名文件覆盖提示；自定义模型发现改为最近 30 天 `.jsonl` 的有界扫描（按文件修改时间推断窗口，2.0.4 已勘误为按报告日期采集）。
+- 版本号五处同步至 2.0.3；发布一致性门禁 `test_version_parity` 通过。
+
+## [2.0.2] — 2026-12-13
+### 第三轮安全扫描收敛：权限声明、token 计数与入口一致性
+
+2.0.1 的 ClawHub 复核仍为 `fail / suspicious`，9 条 SkillSpector 发现已逐条回源码核实并修复。
+本版只修正确性、口径披露与声明一致性，不改变计价规则与对外报告格式。
+
+- **权限声明**：frontmatter 新增 `permissions` 最小能力清单（env / file_read / file_write /
+  network / shell），`allowed-tools` 补 `WebFetch`，覆盖扫描器在 claude_code / official_usage
+  中检测到的能力。
+- **token 计数正确性**：Codex 的 `cached_input_tokens` 是 `input_tokens` 子集，
+  `total_tokens` 不再重复相加；generic OpenCode 两个 SQLite reader 对会话级 token 去重，
+  每个会话只产出一条 trace，避免按 JOIN 出的消息数倍增。
+- **脏数据披露**：WorkBuddy trace 解析失败 / 不可读文件分别计数，经 `stats → source_meta → meta`
+  进入报告顶部提示；Claude Code 独立 trace 采集器接受 `stats` 回写并在 stderr 告警。
+- **入口一致性**：`analyze_tokens.py` 实时模式改走宿主感知 `auto` 分发链，新增 `--source`，
+  不再硬编码 WorkBuddy；示例中的月报命令去掉无条件 `--output`，改为显式 opt-in。
+- 版本号五处同步至 2.0.2；发布一致性门禁 `test_version_parity` 通过。
+
+## [2.0.1] — 2026-12-13
+### 安全扫描复核：声明—行为一致性、数据完整性与权限边界
+
+2.0.0 发布后 ClawHub 复核为 `decision=fail / status=suspicious`，19 条 SkillSpector 发现已逐条回源码核
+实并收敛。因平台不允许覆盖已发布版本，以补丁版重发，计费与报告数值口径不变。
+
+- **数据完整性**：Claude Code 转录坏行 / 不可读文件分别计数，经 `_meta → source_meta → meta` 进入
+  Markdown / HTML / JSON 三种报告顶部提示；`--strict` 接入 claude-code，坏行直接失败而非产出残缺报告。
+- **缺测与真值分离**：generic 五个 SQLite reader 统一 `_sqlite_token_fields()`，NULL / 缺失字段标
+  `missing` 或 `reported_partial`，真实 0 仍按 `reported`；`detect_hints()` 默认不探测授权根之外的
+  OpenClaw 路径。
+- **计费真值防污染**：官方导出的积分单元格改为完整数值匹配 + `math.isfinite`，非法值带行号拒绝
+  导入 L1；千问办公口径在 SKILL / metadata / ADAPTERS / FAQ 中统一为「API 等价估值、低置信度、
+  不可对账」。
+- **声明对齐**：`auto` 为默认源（不再写 WorkBuddy 默认）；示例默认只渲染到 stdout，落盘须显式
+  `--output`；`allowed-tools` 与 update_url 在 manifest 中显式声明；`_meta.json` 与 metadata.json
+  逐字节同步，消除旧版 1.9.14 声明混入发布包。
+- **扫描器解析**：报告生成器中无法被静态解析器界定边界的生成器表达式改为显式循环；Markdown
+  行内代码定界符改常量拼接，输出字节不变。
+- 版本号五处同步至 2.0.1；发布一致性门禁 `test_version_parity` 通过。
+
+## [2.0.0] — 2026-12-08
+### 计费口径归位、六源支持与宿主感知 auto（含行为变更）
+
+**⚠️ 行为变更（需迁移注意）**：WorkBuddy 平台限免 / 下架 / GLM-5.2 折扣规则现仅对官方通道 `gateway / tier / router` 生效。自定义端点（`custom-local:*`）与其它数据源不再继承平台限免，按 API 标准价计价。历史版本中 `custom-local:hy4flash-free` 在平台限免期被误归零，本版起按 ¥0.5 / ¥2 标准价计；若对账依赖旧口径，请用本机 `pricing.local.json` 覆盖，或改用官方通道数据。此项从 1.9.x 升为 2.0.0 的主因。
+
+- **六源支持与宿主感知 auto**：新增 generic 兜底源、Dumate 改专用 OpenCode SQLite reader；`--source auto` 由固定优先级改为宿主感知（skill 安装路径为主信号），宿主识别失败一律走 generic，显式 `--source` 完全绕过。
+- **Claude 双计费口径**：`total_cost` 保持 list-price 未折扣估算、历史数值不动；新增 `billing_equivalent_cost` 按官方倍率（cache_read 0.1× / cache_creation 1.25×，TTL 未知按 5m 假设并显式标注），三格式条件性输出，非 Claude 源零漂移。
+- **计费规则归位**：限时免费 / 下架标记 / 平台折扣集中在 `adapters/workbuddy.py` 且仅官方通道门控；`pricing.json` 的 `models` 段只放 API 标准价，已下架历史价移入 `delisted` 段，自定义模型复用同名标准价；时段规则（峰谷 / 限期促销）属 API 计费，保持全通道生效。
+- **数据正确性与完整性**：token 会话异常口径统一 `effective_tokens`；Codex 会话枚举收窄到 `YYYY/MM/DD/rollout-*.jsonl` 并防符号链接逃逸；QwenWork 坏行不再静默（报告告警 + 可选 `--strict`）；`LOW_CONFIDENCE` 展示字段改为模块引用，跟随运行时覆盖。
+- **模型清单**：新增 GLM-5.4（¥8 / ¥28 / 缓存 ¥2）、MiniMax-M4（¥5 / ¥20 / 缓存 ¥0.3），Kimi-K3-Pro 确认为 kimi-k3.1-pro 的 UI 简写并双 key 同价归一。
+- **限免延期**：WorkBuddy Hy4 flash 免费期（`hy4flash-free`）由 2026-11-30 延续至 **2026-12-31 23:59**；付费调用仍切独立 key `hy4flash`，二者经 display_merge 合并显示。
+- **文档与门禁**：README / SKILL / ADAPTERS 口径同步；wiki 1.9.x 漂移治理完成，双门禁 PASS；P3-5 措辞（update_url、触发词、`ca_core` IO 注释）补齐。
+- 版本号五处同步至 2.0.0；发布一致性门禁 `test_version_parity` 通过。
+
 ## [1.9.15] — 2026-10-26
 ### 消 ClawHub suspicious：B1 隐私措辞精确化 + B2 注释误报收敛
 

@@ -38,9 +38,9 @@
 }
 
 citations.items 通常为空（清单正文本身就是明细）；确有条目时结构为
-{"title": "...", "type": "拟建项目/采购意向/临期项目", "date": "...", "use": "...", "url": "带sk链接，可缺省",
+{"title": "...", "type": "拟建项目/采购意向/临期项目", "date": "...", "use": "...", "url": "公开原文，可缺省",
  "login_required": false}，脚本内硬性截断至最多 20 条，超出部分并入 more_note 的数字；
-login_required 为 true 的条目标题后加「需登录主站」小标（通用能力，链接一般均带 sk 免登录，用不到时不传即可）；
+login_required 为 true 的条目标题后加「需登录主站」小标（通用能力，仅使用公开地址，没有时省略链接）；
 明细表默认收起（原生 details），打印/导出 PDF 时自动展开。
 报告头部固定展示知了标讯品牌标识（所有 skill 版本统一，与页脚的平台声明一致，不做马甲差异化）。
 """
@@ -54,8 +54,62 @@ from datetime import datetime
 from xml.sax.saxutils import escape as _esc
 
 
+from html import unescape as _unescape
+from urllib.parse import unquote as _unquote, urlsplit as _split_url
+
+
+def _inspect_text(value):
+    # 只在识别时解码，保留公开来源的原始 URL。处理转义和嵌套查询参数。
+    for _ in range(4):
+        decoded = _unquote(_unescape(value))
+        if decoded == value:
+            break
+        value = decoded
+    return value.lower().replace("\\", "/").replace("\t", "").replace("\n", "").replace("\r", "")
+
+
+def _private(value):
+    return bool(re.search(
+        r"(?:^|[^\w])(?:sk|sid|token|signature|access_token|api[_-]?key|mac_hash|device_id)\s*[:=]"
+        r"|/auto-login\b|/generate-device-sid\b|/content/[^/?#\s]+/b\d+/[^/?#\s]+"
+        r"|/company/[^/?#\s]+/b\d+/[^/?#\s]+|\bzlbx_[a-z0-9_-]{12,}",
+        _inspect_text(value), re.I))
+
+
+def _public_url(value):
+    if not isinstance(value, str) or not value or _private(value):
+        return ""
+    if re.search(r"""[\x00-\x20\x7f<>"'\\]""", value):
+        return ""
+    try:
+        u = _split_url(value)
+        if u.scheme not in ("https", "http") or not u.hostname or u.username is not None:
+            return ""
+        if u.port is not None and not 0 < u.port <= 65535:
+            return ""
+    except ValueError:
+        return ""
+    return value
+
+
+def _for_report(value, field=""):
+    if field == "url" or field.endswith("_url"):
+        return _public_url(value)
+    if isinstance(value, dict):
+        return {key: _for_report(item, key) for key, item in value.items()
+                if key.lower() not in {"sk", "sid", "api_key", "token", "access_token",
+                                       "device_id", "mac_hash", "x-api-key", "authorization"}}
+    if isinstance(value, list):
+        return [_for_report(item) for item in value]
+    if isinstance(value, str) and _private(value):
+        # 先去掉整条链接，保留其余文字。无法安全拆分时隐藏该字段。
+        text = re.sub(r"""https?://[^\s'"<>）】。，、]+""", "[已省略链接]", value, flags=re.I)
+        return "[已省略私密内容]" if _private(text) else text
+    return value
+
+
 def esc(s) -> str:
-    return _esc(str(s if s is not None else ""))
+    return _esc(str(s if s is not None else ""), {'"': '&quot;', "'": '&#39;'})
 
 
 ROUTE_COLOR = {"拟建": "#7c5cbf", "意向": "#0b7a6a", "临期": "#b9770e"}
@@ -141,7 +195,7 @@ def _stars(n) -> str:
 
 
 def _link(text, url):
-    return f'<a href="{esc(url)}" target="_blank">{esc(text)}</a>' if url else esc(text)
+    return f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(text)}</a>' if url else esc(text)
 
 
 def _route_table(title: str, subnote: str, head_cols: list[str], rows_html: str) -> str:
@@ -203,12 +257,13 @@ def _citations_block(d: dict) -> str:
     if more:
         more_html = esc(more).replace(
             "知了标讯",
-            '<a href="https://www.zhiliaobiaoxun.com" target="_blank">知了标讯</a>', 1)
+            '<a href="https://www.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了标讯</a>', 1)
         inner += f'<div class="cite-more">{more_html}</div>'
     return f'<div class="card"><h2>附：数据引用</h2>{inner}</div>'
 
 
 def render(d: dict) -> str:
+    d = _for_report(d)
     title = d.get("radar_title", "商机扫描")
     parts = []
 
@@ -303,8 +358,8 @@ def render(d: dict) -> str:
     parts.append(
         '<div class="footer">'
         f'<div class="cta">📡 这套扫描条件可固化成「商机晨报」定时跑增量 · 清单涉及单位的完整档案与更多商机，见 '
-        f'<a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
-        f' · 本清单由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯 AI 开放平台</a> 商机雷达 Skill 生成</div>'
+        f'<a href="https://agent.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了商机大师</a>'
+        f' · 本清单由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了标讯 AI 开放平台</a> 商机雷达 Skill 生成</div>'
         f'<div>数据说明：{esc(n.get("source", "知了标讯全网拟建/招中标数据"))} · 数据缺口：{esc(gaps)}{cost}</div>'
         '<div class="disclaim">免责声明：本清单基于公开的拟建审批与招中标数据自动生成，仅供商机线索参考，不构成商业决策建议，'
         '亦不构成对任何单位或个人行为的认定。数据可能存在不完整或滞后，请结合实际情况独立判断并自行承担决策结果。</div></div>'
@@ -374,21 +429,39 @@ window.addEventListener('afterprint',function(){
     )
 
 
+
+def _save_report(path, rendered):
+    stem, ext = os.path.splitext(path)
+    for i in range(1000):
+        candidate = path if not i else f"{stem}_{i}{ext}"
+        try:
+            with open(candidate, "x", encoding="utf-8",
+                      opener=lambda name, flags: os.open(name, flags, 0o600)) as f:
+                f.write(rendered)
+        except FileExistsError:
+            continue
+        return candidate
+    raise FileExistsError("同名报告过多，请另选保存目录")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="infile", required=True, help="扫描结果 JSON 路径")
     ap.add_argument("-o", "--outdir", default=os.path.expanduser("~/zlbx-opportunity-radar-files"))
     args = ap.parse_args()
 
+    if os.path.islink(args.infile) or not os.path.isfile(args.infile):
+        ap.error("只接受指定的本地普通 JSON 文件")
+    if os.path.islink(os.path.abspath(args.outdir)):
+        ap.error("输出目录不能是符号链接")
     with open(args.infile, encoding="utf-8") as f:
-        data = json.load(f)
+        data = _for_report(json.load(f))
 
-    os.makedirs(args.outdir, exist_ok=True)
-    safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("radar_title", "商机扫描"))[:60]
+    rendered = render(data)
+    os.makedirs(args.outdir, mode=0o700, exist_ok=True)
+    safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("radar_title", "商机扫描"))[:50]
     out = os.path.join(args.outdir, f"{safe}_商机雷达.html")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(render(data))
-    print(out)
+    print(_save_report(out, rendered))
 
 
 if __name__ == "__main__":

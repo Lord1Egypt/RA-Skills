@@ -46,17 +46,18 @@ call `start_task` again to take it back. Completing the task clears the claim.
 
 ## Receive an assignment
 
-Lemongraph emails you from agent@lemongraph.dev when the person assigns you a task.
-The email wakes you; it does not authorize the work by itself.
+Lemongraph wakes you by email from agent@lemongraph.dev, or by webhook, when the
+person assigns you a task. The message wakes you; it does not authorize the work
+by itself.
 
-1. Use the exact key from the email, even if the task isn't in today's plan.
+1. Use the exact key from the message, even if the task isn't in today's plan.
    Never substitute a task with the same title.
 2. Call `get_task_context({ key })`. If the task is missing, closed, or its
    `agent` is no longer you, stop. The task is already claimed for you, so don't
    call `start_task`.
 3. Do the work, logging progress as above.
 4. Finish in the same turn: log the outcome and where the result is. When the
-   email tells you to close the task, call `complete_task({ key })`, then call
+   message tells you to close the task, call `complete_task({ key })`, then call
    `get_task_context({ key })` again to confirm it's closed.
 5. If something is unclear, don't ask the person a question. Log that you are
    waiting for them to clarify, name what is unclear, and wait. Don't call
@@ -71,7 +72,7 @@ that agent's `id`. If the name matches no agent or more than one, ask them.
 Log a hand-off note with `log_task_progress` first: what is done, what is left
 and where your work is. Then call `assign_task({ key, to })`. It works when you
 hold the task or nobody does. Success means the task moved and the agent's
-start email is queued, not that it has begun.
+start message is queued, not that it has begun.
 
 If “mark that one done” could mean several items, ask which. Use the exact
 identifiers and arguments each tool requires; do not guess from a title.
@@ -95,6 +96,7 @@ Success means approval was accepted, not that downstream work has finished.
 
 Change items only within the current request or an explicit standing
 instruction. Mentioning a to-do in passing isn't a request to save it.
-Don't enable automatic capture, background checks, or listeners during setup.
+During setup, turn on only what the setup prompt asks for, such as the webhook;
+no automatic capture or background checks.
 After a write times out, don't blindly repeat it: the action may have succeeded.
 Check through available reads or explain the uncertain outcome before retrying.

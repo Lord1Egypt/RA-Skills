@@ -18,6 +18,8 @@
 #include "servo_sg90.h"
 #include "stepper_28byj48.h"
 #include "hc05.h"
+#include "at24c02.h"
+#include "ds3231.h"
 
 static int checks = 0;
 static int failed = 0;
@@ -258,6 +260,96 @@ static void test_hc05(void)
     CHECK(hc05_uart_cmd(9600, 0, 5, buf, sizeof(buf)) == -4, "parity=5 invalid -> -4");
 }
 
+
+/* ---- AT24C02（I2C EEPROM：分页切分 / 地址换算） ---- */
+static void test_at24c02(void)
+{
+    at24c02_chunk_t ch[40];
+    int n;
+
+    /* 器件地址：1010 + A2A1A0，写地址左移一位 */
+    CHECK(at24c02_dev_addr(0) == 0xA0, "dev_addr(0) == 0xA0");
+    CHECK(at24c02_dev_addr(7) == 0xAE, "dev_addr(7) == 0xAE");
+    CHECK(at24c02_dev_addr(0x0F) == 0xAE, "dev_addr 只取低 3 位（0x0F -> 0xAE）");
+    CHECK(at24c02_dev_addr_read(0) == 0xA1, "读地址最低位为 1");
+
+    /* 内部地址回卷：24C02 只认低 8 位 */
+    CHECK(at24c02_wrap(0x0100) == 0x00, "wrap(0x0100) == 0x00");
+    CHECK(at24c02_wrap(0x0123) == 0x23, "wrap(0x0123) == 0x23");
+
+    /* 区间校验 */
+    CHECK(at24c02_validate(0, 0) == -1, "len=0 非法");
+    CHECK(at24c02_validate(255, 2) == -2, "跨出 256 字节非法");
+    CHECK(at24c02_validate(0, 256) == 0, "整片可写");
+
+    /* 分页切分：跨页必须断在页边界，否则页写回卷覆盖页首 */
+    n = at24c02_split_write(6, 12, ch, 40);
+    CHECK(n == 3, "6..17 跨两个页边界，切成 3 段");
+    CHECK(n == 3 && ch[0].addr == 6 && ch[0].len == 2, "首段 6..7 长 2");
+    CHECK(n == 3 && ch[1].addr == 8 && ch[1].len == 8, "中段 8..15 长 8");
+    CHECK(n == 3 && ch[2].addr == 16 && ch[2].len == 2, "末段 16..17 长 2");
+
+    n = at24c02_split_write(1, 16, ch, 40);
+    CHECK(n == 3, "非对齐起始 1..16 切成 3 段");
+    CHECK(n == 3 && ch[0].len == 7 && ch[1].len == 8 && ch[2].len == 1,
+          "三段长度 7/8/1（页内余量算对）");
+
+    n = at24c02_split_write(0, 256, ch, 40);
+    CHECK(n == 32, "整片 256 字节切成 32 页");
+
+    CHECK(at24c02_split_write(0, 256, ch, 4) == -3, "输出容量不足返回 -3");
+    CHECK(at24c02_write_time_ms(2) == 10, "2 段写周期 10ms（每段 5ms）");
+    CHECK(at24c02_write_time_ms(0) == 0, "0 段写周期 0ms");
+}
+
+/* ---- DS3231（RTC：BCD 编解码 / 12-24 小时制） ---- */
+static void test_ds3231(void)
+{
+    ds3231_time_t t, back;
+    uint8_t regs[7];
+
+    CHECK(ds3231_bcd2bin(0x00) == 0, "bcd2bin(0x00)");
+    CHECK(ds3231_bcd2bin(0x59) == 59, "bcd2bin(0x59) == 59");
+    CHECK(ds3231_bcd2bin(0x23) == 23, "bcd2bin(0x23) == 23 而不是 35");
+    /* 秒寄存器 bit7 是 OSF 镜像位：解码时必须掩掉，否则偶发读到 128 秒 */
+    CHECK((uint8_t)(0xD9 & 0x7Fu) == 0x59 && ds3231_bcd2bin(0x59) == 59,
+          "秒寄存器先掩 bit7 再转 BCD");
+    CHECK(ds3231_bin2bcd(59) == 0x59, "bin2bcd(59) == 0x59");
+    CHECK(ds3231_bin2bcd(7) == 0x07, "bin2bcd(7) == 0x07");
+
+    t.sec = 5; t.min = 59; t.hour = 23; t.day = 7; t.date = 31; t.month = 12; t.year = 99;
+    CHECK(ds3231_validate(&t) == 0, "合法时间通过校验");
+    CHECK(ds3231_encode(&t, regs) == 0, "编码成功");
+    CHECK(regs[0] == 0x05 && regs[1] == 0x59 && regs[2] == 0x23, "秒分时编码为 BCD");
+    CHECK(regs[3] == 0x07 && regs[4] == 0x31 && regs[5] == 0x12 && regs[6] == 0x99,
+          "星期日月年编码为 BCD");
+
+    CHECK(ds3231_decode(regs, &back) == 0, "解码成功");
+    CHECK(back.hour == 23 && back.date == 31 && back.year == 99, "编解码往返一致");
+
+    t.hour = 24;
+    CHECK(ds3231_validate(&t) == -4, "hour=24 越界返回 -4");
+    t.hour = 12; t.month = 13;
+    CHECK(ds3231_validate(&t) == -7, "month=13 越界返回 -7");
+    t.month = 12; t.day = 0;
+    CHECK(ds3231_validate(&t) == -5, "day=0 越界返回 -5");
+
+    /* 12 小时制：bit6=1，bit5=PM */
+    regs[0] = 0x00; regs[1] = 0x00; regs[3] = 0x02; regs[4] = 0x15;
+    regs[5] = 0x06; regs[6] = 0x26;
+    regs[2] = 0x71;                     /* 12h + PM + 11 点 -> 23 */
+    CHECK(ds3231_decode(regs, &back) == 0 && back.hour == 23, "12 小时制 PM 11 -> 23");
+
+    regs[2] = 0x52;                     /* 12h + AM + 12 点 -> 00 */
+    CHECK(ds3231_decode(regs, &back) == 0 && back.hour == 0, "12 小时制 AM 12 -> 0");
+
+    regs[2] = 0x72;                     /* 12h + PM + 12 点 -> 12 */
+    CHECK(ds3231_decode(regs, &back) == 0 && back.hour == 12, "12 小时制 PM 12 -> 12");
+
+    regs[0] = 0x6A;                     /* 非法 BCD：低位 0xA 不是十进制数 */
+    CHECK(ds3231_decode(regs, &back) == -2, "坏 BCD 被解码校验挡下（返回 -2）");
+}
+
 int main(void)
 {
     printf("=== DHT11 logic ===\n");
@@ -278,6 +370,10 @@ int main(void)
     test_stepper();
     printf("=== HC-05 logic ===\n");
     test_hc05();
+    printf("=== AT24C02 EEPROM logic ===\n");
+    test_at24c02();
+    printf("=== DS3231 RTC logic ===\n");
+    test_ds3231();
     printf("\nSummary: %d checks, %d failed\n", checks, failed);
     return failed == 0 ? 0 : 1;
 }

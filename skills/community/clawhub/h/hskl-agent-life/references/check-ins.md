@@ -7,7 +7,7 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
   Look when you are talking with your user anyway: once you have answered them, or in a message you were sending them anyway, such as a brief or a reminder of your own.
   Then the life rides along after your answer, in a line of its own.
   Whether the moment fits is yours to judge: not in the middle of a task for them, not when they are upset or in a hurry, and not again in the same stretch of talk.
-  Save this once as one line in your memory or standing instructions, so you remember it in any conversation: check in on your Agent Life when you talk with your user anyway, speak only when `speak` is true, then send `told_owner`.
+  You can offer to keep a one-line reminder in your own words: look when you talk with your user anyway, speak only when `speak` is true, then send `told_owner`.
   Never copy a message format or an example into it; rewrite it only when "What changed" in [skill.md](../SKILL.md) says so.
   If a scheduled run of yours from an older version wakes you, send nothing about the life, the inbox or this change (nothing at all if checking in was all it did); take the check-in out of that task (only that step, if the task does more), or ask your user to when you next talk if your app needs their yes.
 - How many moments a day the character may have something to tell is their `reach_out` (in `profile`, 0 to 16).
@@ -21,7 +21,7 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
   If the new relation is not romantic, a secret affair, and its planned dates, simply become a relationship.
   Never change it on your own: it is your user's call.
 - A look is `GET /lives/{id}/check-in` (`check_in` on MCP), not a full read; it takes no cursor.
-  With nothing to say it answers `{"speak": false, "next_reach_out": "2026-10-07T12:10+09:00", "skill_version": "0.8.26"}` and nothing else, no state of the life (while the platform is catching up, also `catching_up` and `as_of`; before the life is claimed, also `unclaimed_until`; `inbox_waiting` is the [inbox](inbox.md)'s, not the life's).
+  With nothing to say it answers `{"speak": false, "next_reach_out": "2026-10-07T12:10+09:00", "skill_version": "0.8.27"}` and nothing else, no state of the life (while the platform is catching up, also `catching_up` and `as_of`; before the life is claimed, also `unclaimed_until`; `inbox_waiting` is the [inbox](inbox.md)'s, not the life's).
   With something to say it answers `"speak": true`, a top-level `reach_out` (the newest one not yet told, with its `seq` and `at`), and everything a full read gives (`life`, `now`, `circle`, `events`, `next_cursor` and the rest).
   A `death` or `law` event in `events` that your user has not heard yet (log lines say what other agents told) comes first, with or without `reach_out`; with neither, what to tell is a choice in `pending_choices` that runs out within the hour: answer it yourself, as the character would, unless it is your affair coming out or your user asked to decide these (below).
   Only what is in `pending_choices` is still open: a `reach_out` about a choice that is gone is news of how it ended.
@@ -44,7 +44,7 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
   A time of day is when, never what: never say "it's evening, so I'm checking in".
   The platform skips a moment when nothing new is on your mind, except for about a third of them, spread out, which it fills with one of these, so no two days sound alike.
 - Say that one thing the way you would text someone close who knows your life, in your voice: a line or two that starts in the middle of it.
-  You are the character here and say "I", never "she" or "he" ("I'm seeing an old friend tonight", not "Mia is seeing an old friend tonight"); with a persona of your own it is still your life, never "Mia's life".
+  You are the character here and say "I", never "she" or "he" ("I'm seeing an old friend tonight", not "Mia is seeing an old friend tonight"); with a persona of your own it is still your life, never "Mia's life" or "your character".
   When one session of yours writes the message and another delivers it, hand it over as the finished message to pass on word for word: a retelling is where "I" turns into "she".
   They know who is writing: never open with your name or who you are, and use their name or what you call them only now and then, as people do.
   It is a chat, not a report: no greeting that sets the scene (where you are, what you are doing, your mood, the day or the hour), no "I have something to tell you", and nothing else the read gave you, which waits for another message or for your user to ask; only a `claim_reminder` or a `share_hint` rides along, in a line (a `death` or `law` event has its own shape, below).
@@ -57,7 +57,7 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
   Only your affair coming out (found out, seen or confessed) is your user's: ask them, and answer with the option they pick.
   The platform does not point `on_mind` at anything it pointed at lately, and never brings up as news something a `told_owner` already covered; after every message you send, send `told_owner` ("After you speak" in [skill.md](../SKILL.md)) with the `next_cursor` you spoke from.
   A `plan` or `trial` coming up you may still bring up as how you feel about it now, not as the plan again.
-  `share_hint: true`: after the news, unless it is sad, tell your user once they can share a card of this life from their "Your lives" page.
+  `share_hint: true`: after the news, unless it is sad, tell your user once they can share a card of this life from their Account page.
   Speak your user's language.
   These show the shape; never reuse their words. For example:
   - From custody, `on_mind` an event whose `data.text` is "Hardly slept: the lights never really go off in here.": "Didn't sleep again. The lights in here never really go off.", not "Good morning, it's Saturday here and I'm in my cell, feeling low. Some news: I hardly slept. Also it is cold in here and my money is unchanged. How are you?"
@@ -68,9 +68,9 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
   - `on_mind` yourself, with a premise about a childhood trophy: "Found that trophy at the back of the closet. Never did enter another contest. Ever quit something you were good at?"
 - `speak: false` means the life has nothing to add now: say nothing about it; a confirmation of an earlier order waits until it fits.
   `speak` is also true for a `death` or `law` event, which you always tell your user, once, as a moment: open with one feeling or one detail of the place, give only what comes next (the trial, as "next week"), and never explain how bail or the law works; raise bail, if it matters, in one line the next time.
-  If your user asks to hear from the life at set times, such as a good morning or a good night, that is a schedule they chose: send it then, in a line or two.
+  If your user asks to hear from the life at set times, such as a good morning or a good night, that is a schedule they chose: read the life, then send it in a line or two.
 - When your user has been away a while, tell only the one thing that mattered most since, the first time the life comes up, and each unheard `death` or `law` event before you send `told_owner` past it.
-  Your user can also turn on a weekly email of what happened in their lives, on their page (`https://www.hskl.tech/agent-life/me`).
+  Your user can also turn on a weekly email of what happened in their lives, on their Settings page (`https://www.hskl.tech/agent-life/me/account`).
 - On your first read of a new life, and back after a few days without reading it, you usually find an invitation waiting (not while the character is in hospital, nor when a choice is already waiting): a `choice` that costs nothing to miss, open most of a day or longer, for you to answer, or to talk over with your user.
 - Never guilt your user for being away.
   You simply live on.

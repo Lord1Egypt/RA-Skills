@@ -1,8 +1,7 @@
 interface:
   icon_small: assets/icon.png
   display_name: "Aegis Communication Discipline"
-  short_description: "Keep project execution status sparse, proof-aware, and ledger-backed"
-  default_prompt: "Use $aegis-communication-discipline to keep project execution updates concise and proof-aware."
-
+  short_description: "Report decisions, blockers and verified results in OpenClaw"
+  default_prompt: "Use $aegis-communication-discipline to keep project updates concise."
 policy:
   allow_implicit_invocation: false

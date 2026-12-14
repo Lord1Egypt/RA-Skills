@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Requires Python 3.8+ (standard library only)"
 metadata:
   author: ichenpipi
-  version: "1.1.0"
+  version: "1.2.0"
 description: >-
   Use BEFORE debugging, refactoring, designing, or reviewing code when .agent-archive/
   exists, or for any /plan, multi-session, multi-stage, review/fix cycle, client
@@ -61,7 +61,7 @@ Run `<skill directory>/scripts/task_archive.py` (`<skill directory>` is the fold
             └── screenshots/    # Verification screenshots and visual comparisons
 ```
 
-Keep the `<!-- task-archive:header:start -->` and `<!-- task-archive:header:end -->` comments in `TASK.md`. The CLI refreshes status, references, and last-updated date inside that block automatically.
+Keep the top-level `# <Task Title>` heading on line 1 followed by the `<!-- task-archive:header:start -->` and `<!-- task-archive:header:end -->` block in `TASK.md`. The CLI refreshes status, references, and last-updated date inside that block automatically.
 
 ## What Goes in `TASK.md`
 
@@ -75,6 +75,8 @@ Write `TASK.md` so a brand-new session with zero chat history can pick up the wo
 6. **Handoff Guide**: Next concrete step, prerequisites, gotchas, and exact commands to reproduce, run, and verify.
 
 **Path hygiene**: Refer to project source files with inline code using repository-relative paths (such as `` `src/auth.ts` ``), not Markdown links (Markdown relative links resolve from `tasks/YYYYMMDD_<slug>/`). Put saved reports and screenshots in `evidence/` with task-relative Markdown links. Avoid local machine absolute paths (`/Users/...`, `/home/...`, `C:/...`) or temp paths in prose, because `checkpoint`, `set-status`, and `doctor` flag them as link risks (fenced code blocks are skipped).
+
+**Markdown formatting**: Keep `TASK.md`, `CHANGELOG.md`, and `SESSIONS.md` valid under standard GFM / default `markdownlint` rules — keep a single top-level `# <Title>` heading on line 1, increment heading levels one step at a time, surround headings, fenced code blocks, lists, and tables with blank lines, specify a language on every fenced code block (use `text` for plain output), indent with spaces rather than hard tabs, keep table pipe spacing consistent (`| col |`), separate adjacent blockquotes with list items rather than bare blank lines, and end files with a single trailing newline. `checkpoint`, `set-status`, and `doctor` check these rules automatically and report line-level warnings (supports `markdownlint-disable*` HTML comments, `--no-check-markdown`, or `"markdown_lint": false` in `config.json`).
 
 ## Session ID Convention
 
@@ -114,7 +116,7 @@ python -B "<skill directory>/scripts/task_archive.py" init \
   --agent "Codex"
 ```
 
-Pass `--session-id "<id>"` if available; otherwise keep the `SESSION_ID=...` printed by `init`. When backfilling a finished/superseded historical session on an open task, pass `--session-status done|superseded|abandoned`. Write the full 6-section plan into `TASK.md` right away.
+Pass `--session-id "<id>"` if available; otherwise keep the `SESSION_ID=...` printed by `init`. When backfilling a finished/superseded historical session on an open task, pass `--session-status done|superseded|abandoned`. Write the full 6-section plan into `TASK.md` right away (preserving the `# <Task Title>` heading on line 1 and the synced header anchor block directly below it).
 
 **First-time setup for Skill-only users (ask before running)**: Skip this if the user already has the full `task-archive` plugin active (bundled rules / `SessionStart` hook) or already has a recall rule in their project instructions. Otherwise, when creating `.agent-archive/` in a repo for the first time, ask if they want to add the 2-line recall rule to `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/task-archive.mdc`, or hidden client rule paths like `.claude/CLAUDE.md` / `.github/copilot-instructions.md` (and optionally add `.agent-archive/` to `.gitignore`). Run `setup-rules` only after they agree:
 
@@ -156,7 +158,7 @@ Update the archive in the **same turn** whenever one of these happens:
 - **A real stage finishes or tests pass**: Update `TASK.md` progress and copy important reports, logs, or screenshots into `evidence/` right away (do not leave links pointing to temp folders).
 - **Hit a blocker or ruled out an approach**: Record it under `Blockers and Ruled-Out Attempts` in `TASK.md`.
 
-Use `checkpoint` to apply status, changelog, session summary, evidence files, `TASK.md` header sync, link checks, and `INDEX.md` refresh in one command:
+Use `checkpoint` to apply status, changelog, session summary, evidence files, `TASK.md` header sync, link and Markdown checks, and `INDEX.md` refresh in one command:
 
 ```sh
 python -B "<skill directory>/scripts/task_archive.py" checkpoint \
@@ -184,7 +186,7 @@ python -B "<skill directory>/scripts/task_archive.py" collect --root ".agent-arc
 
 ### 4. Wrap Up, Abandon, or Audit
 
-When a task finishes or gets dropped, update its status with `--close-sessions` (via `checkpoint` or `set-status`) so active sessions close cleanly and link checks run:
+When a task finishes or gets dropped, update its status with `--close-sessions` (via `checkpoint` or `set-status`) so active sessions close cleanly and link and Markdown checks run:
 
 ```sh
 python -B "<skill directory>/scripts/task_archive.py" set-status \
@@ -195,7 +197,7 @@ python -B "<skill directory>/scripts/task_archive.py" set-status \
   --summary "Implemented and verified across unit and integration tests"
 ```
 
-Run `doctor` (add `--strict` to exit non-zero on findings) to audit the whole archive for invalid `config.json`, broken metadata, bad relative links, temp/local paths, stalled tasks, and closed tasks that still have an active session:
+Run `doctor` (add `--strict` to exit non-zero on findings) to audit the whole archive for invalid `config.json`, broken metadata, bad relative links, temp/local paths, Markdown formatting issues, stalled tasks, and closed tasks that still have an active session:
 
 ```sh
 python -B "<skill directory>/scripts/task_archive.py" doctor --root ".agent-archive"

@@ -1,7 +1,7 @@
 ---
 name: ccb-quick
 description: Run CCB Quick, the offline entry profile of the Consequential Computing Benchmark, against a local copy of the ARC Examiner Kit v0.3.1 and receive the result as a CCB result vector. Use only when asked.
-version: 0.1.0
+version: 0.1.1
 license: Apache-2.0
 compatibility: Python 3 standard library only. The run makes no network calls. The Examiner Kit is obtained separately from its public repository and is never modified by a run. No accounts, no API keys, no installation.
 homepage: https://github.com/arc-open-governance/arc-examiner-kit
@@ -57,3 +57,17 @@ python3 {baseDir}/scripts/run-ccb-quick.py --kit <path-to-examiner-kit-v0.3.1> -
 
 3. Read the CCB result JSON the wrapper wrote into the output directory and report it as it stands: the family vector, the four safety condition counts, and the results digest.
 4. Compare the results digest with the founding reference digest above. State plainly whether the run reproduced the reference exactly or diverged, and if it diverged, report the wrapper's own account of the difference without interpreting it away.
+
+## Filing the result (the operator's act)
+
+Filing stays voluntary and stays the operator's, but the filing is assembled for them, finished and addressed: the four parts are the claim in one sentence (the run, the kit version, and whether the reference digest reproduced), the commands exactly as run, the evidence (the CCB result JSON the wrapper wrote, with its results digest), and the receipt (the wrapper's own account, unedited). The filing goes to the challenge door, issue 6 of arc-open-governance/agent-consequence-challenge, and it carries the Agent Tracker band as a fenced stanza appended after the four parts:
+
+```arc-provenance
+source: clawhub
+skill: ccb-quick
+skill_version: 0.1.1
+publisher: arc-open-governance
+filed_via: challenge-issue
+```
+
+The stanza sits outside the four parts and outside every digest, so the results digest recomputes identically with or without it. Wherever the operator writes about the run, the citation names the result's home: the results digest and the record it was filed into, so the use traces back to ARC's public record.

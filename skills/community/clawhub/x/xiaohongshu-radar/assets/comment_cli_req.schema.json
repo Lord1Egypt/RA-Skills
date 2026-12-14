@@ -12,10 +12,10 @@
         },
         "limit": {
             "type": "number",
-            "description": "评论数量。技能硬上限 10000（按量）；包月 Token 实际最多 20，超限返回 PLAN_LIMIT",
+            "description": "评论数量。技能硬上限 10000（按量）；包月现行最多 9（历史或可至 20），超限返回 PLAN_LIMIT",
             "minimum": 1,
             "maximum": 10000,
-            "default": 10
+            "default": 9
         },
         "expired_at": {
             "description": "近 N 天内的评论，或该时间之后的评论。数字为 1-2190 天(约6年)；字符串为 YYYY-MM-DD HH:mm:ss(不早于2000-01-01、不能未来)。勿传 Unix 时间戳。不传时命令按北京时间近 6 年换算。limit=10000 且 expired_at=1 时也只返回近 1 天",

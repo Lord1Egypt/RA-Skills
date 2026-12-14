@@ -1,0 +1,81 @@
+{
+ "calendar": {
+  "name": "Year 7 Blue - Spring 2027",
+  "timezone": "Europe/London",
+  "default_reminders": []
+ },
+ "events": [
+  {
+   "title": "Maths",
+   "start": "2027-01-04T09:00",
+   "end": "2027-01-04T10:00",
+   "location": "M4",
+   "weekday_label": "Monday",
+   "source": "timetable.csv row 3",
+   "repeat": {
+    "freq": "weekly",
+    "days": [
+     "Mon"
+    ],
+    "until": "2027-03-26",
+    "except": [
+     "2027-02-15"
+    ]
+   }
+  },
+  {
+   "title": "Art",
+   "start": "2027-01-04T13:00",
+   "end": "2027-01-04T14:00",
+   "location": "A1",
+   "weekday_label": "Monday",
+   "source": "timetable.csv row 4",
+   "repeat": {
+    "freq": "weekly",
+    "days": [
+     "Mon"
+    ],
+    "until": "2027-03-26",
+    "except": [
+     "2027-02-15"
+    ]
+   }
+  },
+  {
+   "title": "Science",
+   "start": "2027-01-06T10:15",
+   "end": "2027-01-06T11:15",
+   "location": "Lab 2",
+   "weekday_label": "Wednesday",
+   "source": "timetable.csv row 5",
+   "repeat": {
+    "freq": "weekly",
+    "days": [
+     "Wed"
+    ],
+    "until": "2027-03-26",
+    "except": [
+     "2027-02-17"
+    ]
+   }
+  },
+  {
+   "title": "PE",
+   "start": "2027-01-08T14:00",
+   "end": "2027-01-08T15:00",
+   "location": "Sports hall",
+   "weekday_label": "Friday",
+   "source": "timetable.csv row 6",
+   "repeat": {
+    "freq": "weekly",
+    "days": [
+     "Fri"
+    ],
+    "until": "2027-03-26",
+    "except": [
+     "2027-02-19"
+    ]
+   }
+  }
+ ]
+}

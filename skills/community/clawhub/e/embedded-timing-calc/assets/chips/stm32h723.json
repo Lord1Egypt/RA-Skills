@@ -1,0 +1,88 @@
+{
+  "chip": "STM32H723",
+  "aliases": [
+    "STM32H723",
+    "STM32H725",
+    "STM32H730",
+    "STM32H735"
+  ],
+  "family": "STM32H7",
+  "model": "h7",
+  "solve": true,
+  "sources": [
+    "DS13313 Rev 5 Table 39：PLL1 wide VCO 192–836 MHz，PLL1P 最大 550 MHz (VOS0)",
+    "HAL stm32h7xx_hal_rcc.h 脚注：H72xxx/H73xxx 的 PLL1P 允许 1（1 或偶数 2–128）",
+    "DS13313：AXI/AHB12 最大 275 MHz，APB1/APB2 最大 138 MHz",
+    "RM0468 Table 16：VOS0 0–70/140/210/275 MHz → 0/1/2/3 WS"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 50000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 550000000,
+  "bus": {
+    "AHB_max": 275000000,
+    "APB1_max": 137500000,
+    "APB2_max": 137500000
+  },
+  "pll": {
+    "input": [
+      2000000,
+      16000000
+    ],
+    "m": [
+      1,
+      63
+    ],
+    "n": [
+      4,
+      512
+    ],
+    "p": [
+      1,
+      128
+    ],
+    "q": [
+      1,
+      128
+    ],
+    "r": [
+      1,
+      128
+    ],
+    "vco": [
+      192000000,
+      836000000
+    ],
+    "p_even_or_one": true
+  },
+  "flash_wait": {
+    "voltage": "VOS0 1.26-1.40V",
+    "table": [
+      [
+        70000000.0,
+        0
+      ],
+      [
+        140000000.0,
+        1
+      ],
+      [
+        210000000.0,
+        2
+      ],
+      [
+        275000000.0,
+        3
+      ]
+    ]
+  },
+  "flash_note": "H723 的 Flash 等待按 AXI/HCLK（最大 275 MHz）查表，不是 CPU 550 MHz；RM0468 Table 16 VOS0：0–70/140/210/275 MHz → 0–3 WS",
+  "notes": "H723/H725/H730 最高 550 MHz；.ioc 用 VCOInput1/VCO1Output，按声明值校验。",
+  "usb": {
+    "source": "hsi48_or_pll3",
+    "skip_check": true,
+    "note": "USB 由 HSI48/PLL3 提供，不走主 PLL Q；本工具不校验 USB 时钟"
+  }
+}

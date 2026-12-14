@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset_name": "platform-thresholds-default-v1",
+  "description": "多平台 24h / 72h 内容与轻量工具商品 RSI 默认分轨裁定阈值（用户可复制修改并通过 --thresholds 指定）。",
+  "channel_aliases": {
+    "xhs": "xiaohongshu",
+    "rednote": "xiaohongshu",
+    "xiaohongshu_red_skill": "xiaohongshu",
+    "wechat-mp": "wechat_mp",
+    "gongzhonghao": "wechat_mp",
+    "xiaolvshu": "wechat_mp",
+    "x": "x_twitter",
+    "twitter": "x_twitter",
+    "bili": "bilibili",
+    "skillhub": "skill_store",
+    "skillpay": "skill_store",
+    "workbuddy_skillpay": "skill_store"
+  },
+  "channels": {
+    "douyin": {
+      "label": "抖音",
+      "mature_hours": 72,
+      "scale_min_impressions": 300,
+      "scale_min_saves_or_shares": 5,
+      "scale_min_leads": 3,
+      "kill_max_impressions": 150,
+      "kill_max_saves_or_shares": 0,
+      "kill_max_leads": 0,
+      "note": "冷启动破 300 播放池 + 正收藏或 3 条真实咨询即 SCALE；满 72h 不足 150 播且 0 互动即 KILL 淘汰该切口。"
+    },
+    "xiaohongshu": {
+      "label": "小红书",
+      "mature_hours": 72,
+      "scale_min_impressions": 1000,
+      "scale_min_saves_or_shares": 25,
+      "scale_min_leads": 3,
+      "kill_min_impressions": 500,
+      "kill_max_saves_or_shares": 5,
+      "kill_max_leads": 0,
+      "note": "重收藏与评论求助线索；满 72h 有曝光但低收藏 0 线索则判定痛点不成立。"
+    },
+    "wechat_mp": {
+      "label": "公众号 / 小绿书",
+      "mature_hours": 72,
+      "scale_min_impressions": 500,
+      "scale_min_saves_or_shares": 15,
+      "scale_min_leads": 3,
+      "kill_min_impressions": 300,
+      "kill_max_saves_or_shares": 2,
+      "kill_max_leads": 0,
+      "note": "看分享转发与工具入口点击；满 72h 低转发 0 转化则迭代标题或停追同题。"
+    },
+    "bilibili": {
+      "label": "B站",
+      "mature_hours": 72,
+      "scale_min_impressions": 500,
+      "scale_min_saves_or_shares": 15,
+      "scale_min_leads": 2,
+      "kill_max_impressions": 80,
+      "kill_max_saves_or_shares": 0,
+      "kill_max_leads": 0,
+      "note": "横屏封面与干货收藏率决定长尾推荐。"
+    },
+    "x_twitter": {
+      "label": "X (Twitter)",
+      "mature_hours": 72,
+      "scale_min_impressions": 1500,
+      "scale_min_saves_or_shares": 15,
+      "scale_min_leads": 3,
+      "kill_min_impressions": 1000,
+      "kill_max_saves_or_shares": 4,
+      "kill_max_leads": 0,
+      "note": "英文硬核数据卡与可安装链接决定开发者 Bookmark 与回复。"
+    },
+    "weibo": {
+      "label": "微博",
+      "mature_hours": 72,
+      "scale_min_impressions": 2000,
+      "scale_min_saves_or_shares": 15,
+      "scale_min_leads": 2,
+      "kill_min_impressions": 1000,
+      "kill_max_saves_or_shares": 1,
+      "kill_max_leads": 0,
+      "note": "强反差短图文冷启快，看转发与讨论。"
+    },
+    "skill_store": {
+      "label": "Skill 商店 / 轻量数字工具",
+      "mature_hours": 168,
+      "scale_min_paid": 8,
+      "scale_min_uv": 300,
+      "scale_min_conv_rate": 0.025,
+      "kill_min_uv": 300,
+      "kill_max_paid": 1,
+      "note": "按 7 天（168h）窗口裁定：有效转化 >=8 单或 UV>=300 且转化 >=2.5% 即 SCALE；满 7 天 UV>=300 且 <=1 单即 KILL 止损。"
+    }
+  }
+}

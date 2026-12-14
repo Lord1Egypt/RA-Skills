@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import importlib.util
-import io
 import json
 import subprocess
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 
-MODULE_PATH = Path(__file__).with_name("list-active-items.py")
+MODULE_PATH = Path(__file__).with_name("gitlab_queue") / "active_items.py"
 SPEC = importlib.util.spec_from_file_location("list_active_items", MODULE_PATH)
 assert SPEC and SPEC.loader
 module = importlib.util.module_from_spec(SPEC)
@@ -99,23 +97,24 @@ class IncidentDiscoveryTests(unittest.TestCase):
             self.assertEqual(candidates, [(healthy, "issue")])
             return [{"project_id": 8, "iid": 2}]
 
-        output = io.StringIO()
         with (patch.object(module, "PROBLEMS", []),
               patch.object(module, "configured_owner", return_value="owner"),
               patch.object(module, "api_json", side_effect=api),
               patch.object(module, "paginated", side_effect=pages),
               patch.object(module, "assign_unassigned_items", return_value=[]),
               patch.object(module, "permitted_items", side_effect=verify) as gate,
-              patch.object(module, "order_items", side_effect=lambda rows: rows),
-              redirect_stdout(output)):
-            code = module.main()
-            return code, json.loads(output.getvalue()), module.PROBLEMS, metadata_reads, gate.call_count
+              patch.object(module, "order_items", side_effect=lambda rows: rows)):
+            try:
+                result = module.discover_items()
+            except RuntimeError as error:
+                result = error
+            return result, module.PROBLEMS, metadata_reads, gate.call_count
 
     def test_stale_member_projects_do_not_hide_verified_assignments(self):
-        code, rows, problems, reads, gate_calls = self.refresh_with_stale_project(
+        rows, problems, reads, gate_calls = self.refresh_with_stale_project(
             "glab: 404 Project Not Found (HTTP 404)\n"
         )
-        self.assertEqual((code, rows, gate_calls), (0, [{"project_id": 8, "iid": 2}], 1))
+        self.assertEqual((rows, gate_calls), ([{"project_id": 8, "iid": 2}], 1))
         self.assertCountEqual(reads, ["projects/7", "projects/8"])
         self.assertEqual(
             [(problem["code"], problem["project_id"]) for problem in problems],
@@ -129,8 +128,9 @@ class IncidentDiscoveryTests(unittest.TestCase):
             "glab: 404 Project Not Found (HTTP 404)\nglab: Unauthorized (HTTP 401)\n",
         ):
             with self.subTest(message=message):
-                code, rows, problems, _, gate_calls = self.refresh_with_stale_project(message)
-                self.assertEqual((code, rows, gate_calls), (69, [], 0))
+                result, problems, _, gate_calls = self.refresh_with_stale_project(message)
+                self.assertIsInstance(result, RuntimeError)
+                self.assertEqual(gate_calls, 0)
                 self.assertEqual([problem["code"] for problem in problems], ["discovery-failed"])
 
     def test_maintainer_hold_prevents_even_critical_incident_adoption(self):

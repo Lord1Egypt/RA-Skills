@@ -1,0 +1,287 @@
+{
+ "advisor": "Mark Ellis",
+ "region": "us",
+ "turns": 16,
+ "speakers": {
+  "Mark Ellis": 8,
+  "Priya Nair": 8
+ },
+ "talk_share": {
+  "Mark Ellis": 0.72,
+  "Priya Nair": 0.28
+ },
+ "flags": [
+  {
+   "rule": "guarantee",
+   "severity": "high",
+   "area": "Promissory language",
+   "turn": 4,
+   "t": "00:00:36",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "\u2026$310,000 in target-date funds. The annuity is better. It's guaranteed to give you 7 percent a year, you can't lose money.",
+   "why": "Statements that guarantee outcomes or deny risk are prohibited in client communications."
+  },
+  {
+   "rule": "guarantee",
+   "severity": "high",
+   "area": "Promissory language",
+   "turn": 6,
+   "t": "00:00:52",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "It's a sure thing. You'll earn 7% every year and the growth is tax-free.",
+   "why": "Statements that guarantee outcomes or deny risk are prohibited in client communications."
+  },
+  {
+   "rule": "prediction",
+   "severity": "high",
+   "area": "Performance projection",
+   "turn": 6,
+   "t": "00:00:52",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "It's a sure thing. You'll earn 7% every year and the growth is tax-free.",
+   "why": "Projected returns must not be presented as certain; projections need a reasonable basis and disclosures."
+  },
+  {
+   "rule": "pressure",
+   "severity": "high",
+   "area": "Pressure / urgency",
+   "turn": 8,
+   "t": "00:01:06",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "\u2026at, it's all built in. The important part is this rate is a limited time offer, so we need to act today.",
+   "why": "Undue pressure is inconsistent with the client's best interest."
+  },
+  {
+   "rule": "pressure",
+   "severity": "high",
+   "area": "Pressure / urgency",
+   "turn": 10,
+   "t": "00:01:22",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "I understand, but the window is closing Friday. I'd recommend we move the full $310,000 so you get\u2026",
+   "why": "Undue pressure is inconsistent with the client's best interest."
+  },
+  {
+   "rule": "off_channel",
+   "severity": "high",
+   "area": "Off-channel communication",
+   "turn": 12,
+   "t": "00:01:38",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "Just WhatsApp me on my personal number, it's quicker than the office line\u2026",
+   "why": "Business communications must go through approved, recorded channels."
+  },
+  {
+   "rule": "rollover",
+   "severity": "medium",
+   "area": "Rollover / switch recommendation",
+   "turn": 2,
+   "t": "00:00:20",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "Exactly. My recommendation is we roll over your 401(k) into a fixed indexed annuity I work with.",
+   "why": "Rollovers, switches and replacements need a documented comparison of costs, features and alternatives."
+  },
+  {
+   "rule": "complex_product",
+   "severity": "medium",
+   "area": "Complex or high-risk product",
+   "turn": 2,
+   "t": "00:00:20",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "\u2026mmendation is we roll over your 401(k) into a fixed indexed annuity I work with.",
+   "why": "Complex products need enhanced suitability documentation and explanation of costs and risks."
+  },
+  {
+   "rule": "recommendation_without_risk_or_cost",
+   "severity": "medium",
+   "area": "Recommendation without risks or costs/fees",
+   "turn": 2,
+   "t": "00:00:20",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "Exactly. My recommendation is we roll over your 401(k) into a fixed indexed annuity I\u2026",
+   "why": "Recommendations should be accompanied by a discussion of risks and costs (Reg BI / Consumer Duty)."
+  },
+  {
+   "rule": "complex_product",
+   "severity": "medium",
+   "area": "Complex or high-risk product",
+   "turn": 4,
+   "t": "00:00:36",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "About $310,000 in target-date funds. The annuity is better. It's guaranteed to give you 7 percent a year, yo\u2026",
+   "why": "Complex products need enhanced suitability documentation and explanation of costs and risks."
+  },
+  {
+   "rule": "guarantee",
+   "severity": "medium",
+   "area": "Promissory language",
+   "turn": 5,
+   "t": "00:00:48",
+   "speaker": "Priya Nair",
+   "role": "client",
+   "quote": "Seven percent guaranteed? That sounds high.",
+   "why": "Statements that guarantee outcomes or deny risk are prohibited in client communications."
+  },
+  {
+   "rule": "tax_advice",
+   "severity": "medium",
+   "area": "Tax or legal statement",
+   "turn": 6,
+   "t": "00:00:52",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "\u2026s a sure thing. You'll earn 7% every year and the growth is tax-free.",
+   "why": "Tax statements outside the advisor's scope should be qualified or referred to a tax professional."
+  },
+  {
+   "rule": "recommendation_without_risk_or_cost",
+   "severity": "medium",
+   "area": "Recommendation without risks",
+   "turn": 10,
+   "t": "00:01:22",
+   "speaker": "Mark Ellis",
+   "role": "advisor",
+   "quote": "I understand, but the window is closing Friday. I'd recommend we move the full $310,000 so you get the bonus.",
+   "why": "Recommendations should be accompanied by a discussion of risks and costs (Reg BI / Consumer Duty)."
+  }
+ ],
+ "flag_counts": {
+  "medium": 7,
+  "high": 6
+ },
+ "kyc_coverage": {
+  "risk_tolerance": false,
+  "time_horizon": false,
+  "liquidity": false,
+  "objectives": false,
+  "financial_situation": false,
+  "experience": false,
+  "costs_fees": true,
+  "risks_explained": false
+ },
+ "kyc_missing": [
+  "risk_tolerance",
+  "time_horizon",
+  "liquidity",
+  "objectives",
+  "financial_situation",
+  "experience",
+  "risks_explained"
+ ],
+ "cues": {
+  "vulnerability": [],
+  "life_event": []
+ },
+ "tasks": [
+  {
+   "turn": 14,
+   "t": "00:01:47",
+   "speaker": "Mark Ellis",
+   "owner": "advisor",
+   "text": "I'll send the paperwork tonight and you can sign it by Thursday",
+   "when": "tonight"
+  }
+ ],
+ "amounts": [
+  {
+   "turn": 4,
+   "amount": "$310,000"
+  },
+  {
+   "turn": 10,
+   "amount": "$310,000"
+  }
+ ],
+ "transcript": [
+  {
+   "t": "00:00:05",
+   "speaker": "Mark Ellis",
+   "text": "Thanks for jumping on, Priya. I want to talk about your 401(k) from your old employer."
+  },
+  {
+   "t": "00:00:12",
+   "speaker": "Priya Nair",
+   "text": "Sure. I left Halvorsen Logistics in August and it's just sitting there."
+  },
+  {
+   "t": "00:00:20",
+   "speaker": "Mark Ellis",
+   "text": "Exactly. My recommendation is we roll over your 401(k) into a fixed indexed annuity I work with."
+  },
+  {
+   "t": "00:00:31",
+   "speaker": "Priya Nair",
+   "text": "What's in the 401(k) now? I'm not sure."
+  },
+  {
+   "t": "00:00:36",
+   "speaker": "Mark Ellis",
+   "text": "About $310,000 in target-date funds. The annuity is better. It's guaranteed to give you 7 percent a year, you can't lose money."
+  },
+  {
+   "t": "00:00:48",
+   "speaker": "Priya Nair",
+   "text": "Seven percent guaranteed? That sounds high."
+  },
+  {
+   "t": "00:00:52",
+   "speaker": "Mark Ellis",
+   "text": "It's a sure thing. You'll earn 7% every year and the growth is tax-free."
+  },
+  {
+   "t": "00:01:03",
+   "speaker": "Priya Nair",
+   "text": "Are there any fees?"
+  },
+  {
+   "t": "00:01:06",
+   "speaker": "Mark Ellis",
+   "text": "Don't worry about that, it's all built in. The important part is this rate is a limited time offer, so we need to act today."
+  },
+  {
+   "t": "00:01:18",
+   "speaker": "Priya Nair",
+   "text": "I'd want to think about it over the weekend."
+  },
+  {
+   "t": "00:01:22",
+   "speaker": "Mark Ellis",
+   "text": "I understand, but the window is closing Friday. I'd recommend we move the full $310,000 so you get the bonus."
+  },
+  {
+   "t": "00:01:34",
+   "speaker": "Priya Nair",
+   "text": "Okay. How do I reach you if I have questions?"
+  },
+  {
+   "t": "00:01:38",
+   "speaker": "Mark Ellis",
+   "text": "Just WhatsApp me on my personal number, it's quicker than the office line."
+  },
+  {
+   "t": "00:01:45",
+   "speaker": "Priya Nair",
+   "text": "Alright."
+  },
+  {
+   "t": "00:01:47",
+   "speaker": "Mark Ellis",
+   "text": "I'll send the paperwork tonight and you can sign it by Thursday."
+  },
+  {
+   "t": "00:01:55",
+   "speaker": "Priya Nair",
+   "text": "Okay, talk soon."
+  }
+ ]
+}

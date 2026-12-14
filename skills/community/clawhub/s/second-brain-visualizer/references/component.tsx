@@ -446,8 +446,10 @@ export default function SecondBrainVisualizer() {
     return () => { sim.stop(); };
   }, [clusters, handleNodeClick, updateD3Selection]);
 
-  // ── Insight generator ──────────────────────────────────────────────────
-  useEffect(() => {
+  // ── Insight generator (runs only when the user clicks the button) ─────
+  useEffect(() => { setInsight(null); }, [selected]);
+
+  function requestInsight() {
     if (!selected) return;
     setInsight(null);
     setInsightLoading(true);
@@ -461,7 +463,7 @@ export default function SecondBrainVisualizer() {
       .then(d => setInsight(d.insight ?? null))
       .catch(() => setInsight(null))
       .finally(() => setInsightLoading(false));
-  }, [selected]);
+  }
 
   async function runClustering() {
     setClustering(true);
@@ -555,6 +557,13 @@ export default function SecondBrainVisualizer() {
           </div>
 
           <p style={{ fontSize: 12, color: '#666', lineHeight: 1.6, marginBottom: 16, fontStyle: 'italic' }}>{selected.insight}</p>
+
+          {!insight && !insightLoading && (
+            <div style={{ marginBottom: 20 }}>
+              <button onClick={requestInsight} style={{ fontSize: 12, color: GOLD, background: GOLD_DIM, border: `1px solid ${GOLD_BORDER}`, borderRadius: 8, padding: '8px 14px', cursor: 'pointer' }}>Get a deeper read</button>
+              <p style={{ fontSize: 10, color: '#555', marginTop: 6 }}>Sends this cluster's notes to your configured gateway (127.0.0.1 by default).</p>
+            </div>
+          )}
 
           {insightLoading && (
             <div style={{ background: GOLD_DIM, border: `1px solid ${GOLD_BORDER}`, borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>

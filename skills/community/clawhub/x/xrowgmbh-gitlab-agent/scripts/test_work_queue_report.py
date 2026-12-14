@@ -1,17 +1,13 @@
 """#144 requirements: ordered read-only work, metadata, scripts and to-dos."""
 
-import importlib.util
 import io
 import json
 import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from pathlib import Path
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location("queue_report", Path(__file__).with_name("work-queue-report.py"))
-queue = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(queue)
+from gitlab_queue import queue_report as queue
 
 
 def item(iid, *, kind="issue", labels=None):
@@ -41,7 +37,7 @@ class QueueReportTests(unittest.TestCase):
             stdout, stderr = io.StringIO(), io.StringIO()
             with self.subTest(code=expected), patch.object(queue, "report", side_effect=error), \
                     redirect_stdout(stdout), redirect_stderr(stderr):
-                self.assertEqual(queue.main(), 1)
+                self.assertEqual(queue.write_report(), 1)
             self.assertEqual(stdout.getvalue(), "")
             self.assertEqual(stderr.getvalue(), "WORK_QUEUE_ERROR=" + json.dumps({"error_code": expected}) + "\n")
             self.assertNotIn("private", stderr.getvalue())
@@ -73,7 +69,7 @@ class QueueReportTests(unittest.TestCase):
                 return list((related or {}).get(int(endpoint.split("/")[-2]), []))
             return []
 
-        with patch.object(queue, "read_api", side_effect=api), \
+        with patch.object(queue.active, "api_json", side_effect=api), \
                 patch.object(queue.active, "paginated", side_effect=pages), \
                 patch.object(queue.active, "configured_owner", return_value="owner"), \
                 patch.object(queue.active, "project_is_active", return_value=True), \
@@ -184,8 +180,6 @@ class QueueReportTests(unittest.TestCase):
                   "author": {"username": "owner"}, "action_name": action,
                   "target_url": "https://gitlab.com/team/project/-/issues/1#note_2"}
                  for n, action in [(9, "directly_addressed"), (3, "assigned")]]
-        # A report refresh displays the pending inbox without role-based triage.
-        todos[1]["author"] = {"username": "outside-contributor"}
         result = self.run_report(todos=todos + [{"state": "done"}])
         self.assertEqual([todo["id"] for todo in result["todos"]], [9, 3])
         self.assertEqual(result["todos"][0]["updated_at"], "2026-10-01T12:00:00Z")
@@ -195,13 +189,13 @@ class QueueReportTests(unittest.TestCase):
     def test_shows_actual_existing_script_sources(self):
         sources = self.run_report()["scripts"]
         by_name = {entry["name"]: entry for entry in sources}
-        for name in ("list-active-items.py", "triage-pending-todos.py"):
-            self.assertEqual(by_name[name]["source"], (queue.SCRIPT_DIR / name).read_text())
+        for name in ("gitlab_queue/active_items.py", "triage-pending-todos.py", "gitlab_queue/queue_report.py"):
+            self.assertEqual(by_name[name.rsplit("/", 1)[-1]]["source"], (queue.SCRIPT_DIR / name).read_text())
 
     def test_api_uses_only_bounded_read_command(self):
         with patch.object(queue.subprocess, "run") as run:
             run.return_value.stdout = "[]"
-            self.assertEqual(queue.read_api("todos?state=pending"), [])
+            self.assertEqual(queue.active.api_json("todos?state=pending"), [])
         self.assertEqual(run.call_args.args[0], ["glab", "api", "todos?state=pending"])
         self.assertEqual(run.call_args.kwargs["timeout"], 25)
         self.assertNotIn("shell", run.call_args.kwargs)

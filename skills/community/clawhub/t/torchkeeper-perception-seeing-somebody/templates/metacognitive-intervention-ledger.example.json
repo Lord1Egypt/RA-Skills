@@ -1,0 +1,97 @@
+{
+  "entries": [
+    {
+      "available_interventions": [
+        "consult the speaker-tagged register",
+        "qualify the attribution in the reply",
+        "drop the quotation"
+      ],
+      "category": "uncertain_attribution",
+      "cost": {
+        "minutes": 2,
+        "other": null,
+        "retrievals": 1
+      },
+      "detected_at": "2026-01-05T09:00:00Z",
+      "detected_condition": "About to quote a remark from memory; unsure who said it.",
+      "id": "synthetic-entry-1",
+      "initial_judgment": {
+        "confidence": 0.65,
+        "statement": "The remark was made by the second speaker in the synthetic transcript."
+      },
+      "intervention_selected": "consult the speaker-tagged register",
+      "result": {
+        "decided_at": "2026-01-05T09:04:00Z",
+        "description": "Register showed the remark came from the first speaker; attribution corrected before sending.",
+        "status": "improved"
+      },
+      "result_definition": "Improved if the register confirms or corrects the attribution before the reply is sent; unchanged if it settles nothing; worsened if the delay causes the reply to miss its deadline.",
+      "subsequent_usefulness": {
+        "note": "Incorrect statement avoided; same check reused twice later that week.",
+        "reviewed_at": "2026-01-12T09:00:00Z",
+        "status": "useful"
+      },
+      "task_type": "attribution-check"
+    },
+    {
+      "available_interventions": [
+        "consult the speaker-tagged register",
+        "qualify the attribution in the reply",
+        "drop the quotation"
+      ],
+      "category": "uncertain_attribution",
+      "cost": {
+        "minutes": 0,
+        "other": null,
+        "retrievals": 0
+      },
+      "detected_at": "2026-01-06T14:30:00Z",
+      "detected_condition": "About to quote a remark from memory; unsure who said it.",
+      "id": "synthetic-entry-2",
+      "initial_judgment": {
+        "confidence": 0.7,
+        "statement": "The remark was made by the first speaker in the synthetic transcript."
+      },
+      "intervention_selected": null,
+      "result": {
+        "decided_at": "2026-01-07T10:00:00Z",
+        "description": "Attribution was wrong; a correction had to be sent afterwards.",
+        "status": "worsened"
+      },
+      "result_definition": "Improved if the attribution proves right when later checked; unchanged if it is never checked; worsened if a correction is required after sending.",
+      "subsequent_usefulness": {
+        "note": "Monitoring without control: the uncertainty was noticed and nothing changed.",
+        "reviewed_at": "2026-01-12T09:00:00Z",
+        "status": "not_useful"
+      },
+      "task_type": "attribution-check"
+    }
+  ],
+  "matched_comparisons": [
+    {
+      "id": "synthetic-comparison-1",
+      "intervention": "consult the speaker-tagged register",
+      "matching_basis": "Same task type and category, initial confidence between 0.6 and 0.75; basis stated before outcomes were aggregated.",
+      "note": "One occasion per arm earns no verdict. Aggregate more matched entries before claiming the intervention helps.",
+      "period_end": "2026-01-12",
+      "period_start": "2026-01-05",
+      "task_type": "attribution-check",
+      "verdict": "inconclusive",
+      "with_intervention": {
+        "improved": 1,
+        "n": 1,
+        "unchanged": 0,
+        "unscorable": 0,
+        "worsened": 0
+      },
+      "without_intervention": {
+        "improved": 0,
+        "n": 1,
+        "unchanged": 0,
+        "unscorable": 0,
+        "worsened": 1
+      }
+    }
+  ],
+  "schema_version": 1
+}

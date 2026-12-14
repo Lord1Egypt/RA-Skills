@@ -1,6 +1,7 @@
 ---
 name: pixmind-image
-description: Generate or edit AI images with Pixmind. Use for 文生图、图生图、图片编辑、产品图、海报、配图、封面、角色一致性, or whenever the user asks to create or modify an image through Pixmind.
+description: "Generate or edit images with Pixmind from text and reference images. Create product shots, posters, illustrations and covers with control over quality and resolution."
+metadata: {"openclaw":{"requires":{"env":["PIXMIND_API_KEY"],"bins":["node"]},"primaryEnv":"PIXMIND_API_KEY"}}
 ---
 
 # Pixmind Image
@@ -54,7 +55,15 @@ Public endpoints:
 - `GET https://aihub-admin.aimix.pro/api-platform/v1/tasks/{taskId}`
 - `GET https://aihub-admin.aimix.pro/api-platform/v1/models`
 
-Authenticate external-host requests with `Authorization: Bearer <PIXMIND_API_KEY>`.
+Use Node.js 22.13+ with PIXMIND_API_KEY configured in the host environment. Resolve {baseDir} to the installed directory. Check suitable models with --models. The first command previews settings locally. Add --yes only after approval and poll the actual returned task ID.
+
+```sh
+node "{baseDir}/image-generate.js" --prompt "Ceramic vase in daylight" --quality high --aspect-ratio 1:1
+node "{baseDir}/image-generate.js" --prompt "Ceramic vase in daylight" --quality high --aspect-ratio 1:1 --yes
+node "{baseDir}/task-status.js" --task-id 12345 --poll
+```
+
+For an edit, pass --image with a public reference URL. The script selects img2img automatically. Use --resolution only for a supported tier. The default model is gpt-image-2. Include the agreed --model explicitly for a different model. Polling is bounded and read-only.
 
 ## Failure handling
 

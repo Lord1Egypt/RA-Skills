@@ -1,0 +1,32 @@
+{
+ "calendar": {
+  "name": "Main Street Makers Expo 2027",
+  "timezone": "America/New_York",
+  "default_reminders": [
+   15
+  ]
+ },
+ "events": [
+  {
+   "title": "Opening keynote: Selling online on a shoestring",
+   "start": "2027-04-13T09:00",
+   "end": "2027-04-13T09:45",
+   "location": "Harbor Hall, Main stage",
+   "weekday_label": "Tue"
+  },
+  {
+   "title": "Workshop: Pricing handmade goods",
+   "start": "2027-04-13T11:00",
+   "end": "2027-04-13T12:00",
+   "location": "Harbor Hall, Room B",
+   "weekday_label": "Tue"
+  },
+  {
+   "title": "Panel: Getting into local shops",
+   "start": "2027-04-14T14:30",
+   "end": "2027-04-14T15:15",
+   "location": "Harbor Hall, Main stage",
+   "weekday_label": "Wed"
+  }
+ ]
+}

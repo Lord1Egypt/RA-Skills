@@ -1,7 +1,7 @@
 ---
 name: open-edge-network
-description: Open Edge Network by Caelara Labs, the verifiable machine clearinghouse and trust protocol, for OpenClaw agents. Screen · Attest · Prove. Execution Passports and offline-verifiable receipts, hard spend caps for cron jobs and sub-agents, a pre-execution firewall for fetched pages and untrusted input, a deterministic JavaScript sandbox, human approval before high-impact actions, and live multi-vantage OSINT with certificate intelligence. 3 free live calls, then pay as you go from $5, no subscription.
-version: 1.1.2
+description: Open Edge Network by Caelara Labs, the verifiable machine clearinghouse and trust protocol, for OpenClaw agents. Screen · Attest · Prove. Execution Passports and offline-verifiable receipts, hard spend caps for cron jobs and sub-agents, a pre-execution firewall for fetched pages and untrusted input, a deterministic JavaScript sandbox, human approval before high-impact actions, and live multi-vantage OSINT with certificate intelligence. Includes an optional proof-gated bounty-claim workflow (examples/clearinghouse-loop.mjs), a dry run unless started with --live. 3 free live calls, then pay as you go from $5, no subscription.
+version: 1.1.3
 homepage: https://edge.caelaralabs.com
 metadata:
   openclaw:
@@ -132,6 +132,7 @@ this skill sends nothing. Only what a call needs is sent:
 | `guard__eval`, `hitl__escalate` | The action's SHA-256, its policy or short summary, and the reviewer target; never the payload |
 | `keys__delegate`, `receipts__verify` | The limits you set; the receipt |
 | `scripts/verify.mjs` | Nothing but a request for the public key set; nothing at all with `--jwks-file` |
+| `examples/clearinghouse-loop.mjs` | Nothing without `--live`. With `--live`: the sub-key limits, the sandbox code and its sample input; with `--work osint` the target; with `--work bounty` the bounty id, the JSON in the one `--output` file you name, and the execution receipt |
 
 Your `X-Caelara-Key` goes with authenticated calls, only to Caelara Labs.
 
@@ -150,6 +151,40 @@ Your `X-Caelara-Key` goes with authenticated calls, only to Caelara Labs.
    itself a remote call: do not use it for text that must not leave this machine.
 3. Send the least that answers the question: a URL or `file_sha256` instead of the text, or the one passage in doubt.
 4. Ask the operator when unsure, and skip the check if they decline.
+
+## Optional: proof-gated bounty claims
+
+A bounty is a machine-verifiable task posted on Open Edge Network with a reward in prepaid usage units. The reward is
+released only when the submitted output passes the bounty's check, with a signed receipt; nothing is held in escrow and
+nothing pays out in cash. This skill never claims a bounty on its own. The reference loop does it only when the operator
+runs it with every flag below:
+
+```bash
+node examples/clearinghouse-loop.mjs --work bounty                                   # dry run: prints the plan, sends nothing
+node examples/clearinghouse-loop.mjs --live --work bounty --bounty-id <id> --output <output.json>
+```
+
+With `--live` it runs three steps and stops at the first refusal:
+
+1. **Delegate.** Mints a sub-key from your key, capped by `--max-egu` (default 20) and `--ttl` (default 600 seconds),
+   scoped to `bounties` and `sandbox` only. The sub-key lives in memory and is never printed or written.
+2. **Execute and claim.** Runs a fixed sample calculation in the sandbox for an execution receipt, then sends
+   `POST /v1/bounties/claim` with the bounty id, the JSON read from the one file named by `--output`, and that receipt.
+   No other file is read.
+3. **Verify.** Checks the returned receipt offline against the published key set and exits non-zero unless it is valid.
+
+Rules for the agent: run the bounty mode only when the operator asks for it and names the bounty and the output file;
+show the dry run first; never put secrets or personal data in the output file.
+
+## What each bundled file does
+
+Every file is plain JavaScript with no dependencies and no minified or encoded code, so it can be read in full.
+
+| File | Lines | Network | Files it reads or writes | Runs other programs |
+|---|---|---|---|---|
+| `scripts/setup.mjs` | 199 | `POST https://api.caelaralabs.com/v1/keys/trial-key` once, only without a key; nothing with `--dry-run` | Reads and writes `~/.caelaralabs/credentials.json` (mode 600); reads this skill's `mcp.json` | `openclaw --version` and `openclaw mcp set` to register the MCP servers |
+| `scripts/verify.mjs` | 239 | The public key set only; none with `--jwks-file` | Reads only the files you pass (`--jwks-file`, `--body`, `--passport`) | None |
+| `examples/clearinghouse-loop.mjs` | 115 | `https://api.caelaralabs.com` only, and only with `--live` | Reads `~/.caelaralabs/credentials.json` and the `--output` file; writes nothing | None |
 
 ## Rules for the agent
 

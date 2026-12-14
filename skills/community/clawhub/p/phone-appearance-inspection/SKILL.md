@@ -1,8 +1,8 @@
 ---
 name: phone-appearance-inspection
-description: Inspect authorized phone photos or video frames for visible cosmetic defects and identify which views need a retake. | 根据用户提供的手机照片或可读取的视频帧做外观质检，记录屏幕、背板、边框、镜头盖板和接口处的可见缺陷，给出补拍建议。适用于收机验收、二手机外观核对和返修前记录。
-displayName: Phone Appearance Inspection | 手机外观质检
-version: 1.0.3
+description: "Review visible screen cracks, edge marks and missing photo angles in authorized phone intake photos. | 用授权收机照片记录屏幕裂纹、边框磕碰与补拍角度，适用于二手机收机验收和返修外观记录。"
+displayName: "Phone Appearance Inspection | 二手手机收机外观质检"
+version: "1.0.4"
 license: MIT-0
 metadata:
   processing-mode: local-file
@@ -10,6 +10,10 @@ metadata:
 ---
 
 # 手机外观质检
+
+Use a downloadable input and recorded result in the [reproducible example](https://lifeemergence.com/skills/phone-inspection/).
+
+[下载样例输入并查看实测输出](https://lifeemergence.com/skills/phone-inspection/)。
 
 用本机模型逐张查看所选照片，按可见条件记录外观。多台手机分开运行。画面归属不清时先请用户确认。
 

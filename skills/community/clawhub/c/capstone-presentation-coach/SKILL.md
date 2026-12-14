@@ -1,26 +1,14 @@
 ---
 name: capstone-presentation-coach
-slug: capstone-presentation-coach
-examples_zh:
-  - "10分钟答辩，帮我排一下PPT结构和时间"
-  - "现场演示怕翻车怎么准备"
-  - "答辩PPT放哪些内容老师才认可"
 examples_en:
   - "Plan my 10-minute capstone defense presentation structure"
   - "How do I prepare for a live demo failure?"
   - "What slides do examiners expect for an engineering capstone?"
-version: "1.1.0"
-display_name: "Capstone Presentation Coach (Embedded)"
-display_name_en: "Capstone Presentation Coach (Embedded)"
-displayName: "Capstone Presentation Coach (Embedded)"
-description_zh: "工程毕设答辩演示教练（嵌入式方向）：评审视角 8-12 页结构按时长缩放，少字多图量化规范，测试与演示占比不低于 35%，题型差异化侧重，现场演示防翻车清单与备用页技巧。只出大纲不代做文件。"
-description_en: "Capstone defense presentation coach: reviewer-perspective 8-12 slides scaled to time, testing+demo over 35 percent, demo anti-failure checklist, backup slides. Outline only. Use when a student prepares a capstone defense presentation, live demo contingency, or presentation time allocation."
-description: "Capstone defense presentation coach: reviewer-perspective 8-12 slides scaled to time, testing+demo over 35 percent, demo anti-failure checklist, backup slides. Outline only. Use when a student prepares a capstone defense presentation, live demo contingency, or presentation time allocation."
-author: fangcun
-agent_created: true
-summary: "Reviewer-perspective 8-12 slide structure, demo anti-failure checklist, backup slides. Outline only, deck built by student."
+version: 1.1.1
+displayName: Capstone Presentation Coach (Embedded)
+description: "Capstone defense presentation coach: reviewer-perspective 8-12 slides scaled to time, testing and demo over 35 percent, demo anti-failure checklist and backup slides. Outline only."
 
-license: MIT
+license: MIT-0
 ---
 
 
@@ -72,8 +60,6 @@ outline and say so out loud [VERIFY: stage names and numbers against your own co
 - **EU:** where assessment is written-only, the same content becomes the report's discussion chapter
   — the slide-by-slide plan converts one-to-one, no material is lost.
 - **Team profiles (common in US/CA):** add a per-speaker split and one individual-contribution slide.
-
-
 
 | System | What happens on stage | Consequence for the deck |
 |---|---|---|
@@ -177,7 +163,6 @@ Different topic types are examined completely differently — the slide emphasis
 3. **script**: demo script for the demo slide (lines + actions + contingency)
 4. **backup**: backup-slide list (answers to the "will-ask" questions, placed after thanks)
 5. **rehearse**: rehearsal checklist (stopwatch points, jump preparations for follow-ups: straight to the testing page / diagram page / backup slide when probed)
-
 
 ## Expanded Version (deadline rescue)
 

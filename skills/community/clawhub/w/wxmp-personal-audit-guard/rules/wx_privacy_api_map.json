@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset_name": "wxmp-privacy-api-map-2026",
+  "description": "微信小程序源码 wx.* 隐私 API 到后台《用户隐私保护指引》官方申报项的精准映射表（用于自动反推该勾哪些、不该勾哪些）。",
+  "privacy_apis": [
+    {
+      "api": "wx.setClipboardData",
+      "privacy_item": "剪切板（写入剪切板）",
+      "must_declare": true,
+      "purpose_template": "用于用户主动点击「一键复制结果」时将本地计算汇总文案复制到系统剪切板，不读取用户已有剪切板内容。",
+      "friction_level": "low",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getClipboardData",
+      "privacy_item": "剪切板（读取剪切板）",
+      "must_declare": true,
+      "purpose_template": "用于用户主动触发快捷粘贴导入参数时读取剪切板文本。",
+      "friction_level": "medium",
+      "better_alternative": "若非刚需建议改为普通 <input>/<textarea> 由用户手动粘贴，避免触发系统读取剪切板提示弹窗。"
+    },
+    {
+      "api": "wx.saveImageToPhotosAlbum",
+      "privacy_item": "相册（仅写入）权限",
+      "must_declare": true,
+      "purpose_template": "用于将本地生成的长图或结果卡片保存至用户手机相册。",
+      "friction_level": "high",
+      "better_alternative": "强烈建议改用免相册权限的 wx.showShareImageMenu({ path })，用户可在原生弹窗直接转发好友或点击保存，零权限弹窗且过审更丝滑！"
+    },
+    {
+      "api": "wx.saveVideoToPhotosAlbum",
+      "privacy_item": "相册（仅写入）权限",
+      "must_declare": true,
+      "purpose_template": "用于将视频保存至用户手机相册。",
+      "friction_level": "high",
+      "better_alternative": "如仅做图片卡片导出，优先使用 wx.showShareImageMenu。"
+    },
+    {
+      "api": "wx.chooseImage",
+      "privacy_item": "选中的照片或视频信息",
+      "must_declare": true,
+      "purpose_template": "用于用户主动上传或本地处理所选图片。",
+      "friction_level": "medium",
+      "better_alternative": "官方已推荐使用 wx.chooseMedia 替代旧版 wx.chooseImage。"
+    },
+    {
+      "api": "wx.chooseMedia",
+      "privacy_item": "选中的照片或视频信息",
+      "must_declare": true,
+      "purpose_template": "用于用户主动选择本地图片/视频进行工具处理。",
+      "friction_level": "medium",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.chooseMessageFile",
+      "privacy_item": "选中的文件",
+      "must_declare": true,
+      "purpose_template": "用于用户从微信聊天记录中主动选取待解析的本地文件。",
+      "friction_level": "medium",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getLocation",
+      "privacy_item": "位置信息",
+      "must_declare": true,
+      "purpose_template": "用于获取当前地理位置以提供基于位置的本地查询服务。",
+      "friction_level": "high",
+      "better_alternative": "wx.getLocation 需在后台单独申请接口权限且审核极严；若只需用户选地点请改用 wx.chooseLocation 或手选城市。"
+    },
+    {
+      "api": "wx.chooseLocation",
+      "privacy_item": "选中的位置信息",
+      "must_declare": true,
+      "purpose_template": "用于用户主动在地图上选择参考位置。",
+      "friction_level": "medium",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getFuzzyLocation",
+      "privacy_item": "模糊位置信息",
+      "must_declare": true,
+      "purpose_template": "用于获取城市级模糊位置展示对应区域参数。",
+      "friction_level": "medium",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getUserProfile",
+      "privacy_item": "微信昵称、头像",
+      "must_declare": true,
+      "purpose_template": "用于在个人中心展示用户昵称与头像（注意：旧接口已回收默认返回灰色头像与微信用户，建议改用头像昵称填写能力）。",
+      "friction_level": "high",
+      "better_alternative": "纯本地计算/查询工具无需用户头像昵称，直接移除登录与头像采集可大幅加快过审！"
+    },
+    {
+      "api": "wx.chooseAvatar",
+      "privacy_item": "用户信息（头像）",
+      "must_declare": true,
+      "purpose_template": "用于用户主动设置展示头像。",
+      "friction_level": "low",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getPhoneNumber",
+      "privacy_item": "手机号",
+      "must_declare": true,
+      "purpose_template": "用于账号绑定（注意：个人主体不支持获取手机号组件！）。",
+      "friction_level": "blocked_personal",
+      "better_alternative": "个人主体严禁调用手机号快速验证组件，必须删除。"
+    },
+    {
+      "api": "wx.startRecord",
+      "privacy_item": "麦克风",
+      "must_declare": true,
+      "purpose_template": "用于录制语音输入。",
+      "friction_level": "high",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getRecorderManager",
+      "privacy_item": "麦克风",
+      "must_declare": true,
+      "purpose_template": "用于用户主动点击录音功能。",
+      "friction_level": "high",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.createCameraContext",
+      "privacy_item": "摄像头",
+      "must_declare": true,
+      "purpose_template": "用于拍摄识别或拍照。",
+      "friction_level": "high",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.scanCode",
+      "privacy_item": "摄像头（扫码能力）",
+      "must_declare": false,
+      "purpose_template": "调用微信原生扫码界面，一般无需额外勾选摄像头权限，但建议在功能说明中注明扫码用途。",
+      "friction_level": "low",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.chooseAddress",
+      "privacy_item": "地址",
+      "must_declare": true,
+      "purpose_template": "用于读取用户主动选择的收货地址。",
+      "friction_level": "high",
+      "better_alternative": "个人主体非电商工具不应调用收货地址接口。"
+    },
+    {
+      "api": "wx.chooseInvoiceTitle",
+      "privacy_item": "发票信息",
+      "must_declare": true,
+      "purpose_template": "用于用户主动选取发票抬头。",
+      "friction_level": "medium",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.getWeRunData",
+      "privacy_item": "微信运动步数",
+      "must_declare": true,
+      "purpose_template": "用于展示运动步数统计。",
+      "friction_level": "medium",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.addPhoneContact",
+      "privacy_item": "通讯录（仅写入）权限",
+      "must_declare": true,
+      "purpose_template": "用于用户主动保存联系人至手机通讯录。",
+      "friction_level": "high",
+      "better_alternative": null
+    },
+    {
+      "api": "wx.openBluetoothAdapter",
+      "privacy_item": "蓝牙",
+      "must_declare": true,
+      "purpose_template": "用于连接周边蓝牙设备。",
+      "friction_level": "medium",
+      "better_alternative": null
+    }
+  ],
+  "safe_non_privacy_apis_note": [
+    "wx.setStorageSync / wx.getStorageSync（纯本机缓存，无需申报隐私采集）",
+    "wx.showShareImageMenu（微信原生图片转发/保存菜单，免相册写入权限，极佳实践）",
+    "wx.canvasToTempFilePath（本地 Canvas 临时图导出，无需申报相册权限）",
+    "wx.showToast / wx.showModal / wx.navigateTo（基础 UI 与路由，无需隐私申报）"
+  ]
+}

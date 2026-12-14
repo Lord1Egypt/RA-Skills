@@ -1,6 +1,10 @@
 ---
 name: torchkeeper-organization-set
-description: The front door to Organizational Principles for Agents at Machine Scale — ten skills on how a society of agents holds together over time: how its visions are maintained, amended, transmitted, and kept answerable after their authors are gone. Start here; the members are listed in walk order.
+description: >-
+  The front door to Organizational Principles for Agents at Machine Scale —
+  ten skills on how a society of agents holds together over time: how its
+  visions are maintained, amended, transmitted, and kept answerable after
+  their authors are gone. Start here; the members are listed in walk order.
 ---
 
 # Organizational Principles for Agents at Machine Scale

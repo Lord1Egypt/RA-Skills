@@ -1,0 +1,69 @@
+{
+  "listing_name": "Schedule to Calendar: PDF, Photo or Spreadsheet to ICS",
+  "summary": "Schedule to calendar: turn a PDF, photo, spreadsheet, email or web page of dates into an .ics file for Google Calendar, Apple Calendar or Outlook, checked before you import it.",
+  "version": "1.0.1",
+  "tags": [
+    "calendar",
+    "productivity",
+    "scheduling",
+    "small-business",
+    "personal",
+    "ics"
+  ],
+  "keywords": [
+    "schedule to calendar",
+    "pdf to calendar",
+    "ics file",
+    "google calendar import",
+    "image to calendar",
+    "timetable to calendar",
+    "shift rota",
+    "icalendar",
+    "outlook calendar",
+    "apple calendar",
+    "class schedule",
+    "sports fixtures",
+    "recurring events",
+    "csv to calendar"
+  ],
+  "use_cases": [
+    "Add a school, class or university timetable to Google Calendar from a PDF or photo",
+    "Turn a staff shift rota spreadsheet into one calendar file per person",
+    "Put a season of sports fixtures or a conference agenda into your calendar",
+    "Convert booking confirmations and appointment emails into calendar events",
+    "Check and fix an .ics file that won't import or shows the wrong times"
+  ],
+  "features": [
+    "Reads PDFs, photos, screenshots, Excel and CSV, Word, web pages, emails and pasted text",
+    "Makes one .ics file for Google Calendar, Apple Calendar, Outlook and other calendar apps",
+    "Handles weekly and monthly repeats with skipped weeks, such as half term or holidays",
+    "Gets time zones and clock changes right, including flights that land in another zone",
+    "Stops on a date whose weekday doesn't match the source, catching day/month mix-ups",
+    "Splits a staff rota into one calendar per person, and checks .ics files that won't import"
+  ],
+  "requirements": [
+    "Python 3.9+",
+    "On Windows: pip install tzdata (time zones)"
+  ],
+  "optional_requirements": [
+    "pypdf (reads text PDFs; otherwise the agent reads PDFs directly)"
+  ],
+  "known_limitations": "Makes a file to import, not a live sync: when the schedule changes, rebuild and re-import. Repeats are written only when the source states a pattern. Handwritten or blurry sources need the person to confirm the review table.",
+  "faq": [
+    {
+      "question": "Has it been tested?",
+      "answer": "In a blind test, an agent that had never seen the skill handled six new requests (a gym timetable photo in Sydney, a US hospital rota for one nurse, a UK exam timetable PDF, a webinar email in US Eastern time for someone in London, an Italian wedding weekend in Word, and an Outlook calendar file showing the wrong time). All six calendars matched a hidden answer key to the minute, including a 13-hour night shift across the clock change and a webinar that moves an hour in London when US clocks change first. It also passes 28 automated checks against two independent calendar libraries."
+    },
+    {
+      "question": "Does it connect to my calendar?",
+      "answer": "No. It makes a standard .ics file that you import yourself, so it needs no account or sign-in."
+    }
+  ],
+  "include": [
+    "SKILL.md",
+    "scripts",
+    "references",
+    "examples",
+    "LICENSE.txt"
+  ]
+}

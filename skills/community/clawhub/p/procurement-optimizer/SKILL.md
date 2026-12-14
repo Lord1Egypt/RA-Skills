@@ -4,7 +4,7 @@ description: "使用场景: 用户要求将采购需求、供应商报价或原�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.2.0",
+        "packageVersion": "1.3.0",
         "openclaw": {
             "emoji": "📄",
             "homepage": "https://ai-skills.open-idea.net",
@@ -39,7 +39,15 @@ metadata:
 
 ## Skill 简介
 
-采购需求和供应商报价需要按包装、交期、容量与运费计算整数拆单方案时。平台初始关闭，真实依赖与授权样本验收后由管理员开放；不可将夹具测试当成真实质量证明。
+采购需求和供应商报价需要按包装、交期、容量与运费计算整数拆单方案时。先核对产品管理中的开放与开通状态。未通过真实依赖和授权样本验收或不可用时停止，不上传资料，不把夹具测试当成真实质量证明。
+
+## 任务示例
+
+> 采购 10 件，每包 5 件，报价 1.23 元一件，运费 5 元，能否按时到货？
+
+只整理必要的 SKU、交期、税费、供应商和报价。确认采购日、容量与到货日后，`purchase.inspect` 用整数分填 `unit_price_cents=123`、`shipping_cents=500`。最多 100 个需求、20 个供应商。
+
+核对包装倍数、交期与含运费总额。授权求解后检查 `solver_status` 和 `verified`，没有有效基准不报节省率，不代下单。
 
 ## 平台入口与注册
 
@@ -48,7 +56,7 @@ metadata:
 
 ## Skill 安装与配置
 
-当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换时先撤销旧 Key。下列产品选择说明适用于旧版控制台。
+当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
 1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
@@ -59,10 +67,9 @@ openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"
 openclaw gateway restart
 ```
 
-推荐创建账号通用 Key，以上全局变量只需配置一次即可供各 Skill 使用；仍需在产品管理中开通目标产品。原有产品专用 Key 仅能调用对应产品。
+通用 Key 只需配置一次，可用于当前账号已开通的产品。旧产品专用 Key 仅能调用对应产品。
 
 兼容旧配置：仅配置 `openclaw config set env.PROCUREMENT_OPTIMIZER_API_KEY "你的平台APIKey"` 的用户仍可使用，然后重启 Gateway。调用时优先读取 `AI_SKILLS_API_KEY`，为空时读取 `PROCUREMENT_OPTIMIZER_API_KEY`；两者均缺失时停止调用并引导创建密钥。两者同时存在且值不同时，提示已采用通用变量，仅显示变量名，不显示密钥。401 时停止自动重试，不自动换 Key；迁移与排查按参考资料中的 API 密钥配置执行。不要输出、记录或要求用户在对话中粘贴完整密钥。
-
 
 ## Skill 使用
 

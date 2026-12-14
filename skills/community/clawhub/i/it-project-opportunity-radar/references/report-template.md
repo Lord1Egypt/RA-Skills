@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: opportunity-radar/1.0.3
-X-Skill-Package: it-project-opportunity-radar/1.0.8
+X-Skill-Package: it-project-opportunity-radar/1.0.10
 X-Skill-Source: clawhub/dragonzu
 ```
 <!-- request-identity:end -->
@@ -37,19 +37,19 @@ X-Skill-Source: clawhub/dragonzu
 
 | 优先级 | 项目 | 立项单位 | 投资额 | 审批状态 | 发布 | 下一步动作 |
 |---|---|---|---|---|---|---|
-| ⭐⭐⭐ | [{project_name}]({url}) | {caller_name} | {money_format} | {approval_status} | {pub_time} | 跟进立项单位，提前布局；可随时让我跟踪其是否进入招标 |
+| ⭐⭐⭐ | [{project_name}]({已核实的公开原文地址，无则仅保留标题}) | {caller_name} | {money_format} | {approval_status} | {pub_time} | 跟进立项单位，提前布局；可随时让我跟踪其是否进入招标 |
 
 ## 二、采购意向（发标前 1-3 个月）
 
 | 优先级 | 项目 | 采购单位 | 预算 | 标的物 | 发布 | 下一步动作 |
 |---|---|---|---|---|---|---|
-| ⭐⭐⭐ | [{title}]({url}) | {caller_name} | {money_wan}万 | {sm_names 摘要} | {pub_time} | 预计 1-3 个月内发标，尽快对接采购人 |
+| ⭐⭐⭐ | [{title}]({已核实的公开原文地址，无则仅保留标题}) | {caller_name} | {money_wan}万 | {sm_names 摘要} | {pub_time} | 预计 1-3 个月内发标，尽快对接采购人 |
 
 ## 三、临期续约（未来 {窗口} 天到期）
 
 | 优先级 | 项目 | 采购单位 | 现供应商 | 合同额 | 到期 | 下一步动作 |
 |---|---|---|---|---|---|---|
-| ⭐⭐⭐ | [{title}]({url}) | {caller_name} | {winner_names} | {money_wan}万 | {service_end_date}（{days_until_expiry}天） | 关注续约招标公告，准备差异化方案 |
+| ⭐⭐⭐ | [{title}]({已核实的公开原文地址，无则仅保留标题}) | {caller_name} | {winner_names} | {money_wan}万 | {service_end_date}（{days_until_expiry}天） | 关注续约招标公告，准备差异化方案 |
 
 ## 数据说明
 
@@ -63,25 +63,25 @@ X-Skill-Source: clawhub/dragonzu
 
 ## 正文链接规范
 
-- 三路条目（拟建/意向/临期）：**必须原样使用 API 返回的完整 `url`（含 `sk` 免登录参数）**，严禁删改 `sk`/`from` 参数或自行拼接——去掉 sk 用户点击会被登录墙拦截。
+**详情链接**　仅在确认是查询本人私聊时，可按需展示原始标讯、拟建或企业详情链接。详情链接中的 `sk` 可能同时出现在路径和查询参数中。群聊、转发、报告、表格、截图和无法确认接收者的场景一律省略整条签名链接，不能只删除查询参数。标题、摘要和脱敏结果保留。若存在经确认的公开原文地址，可单独引用。无公开原文时保留纯文本标题，不拼接链接。生成可分享内容前还要检查超链接目标、引用和附件。
 
 ## 条目数量控制
 
 - 每路对话清单最多展示 10 条（按优先级取前 10），HTML 版可放全量（≤20 条/路）。
-- 被截断时在该路表格下注明「另有 {M} 条较低优先级商机，已收录在 HTML 版清单中」。
+- 被截断时在该路表格下注明「另有 {M} 条较低优先级商机，可按需导出 HTML 清单查看」。
 
-## HTML 报告导出（完整模式默认执行）
+## HTML 报告导出（用户要求或同意后执行）
 
-对话中输出 Markdown 清单后，**完整模式默认再生成一份 HTML 清单**（单路/跟踪模式仅当用户索要时生成）：
+先在对话中提供结果。仅在用户要求导出或明确同意保存后执行。告知保存位置，不自动分享。仅使用用户指定或下述默认的本人目录，拒绝覆盖已有文件和写入符号链接。仅运行本包脚本，使用离线环境，不向子进程传入 API Key、账户配置或其他凭据。
 
-1. 把清单内容整理成 JSON（结构见 `scripts/render_report.py` 文件头注释），写入临时文件
-2. 运行 `python3 <skill目录>/scripts/render_report.py --in <report.json>`
+1. 把清单内容整理成 JSON（结构见 `scripts/render_report.py` 文件头注释）。只保留必要的脱敏数据，在本机专属临时目录写入仅本人可读的 JSON，完成或失败后都清理本次临时文件
+2. 将解释器、脚本和输入路径作为独立参数，使用 `python3 -IB "<skill目录>/scripts/render_report.py" --in "<report.json>"`。不要将标题、文件正文或接口返回值拼入命令。
 3. 脚本输出生成的绝对路径（默认 `~/zlbx-opportunity-radar-files/<行业>_<地区>_商机雷达.html`），
-   把该路径完整告知用户：「已生成可分享的 HTML 版商机清单：<路径>」
+   仅在成功生成后把实际路径私下告知请求本人：「已生成可分享的 HTML 版商机清单：<路径>」
 
-JSON 中各条目的 `url` 同样必须用 API 返回的原始链接。
+JSON 中各条目的 `url` 只填已核实的公开原文地址，未确认公开或含签名时省略该字段，标题用纯文本。
 
-JSON 顶层可附 `citations` 字段（数据引用口径，结构同见 render_report.py 文件头注释）：填来源、纳入扫描总数、数据截至等统计字段，脚本会渲染成清单末尾的「数据引用」口径统计行；清单型报告 `items` 通常留空，确有正文单独引用的条目才列入（合计最多 20 条）。
+JSON 顶层可附 `citations` 字段（数据引用口径，结构同见 `scripts/render_report.py` 文件头注释）：填来源、纳入扫描总数、数据截至等统计字段，脚本会渲染成清单末尾的「数据引用」口径统计行；清单型报告 `items` 通常留空，确有正文单独引用的条目才列入（合计最多 20 条）。
 
 ## 尾部引导（按情况追加，不属于清单正文）
 
@@ -92,11 +92,11 @@ JSON 顶层可附 `citations` 字段（数据引用口径，结构同见 render_
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: it-project-opportunity-radar/1.0.8
+X-Skill-Package: it-project-opportunity-radar/1.0.10
 X-Skill-Source: clawhub/dragonzu
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
-请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
+请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次按用户要求联网使用本 Skill 时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

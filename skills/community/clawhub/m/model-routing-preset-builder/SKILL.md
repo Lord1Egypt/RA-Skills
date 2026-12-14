@@ -1,73 +1,53 @@
 ---
 name: model-routing-preset-builder
-description: Use when the operator asks to create or change a native model-routing policy for Codex or OpenClaw.
+description: "Use when the user explicitly asks for a reusable OpenClaw model policy. Compare the proposed choices with current agent and session settings before changing defaults."
+user-invocable: true
+disable-model-invocation: true
 ---
 
-# Native Routing Policy Builder
+# Model Routing Preset Builder
 
-First identify the target runtime. Codex and OpenClaw have separate model
-catalogs, configuration, subscription routes, and preset policies. Never apply
-one runtime's defaults or model identifiers to the other.
+Try `/skill model-routing-preset-builder Draft a policy for daily work and code review. Keep my current subscription and show the changes before applying them.`
 
-## OpenClaw
+For a single recommendation, use **Model Capability Router**. Use this builder
+to turn a user's choices into a reusable policy. Drafting a policy leaves the
+live Gateway, sessions, jobs and credentials unchanged.
 
-Use the OpenClaw edition of the installed `model-capability-router`, especially
-its `references/openclaw-subscriptions.md`. Install that edition with
-`openclaw skills install @theangrypit/model-capability-router`.
+## Start with the current agent
 
+- Identify which agent, session or default the user means. Check `/model status`,
+  `/model list` and `/models <provider>` in that context. Record the current
+  provider, model, thinking level and any explicit overrides. Mark unavailable
+  details unknown.
+- Read the installed `model-capability-router` skill and its subscription guide,
+  or its GPT-only guide when requested. Use the router's current task table.
+  If missing, offer `openclaw skills install @theangrypit/model-capability-router`.
+  Do not install it or invent a default as part of drafting.
+- Check the exact billing route and available tools for each role. A visible
+  model might require a separate API account. Keep the existing transport,
+  identity, explicit selections and specialist bindings. Include a fallback
+  only where the provider, data scope, order and cost are approved.
 
-Use OpenClaw's live native catalog and controls to check availability:
+## Show the difference
 
-```text
-/model list
-/models <provider>
-/model status
-```
+Name the target agent and the source version used. Keep the requested scope
+fixed. Do not introduce new tasks, forced delegation, polling or keepalives.
 
-Resolve the exact provider-qualified model from the active Gateway and agent.
-An available API model is not proof that an existing subscription covers it.
-Preserve the current model and auth profile unless the operator requests a
-change. Use `/model <provider/model> -s` for a session-only selection; `-a` or
-`-g` changes configuration and needs an explicit request.
+For each affected role, compare current and proposed model, effort, runtime,
+subscription or paid route, fallback and reason. Distinguish the primary
+agent from a supervised child. A child recommendation must never rewrite
+the primary agent's default. Leave unsupported choices unresolved.
 
-## Codex
+For a trial in one session, the user can send `/model <provider/model> -s`.
+Agent and global changes have wider scope. Use `-a` or `-g` only with an
+explicit request for that scope and the required authority. Keep the previous
+settings for rollback. Never add a provider, token or paid fallback by implication.
 
-Use the installed `model-capability-router` as the policy baseline. For
-GPT-only pstack role-aware choices, read the bundled
-[`references/pstack-role-presets.json`](references/pstack-role-presets.json).
-It is a packaged snapshot of the canonical Codex distribution at:
+After an authorized change, verify the active selection and test an isolated
+session without a model override when permitted. Check the effective route,
+thinking level and any fallback. Test a denied or exhausted credit path offline.
+Report the policy diff, what actually changed and any checks still outstanding.
 
-[`model-capability-router/references/pstack-role-presets.json`](https://github.com/TheAngryPit/TheAngrySkills/blob/main/skills/core/model-capability-router/references/pstack-role-presets.json)
-
-The repository copy is authoritative. If a durable shared-policy change is
-requested, edit that source in the normal TheAngrySkills repository, not this
-snapshot. Do not use another locally cached copy when it disagrees with the
-canonical source. Read the selected preset, preserve explicit role bindings,
-and keep role-aware presets separate from pstack global budget options. Never
-silently substitute for an unavailable model or effort.
-
-## Shared boundaries
-
-- Read the operator's requested change and current native model/effort
-  availability for the exact target.
-- Preserve explicit selections, named specialists, provider/account identity,
-  subscription transport, and existing task ownership.
-- Change only the requested profile choices or task boundaries. Do not add
-  mandatory ladders, task creation, selected-main overrides, polling, keepalive
-  prompts, or speculative cache retention.
-- For this operator, the OpenClaw router's starting choices include Sol 6.2
-  medium for defined daily work, Sol high for sustained coordination, Astra
-  6.2 medium for difficult judgment, and Fable 5.2 medium/high for demanding
-  technical work when the active subscription route exposes them. These are
-  recommendations, not live availability proof or permission to change an
-  explicit selection.
-- API token prices and public benchmark scores do not prove lower subscription
-  consumption or lower cost per completed task.
-- Validate identifiers and effort support against the current runtime. Report
-  unavailable options rather than inventing support.
-- Author durable shared-policy changes in the normal TheAngrySkills source
-  repository when requested. Do not create a competing workbench copy.
-
-Return the target runtime, current source/version, exact proposed or changed
-profile, validation evidence, and remaining proof gaps. Do not modify provider
-credentials or permissions.
+For a request that specifically targets Codex Pstack, use the
+[separate Codex reference](references/codex-pstack.md). Its role presets
+do not configure OpenClaw.

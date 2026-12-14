@@ -1,8 +1,8 @@
 {
  "_chart_type": "box",
  "_command": "python3 scripts/gen_figure.py -t box -d templates/96-box-attitude.json -o box_att.pdf --journal nejm --verify",
- "_note": "数据：R datasets::attitude（Chatterjee-Price 态度调查，30 个部门对 7 个维度的百分制评分，真实组织行为学数据）。每箱=一个维度的 30 个部门评分分布。",
- "_insight": "多维度评分分布范式（维度间横向比）。误用警示：维度均值差异是描述性的——推断须检验（Friedman 区组设计更合适，同一部门跨维度重复测量）；评分是百分位转换值非原始分。要点：--stats multi 全两两自动；nejm 预设。",
+ "_note": "数据：R datasets::attitude（Chatterjee-Price 态度调查，30 个部门对 7 个维度的百分制评分（0–100，各部门赞成比例取整），真实组织行为学数据）。每箱=一个维度的 30 个部门评分分布。",
+ "_insight": "多维度评分分布范式（维度间横向比）。误用警示：维度均值差异是描述性的——推断须检验（Friedman 区组设计更合适，同一部门跨维度重复测量）；评分是百分制转换值（Favorable 比例取整）非原始分。要点：--stats multi 全两两自动；nejm 预设。",
  "labels": [
   "总体评分",
   "同事投诉处理",

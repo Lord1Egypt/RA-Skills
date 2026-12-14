@@ -9,7 +9,7 @@ description: >-
   PRISMA 2020 flow, funnel, Galbraith radial,
   Bland-Altman, PCA, venn 2-4 sets, upset (5+ sets), oncology waterfall
   (RECIST), raincloud, swimmer,
-  clustered heatmap, dual-axis), 9 themes (colorblind-safe
+  clustered heatmap, dual-axis), 11 themes (Atlas default; colorblind-safe
   Okabe-Ito, NEJM/Lancet/Science), 9 journal presets, YAML
   pipeline, TIFF/PNG/PDF, Python API, --wizard,
   render watchdog, overlap gate, 600dpi. 100% local, data stays on machine. Use for — paper/submission figures, data files to
@@ -35,7 +35,7 @@ ZCode skill auto-discovery reads ONLY the frontmatter whitelist keys
 (name / description / when_to_use / license / metadata); a description over
 1024 chars is silently dropped (root cause of the v2.x discovery failure).
 Keys moved out of frontmatter (info preserved):
-  version: 8.3.3
+  version: 8.3.6
   date: 2026-12-10
   author: docsor1212
   metadata: {clawdbot: {emoji: "📊", category: visualization}}
@@ -94,7 +94,7 @@ python3 scripts/setup_env.py
 # 0️⃣ Three ways to get unstuck: wizard / interactive demo / per-type usage
 python3 scripts/gen_figure.py --wizard            # 4 questions -> a ready command
 python3 scripts/gen_figure.py --quick -d data.csv # v3.1 one-command figure: auto-pick + render
-python3 scripts/gen_figure.py -t line -d series.json -o fig.png --direct-label  # v3.4 label series at line ends (default under glm-brand/nature-clean)
+python3 scripts/gen_figure.py -t line -d series.json -o fig.png --direct-label  # v3.4 label series at line ends (default under atlas/glm-brand/nature-clean)
 python3 scripts/gen_figure.py --demo --cjk        # pick a type, renders sample data
 python3 scripts/gen_figure.py --explain bar       # one type's usage & limits
 # 0️⃣ Call from Python: see references/python-api.md (subprocess recommended;
@@ -142,52 +142,7 @@ python3 scripts/gen_figure.py -t heatmap -d data.json -o heatmap.png --cjk \
 
 ## Chart Types
 
-| Category | Type | Command | Key Features |
-|----------|------|---------|-------------|
-| Compare | Bar | `-t bar` | Grouped bars, error bars, significance brackets, hatching, ratio annotations |
-| Compare | Horizontal Bar | `-t hbar` | Horizontal bars, ratio annotations |
-| Comparison | Grouped bar | `-t grouped_bar` | group × series two-way grouping; `--show-ratio` per-group ratio labels |
-| Composition | Stacked Bar | `-t stacked_bar` | Subgroup proportions, percentage labels, total annotations |
-| Distribution | Box | `-t box` | Box-and-whisker, jitter points |
-| Distribution | Violin | `-t violin` | Density estimation, inner mean/median |
-| Distribution | Raincloud | `-t raincloud` | half-KDE cloud + box + jittered raw points trio (v4.9); violin schema |
-| Distribution | Ridgeline | `-t ridgeline` | stacked per-group KDE densities (joyplot), `overlap` 0-0.95, `sort=median`; shows how distributions shift across groups (v5.0) |
-| Comparison | Dumbbell | `-t dumbbell` | two points per row (from→to) + connector, gap-sorted; `show_gap` Δ labels; strictly two time points (v5.1) |
-| Prediction model | Calibration | `-t calibration` | binned predicted vs observed + ideal diagonal, equal-aspect axes; 95%CI error bars, optional Hosmer-Lemeshow p (v5.2) |
-| Prediction model | DCA | `-t dca` | net benefit vs threshold; treat-all (theory from prevalence or explicit) + treat-none references, 1-6 models (v5.2) |
-| Prediction model | Nomogram | `-t nomogram` | clinical nomogram (points ruler → per-variable scales → Total Points → outcome scales); visualizes your fitted model, auto nice-step totals, height scales with row count (v5.3) |
-| Prediction model | RCS | `-t rcs` | nonlinear dose-response (restricted cubic spline result): estimate line + 95%CI band on log-ratio axis, no-effect/reference lines, exposure rug; visualizes your fitted spline (v5.4) |
-| Clinical regression | Subgroup forest | `-t subgroup` | subgroup analysis: per-level estimate squares + 95%CI, P-interaction per variable, Overall diamond, right-side est/P columns; visualizes your fitted subgroup model (v5.5) |
-| Paired | Before-after | `-t paired` | per-subject pairing lines + paired test (annotated at n≥6) |
-| Trend | Scatter | `-t scatter` | Trend line, r value, color grouping, mean points, point labels |
-| Trend | Line | `-t line` | Multiple series, error bands, markers |
-| Pre/Post | Slope | `-t slope` | two-time-point comparison; direct name+value labels at both ends, biggest mover accented (v4.2) |
-| Trend | Dual Y-axis | `-t dual_axis` | **left bars + right dashed lines** (swappable via `left_type`/`right_type`); frameless legend in reserved top band, never occludes data |
-| Matrix | Heatmap | `-t heatmap` | Cell annotations, custom colormap, colorbar |
-| Matrix | Clustered Heatmap | `-t cluster_heatmap` | Hierarchical reordering, `--downsample` exit for big matrices |
-| Multivariate | PCA | `-t pca` | scores + group ellipses + top-5 loadings; ≤200 feature columns |
-| Inference | Forest | `-t forest` | CI whiskers, weight bubbles, overall diamond, I², events/total; `--stats cox` multi-variable HR |
-| Clinical regression | Subgroup forest | `-t subgroup` (+`--stats cox` raw-data auto-fit) | per-level estimate squares + 95%CI, P-interaction per variable (likelihood-ratio), Overall diamond, right-side est/P columns; feed your fitted JSON or let the engine fit (v5.5 core, v5.8 one-command) |
-| Survival | RMST | `-t rmst` | restricted mean survival time: step survival curves + shaded AUC to τ + τ marker; per-arm RMST(95%CI) + ΔRMST difference CI (Greenwood variance); τ auto = half of min-max follow-up (`--rmst-tau` to pin); PH-free comparison when curves cross (v5.9) |
-| Evidence synthesis | Risk of bias | `-t rob` | traffic-light grid (studies × domains, Low/Some concerns/High/No information; EN or 中文) + weighted-style summary bars; Overall column excluded from summary (robvis convention); real example from the robvis package dataset (v6.1) |
-| Evidence synthesis | L'Abbé plot | `-t labbe` | treatment vs control event-rate scatter from 2×2 tables (events_t/n_t/events_c/n_c); diagonal = no effect (RR=1), DL random-effects merged-RR reference line, point area ∝ study weight; rider/gap points get leader-line labels (v6.3); real example: Fleiss 1993 aspirin 7 RCTs |
-| Meta-analysis | Funnel | `-t funnel` | publication bias, DL pooled line; `--egger` test (≥3 studies) |
-| Meta-analysis | Galbraith radial | `-t galbraith` | heterogeneity visualization: precision 1/SE × standardized effect, pooled fixed-effect line, ±1.96 homogeneity band, outlier detection (stderr per-study report); effect-size arcs for OR/HR/RR (v5.6) |
-| Survival | Kaplan-Meier | `-t km` | Step function, censor marks, log-rank test, risk table, median survival; **v3.7 competing risks** (event codes ≥2 auto-switch to Aalen-Johansen cumulative incidence) |
-| Survival | Competing-risk CIF | `-t cif` | cumulative incidence by cause (Aalen-Johansen); dashed 1−KM naive reference shows the overestimation; cause labels, percent axis, stderr event report; single cohort (multi-arm → `-t km`) (v5.7) |
-| Omics | Volcano | `-t volcano` | differential expression log2FC × -log10(p); threshold lines + auto top-gene labels (v4.4) |
-| Agreement | Bland-Altman | `-t bland_altman` | bias line + limits of agreement (LoA); two equal-length groups |
-| Sets | Venn | `-t venn` | 2-4 sets (4 sets = ellipse layout, v2.8); `--area` proportional Euler |
-| Sets | UpSet | `-t upset` | 5+ set intersections (venn successor, v4.7); size-sorted bars + dot matrix, `sort`/`top_n`/`min_size` |
-| Oncology | Waterfall | `-t waterfall` | best % change per patient, RECIST coloring, PR/PD threshold lines, count fact box (v4.8) |
-| Oncology | Swimmer | `-t swimmer` | per-subject duration bars (sort by duration), ongoing arrows, milestone dots, RECIST coloring (v4.10) |
-| Composite | **Composite** | `-t composite` | Multi-panel A+B+C (⚠ no nested composite/diagram/upset panels); `panel_labels:true` corner letters (v4.1); `span:[rows,cols]` multi-cell panels with overlap detection (v4.3) |
-| Flow | **Diagram** | `-t diagram` | Architecture/flow blocks, arrows, groupings, annotations |
-| Review | **PRISMA Flow** | `-t prisma` | PRISMA 2020 review flow; counts auto-validated (must add up), EN/ZH wording via `lang` |
-| Flow | **Semantic Flowchart** | `-t flow` | Semantic JSON (zero coordinates); layouts chain/layered/snake/swimlane (TB columns + LR rows with rotated lane titles); 14 semantic shapes + role palette; edge types thick/bidirectional/open/dashed; `--from-mermaid` imports mermaid sources directly; magnet arrows, lane back-edges, edge-style legend, ink-verified labels; `--gate strict` triple-bbox + area gates; `--flow-hops on` crossing hop arcs (opt-in) |
-| Ranking | **Lollipop** | `-t lollipop` | stems+dots for ranked values; `sizes`/`group`/`base`/`sort`/`show_values` (GO enrichment, feature importance, diverging; v8.2.0) |
-
-Scan the Category column at a glance; getting-started path in `references/quickstart.md`, full command cheatsheet in `references/cheatsheet.md`.
+42 canonical types (+3 aliases). Full type-by-type table (commands + key features) now lives in `references/chart-types.md` (progressive disclosure); quick routing: `--list-types`, decision tree below.
 
 ## Chart Decision Tree (compact; full version + getting-started: references/quickstart.md)
 
@@ -217,7 +172,7 @@ pitfalls live in **`references/quickstart.md`** (standalone getting-started guid
 
 ## Color Themes
 
-**Default = `glm-brand`** (signal yellow x deep steel blue, brand hatch on by default). Single-series vertical bar also defaults to arena style (champion = max bar + crown); `--arena off` disables it; leaderboard look: add `--style sketch`.
+**Default = `atlas`** (editorial palette: steel blue / rose / deep teal / ochre, OKLCH lightness ladder, no hatching; family defaults: ordered charts use one hue's lightness ramp, single-series charts one accent color; `--theme glm-brand` switches back to the signal-yellow brand style). Single-series vertical bars are plain editorial by default; `--arena on` adds the leaderboard style (champion = max bar + crown); `--style sketch` for a hand-drawn look.
 Colorblind-safe: `--theme okabe-ito`; also `glm` / `cool` / `nature` / `lancet` / `nejm` / `science` / `conservative`.
 (Nature Methods standard; red-green schemes are a top rejection reason). Palettes: `glm` /
 `okabe-ito` / `cool` (all colorblind-safe); `nature` `lancet` `nejm` `science` `conservative`
@@ -310,7 +265,7 @@ High-frequency flags (full cheatsheet: `references/cheatsheet.md`):
 |------|-------------|
 | `--journal` / `--column` | Journal presets / column layout (⚠ locks width, see above) |
 | `--stats auto\|multi\|cox\|bootstrap` | Significance brackets on box/violin/raincloud / Cox forest; `cox` × `-t subgroup` = one-command subgroup analysis (v5.8: `--subgroup-vars`/`--treatment`/`--cut`) |
-| `--arena [name\|off]` | Benchmark-arena style, DEFAULT ON for single-series vertical bar (v7.7): per-bar fill cycle, champion (max bar) in teal with golden crown + bold value; negative metrics (highest = worst): `--arena off`; `--arena "Name"` pins by label; leaderboard look: add `--style sketch` |
+| `--arena [on\|name\|off]` | Benchmark-arena style for single-series vertical bar: OFF by default under the `atlas` theme (v8.3.6, clean editorial bars), still default-ON for other themes (v7.7); `--arena on` enables per-bar fill cycle with champion (max bar) in teal + golden crown + bold value; negative metrics: `--arena off`; `--arena "Name"` pins by label; leaderboard look: `--arena on --style sketch` |
 | `--order "C,A,B" \| auto` | Reorder categories (bar/box/violin/line; explicit list must cover all labels; auto = descending by value/median) |
 | `--normalize baseline\|pct100` | Normalize: divide by control mean (control = 1) / first point = 100 (bar family/line; error bars rescaled) |
 | `--doctor` | Pre-render parameter/environment check report (omit -o for check-only, exit 1 = findings) |

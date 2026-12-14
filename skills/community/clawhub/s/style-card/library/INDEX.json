@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "updated": "2026-12-03",
+  "version": "1.4.0",
+  "updated": "2026-12-09",
   "cards": [
     {
       "name": "复古印刷信息图",
@@ -335,6 +335,91 @@
       "engine": "html",
       "verified": true,
       "verified_with": "「我用AI做了X」HTML demo 实测，网点/爆炸框/错版标题/圆标签复现，文字零错"
+    },
+    {
+      "name": "触感拟态",
+      "file": "library/cards/风格卡_触感拟态.md",
+      "reference": "examples/触感拟态_demo_把重复的事交给AI.png",
+      "vibe": "低饱和纯色底+双层软阴影浮雕，卡片像从墙面长出来，安静高级指尖感",
+      "ratio": "3:4 竖 / 1:1 / 4:3 横",
+      "use_cases": [
+        "知识卡片",
+        "个人成长笔记",
+        "效率工具",
+        "书单推荐",
+        "品牌调性"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「把重复的事交给AI」HTML demo 实测，凸起/凹陷软阴影方向正确，文字零错"
+    },
+    {
+      "name": "宋式美学",
+      "file": "library/cards/风格卡_宋式美学.md",
+      "reference": "examples/宋式美学_demo_静水深流.png",
+      "vibe": "极致留白+天青釉色+一根细线一处极简图形，宋代瓷器般温润克制",
+      "ratio": "3:4 竖 / 1:1 / 4:3 横",
+      "use_cases": [
+        "茶酒香道",
+        "品牌调性",
+        "节气节日",
+        "文化科普",
+        "高端书单"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「静水深流」HTML demo 实测，留白/天青/叠山月图形复现，文字零错"
+    },
+    {
+      "name": "档案纪实风",
+      "file": "library/cards/风格卡_档案纪实风.md",
+      "reference": "examples/档案纪实风_demo_把重复的事交给AI.png",
+      "vibe": "做旧米黄纸+活版黑字+编号角标+折痕印章，档案馆旧卷宗的纪实可信感",
+      "ratio": "3:4 竖 / 4:3 横 / 1:1",
+      "use_cases": [
+        "步骤流程",
+        "要点清单",
+        "方法拆解",
+        "工具测评",
+        "避坑清单"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「把重复的事交给AI」HTML demo 实测，编号方块/红箭头/印章复现，文字零错"
+    },
+    {
+      "name": "先锋国潮",
+      "file": "library/cards/风格卡_先锋国潮.md",
+      "reference": "examples/先锋国潮_demo_东方赛博.png",
+      "vibe": "甲骨文笔画+青铜纹+飞檐几何解构，朱砂鎏金玄青撞出东方赛博感",
+      "ratio": "3:4 竖 / 1:1 / 4:3 横",
+      "use_cases": [
+        "国潮品牌",
+        "青年文化活动",
+        "文创",
+        "科技文化跨界",
+        "节气节日"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「东方赛博」HTML demo 实测，甲骨文笔画/饕餮纹几何解构/三色撞色复现，文字零错"
+    },
+    {
+      "name": "超现实浮光幻梦",
+      "file": "library/cards/风格卡_超现实浮光幻梦.md",
+      "reference": "",
+      "vibe": "漂浮物体+失真比例+梦幻渐变天空+粒子光晕，梦境般超现实，抓眼球",
+      "ratio": "3:4 竖 / 16:9 横 / 1:1",
+      "use_cases": [
+        "时尚美妆主视觉",
+        "家居场景",
+        "社交话题海报",
+        "科技游戏品牌",
+        "封面"
+      ],
+      "engine": "imagegen",
+      "verified": false,
+      "verified_with": "草稿，待人工确认后出图验证"
     }
   ]
 }

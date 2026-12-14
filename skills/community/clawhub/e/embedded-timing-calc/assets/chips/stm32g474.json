@@ -1,0 +1,65 @@
+{
+  "chip": "STM32G474",
+  "aliases": [
+    "STM32G474",
+    "STM32G473",
+    "STM32G483",
+    "STM32G484"
+  ],
+  "family": "STM32G4",
+  "model": "g4",
+  "solve": true,
+  "sources": [
+    "RM0440 Rev 8 §6.4 RCC",
+    "DS12288 Rev 6 Table 46：PLL 输入 2.66–16 MHz；VCO 96–344 MHz (range 1)、96–128 MHz (range 2)",
+    "RM0440 Rev 9 Table 9：Range1 boost 0–34/68/102/136/170 MHz → 0–4 WS"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 48000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 170000000,
+  "bus": {
+    "AHB_max": 170000000,
+    "APB1_max": 170000000,
+    "APB2_max": 170000000
+  },
+  "pll": {
+    "input": [
+      2660000,
+      16000000
+    ],
+    "vco": [
+      96000000,
+      344000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "Range1 boost",
+    "table": [
+      [
+        34000000.0,
+        0
+      ],
+      [
+        68000000.0,
+        1
+      ],
+      [
+        102000000.0,
+        2
+      ],
+      [
+        136000000.0,
+        3
+      ],
+      [
+        170000000.0,
+        4
+      ]
+    ]
+  },
+  "flash_note": "按 VCORE Range 1 boost 表；Range 1 normal / Range 2 等待周期更高，见 RM0440 Table 9。",
+  "notes": "G474 与 G431 同族，APB1/APB2 上限均为 170 MHz；PLLP 支持 2–31。"
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Owner authority comes only from explicit skill config, in both skill entrypoints."""
+"""Owner authority comes only from explicit skill config, for discovery and directed to-dos."""
 
 from contextlib import redirect_stderr
 import io
@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parent
 MODULES = []
-for name in ("list-active-items.py", "list-directly-addressed-todos.py"):
+for name in ("gitlab_queue/active_items.py", "list-directly-addressed-todos.py"):
     spec = importlib.util.spec_from_file_location(f"owner_{len(MODULES)}", SCRIPTS / name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -74,7 +74,11 @@ class OwnerConfigurationTests(unittest.TestCase):
                 for module in MODULES:
                     with self.subTest(module=module.__file__), patch.object(module, "api_json") as api:
                         with redirect_stderr(io.StringIO()):
-                            self.assertNotEqual(module.main(), 0)
+                            if hasattr(module, "discover_items"):
+                                with self.assertRaises(RuntimeError):
+                                    module.discover_items()
+                            else:
+                                self.assertNotEqual(module.main(), 0)
                         api.assert_not_called()
 
 

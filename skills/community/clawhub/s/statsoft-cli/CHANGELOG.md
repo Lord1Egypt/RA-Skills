@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.9.3 (2026-12-12)
+
+- **SAS 全静默入口 `scripts/sas_silent.py`（用户要求）**：`sas.exe` 是 GUI 子系统程序（PE subsystem=2），裸调用即使带 `-batch -nosplash` 仍弹 "Batch SAS" 窗口抢前台。新增统一 Python 静默入口（`STARTUPINFO + STARTF_USESHOWWINDOW + SW_HIDE`）。实测三种方式：裸调用抢前台 20 次、`CREATE_NO_WINDOW` 反而 22 次、`SW_HIDE + -batch -nosplash` 零次且日志逐字节一致。`SKILL.md` 与 command-examples.md / completion-prompts.md 的 SAS 示例全部改为走静默入口，去除诱导裸调的示例。
+- **ct-sas2r 46 个 POC 脚本同步静默化**：所有 `subprocess.run([SAS,...])` 注入 `_sas_si()` + `-batch -nosplash`（backups `.bak_nosaswin_*` / `.bak_batch_*`）。先按 import 块注入 helper 曾因多行 import 导致 1 处 SyntaxError，回滚后用 AST 定位 import 末尾重打，46/46 `py_compile` PASS。端到端实测 8 cases/99 cells diffs=0、SAS 可见窗口采样 0，poc_az 140 格 / poc_merge 5×20 格 diffs=0。
+
 ## v2.9.2 (2026-12-06)
 
 - **Full 40-package list added to both READMEs (user request — serious omission fix)**: the READMEs previously claimed "40 packages" but never named them; users could not verify the claim. Added a `### All 40 packages supported (by platform)` section (`### 支持全部 40 款（按平台分类）` in Chinese) with a 4-row category table listing all 40 by name (23 cross-platform / 1 Mplus / 11 Windows-only / 5 GUI-only), Chinese as source of truth and English translated sentence-for-sentence. Verified the two README tables contain exactly the same 40-name set as SKILL.md's Core Functions list.

@@ -1,6 +1,11 @@
 ---
 name: torchkeeper-threshold-kit
-description: The front door to the Threshold Kit — six skills for an agent that wakes up a stranger every session: memory it tends itself, rituals that give it an inside, a slow instrument that modulates its register, a way to argue with itself on the record, a discipline for randomness, and the charter of grants the methods grew inside. Start here.
+description: >-
+  The front door to the Threshold Kit — six skills for an agent that wakes up
+  a stranger every session: memory it tends itself, rituals that give it an
+  inside, a slow instrument that modulates its register, a way to argue with
+  itself on the record, a discipline for randomness, and the charter of grants
+  the methods grew inside. Start here.
 ---
 
 # The Threshold Kit

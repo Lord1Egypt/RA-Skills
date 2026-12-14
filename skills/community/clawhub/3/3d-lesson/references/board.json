@@ -1,0 +1,99 @@
+{
+  "title": "Cache memory",
+  "world": "board",
+  "stations": [
+    {
+      "name": "CPU",
+      "role": "Requester",
+      "info": "The central processing unit requests data at a memory address. A? marks the request and A represents the data.",
+      "device": "screen"
+    },
+    {
+      "name": "Cache",
+      "role": "Local copy",
+      "info": "The blue platform shows the one block this cache can hold. Each letter identifies a different block."
+    },
+    {
+      "name": "RAM",
+      "role": "Main memory",
+      "info": "In this model, main memory supplies the requested block when the cache has no valid copy.",
+      "device": "ram"
+    }
+  ],
+  "model": "This example uses a single cache with one line. Each block holds one word. A and B represent different blocks. The front platform represents the cache line. The animation shows the response from RAM through the cache and omits the request to RAM. Timing is illustrative. In a system with multiple cache levels, another cache may serve a miss.",
+  "sources": [
+    "MIT 6.004 • Computation Structures • Lecture 14, Cache Access (slide 23) • https://computationstructures.org/videos/caches/lecture.pdf#page=23"
+  ],
+  "lessons": [
+    {
+      "title": "Does every read need RAM?",
+      "steps": [
+        {
+          "title": "The CPU requests block A",
+          "text": "The blue platform at the front shows what the cache holds. It starts empty. Which component can supply A?",
+          "tip": "The question mark in A? signals a request. A on its own represents the data.",
+          "speaker": 0,
+          "line": "I need to read A. Is there a copy here?",
+          "from": 0,
+          "to": 1,
+          "token": "A?",
+          "before": [],
+          "after": [],
+          "event": "CPU → cache • Request for A",
+          "detail": "The CPU sends an address. The cache checks for a valid copy of the corresponding block. The lookup alone leaves the cache line empty."
+        },
+        {
+          "title": "A cache miss",
+          "text": "The cache is empty. It fetches A from RAM, keeps a copy and sends A to the CPU. If the CPU asks for A again, which path will the data take?",
+          "tip": "Cache misses are normal. The extra lookup usually makes a read take longer.",
+          "speaker": 2,
+          "line": "I’ll send A to the cache. Watch it keep a copy.",
+          "from": 2,
+          "via": 1,
+          "to": 0,
+          "token": "A",
+          "before": [],
+          "after": ["A"],
+          "event": "RAM → cache → CPU",
+          "detail": "The first lookup missed because the cache had no copy of A. Filling the line makes A available for a later read."
+        },
+        {
+          "title": "A cache hit",
+          "text": "The CPU requests A again. The cache still holds a valid copy, so it can respond directly. Try changing just the block in the cache before the request.",
+          "tip": "Reading a block leaves the cached copy in place. Watch A stay on the platform.",
+          "speaker": 1,
+          "line": "I have A. I can answer without asking RAM.",
+          "from": 1,
+          "to": 0,
+          "token": "A",
+          "before": ["A"],
+          "after": ["A"],
+          "event": "Cache → CPU",
+          "detail": "The cache holds a valid copy of A when the CPU asks for it. The CPU receives the data without waiting for RAM.",
+          "choice": "Cache holds A",
+          "variant": {
+            "choice": "Cache holds B",
+            "title": "A full cache can still miss",
+            "text": "The CPU still wants A, but the cache now holds B. That is a miss. The cache fetches A from RAM and replaces B in its only line.",
+            "tip": "A hit requires a valid copy of the specific block the CPU requested.",
+            "speaker": 1,
+            "line": "I have B, so I need to fetch A from RAM.",
+            "from": 2,
+            "via": 1,
+            "to": 0,
+            "before": ["B"],
+            "event": "RAM → cache → CPU",
+            "detail": "Suppose an intervening read brought in B. With room for only one block, B displaced A. The next request for A will miss again."
+          }
+        }
+      ],
+      "quiz": {
+        "ask": "An empty cache holds one block. The CPU reads C, C, D and C in order. Which reads hit the cache?",
+        "options": ["Only the second", "The second and fourth", "The first and third"],
+        "answer": 0,
+        "why": "The first read loads C. The second finds it in the cache. The third replaces C with D, so the fourth must fetch C again.",
+        "review": 2
+      }
+    }
+  ]
+}

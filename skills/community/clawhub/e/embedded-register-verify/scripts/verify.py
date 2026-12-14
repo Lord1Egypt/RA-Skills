@@ -32,7 +32,7 @@ from etk_core.errors import E_INPUT_INVALID, E_INTERNAL, E_SVD_NOT_FOUND, EtkErr
 from etk_core.output import envelope  # noqa: E402
 
 TOOL = "embedded-register-verify"
-__version__ = "1.17.0"
+__version__ = "1.17.2"
 DEMO_SVD = os.path.normpath(os.path.join(_HERE, os.pardir, "assets", "demo.svd"))
 MAX_FILES = 200
 MAX_WARNINGS_SHOWN = 20
@@ -510,8 +510,18 @@ def _run(args):
         if cscan.eval_int(value, defines) is None:
             warnings.append("--define %s=%s 的值无法求值（该宏按未定义处理）" % (name, value))
 
+    # 跨文件时钟使能：__HAL_RCC_<PERIPH>_CLK_ENABLE / RCC_<BUS>ENR_<PERIPH>EN
+    # 目录扫描时把整个工程里的使能汇总，避免 mc_math.c 因 main.c 已使能而被误报 E07。
+    extra_enables = set()
+    for _name, text, _path_hint in sources:
+        for m in re.finditer(r"__HAL_RCC_([A-Z0-9_]+)_CLK_ENABLE\s*\(", text):
+            extra_enables.add(m.group(1).upper())
+        for m in re.finditer(r"RCC_[A-Z0-9]+ENR_([A-Z0-9_]+)EN\b", text):
+            extra_enables.add(m.group(1).upper())
+
     verifier = crules.Verifier(device, extra_defines=defines,
-                               clock_check=not args.no_clock_check, limit=args.limit)
+                               clock_check=not args.no_clock_check, limit=args.limit,
+                               extra_enables=extra_enables)
     verifier.checklist = bool(args.checklist)
 
     results = []

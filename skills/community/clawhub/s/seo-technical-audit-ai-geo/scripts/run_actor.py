@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/seo-technical-audit-ai-api".replace("/", "~")
-DEFAULT_PAYLOAD = {"urls": ["https://apify.com"], "checkDomainFiles": true, "followRedirects": true}
+DEFAULT_PAYLOAD = {"urls": ["https://apify.com"], "checkDomainFiles": True, "followRedirects": True}
 
 
 def run_actor(payload: dict) -> list:

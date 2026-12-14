@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const wiro = createWiro({ apiKey: WIRO_API_SECRET ? `${WIRO_API_KEY}:${WIRO_API_SECRET}` : WIRO_API_KEY });
 
   const result = streamText({
-    model: wiro('openai/gpt-5-4-nano'), // any chat model id from GET https://llm.wiro.ai/v1/models
+    model: wiro('openai/gpt-6-luna'), // any chat model id from GET https://llm.wiro.ai/v1/models
     messages: await convertToModelMessages(messages.slice(-20)),
     maxOutputTokens: 1024, // reasoning tokens count too, so keep this at 512 or more
     abortSignal: request.signal,

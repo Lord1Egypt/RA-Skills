@@ -1,0 +1,65 @@
+{
+ "calendar": {
+  "name": "The Copper Kettle rota",
+  "timezone": "Europe/London",
+  "default_reminders": [
+   60
+  ]
+ },
+ "events": [
+  {
+   "title": "Shift: Open",
+   "start": "2027-03-22T07:00",
+   "end": "2027-03-22T15:00",
+   "who": "Priya",
+   "weekday_label": "Mon",
+   "location": "The Copper Kettle",
+   "source": "rota.xlsx Week 13 row 3"
+  },
+  {
+   "title": "Shift: Floor",
+   "start": "2027-03-22T11:00",
+   "end": "2027-03-22T19:00",
+   "who": "Tom",
+   "weekday_label": "Mon",
+   "location": "The Copper Kettle",
+   "source": "rota.xlsx Week 13 row 4"
+  },
+  {
+   "title": "Shift: Close",
+   "start": "2027-03-24T15:00",
+   "end": "2027-03-24T23:00",
+   "who": "Ana",
+   "weekday_label": "Wed",
+   "location": "The Copper Kettle",
+   "source": "rota.xlsx Week 13 row 5"
+  },
+  {
+   "title": "Shift: Open",
+   "start": "2027-03-26T07:00",
+   "end": "2027-03-26T13:00",
+   "who": "Priya",
+   "weekday_label": "Fri",
+   "location": "The Copper Kettle",
+   "source": "rota.xlsx Week 13 row 6"
+  },
+  {
+   "title": "Shift: Night bake",
+   "start": "2027-03-27T22:00",
+   "end": "2027-03-27T06:00",
+   "who": "Tom",
+   "weekday_label": "Sat",
+   "location": "The Copper Kettle",
+   "source": "rota.xlsx Week 13 row 7"
+  },
+  {
+   "title": "Shift: Floor",
+   "start": "2027-03-28T09:00",
+   "end": "2027-03-28T17:00",
+   "who": "Ana",
+   "weekday_label": "Sun",
+   "location": "The Copper Kettle",
+   "source": "rota.xlsx Week 13 row 8"
+  }
+ ]
+}

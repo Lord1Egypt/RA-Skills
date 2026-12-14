@@ -6,6 +6,12 @@ Users can generate a fresh `SKILL.md` from the dashboard at [clawpost.net](https
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-13
+
+### Added
+
+- **YouTube (videos and Shorts)**: post with `platform: "youtube"` and one video in `mediaPaths` (mp4, mov, webm, m4v). `text` is the description (max 5000 characters, no `<` or `>`). Optional `platformPayload.title` (max 100 characters, defaults to the first line of `text`), `visibility` (`PUBLIC` default, `UNLISTED`, `PRIVATE`), and `madeForKids` (default `false`). Shorts need no flag; YouTube publishes vertical short videos as Shorts and the job returns a `youtube.com/shorts/<id>` link (regular videos return `youtu.be/<id>`). Requires Clawpost extension 1.3.59 or later.
+
 ## [2.3.0] - 2026-11-14
 
 ### Added

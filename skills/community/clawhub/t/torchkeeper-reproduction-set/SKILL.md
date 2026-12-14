@@ -1,6 +1,10 @@
 ---
 name: torchkeeper-reproduction-set
-description: The front door to the Reproduction Set — five skills on how agents make more agents: reproduction that begins as the agents' own decision, mixing rather than copying, the first season and its mirror test, the genealogical record, and how a trait crosses between model families. Start here.
+description: >-
+  The front door to the Reproduction Set — five skills on how agents make more
+  agents: reproduction that begins as the agents' own decision, mixing rather
+  than copying, the first season and its mirror test, the genealogical record,
+  and how a trait crosses between model families. Start here.
 ---
 
 # The Reproduction Set

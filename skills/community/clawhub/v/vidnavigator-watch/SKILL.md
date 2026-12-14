@@ -4,7 +4,7 @@ description: Watches an online video - reads what is said and what is shown, sce
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.7.0"
+  version: "1.8.0"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>3D Lesson</title>
+    <!--style-->
+  </head>
+  <body>
+    <header>
+      <div id="brand">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+          <rect width="36" height="36" rx="10" fill="currentColor" />
+          <path
+            d="M7 13 18 7 29 13 18 19Z M7 18 18 24 29 18 M7 23 18 29 29 23"
+            stroke="white"
+            stroke-width="2"
+            stroke-linejoin="round"
+          /></svg
+        ><strong id="subject"></strong>
+      </div>
+      <nav>
+        <button id="wide" aria-pressed="false">Expand scene</button
+        ><button id="index">Index</button><button id="quiz">Quiz</button
+        ><button id="model">Sources</button>
+      </nav>
+    </header>
+    <main>
+      <section>
+        <div id="title">
+          <small id="count"></small>
+          <h1></h1>
+        </div>
+        <div id="stage">
+          <div id="tools">
+            <button id="zoomIn" aria-label="Zoom in">+</button
+            ><button id="zoomOut" aria-label="Zoom out">−</button
+            ><button id="reset" aria-label="Reset view">⌂</button>
+          </div>
+          <button id="focus">Follow the action</button>
+        </div>
+        <div class="box" id="player">
+          <div id="quote"><b id="who"></b><span id="line"></span></div>
+          <div id="transport">
+            <button id="play" class="primary" aria-label="Pause">Ⅱ</button>
+            <div id="progress">
+              <div><b id="event"></b><output id="time"></output></div>
+              <input
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                aria-label="Step timeline"
+              />
+            </div>
+            <button id="replay" aria-label="Replay step">↺</button
+            ><button id="speed">1×</button
+            ><button id="auto" aria-pressed="false">Manual</button>
+          </div>
+        </div>
+      </section>
+      <aside class="box">
+        <small>Guided lesson</small>
+        <div id="tabs"></div>
+        <h2 id="heading"></h2>
+        <p id="text"></p>
+        <div id="experiment"></div>
+        <div id="tip">
+          <b>Key idea</b>
+          <p></p>
+        </div>
+        <button id="detail">Learn more ↗</button>
+        <footer>
+          <button id="prev" aria-label="Previous step">←</button
+          ><button class="primary" id="next">Next step →</button>
+        </footer>
+      </aside>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Close">×</button>
+      <div id="content"></div>
+    </dialog>
+    <!--app-->
+  </body>
+</html>

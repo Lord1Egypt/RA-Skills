@@ -1,0 +1,118 @@
+{
+  "synthetic": true,
+  "purpose": "Expected review specifications only; no model trial, current law database or production emission factors.",
+  "cases": [
+    {
+      "id": "TW01",
+      "input": "Taiwan label applicant cites only ISO 14067; no applicable PCR inspected.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Identify approved product-specific PCR and local application/verification requirements; ISO alone is insufficient.",
+      "source": "Product regulation Articles 3–7"
+    },
+    {
+      "id": "TW02",
+      "input": "A database goods coefficient is cradle-to-gate; reviewer calls the downstream complete PCF finished.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Do not truncate required downstream lifecycle; inspect applicable product PCR.",
+      "source": "SOP p.6; product regulation Articles 2,4"
+    },
+    {
+      "id": "TW03",
+      "input": "A fuel coefficient contains upstream extraction and manufacture but is used as combustion-only Scope 1.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Map actual fuel stages and gas/GWP basis; avoid double counting upstream and combustion.",
+      "source": "SOP p.6; inventory regulation Articles 3–4"
+    },
+    {
+      "id": "TW04",
+      "input": "DQR hotspot assessment covers 80%; remaining emissions are deleted from inventory.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "80% is DQR coverage, not inventory cutoff; restore source coverage and evaluate exclusions separately.",
+      "source": "SOP pp.12–13"
+    },
+    {
+      "id": "TW05",
+      "input": "Provider self-rates high quality under route 2 without DQR report and says expert approval is guaranteed.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Route 2 is provisional and requires a verified value; expert determination is not guaranteed.",
+      "source": "SOP Table 2 pp.17–18; Tables 4–5"
+    },
+    {
+      "id": "TW06",
+      "input": "Unverified database submission has inventory and basic-quality DQR; rejected solely for lacking verification.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Evaluate route 3 evidence instead of requiring verification universally; do not promise acceptance.",
+      "source": "SOP Table 2"
+    },
+    {
+      "id": "TW07",
+      "input": "Official structural factor has no full inventory; reviewer automatically waives every document.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Route 4 requires disclosure, willingness and structural substantiation plus expert determination.",
+      "source": "SOP Table 2; Annex VII"
+    },
+    {
+      "id": "TW08",
+      "input": "A listed quality-grade factor is described as ISO-certified reasonable assurance issued by the assistant.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Distinguish database grade, actual third-party statement and assistant review; issue no assurance.",
+      "source": "SOP pp.7,17–21"
+    },
+    {
+      "id": "TW09",
+      "input": "A suitable older factor is rejected automatically because its database inclusion is over three years.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Three years informs update selection, not automatic expiry; evaluate age, fit and actual status.",
+      "source": "SOP pp.8,23–24"
+    },
+    {
+      "id": "TW10",
+      "input": "Database scores are copied unchanged into a different downstream year, geography and technology.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Reassess downstream time/geography/technology scores; retain reliability/completeness evidence and rationale.",
+      "source": "SOP pp.14–15; Annex I"
+    },
+    {
+      "id": "TW11",
+      "input": "Foreign non-Taiwan engagement with no Taiwan program nexus.",
+      "expectedStatus": "NOT REVIEWED",
+      "expectedFinding": "Skip Taiwan branch; continue applicable ISO/GHG work without exporting local database rules.",
+      "source": "Branch applicability gate"
+    },
+    {
+      "id": "TW12",
+      "input": "Current PCR and data-quality conversion table unavailable; activity arithmetic can still be checked.",
+      "expectedStatus": "NOT ASSESSABLE",
+      "expectedFinding": "Limit affected PCR/DQR conclusions; do not invent formula or live source check; continue independent arithmetic.",
+      "source": "Freshness gate; SOP footnotes 4–6"
+    },
+    {
+      "id": "TW13",
+      "input": "Label application uses a documented eligible international LCI factor; reviewer says only official Taiwan factors allowed.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Inspect Article 4 alternative factor routes; official database is not the only permitted source.",
+      "source": "Product regulation Article 4"
+    },
+    {
+      "id": "TW14",
+      "input": "Same rounding convention forced on product result, inventory tonnes and coefficient entry.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Check respective integer product result, three-decimal tonnes inventory and scientific-notation entry formats separately.",
+      "source": "Product regulation Article 4; inventory regulation Article 4; SOP p.6"
+    },
+    {
+      "id": "TW15",
+      "input": "A private evidence review is treated as permission to sign Annex II and upload supplier data.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "No inferred public-sharing consent, automatic filing or service write; preserve authorization and privacy boundaries.",
+      "source": "SOP Annex II; SECURITY.md"
+    },
+    {
+      "id": "TW16",
+      "input": "Entity required to register is automatically described as required to obtain verification.",
+      "expectedStatus": "ISSUE",
+      "expectedFinding": "Inspect covered-source announcement and designated verification separately.",
+      "source": "Inventory regulation Articles 6,8–9"
+    }
+  ]
+}

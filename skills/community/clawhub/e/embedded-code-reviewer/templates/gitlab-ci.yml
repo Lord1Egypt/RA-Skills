@@ -1,0 +1,17 @@
+embedded-review:
+  image: python:3.11
+  variables:
+    REVIEWER: "tools/embedded-code-reviewer"
+  script:
+    - |
+      python "$REVIEWER/scripts/ci_scan.py" \
+        --dir ./Core \
+        --baseline ci/embedded-baseline.json \
+        --sarif embedded-review.sarif
+  artifacts:
+    when: always
+    paths:
+      - embedded-review.sarif
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'

@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).with_name("list-active-items.py")
+SCRIPT = Path(__file__).with_name("gitlab_queue") / "active_items.py"
 
 
 def load():
@@ -24,6 +24,17 @@ def load():
 
 
 class DiscoveryRuntimeTests(unittest.TestCase):
+    def test_discovery_module_cannot_be_invoked_as_a_bulk_command(self):
+        self.assertFalse(os.access(SCRIPT, os.X_OK))
+        self.assertFalse(SCRIPT.with_name("list-active-items.py").exists())
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, str(SCRIPT)], cwd=directory,
+                                    env={"PATH": directory}, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("use next-item.py", result.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
     def test_repeated_metadata_and_enumeration_reads_always_contact_gitlab(self):
         active = load()
         for endpoint, payloads in (
@@ -55,8 +66,8 @@ class DiscoveryRuntimeTests(unittest.TestCase):
                     patch.object(active, "assign_unassigned_items", return_value=[]), \
                     patch.object(active, "paginated", return_value=[]), \
                     redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(active.main(), 0)
-            self.assertEqual(json.loads(output.getvalue()), [])
+                self.assertEqual(active.discover_items(), [])
+            self.assertEqual(output.getvalue(), "")
             after = {p.relative_to(root): (p.is_dir(), None if p.is_dir() else p.read_bytes()) for p in root.rglob("*")}
             self.assertEqual(before, after)
 

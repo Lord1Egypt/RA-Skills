@@ -131,6 +131,8 @@ _KNOWN_DATA_FIELDS = [
   "records_identified_other", "reports_assessed_other", "studies_included_other",
   # v8.2.9 AF90：venn 面积比例开关（equal_circles 关自动面积模式；area 数据级强制开）
   "equal_circles", "area",
+  # v8.3.4 AF100：数据级图例位置（模板自带，CLI 优先）
+  "legend_loc", "legend_outside",
   "log_rank", "risk_table",
   "events_t", "n_t", "events_c", "n_c", "est_measure", "show_labels",
   # v8.1.7：补注册 flow 语义流程图顶层合法键，消除 15 套 flow 模板的假近邻警告

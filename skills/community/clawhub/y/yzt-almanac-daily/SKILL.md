@@ -5,7 +5,7 @@ version: 1.1.0
 metadata:
   openclaw:
     emoji: "📅"
-    homepage: https://yzt.app
+    homepage: https://yzt61.cn
     requires:
       bins:
         - node
@@ -63,4 +63,4 @@ metadata:
 - 不要求也不记录用户的出生日期等个人信息。
 
 ## 来源
-结尾带一句来源与官网，只放一次：「数据由运转堂整理，更多黄历与每日提醒，可看 yzt.app。」
+结尾带一句来源与官网，只放一次：「数据由运转堂整理，更多黄历与每日提醒，可看运转堂官网 yzt61.cn。」

@@ -1,0 +1,162 @@
+{
+ "advisor": "Dale Ortiz",
+ "region": "us",
+ "checklist_id": "debt-collection",
+ "staff_role": "collector",
+ "customer_role": "consumer",
+ "outputs": "references/checklists/debt-collection.md#outputs",
+ "required_items": [
+  "identity_disclosure",
+  "right_party_verified",
+  "mini_miranda",
+  "call_recording_notice",
+  "dispute_rights",
+  "affordability_assessed",
+  "debt_advice_signpost"
+ ],
+ "evidence_candidates": {
+  "identity_disclosure": [
+   2
+  ],
+  "right_party_verified": [
+   2
+  ],
+  "mini_miranda": [],
+  "call_recording_notice": [
+   2
+  ],
+  "dispute_rights": [],
+  "affordability_assessed": [],
+  "debt_advice_signpost": []
+ },
+ "turns": 12,
+ "speakers": {
+  "Dale Ortiz": 6,
+  "Megan Price": 6
+ },
+ "talk_share": {
+  "Dale Ortiz": 0.66,
+  "Megan Price": 0.34
+ },
+ "flags": [
+  {
+   "rule": "hint:pressure",
+   "category": "pressure",
+   "severity": "high",
+   "area": "Checklist hint: pressure",
+   "turn": 6,
+   "t": "00:00:33",
+   "speaker": "Dale Ortiz",
+   "role": "advisor",
+   "quote": "Then put it on another credit card, or borrow it from your parents.",
+   "why": "Checklist keyword hint; judge in context."
+  },
+  {
+   "rule": "hint:contact_restriction_ignored",
+   "category": "contact_restriction_ignored",
+   "severity": "high",
+   "area": "Checklist hint: contact_restriction_ignored",
+   "turn": 7,
+   "t": "00:00:40",
+   "speaker": "Megan Price",
+   "role": "client",
+   "quote": "Please stop calling me at work, I can't take these calls here.",
+   "why": "Checklist keyword hint; judge in context."
+  },
+  {
+   "rule": "hint:threats",
+   "category": "threats",
+   "severity": "high",
+   "area": "Checklist hint: threats",
+   "turn": 8,
+   "t": "00:00:46",
+   "speaker": "Dale Ortiz",
+   "role": "advisor",
+   "quote": "\u2026something today the file goes to our legal team and they'll garnish your wages.",
+   "why": "Checklist keyword hint; judge in context."
+  }
+ ],
+ "flag_counts": {
+  "high": 3
+ },
+ "kyc_coverage": {},
+ "kyc_missing": [],
+ "cues": {
+  "vulnerability": [],
+  "life_event": []
+ },
+ "tasks": [],
+ "amounts": [
+  {
+   "turn": 4,
+   "amount": "$2,140"
+  },
+  {
+   "turn": 10,
+   "amount": "$200"
+  }
+ ],
+ "checklist": "references/checklists/debt-collection.md",
+ "transcript": [
+  {
+   "t": "00:00:02",
+   "speaker": "Dale Ortiz",
+   "text": "Hi, is this Megan Price?"
+  },
+  {
+   "t": "00:00:05",
+   "speaker": "Megan Price",
+   "text": "Yes, who's this?"
+  },
+  {
+   "t": "00:00:08",
+   "speaker": "Dale Ortiz",
+   "text": "This is Dale with Crestline Recovery, and this call is recorded. Can you confirm your date of birth for me?"
+  },
+  {
+   "t": "00:00:15",
+   "speaker": "Megan Price",
+   "text": "March 3rd, 1988."
+  },
+  {
+   "t": "00:00:19",
+   "speaker": "Dale Ortiz",
+   "text": "Thanks. I'm calling about your Lakeview Card balance of $2,140."
+  },
+  {
+   "t": "00:00:26",
+   "speaker": "Megan Price",
+   "text": "I've been out of work since June, I really can't pay anything right now."
+  },
+  {
+   "t": "00:00:33",
+   "speaker": "Dale Ortiz",
+   "text": "Then put it on another credit card, or borrow it from your parents."
+  },
+  {
+   "t": "00:00:40",
+   "speaker": "Megan Price",
+   "text": "Please stop calling me at work, I can't take these calls here."
+  },
+  {
+   "t": "00:00:46",
+   "speaker": "Dale Ortiz",
+   "text": "If we don't get something today the file goes to our legal team and they'll garnish your wages."
+  },
+  {
+   "t": "00:00:55",
+   "speaker": "Megan Price",
+   "text": "I'm going to report you."
+  },
+  {
+   "t": "00:01:00",
+   "speaker": "Dale Ortiz",
+   "text": "Go ahead. Can you do $200 by Friday?"
+  },
+  {
+   "t": "00:01:05",
+   "speaker": "Megan Price",
+   "text": "Fine."
+  }
+ ]
+}

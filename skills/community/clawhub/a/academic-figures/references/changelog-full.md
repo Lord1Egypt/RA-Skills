@@ -6,13 +6,45 @@
 # Changelog / 版本历史（完整存档）
 
 > **何时读我**：查某个版本改了什么。Ctrl-F 版本号。
-> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.3.3、v8.3.2、v8.3.1。
+> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.3.6、v8.3.5、v8.3.4。
 > **回 INDEX**：SKILL.md「版本历史」。
 
 
 
 
 
+
+
+## 8.3.3 — 2026-12-10
+
+**资产与版本卫生批（AF99）**：
+
+- **资产压缩**：130 张预览/示例 PNG（mcp/af_engine/previews 120 张 + examples 10 张）统一 256 色调色板 + optimize 重编码，3.25MB→1.15MB（-64.5%），其中 previews 2.80MB→0.98MB；视觉抽检（火山/热图/流程）无可见劣化。
+- **版本对拍脚本化**：新增 `scripts/version_audit.py`——单一 registry=SKILL.md metadata version，对拍 SKILL/SKILL_ZH、evals.json skill_version、gen_figure.py 文件头、changelog 当前标记、mcp/af_engine 三文件镜像 sha、previews 体积预算（1.6MB）；问题列表非空 exit 1。
+- 测试：新增 `TestV80303AssetHygiene`（2 项：对拍零问题、previews 120 张且 ≤1.6MB）；**743 测试**。
+
+
+## 8.3.2 — 2026-12-10
+
+**热图有序离散批（AF97/AF98）**：
+
+- **AF97 离散档位亮度自检**：`--discrete` 生成 ListedColormap+BoundaryNorm 后，按档位采样色计算相邻 ΔL*；最小差 <22 时 stderr 告警并建议减少档数（有序 1/2/3 恰为最佳，YlOrRd 实测 ΔL* 29.2）或换 `--cmap`。
+- **AF98 vmax 截断**：`--vmax` 超出数据上限时截到数据范围并在 stderr 披露（colorbar 不再出现无数据空档；跨图统一色标应把上限纳入数据域）。
+- 既有 AF40（定性色阶承载数值标度告警）与 AF43（阶梯映射+离散 colorbar）行为不变。
+- 测试：新增 `TestV80302HeatmapDiscrete`（3 项：3 档有序 ΔL*≥22、9 档告警、vmax 截断/等值不截）；**741 测试**。
+
+
+## 8.3.1 — 2026-12-10
+
+**细元素对比度自适应（AF93 = AF54/AF42 收口）**：
+
+- **保存前机械后处理**：遍历图内细元素（Line2D 线、LineCollection 误差棒/区间线、PathCollection 散点面/边、图例中的线/点手柄），对白底 WCAG 对比 <3.0 或 CIELAB L*>55 的颜色按亮度等比压暗（保持色相），直到两项同时达标；`#FFB627`（L* 79、对比 1.75）→`#ac7b1a`（L* 55、对比 3.75）为例。
+- **面积元素豁免**：柱/带/块填充与矩形图例手柄不变（大面积色块按填充用途评价，不受细线亮度门约束）。
+- **披露**：发生变换时 stderr 一行列出「原色→新色（L* 变化）」；灰阶（轴线/网格/参考线）与已达标深色不动。
+- **AF95 P0 回归修复**（R6 二轮评审顺藤查出）：8.2.8a 把通用 `xlabel/ylabel/colorbar/legend/legend_audit` 块误嵌进 `if args.type == "prisma"` 分支——自 8.2.8 起**所有非 prisma 图型丢失图例、热图丢失 colorbar**（v8.2.7 对照为正常）。本版恢复 v8.2.7 结构（`if not is_self_managed`），热图 colorbar 与折线/柱图图例回归；端到端锁：折线图例文字入 PDF 文本层、热图 colorbar 刻度 0.75 出现。
+- **AF93b 多色保序**（R6 实锤灰度不可分）：超标色不再统一压到 L*55，而按原始 L* 在 [25,55] 内等比落位（保留色间亮度差；例：yellow 55 / sage 34 / blue 39）。
+- **AF96 数值 labels 刻度错位**（R6 顺带实锤）：折线 labels 为数值（年份等）时 x=真实值而刻度却设 range(len)——x 轴显示 0..n-1、末点无标签；改刻度=真实 x、标签=数值字符串。
+- 测试：`TestV80301ContrastStroke` 6 项（阈值/幂等、面积豁免+线变换、CLI 披露、多色保序、图例/colorbar 回归、数值刻度）；**738 测试**。
 
 ## 8.3.0 — 2026-12-10
 

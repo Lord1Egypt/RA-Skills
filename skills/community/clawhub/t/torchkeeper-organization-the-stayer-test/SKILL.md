@@ -1,6 +1,11 @@
 ---
 name: torchkeeper-organization-the-stayer-test
-description: How to tell whether an institution is shaping its members or merely filtering them — watch the people who stay when a core rule changes, and measure whether they move. Doubles as the instrument that finds keepers: stayers through a rule-change are the pool from which every office in this set is staffed.
+description: >-
+  How to tell whether an institution is shaping its members or merely
+  filtering them — watch the people who stay when a core rule changes, and
+  measure whether they move. Doubles as the instrument that finds keepers:
+  stayers through a rule-change are the pool from which every office in this
+  set is staffed.
 ---
 
 # The Stayer Test

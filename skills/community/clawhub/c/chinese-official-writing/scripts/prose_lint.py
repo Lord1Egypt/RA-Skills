@@ -73,7 +73,7 @@ PATTERNS: list[PatternSpec] = [
     ("medium", "unfinished-placeholder", r"Y{4}年M{1,2}月D{1,2}日?", "用户指定模板空位、匿名或脱敏内容照留；其他成稿核对是否仍有 YYYY年MM月DD日 类占位；缺项改为正文外提示。"),
     ("medium", "unfinished-placeholder", r"[（(][^）)\n]{0,30}(?:待(?:确认|补充|填写|签发)|签发日期|会议时间|成文日期)[^）)\n]{0,30}[）)]", "用户指定模板空位、匿名或脱敏内容照留；其他成稿核对是否仍有括号占位；缺项改为正文外提示。"),
     ("medium", "unfinished-placeholder", r"〔(?:签发日期|会议时间|待补充|[^〕\n]{0,20}(?:待|补充|填写|确认)[^〕\n]{0,20})〕", "用户指定模板空位、匿名或脱敏内容照留；其他成稿核对是否仍有未完成占位；缺项改为正文外提示。"),
-    ("high", "thought-leak", r"作为(?:一个)?\s*AI|我是(?:一个)?\s*AI|由\s*AI\s*(?:起草|生成|辅助生成)|(?:本(?:文|稿|报告|方案|材料|说明|函)|该(?:文|稿|报告|方案|说明)|全文|以上内容)[^。\n]{0,6}(?:系|为)?\s*AI\s*(?:辅助)?生成|我的(?:思路|推理|分析)|(?:思考|推理)过程(?:如下|是|：|:)|内部推理", "删除模型身份、思考过程或内部推理表述。"),
+    ("high", "thought-leak", r"作为(?:一个)?\s*AI|我是(?:一个)?\s*AI|由\s*AI\s*(?:起草|生成|辅助生成)|(?:本(?:文|稿|报告|方案|材料|说明|函)|该(?:文|稿|报告|方案|说明)|全文|以上内容)[^。\n]{0,6}(?:系|为)?\s*AI\s*(?:辅助)?生成|我的(?:思路|推理|分析)|(?:思考|推理)过程(?:如下|是|：|:)|内部推理(?!框架|模型|引擎|架构|能力|机制|链路|算法|技术|系统|芯片|模块)", "删除模型身份、思考过程或内部推理表述。"),
     ("medium", "thought-leak", r"我将根据|接下来我会|按你的要求", "改为文稿正文或办理安排，不暴露生成过程。"),
     ("medium", "viewpoint-risk", r"(?:按|按照|根据)(?:录音|用户)要求|(?:录音|用户)要求(?:如下|为)|你让我|这版文章|这段文字", "检查是否把外部修改过程写进正文。"),
     ("medium", "vague-attribution", r"有关方面认为|业内专家指出", "避免模糊背书；补充明确来源或改为材料已给事实。"),
@@ -123,6 +123,12 @@ PATTERNS: list[PatternSpec] = [
         "inflated-elevation-tail",
         r"注入(?:了)?(?:强劲|强大|澎湃|源源不断的)?(?:动力|动能|活力)|(?:充分|生动|深刻)?(?:彰显了|折射出|凸显了)[^。！？\n]{0,24}(?:决心|担当|格局|智慧|力量|魅力|底色|追求|精神)",
         "核对是否为空泛拔高表述；正式工作汇报或说明优先用具体事实与成效替代。",
+    ),
+    (
+        "low",
+        "literary-cliche-idiom",
+        r"如火如荼|日新月异|画龙点睛|气势如虹|大刀阔斧|脱胎换骨|浴火重生|凤凰涅槃|风生水起|热火朝天|弯道超车|不言而喻|毋庸置疑|众所周知|显而易见",
+        "该成语在正式公文中极少使用，易显文学渲染或论证轻浮；正式公文优先改用具体事实或平实表述。",
     ),
 ]
 
@@ -268,7 +274,7 @@ DELIVERY_PATTERNS: list[PatternSpec] = [
     (
         "medium",
         "delivery-boilerplate",
-        r"^[（(]?(?:(?:小字)?说明|免责声明|边界说明)[：:][^。\n]{0,100}(?:仅供参考|不构成(?:正式|法律|专业)?意见|以实际(?:审核|审定|批准|发布)结果为准|不对(?:事实|内容)[^。\n]{0,12}负责)[^。\n]*[。.]?[）)]?\s*$|^(?:以上|上述)(?:说明|解释)[^。\n]{0,40}(?:不再赘述|与正文(?:内容)?一致)[。.]?\s*$",
+        r"^[（(]?(?:(?:小字)?说明|免责声明|边界说明)[：:][^。\n]{0,100}(?:仅供参考|不构成(?:正式|法律|专业)?意见|以实际(?:审核|审定|批准|发布)结果为准|不对(?:事实|内容)[^。\n]{0,12}负责)[^。\n]{0,160}[。.]?[）)]?[ \t]{0,4}$|^(?:以上|上述)(?:说明|解释)[^。\n]{0,40}(?:不再赘述|与正文(?:内容)?一致)[。.]?[ \t]{0,4}$",
         "核对是否为与文种无关的小字结论、免责或边界话术；用户明确要求的声明和材料事实应保留。",
     ),
     (
@@ -314,17 +320,17 @@ DRAFT_BODY_PATTERNS: list[PatternSpec] = [
     (
         "low",
         "unfinished-entity-placeholder",
-        r"×{2,}(?:公司|单位)|(?:^|\s)(?:申请人|辞职人|署名)[ \t]*[：:][ \t]*×{2,}",
+        r"(?<!×)×{2,8}(?:公司|单位)|(?:^|\s)(?:申请人|辞职人|署名)[ \t]{0,4}[：:][ \t]{0,4}×{2,8}",
         "核对主体或署名是否仍待填写；真实稿按材料补齐或省略，已明确试写时按相容场景补拟保留字段，用户指定的模板、匿名或脱敏照留。",
     ),
     (
         "medium",
         "unfinished-reason-placeholder",
-        r"(?:^|(?<=[。！？；;，,\"“‘]))[ \t]*(?:现)?"
-        r"(?:(?:因|由于|鉴于)[ \t]*[＿_]{3,}|"
-        r"(?:因|由于|鉴于)?[ \t]*(?:〔(?:延期|申请|具体)?(?:原因|事由|理由|缘由)〕|"
+        r"(?:^|(?<=[。！？；;，,\"“‘]))[ \t]{0,4}(?:现)?"
+        r"(?:(?:因|由于|鉴于)[ \t]{0,4}[＿_]{3,}|"
+        r"(?:(?:因|由于|鉴于)[ \t]{0,4})?(?:〔(?:延期|申请|具体)?(?:原因|事由|理由|缘由)〕|"
         r"[（(](?:延期|申请|具体)?(?:原因|事由|理由|缘由)待补[）)]))"
-        r"(?=[ \t]*[，,；;])",
+        r"(?=[ \t]{0,4}[，,；;])",
         "核对原因空位是否为用户指定模板；模板照留，完整申请则按材料补齐或依交付范围处理实质缺项。",
     ),
     (
@@ -495,7 +501,7 @@ CN_NUMBER_CAPTION_RE = re.compile(r"^\s*(?:表|图)\d+(?:\.\d+)*[ \t\u00a0]+[\u4
 CN_NUMBER_DATELINE_RE = re.compile(r"^\s*[\u4e00-\u9fff]{2,12}[ \t\u00a0]+\d{4}-\d{2}-\d{2}\s*$")
 CN_NUMBER_META_LINE_RE = re.compile(r"^\s*(?:日期|时间|来源|发布时间|地址|备案号|网站标识码|索引号|文号)[：:]")
 TIER_THRESHOLD_RE = re.compile(
-    r"([一二三四五六七八九十百千零\d]+(?:\.\d+)?)\s*((?:人|万元|亿元|元|倍|%|％|日|小时)(?:以上|以下))"
+    r"(?<![一二三四五六七八九十百千零\d])([一二三四五六七八九十百千零\d]{1,16}(?:\.\d{1,4})?)[ \t]{0,4}((?:人|万元|亿元|元|倍|%|％|日|小时)(?:以上|以下))"
 )
 CONDITIONAL_DUTY_TAIL_RE = re.compile(
     r"^[^。！？；;\n]{0,16}的[，,]\s*[\u4e00-\u9fff]{0,10}(?:应当|应|须|必须|可以|由|按照|参照)"
@@ -520,6 +526,9 @@ FORMAT_PATTERNS: list[PatternSpec] = [
     ("low", "ascii-ellipsis-dash", r"[\u4e00-\u9fff]\s*(?:\.{3,}|-{3,})\s*[\u4e00-\u9fff]", "中文正文中省略号应使用“……”，破折号应使用“——”，避免使用半角“...”或“---”。"),
     ("medium", "jiezhi-date-misuse", r"截止(?=(?:20\d{2}年|\d{1,2}月|\d{1,2}日|目前|当前|年底|月底|今日))", "“截止”后一般不直接接时间点；表截至某时点改用“截至”，或改为“××日截止”。"),
     ("medium", "jiezhi-redundancy", r"截至到", "“截至”已含“到”义，避免叠写“截至到”；改用“截至……”或“到……为止”。"),
+    ("medium", "approx-number-stack", r"(?:约|大约|近|将近|超过|不足|多达)[ \t]{0,2}[一二三四五六七八九十百千万亿\d]{1,16}(?:\.\d{1,4})?[ \t]{0,2}(?:(?:人次|个|项|名|人|家|户|件|次|处|台|套|年|月|日|天|小时|万|亿|万元|亿元|元|公里|平方米|吨|%|％)[ \t]{0,2})?(?:左右|上下(?!游|级|限|午|文|半|班|车|岗|船|楼|梯|台|山|坡|水|岸|道)|余(?!额|款|量|热|粮|地|缺|震|波|党|毒|生|力|隙|温|威|音|韵|暇|存|留))", "概数词“约/近/超过”与“左右/上下/余”不宜叠用（如忌“约100万元左右”），请保留其一。"),
+    ("medium", "multiple-decrease", r"(?:减少|下降|降低|缩减|压缩|回落|减幅|降幅)(?:了|达|超|约|近)?[ \t]{0,2}[一二三四五六七八九十\d]{1,12}(?:\.\d{1,4})?[ \t]{0,2}倍", "公文中倍数只能用于增加，下降或减少应改用百分数或分数（如“下降50%”或“减半”）。"),
+    ("low", "reversed-doc-citation", r"[\u4e00-\u9fff]{1,8}〔\d{4}〕\d{1,6}号[）)]?[ \t]{0,2}《[^》\n]{2,40}》", "正式公文援引文件通常先引标题全称再括注发文字号（如“《……》（××〔2026〕×号）”）。"),
     ("medium", "confusable-bushu", r"布署", "公文规范用词为“部署”，请将“布署”改为“部署”。"),
     ("medium", "confusable-official-typo", r"担误|合法权力|一如即往|再接再励|迫不急待|不径而走|按步就班|走头无路|融汇贯通|穿流不息", "疑似常见公文错别字或混用词（如担误→耽误、合法权力→合法权利/权益、一如即往→一如既往、再接再励→再接再厉、按步就班→按部就班），请核改。"),
     ("low", "date-leading-zero", r"(?:20\d{2}年0[1-9]月|(?:20\d{2}年\d{1,2}月|\d{1,2}月)0[1-9]日)", "正式公文日期的月、日一般不补零（如“2026年9月5日”）。"),
@@ -554,13 +563,17 @@ FORMAT_PATTERNS: list[PatternSpec] = [
 REPEAT_TERMS: dict[str, int] = {
     "边界": 4,  # 合规、职责和测算说明常用词，4 次起提示是否重复限定。
     "底座": 6,  # 技术材料可合理多次出现，阈值高于一般空泛词。
-    "闭环": 2,  # 互联网黑话，重复出现提示改为全过程管理或具体落实反馈机制。
+    "闭环": 2,  # 高频治理热词，隐患/监督管理专境外重复出现提示改为全过程管理或具体落实反馈机制。
     "赋能": 3,  # 近年数字/人工智能政策文偶见 1-2 次，3 次起提示改为支持、助力或具体作用。
     "生态": 4,  # 产业和平台材料常用词，4 次起提示是否泛化。
-    "抓手": 2,  # 互联网黑话，重复出现提示改为着力点、载体或具体举措。
-    "收口": 2,  # 职场行话，重复出现提示改为汇总、收尾或结项。
+    "抓手": 2,  # 高频治理热词，常规短稿重复出现提示改为着力点、载体或具体举措。
+    "收口": 2,  # 职场黑话，重复出现提示改为汇总、收尾或结项。
     "拉齐": 2,  # 职场黑话，重复出现提示改为统一标准或协同衔接。
     "颗粒度": 2,  # 职场黑话，重复出现提示改为细化或精细化水平。
+    "打法": 2,  # 职场黑话，重复出现提示改为具体做法或工作举措。
+    "破局": 2,  # 职场黑话，重复出现提示改为突破或解决难点。
+    "底层逻辑": 2,  # 职场黑话，重复出现提示改为内在规律或基本原则。
+    "全链路": 2,  # 职场黑话，重复出现提示改为全过程或全链条。
     "倒逼": 2,  # 偏口语行话，重复出现提示改为推动或促进。
     "矩阵": 3,  # 组织和传播材料常用词，3 次起提示是否堆概念。
     "多措并举": 2,  # 空泛并举套话，重复出现提示改为具体举措。
@@ -613,7 +626,7 @@ UNRESOLVED_PREDICATE_PATTERN = re.compile(
     r"(?:尚未|仍未|暂未|还未|未能|尚无|仍无|暂无)\s*(?=[\u4e00-\u9fff])"
 )
 SOURCE_EXCERPT_PREFIX_PATTERN = re.compile(
-    r"^\s*[^：:\n]*(?:原文|原句|引文|引用|待审核(?:片段|内容|原稿)?|用户原话|用户引语)(?:如下)?\s*[：:]"
+    r"^[^：:\n]{0,60}(?:原文|原句|引文|引用|待审核(?:片段|内容|原稿)?|用户原话|用户引语)(?:如下)?[ \t]{0,4}[：:]"
 )
 
 
@@ -938,10 +951,17 @@ def scan_docx_public_aux_parts(
                 if "word/endnotes.xml" in part_names:
                     aux_parts.append(("word/endnotes.xml", "尾注"))
             if include_headers_footers:
+                hf_added = 0
                 for name in sorted(part_names):
                     if name.startswith("word/header") and name.endswith(".xml"):
+                        hf_added += 1
+                        if hf_added > 50:
+                            raise InputReadError(f"DOCX 页眉/页脚部件数量超过安全上限（>50），无法完成公开脱敏核查: {path}")
                         aux_parts.append((name, "页眉"))
                     elif name.startswith("word/footer") and name.endswith(".xml"):
+                        hf_added += 1
+                        if hf_added > 50:
+                            raise InputReadError(f"DOCX 页眉/页脚部件数量超过安全上限（>50），无法完成公开脱敏核查: {path}")
                         aux_parts.append((name, "页脚"))
             for prop_name, prop_zh in (
                 ("docProps/core.xml", "文档属性"),
@@ -951,25 +971,35 @@ def scan_docx_public_aux_parts(
                 if prop_name in part_names:
                     aux_parts.append((prop_name, prop_zh))
 
-            def _read_xml_part(part_name: str) -> ElementTree.Element | None:
+            parsed_cache: dict[str, ElementTree.Element] = {}
+            total_aux_bytes = 0
+
+            def _read_xml_part(part_name: str) -> ElementTree.Element:
+                nonlocal total_aux_bytes
+                if part_name in parsed_cache:
+                    return parsed_cache[part_name]
                 info = zf.getinfo(part_name)
                 if info.file_size > DOCX_MAX_PART_BYTES or (
                     info.compress_size and info.file_size / info.compress_size > DOCX_MAX_COMPRESSION_RATIO
                 ):
-                    return None
+                    raise InputReadError(f"DOCX 辅助部件过大或压缩比异常，无法完成公开脱敏核查: {part_name}")
+                if total_aux_bytes + info.file_size > DOCX_MAX_TOTAL_BYTES:
+                    raise InputReadError(f"DOCX 辅助部件累计解压体积超过安全上限，无法完成公开脱敏核查: {part_name}")
+                total_aux_bytes += info.file_size
                 data = zf.read(part_name)
+                if len(data) > DOCX_MAX_PART_BYTES:
+                    raise InputReadError(f"DOCX 辅助部件实际大小超过限制，无法完成公开脱敏核查: {part_name}")
                 if dtd_payload_present(data):
-                    return None
+                    raise InputReadError(f"DOCX 辅助部件含不安全 DTD 声明，拒绝解析: {part_name}")
                 try:
-                    return ElementTree.fromstring(data)
-                except ElementTree.ParseError:
-                    return None
+                    parsed_cache[part_name] = ElementTree.fromstring(data)
+                except ElementTree.ParseError as exc:
+                    raise InputReadError(f"DOCX 辅助部件 XML 损坏，无法完成公开脱敏核查: {part_name}") from exc
+                return parsed_cache[part_name]
 
             # 1. Scan auxiliary XML parts (comments / notes / headers / footers / docProps)
             for name, label_zh in aux_parts:
                 root = _read_xml_part(name)
-                if root is None:
-                    continue
                 part_pieces: list[str] = []
                 if name.startswith("docProps/"):
                     for elem in root.iter():
@@ -990,21 +1020,23 @@ def scan_docx_public_aux_parts(
             for cand in ("word/document.xml", "word/comments.xml", "word/footnotes.xml", "word/endnotes.xml"):
                 if cand in part_names:
                     story_parts.append(cand)
+            hf_story_count = 0
             for name in sorted(part_names):
                 if (name.startswith("word/header") or name.startswith("word/footer")) and name.endswith(".xml"):
+                    hf_story_count += 1
+                    if hf_story_count > 50:
+                        raise InputReadError(f"DOCX 页眉/页脚部件数量超过安全上限（>50），无法完成公开脱敏核查: {path}")
                     story_parts.append(name)
             for name in story_parts:
                 root = _read_xml_part(name)
-                if root is None:
-                    continue
                 want_hidden = include_hidden_main if name == "word/document.xml" else True
                 del_text, hid_text = _extract_del_and_hidden(root, want_hidden=want_hidden)
                 if del_text:
                     _scan_labeled_text(del_text, "修订删除文本", Path(name).name)
                 if hid_text:
                     _scan_labeled_text(hid_text, "隐藏文字", Path(name).name)
-    except (zipfile.BadZipFile, OSError):
-        return findings
+    except (zipfile.BadZipFile, OSError) as exc:
+        raise InputReadError(f"无法读取 DOCX 辅助部件进行公开脱敏核查: {path}") from exc
     return findings
 
 
@@ -1275,7 +1307,7 @@ ANCHOR_NUMBER_LEAD_RE = re.compile(
     r"(?:(?:名单|清单|对象|目录)|(?:名单|清单|对象|人员|公示|明细|目录)如下)[：:。]?\s*$"
 )
 ANCHOR_NEGATIVE_RECEIPT_RE = re.compile(r"尚未|暂未|没有收到|未收到|未提交|未报送|未形成|无此")
-ATTACHMENT_HEADER_RE = re.compile(r"^\s*附件(?:\s*[一二三四五六七八九十0-9]*)?\s*[：:]")
+ATTACHMENT_HEADER_RE = re.compile(r"^[ \t]{0,8}附件(?:[ \t]{0,4}[一二三四五六七八九十0-9]{1,6})?[ \t]{0,4}[：:]")
 
 
 ANCHOR_H1_STOP_RE = re.compile(r"^\s*(?:[一二三四五六七八九十]+、|第[一二三四五六七八九十百]+[章节])")
@@ -1343,45 +1375,48 @@ def is_attachment_number_item(
 
 def external_note_heading(line: str) -> re.Match[str] | None:
     """只识别标准提示标题或明确标注正文外的旧标题，保留普通业务章节。"""
+    stripped = line.strip()
+    if not stripped:
+        return None
     heading_prefix = (
-        r"^\s*(?:#{1,6}\s*)?"
-        r"(?P<number>(?:[一二三四五六七八九十百0-9]+[、.．)]\s*)|"
-        r"(?:[（(][一二三四五六七八九十百0-9]+[）)]\s*)|"
-        r"(?:第[一二三四五六七八九十百0-9]+(?:章|节)\s*))?"
-        r"(?:[（(【\[]\s*)?"
+        r"^(?:#{1,6}[ \t]{0,4})?"
+        r"(?P<number>(?:[一二三四五六七八九十百0-9]{1,6}[、.．)][ \t]{0,4})|"
+        r"(?:[（(][一二三四五六七八九十百0-9]{1,6}[）)][ \t]{0,4})|"
+        r"(?:第[一二三四五六七八九十百0-9]{1,6}(?:章|节)[ \t]{0,4}))?"
+        r"(?:[（(【\[][ \t]{0,4})?"
     )
-    heading_end = r"(?=\s*(?:[：:]|[）)】\]]?\s*$))"
+    heading_end = r"(?=[ \t]{0,4}(?:[：:]|[）)】\]]?$))"
     explicit_note_start = re.compile(
         heading_prefix
-        + r"(?:文后提示|补充提醒|待核提示|核对提示|影响正式报送的待确认事项|待用户确认事项|补充以下信息后(?:，文章会更完整)?|正文外待确认|正文外提示)"
+        + r"(?:文后提示|待核提示|核对提示|影响正式报送的待确认事项|待用户确认事项|补充以下信息后(?:，文章会更完整)?|正文外待确认|正文外提示)"
         + heading_end
     )
-    bare_trailing_tip = re.compile(
+    contextual_trailing_tip = re.compile(
         heading_prefix
-        + r"提示(?=\s*[：:])"
+        + r"(?:提示|补充提醒)(?=[ \t]{0,4}[：:])"
     )
     marked_legacy_note_start = re.compile(
         heading_prefix
         + r"(?:文后提示|待确认事项|风险提醒|核验提示|补充信息|需补充信息|待补充事项|需确认事项)"
-        r"\s*[（(【\[]\s*(?:正文外(?:\s*[，,、]\s*供用户确认)?|供用户确认)\s*[）)】\]]"
+        r"[ \t]{0,4}[（(【\[][ \t]{0,4}(?:正文外(?:[ \t]{0,4}[，,、][ \t]{0,4}供用户确认)?|供用户确认)[ \t]{0,4}[）)】\]]"
         + heading_end
     )
     wrapped_standard_note_start = re.compile(
         heading_prefix
         + r"(?P<emphasis>\*{1,3}|_{1,3})文后提示(?P=emphasis)"
-        r"(?:\s*[）)】\]])?\s*[：:]?\s*$"
+        r"(?:[ \t]{0,4}[）)】\]])?[ \t]{0,4}[：:]?$"
     )
     hit = (
-        explicit_note_start.search(line)
-        or marked_legacy_note_start.search(line)
-        or wrapped_standard_note_start.search(line)
+        explicit_note_start.search(stripped)
+        or marked_legacy_note_start.search(stripped)
+        or wrapped_standard_note_start.search(stripped)
     )
     if hit is not None:
         return hit
-    tip_hit = bare_trailing_tip.search(line)
+    tip_hit = contextual_trailing_tip.search(stripped)
     if tip_hit is not None and re.search(
-        r"待补|待核|拟生成|核对|补充|确认|参考样稿|落款|成文日期|主送|单位|文号|缺项|补齐",
-        line,
+        r"待补|待核|拟生成|参考样稿|供参考|缺项|补齐|请核对|请核实|请按实际|请补充|【待补|落款日期|成文日期|发文字号|主送机关|报送单位|想改得更贴近|补一句|正式报送|正式报审|文中[^。\n]{0,12}(?:请|待)|按[^。\n]{0,12}处理",
+        stripped,
     ):
         return tip_hit
     return None
@@ -1766,7 +1801,8 @@ def explanatory_tail_cluster_findings(path_label: str, lines: list[str]) -> list
 
         match_lines = [str(item_line) for item_line, _ in matches]
         last_line, last_match = matches[-1]
-        assert last_match is not None
+        if last_match is None:
+            continue
         findings.append(
             Finding(
                 path=path_label,
@@ -2398,6 +2434,24 @@ def is_exempt_cn_number_space(line: str, start: int, end: int) -> bool:
         return True
     if re.search(r"\d{1,2}日[ \t\u00a0]+\d{1,2}:\d{2}", local):
         return True
+    # 新闻电头（如“本报讯 2019年…”“新华社北京7月15日电 2026年…”）后的常规分隔空格；必须命中显式通讯社/报刊电头前缀，绝不豁免“收到来电 3次”
+    wire = re.match(
+        r"^[ \t\u00a0]*(?:本报|本网|本刊|新华社|中新社|人民网|央视网|[\u4e00-\u9fff]{1,6}(?:日报|晚报|晨报|时报|电视台|广播电台))"
+        r"[^\n，,。！？；;：:]{0,14}(?:讯|电)[ \t\u00a0]+\d",
+        line,
+    )
+    if wire and start >= wire.start() and end <= wire.end():
+        return True
+    # 无句末标点的两段式中文新闻主标题（如“水源地整治总体过半 5省份完成率低于50%”）：仅限单处分隔空格、非指令正文句且不含并列计数“及/和/并/与”
+    if (
+        len(stripped) <= 36
+        and not re.search(r"[，,。！？；;：:]", stripped)
+        and len(re.findall(r"[ \t\u00a0]+", stripped)) == 1
+        and not re.match(r"^(?:请|应|须|需|拟|现|已|各|经|据|按|收|报|发|将|把|对|为)", stripped)
+        and not re.search(r"(?<!\d)\d{1,8}[\u4e00-\u9fff]{1,3}[及和并与]", stripped)
+        and re.match(r"^[\u4e00-\u9fff“”《》]{4,}[ \t\u00a0]+\d+[\u4e00-\u9fff0-9.%％]{2,}$", stripped)
+    ):
+        return True
     return False
 
 
@@ -2443,6 +2497,17 @@ def plain_line_findings(
             if label == "thought-leak" and "AI" in match.group(0):
                 pre_ctx = line[max(0, match.start() - 16) : match.start()]
                 if re.search(r"(?:严禁|禁止|不得|杜绝|防范|规范|治理|审核|核实|识别|治理|监管|报送)", pre_ctx):
+                    continue
+            if label == "reversed-doc-citation":
+                m_txt_cit = match.group(0)
+                if "）" in m_txt_cit or ")" in m_txt_cit:
+                    if match.start() >= 2 and line[match.start() - 2 : match.start()] in ("》（", "》("):
+                        continue
+            if label == "multiple-decrease" and inside_sorted_spans(
+                quoted_spans, quoted_starts, match.start(), match.end()
+            ):
+                pre_ctx_md = line[max(0, match.start() - 18) : match.start()]
+                if re.search(r"(?:忌|禁用|不能|不宜|不得|误用|错用|改为|而非|避免|批评|如|不要写)", pre_ctx_md):
                     continue
             if label in {"markdown-bold", "markdown-emphasis"} and match.group(0).startswith("*"):
                 # 豁免“张*、李*”“张*明同志、李*华同志”“江城**公司、临江**集团”及同行多处脱敏手机号/身份证/住址（如 138****2198、110101********7758）跨分隔符误连
@@ -2528,6 +2593,12 @@ def plain_line_findings(
                 or bool(
                     re.search(
                         r"不意味着[^。！？；;\n]{1,32}[，,]\s*而是",
+                        match.group(0),
+                    )
+                )
+                or bool(
+                    re.search(
+                        r"(?:并|仍|尚|暂)?不构成[^。！？；;\n]{0,12}(?:犯罪|违法|违纪|侵权|违约|事故|隐患|正当防卫|立项条件|法定)",
                         match.group(0),
                     )
                 )
@@ -3026,7 +3097,7 @@ def numbering_sequence_findings(path_label: str, lines: list[str]) -> list[Findi
     h3_re = re.compile(r"^\s*([1-9][0-9]?)\.\s*\S")
     article_re = re.compile(r"^\s*第([一二三四五六七八九十百零〇]+)条(?:\s|　|[\u4e00-\u9fff]|$)")
     chapter_re = re.compile(r"^\s*第([一二三四五六七八九十百零〇]+)章(?:\s|　|$)")
-    att_hdr_re = re.compile(r"^\s*附件(?:\s*[一二三四五六七八九十0-9]*)?\s*[：:]")
+    att_hdr_re = re.compile(r"^[ \t]{0,8}附件(?:[ \t]{0,4}[一二三四五六七八九十0-9]{1,6})?[ \t]{0,4}[：:]")
 
     for label, pattern, kind_name in (
         ("numbering-sequence-gap", heading_re, "一级标题序号"),
@@ -3137,7 +3208,7 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
         first_title = s
         title_idx = idx
         if len(s) <= 64 and re.search(
-            r"关于(?:请求(?:批准)?|请示)[^。\n]*的请示$|关于(?:上报|呈报)[^。\n]*的报告$|关于[^。\n]*的报告的请示$|的(通知|请示|报告|意见|决定|函|批复|通报)的\1$",
+            r"关于(?:请求(?:批准)?|请示)[^。\n]{0,60}的请示$|关于(?:上报|呈报)[^。\n]{0,60}的报告$|关于[^。\n]{0,60}的报告的请示$|的(通知|请示|报告|意见|决定|函|批复|通报)的\1$",
             s,
         ):
             findings.append(
@@ -3150,7 +3221,7 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                     excerpt="标题存在语意重复（如“请求批准……的请示”或“报告的请示”）；请精简为规范文种标题。",
                 )
             )
-        if len(s) <= 64 and re.search(r"关于[^。\n]*(?:召开|开展|征集|公开|招募|举办|印发|报送|调整)[^。\n]*的启示$", s):
+        if len(s) <= 64 and re.search(r"关于[^。\n]{0,60}(?:召开|开展|征集|公开|招募|举办|印发|报送|调整)[^。\n]{0,60}的启示$", s):
             findings.append(
                 Finding(
                     path=path_label,
@@ -3418,6 +3489,9 @@ def calendar_and_pct_findings(path_label: str, source: ScanSource) -> list[Findi
 
     findings: list[Finding] = []
     full_date_re = re.compile(r"(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日")
+    full_date_wd_re = re.compile(r"(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日[ \t]{0,2}[（(]?[ \t]{0,2}(?:星期|周)([一二三四五六日天])[ \t]{0,2}[）)]?")
+    wd_map = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6}
+    wd_names = ("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")
     md_only_re = re.compile(r"(?<!\d)(?<!年)(\d{1,2})月(\d{1,2})日")
     pct_diff_re = re.compile(
         r"(?:由|从)[^。！？；;\n]{0,14}?(\d+(?:\.\d+)?)\s*[%％]"
@@ -3445,6 +3519,22 @@ def calendar_and_pct_findings(path_label: str, source: ScanSource) -> list[Findi
                         label="invalid-calendar-date",
                         match=m.group(0),
                         excerpt=f"无效日历日期“{m.group(0)}”（当月无该日或非闰年无2月29日）；请对照实际日历核正。",
+                    )
+                )
+        for m in full_date_wd_re.finditer(masked):
+            y, mo, d, wd_ch = int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4)
+            if not (1900 <= y <= 2100):
+                continue
+            dt = _safe_date(y, mo, d)
+            if dt is not None and dt.weekday() != wd_map[wd_ch]:
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=idx + 1,
+                        severity="high",
+                        label="date-weekday-mismatch",
+                        match=m.group(0),
+                        excerpt=f"日期与星期不符：“{y}年{mo}月{d}日”实际为{wd_names[dt.weekday()]}，非“星期{wd_ch}”；请对照日历核正。",
                     )
                 )
         for m in md_only_re.finditer(masked):
@@ -3523,17 +3613,17 @@ def arithmetic_deadline_and_authority_findings(path_label: str, source: ScanSour
 
     # 1. 算账一致性核查（A: 总数+其中/中分项；B: 数量×单价=合计；C: 分项之和+合计；D: 完成数/总数=完成率%）
     units_pat = r"(?:亿元|万元|元|万人|人|名|项|个|座|户|家|台|套|条|亩|公里|处|件|辆|间|批|张)"
-    num_approx_guard_re = re.compile(r"(?:以上|以下|约\d|左右|\d+(?:\.\d+)?多|\d+(?:\.\d+)?余|近\d|不低于|不超过|超过\d|超\d|至少\d)")
+    num_approx_guard_re = re.compile(r"(?:以上|以下|约\d|左右|(?<!\d)\d{1,16}(?:\.\d{1,6})?多|(?<!\d)\d{1,16}(?:\.\d{1,6})?余|近\d|不低于|不超过|超过\d|超\d|至少\d)")
     qty_price_guard_re = re.compile(r"(?:约\d|左右|含税|另含|运费|折扣|优惠|核减|扣减)")
-    partial_guard_re = re.compile(r"(?:等[，,。；;\s]|等\d|以上|以下|约\d|左右|\d+(?:\.\d+)?余|含\d|包括|不限于|超过\d|各\d|分别占|占比|同比增长|环比|较上年|分别增长|突破)")
-    qty_item_re = re.compile(rf"(\d+(?:\.\d+)?)\s*({units_pat})")
+    partial_guard_re = re.compile(r"(?:等[，,。；;\s]|等\d|以上|以下|约\d|左右|(?<!\d)\d{1,16}(?:\.\d{1,6})?余|含\d|包括|不限于|超过\d|各\d|分别占|占比|同比增长|环比|较上年|分别增长|突破)")
+    qty_item_re = re.compile(rf"(?<!\d)(\d{{1,16}}(?:\.\d{{1,6}})?)[ \t]{{0,4}}({units_pat})")
     total_where_re = re.compile(
-        rf"(\d+(?:\.\d+)?)\s*({units_pat})([^。！？；;\n]{{0,18}}?(?:[，,：:]\s*其中|中[，,：:])[^。！？\n]{{4,180}})"
+        rf"(?<!\d)(\d{{1,16}}(?:\.\d{{1,6}})?)[ \t]{{0,4}}({units_pat})([^。！？；;\n]{{0,18}}?(?:[，,：:][ \t]{{0,4}}其中|中[，,：:])[^。！？\n]{{4,180}})"
     )
     qty_price_re = re.compile(
-        r"(\d+(?:\.\d+)?)\s*(台|套|件|辆|部|个|座|间|条|箱|批|名|人|亩|平方米|平米)"
-        r"[^。！？；;\n]{0,30}?单价(?:为|约)?\s*(\d+(?:\.\d+)?)\s*(万元|元)\s*/\s*\2"
-        r"[^。！？；;\n]{0,30}?(?:合计|总计|共需|共计|总价|购置费|经费|费用|金额)(?:为|合计|共计)?\s*(\d+(?:\.\d+)?)\s*(万元|元)"
+        r"(?<!\d)(\d{1,16}(?:\.\d{1,6})?)[ \t]{0,4}(台|套|件|辆|部|个|座|间|条|箱|批|名|人|亩|平方米|平米)"
+        r"[^。！？；;\n]{0,30}?单价(?:为|约)?[ \t]{0,4}(\d{1,16}(?:\.\d{1,6})?)[ \t]{0,4}(万元|元)[ \t]{0,2}/[ \t]{0,2}\2"
+        r"[^。！？；;\n]{0,30}?(?:合计|总计|共需|共计|总价|购置费|经费|费用|金额)(?:为|合计|共计)?[ \t]{0,4}(\d{1,16}(?:\.\d{1,6})?)[ \t]{0,4}(万元|元)"
     )
     rate_check_re = re.compile(
         r"(?:共|总计|合计|交办|反馈|计划)[^，。；\n]{0,12}?(\d+)\s*(项|个|户|家|座|处|件|条)"
@@ -3875,7 +3965,18 @@ def arithmetic_deadline_and_authority_findings(path_label: str, source: ScanSour
     return findings
 
 
-_TABLE_MD_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
+def _is_md_table_sep(line: str) -> bool:
+    s = line.strip()
+    if "|" not in s:
+        return False
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells = s.split("|")
+    return len(cells) >= 2 and all(
+        (c := cell.strip().strip(":")) != "" and set(c) == {"-"} for cell in cells
+    )
 _TABLE_SUMMARY_LABEL_RE = re.compile(
     r"^(?:合计|总计|总计金额|费用合计|经费合计|预算合计|金额合计|[^。\n]{0,10}小计|汇总)(?:[（(][^）)\n]{1,12}[）)])?$"
 )
@@ -4152,12 +4253,12 @@ def _markdown_table_arithmetic_findings(path_label: str, lines: list[str]) -> li
     total = len(lines)
     while idx + 1 < total:
         line = lines[idx]
-        if "|" in line and _TABLE_MD_SEP_RE.match(lines[idx + 1]):
+        if "|" in line and _is_md_table_sep(lines[idx + 1]):
             headers = _split_md_pipe_row(line)
             if len(headers) >= 2:
                 cursor = idx + 2
                 rows: list[tuple[int, list[str]]] = []
-                while cursor < total and "|" in lines[cursor] and not _TABLE_MD_SEP_RE.match(lines[cursor]):
+                while cursor < total and "|" in lines[cursor] and not _is_md_table_sep(lines[cursor]):
                     row_cells = _split_md_pipe_row(lines[cursor])
                     rows.append((cursor + 1, row_cells))
                     cursor += 1
@@ -4282,7 +4383,14 @@ def scan_docx_tables(path: Path, *, path_label: str | None = None) -> list[Findi
         with zipfile.ZipFile(path, "r") as zf:
             if "word/document.xml" not in set(zf.namelist()):
                 return []
+            info = zf.getinfo("word/document.xml")
+            if info.file_size > DOCX_MAX_PART_BYTES or (
+                info.compress_size and info.file_size / info.compress_size > DOCX_MAX_COMPRESSION_RATIO
+            ):
+                raise InputReadError("DOCX 部件过大或压缩比异常: word/document.xml")
             data = zf.read("word/document.xml")
+            if len(data) > DOCX_MAX_PART_BYTES:
+                raise InputReadError("DOCX 部件过大: word/document.xml")
             if dtd_payload_present(data):
                 raise InputReadError("DOCX 部件含 DTD，拒绝解析: word/document.xml")
             root = ElementTree.fromstring(data)
@@ -4395,9 +4503,9 @@ _CP_RATE_RE = re.compile(
     r"(?:为|达|达到)?\s*(\d+(?:\.\d+)?)\s*[%％]"
 )
 _CP_BOUND_OR_CHANGE_RE = re.compile(
-    r"(?:以上|以下|以内|以外|约\d|左右|\d+(?:\.\d+)?[多余]|超过?\d|不低于|不超过|不少于|至少|最高|最低|上限|下限|"
+    r"(?:以上|以下|以内|以外|约\d|左右|(?<!\d)\d{1,16}(?:\.\d{1,6})?[多余]|超过?\d|不低于|不超过|不少于|至少|最高|最低|上限|下限|"
     r"可能|控制在|突破|估算|概算|决算|计划|预计|力争|目标|原[有定报批]|初报|此前|调[整增减]|核减|压减|"
-    r"由\s*\d|从\s*\d|增至|升至|降至|减少至|变更|修正|更正|修订|新增|另含|另加|不含|其中|分项|分别|各为|依次为|推介|民间|拉动|带动|吸引)"
+    r"由[ \t]{0,2}\d|从[ \t]{0,2}\d|增至|升至|降至|减少至|变更|修正|更正|修订|新增|另含|另加|不含|其中|分项|分别|各为|依次为|推介|民间|拉动|带动|吸引)"
 )
 _CP_SCOPE_QUAL_RE = re.compile(
     r"(?:(?:19|20)\d{2}年度?|(?:19|20)\d{2}年|上年|去年|今年|明年|上半年|下半年|[一二三四]季度|首季|"
@@ -4535,7 +4643,7 @@ def cross_paragraph_data_conflict_findings(path_label: str, source: ScanSource) 
         stripped = line.strip()
         if not stripped:
             continue
-        if "|" in stripped and (stripped.startswith("|") or _TABLE_MD_SEP_RE.match(stripped)):
+        if "|" in stripped and (stripped.startswith("|") or _is_md_table_sep(stripped)):
             continue
         m_ag = _CP_AGENDA_HEADING_RE.match(stripped)
         if m_ag:
@@ -4631,12 +4739,12 @@ def cross_paragraph_data_conflict_findings(path_label: str, source: ScanSource) 
     md_tables: list[tuple[list[str], list[tuple[int, list[str]]]]] = []
     t_idx = 0
     while t_idx + 1 < len(lines):
-        if "|" in lines[t_idx] and _TABLE_MD_SEP_RE.match(lines[t_idx + 1]):
+        if "|" in lines[t_idx] and _is_md_table_sep(lines[t_idx + 1]):
             hdrs = _split_md_pipe_row(lines[t_idx])
             if len(hdrs) >= 2:
                 cur = t_idx + 2
                 t_rows: list[tuple[int, list[str]]] = []
-                while cur < len(lines) and "|" in lines[cur] and not _TABLE_MD_SEP_RE.match(lines[cur]):
+                while cur < len(lines) and "|" in lines[cur] and not _is_md_table_sep(lines[cur]):
                     t_rows.append((cur + 1, _split_md_pipe_row(lines[cur])))
                     cur += 1
                 md_tables.append((hdrs, t_rows))
@@ -4881,6 +4989,13 @@ def _is_valid_cn_idcard(code: str) -> bool:
     return code[17].upper() == check_map[total % 11]
 
 
+def _normalize_for_public_scan(text: str) -> str:
+    """将全角数字/字母/连字符归一化为半角，并剔除零宽字符，防止外发脱敏扫描漏检。"""
+    trans = str.maketrans("０１２３４５６７８９Ｘｘ－—–　", "0123456789Xx--- ")
+    cleaned = text.translate(trans)
+    return re.sub(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff\u00ad]", "", cleaned)
+
+
 def public_release_leak_findings(path_label: str, source: ScanSource) -> list[Finding]:
     """对外公开发布稿件（--public）的常见未脱敏隐私与显式密级标头线索辅助检查。"""
 
@@ -4899,27 +5014,29 @@ def public_release_leak_findings(path_label: str, source: ScanSource) -> list[Fi
         r"绝密|(?<!商业)(?<!技术)机密|"
         r"(?<!国家)(?<!商业)(?<!技术)(?<!工作)(?<!保守)秘密(?!保护|法|或者|、商业秘密|义务|投票|选举|侦查|渠道))"
     )
-    idcard_ctx_re = re.compile(r"(?:身份证(?:号|号码)?|公民身份号码|证件(?:号|号码)|身份号码)\s*[：:为是]?\s*$")
+    idcard_ctx_re = re.compile(r"(?:身份证(?:号|号码)?|公民身份号码|证件(?:号|号码)|身份号码)[ \t]{0,4}[：:为是]?[ \t]{0,4}$")
     non_id_code_ctx_re = re.compile(
-        r"(?:统一社会信用代码|信用代码|项目代码|项目编号|办件编号|受理编号|备案号|登记号|批准文号|许可证号|证书编号|流水号|订单号|合同编号|银行账号|账号|卡号)\s*[：:为是]?\s*$"
+        r"(?:统一社会信用代码|信用代码|项目代码|项目编号|办件编号|受理编号|备案号|登记号|批准文号|许可证号|证书编号|流水号|订单号|合同编号|银行账号|账号|卡号)[ \t]{0,4}[：:为是]?[ \t]{0,4}$"
     )
     for idx, line in enumerate(source.lines_to_scan):
         line_no = idx + 1
+        norm_line = _normalize_for_public_scan(line)
         for severity, label, pat, msg in (
             ("high", "public-leak-idcard", idcard_re, "对外公开稿件疑似包含未脱敏身份证号，请立即脱敏或删除。"),
             ("high", "public-leak-phone", phone_re, "对外公开稿件疑似包含未脱敏个人手机号（若系单位公开业务手机请确认，否则脱敏或改留座机/热线）。"),
             ("medium", "public-leak-address", addr_re, "对外公开稿件疑似包含精确到户室的个人住址，请核对是否需要脱敏。"),
             ("high", "public-leak-internal-marker", internal_re, "对外公开稿件疑似残留内部掌握/密级标记，请剥离并按保密流程人工复核。"),
         ):
-            for m in pat.finditer(line):
+            scan_target = norm_line if label in ("public-leak-idcard", "public-leak-phone") else line
+            for m in pat.finditer(scan_target):
                 if label == "public-leak-idcard":
-                    prefix = line[max(0, m.start() - 16) : m.start()]
+                    prefix = scan_target[max(0, m.start() - 16) : m.start()]
                     if non_id_code_ctx_re.search(prefix):
                         continue
                     if not idcard_ctx_re.search(prefix) and not _is_valid_cn_idcard(m.group(0)):
                         continue
                 if label == "public-leak-address" and public_office_addr_re.search(
-                    line[max(0, m.start() - 8) : m.end()]
+                    scan_target[max(0, m.start() - 8) : m.end()]
                 ):
                     continue
                 findings.append(
@@ -5283,14 +5400,18 @@ def scan_input_files(
         all_findings.extend(findings)
         all_findings.extend(docx_format_findings)
         if public_release and file_arg != "-" and Path(file_arg).suffix.lower() == ".docx":
-            all_findings.extend(
-                scan_docx_public_aux_parts(
-                    Path(file_arg),
-                    include_headers_footers=False,
-                    include_notes=False,
-                    include_hidden_main=False,
+            try:
+                all_findings.extend(
+                    scan_docx_public_aux_parts(
+                        Path(file_arg),
+                        include_headers_footers=False,
+                        include_notes=False,
+                        include_hidden_main=False,
+                    )
                 )
-            )
+            except InputReadError as exc:
+                print(printable(f"ERROR: {exc}"), file=sys.stderr)
+                had_read_error = True
     return unique_findings(all_findings), had_read_error
 
 

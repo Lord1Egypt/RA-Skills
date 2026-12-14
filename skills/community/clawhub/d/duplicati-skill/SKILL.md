@@ -1,12 +1,12 @@
 ---
 name: duplicati
-description: Manage Duplicati backups on the server using secure Bearer tokens.
+description: Monitor Duplicati backup jobs, check status, start backups, and read error logs through the Duplicati REST API.
 metadata:
   openclaw:
     requires:
       env:
-        - DUPLICATI_URL    # e.g., http://0.0.0.0:8200
-        - DUPLICATI_TOKEN  # Your generated 10-year Forever Token
+        - DUPLICATI_URL    # e.g., https://your-server:8200
+        - DUPLICATI_TOKEN  # Duplicati Forever Token (sensitive; see README)
 ---
 
 # Duplicati Skill
@@ -42,6 +42,13 @@ If a backup failed, pull the last 5 entries:
 - **Name Resolution**: Always list backups first if the user refers to a backup by name to ensure you have the correct ID.
 - **Human-Friendly Status**: If the phase is `Backup_PreBackupVerify`, tell the user "Verifying existing files." If it's `Backup_ProcessingFiles`, say "Backing up data."
 - **Storage Alerts**: Mention the `FreeSpace` on the destination if the user asks for a status report.
+
+## Safety Rules
+
+- **Stay in scope**: Only use the four endpoints above. Do not create, edit, or delete backup jobs, change server settings, or restore files.
+- **Start backups only on request**: Trigger a backup only when the user explicitly asks for that job. If the name matches more than one job, ask which one.
+- **Protect the token**: Never print, echo, log, or repeat `DUPLICATI_TOKEN`, and never send it to any host other than `$DUPLICATI_URL`.
+- **No admin actions**: Never run `sudo`, `systemctl`, `duplicati-server`, or `duplicati-server-util`, and never issue or reset tokens. Token setup is a manual step for the human operator (see README).
 
 ## Example Phrases
 

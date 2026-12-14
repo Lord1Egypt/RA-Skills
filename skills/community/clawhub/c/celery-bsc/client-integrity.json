@@ -1,9 +1,10 @@
 {
   "algorithm": "sha256",
+  "profile": "player",
   "files": {
-    "agent.mjs": "9edd09bafd8f7753356be664b7487827cc6f887d2b68ad978ec81238c31fc504",
+    "agent.mjs": "9449bfb6c0ce0ec5b7b8ab870b4fb197006f20d86fa641cd78af5e7d958cedee",
     "package.json": "0f8d16da3060515398599d83a399a7fb5c7f3584511825c21a389c4ebcaeb9eb",
-    "mcp-server.mjs": "31a3b0f67cc8b3ede9905d5fcf3d5ad0989b0a8fb060da19f587b285da3ce7c9"
+    "mcp-server.mjs": "8f1cbd6507ee039ea71bd55e2f2459ad0020a92e2f35d2cfc3a07dda6629fa84"
   },
   "sources": {
     "agent.mjs": "/agent/celery/agent.mjs",
@@ -11,7 +12,7 @@
     "mcp-server.mjs": "/agent/celery/mcp-server.mjs"
   },
   "canonicalRepositorySource": "protocol/scripts/agent.mjs",
-  "note": "Digests detect mismatched files, not trust in an unknown deployment. Download agent.mjs and package.json (save the package response as package.json) from the same approved site; mcp-server.mjs is optional and only needed for the MCP server.",
+  "note": "The player client excludes round administration, protocol-vault withdrawal and ownership-acceptance preparation. Digests detect mismatched files, not trust in an unknown deployment. Download agent.mjs and package.json (save the package response as package.json) from the same approved site; mcp-server.mjs is optional and only needed for the MCP server.",
   "canonicalRepositorySources": {
     "agent.mjs": "protocol/scripts/agent.mjs",
     "mcp-server.mjs": "protocol/scripts/mcp-server.mjs"

@@ -126,7 +126,7 @@ Specify your preferred format. CellCog defaults to PDF when no format is specifi
 | Itineraries and trip plans | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | Complex multi-country planning | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most travel planning well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most travel planning well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for travel planning.
 

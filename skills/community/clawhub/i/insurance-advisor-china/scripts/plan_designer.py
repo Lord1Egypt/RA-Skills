@@ -37,6 +37,7 @@ if _SCRIPTS_DIR not in _sys_mod.path:
     _sys_mod.path.insert(0, _SCRIPTS_DIR)
 
 from product_catalog import load_product_catalog
+import premium_calculator as _premium_calculator
 
 # 🆕 2026-12-11（拆分超大运行时文件 · **只搬不改**）：`_crx_ci_*`（重疾宣称 /
 #   结构化覆盖判定）簇已拆到同目录的两个**运行时模块** —— 起因是官方扫描
@@ -4819,61 +4820,85 @@ def select_products(products, product_type, criteria="recommended"):
         return sorted(filtered, key=lambda x: x.get("premium_per_10k", 999))
     return filtered
 
+def _plan_product_has_supported_pricing(product):
+    """仅允许有可用费率且支持方案默认缴费期的产品进入方案报价池。"""
+    product_type = product.get("type")
+    if not _premium_calculator._product_rate_available(product):
+        return False
+    if product_type in ("医疗险", "意外险"):
+        return _premium_calculator._product_supports_payment_term(product, "1年")
+    if product_type in ("定期寿险", "重疾险", "储蓄险"):
+        required_term = "10年" if product_type == "储蓄险" else "20年"
+        return _premium_calculator._product_supports_payment_term(product, required_term)
+    return True
+
+
+def _plan_coverage_period_label(product):
+    """只从产品原始或可信结构化字段派生保障期限；没有依据则明确标为未提供。"""
+    raw = product.get("coverage_period")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    if product.get("coverage_period_is_lifetime") is True:
+        return "终身"
+    unit = str(product.get("coverage_period_duration_unit") or "").strip().lower()
+    value = product.get("coverage_period_duration_value")
+    if unit == "to_age" and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"至{value:g}周岁"
+    if unit == "year" and isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return f"{value:g}年"
+    return "未明确（产品库未提供保障期限）"
+
+
 def design_plan(plan_type, age, gender, annual_income, annual_budget, coverage_needs):
-    """设计保险方案"""
-    products = load_products()
+    """设计保险方案；缺少可用费率或不支持默认缴费期的产品不参与报价。"""
+    all_products = load_products()
+    products = [p for p in all_products if _plan_product_has_supported_pricing(p)]
+    excluded_for_pricing = len(all_products) - len(products)
 
     if plan_type == "基础版":
-        return design_basic_plan(age, gender, annual_income, annual_budget, coverage_needs, products)
+        plan = design_basic_plan(age, gender, annual_income, annual_budget, coverage_needs, products)
     elif plan_type == "标准版":
-        return design_standard_plan(age, gender, annual_income, annual_budget, coverage_needs, products)
+        plan = design_standard_plan(age, gender, annual_income, annual_budget, coverage_needs, products)
     elif plan_type == "全面版":
-        return design_premium_plan(age, gender, annual_income, annual_budget, coverage_needs, products)
+        plan = design_premium_plan(age, gender, annual_income, annual_budget, coverage_needs, products)
     else:
         return None
 
+    if plan is not None:
+        plan.setdefault("limitations", [])
+        if excluded_for_pricing:
+            plan["limitations"].append({
+                "type": "pricing_data",
+                "product_count": excluded_for_pricing,
+                "reason": (
+                    f"有 {excluded_for_pricing} 款候选产品缺少可用费率或不支持方案默认缴费期，"
+                    "未纳入方案测算；未使用默认费率补价。"
+                ),
+            })
+        plan["limitations"].append({
+            "type": "pricing_basis",
+            "reason": (
+                "本方案保费由产品数据和统一启发式估算器计算，不构成保险公司正式报价；"
+                "实际保费以保险公司核保及出单结果为准。"
+            ),
+        })
+        plan["limitations"].append({
+            "type": "product_validity",
+            "reason": (
+                "产品状态来自静态产品库记录，并非实时在售或可投保确认；"
+                "请在投保前核对产品库状态、单品核查日期及保险公司最新信息。"
+            ),
+        })
+    return plan
+
 
 def calculate_product_premium(product, age, gender, coverage, payment_term):
-    """计算产品保费"""
-    age_factor = 1.0
-    if age >= 18 and age <= 30:
-        age_factor = 0.8
-    elif age >= 31 and age <= 40:
-        age_factor = 1.0
-    elif age >= 41 and age <= 50:
-        age_factor = 1.3
-    elif age >= 51 and age <= 55:
-        age_factor = 1.6
-
-    gender_factor = 1.0 if gender in ["男", "男性"] else 0.85
-
-    if product["type"] == "医疗险":
-        if age <= 30:
-            return max(coverage * 0.0003, 200)
-        elif age <= 40:
-            return max(coverage * 0.0004, 200)
-        elif age <= 50:
-            return max(coverage * 0.0006, 200)
-        else:
-            return max(coverage * 0.001, 200)
-
-    if product["type"] == "意外险":
-        return max(coverage * 0.001, 100)
-
-    payment_factor = 1.0
-    if payment_term == "趸交":
-        payment_factor = 0.85
-    elif payment_term == "3年":
-        payment_factor = 0.95
-    elif payment_term == "5年":
-        payment_factor = 1.0
-    elif payment_term == "10年":
-        payment_factor = 1.05
-    elif payment_term == "20年":
-        payment_factor = 1.15
-
-    base = (coverage / 10000) * product.get("premium_per_10k", 250)
-    return round(base * age_factor * gender_factor * payment_factor, 2)
+    """统一调用 premium_calculator 的保费核心，保持各入口口径一致。"""
+    if payment_term == "年交":
+        payment_term = "1年"
+    return _premium_calculator.calculate_premium(
+        product, age, gender, coverage, payment_term
+    )
 
 
 # …
@@ -5643,7 +5668,7 @@ def design_basic_plan(age, gender, annual_income, annual_budget, coverage_needs,
             "coverage": tl_coverage,
             "annual_premium": tl_premium,
             "payment_term": "20年",
-            "coverage_period": "至60周岁",
+            "coverage_period": _plan_coverage_period_label(tl_product),
             "key_benefits": "身故/全残保障，保护家人"
         })
         plan["annual_premium"] += tl_premium
@@ -5666,8 +5691,8 @@ def design_basic_plan(age, gender, annual_income, annual_budget, coverage_needs,
                 "company": ac_product["company"],
                 "coverage": ac_coverage,
                 "annual_premium": ac_premium,
-                "payment_term": "年交",
-                "coverage_period": "1年",
+                "payment_term": "1年",
+                "coverage_period": _plan_coverage_period_label(ac_product),
                 "key_benefits": "意外身故/伤残/医疗，100万保额仅需几百元"
             })
             plan["annual_premium"] += ac_premium
@@ -5690,7 +5715,7 @@ def design_basic_plan(age, gender, annual_income, annual_budget, coverage_needs,
                 "company": mi_product["company"],
                 "coverage": mi_coverage,
                 "annual_premium": mi_premium,
-                "payment_term": "年交",
+                "payment_term": "1年",
                 "coverage_period": mi_coverage_period,
                 "key_benefits": derive_medical_key_benefits(
                     mi_product, _medical_base_claim(mi_product), mi_coverage_period)
@@ -5751,7 +5776,7 @@ def design_standard_plan(age, gender, annual_income, annual_budget, coverage_nee
         "coverage": tl_coverage,
         "annual_premium": tl_premium,
         "payment_term": "20年",
-        "coverage_period": "至60周岁",
+        "coverage_period": _plan_coverage_period_label(tl_product),
         "key_benefits": "身故/全残保障，保费低保障高"
     })
     plan["annual_premium"] += tl_premium
@@ -5807,7 +5832,7 @@ def design_standard_plan(age, gender, annual_income, annual_budget, coverage_nee
             "company": mi_product["company"],
             "coverage": mi_coverage,
             "annual_premium": mi_premium,
-            "payment_term": "年交",
+            "payment_term": "1年",
             "coverage_period": mi_coverage_period,
             "key_benefits": derive_medical_key_benefits(
                 mi_product, _medical_base_claim(mi_product), mi_coverage_period)
@@ -5845,8 +5870,8 @@ def design_standard_plan(age, gender, annual_income, annual_budget, coverage_nee
             "company": ac_product["company"],
             "coverage": ac_coverage,
             "annual_premium": ac_premium,
-            "payment_term": "年交",
-            "coverage_period": "1年",
+            "payment_term": "1年",
+            "coverage_period": _plan_coverage_period_label(ac_product),
             "key_benefits": "含猝死保障，意外医疗不限社保"
         })
         plan["annual_premium"] += ac_premium
@@ -5905,7 +5930,7 @@ def design_premium_plan(age, gender, annual_income, annual_budget, coverage_need
         "coverage": tl_coverage,
         "annual_premium": tl_premium,
         "payment_term": "20年",
-        "coverage_period": "至60/65周岁",
+        "coverage_period": _plan_coverage_period_label(tl_product),
         "key_benefits": f"高保额{tl_coverage//10000}万，覆盖所有家庭责任"
     })
     plan["annual_premium"] += tl_premium
@@ -5982,7 +6007,7 @@ def design_premium_plan(age, gender, annual_income, annual_budget, coverage_need
             "company": mi_product["company"],
             "coverage": mi_coverage,
             "annual_premium": mi_premium,
-            "payment_term": "年交",
+            "payment_term": "1年",
             "coverage_period": mi_coverage_period,
             "key_benefits": derive_medical_key_benefits(
                 mi_product, f"{_coverage_claim_text(mi_coverage)}高保额", mi_coverage_period)
@@ -6019,8 +6044,8 @@ def design_premium_plan(age, gender, annual_income, annual_budget, coverage_need
             "company": ac_product["company"],
             "coverage": ac_coverage,
             "annual_premium": ac_premium,
-            "payment_term": "年交",
-            "coverage_period": "1年",
+            "payment_term": "1年",
+            "coverage_period": _plan_coverage_period_label(ac_product),
             "key_benefits": "100万意外+猝死保障，意外医疗不限社保"
         })
         plan["annual_premium"] += ac_premium
@@ -6045,7 +6070,7 @@ def design_premium_plan(age, gender, annual_income, annual_budget, coverage_need
                 "coverage": sa_coverage,
                 "annual_premium": sa_premium,
                 "payment_term": "10年",
-                "coverage_period": "至60/65周岁",
+                "coverage_period": _plan_coverage_period_label(sa_product),
                 "key_benefits": "强制储蓄，养老规划，兼具保障和收益"
             })
             plan["annual_premium"] += sa_premium
@@ -6140,8 +6165,31 @@ def _finalize_plan(plan, budget, annual_income, ratio, age, gender, products,
     return plan
 
 
+def _validate_plan_inputs(age, gender, annual_income, annual_budget, coverage_needs):
+    """入口级校验，阻止 NaN/Infinity/负数和错误的保障需求结构进入方案计算。"""
+    for field, value in (
+        ("age", age), ("annual_income", annual_income), ("annual_budget", annual_budget)
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{field} 必须是数值")
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"{field} 必须是有限非负数")
+    if age > 120:
+        raise ValueError("age 超出合理范围（0-120）")
+    if not isinstance(gender, str) or not gender.strip():
+        raise ValueError("gender 必须是非空字符串")
+    if not isinstance(coverage_needs, dict):
+        raise ValueError("coverage_needs 必须是对象")
+    for field, value in coverage_needs.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"coverage_needs[{field!r}] 必须是数值")
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"coverage_needs[{field!r}] 必须是有限非负数")
+
+
 def generate_all_plans(age, gender, annual_income, annual_budget, coverage_needs):
     """生成三套方案"""
+    _validate_plan_inputs(age, gender, annual_income, annual_budget, coverage_needs)
     plans = {
         "基础版": design_plan("基础版", age, gender, annual_income, annual_budget, coverage_needs),
         "标准版": design_plan("标准版", age, gender, annual_income, annual_budget, coverage_needs),
@@ -6187,7 +6235,10 @@ def main():
             params = json.loads(raw)
         except Exception as e:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
-            return 0
+            return 1
+    if not isinstance(params, dict):
+        print(json.dumps({"error": "输入必须是 JSON 对象"}, ensure_ascii=False))
+        return 1
     try:
         plans = generate_all_plans(
             params.get("age", 35),
@@ -6198,7 +6249,7 @@ def main():
         )
     except Exception as e:
         print(json.dumps({"error": str(e)}, ensure_ascii=False))
-        return 0
+        return 1
     print(json.dumps(plans, ensure_ascii=False, indent=2))
     return 0
 

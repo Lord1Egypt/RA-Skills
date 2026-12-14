@@ -12,4 +12,4 @@
 
 ## 导出经营报告
 
-`report.export` 接收 `generate_task_id` 和 1 至 4 个 `formats`：`markdown`、`xlsx`、`png`、`pdf`，返回私有 `artifacts`。来源任务须属于当前用户、成功且未超过七日。
+`report.export` 接收 `generate_task_id` 和 1 至 4 个 `formats`：`markdown`、`xlsx`、`png`、`pdf`，返回私有 `artifacts`。来源任务须属于当前用户且未超过七日。可导出 `succeeded` 或 `partial`，后者须注明缺少的解读。

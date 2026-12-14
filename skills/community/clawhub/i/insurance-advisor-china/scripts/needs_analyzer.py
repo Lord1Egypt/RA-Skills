@@ -15,6 +15,7 @@
 """
 
 import json
+import math
 import sys
 
 
@@ -88,37 +89,53 @@ def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual
 
 
 def _validate_financial_inputs(params):
-    """🆕 2026-10-30 SDI-4：校验财务输入为非负数。
+    """验证所有会参与保障缺口/预算运算的输入，拒绝 NaN、Infinity 和 bool 数值。"""
+    if not isinstance(params, dict):
+        raise ValueError("输入必须是 JSON 对象")
 
-    审计要求：“validate financial inputs as nonnegative numbers”。
-    负数收入/支出/预算会让保障缺口、预算建议算出无意义的负值或虚高的上限，
-    在保险建议场景里会直接误导投保决策。
-
-    Raises:
-        ValueError: 输入非法（非数值 / 负数）
-    """
     numeric_fields = (
-        "annual_income",
-        "annual_expense",
-        "annual_budget",
-        "mortgage_balance",
+        "annual_income", "annual_expense", "annual_budget", "mortgage_balance",
+        "age", "child_age",
     )
     for field in numeric_fields:
-        if field not in params:
+        if field not in params or params[field] is None:
             continue
         value = params[field]
-        if value is None:
-            continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"{field} 必须是数值，收到：{value!r}")
+        if not math.isfinite(value):
+            raise ValueError(f"{field} 必须是有限数值，收到：{value!r}")
         if value < 0:
-            raise ValueError(f"{field} 不能为负数，收到：{value}")
+            raise ValueError(f"{field} 不能为负数，收到：{value!r}")
 
     age = params.get("age")
-    if age is not None and (isinstance(age, bool) or not isinstance(age, (int, float))):
-        raise ValueError(f"age 必须是数值，收到：{age!r}")
-    if age is not None and not (0 <= age <= 120):
-        raise ValueError(f"age 超出合理范围（0-120），收到：{age}")
+    if age is not None and (not float(age).is_integer() or age > 120):
+        raise ValueError(f"age 必须是 0-120 的整数，收到：{age}")
+    child_age = params.get("child_age")
+    if params.get("has_child") is True:
+        if child_age is None or not float(child_age).is_integer() or child_age > 22:
+            raise ValueError("has_child=true 时必须提供 0-22 岁的整数 child_age")
+    elif child_age is not None and (not float(child_age).is_integer() or child_age > 22):
+        raise ValueError(f"child_age 必须是 0-22 的整数，收到：{child_age}")
+
+    for field in ("has_family", "has_child", "has_house_mortgage"):
+        if field in params and not isinstance(params[field], bool):
+            raise ValueError(f"{field} 必须是布尔值，收到：{params[field]!r}")
+
+    family_members = params.get("family_members")
+    if family_members is not None:
+        if isinstance(family_members, bool) or not isinstance(family_members, int) or family_members < 0:
+            raise ValueError("family_members 必须是非负整数")
+
+    existing = params.get("existing_coverage", {})
+    if not isinstance(existing, dict):
+        raise ValueError("existing_coverage 必须是对象")
+    for coverage_type, amount in existing.items():
+            if isinstance(amount, bool) or not isinstance(amount, (int, float)):
+                raise ValueError(f"existing_coverage[{coverage_type!r}] 必须是数值")
+            if not math.isfinite(amount) or amount < 0:
+                raise ValueError(f"existing_coverage[{coverage_type!r}] 必须是有限非负数")
+
     return params
 
 
@@ -133,6 +150,12 @@ def analyze_needs(age, gender, occupation, has_family, family_members,
         "annual_expense": annual_expense,
         "annual_budget": annual_budget,
         "mortgage_balance": mortgage_balance,
+        "has_family": has_family,
+        "family_members": family_members,
+        "has_child": has_child,
+        "child_age": child_age,
+        "has_house_mortgage": has_house_mortgage,
+        "existing_coverage": existing_coverage,
     })
 
     # 风险分析
@@ -275,18 +298,18 @@ def main():
             params = json.loads(raw)
         except Exception as e:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
-            return 0
+            return 1
     try:
         _validate_financial_inputs(params)
     except ValueError as e:
         # 🆕 2026-10-30 SDI-4：财务输入非法 → 明确报错，不出看似正常的错误建议
         print(json.dumps({"error": f"输入校验失败：{e}"}, ensure_ascii=False))
-        return 0
+        return 1
     try:
         result = analyze_needs(**params)
     except Exception as e:
         print(json.dumps({"error": str(e)}, ensure_ascii=False))
-        return 0
+        return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 

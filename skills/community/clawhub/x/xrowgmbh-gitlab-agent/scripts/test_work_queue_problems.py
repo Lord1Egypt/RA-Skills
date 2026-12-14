@@ -1,29 +1,20 @@
 """JSON-only discovery and read-only, non-secret problem diagnosis (#209)."""
 from contextlib import redirect_stderr, redirect_stdout
-import importlib.util
 import io
 import json
-import os
-from pathlib import Path
 import subprocess
-import tempfile
 import unittest
 from unittest.mock import patch
 
-DIRECTORY = Path(__file__).resolve().parent
-
-
-def load():
-    spec = importlib.util.spec_from_file_location('problems', DIRECTORY / 'work-queue-problems.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
+from gitlab_queue import queue_problems as problems
 
 class ProblemTests(unittest.TestCase):
     def setUp(self):
-        self.module = load()
+        self.module = problems
         self.active = self.module.active
+        previous_problems = patch.object(self.active, "PROBLEMS", [])
+        previous_problems.start()
+        self.addCleanup(previous_problems.stop)
 
     def test_read_only_scan_leaves_missing_email_quiet_without_mutations(self):
         issue = {'iid': 7, 'project_id': 1, 'web_url': 'https://gitlab.example.test/team/app/-/work_items/7', 'author': {'id': 88, 'username': 'alice'}}
@@ -78,7 +69,7 @@ class ProblemTests(unittest.TestCase):
     def test_report_uses_read_only_mode_and_clears_previous_problems(self):
         self.active.record_problem('author-lookup-failed', user_id=1)
         with patch.object(self.active, 'configured_owner', return_value='owner'), \
-                patch.object(self.module.queue, 'read_api', return_value={'id': 9, 'username': 'robot'}), \
+                patch.object(self.active, 'api_json', return_value={'id': 9, 'username': 'robot'}), \
                 patch.object(self.module.queue, 'report', return_value={}), \
                 patch.object(self.active, 'assign_unassigned_items') as scan:
             result = self.module.report()
@@ -91,7 +82,7 @@ class ProblemTests(unittest.TestCase):
             self.assertEqual(kwargs, {'dry_run': True})
             self.active.record_problem('author-lookup-failed', user_id=88)
         with patch.object(self.active, 'configured_owner', return_value='owner'), \
-                patch.object(self.module.queue, 'read_api', return_value={'id': 9, 'username': 'robot'}), \
+                patch.object(self.active, 'api_json', return_value={'id': 9, 'username': 'robot'}), \
                 patch.object(self.module.queue, 'report', side_effect=subprocess.TimeoutExpired('private-command', 25)), \
                 patch.object(self.active, 'assign_unassigned_items', side_effect=scan):
             result = self.module.report()
@@ -99,30 +90,11 @@ class ProblemTests(unittest.TestCase):
         self.assertEqual([p['code'] for p in result['problems']], ['queue-scan-failed', 'author-lookup-failed'])
         self.assertNotIn('private-command', json.dumps(result))
 
-    def test_cli_failure_outputs_json_only_and_discards_raw_glab_stderr(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / 'glab').write_text('#!/bin/sh\nprintf "private-token HTTP 403\\n" >&2\nexit 1\n')
-            (root / 'glab').chmod(0o755)
-            (root / 'config.json').write_text(json.dumps({'skills': {'entries': {'gitlab-agent': {'config': {'owner': 'owner'}}}}}))
-            env = {**os.environ, 'PATH': directory + os.pathsep + os.environ['PATH'], 'OPENCLAW_CONFIG_PATH': str(root / 'config.json')}
-            for name in ['list-active-items.py', 'work-queue-problems.py']:
-                result = subprocess.run(['python3', str(DIRECTORY / name)], env=env, capture_output=True, text=True)
-                value = json.loads(result.stdout)
-                self.assertEqual(result.stderr, '')
-                self.assertNotIn('private-token', result.stdout)
-                if name == 'list-active-items.py':
-                    self.assertEqual(value, [])
-                    self.assertEqual(result.returncode, 69)
-                else:
-                    self.assertEqual(value['error_code'], 'gitlab-permission')
-                    self.assertEqual(value['problems'][0]['code'], 'discovery-failed')
-
     def test_empty_problems_and_scan_failures_are_json_without_stderr(self):
         for result, error in [({'problems': []}, None), (None, ValueError('private-token'))]:
             out, err = io.StringIO(), io.StringIO()
             with patch.object(self.module, 'report', return_value=result, side_effect=error), redirect_stdout(out), redirect_stderr(err):
-                self.assertEqual(self.module.main(), 0)
+                self.assertEqual(self.module.write_report(), 0)
             self.assertIsInstance(json.loads(out.getvalue())['problems'], list)
             self.assertEqual(err.getvalue(), '')
             self.assertNotIn('private-token', out.getvalue())

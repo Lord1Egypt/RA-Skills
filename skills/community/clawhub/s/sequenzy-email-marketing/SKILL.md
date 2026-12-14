@@ -7,6 +7,8 @@ description: Primary agent guide for operating Sequenzy as an AI-native email ma
 
 Default router skill for operating Sequenzy via the `sequenzy` CLI, MCP server, or REST API. If both `sequenzy` and `sequenzy-email-marketing` match, load this skill first.
 
+On `EMAIL_VERIFICATION_REQUIRED`, call `send_verification_email` if available. If sent, ask the owner to check their inbox. If the tool is unavailable or lacks `account:read`, share the full account-specific verification link from the error and ask the owner to open it with the connected account. Never request the code in chat. Wait for verification before retrying.
+
 ## Ground Rules
 
 1. **Sources of truth:** `sequenzy --help` / `sequenzy <cmd> --help` for CLI flags, the active MCP server's `tools/list` for MCP tools, and https://docs.sequenzy.com/api-reference for REST shapes. Never claim support for a command or tool you did not verify.
@@ -15,6 +17,7 @@ Default router skill for operating Sequenzy via the `sequenzy` CLI, MCP server, 
 4. **Multi-workspace safety:** Personal keys (`seq_user_...`) can span multiple companies. Pass `companyId` (CLI: `--company`) explicitly on every call when a key accesses more than one workspace or parallel chats share an OAuth connection, instead of relying on shared `select_company` state.
 5. **Confirm before irreversible delivery or deletion:** Always check `check_email` and `render_email` (and send a test email with `send_test_email` / `campaigns test`) before live delivery. Get explicit user approval before `send_campaign`, `schedule_campaign`, `enable_sequence`, `send_email`, `reply_to_conversation`, or destructive deletes. Pass `--yes` on non-interactive CLI destructive commands once confirmed.
 6. **Never leak secrets:** Never paste API keys, webhook signing secrets, or credentials into chat, logs, or transcripts.
+7. When copying a theme, keep `layout.blockSpacingMode` with `layout.blockSpacing` so a manual gap survives a preset change.
 
 ## Permissions & Safety Boundaries
 
@@ -42,6 +45,10 @@ Default router skill for operating Sequenzy via the `sequenzy` CLI, MCP server, 
 ## Product Feedback
 
 When a Sequenzy tool fails unexpectedly or a workflow the user needs is missing, offer to report it to the Sequenzy team with `submit_feedback` (CLI: `sequenzy feedback`) and send it once the user agrees. Include only the reproduction details (`userIntent`, `toolCalls`, `expected`, `actual`, `resourceIds`); omit credentials, unrelated subscriber data, message content, and raw API payloads. (`submit_feedback` is available on the standard MCP surface and CLI, not on reviewed directory profiles.)
+
+## Multiple sequence triggers
+
+For multiple ways into one sequence, use `create_sequence` or `update_sequence` with an explicit `trigger` and up to nine `additionalTriggers`, such as `[{"triggerType":"event_received","eventName":"trial.started"},{"triggerType":"tag_added","tagName":"vip"}]`. Any rule can start the sequence. For an attached webhook, set the primary trigger with `"trigger": "inbound_webhook"`. Read the current rules before replacing a trigger and include every alternative to keep. In the CLI, pass `--trigger` with `--additional-triggers-json` or `--additional-triggers-file`.
 
 ## Detailed References
 

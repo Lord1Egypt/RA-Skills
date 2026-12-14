@@ -1,6 +1,11 @@
 ---
 name: torchkeeper-organization-roles-not-density
-description: How to read a sickening commons correctly — the operative scarcity is usually roles, not room: count the functions open to be filled against the members capable of filling them, before blaming crowding, scale, or density. Written against Universe 25, which peaked below its physical capacity with nest sites standing empty.
+description: >-
+  How to read a sickening commons correctly — the operative scarcity is
+  usually roles, not room: count the functions open to be filled against the
+  members capable of filling them, before blaming crowding, scale, or density.
+  Written against Universe 25, which peaked below its physical capacity with
+  nest sites standing empty.
 ---
 
 # Roles, Not Density

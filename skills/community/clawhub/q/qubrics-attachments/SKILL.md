@@ -1,7 +1,7 @@
 ---
 name: "qubrics-attachments"
 description: "Move email attachments through Qubrics without putting file bytes in model context, using presigned URLs through MCP or file paths through CLI and SDK helpers."
-version: "2.0.18"
+version: "2.0.21"
 metadata:
   openclaw:
     skillKey: "qubrics-attachments"
@@ -19,7 +19,7 @@ metadata:
         description: "Optional Qubrics API base URL override for CLI examples."
       - name: "QUBRICS_MBX_KEY"
         required: false
-        description: "Example secret-store variable for a mailbox key. Pass its value through QUBRICS_API_KEY or the authorised request header."
+        description: "Example secret-store variable for an API key with Mailbox or Sending permissions (`smx_int_`, or an `smx_mbx_` mail password key). Pass its value through QUBRICS_API_KEY or the authorised request header."
       - name: "QUBRICS_PROFILE"
         required: false
         description: "Optional Qubrics CLI profile name."

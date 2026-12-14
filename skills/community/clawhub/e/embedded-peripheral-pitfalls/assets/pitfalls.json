@@ -1,0 +1,2926 @@
+{
+ "schema": "etk-pitfalls/1.1",
+ "categories": [
+  {
+   "id": "adc",
+   "title": "ADC",
+   "pitfalls": [
+    {
+     "id": "adc-sample-time",
+     "title": "采样时间太短",
+     "symptom": "数据抖/精度差",
+     "fix": "按信号源内阻配采样周期（datasheet 最小采样时间表）",
+     "keywords": [
+      "adc",
+      "采样时间",
+      "精度",
+      "抖动"
+     ],
+     "next": "embedded-timing-calc adc-rad --ts <Ts_cycles> --fadc <Fadc_Hz>",
+     "refs": [
+      "STM32 参考手册（如 RM0440，ADC 章节）"
+     ]
+    },
+    {
+     "id": "adc-cal",
+     "title": "没做校准（F1/F3）",
+     "symptom": "全体数据偏移",
+     "fix": "上电先跑校准例程",
+     "keywords": [
+      "adc",
+      "校准",
+      "偏移",
+      "cal"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0008，ADC 章节）"
+     ]
+    },
+    {
+     "id": "adc-inject",
+     "title": "规则组/注入组概念混",
+     "symptom": "采集顺序乱",
+     "fix": "常规传感用规则组；注入组=高优先级插队（电机相电流用法归电机专家）",
+     "keywords": [
+      "adc",
+      "规则组",
+      "注入组",
+      "顺序"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，ADC 章节）"
+     ]
+    },
+    {
+     "id": "adc-vref",
+     "title": "VREF 没接好/参考电压漂",
+     "symptom": "数据整体比例错",
+     "fix": "硬件查 VDDA/VREF+；软件用内部 VREFINT 反算校准",
+     "keywords": [
+      "adc",
+      "vref",
+      "参考电压",
+      "比例",
+      "vrefint"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，ADC 章节）"
+     ]
+    },
+    {
+     "id": "adc-dma-mem",
+     "title": "DMA 缓冲区不可达（H7 DTCM）",
+     "symptom": "DMA 静默不搬",
+     "fix": "缓冲放 AXI SRAM/D2 域或查总线矩阵",
+     "keywords": [
+      "adc",
+      "dma",
+      "dtcm",
+      "h7",
+      "不搬",
+      "静默"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0433，Cache 一致性）"
+     ]
+    },
+    {
+     "id": "adc-seqlen",
+     "title": "转换序列长度没配",
+     "symptom": "只有第一个通道有数据",
+     "fix": "规则序列要写 SQR 的 L 位（序列长度-1）与各 rank 的通道号",
+     "keywords": [
+      "adc",
+      "序列",
+      "sqr",
+      "多通道",
+      "rank"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，ADC 章节）"
+     ]
+    },
+    {
+     "id": "adc-cal-aden",
+     "title": "带着使能去校准",
+     "symptom": "校准失败/校准后精度仍差",
+     "fix": "新系列（G4/H7 等）校准前置条件是 ADEN=0——先关使能再校准，校准完再使能",
+     "keywords": [
+      "adc",
+      "校准",
+      "aden",
+      "cal",
+      "顺序"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，ADC 章节）"
+     ]
+    },
+    {
+     "id": "adc-inject-trig",
+     "title": "注入组触发与相电流采样没同步",
+     "symptom": "采样到的相电流点不对、波动大",
+     "fix": "注入组触发要与 PWM 对齐（如 TRGO=更新/比较事件），在 PWM 周期内正确时刻采样，别随手触发",
+     "keywords": [
+      "adc",
+      "注入组",
+      "触发",
+      "相电流",
+      "pwm",
+      "同步"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    },
+    {
+     "id": "adc-dual-mode",
+     "title": "双 ADC 交替/同步模式没配主从",
+     "symptom": "两片 ADC 数据相位/值不一致",
+     "fix": "核对主从关系：交替模式确认共享触发与 DMA 同步，同步模式确认共享时钟与触发源",
+     "keywords": [
+      "adc",
+      "双adc",
+      "交替模式",
+      "同步模式",
+      "主从",
+      "dma"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c",
+   "title": "C 语言与编译器",
+   "pitfalls": [
+    {
+     "id": "c-volatile",
+     "title": "volatile 缺失，共享变量被优化",
+     "symptom": "中断改了值主循环却一直读到旧值",
+     "fix": "对外设寄存器及 ISR/主循环共享的变量声明 volatile，防止编译器缓存或优化掉重新读",
+     "keywords": [
+      "c",
+      "volatile",
+      "中断",
+      "优化",
+      "共享变量"
+     ],
+     "refs": [
+      "C 标准（ISO/IEC 9899，未定义行为/volatile 语义）",
+      "ARM Compiler / GCC 优化文档（volatile 与优化）"
+     ]
+    },
+    {
+     "id": "c-delay-loop",
+     "title": "空循环延时被优化成空",
+     "symptom": "延时函数形同虚设，时间完全不对",
+     "fix": "空循环变量要加 volatile（或用不带优化的编译选项），精密延时改 DWT->CYCCNT 周期计数或 SysTick",
+     "keywords": [
+      "c",
+      "延时",
+      "空循环",
+      "优化",
+      "dwt",
+      "volatile"
+     ],
+     "refs": [
+      "ARM Compiler / GCC 优化文档（volatile 与优化）",
+      "C 标准（ISO/IEC 9899，未定义行为/volatile 语义）"
+     ]
+    },
+    {
+     "id": "c-struct-pack",
+     "title": "指针强转结构体解析协议",
+     "symptom": "结构体字段错位、访问异常，数据对不上",
+     "fix": "协议解析别依赖自然对齐：结构体加 packed 处理字节对齐，并在收/发边界用显式字节序转换（be16/le16），不用直接强转 memcpy 大块",
+     "keywords": [
+      "c",
+      "指针",
+      "结构体",
+      "对齐",
+      "packed",
+      "字节序",
+      "协议"
+     ],
+     "refs": [
+      "C 标准（ISO/IEC 9899，结构体对齐与实现定义）"
+     ]
+    },
+    {
+     "id": "c-ub",
+     "title": "未定义行为：有符号移位/溢出",
+     "symptom": "开优化后结果变怪、负值右移或溢出行为异常",
+     "fix": "有符号右移与整数溢出是 UB：改用无符号类型、固定宽度整型（stdint），溢出前显式判断",
+     "keywords": [
+      "c",
+      "未定义行为",
+      "有符号移位",
+      "溢出",
+      "整数",
+      "ub"
+     ],
+     "refs": [
+      "C 标准（ISO/IEC 9899，未定义行为/volatile 语义）"
+     ]
+    },
+    {
+     "id": "c-bitfield-rw",
+     "title": "ISR/主循环共享位域并发读写",
+     "symptom": "读到的新旧值混在一起、偶发错乱",
+     "fix": "跨 ISR 与主循环且 >1 字节或多位组成的变量，访问进临界区（关中断/原子操作），整读整写，别裸读裸改",
+     "keywords": [
+      "c",
+      "位域",
+      "中断",
+      "并发",
+      "原子",
+      "临界区"
+     ],
+     "refs": [
+      "C 标准（ISO/IEC 9899，volatile 与访问语义）"
+     ]
+    },
+    {
+     "id": "c-macro-paren",
+     "title": "宏参数没加括号",
+     "symptom": "宏展开结果和预想不符、表达式错误",
+     "fix": "宏体每个参数与整体都加括号；能用 static inline 就少用宏做计算",
+     "keywords": [
+      "c",
+      "宏",
+      "宏参数",
+      "括号",
+      "inline"
+     ],
+     "refs": [
+      "C 标准（ISO/IEC 9899，宏替换）"
+     ]
+    },
+    {
+     "id": "c-stack-array",
+     "title": "函数内大数组爆栈",
+     "symptom": "调用某函数就 HardFault/乱跑/看门狗复位",
+     "fix": "大缓冲改静态或全局，或查链接脚本把栈加大，别在函数体内开几千字节",
+     "keywords": [
+      "c",
+      "栈",
+      "数组",
+      "hardfault",
+      "静态",
+      "stack"
+     ],
+     "refs": [
+      "ARM Compiler / GCC 工具链文档（链接脚本与栈）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "can",
+   "title": "CAN / FDCAN",
+   "pitfalls": [
+    {
+     "id": "can-bit-timing",
+     "title": "位时序段配错（采样点位置）",
+     "symptom": "总线上偶发错误帧",
+     "fix": "采样点 75-87.5%，用位时序计算器算",
+     "keywords": [
+      "can",
+      "位时序",
+      "采样点",
+      "错误帧",
+      "fdcan"
+     ],
+     "refs": [
+      "ISO 11898-1:2015",
+      "STM32 参考手册（如 RM0090，CAN 控制器章节）"
+     ],
+     "next": "embedded-timing-calc can-bit --clk <CAN_clk_Hz> --baud <baud_bps> --sp <sample_point> --family <bxcan|fdcan>"
+    },
+    {
+     "id": "can-filter",
+     "title": "过滤器没配对",
+     "symptom": "收不到任何报文",
+     "fix": "先全收（掩码全 0）验证链路，再收紧过滤",
+     "keywords": [
+      "can",
+      "过滤器",
+      "filter",
+      "收不到"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，CAN 控制器章节）"
+     ]
+    },
+    {
+     "id": "can-tx-full",
+     "title": "TX 邮箱满没等",
+     "symptom": "发送丢帧",
+     "fix": "查邮箱空标志或用 FIFO 模式",
+     "keywords": [
+      "can",
+      "邮箱",
+      "tx",
+      "丢帧",
+      "fifo"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，CAN 控制器章节）"
+     ]
+    },
+    {
+     "id": "can-term",
+     "title": "终端电阻缺失",
+     "symptom": "边沿畸变通信不稳",
+     "fix": "总线两端 120Ω，示波器看波形",
+     "keywords": [
+      "can",
+      "终端电阻",
+      "120",
+      "边沿"
+     ],
+     "refs": [
+      "ISO 11898-1:2015"
+     ]
+    },
+    {
+     "id": "can-loopback",
+     "title": "没有先做环回自测",
+     "symptom": "分不清是总线/收发器问题还是代码问题",
+     "fix": "先用环回模式（loopback）自发自收验证代码，再上真实总线",
+     "keywords": [
+      "can",
+      "环回",
+      "自测",
+      "loopback",
+      "调试"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，FDCAN 章节）"
+     ]
+    },
+    {
+     "id": "fdcan-clock",
+     "title": "FDCAN 内核时钟没选对",
+     "symptom": "位时序怎么调都错/通信速率不对",
+     "fix": "FDCAN 的内核时钟要单独选源使能，位时序按它计算——内核时钟错了采样点全错",
+     "keywords": [
+      "can",
+      "fdcan",
+      "内核时钟",
+      "位时序",
+      "采样点"
+     ],
+     "next": "embedded-timing-calc can-bit --clk <CAN_clk_Hz> --baud <baud_bps> --sp <sample_point> --family fdcan",
+     "refs": [
+      "STM32 参考手册（如 RM0440，FDCAN 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crc",
+   "title": "CRC 校验",
+   "pitfalls": [
+    {
+     "id": "crc-param-mismatch",
+     "title": "软硬件 CRC 参数对不上",
+     "symptom": "和 PC 工具/对端算的结果不一致",
+     "fix": "CRC 要逐项对齐四要素：多项式、初始值、输入反转、输出反转；四者任一不同都会导致结果不同，逐项比对修正",
+     "keywords": [
+      "crc",
+      "对不上",
+      "多项式",
+      "初始值",
+      "反转",
+      "校验"
+     ],
+     "refs": [
+      "CRC 计算通用定义（多项式/初值/位反转参数）"
+     ]
+    },
+    {
+     "id": "crc-byte-align",
+     "title": "按字访问但数据没对齐",
+     "symptom": "CRC 结果随访问方式变化或读取出错",
+     "fix": "按 CRC 外设要求的访问粒度（字对齐）读写数据寄存器，逐字节喂入时注意字节序/位反转是否符合约定，喂数据顺序要一致",
+     "keywords": [
+      "crc",
+      "对齐",
+      "字",
+      "字节序",
+      "访问"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，CRC 章节）"
+     ]
+    },
+    {
+     "id": "crc-fixed-polynomial",
+     "title": "用了芯片固定多项式",
+     "symptom": "想算自定义多项式算不了",
+     "fix": "确认硬件 CRC 只支持固定的多项式（常见为 CRC-32 等）；需要其它多项式时改用软件按位计算，硬件仅用于匹配的算法",
+     "keywords": [
+      "crc",
+      "多项式",
+      "固定",
+      "软件",
+      "自定义"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，CRC 章节）"
+     ]
+    },
+    {
+     "id": "crc-reset-state",
+     "title": "算多个块时没复位初始值",
+     "symptom": "连续算出的 CRC 诡异或首块后不对",
+     "fix": "每次计算新数据块前先复位 CRC 内核到初始值，再喂数据取结果；多块连续校验时明确是继续累算还是逐块独立",
+     "keywords": [
+      "crc",
+      "复位",
+      "初始值",
+      "连续",
+      "分块"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，CRC 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dac",
+   "title": "DAC 数模转换",
+   "pitfalls": [
+    {
+     "id": "dac-buffer-slew",
+     "title": "输出缓冲/摆率受限",
+     "symptom": "波形爬升缓慢、驱动不稳或高频跟不上",
+     "fix": "确认是否使能/关闭输出缓冲以匹配精度与驱动需求；需要快速变化时留意缓冲带宽与摆率，必要时降负载或选低电平",
+     "keywords": [
+      "dac",
+      "缓冲",
+      "摆率",
+      "波形",
+      "输出"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DAC 章节）"
+     ]
+    },
+    {
+     "id": "dac-load-cap",
+     "title": "负载太重/直连高阻误判",
+     "symptom": "输出电压被拉低或精度下降",
+     "fix": "核对 DAC 输出驱动能力，直连高阻抗负载或接容性负载要评估对精度/响应的负载效应，必要时经运放缓冲",
+     "keywords": [
+      "dac",
+      "负载",
+      "驱动",
+      "高阻",
+      "精度"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DAC 章节）"
+     ],
+     "next": "embedded-timing-calc rc-settle --r <R_ohm> --c <C_F>"
+    },
+    {
+     "id": "dac-dma-align",
+     "title": "DMA 双通道/对齐配置错",
+     "symptom": "多通道波形错位或缺数据",
+     "fix": "核对 DAC DMA 传输的模式与数据对齐（大小端/位宽），多通道用相应模式并保证触发源与缓冲一致",
+     "keywords": [
+      "dac",
+      "dma",
+      "双通道",
+      "对齐",
+      "波形"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DAC 章节）"
+     ]
+    },
+    {
+     "id": "dac-noise-ref",
+     "title": "噪声/参考源引入误差",
+     "symptom": "输出噪声大、抖动或随供电漂",
+     "fix": "用低噪声稳定的参考源给 DAC 供电基准，参考引脚做去耦，避免供电纹波叠加到输出",
+     "keywords": [
+      "dac",
+      "噪声",
+      "参考",
+      "基准",
+      "纹波"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DAC 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dbg",
+   "title": "调试输出与调试器",
+   "pitfalls": [
+    {
+     "id": "dbg-printf",
+     "title": "printf 重定向没做好",
+     "symptom": "printf 什么也不出来",
+     "fix": "按工具链正确重定向：GCC 实现 _write，ArmCC 用 microlib 或 __stdout；确认串口初始化在前",
+     "keywords": [
+      "printf",
+      "重定向",
+      "_write",
+      "microlib",
+      "输出"
+     ],
+     "refs": [
+      "ARM Cortex-M 调试与复位参考手册"
+     ]
+    },
+    {
+     "id": "dbg-semihosting",
+     "title": "semihosting 没有调试器时挂死",
+     "symptom": "脱机跑起来就卡死/复位循环，插上调试器反而正常",
+     "fix": "semihosting 用 BKPT 指令请求宿主，无调试器时触发 BKPT 直接挂死；发布版禁用或换成仿真输出",
+     "keywords": [
+      "semihosting",
+      "bkpt",
+      "挂死",
+      "调试器",
+      "脱机"
+     ],
+     "refs": [
+      "ARM Cortex-M 调试与复位参考手册",
+      "CMSIS-DAP / OpenOCD 文档"
+     ]
+    },
+    {
+     "id": "dbg-swo",
+     "title": "SWO 引脚与波特率",
+     "symptom": "SWO/ITM 输出全是乱码或完全不显示",
+     "fix": "确认 SWO 引脚复用与调试口对应；宿主端波特率要和 core 时钟、分频匹配（如 OpenOCD 的 itm port 配置）",
+     "keywords": [
+      "swo",
+      "itm",
+      "波特率",
+      "引脚",
+      "乱码"
+     ],
+     "refs": [
+      "ARM Cortex-M 调试与复位参考手册"
+     ]
+    },
+    {
+     "id": "dbg-rtt",
+     "title": "RTT 缓冲定位错",
+     "symptom": "RTT 看不到输出或数据错位、起点偏移",
+     "fix": "RTT 控制块要落在内存固定位置且不被优化/回收；按目标内存地址与搜索 id 和宿主配置对齐",
+     "keywords": [
+      "rtt",
+      "segger",
+      "缓冲",
+      "定位",
+      "内存"
+     ],
+     "refs": [
+      "CMSIS-DAP / OpenOCD 文档"
+     ]
+    },
+    {
+     "id": "dbg-dbgmcu",
+     "title": "断点挂着时行为不同",
+     "symptom": "打断点与不打断点时程序行为不一致，挂起时外设不停",
+     "fix": "差异常来自调试冻结/时钟：用调试冻结位（DBGMCU）固化调试期行为，让断点下的定时器/看门狗行为可复现",
+     "keywords": [
+      "断点",
+      "调试",
+      "冻结",
+      "dbgmcu",
+      "看门狗"
+     ],
+     "refs": [
+      "ARM Cortex-M 调试与复位参考手册"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dma",
+   "title": "DMA",
+   "pitfalls": [
+    {
+     "id": "dma-circular",
+     "title": "想连续采集/接收没开循环模式",
+     "symptom": "搬完一次就停，之后数据全丢",
+     "fix": "连续场景打开循环模式；单次模式下每次传输结束要重设数量寄存器并重新启动，别只初始化一次",
+     "keywords": [
+      "dma",
+      "circular",
+      "循环",
+      "单次",
+      "只搬一次",
+      "停"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DMA 控制器循环/普通（单次）模式与数量寄存器 NDTR 重装机制）"
+     ]
+    },
+    {
+     "id": "dma-ht-tc",
+     "title": "乒乓缓冲没用对 HT/TC 分割点",
+     "symptom": "半边数据被覆盖/撕裂",
+     "fix": "半传输中断处理前半缓冲、全传输中断处理后半缓冲，两缓冲交替写入；HT/TC 分割点要对应该模式的缓冲边界",
+     "keywords": [
+      "dma",
+      "ht",
+      "tc",
+      "乒乓",
+      "pingpong",
+      "半传输",
+      "全传输",
+      "撕裂"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DMA 半传输/全传输中断标志 HT/TC 语义）"
+     ]
+    },
+    {
+     "id": "dma-m2m-inc",
+     "title": "内存到内存拷贝地址没自增",
+     "symptom": "只有第一个单元有数据，其余不变",
+     "fix": "源端和目标端两侧都开地址自增（MINC/PINC），否则指针从不前进只在首地址打转",
+     "keywords": [
+      "dma",
+      "m2m",
+      "minc",
+      "pinc",
+      "自增",
+      "内存拷贝"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DMA 源/目标地址自增位 MINC/PINC）"
+     ]
+    },
+    {
+     "id": "dma-width",
+     "title": "源/目标传输宽度与指针类型不符",
+     "symptom": "数据错位或被截断，数值像被压缩",
+     "fix": "两边传输宽度一致（按字节数组搬就配 8 位），别让指针与传输宽度对不上",
+     "keywords": [
+      "dma",
+      "宽度",
+      "psize",
+      "dsize",
+      "错位",
+      "字节"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DMA 传输宽度 PSIZE/DSIZE）"
+     ]
+    },
+    {
+     "id": "dma-fifo-burst",
+     "title": "突发长度与 FIFO 阈值矛盾",
+     "symptom": "突发被拆散或报配置错，高带宽源欠载",
+     "fix": "使能突发的前提是传输宽度和 FIFO 阈值能承载该突发长度；把 FIFO 阈值和数据大小配到与突发匹配",
+     "keywords": [
+      "dma",
+      "fifo",
+      "突发",
+      "burst",
+      "阈值",
+      "欠载"
+     ],
+     "refs": [
+      "STM32G4 参考手册 RM0440",
+      "STM32H7 参考手册 RM0433"
+     ]
+    },
+    {
+     "id": "dma-req",
+     "title": "外设请求线/DMAMUX 源选错",
+     "symptom": "DMA 一直不触发或误触发",
+     "fix": "对照该系列手册的 DMA 请求映射表重选请求源；带 DMAMUX 的新系列重点核对通道选择配置",
+     "keywords": [
+      "dma",
+      "请求",
+      "dmamux",
+      "映射",
+      "不触发",
+      "误触发"
+     ],
+     "refs": [
+      "STM32G4 参考手册 RM0440",
+      "STM32H7 参考手册 RM0433"
+     ]
+    },
+    {
+     "id": "dma-priority",
+     "title": "高带宽流优先级太低欠载",
+     "symptom": "高带宽外设偶发丢数、传输被拖长",
+     "fix": "按带宽给流/通道分优先级，高带宽传输提优先级并合理分级；ISR 里快速清标志别堵塞新请求",
+     "keywords": [
+      "dma",
+      "优先级",
+      "带宽",
+      "欠载",
+      "争用"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DMA 通道/流传输优先级 PL）"
+     ]
+    },
+    {
+     "id": "dma-flags",
+     "title": "标志清除顺序/口径用错（写 1 清）",
+     "symptom": "传完中断不再进或一直停在完成态",
+     "fix": "先清标志再改配置再启动；这类标志是写 1 清零，别用写 0 或读清的方式",
+     "keywords": [
+      "dma",
+      "标志",
+      "清除",
+      "写1",
+      "中断",
+      "顺序"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，DMA 状态标志与写 1 清零清除寄存器 IFCR）"
+     ],
+     "next": "embedded-register-lookup fields <DMA>.IFCR --chip <芯片>"
+    }
+   ]
+  },
+  {
+   "id": "eth",
+   "title": "以太网 / LWIP",
+   "pitfalls": [
+    {
+     "id": "eth-rmii-clock",
+     "title": "RMII 50MHz 参考时钟缺失",
+     "symptom": "以太网不通、PHY 不工作/读不到地址",
+     "fix": "RMII 必须提供 50MHz 参考时钟（外部或 MCU 时钟输出），确认供给并落到 PHY 的 REF_CLK/对应引脚",
+     "keywords": [
+      "eth",
+      "rmii",
+      "50mhz",
+      "参考时钟",
+      "ref_clk",
+      "phy"
+     ],
+     "refs": [
+      "RMII 接口规范（50MHz 参考时钟）"
+     ]
+    },
+    {
+     "id": "eth-phy-mdio",
+     "title": "PHY 地址与 MDIO 频率",
+     "symptom": "读不到 PHY 寄存器/返回 ID 不对",
+     "fix": "PHY 地址由硬件上下拉决定，软件配置要一致；MDIO 时钟控制在规范范围内",
+     "keywords": [
+      "eth",
+      "phy",
+      "地址",
+      "mdio",
+      "读不到"
+     ],
+     "refs": [
+      "STM32 以太网控制器章节（RM0440 或对应系列）"
+     ]
+    },
+    {
+     "id": "eth-desc-cache",
+     "title": "描述符/缓冲 cache 一致性",
+     "symptom": "丢包、数据错乱、DMA 卡住",
+     "fix": "带 cache 的核上对描述符和收发缓冲做 clean/invalidate 并保证对齐，别让 CPU 和 DMA 读到的是一份脏数据",
+     "keywords": [
+      "eth",
+      "描述符",
+      "cache",
+      "一致性",
+      "clean",
+      "invalidate",
+      "对齐"
+     ],
+     "refs": [
+      "STM32 以太网控制器章节（RM0440 或对应系列）"
+     ]
+    },
+    {
+     "id": "eth-lwip-mem",
+     "title": "lwIP 内存池/堆太小",
+     "symptom": "连接数一多就丢包、分配失败",
+     "fix": "按接口数/连接数调大 PBUF_POOL_SIZE、MEM_SIZE 等内存配置；改完配合内存使用重新估算",
+     "keywords": [
+      "eth",
+      "lwip",
+      "内存",
+      "pbuf",
+      "mem",
+      "丢包"
+     ],
+     "refs": [
+      "lwIP 官方文档（内存配置）"
+     ]
+    },
+    {
+     "id": "eth-ping-layer",
+     "title": "ping 不通没有分层查",
+     "symptom": "PING 不通、数据完全出不去",
+     "fix": "按 链路→PHY 寄存器→MAC→DHCP/IP→路由 逐层定位：先看 link 状态和 PHY 寄存器，再往上查，不要一头扎进应用层",
+     "keywords": [
+      "eth",
+      "ping",
+      "分层",
+      "链路",
+      "phy",
+      "dhcp",
+      "ip"
+     ],
+     "refs": [
+      "lwIP 官方文档（内存配置）",
+      "STM32 以太网控制器章节（RM0440 或对应系列）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "exti",
+   "title": "EXTI / NVIC 中断",
+   "pitfalls": [
+    {
+     "id": "exti-flag",
+     "title": "标志位没清/清错位置",
+     "symptom": "中断只进一次或狂进",
+     "fix": "严格按 RM 的清除顺序（EXTI 的 PR 写 1 清零）",
+     "keywords": [
+      "中断",
+      "标志位",
+      "清除",
+      "exti",
+      "pr",
+      "只进一次"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，EXTI 章节，PR 写 1 清零）"
+     ]
+    },
+    {
+     "id": "exti-group",
+     "title": "优先级分组理解错",
+     "symptom": "嵌套行为和预期不符",
+     "fix": "全工程统一一个分组，只初始化一次",
+     "keywords": [
+      "优先级",
+      "分组",
+      "嵌套",
+      "nvic"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)"
+     ]
+    },
+    {
+     "id": "exti-slow-isr",
+     "title": "高优先级中断里做慢活",
+     "symptom": "低优先级中断饿死/看门狗复位",
+     "fix": "ISR 只做取数据+置标志，活儿丢给主循环/任务",
+     "keywords": [
+      "中断",
+      "isr",
+      "慢",
+      "饿死",
+      "看门狗"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)"
+     ]
+    },
+    {
+     "id": "exti-rtos-prio",
+     "title": "FreeRTOS：超 MAX_SYSCALL 优先级调 API",
+     "symptom": "直接挂死",
+     "fix": "中断优先级数值 ≥ configMAX_SYSCALL（数值大=优先级低）",
+     "keywords": [
+      "freertos",
+      "中断",
+      "优先级",
+      "max_syscall",
+      "挂死"
+     ],
+     "refs": [
+      "FreeRTOS 官方文档（configMAX_SYSCALL_INTERRUPT_PRIORITY / 中断安全 API）"
+     ]
+    },
+    {
+     "id": "exti-line-map",
+     "title": "EXTI 线映射配错（同一号线多端口）",
+     "symptom": "配置了 PB0 的外部中断，实际响应的是 PA0（或没响应）",
+     "fix": "同一号线只能选一个端口——EXTICR 映射寄存器要配对",
+     "keywords": [
+      "exti",
+      "映射",
+      "exticr",
+      "端口",
+      "引脚"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，EXTI/SYSCFG 章节）"
+     ]
+    },
+    {
+     "id": "exti-nvic",
+     "title": "EXTI 使能了但 NVIC 没开",
+     "symptom": "pending 置位但就是不进中断",
+     "fix": "EXTI 的 IMR/EMR + NVIC 的 ISER/优先级，两层使能缺一不可",
+     "keywords": [
+      "exti",
+      "nvic",
+      "使能",
+      "pending",
+      "不进中断"
+     ],
+     "next": "embedded-register-lookup irq <EXTI_IRQn> --chip <芯片>",
+     "refs": [
+      "STM32 参考手册（如 RM0440，EXTI/SYSCFG 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flash",
+   "title": "片内 Flash",
+   "pitfalls": [
+    {
+     "id": "fl-keyr-bsy",
+     "title": "擦写前没解锁且没等 BSY",
+     "symptom": "擦写没生效、状态位报错或程序继续跑在读到的旧数据",
+     "fix": "按参考手册先写 KEYR 解锁序列，操作期间轮询 BSY 忙标志到空闲；整页/整块擦除要等（毫秒级，属于阻塞操作）",
+     "keywords": [
+      "flash",
+      "解锁",
+      "keyr",
+      "擦除",
+      "busy"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，片内闪存章节）"
+     ],
+     "next": "embedded-register-lookup fields <FLASH>.KEYR <FLASH>.CR <FLASH>.SR --chip <芯片>"
+    },
+    {
+     "id": "fl-erase-in-isr",
+     "title": "在中断里做页擦除",
+     "symptom": "中断耗时过长、实时性崩坏或系统卡死",
+     "fix": "页/块擦除是毫秒级耗时操作，不要放在中断服务程序里；改为在任务上下文中做或用后台状态机捱完成",
+     "keywords": [
+      "flash",
+      "擦除",
+      "中断",
+      "isr",
+      "耗时"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，片内闪存章节）"
+     ]
+    },
+    {
+     "id": "fl-write-align",
+     "title": "写入粒度/对齐没按 flash 要求",
+     "symptom": "写入校验不过或相对地址偏移被拒",
+     "fix": "按芯片 flash 写粒度（半字/双字等）整单位写入；遇到只能整行/整块擦写的 ECC 型闪存，读取改写时先保存整行旧数据再合并写入",
+     "keywords": [
+      "flash",
+      "写入",
+      "对齐",
+      "半字",
+      "双字",
+      "读改写"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，片内闪存章节）"
+     ]
+    },
+    {
+     "id": "fl-stall-porch",
+     "title": "擦写期间取指被暂停",
+     "symptom": "擦写时中断/主流程卡顿，尤其跑在 flash 里的代码",
+     "fix": "flash 擦写期间 CPU/ISR 取指可能被暂停；把期间必须响应的关键中断向量或代码搬到 RAM 执行，或推迟 flash 操作到空闲窗口",
+     "keywords": [
+      "flash",
+      "stall",
+      "取指",
+      "ram",
+      "擦写"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，片内闪存章节）"
+     ]
+    },
+    {
+     "id": "fl-option-byte-reload",
+     "title": "选项字节改写后没重载/双 bank 没处理好",
+     "symptom": "改了的配置不生效，或 bank 映射/启动有问题",
+     "fix": "改写选项字节后按参考手册触发重载（系统复位）使其生效；双 bank 芯片写另一 bank 时注意总线接口与地址映射",
+     "keywords": [
+      "flash",
+      "选项字节",
+      "重载",
+      "双bank",
+      "reload"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，片内闪存章节）"
+     ],
+     "next": "embedded-register-lookup fields <FLASH>.OPTCR --chip <芯片>"
+    },
+    {
+     "id": "fl-qspi-xip",
+     "title": "QSPI 内存映射（XIP）模式互斥与 dummy cycles",
+     "symptom": "内存映射读出全 FF 或错位；映射模式下直接写 flash 失败",
+     "fix": "内存映射模式与命令接口互斥：映射使能后不能继续用命令接口写/擦 flash，写擦前先退出映射、操作完再重进；dummy cycles 与 flash 型号和读命令（四线 fast read）精确对应，配错会读出错位或全 FF；换型号/换读指令后重核 dummy 数与容量参数",
+     "keywords": [
+      "qspi",
+      "xip",
+      "内存映射",
+      "dummy",
+      "片外",
+      "四线"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0433，QUADSPI 内存映射模式与 dummy cycle 说明）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gpio",
+   "title": "GPIO",
+   "pitfalls": [
+    {
+     "id": "gpio-af",
+     "title": "复用没切 AF 模式",
+     "symptom": "外设完全无输出",
+     "fix": "读 MODER/AFR 回读确认",
+     "keywords": [
+      "gpio",
+      "复用",
+      "af",
+      "无输出",
+      "moder"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，GPIO 章节）"
+     ]
+    },
+    {
+     "id": "gpio-i2c-pushpull",
+     "title": "I2C 引脚配成推挽",
+     "symptom": "总线卡死/烧器件",
+     "fix": "I2C 必须 AF+开漏+上拉（4.7k 典型）",
+     "keywords": [
+      "i2c",
+      "推挽",
+      "开漏",
+      "上拉",
+      "卡死"
+     ],
+     "next": "embedded-timing-calc i2c-rp --bus fast --cb <Cb_pF>",
+     "refs": [
+      "STM32 参考手册（如 RM0440，GPIO 章节）"
+     ]
+    },
+    {
+     "id": "gpio-5v",
+     "title": "非 FT 引脚接 5V",
+     "symptom": "电平不匹配/引脚损坏",
+     "fix": "查 datasheet 的 FT（five volt tolerant）标记",
+     "keywords": [
+      "5v",
+      "ft",
+      "电平",
+      "容忍"
+     ],
+     "refs": [
+      "对应芯片数据手册（引脚 FT 标记/绝对最大额定值）"
+     ]
+    },
+    {
+     "id": "gpio-analog",
+     "title": "模拟脚没设模拟模式",
+     "symptom": "ADC 采集噪声大",
+     "fix": "模拟外设引脚设 analog 模式并关施密特触发器",
+     "keywords": [
+      "模拟",
+      "analog",
+      "噪声",
+      "adc"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，GPIO 章节）"
+     ]
+    },
+    {
+     "id": "gpio-af-conflict",
+     "title": "两个外设抢同一个引脚",
+     "symptom": "其中一个外设莫名失效（后配置的把复用抢走）",
+     "fix": "对照引脚复用表做全局分配；初始化顺序定好并注释谁在用哪个引脚",
+     "keywords": [
+      "gpio",
+      "复用",
+      "冲突",
+      "引脚分配"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，GPIO 章节）"
+     ]
+    },
+    {
+     "id": "gpio-speed",
+     "title": "输出速率档位没配",
+     "symptom": "高速信号边沿畸变、EMI 超标",
+     "fix": "按信号速率选 OSPEEDR 档位；低速信号降档降 EMI",
+     "keywords": [
+      "gpio",
+      "速率",
+      "ospeed",
+      "边沿",
+      "emi"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，GPIO 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "i2c",
+   "title": "I2C",
+   "pitfalls": [
+    {
+     "id": "i2c-pullup",
+     "title": "上拉电阻没接/太大",
+     "symptom": "SDA/SCL 上不去高电平",
+     "fix": "示波器看上升沿；4.7k 起步按总线电容调",
+     "keywords": [
+      "i2c",
+      "上拉",
+      "电阻",
+      "上升沿"
+     ],
+     "next": "embedded-timing-calc i2c-rp --bus fast --cb <Cb_pF>",
+     "refs": [
+      "UM10204 I2C-bus specification",
+      "STM32 参考手册（如 RM0440，I2C 章节）"
+     ]
+    },
+    {
+     "id": "i2c-addr",
+     "title": "从机地址 7 位/8 位写法混",
+     "symptom": "NAK（地址都不对）",
+     "fix": "看清 HAL API 约定（7 位地址是否需左移）",
+     "keywords": [
+      "i2c",
+      "地址",
+      "7位",
+      "8位",
+      "nak"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，I2C 章节）",
+      "UM10204 I2C-bus specification"
+     ]
+    },
+    {
+     "id": "i2c-stuck",
+     "title": "总线被从机拉死",
+     "symptom": "SDA 一直低",
+     "fix": "9 脉冲解救时序或断电重启外设",
+     "keywords": [
+      "i2c",
+      "总线",
+      "拉死",
+      "sda",
+      "解救"
+     ],
+     "refs": [
+      "UM10204 I2C-bus specification"
+     ]
+    },
+    {
+     "id": "i2c-f1-sr",
+     "title": "读 SR 后必须读 DR 的老 F1 陷阱",
+     "symptom": "标志位顺序错乱卡在 EV 里",
+     "fix": "严格按状态机图（F1 尤甚，G4/H7 已简化）",
+     "keywords": [
+      "i2c",
+      "f1",
+      "sr",
+      "dr",
+      "ev",
+      "状态机"
+     ],
+     "refs": [
+      "STM32F1 参考手册 RM0008（I2C 章节）"
+     ]
+    },
+    {
+     "id": "i2c-stretch",
+     "title": "时钟拉伸没考虑",
+     "symptom": "快从机数据丢",
+     "fix": "查从机 datasheet 支持的速率（400k/1000k）",
+     "keywords": [
+      "i2c",
+      "时钟拉伸",
+      "stretch",
+      "速率"
+     ],
+     "refs": [
+      "UM10204 I2C-bus specification"
+     ]
+    },
+    {
+     "id": "i2c-timeout-recovery",
+     "title": "总线挂死没有恢复机制",
+     "symptom": "一次从机拉死，之后永久瘫痪",
+     "fix": "驱动里加超时+恢复路径（9 脉冲/外设复位/重上电），别裸等标志",
+     "keywords": [
+      "i2c",
+      "超时",
+      "恢复",
+      "拉死",
+      "健壮性"
+     ],
+     "refs": [
+      "UM10204 I2C-bus specification"
+     ]
+    },
+    {
+     "id": "i2c-eeprom-page",
+     "title": "I2C EEPROM 页写越界",
+     "symptom": "跨页写长数据只写了部分、数据错",
+     "fix": "按页边界断开、每页写不超过页大小；每页写完等写周期（~5ms，用 ACK 轮询或延时）",
+     "keywords": [
+      "i2c",
+      "eeprom",
+      "页写",
+      "写周期",
+      "5ms",
+      "越界"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "link",
+   "title": "启动与链接",
+   "pitfalls": [
+    {
+     "id": "link-vtor",
+     "title": "向量表偏移没设",
+     "symptom": "中断进错/跳转 bootloader 后程序跑飞",
+     "fix": "程序映射到非 0 基址就配向量表偏移寄存器；向量表放内存、偏移按表大小对齐",
+     "keywords": [
+      "链接",
+      "vtor",
+      "向量表",
+      "bootloader",
+      "偏移"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)"
+     ]
+    },
+    {
+     "id": "link-stack-heap",
+     "title": "栈/堆大小两处配置不一致",
+     "symptom": "栈溢出、malloc 失败、栈堆重叠",
+     "fix": "链接脚本和启动文件里的栈/堆大小（如 __STACK_SIZE 与 startup 汇编）要一致，按实际使用重新估算",
+     "keywords": [
+      "栈",
+      "堆",
+      "链接脚本",
+      "startup",
+      "stack",
+      "heap",
+      "溢出"
+     ],
+     "refs": [
+      "GNU ld / 链接器脚本文档"
+     ]
+    },
+    {
+     "id": "link-overflow",
+     "title": "段溢出",
+     "symptom": "链接报 .bss/.data/FLASH/SRAM overflow 或运行期异常",
+     "fix": "看链接报告与 map 文件占用；精简只读/数据段、加大内存分区或换更大容量芯片，别压线硬跑",
+     "keywords": [
+      "链接",
+      "溢出",
+      "overflow",
+      "flash",
+      "sram",
+      "bss"
+     ],
+     "refs": [
+      "GNU ld / 链接器脚本文档"
+     ]
+    },
+    {
+     "id": "link-ramfunc",
+     "title": "函数放 RAM 段属性",
+     "symptom": "RAM 里的函数没跑或复位后被冲掉",
+     "fix": "用段属性把函数放进指定 RAM 段，并保证启动时把它拷贝进 RAM 并落到正确区域，查链接脚本的搬运处理",
+     "keywords": [
+      "ram",
+      "函数",
+      "段属性",
+      "sram",
+      "section"
+     ],
+     "refs": [
+      "GNU ld / 链接器脚本文档"
+     ]
+    },
+    {
+     "id": "link-sysinit",
+     "title": "时钟/SystemInit 调用顺序",
+     "symptom": "时钟没配起来、外设访问异常",
+     "fix": "启动文件在主入口前调 SystemInit 配系统时钟并拷贝数据段；核对向量表入口、SystemInit 是否被优化或覆盖",
+     "keywords": [
+      "systeminit",
+      "启动文件",
+      "时钟",
+      "入口"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)",
+      "GNU ld / 链接器脚本文档"
+     ]
+    },
+    {
+     "id": "link-init-array",
+     "title": "初始化数组没跑",
+     "symptom": "全局变量初始值不对、C++ 构造不执行",
+     "fix": "启动文件要遍历 .init_array/.preinit_array 执行编译器生成的初始化；确认链接器正确输出这些段",
+     "keywords": [
+      "init_array",
+      "初始化",
+      "全局变量",
+      "启动"
+     ],
+     "refs": [
+      "GNU ld / 链接器脚本文档"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modbus",
+   "title": "Modbus RTU/TCP",
+   "pitfalls": [
+    {
+     "id": "modbus-frame-gap",
+     "title": "RTU 帧间隔没按 3.5 字符判",
+     "symptom": "从站收不到完整报文、相邻帧粘连",
+     "fix": "帧尾用字节间静默间隔（3.5 字符）判定，靠定时器计时，别只按包长切",
+     "keywords": [
+      "modbus",
+      "rtu",
+      "帧间隔",
+      "3.5字符",
+      "超时",
+      "静默"
+     ],
+     "refs": [
+      "Modbus over Serial Line 规范",
+      "Modbus 应用协议规范（Modbus Application Protocol V1.1b3）"
+     ]
+    },
+    {
+     "id": "modbus-crc",
+     "title": "CRC 计算/字节序逐项核对",
+     "symptom": "从站回异常码或 NACK",
+     "fix": "对照 CRC16（预置 0xFFFF、按位处理、结果低字节先发）逐项核对初值/多项式/反转/字节序，别照抄网上算法",
+     "keywords": [
+      "modbus",
+      "crc",
+      "校验",
+      "字节序",
+      "0xffff"
+     ],
+     "refs": [
+      "Modbus 应用协议规范（Modbus Application Protocol V1.1b3）"
+     ]
+    },
+    {
+     "id": "modbus-addr-func",
+     "title": "从站地址/功能码/异常码没对齐",
+     "symptom": "主站超时、从站不应答或报错",
+     "fix": "核对请求中的本机从站地址与功能码支持范围；读回异常码 01 非法功能/02 非法地址/03 非法数据/04 从站故障",
+     "keywords": [
+      "modbus",
+      "从站地址",
+      "功能码",
+      "异常码",
+      "超时"
+     ],
+     "refs": [
+      "Modbus 应用协议规范（Modbus Application Protocol V1.1b3）"
+     ]
+    },
+    {
+     "id": "modbus-reg-offset",
+     "title": "寄存器地址 0 基/1 基搞混",
+     "symptom": "读到的寄存器总差 1 个",
+     "fix": "协议地址是 0 基、数据表索引常给 1 基，转换时别差 1；整条链路用同一口径并在注释写明",
+     "keywords": [
+      "modbus",
+      "寄存器地址",
+      "0基",
+      "1基",
+      "偏移"
+     ],
+     "refs": [
+      "Modbus 应用协议规范（Modbus Application Protocol V1.1b3）"
+     ]
+    },
+    {
+     "id": "modbus-tcp-trid",
+     "title": "TCP 网关事务标识没核对",
+     "symptom": "并发请求响应错乱、回包对不上",
+     "fix": "每个请求递增事务标识（transaction id），响应必须校验回显的事务标识，超时重发用新事务标识",
+     "keywords": [
+      "modbus",
+      "tcp",
+      "事务标识",
+      "交易号",
+      "并发",
+      "网关"
+     ],
+     "refs": [
+      "Modbus 应用协议规范（Modbus Application Protocol V1.1b3）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mpu",
+   "title": "MPU",
+   "pitfalls": [
+    {
+     "id": "mpu-size-align",
+     "title": "区域大小与对齐",
+     "symptom": "MPU 区域设置不生效或使能时配置被拒",
+     "fix": "区域大小必须是 2 的幂，基址按该大小对齐；先算好对齐关系再写配置，不要随手给任意尺寸",
+     "keywords": [
+      "mpu",
+      "2的幂",
+      "对齐",
+      "区域大小",
+      "size"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)",
+      "CMSIS Core（MPU 配置）"
+     ]
+    },
+    {
+     "id": "mpu-srd",
+     "title": "子区域掩码 SRD 误禁",
+     "symptom": "区域内有一部分地址被意外禁止访问",
+     "fix": "检查子区域禁止位 SRD：只有大小 ≥128 字节的 region 才能用 SRD 拆分，被屏蔽的子区不属于允许范围；核对 SRD 与真实使用区间",
+     "keywords": [
+      "mpu",
+      "srd",
+      "子区域",
+      "掩码",
+      "禁止"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)",
+      "CMSIS Core（MPU 配置）"
+     ]
+    },
+    {
+     "id": "mpu-bgnd",
+     "title": "背景区域（默认内存映射）语义",
+     "symptom": "没被任何 region 覆盖的地址访问行为异常",
+     "fix": "未被任何 region 覆盖的地址走默认内存映射（背景区域），是否对特权代码开放由 MPU CTRL 的 PRIVDEFENA 决定；想改默认属性就新增一个覆盖该地址范围的 region，别把 region 0 当成背景区域",
+     "keywords": [
+      "mpu",
+      "背景区域",
+      "background",
+      "默认属性",
+      "privdefena"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)"
+     ]
+    },
+    {
+     "id": "mpu-enable-order",
+     "title": "先配 region 再使能 MPU",
+     "symptom": "使能后内存访问仍不受预期约束",
+     "fix": "先逐个配置 region，最后写使能；使能后再改 region 要按规范重写并重新使能，顺序不能反",
+     "keywords": [
+      "mpu",
+      "使能",
+      "顺序",
+      "enable",
+      "region"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)",
+      "CMSIS Core（MPU 配置）"
+     ]
+    },
+    {
+     "id": "mpu-xn",
+     "title": "XN 位与取指",
+     "symptom": "CPU 跳进数据区/受保护区取指触发 HardFault",
+     "fix": "可执行区域不要设 XN；数据区设 XN 防止数据被当指令执行；跳转前确认目标区域的可执行属性",
+     "keywords": [
+      "mpu",
+      "xn",
+      "取指",
+      "指令",
+      "hardfault"
+     ],
+     "refs": [
+      "ARMv7-M Architecture Reference Manual (DDI 0403)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pwr",
+   "title": "低功耗 PWR",
+   "pitfalls": [
+    {
+     "id": "pwr-wake-clock",
+     "title": "唤醒后时钟回落没重配",
+     "symptom": "唤醒后串口乱码、定时不准",
+     "fix": "唤醒后重跑时钟初始化（PLL 重启+切换）；外设时钟源重算",
+     "keywords": [
+      "低功耗",
+      "唤醒",
+      "时钟",
+      "pll",
+      "hsi",
+      "msi"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，低功耗章节）"
+     ]
+    },
+    {
+     "id": "pwr-wakeup-flag",
+     "title": "进睡前唤醒标志没清",
+     "symptom": "进不了低功耗或立刻被唤醒",
+     "fix": "先清唤醒标志再使能唤醒源最后进低功耗，顺序别乱",
+     "keywords": [
+      "低功耗",
+      "唤醒标志",
+      "wuf",
+      "顺序"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，低功耗章节）"
+     ]
+    },
+    {
+     "id": "pwr-sram-retention",
+     "title": "待机模式 SRAM 不保持",
+     "symptom": "standby 醒来变量丢了",
+     "fix": "待机模式 SRAM 内容不保持——要保留数据换 stop 模式，或用保持域/备份域",
+     "keywords": [
+      "低功耗",
+      "standby",
+      "sram",
+      "保持",
+      "数据丢失"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，低功耗章节）"
+     ]
+    },
+    {
+     "id": "pwr-gpio-leak",
+     "title": "低功耗电流降不下来先查引脚",
+     "symptom": "进了停机电流仍偏大",
+     "fix": "悬空引脚配模拟输入防漏电；查调试口/外设时钟是否关干净",
+     "keywords": [
+      "低功耗",
+      "漏电",
+      "引脚",
+      "电流",
+      "模拟"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，GPIO 章节，未用引脚处理）"
+     ]
+    },
+    {
+     "id": "pwr-pvd-bor",
+     "title": "PVD/BOR 电压监控没用来抢掉电",
+     "symptom": "掉电瞬间数据没保存就复位",
+     "fix": "使能 PVD/BOR 阈值与中断，在电压跌到危险区前给提前量，中断里把关键参数写非易失（Flash 页/备份寄存器）",
+     "keywords": [
+      "pvd",
+      "bor",
+      "电量",
+      "掉电",
+      "电压监控",
+      "保存"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    },
+    {
+     "id": "pwr-pvd-save",
+     "title": "掉电抢救放慢中断里",
+     "symptom": "电压跌下去后还没存完就挂了",
+     "fix": "PVD 中断给最高优先级抢占，ISR 只做最关键的保存（小量关键参数），慢操作留主流程",
+     "keywords": [
+      "pvd",
+      "掉电",
+      "中断优先级",
+      "保存参数",
+      "抢救"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rcc",
+   "title": "RCC / 时钟",
+   "pitfalls": [
+    {
+     "id": "rcc-no-enable",
+     "title": "外设时钟没开就访问寄存器",
+     "symptom": "HardFault（PRECISERR）或写入无效",
+     "fix": "使能后回读外设寄存器验证；宁可多开不可漏",
+     "keywords": [
+      "时钟",
+      "使能",
+      "rcc",
+      "hardfault",
+      "写入无效",
+      "preciserr"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，复位与时钟控制 RCC 章节）"
+     ],
+     "next": "embedded-register-verify check <file.c> --chip <芯片>"
+    },
+    {
+     "id": "rcc-vos",
+     "title": "PLL 超频电压档没跟上",
+     "symptom": "系统不稳/起不来",
+     "fix": "查 H7/F4 的 VOS 电压档位与频率对应表",
+     "keywords": [
+      "pll",
+      "vos",
+      "超频",
+      "电压",
+      "不稳"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RCC 章节）"
+     ]
+    },
+    {
+     "id": "rcc-hsi-uart",
+     "title": "HSI 精度当晶振用",
+     "symptom": "UART 长距离通信乱码",
+     "fix": "HSI ±1% 精度，UART 误差>2% 误码；时钟源换 HSE",
+     "keywords": [
+      "hsi",
+      "hse",
+      "精度",
+      "乱码",
+      "波特率",
+      "uart"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，复位与时钟控制 RCC 章节）"
+     ],
+     "next": "embedded-timing-calc uart --pclk <HSI_Hz> --baud <baud_bps>"
+    },
+    {
+     "id": "rcc-tim-clk",
+     "title": "定时器时钟源选错（APB×1 vs ×2）",
+     "symptom": "定时周期差一倍",
+     "fix": "APB 分频>1 时定时器时钟 = PCLK×2",
+     "keywords": [
+      "定时器",
+      "apb",
+      "分频",
+      "周期",
+      "tim"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，复位与时钟控制 RCC 章节）"
+     ],
+     "next": "embedded-timing-calc timer --pclk <APB_Hz> --freq <Hz>"
+    },
+    {
+     "id": "rcc-lse-startup",
+     "title": "LSE 起振慢或不起，RTC 走不准",
+     "symptom": "RTC 停走/走时异常，等 LSERDY 超时",
+     "fix": "查 32.768k 晶振负载电容；起振等待要带超时兜底（起振失败走 LSI 并报错）",
+     "keywords": [
+      "rcc",
+      "lse",
+      "rtc",
+      "晶振",
+      "超时"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，复位与时钟控制 RCC 章节）"
+     ]
+    },
+    {
+     "id": "rcc-mco",
+     "title": "MCO 引脚看不到时钟",
+     "symptom": "示波器上 MCO 无输出",
+     "fix": "MCO 也要配 AF 复用；查 MCO 源选择与分频是否生效",
+     "keywords": [
+      "rcc",
+      "mco",
+      "时钟输出",
+      "示波器"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RCC 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rtc",
+   "title": "RTC 实时时钟",
+   "pitfalls": [
+    {
+     "id": "rtc-bkp-wpr",
+     "title": "备份域/写保护链没解开",
+     "symptom": "写 RTC 或备份寄存器无效",
+     "fix": "按链解锁：先开 PWR 的 DBP（备份域访问）使能位，再通过 WPR 写保护键进入配置写，之后才能进初始化模式改时间",
+     "keywords": [
+      "rtc",
+      "备份域",
+      "写保护",
+      "dbp",
+      "wpr"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RTC 章节）"
+     ]
+    },
+    {
+     "id": "rtc-first-init",
+     "title": "上电首次初始化判定不准",
+     "symptom": "每次复位都重算时间或数据被覆盖",
+     "fix": "用备份域复位标志（或备份寄存器的魔数标记）判断是否首次上电；条件满足才初始化 RTC 与备份寄存器，否则保留现有时间",
+     "keywords": [
+      "rtc",
+      "首次",
+      "初始化",
+      "备份域",
+      "标志"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RTC 章节）"
+     ]
+    },
+    {
+     "id": "rtc-lse-slow",
+     "title": "LSE 起振慢/没起",
+     "symptom": "RTC 不走或每次都等到超时才准",
+     "fix": "LSE 起振可能有秒级延迟，等起振就绪标志再初始化；用测量/校准补偿晶振偏差，起振失败时按配置兜底到 LSI 或记录错误",
+     "keywords": [
+      "rtc",
+      "lse",
+      "起振",
+      "晶振",
+      "兜底"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RTC 章节）"
+     ]
+    },
+    {
+     "id": "rtc-rsf-lock",
+     "title": "日历寄存器同步/锁没处理",
+     "symptom": "读到的日期时间错乱或写入被忽略",
+     "fix": "按参考手册等待日历同步完成标志后再读写；把秒/分/时/日期作为一个完整值读取，避免跨寄存器读造成不一致",
+     "keywords": [
+      "rtc",
+      "日历",
+      "rsf",
+      "同步",
+      "锁"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RTC 章节）"
+     ]
+    },
+    {
+     "id": "rtc-wake-clock",
+     "title": "唤醒定时器时钟口径/单位搞错",
+     "symptom": "唤醒周期完全不对或不像预期",
+     "fix": "先确认唤醒定时器用的时钟源与预分频口径，换算触发周期时用同一个时基；需要保存上下文就借助备份寄存器（注意其写保护）",
+     "keywords": [
+      "rtc",
+      "唤醒",
+      "定时器",
+      "时钟口径",
+      "备份寄存器"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，RTC 章节）"
+     ],
+     "next": "embedded-timing-calc timer --pclk <RTC_CLK_Hz> --freq <wake_Hz>"
+    }
+   ]
+  },
+  {
+   "id": "sd",
+   "title": "SD 卡 / FATFS",
+   "pitfalls": [
+    {
+     "id": "sd-init-clock",
+     "title": "上电初始化时钟超过 400kHz",
+     "symptom": "卡初始化失败、CMD0 无响应",
+     "fix": "初始化阶段把时钟压到 400kHz 以下进入卡模式（SPI/SD），身份识别完成后再提高时钟",
+     "keywords": [
+      "sd",
+      "时钟",
+      "400khz",
+      "初始化",
+      "cmd0"
+     ],
+     "refs": [
+      "SD 卡物理层规范（SD Physical Layer Simplified Specification）"
+     ]
+    },
+    {
+     "id": "sd-diskio",
+     "title": "diskio 实现层出问题",
+     "symptom": "挂载失败、一直 busy、读写成块错",
+     "fix": "先查 disk_initialize/disk_status/disk_read 的返回值和底层实现，FatFs 挂载失败 90% 出在 diskio 层",
+     "keywords": [
+      "sd",
+      "fatfs",
+      "diskio",
+      "挂载",
+      "disk_status"
+     ],
+     "refs": [
+      "FatFs 官方文档（diskio 层）"
+     ]
+    },
+    {
+     "id": "sd-dma-align",
+     "title": "DMA 与缓冲对齐",
+     "symptom": "SD DMA 搬出错、数据错位",
+     "fix": "缓冲地址与长度对齐到块/字边界，必要时用对齐缓冲或二次拷贝",
+     "keywords": [
+      "sd",
+      "dma",
+      "对齐",
+      "缓冲"
+     ],
+     "refs": [
+      "SD 卡物理层规范（SD Physical Layer Simplified Specification）"
+     ]
+    },
+    {
+     "id": "sd-wp-hotplug",
+     "title": "写保护/热插拔重挂载",
+     "symptom": "换卡后不识别、写失败、读不到新卡",
+     "fix": "实现卡插入/移除检测并在插拔后重挂载，处理写保护，挂载前重新初始化卡",
+     "keywords": [
+      "sd",
+      "写保护",
+      "热插拔",
+      "重挂载",
+      "mount"
+     ],
+     "refs": [
+      "FatFs 官方文档（diskio 层）"
+     ]
+    },
+    {
+     "id": "sd-sector",
+     "title": "扇区大小错配",
+     "symptom": "读写错位、部分数据丢",
+     "fix": "确认卡真实扇区大小（常见 512），FatFs 用对应扇区大小配置，底层块读写 length 与扇区对齐",
+     "keywords": [
+      "sd",
+      "扇区",
+      "sector",
+      "fatfs",
+      "512"
+     ],
+     "refs": [
+      "SD 卡物理层规范（SD Physical Layer Simplified Specification）",
+      "FatFs 官方文档（diskio 层）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sensor-bus",
+   "title": "单总线 / 数字传感器",
+   "pitfalls": [
+    {
+     "id": "sensor-bus-timing",
+     "title": "1-Wire 微秒时序被中断打断",
+     "symptom": "偶发读不到器件、时序失败",
+     "fix": "reset/时隙等微秒级关键段关中断或屏蔽高优先级中断，配 DWT 周期级延时保证时序",
+     "keywords": [
+      "1wire",
+      "时序",
+      "中断",
+      "临界区",
+      "dwt",
+      "微秒"
+     ],
+     "refs": [
+      "Dallas Semiconductor 1-Wire 协议规范"
+     ]
+    },
+    {
+     "id": "sensor-bus-conv-wait",
+     "title": "转换等待用忙等",
+     "symptom": "主程序在读数处卡住几百毫秒",
+     "fix": "DS18B20 转换要 750ms 量级：发起转换后轮询/给任务让位，别在主循环裸忙等",
+     "keywords": [
+      "ds18b20",
+      "转换",
+      "750ms",
+      "忙等",
+      "阻塞"
+     ],
+     "refs": [
+      "DS18B20 数据手册"
+     ]
+    },
+    {
+     "id": "sensor-bus-search",
+     "title": "多器件并联没做搜索序列",
+     "symptom": "多个器件读出来值一样、找不到全部",
+     "fix": "用 SEARCH ROM 逐个匹配 64 位序列号再唯一寻址，别假定总线上只有一只",
+     "keywords": [
+      "1wire",
+      "搜索",
+      "序列号",
+      "rom",
+      "多器件"
+     ],
+     "refs": [
+      "Dallas Semiconductor 1-Wire 协议规范"
+     ]
+    },
+    {
+     "id": "sensor-bus-power",
+     "title": "上拉/寄生电源供电",
+     "symptom": "读数据全 1 或电平不稳",
+     "fix": "寄生电源模式下总线用较强上拉，转换供电不足是常见根因；能外部供电就外部供电更稳",
+     "keywords": [
+      "1wire",
+      "上拉",
+      "寄生电源",
+      "供电",
+      "读全1"
+     ],
+     "refs": [
+      "Dallas Semiconductor 1-Wire 协议规范",
+      "DS18B20 数据手册"
+     ],
+     "next": "embedded-timing-calc rc-settle --r <R_ohm> --c <C_F>"
+    },
+    {
+     "id": "sensor-bus-crc",
+     "title": "读了数据没做 CRC 校验",
+     "symptom": "偶发读到跳变/错误温度",
+     "fix": "1-Wire 数据带 CRC：读到后必须校验，失败不当作有效值用，重读并查上拉/线序",
+     "keywords": [
+      "1wire",
+      "crc",
+      "校验",
+      "温度",
+      "读错"
+     ],
+     "refs": [
+      "Dallas Semiconductor 1-Wire 协议规范",
+      "DS18B20 数据手册"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spi",
+   "title": "SPI",
+   "pitfalls": [
+    {
+     "id": "spi-cpha",
+     "title": "CPOL/CPHA 配错",
+     "symptom": "全数据错位或全 0xFF",
+     "fix": "先读从机手册时序图再配，四组合试错是浪费生命",
+     "keywords": [
+      "spi",
+      "cpol",
+      "cpha",
+      "错位",
+      "0xff"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，SPI 章节）"
+     ]
+    },
+    {
+     "id": "spi-cs-early",
+     "title": "片选拉高太早",
+     "symptom": "最后一字节丢失",
+     "fix": "等 BSY 标志清零再拉高 CS",
+     "keywords": [
+      "spi",
+      "片选",
+      "cs",
+      "bsy",
+      "丢失"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，SPI 章节）"
+     ]
+    },
+    {
+     "id": "spi-frame",
+     "title": "16 位/8 位帧格式混",
+     "symptom": "高低字节交换",
+     "fix": "查 DFF/DS 位配置",
+     "keywords": [
+      "spi",
+      "16位",
+      "8位",
+      "dff",
+      "字节序"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，SPI 章节）"
+     ]
+    },
+    {
+     "id": "spi-ovr",
+     "title": "全双工只写不读",
+     "symptom": "RX 溢出 OVR 置位",
+     "fix": "写同时读 DR（或开 RX DMA）清溢出",
+     "keywords": [
+      "spi",
+      "ovr",
+      "溢出",
+      "全双工",
+      "只写"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，SPI 章节）"
+     ]
+    },
+    {
+     "id": "spi-cs-gpio",
+     "title": "片选用硬件 NSS 的坑",
+     "symptom": "片选行为怪异（首字节丢/主机从机切不动）",
+     "fix": "常规做法是软件片选：GPIO 输出、初始电平为高（未选中），握手期间拉低",
+     "keywords": [
+      "spi",
+      "片选",
+      "cs",
+      "nss",
+      "gpio"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，SPI 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tim",
+   "title": "定时器",
+   "pitfalls": [
+    {
+     "id": "tim-arr",
+     "title": "ARR/PSC 与实际频率对不上",
+     "symptom": "周期差几倍",
+     "fix": "公式反算回读：F = PCLK×(分频)/(PSC+1)/(ARR+1)",
+     "keywords": [
+      "定时器",
+      "arr",
+      "psc",
+      "频率",
+      "周期",
+      "tim"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，通用定时器章节）"
+     ],
+     "next": "embedded-timing-calc timer --pclk <APB_Hz> --freq <Hz>"
+    },
+    {
+     "id": "tim-ug",
+     "title": "只改 ARR 没产生更新事件",
+     "symptom": "新周期下个周期才生效",
+     "fix": "改完软触发 EGR 或等更新中断同步",
+     "keywords": [
+      "arr",
+      "更新",
+      "egr",
+      "事件"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，通用定时器章节）"
+     ]
+    },
+    {
+     "id": "tim-bdtr",
+     "title": "互补输出没配死区/刹车",
+     "symptom": "上下管直通炸管子",
+     "fix": "功率级必配 BDTR 死区；电机语境转电机专家",
+     "keywords": [
+      "互补",
+      "死区",
+      "刹车",
+      "bdtr",
+      "直通"
+     ],
+     "next": "embedded-timing-calc deadtime --fsw <fsw_Hz> --dt <dt_s>",
+     "refs": [
+      "STM32 参考手册（如 RM0440，TIM 章节）"
+     ]
+    },
+    {
+     "id": "tim-enc",
+     "title": "编码器模式读数跳变",
+     "symptom": "计数异常",
+     "fix": "查 TI1/TI2 极性与滤波器；机械问题转电机专家",
+     "keywords": [
+      "编码器",
+      "encoder",
+      "跳变",
+      "ti1",
+      "ti2"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，TIM 章节）"
+     ]
+    },
+    {
+     "id": "tim-cen",
+     "title": "定时器配完忘了启动",
+     "symptom": "配置全写进去了，就是不计数",
+     "fix": "查 CR1 的 CEN 位——最后一步必须启动计数器",
+     "keywords": [
+      "tim",
+      "启动",
+      "cen",
+      "不计数"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，通用定时器章节）"
+     ]
+    },
+    {
+     "id": "tim-sync-master",
+     "title": "多定时器不同步",
+     "symptom": "各自起跑相位差、触发关系乱",
+     "fix": "用主从模式：主定时器 TRGO 输出，从定时器选对应 ITR 源 + 触发模式",
+     "keywords": [
+      "tim",
+      "同步",
+      "主从",
+      "trgo",
+      "itr"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，TIM 章节）"
+     ]
+    },
+    {
+     "id": "tim-braker",
+     "title": "刹车输入 break 没弄对",
+     "symptom": "PWM 意外关闭或锁死关不掉",
+     "fix": "核对 break 使能位/极性，刹车触发后要清 BRK 标志或重新去刹车才能恢复输出",
+     "keywords": [
+      "tim",
+      "刹车",
+      "break",
+      "互补",
+      "pwm",
+      "失效"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    },
+    {
+     "id": "tim-rep-trig",
+     "title": "重复计数器 REP 与触发同步没对齐",
+     "symptom": "每 N 次才更新一次、触发不同步",
+     "fix": "重复计数模式下更新事件/触发与 REP+1 对齐；需要每次更新就同步时把 REP 设 0",
+     "keywords": [
+      "tim",
+      "重复计数",
+      "rep",
+      "触发",
+      "同步",
+      "更新"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ],
+     "next": "embedded-register-lookup set <TIMx>.RCR REP=<重复次数> --chip <芯片>"
+    },
+    {
+     "id": "tim-deadzone",
+     "title": "互补死区数值算错",
+     "symptom": "死区波形不对、有直通风险",
+     "fix": "死区时间由 DTG 位域按分频与 tDTS 计算公式得出——先查相应用作死区计算的数值坑，别拿印象值手填（用 embedded-timing-calc deadtime 换算）",
+     "keywords": [
+      "tim",
+      "死区",
+      "互补",
+      "dtg",
+      "tdts",
+      "deadzone"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ],
+     "next": "embedded-timing-calc deadtime --fsw <fsw_Hz> --dt <dt_s>"
+    }
+   ]
+  },
+  {
+   "id": "uart",
+   "title": "USART / UART",
+   "pitfalls": [
+    {
+     "id": "uart-brr",
+     "title": "波特率寄存器手算错",
+     "symptom": "乱码且固定错位",
+     "fix": "用 HAL 算或读回 BRR 验证，误差 <2%",
+     "keywords": [
+      "uart",
+      "波特率",
+      "brr",
+      "乱码"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，USART 章节）"
+     ],
+     "next": "embedded-timing-calc uart --pclk <PCLK_Hz> --baud <baud_bps>"
+    },
+    {
+     "id": "uart-clk",
+     "title": "只开中断没开 USART 时钟/引脚",
+     "symptom": "完全无响应",
+     "fix": "第一层配置回读（时钟→GPIO→外设）",
+     "keywords": [
+      "uart",
+      "时钟",
+      "无响应"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，USART 章节）"
+     ]
+    },
+    {
+     "id": "uart-idle",
+     "title": "DMA+空闲中断：IDLE 标志顺序错",
+     "symptom": "不定长接收失效",
+     "fix": "先清 IDLE 再使能；用 NDTR 算实际长度",
+     "keywords": [
+      "uart",
+      "dma",
+      "idle",
+      "空闲",
+      "不定长",
+      "ndtr"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，USART 章节）"
+     ]
+    },
+    {
+     "id": "uart-frame",
+     "title": "9 位模式/校验位两端不一致",
+     "symptom": "偶发字符错乱",
+     "fix": "两端逐位核对：字长/校验/停止位",
+     "keywords": [
+      "uart",
+      "校验位",
+      "字长",
+      "停止位",
+      "9位"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，USART 章节）"
+     ]
+    },
+    {
+     "id": "uart-rs485-de",
+     "title": "RS485 方向脚切换时机",
+     "symptom": "收不到回包/最后一字节丢",
+     "fix": "等 TC（发送完成）再切方向；或直接用 USART 的 DE 控制位",
+     "keywords": [
+      "uart",
+      "rs485",
+      "方向",
+      "tc",
+      "de"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0090，USART 章节）"
+     ]
+    },
+    {
+     "id": "uart-at-timeout",
+     "title": "AT 指令响应解析没超时",
+     "symptom": "AT 回包等不到、程序卡死",
+     "fix": "解析带超时（按模组 spec，通常>5s），按结尾标志判定响应，收不到直接报错重发，别无限等",
+     "keywords": [
+      "uart",
+      "at指令",
+      "解析",
+      "超时",
+      "卡死"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    },
+    {
+     "id": "uart-at-transparent",
+     "title": "AT 模组透传模式退不出",
+     "symptom": "发 +++ 没反应，一直停在数据透传",
+     "fix": "+++ 前后需静默间隔（常为毫秒级静默 + 无回显），按模组手册确认 +++ 退出序列与静默时间",
+     "keywords": [
+      "uart",
+      "at",
+      "透传",
+      "+++",
+      "静默",
+      "退出"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    },
+    {
+     "id": "uart-rtscts",
+     "title": "硬流控 RTS/CTS 接反",
+     "symptom": "只发不收、丢数据",
+     "fix": "核对 RTS/CTS 与对端接线（RTS↔CTS 交叉），示波器查 CTS 是否常拉低、使能位置",
+     "keywords": [
+      "uart",
+      "流控",
+      "rts",
+      "cts",
+      "接反",
+      "丢数据"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，对应外设章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "usb",
+   "title": "USB 设备",
+   "pitfalls": [
+    {
+     "id": "usb-hsi48-no-crs",
+     "title": "USB 时钟没校准到 48MHz",
+     "symptom": "设备枚举失败或时好时坏、传输偶发超时",
+     "fix": "用 HSI48 作 USB 时钟时开启 CRS 自动校准，把时钟误差控制在 ±0.25% 内；必要时以 SOF 或外部参考信号同步",
+     "keywords": [
+      "usb",
+      "48mhz",
+      "hsi48",
+      "crs",
+      "时钟校准",
+      "枚举"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，时钟控制与 USB 章节）"
+     ]
+    },
+    {
+     "id": "usb-dp-pullup-soft-disconnect",
+     "title": "DP 上拉/软断开复位没做",
+     "symptom": "插拔后设备不能重新枚举，host 识别不到",
+     "fix": "热重连前先把 DP 上拉去掉做软断开，延迟一段时间后再恢复上拉，让 host 重新检测设备",
+     "keywords": [
+      "usb",
+      "dp",
+      "上拉",
+      "软断开",
+      "重新枚举",
+      "热插拔"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，USB 章节）"
+     ]
+    },
+    {
+     "id": "usb-ep0-descriptor",
+     "title": "端点0描述符长度/分包处理不当",
+     "symptom": "host 枚举失败，拿不到设备描述符或中途报错",
+     "fix": "按 USB 规范处理控制传输的 IN 包分帧：设备描述符前 64 字节要成包发送，设置地址与配置类请求要正确处理未完成包和实际长度",
+     "keywords": [
+      "usb",
+      "端点0",
+      "描述符",
+      "枚举",
+      "control transfer"
+     ],
+     "refs": [
+      "USB 2.0 规范（枚举流程）",
+      "STM32 参考手册（如 RM0440，USB 章节）"
+     ],
+     "next": "embedded-register-lookup lookup <USB>.EP0R --chip <芯片>"
+    },
+    {
+     "id": "usb-pma-buffer-align",
+     "title": "端点缓冲区对齐/大小不匹配",
+     "symptom": "端点收发异常、收错数据或 FIFO 打开失败",
+     "fix": "按参考手册核对每个端点的缓冲基地址对齐（字对齐）与分配的缓冲区大小，配置寄存器要落在允许范围内",
+     "keywords": [
+      "usb",
+      "端点缓冲",
+      "pma",
+      "对齐",
+      "内存"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，USB 章节）"
+     ]
+    },
+    {
+     "id": "usb-cdc-driver",
+     "title": "CDC 虚拟串口 Windows 枚举/驱动问题",
+     "symptom": "Win 里看不到虚拟串口或设备感叹号",
+     "fix": "核对 CDC 描述符（接口数、端点、配置），设备名/厂商 ID 避开已知冲突，必要时让 Windows 重新枚举（卸载驱动或换 USB 口）",
+     "keywords": [
+      "usb",
+      "cdc",
+      "虚拟串口",
+      "windows",
+      "驱动",
+      "枚举"
+     ],
+     "refs": [
+      "USB CDC 类规范",
+      "USB 2.0 规范（枚举流程）"
+     ]
+    },
+    {
+     "id": "usb-vbus-power",
+     "title": "供电/VBUS 检测没处理",
+     "symptom": "插上没反应，或插拔检测不到",
+     "fix": "检测 VBUS 电平（或按所接 USB 口协商电流）决定何时使能内部上拉启动枚举；欠载时不要贸然进枚举",
+     "keywords": [
+      "usb",
+      "vbus",
+      "供电",
+      "检测",
+      "枚举"
+     ],
+     "refs": [
+      "USB 2.0 规范（供电与检测章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wdg",
+   "title": "看门狗 IWDG / WWDG",
+   "pitfalls": [
+    {
+     "id": "wdg-dbg-freeze",
+     "title": "调试时看门狗不停",
+     "symptom": "断点一停就复位",
+     "fix": "开 DBGMCU 的看门狗冻结位（调试期暂停 IWDG/WWDG）",
+     "keywords": [
+      "iwdg",
+      "wwdg",
+      "调试",
+      "冻结",
+      "dbgmcu",
+      "复位"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，独立/窗口看门狗 IWDG/WWDG 章节）"
+     ]
+    },
+    {
+     "id": "wdg-feed-path",
+     "title": "喂狗位置不合理",
+     "symptom": "偶发误复位；或狗形同虚设",
+     "fix": "喂狗放主循环健康检查之后（先查关键状态再喂）；别只放最高优先级 ISR 里",
+     "keywords": [
+      "iwdg",
+      "喂狗",
+      "复位",
+      "健康检查"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，IWDG/WWDG 与选项字节章节）"
+     ]
+    },
+    {
+     "id": "wdg-wwdg-window",
+     "title": "WWDG 喂太快也复位",
+     "symptom": "窗口看门狗莫名复位",
+     "fix": "WWDG 有窗口期——早于窗口下限喂狗同样复位；按计数器周期算好窗口",
+     "keywords": [
+      "wwdg",
+      "窗口",
+      "喂狗",
+      "复位"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，独立/窗口看门狗 IWDG/WWDG 章节）"
+     ]
+    },
+    {
+     "id": "wdg-hw-option",
+     "title": "选项字节开了硬件看门狗",
+     "symptom": "代码里没有任何 IWDG/WWDG 配置，上电仍复位循环",
+     "fix": "查选项字节的硬件看门狗位（硬件使能后一上电就跑）；用查/改选项字节的工具核对",
+     "keywords": [
+      "iwdg",
+      "选项字节",
+      "硬件看门狗",
+      "复位循环"
+     ],
+     "refs": [
+      "STM32 参考手册（如 RM0440，IWDG/WWDG 与选项字节章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "i2s",
+   "title": "I2S / SAI（音频）",
+   "pitfalls": [
+    {
+     "id": "i2s-mclk",
+     "title": "MCLK 没接或频率不对",
+     "symptom": "codec 无输出或采样率明显偏离；示波器量 MCLK 不是 256×fs",
+     "fix": "多数 codec 要求 MCLK = 256×fs（也常见 128/512），先查 codec 手册；主控侧 I2S 外设要专门开 MCLK 输出，且 I2S 时钟源（PLLI2S/PLLSAI）要配到能整除",
+     "keywords": [
+      "i2s",
+      "mclk",
+      "主时钟",
+      "codec",
+      "采样率",
+      "256fs",
+      "无声"
+     ],
+     "next": "embedded-timing-calc pll --clkin <Hz> --m <M> --n <N> --p <P>",
+     "refs": [
+      "STM32 参考手册（如 RM0440，SPI/I2S 章节）",
+      "codec 数据手册（WM8978/ES8388 等）"
+     ]
+    },
+    {
+     "id": "i2s-master-slave",
+     "title": "主从配反：两边都出 BCLK/LRCK",
+     "symptom": "无数据或全静音；示波器上 BCLK 幅度异常/畸变",
+     "fix": "只能一方为主。MCU 主模式则 codec 必须配成从（MCLK 由 MCU 给）；两边都主会互相顶，波形塌陷",
+     "keywords": [
+      "i2s",
+      "主从",
+      "master",
+      "slave",
+      "bclk",
+      "lrck",
+      "静音"
+     ],
+     "refs": [
+      "codec 数据手册",
+      "STM32 参考手册（SPI/I2S 章节）"
+     ]
+    },
+    {
+     "id": "i2s-format",
+     "title": "数据格式不对（标准/左对齐/右对齐/TDM）",
+     "symptom": "有声音但全是噪声、或声道互换、或只有半幅",
+     "fix": "codec 手册里的 I2S/Left-Justified/Right-Justified/DSP/TDM 要跟 MCU 配的一致；标准 I2S 是「左声道滞后 1 个 BCLK」，左对齐则无滞后——差这一位就全乱",
+     "keywords": [
+      "i2s",
+      "格式",
+      "左对齐",
+      "右对齐",
+      "tdm",
+      "dsp",
+      "噪声",
+      "声道"
+     ],
+     "refs": [
+      "Philips I2S bus specification",
+      "codec 数据手册"
+     ]
+    },
+    {
+     "id": "i2s-width",
+     "title": "位宽/通道数与 codec 不匹配",
+     "symptom": "数据错位、音量异常小、单声道",
+     "fix": "16bit 数据塞进 32bit 帧要补零对齐；单声道设备配成双通道会一半静音。查 codec 寄存器里的 WL（word length）设置",
+     "keywords": [
+      "i2s",
+      "位宽",
+      "16bit",
+      "32bit",
+      "单声道",
+      "声道数"
+     ],
+     "refs": [
+      "codec 数据手册"
+     ]
+    },
+    {
+     "id": "i2s-dma",
+     "title": "DMA 缓冲不够导致断音",
+     "symptom": "播放有周期性咔哒声/断音，CPU 一忙就明显",
+     "fix": "用双缓冲（半传输+全传输中断），缓冲区至少 2×10ms 音频；采样率 48k 立体声 16bit 时 10ms = 1920 字节",
+     "keywords": [
+      "i2s",
+      "dma",
+      "断音",
+      "咔哒",
+      "缓冲",
+      "双缓冲"
+     ],
+     "next": "embedded-timing-calc spi-time --bytes <n> --sck <Hz>",
+     "refs": [
+      "STM32 参考手册（DMA 章节）"
+     ]
+    },
+    {
+     "id": "i2s-clk-accuracy",
+     "title": "音频时钟精度不足导致音调偏移",
+     "symptom": "播放速度略快/略慢，长音频累积明显",
+     "fix": "I2S 时钟要从晶振经 PLL 分出，误差 <50ppm；用 HSI 分频会随温度跑调",
+     "keywords": [
+      "i2s",
+      "时钟",
+      "精度",
+      "ppm",
+      "音调",
+      "跑调"
+     ],
+     "next": "embedded-timing-calc ppm --base <Hz> --ppm <值>",
+     "refs": [
+      "Philips I2S bus specification"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qspi",
+   "title": "QSPI / OSPI（外部 Flash）",
+   "pitfalls": [
+    {
+     "id": "qspi-qe",
+     "title": "四线模式没打开（QE 位）",
+     "symptom": "单线能读，切四线就读不到；或一直跑在 1 线低速",
+     "fix": "多数 NOR Flash 的四线使能是状态寄存器里的 QE 位（非易失，写一次即可）；部分型号要发专用命令（如 0x38 ENTER_QPI）。查该型号手册的「Enter 4-byte/QPI mode」章节",
+     "keywords": [
+      "qspi",
+      "四线",
+      "qe",
+      "quad",
+      "qpi",
+      "单线",
+      "读不到"
+     ],
+     "refs": [
+      "W25Q 系列数据手册",
+      "STM32 参考手册（QUADSPI 章节）"
+     ]
+    },
+    {
+     "id": "qspi-addr-mode",
+     "title": "容量 >16MB 没切 4 字节地址",
+     "symptom": "前 16MB 正常，后面读出来全是 0xFF 或重复前面的数据",
+     "fix": "超过 24 位地址必须进 4-Byte Address Mode（命令 0xB7 或配置位）；很多驱动只发 3 字节地址，容量白买",
+     "keywords": [
+      "qspi",
+      "4字节",
+      "地址",
+      "16mb",
+      "32mb",
+      "0xff"
+     ],
+     "refs": [
+      "W25Q256 数据手册",
+      "STM32 参考手册（QUADSPI 章节）"
+     ]
+    },
+    {
+     "id": "qspi-dummy",
+     "title": "dummy cycles 不够，读回乱码",
+     "symptom": "数据整体错位或随机错，降低时钟频率就好转",
+     "fix": "高速读（Fast Read/Quad IO）需要在地址后插固定个数的 dummy 时钟，个数随频率与型号变；查手册的 AC 特性表，宁可多给 1-2 个",
+     "keywords": [
+      "qspi",
+      "dummy",
+      "空周期",
+      "乱码",
+      "高速",
+      "降频"
+     ],
+     "refs": [
+      "W25Q 系列数据手册（AC Characteristics）"
+     ]
+    },
+    {
+     "id": "qspi-cmd-diff",
+     "title": "不同厂命令码不同，照抄别家驱动",
+     "symptom": "读写命令发出去没反应",
+     "fix": "0xEB（Quad IO Fast Read）、0x02/0x32（Page Program）等在各厂基本一致，但擦除/状态寄存器命令有差异；以手上那颗的手册为准，别拿 GD25 的驱动直接跑 W25Q",
+     "keywords": [
+      "qspi",
+      "命令",
+      "cmd",
+      "0xeb",
+      "厂家",
+      "驱动"
+     ],
+     "refs": [
+      "对应型号数据手册"
+     ]
+    },
+    {
+     "id": "qspi-xip",
+     "title": "内存映射（XIP）模式配置不全",
+     "symptom": "代码搬进外部 Flash 后跑飞，或只能跑在很低频率",
+     "fix": "XIP 要配好：地址映射窗口、dummy cycles、读命令、cache（ART/ICACHE）；中断向量表要指到映射地址，且启动时 Flash 还未配置完不能直接跳",
+     "keywords": [
+      "qspi",
+      "xip",
+      "内存映射",
+      "跑飞",
+      "cache",
+      "启动"
+     ],
+     "refs": [
+      "STM32 参考手册（QUADSPI 章节）"
+     ]
+    },
+    {
+     "id": "qspi-init-order",
+     "title": "上电首次访问前必须先配置外设",
+     "symptom": "刚上电读外部 Flash 全 0xFF，配完再读就正常",
+     "fix": "QSPI 外设初始化（时钟、GPIO AF、CR 寄存器）完成前不能访问；若在 SystemInit 里就读外部 Flash 放常量，必然失败",
+     "keywords": [
+      "qspi",
+      "初始化",
+      "上电",
+      "顺序",
+      "0xff"
+     ],
+     "refs": [
+      "STM32 参考手册（QUADSPI 章节）"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "comp-opamp",
+   "title": "比较器 / 运放（COMP/OPAMP）",
+   "pitfalls": [
+    {
+     "id": "comp-no-hyst",
+     "title": "比较器没开迟滞，输出抖动",
+     "symptom": "输入接近阈值时输出高频抖动，计数/中断狂触发",
+     "fix": "开片内迟滞（典型 10-50mV），或在外部加正反馈；迟滞量要大于输入噪声峰峰值",
+     "keywords": [
+      "比较器",
+      "comp",
+      "迟滞",
+      "hysteresis",
+      "抖动",
+      "误触发"
+     ],
+     "refs": [
+      "STM32 参考手册（COMP 章节）"
+     ]
+    },
+    {
+     "id": "opamp-offset",
+     "title": "运放失调电压没算，小信号测不准",
+     "symptom": "小信号（mV 级）测量有固定偏差；换片偏差变了",
+     "fix": "查手册 Vos（几 mV 很常见），放大 100 倍后偏差放大 100 倍；小信号要用低失调型或做软件校准（短路输入记零点）",
+     "keywords": [
+      "运放",
+      "opamp",
+      "失调",
+      "vos",
+      "偏差",
+      "零点"
+     ],
+     "refs": [
+      "运放数据手册（Vos 参数）"
+     ]
+    },
+    {
+     "id": "opamp-rail",
+     "title": "误以为轨到轨就是满幅",
+     "symptom": "输出接近电源轨时失真/削顶",
+     "fix": "「轨到轨输出」仍有几十 mV 压差；「轨到轨输入」常分两种（含/不含负轨）。查手册的输出摆幅表，别按 VCC 满幅算",
+     "keywords": [
+      "运放",
+      "轨到轨",
+      "rail",
+      "削顶",
+      "摆幅",
+      "失真"
+     ],
+     "refs": [
+      "运放数据手册（Output Swing）"
+     ]
+    },
+    {
+     "id": "opamp-bw",
+     "title": "增益带宽积不够，信号被衰减",
+     "symptom": "直流增益对，但高频信号幅度明显变小",
+     "fix": "闭环带宽 = GBW/增益；要 10kHz 信号 ×100 倍需要 GBW ≥1MHz。查手册 GBW，留 3-5 倍余量",
+     "keywords": [
+      "运放",
+      "带宽",
+      "gbw",
+      "增益",
+      "衰减",
+      "高频"
+     ],
+     "next": "embedded-timing-calc opamp-bw --gbw <MHz> --gain <A_cl>",
+     "refs": [
+      "运放数据手册（GBW 参数）"
+     ]
+    },
+    {
+     "id": "opamp-osc",
+     "title": "容性负载/反馈不当导致自激振荡",
+     "symptom": "输出叠加高频振荡，示波器看到几百 kHz~MHz 的毛刺",
+     "fix": "输出串小电阻（10-100Ω）隔离容性负载；反馈节点避免长走线；必要时加相位补偿电容",
+     "keywords": [
+      "运放",
+      "振荡",
+      "自激",
+      "容性负载",
+      "补偿"
+     ],
+     "refs": [
+      "运放数据手册（Stability/Capacitive Load）"
+     ]
+    },
+    {
+     "id": "opamp-unused",
+     "title": "未用通道悬空",
+     "symptom": "功耗偏高、邻道串扰",
+     "fix": "未用运放接成跟随器并把输入接固定电平（不要悬空）；未用比较器输入接 GND 或禁用",
+     "keywords": [
+      "运放",
+      "未用",
+      "悬空",
+      "功耗",
+      "串扰"
+     ],
+     "refs": [
+      "STM32 参考手册（OPAMP 章节）"
+     ]
+    }
+   ]
+  }
+ ],
+ "rule": "配置口诀：使能时钟 → 配 GPIO → 配外设 → 配中断/NVIC → 使能外设，顺序不能乱。每配一个外设，回读关键寄存器确认写入生效。"
+}

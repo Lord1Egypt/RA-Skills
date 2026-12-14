@@ -1,6 +1,6 @@
 ---
 name: second-brain-visualizer
-version: 1.6.0
+version: 1.6.4
 description: "Unload your cognitive baggage. Drop ideas anywhere, find the signal later."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/second-brain-visualizer
@@ -16,6 +16,20 @@ credentials:
     description: "Optional. Telegram bot API key for automated ingestion from a private Telegram channel. Format: { apiKey: string, chat_id: string }"
     required: false
 metadata:
+  openclaw:
+    requires:
+      bins: [node]
+      config: ["~/.openclaw/credentials/openclaw-gateway.json"]
+    envVars:
+      - name: OPENCLAW_VAULT
+        description: Path to your vault directory containing memory/second-brain.md
+        required: false
+      - name: SBV_MODEL
+        description: LLM model for clustering and insight generation (default openclaw:main)
+        required: false
+      - name: SBV_ALLOW_REMOTE
+        description: Set to 1 only if you deliberately want a remote gateway host. Remote hosts are contacted over HTTPS only.
+        required: false
   config:
     - OPENCLAW_VAULT: "Path to your vault directory containing memory/second-brain.md"
     - SBV_MODEL: "LLM model for clustering and insight generation (default: openclaw:main)"
@@ -24,7 +38,8 @@ metadata:
   dataFlow:
     - "Reads local markdown ledger from OPENCLAW_VAULT/memory/second-brain.md"
     - "POSTs atom corpus to LLM via OpenClaw gateway at the host configured in ~/.openclaw/credentials/openclaw-gateway.json (default: 127.0.0.1) — keep host set to localhost to ensure data stays on-machine"
-    - "No data leaves your local OpenClaw gateway — LLM routing is controlled by your OpenClaw config"
+    - "By default everything stays on 127.0.0.1. cluster.js refuses any remote gateway host unless you set SBV_ALLOW_REMOTE=1, and then uses HTTPS only. If you configure a remote host, your notes and gateway key go to that host. Where the gateway routes the LLM call is controlled by your OpenClaw config"
+    - "Insights in the visualizer are requested only when you click Get a deeper read"
     - "Optional ingestion credentials (Slack, Telegram) stored locally in ~/.openclaw/credentials/ — never sent externally"
 ---
 

@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "id": "multiplatform-rsi-sanitize-kit",
+  "slug": "multiplatform-rsi-sanitize-kit",
+  "name": "多平台发稿脱敏与72h数据复盘套件",
+  "name_en": "Multi-Platform Sanitize Gate & 72h Content RSI Kit",
+  "version": "1.0.0",
+  "author": {
+    "name": "CharisMao",
+    "handle": "@cnmyxs"
+  },
+  "license": "MIT-0",
+  "category": "productivity",
+  "tags": [
+    "content-ops",
+    "one-person-company",
+    "sanitize-gate",
+    "data-review",
+    "xiaohongshu",
+    "offline-tool"
+  ],
+  "description": "发稿前自动拦密钥/路径/内网IP与 AI 公报黑话，发后 72h 多端数据自动幂等入账并按平台阈值裁定 SCALE/ITERATE/KILL。",
+  "description_en": "100% offline pre-publish sanitization and anti-jargon gate plus multi-platform 72h idempotent RSI ledger and SCALE/ITERATE/KILL decision engine.",
+  "entry": "SKILL.md",
+  "skill_file": "SKILL.md",
+  "compatibility": [
+    "workbuddy",
+    "skillhub",
+    "red-skill",
+    "clawhub",
+    "agent-skills-v1"
+  ],
+  "triggers": [
+    "发稿前脱敏检查",
+    "查公报味和AI黑话",
+    "多平台72小时复盘",
+    "内容RSI裁定",
+    "content sanitize gate",
+    "multiplatform rsi judge"
+  ],
+  "runtime": {
+    "language": "python",
+    "min_version": "3.10",
+    "dependencies": [],
+    "offline_only": true
+  },
+  "scripts": [
+    {
+      "id": "publish_sanitize_gate",
+      "path": "scripts/publish_sanitize_gate.py",
+      "command": "python3 scripts/publish_sanitize_gate.py --input <draft_or_dir> --format markdown",
+      "deterministic": true,
+      "description": "公开发稿前 5 大敏感信息阻断 + 公报黑话评分 + 无源裸数字检查 CLI"
+    },
+    {
+      "id": "rsi_72h_judge",
+      "path": "scripts/rsi_72h_judge.py",
+      "command": "python3 scripts/rsi_72h_judge.py --input <metrics.csv> --ledger <local_ledger.jsonl> --format markdown",
+      "deterministic": true,
+      "description": "多平台 24h/72h 幂等台账与 SCALE/ITERATE/OBSERVING_24H/KILL 自动裁定 CLI"
+    }
+  ],
+  "rules": [
+    "rules/sanitize_patterns_v1.json",
+    "rules/jargon_blacklist_zh.json",
+    "rules/platform_thresholds_default.json"
+  ],
+  "templates": [
+    "templates/rsi_ledger_template.csv",
+    "templates/devlog_and_harddata_template.md"
+  ],
+  "examples": [
+    "examples/sample_dirty_draft.md",
+    "examples/sample_rsi_metrics.csv",
+    "examples/sample_sanitize_report.md",
+    "examples/sample_rsi_report.md"
+  ],
+  "permissions": {
+    "network": false,
+    "external_api_keys": false,
+    "telemetry": false,
+    "offline_only": true,
+    "filesystem": "read_drafts_csv_and_local_ledger_write",
+    "shell_exec": "local_python_script_only",
+    "privacy_note": "100% 本地离线运行，绝不抓取或登录任何第三方自媒体平台，不上传草稿与运营数据；敏感密钥片段在报告中自动打码。"
+  }
+}

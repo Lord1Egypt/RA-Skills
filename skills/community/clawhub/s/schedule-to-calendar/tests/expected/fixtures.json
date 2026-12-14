@@ -1,0 +1,58 @@
+{
+ "calendar": {
+  "name": "Riverside Rovers U12 - Spring 2027",
+  "timezone": "Europe/London",
+  "default_reminders": [
+   60
+  ]
+ },
+ "events": [
+  {
+   "title": "U12 v Northgate Juniors (home)",
+   "start": "2027-01-09T10:30",
+   "duration_minutes": 90,
+   "location": "Riverside Park pitch 2",
+   "weekday_label": "Sat",
+   "description": "Arrive 30 minutes before kick-off."
+  },
+  {
+   "title": "U12 v Eastfield Colts (away)",
+   "start": "2027-01-16T11:00",
+   "duration_minutes": 90,
+   "location": "Eastfield Rec",
+   "weekday_label": "Sat",
+   "description": "Arrive 30 minutes before kick-off."
+  },
+  {
+   "title": "U12 v Hillside FC (home)",
+   "start": "2027-01-23T10:30",
+   "duration_minutes": 90,
+   "location": "Riverside Park pitch 2",
+   "weekday_label": "Sat",
+   "description": "Arrive 30 minutes before kick-off."
+  },
+  {
+   "title": "U12 v Westbrook Wanderers (away)",
+   "start": "2027-02-06T10:30",
+   "duration_minutes": 90,
+   "location": "Westbrook School",
+   "weekday_label": "Sat",
+   "description": "Arrive 30 minutes before kick-off."
+  },
+  {
+   "title": "U12 cup semi-final (time and venue TBC)",
+   "start": "2027-03-20",
+   "all_day": true,
+   "status": "tentative",
+   "weekday_label": "Sat"
+  },
+  {
+   "title": "U12 v Northgate Juniors (away)",
+   "start": "2027-04-03T10:30",
+   "duration_minutes": 90,
+   "location": "Northgate Lane",
+   "weekday_label": "Sat",
+   "description": "Arrive 30 minutes before kick-off."
+  }
+ ]
+}

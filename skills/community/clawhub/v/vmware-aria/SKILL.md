@@ -26,13 +26,13 @@ compatibility: >
 
 > **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by VMware, Inc. or Broadcom Inc.** "VMware" and "Aria" are trademarks of Broadcom. Source code is publicly auditable at [github.com/vmware-skills/VMware-Aria](https://github.com/vmware-skills/VMware-Aria) under the MIT license.
 
-VMware Aria Operations (vRealize Operations 8.x, VCF Operations 9.x) AI-assisted monitoring — 46 MCP tools, by category below.
+VMware Aria Operations (vRealize Operations 8.x, VCF Operations 9.x) AI-assisted monitoring — 46 MCP tools.
 
 > **Version first**: `get_aria_health` reports product identity. Fleet/findings need 9.0+; PromQL uses 9.1 VODAP; unavailable on 8.x.
 > **Versions are not a whitelist**: 9.1.1.0 is VCF Operations 9.x. Judge each API response; retain version floors and indexed-path restrictions. [Compatibility evidence](references/setup-guide.md#product-version-versus-feature-evidence).
 > **Companion skills**: vmware-monitor (real-time vSphere), vmware-aiops (VM lifecycle), vmware-nsx (networking), vmware-avi (AVI/ALB/AKO), vmware-harden (compliance), vmware-pilot (approval workflows), vmware-policy (audit/policy).
 
-## What This Skill Does
+## Capabilities
 
 | Category | Tools | Count |
 |----------|-------|:-----:|
@@ -54,7 +54,7 @@ Uncertain writes: inspect; GET-only retries.
 ## Quick Install
 
 ```bash
-uv tool install vmware-aria==2.4.8
+uv tool install vmware-aria==2.5.0
 vmware-aria init      # guided setup: writes config + .env (chmod 600, password grep-safe), then verifies
 vmware-aria doctor
 ```
@@ -252,7 +252,7 @@ vmware-aria health collectors
 vmware-aria health node [--hours 24]        # Aria node memory pressure, watchdog restarts
 vmware-aria health adapters [--kind VMWARE] # stale = last collection older than max(3 x interval, 15 min)
 
-# Maintenance (writes ask once; --yes skips, --dry-run prints the API call without connecting)
+# Maintenance (writes ask once at a terminal — no --yes; --dry-run prints the API call without connecting)
 vmware-aria maintenance start <resource-id> --duration 60   # neither --duration nor --end = until `maintenance end`
 vmware-aria maintenance end <resource-id>
 vmware-aria maintenance schedules [--resource-id <id>]
@@ -311,7 +311,7 @@ Set `VMWARE_ARIA_<TARGET_NAME_UPPER>_PASSWORD` (hyphens become underscores; targ
 
 ### `invalid peer certificate: UnknownIssuer` when running uvx (corporate TLS proxy)
 
-`uvx` re-resolves from PyPI on every launch, and a TLS-intercepting proxy breaks that. Run `vmware-aria mcp` after `uv tool install vmware-aria==2.4.8` (no network on launch), or set `UV_NATIVE_TLS=true` to use the system cert store.
+`uvx` re-resolves from PyPI on every launch, and a TLS-intercepting proxy breaks that. Run `vmware-aria mcp` after `uv tool install vmware-aria==2.5.0` (no network on launch), or set `UV_NATIVE_TLS=true` to use the system cert store.
 
 ## Audit & Safety
 

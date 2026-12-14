@@ -517,7 +517,18 @@ Do not call either endpoint unless the type-filtered model list returns `whisper
 
 ### POST /v1/chat/completions
 
-OpenAI-compatible chat completion. Set `"stream": true` for token streaming (SSE; each chunk is end-to-end encrypted). Body matches the OpenAI schema (`model`, `messages`, optional `temperature`, `max_tokens`, `stream`). Works with any OpenAI SDK via `base_url=https://grid.x402compute.cc/v1`.
+OpenAI-compatible chat completion. `model` is any `id` from `GET /v1/models` (node-served or hosted); never hard-code a list. Set `"stream": true` for token streaming (SSE; each chunk is end-to-end encrypted). Body matches the OpenAI schema (`model`, `messages`, optional `temperature`, `max_tokens`, `stream`). Works with any OpenAI SDK via `base_url=https://grid.x402compute.cc/v1`.
+
+**OpenCode, one command:**
+
+```bash
+curl -fsSL https://grid.x402compute.cc/setup/opencode | sh
+```
+
+Adds the `singularity-layer` provider to `~/.config/opencode/opencode.json` from the live model list (other
+providers kept, old file backed up), saves the `x402c_` key to `~/.config/opencode/singularity-layer.key` (0600)
+and references it as `{file:...}`. Re-run to refresh models. The raw provider block is at `GET /setup/opencode.json`.
+Only models with 16k+ context are included; models served only without tool calls are marked `tool_call: false`.
 
 ```bash
 curl -X POST https://grid.x402compute.cc/v1/chat/completions \

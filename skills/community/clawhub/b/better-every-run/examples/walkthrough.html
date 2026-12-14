@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Better Every Run · Teach an AI agent from a correction</title>
+<meta name="description" content="What should an AI agent learn from a correction? Try three examples and decide which rules to keep. No installation or sign-in required.">
+<link rel="canonical" href="https://leostehlik.com/better-every-run/">
+<meta property="og:url" content="https://leostehlik.com/better-every-run/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Better Every Run · Should the next agent know this?">
+<meta property="og:description" content="Correct a coding, writing or deployment mistake. See what the next agent reads when you keep it local or approve a rule.">
+<meta property="og:image" content="https://leostehlik.com/better-every-run/preview.png">
+<meta property="og:image:alt" content="A coding agent claims it fixed checkout. Did it run the tests?">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e32;--muted:#526468;--rule:#d6dcd8;--green:#06624c;--pale:#e5f4ec}
+body{margin:0;color:var(--ink);background:#f6f5f0;font:16px/1.5 system-ui,sans-serif}
+main{width:min(960px,92%);margin:clamp(16px,5vh,60px) auto}
+header,nav,footer,.row,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid var(--rule);font-weight:720;letter-spacing:-.5px;font-size:19px}
+header a{margin-left:auto;font-size:14px;letter-spacing:0;text-decoration:none}header a:hover{text-decoration:underline}header svg{background:var(--ink);border-radius:8px;padding:5px}
+button{color:inherit;background:white;cursor:pointer;font:600 14px/1.3 system-ui;border:1px solid #bec9c6;border-radius:7px;min-height:44px;padding:10px 16px}
+button:hover{border-color:var(--green);box-shadow:0 1px 3px #173a3226}
+button:focus-visible,a:focus-visible,h2:focus-visible{outline:3px solid #3982d2;outline-offset:3px}
+#reset{background:transparent;border:none;text-decoration:underline;text-underline-offset:4px;padding-right:2px}
+h1{font:500 clamp(31px,5vw,47px)/1.13 Georgia,serif;letter-spacing:-1.3px;margin:27px 0 7px}
+p{margin:0;overflow-wrap:anywhere}
+.sub,footer,.note{color:var(--muted)}
+nav{gap:0;margin:22px 0 0}
+nav button{background:none;border:none;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:10px 18px}
+nav button:hover{box-shadow:none}nav button[aria-pressed=true]{color:var(--green);border-bottom-color:var(--green)}
+section{border:1px solid var(--rule);background:#fff;border-radius:0 10px 10px 10px;overflow:hidden;box-shadow:0 5px 16px #132f3107}
+.row{justify-content:space-between;padding:15px 26px;border-bottom:1px solid var(--rule)}
+small,.label{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+.label{color:var(--muted)}
+#progress{display:flex;gap:5px}
+#progress i{height:5px;width:32px;border-radius:2px;background:#d8e1de}
+#progress .done{background:var(--green)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr}
+article,aside{padding:26px}
+article{min-width:0}
+aside{background:#f5f9f7;border-left:1px solid var(--rule)}
+h2{font-size:23px;line-height:1.25;letter-spacing:-.65px;margin:0 0 18px}
+blockquote{font-size:19px;line-height:1.4;margin:5px 0 20px;font-weight:520}
+code{font:14px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#cmd{display:block;color:#f5fbfb;background:#173337;border-radius:7px;padding:14px 17px;margin-top:8px}
+.note{font-size:15px;line-height:1.5;margin:12px 0 0}
+.file{padding:17px 0;border-bottom:1px solid var(--rule)}
+.file code{font-size:14px;font-weight:600;display:block}
+.state{display:block;font-size:14px;color:var(--muted);margin-top:5px}
+.changed{color:var(--green);font-weight:680}
+#rule{margin-top:14px;font-size:15px;color:#0b5745}
+.actions{padding:16px 26px;border-top:1px solid var(--rule);justify-content:flex-end}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#034e3b}
+footer{justify-content:space-between;margin:16px 0;font-size:13px}
+a{color:var(--green);text-underline-offset:3px;font-weight:600}
+[hidden]{display:none}
+@media(max-width:670px){
+ main{width:93%}.grid{grid-template-columns:1fr}article,aside,.actions,.row{padding:16px}aside{border-left:0;border-top:1px solid var(--rule)}
+ section{overflow:visible}.actions{position:sticky;bottom:0;background:white;border-radius:0 0 10px 10px}
+ .file{padding:9px 0}.state{margin:0}.actions button{flex:1;padding:10px 7px}
+ nav{margin-top:12px}nav button{flex:1;padding:9px 4px}h1{margin-top:16px}
+ header{font-size:16px;padding-bottom:10px;gap:6px}header a{font-size:13px}header svg{width:29px;height:29px}#reset{margin-left:auto}nav button{font-size:13px}blockquote{font-size:17px;margin-bottom:12px}
+ #progress i{width:19px}.sub{font-size:15px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg width="35" height="35" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="#90ecc1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 8a10 10 0 1 0 1.6 9M22 3v6h-6"/><path d="m9 14 3 3 6-6" stroke="white"/></svg>
+Better Every Run
+<a href="https://github.com/LeoStehlik/better-every-run">☆ Star on GitHub</a>
+</header>
+<h1>Should the next agent know this?</h1>
+<p class="sub">Correct a mistake, review the rule and decide what carries over.</p>
+<nav aria-label="Choose an example">
+<button>Coding</button><button>Writing</button><button>Deployment</button><button id="reset">Reset</button>
+</nav>
+<section aria-label="Correction walkthrough">
+<div class="row"><small id="phase"></small><div id="progress" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<div class="grid">
+<article>
+<h2 tabindex="-1" id="heading"></h2>
+<div class="label" id="who"></div>
+<blockquote id="quote"></blockquote>
+<div class="label" id="what"></div>
+<code id="cmd"></code>
+<p id="note" class="note"></p>
+</article>
+<aside aria-label="Simulated project files">
+<div class="label">Project files</div>
+<div class="file"><code>.better-every-run/</code><span class="state" id="store"></span></div>
+<div class="file"><code id="file"></code><span class="state" id="status"></span></div>
+<div id="rule"></div>
+</aside>
+</div>
+<div class="actions">
+<button id="back">Back</button>
+<button id="local">Keep local</button>
+<button id="next" class="primary"></button>
+</div>
+</section>
+<footer><span>Simulation only. No files change. Replies are illustrative.</span><a href="https://github.com/LeoStehlik/better-every-run#install">Install the skill ↗</a><a href="https://clawhub.ai/leostehlik/skills/better-every-run">ClawHub ↗</a></footer>
+<noscript>Enable JavaScript locally, or use the written walkthrough in the repository.</noscript>
+</main>
+<script id="examples" type="application/json">
+[
+  {"title":"Did the agent actually run the tests?","before":"I fixed the checkout bug. Everything looks good.","from":"agent forgets to run tests","to":"run the relevant tests and include the result","file":"SKILL.md","after":"The checkout tests passed, 12 out of 12. I haven’t tested the payment provider.","once":"For a quick draft you might only want to see the diff."},
+  {"title":"Your UK newsletter sounds American.","before":"We’ve changed the color of the favorites icon.","from":"newsletter drafts use US spelling","to":"use British spelling in the UK newsletter","file":"memory/style.md","after":"We’ve changed the colour of the favourites icon.","once":"A single UK edition might be an exception."},
+  {"title":"The build passed. Is the change live?","before":"Deployment successful. The build finished.","from":"agent calls a green build a live deployment","to":"check the public version before reporting a release as live","file":"SKILL.md","after":"The build passed, but the live page still shows 1.7. I can’t confirm 1.8 is live yet.","once":"A preview build might have no public address."}
+]
+</script>
+<script>
+const el = id => document.getElementById(id);
+const examples = JSON.parse(el('examples').textContent);
+const tabs = [...document.querySelectorAll('nav button:not(#reset)')];
+const scenes = ['coding','writing','deployment'];
+let index = Math.max(0,scenes.indexOf(location.hash.slice(1))), step = 0, approved = false;
+function show(focus = true) {
+  const x = examples[index];
+  const saved = step === 3 && approved;
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  document.querySelectorAll('#progress i').forEach((bar,i)=>bar.classList.toggle('done',i<=step));
+  el('phase').textContent = (step+1)+' / 4   '+['Mistake','Correction','Review','Next session'][step];
+  el('heading').textContent = [x.title,'One correction saved locally.','Make this a project rule?',saved?'The next agent reads the rule.':'Project instructions stay unchanged.'][step];
+  el('who').textContent = ['Agent reply','Your correction','Proposed behaviour',saved?'Example reply after reading the rule':'The mistake could happen again'][step];
+  el('quote').textContent = [x.before,x.from,x.to,saved?x.after:x.before][step];
+  el('what').textContent = ['Your correction','Local lesson','Review target','Your choice'][step];
+  el('cmd').textContent = ['/ber fix '+x.from+' -> '+x.to,x.to,'Append to '+x.file,saved?'Approved for '+x.file:'Keep local'][step];
+  el('note').textContent = ['This saves a local note for review.','The skill can now show the lesson in /ber report. Project instructions are unchanged.',x.once+(x.file==='SKILL.md'?' This example edits an existing project skill.':' This example edits an existing style guide.'),saved?'Future sessions must load this file for the rule to help. A saved rule cannot guarantee the reply.':'The correction is available for review. The next agent has no new rule to follow.'][step];
+  el('file').textContent=x.file;
+  el('store').textContent=['No lesson yet','1 local lesson','1 lesson and a review card','1 lesson and a review card'][step];
+  el('status').textContent=saved?'One rule added':'Unchanged';
+  el('status').classList.toggle('changed',saved);
+  el('rule').textContent=step===2?'Check the wording and destination before saving.':saved?'+ '+x.to:'';
+  el('back').hidden=step===0;
+  el('back').textContent=step===3?'Change decision':'Back';
+  el('local').hidden=step!==2;
+  el('next').textContent=['Record correction','Review lesson','Approve rule','Try another example'][step];
+  if(focus)el('heading').focus({preventScroll:true});
+  if(innerWidth<=670 && (focus || el("reset")!==document.activeElement && document.activeElement!==document.body))document.querySelector('.row').scrollIntoView({block:'start'});
+}
+function start(i){
+  index=i;step=0;approved=false;
+  if(location.protocol==='https:')history.replaceState(null,'','#'+scenes[i]);
+  show(false);
+}
+window.addEventListener('hashchange',()=>start(Math.max(0,scenes.indexOf(location.hash.slice(1)))));
+tabs.forEach((b,i)=>b.onclick=()=>start(i));
+el('next').onclick=()=>{
+  if(step===3){start((index+1)%examples.length);document.querySelector('nav').scrollIntoView({block:'nearest'});el('heading').focus({preventScroll:true});return}
+  approved=step===2;
+  step++;show();
+};
+el('back').onclick=()=>{approved=false;step--;show()};
+el('local').onclick=()=>{approved=false;step=3;show()};
+el('reset').onclick=()=>start(index);
+show(false);
+</script>
+</body>
+</html>

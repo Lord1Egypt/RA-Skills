@@ -1,0 +1,60 @@
+{
+  "reviewed_on": "2026-11-26",
+  "status": "documented on-prem contracts; no appliance response capture",
+  "operations": [
+    {
+      "tool": "get_network_insight_api_version",
+      "method": "GET",
+      "path": "/api/ni/info/version",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/info/version/get/"
+    },
+    {
+      "tool": "search_network_entities",
+      "method": "POST",
+      "path": "/api/ni/search/ql",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/search/ql/post/"
+    },
+    {
+      "tool": "list_network_flows",
+      "method": "GET",
+      "path": "/api/ni/entities/flows",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/entities/flows/get/"
+    },
+    {
+      "tool": "get_network_flow",
+      "method": "GET",
+      "path": "/api/ni/entities/flows/{id}",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/entities/flows/id/get/"
+    },
+    {
+      "tool": "list_network_applications",
+      "method": "GET",
+      "path": "/api/ni/groups/applications",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/groups/applications/get/"
+    },
+    {
+      "tool": "get_network_application",
+      "method": "GET",
+      "path": "/api/ni/groups/applications/{id}",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/groups/applications/id/get/"
+    },
+    {
+      "tool": "get_network_application_flow_summary",
+      "method": "GET",
+      "path": "/api/ni/groups/applications/{id}/flow-summary",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/groups/applications/id/flow-summary/get/"
+    },
+    {
+      "tool": "list_network_problems",
+      "method": "GET",
+      "path": "/api/ni/entities/problems",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/entities/problems/get/"
+    },
+    {
+      "tool": "get_network_problem",
+      "method": "GET",
+      "path": "/api/ni/entities/problems/{id}",
+      "source": "https://developer.broadcom.com/xapis/vrealize-network-insight-api/latest/api/ni/entities/problems/id/get/"
+    }
+  ]
+}

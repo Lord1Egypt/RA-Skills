@@ -6,7 +6,7 @@ description: "Use when validating an OpenClaw PR, composing a custom build, or r
 # OpenClaw Custom Build Validation
 
 Install with `openclaw skills install @theangrypit/custom-build-validation`.
-In chat, ask “Use custom-build-validation to validate this OpenClaw PR.”
+In chat, try `/skill custom-build-validation Review this PR and plan the local checks.`
 
 Produce an identifiable custom candidate, prove the requested behavior, and
 leave the official installation intact unless adoption was explicitly requested.
@@ -22,9 +22,10 @@ check. It cannot replace this skill or retarget the candidate mid-run.
 ## Requirements
 
 Local validation requires OpenClaw Manager (`ocm`), Git, and the candidate's
-build tools. Node.js runs the bundled helpers; authenticated GitHub CLI (`gh`)
-is needed for source checks and approved comment publication. Remote proof
-requires the `openclaw-crabbox` skill and an authorized provider. Resolve these
+build tools. Node.js runs the bundled helpers. The ClawHub release check uses
+the ClawHub CLI. The optional Git source comparison and authorized GitHub
+comments use authenticated `gh`. Only the remote proof path requires the
+`openclaw-crabbox` skill and an authorized provider. Resolve these
 from the user's environment; the skill does not install them automatically.
 
 ## Resolve the candidate, not another release

@@ -26,10 +26,10 @@
 
 ## 3. 解读结果
 
-- `pass`：结果完整且没有阻断风险时，才可继续后续自动化。
+- `pass`：仅代表本次提交范围内的结论。安装或启用仍需独立授权。
 - `review`：暂停自动安装，向用户展示需要人工判断的发现项。
 - `block`：停止安装或启用，说明关键风险和修复建议。
 
 检查 `score`、`riskLevel`、`summary`、`findings`、`nextActions` 以及
-`evaluationSource`。响应字段缺失、内容截断或无法解析时按 `block` 等级处理并失败关闭，
+`usage.evaluationSource`。响应字段缺失、内容截断或无法解析时按 `block` 等级处理并失败关闭，
 不得把“未检查到”解释为“安全”。

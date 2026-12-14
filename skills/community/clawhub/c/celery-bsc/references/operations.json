@@ -376,50 +376,6 @@
               "expectedRevision"
             ]
           },
-          "createRound": {
-            "required": [
-              "start",
-              "end",
-              "supply",
-              "walletLimit",
-              "weights"
-            ],
-            "optional": [
-              "packTier"
-            ]
-          },
-          "updateRound": {
-            "required": [
-              "roundId",
-              "start",
-              "end",
-              "supply",
-              "walletLimit",
-              "weights"
-            ],
-            "optional": []
-          },
-          "setRoundPaused": {
-            "required": [
-              "roundId",
-              "paused"
-            ],
-            "optional": []
-          },
-          "withdraw": {
-            "required": [
-              "asset",
-              "to",
-              "amountUnits"
-            ],
-            "optional": []
-          },
-          "acceptOwnership": {
-            "required": [
-              "module"
-            ],
-            "optional": []
-          },
           "spin": {
             "required": [
               "stakeUnits"
@@ -580,7 +536,7 @@
       "prepare pins expectedTier, expectedRevisions and maxFeeUnits. A changed tier/revision requires inspection and a fresh authorization; queue never increases the budget silently",
       "Four season trees bind chain, season contract, seasonId, tier, index, player and XP. Missing tree data is DA_UNAVAILABLE; a correct local root cannot prove an arbitrary unpublished malicious root",
       "Unified reforge protects the selected fields and rerolls the rest together; P and the current battle-stat total stay fixed. Externally locked cards cannot reforge, upgrade, fuse, transfer or list",
-      "No signing, broadcast, private keys, credentials or arbitrary targets; Gateway gameplay may request one reusable unlimited CEL approval after explicit wallet confirmation. The independent CELERY market requests a separate exact approval for escrow. Each approval is revocable. An upgrade can change Gateway behavior; budgets constrain intended payments, not the allowance.",
+      "No signing, broadcast, private keys, credentials or arbitrary targets. New Gateway gameplay approvals cover the prepared CEL payment, and the independent CELERY market uses a separate exact escrow approval. Existing sufficient allowances, including unlimited ones, are reused until spent or revoked. Gateway is upgradeable; review every approval and current allowance.",
       "With queued-block, purchase authorizes automatic opening; the queue settles draws, reforge, upgrades, fusion and wheel after the earliest eligible future block. No refund or reroll. Block producers can influence the hash, and an authorized recorder can influence selected-block outcomes through timing; monitor keeper availability.",
       "prepare reports a fixed-block gas estimate, current gas price and advisory limit for queued entries; these can change, and gasLimit is never silently passed to the Binance wallet",
       "inspect includeAttributes=true requires 1-20 explicit tokenIds and reads their bounded extension attributes through GameNFT; owner-controlled attribute code can be upgraded after a delay",
@@ -601,7 +557,7 @@
       "claimInviteCredits claims all accumulated credits, valid on the current UTC day; draws still cost BNB. syncInvitee can retry a missed qualifying notification. Fusion has no invitation commission.",
       "NFT base values use0.01 CELERY steps and render with two decimals; CELERY remains18 decimals. Preserve raw integer amounts and never round ERC20 calldata to display precision",
       "Fusion burns NFTs and mints CELERY",
-      "CelWheel spin and spinBatch reuse current Celery Gateway allowance or prepare an unlimited CELERY allowance for explicit wallet confirmation. Each request settles FIFO using its actual pool; the spin budget is stake times count. Queued spins cannot be refunded.",
+      "CelWheel spin and spinBatch reuse sufficient Celery Gateway allowance or prepare an exact CELERY approval for explicit wallet confirmation. Each request settles FIFO using its actual pool; the spin budget is stake times count. Queued spins cannot be refunded.",
       "claimNative([to]) pulls the caller's WHOLE Treasury claimableNative (deferred BNB market refunds and payouts): no approval, no value, only the credited account can claim and `to` may be any address. It must have claimableNative>0 (NOTHING_TO_CLAIM); details.claim carries claimableWei, estimatedGasWei, worthClaiming (claimable >= 2x estimated gas) and a warning below the threshold, which is advisory only",
       "claimGatewayNative([to]) pulls the original recipient's whole Celery Gateway nativeClaimable balance; this is distinct from Treasury claimNative. It is a separate wallet-authorized transaction, with the same advisory gas comparison.",
       "plan, queue and advise are read-only planners bound to one block (queue is plan expanded into a to-do list; steps whose input depends on an earlier result carry input:null and must be replanned): plan honors budget (default zero spend, only free actions) and only lists actions that passed a prepare dry run; advise reports fusion sets, missing positions and EV numbers with an assumptions field, never guesses an EV that the rules config cannot support"
@@ -631,7 +587,7 @@
       "signature": "approve(address,uint256)",
       "notes": [
         "asset celery; spender gateway/treasury/tasks/market/celMarket/wheel. Gameplay generally uses Celery Gateway; CELERY listings use the separate token market.",
-        "Finite explicit amount; amount0 revokes, and old approvals persist until individually revoked. Gameplay prepare may separately request a reusable unlimited Gateway allowance after user confirmation.",
+        "Finite explicit amount; amount0 revokes, and old approvals persist until individually revoked. Gameplay prepare requests the payment amount when a new Gateway approval is needed.",
         "With spender celMarket, celMarketAddress may name a verified retired market only to revoke its allowance (amountUnits=0)."
       ]
     },
@@ -845,83 +801,6 @@
         "GameNFT has one pause for transfers and new locks; a transfer pause does not itself lock the NFT."
       ]
     },
-    "createRound": {
-      "required": [
-        "start",
-        "end",
-        "supply",
-        "walletLimit",
-        "weights"
-      ],
-      "optional": [
-        "packTier"
-      ],
-      "contract": "mint",
-      "signature": "createRound(uint64,uint64,uint32,uint32,uint16[5],uint8)",
-      "notes": [
-        "DailyMint owner only; future/current start, end>start, supply>0, walletLimit1..20 per UTC day across all shared draws",
-        "Five nonnegative quality weights total10000; zero weights and arbitrary ordering allowed; version starts1",
-        "packTier 0/1/2 selects Standard, Advanced or Premium; the client defaults to 0. Tier determines prices and weights determine actual quality odds.",
-        "All rounds share account/day draw slots and the BNB discount sequence. updateRound preserves the tier."
-      ]
-    },
-    "updateRound": {
-      "required": [
-        "roundId",
-        "start",
-        "end",
-        "supply",
-        "walletLimit",
-        "weights"
-      ],
-      "optional": [],
-      "contract": "mint",
-      "signature": "updateRound(uint32,uint64,uint64,uint32,uint32,uint16[5])",
-      "notes": [
-        "Owner only before original start with reserved0; changes increment version",
-        "Old day/version/workNonce/proof intents must be re-quoted, not silently accepted",
-        "Price tier is immutable; nonnegative quality weights must total10000. Affix odds remain unchanged."
-      ]
-    },
-    "setRoundPaused": {
-      "required": [
-        "roundId",
-        "paused"
-      ],
-      "optional": [],
-      "contract": "mint",
-      "signature": "setRoundPaused(uint32,bool)",
-      "notes": [
-        "DailyMint owner; pause does not increment version and existing queued requests can still finish."
-      ]
-    },
-    "withdraw": {
-      "required": [
-        "asset",
-        "to",
-        "amountUnits"
-      ],
-      "optional": [],
-      "contract": "vault",
-      "signature": "withdraw(address,address,uint256)",
-      "notes": [
-        "The client supports BNB and CELERY for this vault operation.",
-        "Check the selected asset, destination and amount before signing."
-      ]
-    },
-    "acceptOwnership": {
-      "required": [
-        "module"
-      ],
-      "optional": [],
-      "contract": "selected governance module",
-      "signature": "acceptOwnership()",
-      "notes": [
-        "module exactly coreUpgradeManager/nft/celery/treasury/vault/mint/rules/oracle/random/gate; inspect current owner and pendingOwner",
-        "Prepare only for recorded pendingOwner; already owner with no pending transfer returns already-satisfied",
-        "No nomination/rebinding action; no new Agent ID restriction on governance; actual on-chain pendingOwner remains authoritative"
-      ]
-    },
     "spin": {
       "required": [
         "stakeUnits"
@@ -937,7 +816,7 @@
       "notes": [
         "queued-block: the request commits assets and enters the automatic settlement queue. It cannot be refunded or rerolled.",
         "Pausable entry; Agent ID is not required. stakeUnits is raw CELERY (18 decimals): minStake <= stake <= maxBet (maxBet follows the pool; STAKE_TOO_SMALL / STAKE_TOO_LARGE).",
-        "Approval target is Celery Gateway. If the existing CELERY allowance is insufficient, the wallet requests unlimited approval that can later be revoked; reuse a sufficient allowance. Verify the first prerequisite, then reprepare with reprepareInput.",
+        "Approval target is Celery Gateway. If the existing CELERY allowance is insufficient, preparation requests the payment amount; reuse a sufficient allowance. Verify each prerequisite, then reprepare with reprepareInput.",
         "The contract checks the confirmed wheel configuration and fee-policy versions at inclusion; if they change, re-inspect and decide again. The pool still changes until settlement."
       ]
     },
@@ -1305,7 +1184,7 @@
       "signature": "spinBatch(uint256,uint256,uint32,uint32)",
       "notes": [
         "Count is 2–100 and stakeUnits is the raw CELERY stake per spin; total spend is count × stake. Explicitly authorize that total.",
-        "When allowance is insufficient, Celery Gateway receives unlimited CELERY approval after wallet confirmation; existing sufficient allowance is reused. Each request has its own ID and settles independently in FIFO order using the pool at that moment; current-pool previews can change. Queued spins cannot be refunded.",
+        "When allowance is insufficient, preparation requests the total batch stake as a CELERY approval to Celery Gateway; existing sufficient allowance is reused. Each request has its own ID and settles independently in FIFO order using the pool at that moment; current-pool previews can change. Queued spins cannot be refunded.",
         "The request creates many FIFO jobs. Use the wallet gas preview, account for queue capacity and verify every SpinRequested plus the SpinBatchRequested receipt; never silently split or repeat a batch.",
         "spin and spinBatch share the wheel contract pause. Use getRequests or inspect saved IDs to follow each result.",
         "The contract checks the confirmed wheel configuration and fee-policy versions at inclusion; all requests save those versions."
@@ -1463,19 +1342,19 @@
     "makeOffer": "CELERY -> Celery Gateway; BNB is native value (actual principal remains bounded by the selected order)",
     "list": "none for a new owner-authorized listing",
     "acceptOffer": "none for the NFT owner accepting an offer",
-    "requestUpgrade": "CELERY -> Celery Gateway (reusable unlimited approval when needed; actual payment remains capped by the selected action)",
-    "spin": "CELERY -> Celery Gateway (reusable unlimited approval when needed; actual payment remains capped by the selected action)",
+    "requestUpgrade": "CELERY -> Celery Gateway (payment-sized approval when needed; sufficient existing approvals are reused)",
+    "spin": "CELERY -> Celery Gateway (payment-sized approval when needed; sufficient existing approvals are reused)",
     "claimNative": "none (no approval, no value)",
     "createChallenge": "NFT lock-only permission -> arena; exact CELERY fee -> arena",
     "acceptChallenge": "NFT lock-only permission -> arena; exact CELERY fee -> arena",
     "proposeSeasonRoot": "CELERY -> season; exact proposerBond",
     "donateSeasonPool": "CELERY -> season; exact amountUnits",
-    "requestTierUpgrade": "CELERY -> Celery Gateway (reusable unlimited approval when needed; actual payment remains capped by the selected action)",
+    "requestTierUpgrade": "CELERY -> Celery Gateway (payment-sized approval when needed; sufficient existing approvals are reused)",
     "forceReleaseExternalLock": "none",
     "setArenaLockApproval": "none",
-    "requestUnifiedReforge": "CELERY -> Celery Gateway (reusable unlimited approval when needed; actual payment remains capped by the selected action)",
-    "spinBatch": "CELERY -> Celery Gateway (reusable unlimited approval when needed; actual payment remains capped by the selected action)",
-    "buyDrawCredits": "CELERY -> Celery Gateway (reusable unlimited approval when needed; actual payment remains capped by the selected action)",
+    "requestUnifiedReforge": "CELERY -> Celery Gateway (payment-sized approval when needed; sufficient existing approvals are reused)",
+    "spinBatch": "CELERY -> Celery Gateway (payment-sized approval when needed; sufficient existing approvals are reused)",
+    "buyDrawCredits": "CELERY -> Celery Gateway (payment-sized approval when needed; sufficient existing approvals are reused)",
     "claimGatewayNative": "none; only the credited recipient may claim",
     "claimTasks": "none; explicitly selected daily tasks only",
     "requestMerge": "none",

@@ -6,6 +6,18 @@ with a short, true picture of their money from their own records, one or two
 things worth a closer look that you checked yourself, and what they want from
 their money saved in their words. Setup itself takes one line.
 
+**A business workspace** (`workspace_setup.kind` is `business`): load
+[Business first session](references/business-first-session.md) and follow
+`agent_brief` in order alongside steps 1, 2, 3, and 7 below. Preserve a
+cushion in months with `measure.kind` set to `cover` and `measure.target_months`.
+The goal uses monthly spending including owner pay. Confirm that basis
+and count each draw once. Read `first_pass.accounts` using its column
+names before asking about any card rate, required payment or due date.
+Preview the complete change before
+each save, including edits, and save the identical input. Tell the owner
+what changed and where to find it. Leave report keys, processing steps
+and opening acknowledgments out of the conversation.
+
 ## Workflow
 
 ```text
@@ -47,11 +59,10 @@ records in with `candor-add-records` (its migration reference for a move):
 
 Sort what landed with no category, then give the first look from the
 records. Candor works from records kept by hand the same way it works from a
-bank's. Connected banks (US institutions, on the Personal plan, set up on the
-web) keep every account and transaction current on their own; records kept
-by hand suit trying Candor first. Every opening names the page where a bank
-connection starts (`financial_position.coverage.accounts_url`), for when the
-person wants that.
+bank's. You can start free with records kept by hand and connect US banks on
+a paid plan (set up on the web) to keep every account and transaction current
+on their own. Every opening names the page where a bank connection starts
+(`financial_position.coverage.accounts_url`), for when the person wants that.
 
 **2. Read what they already told Candor.** During signup the person chose a
 starting point and may have answered up to seven household questions (work,
@@ -66,10 +77,13 @@ candor notes update --file NOTE.json --reason "Tag what the person said with its
 ```
 
 **3. Give the first look.** If this is not the workspace's first opening,
-`first_pass` is absent: build the same picture from
+`first_pass` is absent: on a personal workspace, build the same picture from
 `candor budget context --reason "Read monthly income and spending for a first look"`,
 `candor debts list --reason "Read what is owed for a first look"`, and
 `candor recurring list --limit 100 --reason "Read what repeats for a first look"`.
+On a business workspace, read `data.query` (`cashflow`, whose `business`
+result carries `runway`, `tax_set_aside`, and monthly figures), `taxes.get`,
+`reports.list`, and `templates.list` instead of calling personal budget tools.
 The first opening carries `first_pass`: monthly
 income, spending, debt payments, and net; each account with its balance and
 debt terms; and the recurring series. Turn it into three or four plain lines
@@ -174,7 +188,8 @@ What do you want your money to do in the next year or two?
   through the exact `safe_url` or `recovery_url` and say what to do there.
   Banks, plans, and payment are handled only on `https://app.candor.money`.
 - No bank connected: you keep their records with `candor-add-records`, and
-  Candor works from them, amounts stored as entered with no conversion. Connecting US banks on the Personal plan, on the web, keeps
+  Candor works from them, amounts stored as entered with no conversion.
+  Connecting US banks on the web (on the Personal or Business plan) keeps
   every account and transaction current with no statements to send; mention
   it once, when it fits.
 
@@ -199,3 +214,6 @@ What do you want your money to do in the next year or two?
 - [First look in detail](references/first-look.md): reading `first_pass`,
   partial coverage, empty or balances-only workspaces, and the household
   answers each adviser area depends on.
+- [Business first session](references/business-first-session.md): following
+  `agent_brief`, settling `saved_state.settings` with typed writes, reading
+  business figures, and picking initial report templates.

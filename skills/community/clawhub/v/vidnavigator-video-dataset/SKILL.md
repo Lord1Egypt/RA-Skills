@@ -1,10 +1,10 @@
 ---
 name: video-dataset
-description: Builds a spreadsheet from many online videos - finds them (a TikTok search, a TikTok profile, a YouTube search, a YouTube channel or a list of links), extracts the same fields from what is said in each one, and from what is shown when asked, and writes a CSV or JSON file with one row per video. Use when the user asks for a CSV, a table, a spreadsheet or a dataset built from several videos, for example the product, the price, the claims or the creator's opinion in the most liked TikToks about a topic, or wants to compare what creators say, track mentions of a brand or product, or collect structured data from videos at volume.
+description: Builds a spreadsheet from many online videos - finds them (a TikTok search, a TikTok profile, a YouTube search, a YouTube channel, a Snapchat search or trending feed, or a list of links), extracts the same fields from what is said in each one, and from what is shown when asked, and writes a CSV or JSON file with one row per video. Use when the user asks for a CSV, a table, a spreadsheet or a dataset built from several videos, for example the product, the price, the claims or the creator's opinion in the most liked TikToks about a topic, or wants to compare what creators say, track mentions of a brand or product, or collect structured data from videos at volume.
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.7.0"
+  version: "1.8.0"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -29,7 +29,7 @@ Find the videos, extract the same fields from each one, write one row per video.
 
 Each step names a VidNavigator tool and its arguments. Call it in whichever way this session offers:
 
-- **MCP tools.** If tools such as `extract_video_data` are in your tool list (their names may carry a prefix, for example `mcp__vidnavigator__extract_video_data`), call them directly. A tool that starts a background task returns a `task_id` and a `task_type`: call `get_task_status` with both until `task_status` is `completed` or `failed`. That call waits for the task, so make it again whenever it still answers `processing`. TikTok results come 50 per page: pass `pagination.next_cursor` as `cursor` for the next page. The YouTube lists answer at once, a page at a time: pass `next_cursor` as `cursor` for the next page.
+- **MCP tools.** If tools such as `extract_video_data` are in your tool list (their names may carry a prefix, for example `mcp__vidnavigator__extract_video_data`), call them directly. A tool that starts a background task returns a `task_id` and a `task_type`: call `get_task_status` with both until `task_status` is `completed` or `failed`. That call waits for the task, so make it again whenever it still answers `processing`. TikTok results come 50 per page: pass `pagination.next_cursor` as `cursor` for the next page. The YouTube lists and the Snapchat tools answer at once, a page at a time where there are pages: pass `next_cursor` as `cursor` for the next page.
 - **The bundled CLI.** Otherwise run the script that sits beside this file, where `SKILL_DIR` is the directory containing this SKILL.md:
 
   ```bash
@@ -43,7 +43,7 @@ Each step names a VidNavigator tool and its arguments. Call it in whichever way 
 
 You need three things. Ask only for what the request leaves open, and propose the columns yourself from the user's goal.
 
-- **Source**: a TikTok keyword search, a TikTok profile, a YouTube search, a YouTube channel, or links the user already has.
+- **Source**: a TikTok keyword search, a TikTok profile, a YouTube search, a YouTube channel, Snapchat (a search, a hashtag, a country's trending videos or a profile), or links the user already has.
 - **Size**: how many videos. Above 50 videos, state the size of the run and wait for a go-ahead: every video uses credits.
 - **Columns**: the fields to extract, and the file format (CSV by default).
 
@@ -53,6 +53,7 @@ You need three things. Ask only for what the request leaves open, and propose th
 - **TikTok, one creator**: `scrape_tiktok_profile` with `profile_url` and `max_posts`.
 - **YouTube, by query**: `search_youtube` with `query` and `max_results` (up to 100 per call; pass `next_cursor` as `cursor` for more). It lists YouTube's own results, fast and without reading them. Set `upload_date` (`hour`, `today`, `week`, `month`, `year`), `focus=popularity` (the most viewed first), `type` (`videos` without Shorts, `shorts` only), `length` (`short`, `medium`, `long`) and `country` (two letters, default `us`) when the request asks for them. YouTube may return a video again on a later page: drop the repeats by `id`.
 - **YouTube, one channel**: `get_youtube_channel_videos` with `channel` (its link, `@handle` or `UC...` ID), `sort` (`latest`, `popular` or `oldest`) and `max_results` (up to 300 per call; `next_cursor` as `cursor` for more). Only the channel's Videos tab is listed: not its Shorts, nor the recordings of its lives.
+- **Snapchat**: `search_snapchat` with `query` and `country` (two letters, `fr` by default) lists about 20 Spotlight videos, with no next page; `get_snapchat_hashtag_videos` with `hashtag` about 30; `get_snapchat_trending_videos` with `country` (`us` by default), `max_results` (up to 100) and `cursor` for the next ones; `get_snapchat_profile` with `username` lists a creator's Spotlights. A hashtag or profile Snapchat has no page for is not charged: search the same words instead. `extract_video_data` works on a Spotlight's link.
 - **YouTube, the videos that match by what they say**: `search_videos` with `query` and `max_results`. It reads and ranks each candidate, and each result already carries a summary and its best moment. It costs more per video: use it when choosing the videos depends on their content, and a list otherwise.
 - **Links from the user**: nothing to search.
 
@@ -108,4 +109,4 @@ With `include_scenes=true` it also reads what is **shown**: the scenes of the vi
 
 ## Credits
 
-A TikTok search is billed per 30 videos returned (at least 1 per search and 1 per 5 TikTok pages read), a YouTube list the same way (at least 1 per call and 1 per 5 YouTube pages read), a YouTube search by content (`search_videos`) per candidate video it reads, extraction by the length of the text read. `include_scenes` adds a charge by the length of the video watched, per started minute. Checking a task is free. `get_usage` gives the balance: call it when the user asks, or before a run of several hundred videos.
+A TikTok search is billed per 30 videos returned (at least 1 per search and 1 per 5 TikTok pages read), a YouTube list the same way (at least 1 per call and 1 per 5 YouTube pages read), a Snapchat list per 30 videos returned (at least 1 per call, and a trending call also 1 per 5 Snapchat pages read), a YouTube search by content (`search_videos`) per candidate video it reads, extraction by the length of the text read. `include_scenes` adds a charge by the length of the video watched, per started minute. Checking a task is free. `get_usage` gives the balance: call it when the user asks, or before a run of several hundred videos.

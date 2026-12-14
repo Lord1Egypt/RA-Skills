@@ -8,7 +8,7 @@
   3. scripts/gen_figure.py 文件头 "academic-figures vX.Y.Z" 一致
   4. references/changelog.md 当前版本标记一致
   5. mcp/af_engine 引擎镜像与 trunk 逐字节一致（防手改副本漂移）
-  6. mcp/af_engine/previews 总字节 ≤ 1.6MB（v8.3.3 调色板压缩后预算）
+  6. mcp/af_engine/previews 总字节 ≤ 2.0MB（v8.3.6 起 100dpi 缩略图预算）
 
 用法：python3 scripts/version_audit.py   （问题列表非空 → exit 1）
 """
@@ -19,7 +19,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PREVIEW_BUDGET = 1_600_000
+PREVIEW_BUDGET = 2_000_000
 
 
 def _read(rel):
@@ -54,7 +54,7 @@ def audit():
     mc = re.search(r"\*\*v([\d.]+)（当前）\*\*", _read("references/changelog.md"))
     if not mc or mc.group(1) != ver:
         bad.append(f"changelog current: {mc.group(1) if mc else '?'} != {ver}")
-    for f in ("gen_figure.py", "af_draw.py", "af_shared.py"):
+    for f in ("gen_figure.py", "af_draw.py", "af_shared.py", "af_palette.py"):
         mp = os.path.join("mcp", "af_engine", f)
         if os.path.exists(os.path.join(ROOT, mp)) and _sha("scripts/" + f) != _sha(mp):
             bad.append(f"mirror drift: {f}")

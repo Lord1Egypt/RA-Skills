@@ -17,7 +17,7 @@
    "id": "rnd",
    "label": "随机分组",
    "sublabel": "1:1 分层随机",
-   "color": "#FFB627"
+   "color": "#CEA856"
   },
   {
    "id": "trt",

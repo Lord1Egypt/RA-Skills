@@ -1,6 +1,6 @@
 ---
 name: cite-holmes
-version: 7.0.0
+version: 7.1.0
 author: DoctorQ Lab
 license: MIT
 description: >-
@@ -185,10 +185,11 @@ that agrees.
 | Cache | `--no-cache` / `--refresh-cache` / `--cache-ttl` |
 | Self-check | `--doctor` (add `--net`) |
 | Pre-submission check | `--preset submission` |
+| Repair suggestions | `--repair` (field-level fixes for partial/invalid from registry metadata; sidecar files, originals untouched) |
 | Explain one verdict | `--explain N` |
 | Pre-submission grill | `--grill report.json` / `--reviewer` (same checklist embedded into the report) |
 | External judging | `--judge-url` / `--nli-url` / `--fast-judge-url` (notes only) |
-| MCP server | `mcp/server.py` — `verify_references` / `discover_references` / `check_document` / `build_review_kit` / `explain_verdict` |
+| MCP server | `mcp/server.py` — `verify_references` / `discover_references` / `check_document` / `build_review_kit` / `explain_verdict` / `repair_references` |
 
 ### 5. SYNTHESIZE
 

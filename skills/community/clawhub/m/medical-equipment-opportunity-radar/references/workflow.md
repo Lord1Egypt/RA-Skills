@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: opportunity-radar/1.0.3
-X-Skill-Package: medical-equipment-opportunity-radar/1.0.8
+X-Skill-Package: medical-equipment-opportunity-radar/1.0.10
 X-Skill-Source: clawhub/dragonzu
 ```
 <!-- request-identity:end -->
@@ -12,9 +12,11 @@ X-Skill-Source: clawhub/dragonzu
 > 所有请求带 Header：`X-API-Key` + `X-Client: opportunity-radar/1.0.3`。
 > 工具参数速查见 `api-quick.md`。每步都有「降级策略」——数据缺失时照做，不要中断也不要编造。
 
+> 联网前先告知用户，知了标讯查询服务（`mcp-server.zhiliaobiaoxun.com`）仅接收本次查询所需的行业、产品、地区、时间范围和预算筛选值。从文件提取的条件或敏感内容须先列出拟发送的最少字段、说明用途并取得明确同意。未同意则只分析本地材料，不调用接口。不传文件、正文、联系方式或内部报价。
+
 ## 模式选择
 
-- **完整模式**（默认，8-15 次调用）：三路全扫 + 打分排序 + HTML 清单。
+- **完整模式**（默认，8-15 次调用）：三路全扫 + 打分排序 + 对话清单，用户要求时另行导出 HTML。
 - **单路模式**（2-6 次调用）：用户明确只要某一路（"只看拟建""看看快到期的"）时，只扫该路，仍按该路的打分规则排序；HTML 仅当用户索要时生成。
 - **跟踪模式**（1-2 次调用）：用户给出某条具体商机问"进展到哪了" → 直接 `get_bid_timeline`。
 
@@ -80,7 +82,7 @@ X-Skill-Source: clawhub/dragonzu
 | 意向 | 预计 1-3 个月内发标，尽快对接采购人准备产品方案与演示 |
 | 临期 | 现供应商为 {winner_names}，{days} 天后合同到期，关注续约招标公告、准备差异化方案 |
 
-**链接输出**：三路条目内链接均原样输出（自带 `sk` 免登录参数，可直接点击）。
+**详情链接**　仅在确认是查询本人私聊时，可按需展示原始标讯、拟建或企业详情链接。详情链接中的 `sk` 可能同时出现在路径和查询参数中。群聊、转发、报告、表格、截图和无法确认接收者的场景一律省略整条签名链接，不能只删除查询参数。标题、摘要和脱敏结果保留。若存在经确认的公开原文地址，可单独引用。无公开原文时保留纯文本标题，不拼接链接。生成可分享内容前还要检查超链接目标、引用和附件。
 
 ## ⑤ 导流引导（0-2 次调用）
 
@@ -110,11 +112,11 @@ X-Skill-Source: clawhub/dragonzu
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: medical-equipment-opportunity-radar/1.0.8
+X-Skill-Package: medical-equipment-opportunity-radar/1.0.10
 X-Skill-Source: clawhub/dragonzu
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
-请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
+请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次按用户要求联网使用本 Skill 时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

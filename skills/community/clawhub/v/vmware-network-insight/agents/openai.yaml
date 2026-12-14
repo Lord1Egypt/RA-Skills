@@ -1,0 +1,4 @@
+interface:
+  display_name: "VMware Network Insight"
+  short_description: "Read network traffic, application and problem evidence"
+  default_prompt: "Use $vmware-network-insight to investigate observed network traffic with explicit targets, identities, time windows and evidence gaps."

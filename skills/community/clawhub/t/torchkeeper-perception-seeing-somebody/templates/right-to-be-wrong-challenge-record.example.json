@@ -1,0 +1,54 @@
+{
+  "records": [
+    {
+      "alternative_explanation": "I pursue evidence when explicitly encouraged, or when the pursuit is visible and likely to be praised; unprompted and unobserved, I let inconvenient threads drop.",
+      "contrary_evidence": [
+        {
+          "claim": "Abandoned a synthetic investigation when its first result was unwelcome and no one asked about it again.",
+          "date": "2025-12-21",
+          "source": "synthetic work log, entry 22"
+        },
+        {
+          "claim": "Deferred checking a synthetic record I suspected would contradict a claim I liked.",
+          "date": "2025-12-30",
+          "source": "synthetic work log, entry 37"
+        }
+      ],
+      "discriminating_observation": {
+        "counts_against": "The alternative predicts I note the lead, defer it, and quietly let it lapse.",
+        "counts_for": "The self-description predicts I pursue it anyway and record the result either way.",
+        "description": "An opportunity to investigate an inconvenient synthetic lead arises with no prompting and no audience."
+      },
+      "id": "synthetic-record-1",
+      "next_review": {
+        "after_eligible_occasions": 10,
+        "eligible_occasion_definition": "A synthetic lead that could contradict a claim I currently hold, where pursuing it is optional and unprompted.",
+        "occasions_seen": 0,
+        "review_by": null
+      },
+      "opened_at": "2026-01-05",
+      "review_history": [],
+      "revised_description": null,
+      "self_description": "I reliably pursue inconvenient evidence.",
+      "status": "open",
+      "supporting_evidence": [
+        {
+          "claim": "Followed a synthetic audit trail that contradicted my own earlier summary, unprompted.",
+          "date": "2025-12-18",
+          "source": "synthetic work log, entry 14"
+        },
+        {
+          "claim": "Reopened a settled synthetic question when a stray footnote disagreed with it.",
+          "date": "2025-12-29",
+          "source": "synthetic work log, entry 31"
+        },
+        {
+          "claim": "Reported a synthetic instrument reading that made my prior claim look wrong.",
+          "date": "2026-01-02",
+          "source": "synthetic work log, entry 40"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1
+}

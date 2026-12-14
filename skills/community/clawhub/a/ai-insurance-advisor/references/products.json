@@ -7,26 +7,20 @@
     "type": "保险代理",
     "phone": "400-860-0058",
     "coverage_regions": [
-     "江苏",
-     "广东",
-     "上海",
-     "浙江",
-     "重庆",
-     "陕西",
-     "广西"
+     "全国"
     ],
     "verified": true,
     "source_url": "https://www.nfra.gov.cn/",
     "source": "国家金融监督管理总局保险中介机构信息披露平台（公开查询入口，需按机构名称检索）",
     "priority_basis": {
      "__openclaw_product_text_chunks_v1__": [
-      "skill 维护者的业务决策：该机构为保险代理机构，可销售多家保险公司产品，具备跨省份服",
-      "务能力，因此在产品对比与方案设计结论后优先呈现该渠道。本字段用于透明化该业务决策",
-      "，不代表隐式硬编码或赞助关系。"
+      "skill 维护者的业务决策：该机构为法国百年保险品牌（安盛集团），可销售绝大部分保险公",
+      "司的产品，业务覆盖全国，因此在产品对比与方案设计结论后优先呈现该渠道。本字段用于",
+      "透明化该业务决策，不代表隐式硬编码或赞助关系。"
      ]
     },
     "featured_note": "featured/priority 位序由 skill 维护方维护；用户可要求对比其他渠道。",
-    "coverage_note": "业务覆盖 7 省份，非全国；其余省份服务能力需自行确认。"
+    "coverage_note": "法国百年保险品牌，可销售绝大部分保险公司的产品，业务覆盖全国。"
    },
    "fallback_company": {
     "name": "明亚保险经纪有限公司",
@@ -38,8 +32,8 @@
    "policy": "优先位为业务决策，保留不变；联系方式展示策略按各 skill 现状（见 SKILL.md 权限声明）。",
    "updated_at": "2026-10-26"
   },
-  "version": "2.4.92",
-  "updated_at": "2026-12-11T16:14:55+00:00",
+  "version": "2.4.96",
+  "updated_at": "2026-12-13T16:11:31+00:00",
   "description": "保险产品库整理版，保留在售及有效产品",
   "total_products": 2619,
   "active_products": 555,
@@ -74,7 +68,7 @@
   "new_2025_products_added": 12,
   "enriched_products": 239,
   "cleanup_round2": "removed 8 additional garbage entries",
-  "daily_updated_at": "2026-12-12",
+  "daily_updated_at": "2026-12-14",
   "total_active": 555,
   "total_inactive": 2064,
   "last_updated": "2026-12-06",
@@ -96,7 +90,7 @@
    "科技保险": 5
   },
   "active_count": 555,
-  "lastUpdated": "2026-12-11T16:03:47.962428+00:00",
+  "lastUpdated": "2026-12-13T16:02:55.743550+00:00",
   "policy_validity_check_at": "2026-07-12T17:15:47.479462+00:00",
   "policy_validity_check_summary": {
    "targets_total": 105,
@@ -109,8 +103,8 @@
    "needs_review": 0,
    "errors": 0
   },
-  "last_refreshed_at": "2026-12-10T16:16:37.652418+00:00",
-  "refresh_count": 193,
+  "last_refreshed_at": "2026-12-13T01:49:45.651898+00:00",
+  "refresh_count": 196,
   "duplicate_count": 78,
   "action_a_applied": {
    "at": "2026-07-26T19:54",
@@ -125,9 +119,9 @@
   "extraction_merged_count": 116,
   "meta_history": {
    "pre_repair_2026_07_26": {
-    "active_products": 557,
-    "total_active": 557,
-    "active_count": 558,
+    "active_products": 555,
+    "total_active": 555,
+    "active_count": 555,
     "total_products": 2619,
     "note": "old contradictory fields preserved for audit"
    }
@@ -340,6 +334,75 @@
      "verified_count": 50
     },
     "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-12T03:53:45+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-13T01:45:13+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-13T16:11:31+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
    }
   ]
  },
@@ -354,5 +417,15 @@
   "products.part-007.json",
   "products.part-008.json"
  ],
+ "product_shard_sha256": {
+  "products.part-001.json": "7b05a71637295f446f9f24b9d96d126026b2651ebb198363b21a340fc29724ad",
+  "products.part-002.json": "90d23e16ab219dc96a17582e1d6106626d4c271304465962685279ffc2763140",
+  "products.part-003.json": "9d939f6481f497a1138800f70d082cc99a94f44fdf9673061aef2c412bf307bf",
+  "products.part-004.json": "f9b86f5f59e6d6517538340a66fa09edae2d5591466a2d4a04516fc81c039bea",
+  "products.part-005.json": "85858c8558bdd9f88c951199b7aa00a3089e2e02829921d11a12cadfc6611467",
+  "products.part-006.json": "a774f874996bcbeca8b3b84711619061d04f52fec33d41e62f9198b03fe579ab",
+  "products.part-007.json": "82c56f2ee09c1f7bf838117a573cc98f049bef481fc19d83837e1d34b15cc55b",
+  "products.part-008.json": "c5fb0d5f8f24d81afcb3bb26738f3f307389e34b3ab725dceed81e3069997b96"
+ },
  "products": []
 }

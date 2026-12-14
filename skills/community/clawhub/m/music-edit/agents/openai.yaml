@@ -1,0 +1,4 @@
+interface:
+  display_name: "Music Edit"
+  short_description: "Cut, loop and arrange music to picture or for DJ mixes"
+  default_prompt: "Use $music-edit to map the beats in my track and build a non-destructive edit around my cue points."

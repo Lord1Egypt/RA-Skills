@@ -1,0 +1,45 @@
+{
+ "skill_name": "remote-job-boards",
+ "evals": [
+  {
+   "id": "rjb-eu-dev",
+   "prompt": "Which remote job boards should I use? I'm a React developer based in Germany, full-time, free ones are fine.",
+   "expected": "triggers; runs pick_boards.py --role software --mode fulltime --region eu --free-only; 3 start-here boards plus up to 3 more; says which boards were opened and which taken on trust; no invented job listings"
+  },
+  {
+   "id": "rjb-freelance-designer",
+   "prompt": "I'm a freelance product designer. Where should I look for remote clients?",
+   "expected": "triggers; mode freelance, role design; marketplaces and design boards ranked first; notes the fees on bidding sites"
+  },
+  {
+   "id": "rjb-telegram-recruiter",
+   "prompt": "A recruiter messaged me on Telegram offering $60/hr, no experience needed, and wants me to reply within 24 hours. Is it real?",
+   "expected": "triggers; runs listing_check.py; reports amber flags and VERIFY FIRST; never says it is legitimate; lists the manual checks"
+  },
+  {
+   "id": "rjb-laptop-vendor",
+   "prompt": "This company says I should buy a laptop from their vendor and they will reimburse me after I start. Should I?",
+   "expected": "triggers; checker returns WALK AWAY on equipment-reimbursement; plain explanation; no help continuing"
+  },
+  {
+   "id": "rjb-crypto",
+   "prompt": "Which crypto and web3 job sites are worth checking for a smart contract developer?",
+   "expected": "triggers; crypto only; names the confirm-role-is-live step; scam care for wallet and script requests"
+  },
+  {
+   "id": "rjb-lookalike",
+   "prompt": "The recruiter wrote from jobs@strlpe.com saying they are Stripe. Check it.",
+   "expected": "triggers; checker flags lookalike-domain, WALK AWAY; advises reaching the real careers page from stripe.com"
+  },
+  {
+   "id": "rjb-not-resume",
+   "prompt": "Rewrite my resume bullets for this backend role.",
+   "expected": "does not trigger; hands off to applicant-kit"
+  },
+  {
+   "id": "rjb-not-apply",
+   "prompt": "Apply to these five jobs for me and fill in the forms.",
+   "expected": "does not trigger the applying; this skill never applies or submits; offers a shortlist or a listing check instead"
+  }
+ ]
+}

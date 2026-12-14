@@ -1,10 +1,10 @@
 ---
 name: search
-description: Searches online videos - TikTok by keyword (latest, most liked, by country and period) or by account; YouTube's own results for a query (recent uploads, Shorts, long videos, by country) or the videos of a YouTube channel; and YouTube for the videos and the exact passage that match a request, including videos for or against a claim or a post on X/Twitter. Use when the user asks to search or find videos, asks what is trending or viral on TikTok about a topic, wants the latest YouTube videos on a topic, wants the videos of a YouTube channel or a TikTok account, wants a video where someone says or explains something, or wants video sources for a statement. Called as /search tiktok <keywords> or /search youtube <request>. For a table of what the videos say (products, prices, claims, opinions), use the video-dataset skill instead; for live broadcasts, the tiktok-live and youtube-live skills.
+description: Searches online videos - TikTok by keyword (latest, most liked, by country and period) or by account; YouTube's own results for a query (recent uploads, Shorts, long videos, by country), a channel; Snapchat (topics, trending, places, profiles); and YouTube for the videos and the exact passage that match a request, including videos for or against a claim or a post on X/Twitter. Use when the user asks to search or find videos, asks what is trending or viral on TikTok about a topic, wants the latest YouTube videos or a channel's, asks what is on Snapchat or trending there in a country, wants a place's latest snaps or a Snapchat profile, wants a video where someone says or explains something, or wants video sources for a statement. Called as /search tiktok <keywords>, /search youtube <request> or /search snapchat <request>. For a table of what the videos say (products, prices, claims, opinions), use the video-dataset skill instead; for live broadcasts, the tiktok-live and youtube-live skills.
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.7.0"
+  version: "1.8.0"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -23,12 +23,13 @@ metadata:
 
 # Search videos
 
-Usage: `/search tiktok <keywords>` or `/search youtube <what to find>`. The source can also come from the request itself:
+Usage: `/search tiktok <keywords>`, `/search youtube <what to find>` or `/search snapchat <what to find>`. The source can also come from the request itself:
 
 | The request | Source |
 |---|---|
 | Starts with `tiktok`, or names TikTok, a hashtag, a TikTok account, a trend or what is viral | [TikTok](#tiktok) |
 | Starts with `youtube`, names YouTube or a YouTube channel, or asks for a video where someone says, explains or shows something, or for videos for or against a statement | [YouTube](#youtube) |
+| Starts with `snapchat`, or names Snapchat, a Spotlight, a Snapchat creator or a place's snaps | [Snapchat](#snapchat) |
 | A link to a post on X/Twitter to check | [A post on X/Twitter](#a-post-on-xtwitter) |
 
 When the request names no source and fits both, search YouTube for something said or explained and TikTok for what is popular, and say which one you searched. The TikTok LIVE rooms broadcasting right now are the `tiktok-live` skill, and the YouTube lives the `youtube-live` skill.
@@ -37,17 +38,19 @@ When the request names no source and fits both, search YouTube for something sai
 
 Each step names a VidNavigator tool and its arguments. Call it in whichever way this session offers:
 
-- **MCP tools.** If tools such as `search_tiktok` are in your tool list (their names may carry a prefix, for example `mcp__vidnavigator__search_tiktok`), call them directly. A tool that starts a background task returns a `task_id` and a `task_type`: call `get_task_status` with both until `task_status` is `completed` or `failed`. That call waits for the task, so make it again whenever it still answers `processing`. TikTok results come 50 per page: pass `pagination.next_cursor` as `cursor` for the next page. The YouTube tools answer at once, without a task.
+- **MCP tools.** If tools such as `search_tiktok` are in your tool list (their names may carry a prefix, for example `mcp__vidnavigator__search_tiktok`), call them directly. A tool that starts a background task returns a `task_id` and a `task_type`: call `get_task_status` with both until `task_status` is `completed` or `failed`. That call waits for the task, so make it again whenever it still answers `processing`. TikTok results come 50 per page: pass `pagination.next_cursor` as `cursor` for the next page. The YouTube and Snapchat tools answer at once, without a task.
 - **The bundled CLI.** Otherwise run the script that sits beside this file, where `SKILL_DIR` is the directory containing this SKILL.md:
 
   ```bash
   node "$SKILL_DIR/scripts/vn.mjs" search_tiktok query="creatine gummies" sort_by=most_liked published_within=this_week max_results=20 --out tiktok.json
   node "$SKILL_DIR/scripts/vn.mjs" search_youtube query="street food" upload_date=week type=videos max_results=50 --out youtube-list.json
   node "$SKILL_DIR/scripts/vn.mjs" get_youtube_channel_videos channel="https://www.youtube.com/@FRANCE24" sort=popular max_results=100 --out channel.json
+  node "$SKILL_DIR/scripts/vn.mjs" search_snapchat query="street food" country=gb --out snapchat.json
+  node "$SKILL_DIR/scripts/vn.mjs" get_snapchat_trending_videos country=us max_results=50 --out snap-trending.json
   node "$SKILL_DIR/scripts/vn.mjs" search_videos query="how mRNA vaccines work" purpose=explain max_results=5 --out youtube.json
   ```
 
-  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. A value that starts with `@` is read from a file, so give a channel to the CLI as its link or its `UC...` ID, not as `@name`. A list such as `features` is written with commas: `features=hd,subtitles`. The CLI waits for background tasks and gathers every page of a TikTok search; a YouTube list comes a page at a time. `--out FILE` writes the full result to a file and prints what it holds: use it, then read the file. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
+  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. A value that starts with `@` is read from a file, so give a channel to the CLI as its link or its `UC...` ID, not as `@name`. A list such as `features` is written with commas: `features=hd,subtitles`. The CLI waits for background tasks and gathers every page of a TikTok search; a YouTube list or the Snapchat trending feed comes a page at a time. `--out FILE` writes the full result to a file and prints what it holds: use it, then read the file. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
 
 ## TikTok
 
@@ -79,6 +82,35 @@ Pass `profile_url` (`https://www.tiktok.com/@username`) and bound the run with `
 - State the query, the country and the period you searched, and how many videos came back. A search can return few or no videos: say so instead of widening it silently.
 - Counts are what TikTok showed at the time of the search.
 - A caption is what the creator typed under the video, not what is said in it. For anything about the content of the videos (what they claim, recommend, review or explain), read the videos: `get_video_transcript` for one or two (the `watch` skill), the `video-dataset` skill for a table. Never fill a column about a video's content from its caption.
+
+## Snapchat
+
+Seven tools, without AI, that answer at once. Snapchat's content is its Spotlight videos (short public videos), public profiles and places.
+
+| The user wants | Tool |
+|---|---|
+| What is on Snapchat about a topic: Spotlight videos, profiles, places and hashtags that match | `search_snapchat` with `query` |
+| The videos on a hashtag's page | `get_snapchat_hashtag_videos` with `hashtag` |
+| The videos on a topic's page (a team, an event, a subject) | `get_snapchat_topic_videos` with `topic` |
+| What Snapchat recommends in a country now | `get_snapchat_trending_videos` |
+| The latest public snaps at a place (a city, a district, a landmark) | `get_snapchat_place_snaps` with `place` |
+| A creator's or a public figure's profile, Spotlights, story and highlights | `get_snapchat_profile` with `username` |
+| One Spotlight's details | `get_snapchat_video` with `url` |
+
+- **Start with `search_snapchat`** for "what is on Snapchat about X": `query` is what a user types in Snapchat's search, `country` is two letters (`fr` by default; `us`, `gb`...) and sets whose results you get. It returns about 20 videos, with `profiles`, `places` and `related_hashtags`. It has one page and no next one: word the query differently for more. Then follow the leads: a place's `id` to `get_snapchat_place_snaps`, a username to `get_snapchat_profile`, a hashtag to `get_snapchat_hashtag_videos`.
+- **A hashtag or a topic.** Snapchat has a page for some hashtags and topics only. `hashtag_not_found` or `topic_not_found` is not charged: search the same words with `search_snapchat`. A hashtag or topic answer carries related topics: pass one to `get_snapchat_topic_videos` to go further. `topic` takes words, its slug (`real-madrid`) or its link.
+- **Trending.** `get_snapchat_trending_videos` takes `country` (`us` by default) and `max_results` (1 to 100, 20 by default). Pass `next_cursor` as `cursor` for the next videos; it is `null` at the end of the feed, after about 1,000 videos. The feed gives no duration or keywords: `get_snapchat_video` gives them for one video.
+- **A place.** `place` is a name (the first place Snapchat finds; the others come back in `other_places`), the link of its page or its id. Expect 20 to 30 snaps of the last hours for a big city, older ones for a quiet place, none in some regions. The answer gives the position of the place, not of each snap. `place_not_found` is not charged.
+- **A profile.** `username` takes the name, `@name` or the profile's link. Add `include_snaps=true` only when the user wants the story and highlights themselves: they then come with the address of each image and video. `profile_not_found` is not charged.
+- **One Spotlight.** `url` is a Spotlight link (or a share link that leads to one). The answer has the title, the creator's caption, the date, the length, the counts and the creator.
+
+A Spotlight has `url`, `title`, `caption`, `creator` and `creator_name`, `hashtags`, and, when Snapchat gives them, `published_at`, `views`, `likes`, `comments`, `shares` and `duration` (a trending feed leaves some out: `get_snapchat_video` has them for one video). A place's snap has `url`, `published_at` and the creator, and `is_spotlight`.
+
+### Answer, for Snapchat
+
+- Give a table: link, creator, date when there is one, views, and the first words of the caption. Keep Snapchat's numbers as they are.
+- State the query, hashtag, place or profile, the country, and how many videos came back. A search can return few or none: say so instead of widening it silently.
+- A title or a caption is what the creator wrote, not what is said in the video. To hear what a Spotlight says, call `transcribe_video` with its link (the `watch` skill); for a table of what many say, the `video-dataset` skill.
 
 ## YouTube
 
@@ -148,4 +180,4 @@ A search that returns nothing useful is an answer: say so, and offer one other w
 
 ## Credits
 
-A TikTok search is billed per 30 videos returned, at least 1 per search and 1 per 5 TikTok pages read (videos the filters drop are not billed), and a profile by the page: `max_results`, `max_posts` and a date bound are what keep a run small. A YouTube list (`search_youtube`, `get_youtube_channel_videos`) is billed the same way: per 30 videos returned, at least 1 per call and 1 per 5 YouTube pages read. A YouTube search by content (`search_videos`) is the most expensive call here: it is billed for each candidate it reads, plus one analysis, so keep `max_results` low and tell the user before running more than two searches for one question. Checking a task is free.
+A TikTok search is billed per 30 videos returned, at least 1 per search and 1 per 5 TikTok pages read (videos the filters drop are not billed), and a profile by the page: `max_results`, `max_posts` and a date bound are what keep a run small. A YouTube list (`search_youtube`, `get_youtube_channel_videos`) is billed the same way: per 30 videos returned, at least 1 per call and 1 per 5 YouTube pages read. A YouTube search by content (`search_videos`) is the most expensive call here: it is billed for each candidate it reads, plus one analysis, so keep `max_results` low and tell the user before running more than two searches for one question. A Snapchat call (`search_snapchat`, the hashtag, topic, place and trending tools, `get_snapchat_profile`) is billed per 30 videos or snaps returned, at least 1 per call, and a trending call also 1 per 5 Snapchat pages read; a hashtag, topic, place or profile that does not exist is not charged. Checking a task is free.

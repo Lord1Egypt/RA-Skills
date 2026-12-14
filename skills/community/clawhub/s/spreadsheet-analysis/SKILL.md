@@ -4,7 +4,7 @@ description: "使用场景: 用户要求通过平台分析、问答或对比 XLS
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.3.0",
+        "packageVersion": "1.4.0",
         "openclaw": {
             "emoji": "📊",
             "homepage": "https://ai-skills.open-idea.net",
@@ -34,6 +34,14 @@ metadata:
 
 一个 Skill 同时读取 XLSX 和 UTF-8 CSV，提供数据摘要、关键发现、问答、文件对比及可核验的工作表行证据。原始表格留在本机，解析后的单元格文字会提交到平台；不会执行宏或公式。
 
+## 任务示例
+
+> 比较两份销量表中同一 SKU 的变化，附来源行。
+
+本地提取 XLSX 或 UTF-8 CSV，经授权将 2 至 3 份提取结果作为 `documents` 提交 `spreadsheet.compare`，合计最多 180000 字符。先统一单位、期间与 SKU 口径。
+
+逐项给出文件、工作表、原始行号和依据。遇重复编码、公式或缺列时标明限制，不能用行序强行配对或把缺值当零。
+
 ## 平台入口与注册
 
 1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，注册或登录。
@@ -41,7 +49,7 @@ metadata:
 
 ## Skill 安装与配置
 
-当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换时先撤销旧 Key。下列产品选择说明适用于旧版控制台。
+当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
 1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API Key。
 2. 在 OpenClaw 中安装本 Skill。
@@ -52,10 +60,9 @@ openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"
 openclaw gateway restart
 ```
 
-推荐创建账号通用 Key，以上全局变量只需配置一次即可供各 Skill 使用；仍需在产品管理中开通目标产品。原有产品专用 Key 仅能调用对应产品。
+通用 Key 只需配置一次，可用于当前账号已开通的产品。旧产品专用 Key 仅能调用对应产品。
 
 兼容旧配置：仅配置 `openclaw config set env.SPREADSHEET_ANALYSIS_API_KEY "你的平台APIKey"` 的用户仍可使用，然后重启 Gateway。调用时优先读取 `AI_SKILLS_API_KEY`，为空时读取 `SPREADSHEET_ANALYSIS_API_KEY`；两者均缺失时停止调用并引导创建密钥。两者同时存在且值不同时，提示已采用通用变量，仅显示变量名，不显示密钥。401 时停止自动重试，不自动换 Key；迁移与排查按参考资料中的 API 密钥配置执行。不要输出、记录或要求用户在对话中粘贴完整密钥。
-
 
 ## Agent 执行规则
 

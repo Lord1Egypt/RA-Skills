@@ -1,0 +1,83 @@
+{
+  "client": "Example Freight Co (illustrative, not a real client)",
+  "year1_factor": 1.0,
+  "pains": [
+    {
+      "id": "slow-quotes",
+      "pain": "Quotes take two days, so buyers go to a faster carrier",
+      "bucket": "make_money",
+      "annual_value": 41280,
+      "basis": "derived",
+      "formula": "86 lost quotes a year x 20% they would have won x $2,400 average job",
+      "quote": "If we answered the same day we would win a fifth of the ones we lose.",
+      "speaker": "Priya, owner"
+    },
+    {
+      "id": "lapsed-repeat",
+      "pain": "Repeat customers drift away because nobody follows up",
+      "bucket": "make_money",
+      "annual_value": 26400,
+      "basis": "client_stated",
+      "quote": "We lose about $2,200 a month in repeat orders because nobody chases.",
+      "speaker": "Dana, ops manager"
+    },
+    {
+      "id": "entry-errors",
+      "pain": "Order entry mistakes cause re-deliveries",
+      "bucket": "improve_quality",
+      "annual_value": 28080,
+      "basis": "derived",
+      "formula": "156 re-deliveries a year x $180 average cost",
+      "quote": "Roughly three a week come back wrong, and each one costs us about $180.",
+      "speaker": "Dana, ops manager"
+    },
+    {
+      "id": "weekly-reports",
+      "pain": "Weekly reports are built by hand from three systems",
+      "bucket": "save_time",
+      "annual_value": 12940,
+      "basis": "derived",
+      "formula": "647 hours a year (timesheet export) x $20 loaded hourly rate",
+      "quote": "Friday afternoon is gone every week to the reports.",
+      "speaker": "Sam, dispatcher"
+    },
+    {
+      "id": "chargebacks",
+      "pain": "Fewer disputed invoices",
+      "bucket": "improve_quality",
+      "annual_value": 6000,
+      "basis": "assumption",
+      "note": "Guess: half of current disputes go away. Client has not confirmed a dispute count."
+    }
+  ],
+  "unquantified": [
+    "Owner time freed from approving quotes",
+    "Staff morale from dropping the Friday reports"
+  ],
+  "features": [
+    {
+      "name": "Same-day quote assistant",
+      "pain_ids": ["slow-quotes"],
+      "days_to_roi": 21,
+      "done_when": "A new quote request gets a draft price to the owner within 30 minutes in 9 of 10 test requests."
+    },
+    {
+      "name": "Repeat-customer follow-up reminders",
+      "pain_ids": ["lapsed-repeat"],
+      "days_to_roi": 35,
+      "done_when": "Every customer with no order in 45 days appears on Monday's follow-up list, checked against last month's order export."
+    },
+    {
+      "name": "Order-entry check",
+      "pain_ids": ["entry-errors"],
+      "days_to_roi": 60,
+      "done_when": "20 past orders with known mistakes are each flagged before they are saved."
+    },
+    {
+      "name": "Weekly report builder",
+      "pain_ids": ["weekly-reports"],
+      "days_to_roi": 45,
+      "done_when": "The report for last week matches the hand-built one to the dollar and takes under 5 minutes to produce."
+    }
+  ]
+}

@@ -167,6 +167,6 @@ CLI 命令、完整平台支持矩阵、目录结构、激活边界与详细信�
 
 ---
 
-**版本**：v2.9.2 ｜ **许可证**：MIT ｜ **作者**：medstatstar, phoe-zip
+**版本**：v2.9.3 ｜ **许可证**：MIT ｜ **作者**：medstatstar, phoe-zip
 
 如有功能改进建议、Bug 报告或其他反馈，请直接联系作者：medstatstar@gmail.com（张文彤 / Wintone Zhang）。

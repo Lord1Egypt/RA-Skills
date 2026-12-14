@@ -1,26 +1,14 @@
 ---
 name: capstone-viva-prep
-slug: capstone-viva-prep
-examples_zh:
-  - "我的题目是智能药盒，模拟一次答辩追问"
-  - "评委问数据真实性类的题会怎么问"
-  - "答不上来怎么办？"
 examples_en:
   - "Run a mock viva for my smart pill box capstone project"
   - "What questions target data authenticity in a defense?"
   - "How should I handle questions I cannot answer?"
-version: "1.1.0"
-display_name: "Capstone Viva & Defense Q&A Drill (Embedded)"
-display_name_en: "Capstone Viva & Defense Q&A Drill (Embedded)"
-displayName: "Capstone Viva & Defense Q&A Drill (Embedded)"
-description_zh: "工程毕设答辩问答演练（嵌入式方向）：按真实题目与报告定制六类问题库与三层追问链，题型专项题库，通识基础自查，委员会节奏模拟含压力轮与评分复练，诚实话术。不代答不编造。"
-description_en: "Capstone viva/defense Q&A drill: six question categories with follow-up chains, committee simulation, pressure rounds, scoring loops, honesty scripts. Never answers for you. Use when a student prepares for a viva voce, capstone defense questions, or committee follow-ups."
-description: "Capstone viva/defense Q&A drill: six question categories with follow-up chains, committee simulation, pressure rounds, scoring loops, honesty scripts. Never answers for you. Use when a student prepares for a viva voce, capstone defense questions, or committee follow-ups."
-author: fangcun
-agent_created: true
-summary: "Six question categories with follow-up chains, committee simulation, pressure rounds, honesty scripts. Never answers for you."
+version: 1.1.1
+displayName: Capstone Viva & Defense Q&A Drill (Embedded)
+description: "Capstone viva/defense Q&A drill: six question categories with follow-up chains, committee simulation, pressure rounds, scoring loops and honesty scripts. Never answers for you."
 
-license: MIT
+license: MIT-0
 ---
 
 
@@ -70,8 +58,6 @@ outline and say so out loud [VERIFY: stage names and numbers against your own co
 - **Minutes** come from the profile when unknown, stated as a default to confirm.
 - **Ethics questions** use the profile's body name; for participant-facing topics expect
   "what approval did you get, and what did participants consent to?" as a certain question.
-
-
 
 | System | Format | Drill adjustment |
 |---|---|---|
@@ -213,7 +199,6 @@ After drilling, compress three question types into **one A4 card** (each questio
 ## Annotation System (same standard as the other capstone skills)
 
 In question banks and answer frames, mark what the user must supply with three tags: [FILL IN: what] (real test data, tuning records)[VERIFY: how] (check report data provenance)[SUPERVISOR: confirm] (innovation wording, confidentiality limits — **for restricted projects, sensitive data stays out of the public defense**).
-
 
 ## Companion Skills (full capstone pipeline)
 

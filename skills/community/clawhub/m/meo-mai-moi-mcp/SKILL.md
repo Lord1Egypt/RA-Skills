@@ -28,7 +28,7 @@ Read [references/connection.md](references/connection.md) for presets, scope tab
 
 - An **explicit narrow task** requests only that task's domain scopes.
 - A **broad or unqualified** request such as “connect Meo Mai Moi” or “manage my pets” defaults to the **Everyday care** preset.
-- **Full management** is never inferred. Offer it only when the user asks for everything or explicitly selects it, and warn first that it permits sensitive reads and writes across finances, messages, sharing, placement, groups, profile, and invitations.
+- **Full management** is never inferred. Offer it only when the user asks for everything or explicitly selects it, and warn first that it permits sensitive reads and writes across finances, messages, sharing, placement, groups, and profile.
 - Scope upgrades stay task-driven: reauthorize only for the missing domain scopes unless the user explicitly changes preset.
 
 Everyday care and Full management scope strings live in [references/connection.md](references/connection.md).

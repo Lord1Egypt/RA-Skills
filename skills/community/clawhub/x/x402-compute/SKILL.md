@@ -1,6 +1,6 @@
 ---
 name: x402-compute
-version: 1.44.1
+version: 1.44.2
 description: |
   This skill should be used when the user asks to "provision GPU instance",
   "integrate agent pods over an API", "create pods for my customers",
@@ -616,6 +616,8 @@ curl -X POST https://grid.x402compute.cc/v1/chat/completions \
 # (same 402 → sign → resend flow as provision/extend) and omit X-API-Key.
 ```
 
+**Models:** `model` can be any `id` that `GET /v1/models` returns right now, node-served or hosted (for example `zai-org/GLM-5.3`, `deepseek-ai/DeepSeek-V4.1-Flash`). The ids in these examples are only examples; the list changes as nodes and hosted models come and go, so read it instead of hard-coding one.
+
 Use any **OpenAI SDK** by setting `base_url=https://grid.x402compute.cc/v1` and `api_key=$COMPUTE_API_KEY`. Before a large batch, check `/grid/capacity` and back off / retry if `at_capacity` is true.
 
 **Anthropic SDKs and Claude Code:** the Grid also speaks the Anthropic Messages API. Set the
@@ -629,8 +631,8 @@ claude --model qwen-2.5-32b
 ```
 
 Claude Code's own prompt is about 13k tokens, so pick a model whose `max_input_tokens` (from
-`GET /v1/models` with an `anthropic-version` header) is well above that. Today `qwen-2.5-32b`
-(32k) fits. Details, supported fields and refused features: `references/grid-anthropic-messages.md`.
+`GET /v1/models` with an `anthropic-version` header) is well above that; read the live list rather
+than assuming one model. Details, supported fields and refused features: `references/grid-anthropic-messages.md`.
 
 **EmbeddingGemma 2:** call `POST /v1/embeddings`, not chat. It preserves string and string-array
 input and adds ordered text/image/audio/video parts. Omitted `input_type` defaults to `query`;

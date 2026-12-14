@@ -1,15 +1,15 @@
 # Changelog
-## 1.0.6 — 2026-11-17
-
-发布面修正，无功能变更。
-
-- **首屏重写**：补语义 tag（转化 0.37% 第二高，被低估最狠）
-- **显示名**：发布时必须带 `--name "小红书违禁词·敏感词·限流词检测（离线）"`（此前未能稳定带中文名）
-- **检索面**：tags 刷新到 1.0.6 并补齐语义 tag（`xiaohongshu,compliance,offline,keyword`）；topics 同步为 `笔记违规,账号违规,违规检测,导流检测,违禁词`
 
 All notable changes to this skill will be documented in this file.
 
-## [1.0.3] - 2026-09-19  ⚠️ 本地已改，尚未发布
+## [1.1.0] - 2026-12-12  ✅ 去平台化改名 + 词库补强
+
+- **改名**：`xiaohongshu-prohibited-words` → `prohibited-words`，去平台化，统一小红书/公众号/抖音违禁词检测
+- **词库补强**：补 §5.1 站外链接/置顶评论导流新规（2026-09-18 生效），新增 §五·白 已辟谣词，新增「每周巡检 + 事件驱动」双触发更新机制
+- **文案**：SKILL.md / README / skill-card 全面去平台化；README 补 GEO 答案化开头段 + 统一署名行
+- **弃用**：明确 multi-wordcheck（付费 API）已弃用，统一走本离线库
+
+## [1.0.3] - 2026-09-19  ✅ 已发布
 
 ### Fixed —— 消灭词库副本，修掉已发生的漂移
 

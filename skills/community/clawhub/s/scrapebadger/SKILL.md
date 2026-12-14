@@ -1,7 +1,7 @@
 ---
 name: scrapebadger
-description: Web scraping platform — GitHub public profiles, Brave native web/image/video/news search, Yelp business search, AutoScout24 vehicle search, Etsy, AliExpress, Target, ASOS and Best Buy ecommerce data, Naver search/places/shopping, Twitter/X data, TikTok data, YouTube data, Vinted marketplace, Wallapop marketplace (Spain, Italy, Portugal), Amazon marketplace, eBay marketplace, Gumtree classifieds (UK, Australia, South Africa), Realtor real-estate (realtor.com + realtor.ca), Apartments.com US rentals with unit-level pricing, Idealista real estate, Immobiliare.it real estate (Italy, Spain, Greece, Luxembourg), ChatGPT, Perplexity and Microsoft Copilot answers with cited sources and brand visibility (AEO/GEO), Baidu web/news/image search, DuckDuckGo privacy-first web/image/news/video search, and general web scraping API
-version: 1.11.0
+description: Web scraping platform — GitHub public profiles, Brave native web/image/video/news search, Yelp business search, Trustpilot business profiles and reviews, AutoScout24 vehicle search, Etsy, AliExpress, Target, ASOS and Best Buy ecommerce data, Naver search/places/shopping, Twitter/X data, TikTok data, YouTube data, Vinted marketplace, Wallapop marketplace (Spain, Italy, Portugal), Amazon marketplace and Rufus shopping answers, eBay marketplace, Gumtree classifieds (UK, Australia, South Africa), Realtor real-estate (realtor.com + realtor.ca), Apartments.com US rentals with unit-level pricing, Idealista real estate, Immobiliare.it real estate (Italy, Spain, Greece, Luxembourg), ChatGPT, Perplexity and Microsoft Copilot answers with cited sources and brand visibility (AEO/GEO), Baidu web/news/image search, DuckDuckGo privacy-first web/image/news/video search, and general web scraping API
+version: 1.14.0
 requires:
   env:
     - SCRAPEBADGER_API_KEY
@@ -10,6 +10,8 @@ tags:
   - autoscout24
   - brave
   - yelp
+  - trustpilot
+  - reviews
   - bestbuy
   - asos
   - target
@@ -22,6 +24,7 @@ tags:
   - vinted
   - wallapop
   - amazon
+  - rufus
   - ebay
   - realtor
   - idealista
@@ -411,6 +414,22 @@ GET /v1/amazon/categories
 Supported marketplaces (20): com, co.uk, de, fr, it, es, nl, se, pl, ca, com.mx, com.br, co.jp, in, com.au, sg, ae, sa, com.tr, eg.
 
 ---
+
+## Amazon Rufus API
+
+Ask Alexa for Shopping (formerly Rufus) and receive the complete answer and ordered product cards. Each call is an independent conversation; `thread_id` is returned for tracing, not multi-turn input.
+
+```
+GET /v1/rufus/ask?prompt=What+are+the+main+tradeoffs+of+this+product&asin=B09M7WWTFP
+```
+
+Parameters: `prompt` (required, max 4000 chars), `asin` (optional 10-character product context). A successful ask costs 50 credits; failures are not billed.
+
+```
+GET /v1/rufus/models
+```
+
+Lists the Amazon shopping assistant surface (1 credit).
 
 ## eBay Marketplace API
 
@@ -1254,10 +1273,11 @@ Each API call costs credits. Check your balance:
 - Perplexity: models 1; ask 20; brand-visibility 25; health free
 - Baidu: autocomplete 1; search/news/images 5; health free
 - Gumtree: autocomplete/locations/categories 1; search/filters/listing/seller listings 5; au search & filters 10, au locations 5; markets/health free
+- Trustpilot: categories 2; search 5; business profile/reviews/one review/category page 10; empty review pages, searches and category pages free
 
-## Rate Limits
+## Concurrency
 
-Rate limits are per API key. Check the `X-RateLimit-*` response headers for current limits.
+Each account has a max concurrency: how many requests it can run at the same time, across all of its API keys (team keys included). There is no per-minute limit. The value follows your plan (https://scrapebadger.com/pricing); `GET /v1/account/me` returns `max_concurrency` and `concurrent_requests`, and responses carry `X-Concurrency-Limit` / `X-Concurrency-Remaining`. A request over the limit gets HTTP 429 `concurrency_limit_exceeded` with `Retry-After: 1`: retry as soon as one of your running requests finishes.
 
 ## More Information
 
@@ -1852,4 +1872,53 @@ curl -G https://scrapebadger.com/v1/yelp/search \
   -H "X-API-Key: $SCRAPEBADGER_API_KEY" \
   --data-urlencode 'location=San Francisco, CA' --data-urlencode 'query=pizza' \
   --data-urlencode 'sort_by=rating' --data-urlencode 'page=1'
+```
+
+## Trustpilot API
+
+Base: https://scrapebadger.com/v1/trustpilot. Header: X-API-Key. Scope: trustpilot.
+Public Trustpilot data; a ScrapeBadger API key is all you need. A business is named by its
+website as Trustpilot lists it, as in trustpilot.com/review/<domain>: `www.amazon.com`,
+`paypal.com/uk` (some businesses have a path). A Trustpilot review page URL also works.
+Percent-encode the domain when it contains `/` (`paypal.com%2Fuk`), or send it as is.
+
+- `GET /businesses/{domain}` — 10 credits. Profile: TrustScore (1.0-5.0), stars, review_count,
+  review_count_last_12_months, rating_distribution (one..five), categories, category_path,
+  country_code, claimed/closed/collecting flags, verification, reply_behavior (share of negative
+  reviews replied to, average days to reply), contact (email, phone, address); plus ai_summary,
+  topics (ids for the reviews `topics` filter), review_languages (codes for `languages`) and
+  similar_businesses.
+- `GET /businesses/{domain}/reviews` — 10 credits; an empty page is free. 20 reviews per page with
+  rating, title, text, language, published_at, experienced_at, likes, source, verification,
+  consumer (name, country, review count, profile URL) and the business's `reply`. Filters:
+  `stars` (comma list 1-5), `languages` (`all` or a two-letter code), `sort` (`recency` default,
+  `relevance`), `date` (`last30days`, `last3months`, `last6months`, `last12months`), `verified`,
+  `replies` (only reviews the business replied to), `search` (text, max 100 characters),
+  `topics` (up to 5 topic ids), `page` 1-10. Trustpilot shows 10 pages of each list: narrow the
+  filters to reach older reviews. The response has page, total_pages, total_reviews, has_more
+  and `filters`, the filters Trustpilot applied.
+- `GET /reviews/{review_id}` — 10 credits. One review (24-character id from trustpilot.com/reviews/<id>)
+  with its reviewer, the business's reply and the business.
+- `GET /search?query=...` — 5 credits; empty results free. Businesses by name or website with
+  TrustScore, stars, review_count, categories, address, phone, email and the `domain` the other
+  endpoints take. `country` (two-letter, default US) ranks that country's businesses first;
+  `page` 1-100, `page_size` 1-50 (default 20).
+- `GET /categories` — 2 credits. The category tree: top-level categories with subcategories.
+- `GET /categories/{category_id}` — 10 credits; an empty page is free. Businesses in a category
+  (id from /categories, e.g. `bank`) and `country` (default US), 20 per page, each with
+  TrustScore, review_count, location, contact details and recent_reviews. `sort`
+  (`most_relevant`, `reviews_count`, `latest_review`), `min_stars` (`3`, `4`, `4.5`: star rating,
+  the TrustScore rounded to half a star), `claimed` (claimed profiles only), `page` 1-100.
+
+Invalid input returns 422 and an unknown business 404; neither is billed.
+
+MCP: trustpilot_get_business, trustpilot_get_business_reviews, trustpilot_get_review,
+trustpilot_search_businesses, trustpilot_list_categories, trustpilot_get_category_businesses.
+CLI: `scrapebadger trustpilot reviews paypal.com/uk --stars 1,2 --date last3months`;
+`scrapebadger trustpilot search "paypal" --country GB`; `scrapebadger trustpilot category bank --country GB`.
+
+```bash
+curl -G https://scrapebadger.com/v1/trustpilot/businesses/www.amazon.com/reviews \
+  -H "X-API-Key: $SCRAPEBADGER_API_KEY" \
+  --data-urlencode 'stars=1,2' --data-urlencode 'languages=en' --data-urlencode 'replies=true'
 ```

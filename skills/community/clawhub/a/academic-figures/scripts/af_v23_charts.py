@@ -1584,7 +1584,7 @@ def gen_cluster_heatmap(data, ax, theme, cjk_fp, **kwargs):
     cl2 = [col_labels[i] if i < len(col_labels) else f"列{i+1}" for i in col_order]
 
     ax._af_category_axis = True  # 行列标签是数据：豁免 fix_tick_overlaps 降级
-    cmap = kwargs.get("cmap") or "RdBu_r"
+    cmap = kwargs.get("cmap") or "af_dusk"
     vmin = kwargs.get("vmin", None) or float(M2.min())
     vmax = kwargs.get("vmax", None) or float(M2.max())
     if vmin == vmax:
@@ -2225,6 +2225,27 @@ def validate_lollipop(data):
     return fatal
 
 
+def _stem_fill(c, alpha=0.58, min_cr=3.0):
+    """v8.3.6：棒棒糖茎杆=组色向白混合后压暗到白底 WCAG≥3:1（非文本图形阈值）。
+
+    直接 alpha=0.58 的细杆在白底只有 ~2.6:1（评审实测），作为承载数值的图形
+    元素应≥3.0；保持色相，仅按对比度回压亮度。"""
+    from matplotlib.colors import to_rgb
+    base = to_rgb(c)
+    mix = tuple(alpha * x + (1 - alpha) for x in base)
+
+    def _cr(rgb):
+        lin = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4
+               for x in rgb]
+        lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+        return 1.05 / (lum + 0.05)
+
+    k = 1.0
+    while _cr(tuple(min(1.0, x * k) for x in mix)) < min_cr and k > 0.25:
+        k -= 0.02
+    return tuple(min(1.0, x * k) for x in mix)
+
+
 def gen_lollipop(data, ax, theme, cjk_fp, **kwargs):
     """Lollipop chart（v8.2.0，第 42 号图型）：棒棒糖图——基线引出细杆+端点圆，
     阅读密度优于等价条形图（Tufte 数据墨水比）。场景：GO/KEGG 富集、特征重要性、
@@ -2268,13 +2289,15 @@ def gen_lollipop(data, ax, theme, cjk_fp, **kwargs):
                 for s in sizes] if sizes else [150] * n
 
     ys = np.arange(n)
-    stem_color = [(grp_color.get(g) if grp_color else colors[0]) for g in (groups or [None] * n)]
+    pt_color = [grp_color.get(g) if grp_color else colors[0]
+                for g in (groups or [None] * n)]   # 点=组满色（与图例同源）
+    stem_color = [_stem_fill(c) for c in pt_color]  # v8.3.6：茎杆对比≥3:1
     lo_v, hi_v = min(min(vals), base), max(max(vals), base)
     span = (hi_v - lo_v) or 1.0
     if horizontal:
         ax.barh(ys, [v - base for v in vals], left=base, height=0.055,
-                color=stem_color, alpha=0.58, zorder=2)
-        ax.scatter(vals, ys, s=pt_sizes, c=stem_color,
+                color=stem_color, zorder=2)
+        ax.scatter(vals, ys, s=pt_sizes, c=pt_color,
                    edgecolors="white", linewidths=1.0, zorder=3)
         ax.axvline(base, color="#555555", lw=0.9, zorder=1)
         ax.set_yticks(ys)
@@ -2302,8 +2325,8 @@ def gen_lollipop(data, ax, theme, cjk_fp, **kwargs):
                           fontproperties=cjk_fp if cjk_fp and _has_cjk(yl) else None)
     else:
         ax.bar(ys, [v - base for v in vals], bottom=base, width=0.055,
-               color=stem_color, alpha=0.58, zorder=2)
-        ax.scatter(ys, vals, s=pt_sizes, c=stem_color,
+               color=stem_color, zorder=2)
+        ax.scatter(ys, vals, s=pt_sizes, c=pt_color,
                    edgecolors="white", linewidths=1.0, zorder=3)
         ax.axhline(base, color="#555555", lw=0.9, zorder=1)
         ax.set_xticks(ys)

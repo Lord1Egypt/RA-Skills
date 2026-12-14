@@ -1,9 +1,9 @@
 {
  "meta": {
-  "version": "2.3.50",
-  "updated_at": "2026-12-11T16:01:34.466331+00:00",
+  "version": "2.3.53",
+  "updated_at": "2026-12-13T16:01:16.153704+00:00",
   "source": "综合整理：国家统计局2024年度数据、智联招聘2024年度薪酬报告、前程无忧2024薪酬指南、猎聘2024年度薪酬报告、BOSS直聘2024薪酬数据",
-  "total_records": 5389,
+  "total_records": 5440,
   "description": "中国各城市、各行业、各职业层级的薪资数据库，覆盖一线至三线城市，供职业规划参考使用",
   "last_scrape": "2026-05-04",
   "sources": [
@@ -43,8 +43,8 @@
     "scraped_at": "2026-05-04T04:00:56.457826"
    }
   ],
-  "last_refreshed_at": "2026-12-11T16:16:44.702551+00:00",
-  "refresh_count": 195,
+  "last_refreshed_at": "2026-12-13T16:13:40.124035+00:00",
+  "refresh_count": 198,
   "duplicates": [],
   "duplicate_count": 0,
   "last_validated": "2026-07-26T03:40:56+00:00",
@@ -3267,11 +3267,13 @@
    "industry": "金融/银行/保险",
    "occupation": "后端开发工程师",
    "level": "mid",
-   "salary_min": 17820,
-   "salary_max": 31944,
+   "salary_min": 19000,
+   "salary_max": 24000,
    "salary_unit": "月薪",
-   "data_source_id": "s001",
-   "source_id": "s001"
+   "data_source_id": "s002",
+   "source_id": "s002",
+   "scraped_at": "2026-12-12T03:51:57.325039+00:00",
+   "salary_refreshed_at": "2026-12-12T03:52:01.571617+00:00"
   },
   {
    "city_tier": "tier2",
@@ -3411,11 +3413,13 @@
    "industry": "制造业/供应链",
    "occupation": "后端开发工程师",
    "level": "mid",
-   "salary_min": 12960,
-   "salary_max": 23232,
+   "salary_min": 19000,
+   "salary_max": 24000,
    "salary_unit": "月薪",
-   "data_source_id": "s001",
-   "source_id": "s001"
+   "data_source_id": "s002",
+   "source_id": "s002",
+   "scraped_at": "2026-12-13T16:00:38.289806+00:00",
+   "salary_refreshed_at": "2026-12-13T16:01:16.146764+00:00"
   },
   {
    "city_tier": "tier2",
@@ -8767,11 +8771,13 @@
    "industry": "医疗/健康",
    "occupation": "前端开发工程师",
    "level": "mid",
-   "salary_min": 13338,
-   "salary_max": 25080,
+   "salary_min": 2000,
+   "salary_max": 3000,
    "salary_unit": "月薪",
-   "data_source_id": "s001",
-   "source_id": "s001"
+   "data_source_id": "s003",
+   "source_id": "s003",
+   "scraped_at": "2026-12-12T17:28:25.077790+00:00",
+   "salary_refreshed_at": "2026-12-12T17:28:42.573885+00:00"
   },
   {
    "city_tier": "tier2",
@@ -8815,11 +8821,13 @@
    "industry": "教育培训",
    "occupation": "前端开发工程师",
    "level": "mid",
-   "salary_min": 10530,
-   "salary_max": 19800,
+   "salary_min": 2000,
+   "salary_max": 3000,
    "salary_unit": "月薪",
-   "data_source_id": "s001",
-   "source_id": "s001"
+   "data_source_id": "s003",
+   "source_id": "s003",
+   "scraped_at": "2026-12-13T01:35:02.296164+00:00",
+   "salary_refreshed_at": "2026-12-13T01:35:30.661761+00:00"
   },
   {
    "city_tier": "tier2",
@@ -14162,11 +14170,13 @@
    "industry": "金融/银行/保险",
    "occupation": "算法工程师",
    "level": "mid",
-   "salary_min": 21384,
-   "salary_max": 40656,
+   "salary_min": 35000,
+   "salary_max": 50000,
    "salary_unit": "月薪",
-   "data_source_id": "s001",
-   "source_id": "s001"
+   "data_source_id": "s004",
+   "source_id": "s004",
+   "scraped_at": "2026-12-12T17:28:00.679105+00:00",
+   "salary_refreshed_at": "2026-12-12T17:28:42.573885+00:00"
   },
   {
    "city_tier": "tier2",
@@ -65421,8 +65431,8 @@
    "salary_unit": "年薪",
    "annual_note": "已折算为年薪口径",
    "scraped_at": "2026-11-24T17:31:09.343285+00:00",
-   "data_source_id": "s002",
-   "source_id": "s002"
+   "data_source_id": "s005",
+   "source_id": "s005"
   },
   {
    "city_tier": "tier1",
@@ -65435,8 +65445,8 @@
    "salary_unit": "年薪",
    "annual_note": "已折算为年薪口径",
    "scraped_at": "2026-11-24T17:31:14.420843+00:00",
-   "data_source_id": "s002",
-   "source_id": "s002"
+   "data_source_id": "s005",
+   "source_id": "s005"
   },
   {
    "city_tier": "tier1",
@@ -65448,8 +65458,8 @@
    "salary_max": 24000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-25T17:30:28.960789+00:00",
-   "data_source_id": "s003",
-   "source_id": "s003"
+   "data_source_id": "s006",
+   "source_id": "s006"
   },
   {
    "city_tier": "tier2",
@@ -65461,8 +65471,8 @@
    "salary_max": 15000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-27T16:00:35.374501+00:00",
-   "data_source_id": "s004",
-   "source_id": "s004"
+   "data_source_id": "s007",
+   "source_id": "s007"
   },
   {
    "city_tier": "tier2",
@@ -65474,8 +65484,8 @@
    "salary_max": 16000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-27T16:00:41.553043+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65487,8 +65497,8 @@
    "salary_max": 8000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-28T16:01:05.867996+00:00",
-   "data_source_id": "s006",
-   "source_id": "s006"
+   "data_source_id": "s009",
+   "source_id": "s009"
   },
   {
    "city_tier": "tier2",
@@ -65500,8 +65510,8 @@
    "salary_max": 40000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-29T16:00:27.069247+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65513,8 +65523,8 @@
    "salary_max": 16000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-29T16:00:43.200952+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65526,8 +65536,8 @@
    "salary_max": 8000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-29T16:01:00.259453+00:00",
-   "data_source_id": "s007",
-   "source_id": "s007"
+   "data_source_id": "s010",
+   "source_id": "s010"
   },
   {
    "city_tier": "tier2",
@@ -65539,8 +65549,8 @@
    "salary_max": 3000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-29T16:01:09.395781+00:00",
-   "data_source_id": "s008",
-   "source_id": "s008"
+   "data_source_id": "s003",
+   "source_id": "s003"
   },
   {
    "city_tier": "tier2",
@@ -65552,8 +65562,8 @@
    "salary_max": 3000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-30T16:01:07.422555+00:00",
-   "data_source_id": "s008",
-   "source_id": "s008"
+   "data_source_id": "s003",
+   "source_id": "s003"
   },
   {
    "city_tier": "tier2",
@@ -65565,8 +65575,8 @@
    "salary_max": 16000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-30T16:01:19.945795+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65578,8 +65588,8 @@
    "salary_max": 25000,
    "salary_unit": "月薪",
    "scraped_at": "2026-11-30T16:01:27.723228+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65591,8 +65601,8 @@
    "salary_max": 16000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-01T16:00:31.072271+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65604,8 +65614,8 @@
    "salary_max": 16000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-01T16:00:35.077633+00:00",
-   "data_source_id": "s005",
-   "source_id": "s005"
+   "data_source_id": "s008",
+   "source_id": "s008"
   },
   {
    "city_tier": "tier2",
@@ -65617,8 +65627,8 @@
    "salary_max": 15000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-01T16:01:18.856230+00:00",
-   "data_source_id": "s009",
-   "source_id": "s009"
+   "data_source_id": "s011",
+   "source_id": "s011"
   },
   {
    "city_tier": "tier2",
@@ -65630,8 +65640,8 @@
    "salary_max": 55000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-01T16:01:24.349115+00:00",
-   "data_source_id": "s010",
-   "source_id": "s010"
+   "data_source_id": "s012",
+   "source_id": "s012"
   },
   {
    "city_tier": "tier2",
@@ -65643,8 +65653,8 @@
    "salary_max": 52000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-01T16:01:28.855689+00:00",
-   "data_source_id": "s010",
-   "source_id": "s010"
+   "data_source_id": "s012",
+   "source_id": "s012"
   },
   {
    "city_tier": "tier2",
@@ -65656,8 +65666,8 @@
    "salary_max": 20000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-03T16:00:56.736993+00:00",
-   "data_source_id": "s011",
-   "source_id": "s011"
+   "data_source_id": "s013",
+   "source_id": "s013"
   },
   {
    "city_tier": "tier2",
@@ -65669,8 +65679,8 @@
    "salary_max": 25000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-03T16:01:22.790407+00:00",
-   "data_source_id": "s012",
-   "source_id": "s012"
+   "data_source_id": "s014",
+   "source_id": "s014"
   },
   {
    "city_tier": "tier2",
@@ -65682,8 +65692,8 @@
    "salary_max": 15000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-04T16:00:29.120438+00:00",
-   "data_source_id": "s013",
-   "source_id": "s013"
+   "data_source_id": "s015",
+   "source_id": "s015"
   },
   {
    "city_tier": "tier2",
@@ -65695,8 +65705,8 @@
    "salary_max": 15000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-04T16:00:33.244917+00:00",
-   "data_source_id": "s013",
-   "source_id": "s013"
+   "data_source_id": "s015",
+   "source_id": "s015"
   },
   {
    "city_tier": "tier2",
@@ -65708,8 +65718,8 @@
    "salary_max": 22000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-05T16:38:47.402180+00:00",
-   "data_source_id": "s014",
-   "source_id": "s014"
+   "data_source_id": "s002",
+   "source_id": "s002"
   },
   {
    "city_tier": "tier2",
@@ -65721,8 +65731,8 @@
    "salary_max": 24000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-05T16:39:25.372763+00:00",
-   "data_source_id": "s014",
-   "source_id": "s014"
+   "data_source_id": "s002",
+   "source_id": "s002"
   },
   {
    "city_tier": "tier2",
@@ -65734,8 +65744,8 @@
    "salary_max": 30000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-05T16:39:32.105512+00:00",
-   "data_source_id": "s015",
-   "source_id": "s015"
+   "data_source_id": "s016",
+   "source_id": "s016"
   },
   {
    "city_tier": "tier2",
@@ -65747,8 +65757,8 @@
    "salary_max": 8000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-06T16:00:56.038831+00:00",
-   "data_source_id": "s016",
-   "source_id": "s016"
+   "data_source_id": "s017",
+   "source_id": "s017"
   },
   {
    "city_tier": "tier2",
@@ -65760,8 +65770,8 @@
    "salary_max": 6000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-08T20:01:05.717469+00:00",
-   "data_source_id": "s017",
-   "source_id": "s017"
+   "data_source_id": "s018",
+   "source_id": "s018"
   },
   {
    "city_tier": "tier2",
@@ -65773,8 +65783,8 @@
    "salary_max": 14000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-08T23:08:23.847534+00:00",
-   "data_source_id": "s018",
-   "source_id": "s018"
+   "data_source_id": "s019",
+   "source_id": "s019"
   },
   {
    "city_tier": "tier2",
@@ -65786,8 +65796,8 @@
    "salary_max": 25000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-08T23:08:56.839669+00:00",
-   "data_source_id": "s012",
-   "source_id": "s012"
+   "data_source_id": "s014",
+   "source_id": "s014"
   },
   {
    "city_tier": "tier2",
@@ -65799,8 +65809,8 @@
    "salary_max": 8000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-08T23:09:00.439185+00:00",
-   "data_source_id": "s019",
-   "source_id": "s019"
+   "data_source_id": "s020",
+   "source_id": "s020"
   },
   {
    "city_tier": "tier2",
@@ -65812,8 +65822,8 @@
    "salary_max": 12000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-09T16:00:37.491488+00:00",
-   "data_source_id": "s019",
-   "source_id": "s019"
+   "data_source_id": "s020",
+   "source_id": "s020"
   },
   {
    "city_tier": "tier2",
@@ -65825,8 +65835,73 @@
    "salary_max": 20000,
    "salary_unit": "月薪",
    "scraped_at": "2026-12-10T16:00:57.342712+00:00",
-   "data_source_id": "s020",
-   "source_id": "s020"
+   "data_source_id": "s021",
+   "source_id": "s021"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "互联网/IT",
+   "occupation": "运营专员",
+   "level": "mid",
+   "salary_min": 10000,
+   "salary_max": 25000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-12T03:51:43.962847+00:00",
+   "data_source_id": "s011",
+   "source_id": "s011"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "互联网/IT",
+   "occupation": "HR专员",
+   "level": "mid",
+   "salary_min": 17000,
+   "salary_max": 27000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-12T03:51:51.731448+00:00",
+   "data_source_id": "s022",
+   "source_id": "s022"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "金融/银行/保险",
+   "occupation": "市场专员",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 10000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-12T17:28:14.368355+00:00",
+   "data_source_id": "s023",
+   "source_id": "s023"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "教育培训",
+   "occupation": "全栈开发工程师",
+   "level": "mid",
+   "salary_min": 20000,
+   "salary_max": 30000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-13T01:35:07.079427+00:00",
+   "data_source_id": "s024",
+   "source_id": "s024"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "房地产/建筑",
+   "occupation": "前端开发工程师",
+   "level": "mid",
+   "salary_min": 2000,
+   "salary_max": 3000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-13T16:01:07.456895+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
   }
  ],
  "source_catalog": [
@@ -65838,135 +65913,164 @@
   {
    "id": "s002",
    "urls": [
-    "https://www.job5156.com/salary/14020000_12030009"
+    "https://www.wondercv.com/xiaozhao/finebi-global-campus-2027-fall-13790-97e13d"
    ],
-   "data_source": "https://www.job5156.com/salary/14020000_12030009"
+   "data_source": "https://www.wondercv.com/xiaozhao/finebi-global-campus-2027-fall-13790-97e13d"
   },
   {
    "id": "s003",
-   "urls": [
-    "https://zhuanlan.zhihu.com/p/1957909144284659720"
-   ],
-   "data_source": "https://zhuanlan.zhihu.com/p/1957909144284659720"
-  },
-  {
-   "id": "s004",
-   "urls": [
-    "https://jobs.niuqizp.com/job-vms55CzZC.html"
-   ],
-   "data_source": "https://jobs.niuqizp.com/job-vms55CzZC.html"
-  },
-  {
-   "id": "s005",
-   "urls": [
-    "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
-   ],
-   "data_source": "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
-  },
-  {
-   "id": "s006",
-   "urls": [
-    "https://zhuanlan.zhihu.com/p/2012854105568196495"
-   ],
-   "data_source": "https://zhuanlan.zhihu.com/p/2012854105568196495"
-  },
-  {
-   "id": "s007",
-   "urls": [
-    "https://www.sohu.com/a/1000924642_121449313"
-   ],
-   "data_source": "https://www.sohu.com/a/1000924642_121449313"
-  },
-  {
-   "id": "s008",
    "urls": [
     "https://www.runoob.com/w3cnote/progammer-sale.html"
    ],
    "data_source": "https://www.runoob.com/w3cnote/progammer-sale.html"
   },
   {
+   "id": "s004",
+   "urls": [
+    "https://cj.sina.com.cn/articles/view/7879848900/1d5acf3c401902v156?froms=ggmp"
+   ],
+   "data_source": "https://cj.sina.com.cn/articles/view/7879848900/1d5acf3c401902v156?froms=ggmp"
+  },
+  {
+   "id": "s005",
+   "urls": [
+    "https://www.job5156.com/salary/14020000_12030009"
+   ],
+   "data_source": "https://www.job5156.com/salary/14020000_12030009"
+  },
+  {
+   "id": "s006",
+   "urls": [
+    "https://zhuanlan.zhihu.com/p/1957909144284659720"
+   ],
+   "data_source": "https://zhuanlan.zhihu.com/p/1957909144284659720"
+  },
+  {
+   "id": "s007",
+   "urls": [
+    "https://jobs.niuqizp.com/job-vms55CzZC.html"
+   ],
+   "data_source": "https://jobs.niuqizp.com/job-vms55CzZC.html"
+  },
+  {
+   "id": "s008",
+   "urls": [
+    "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
+   ],
+   "data_source": "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
+  },
+  {
    "id": "s009",
+   "urls": [
+    "https://zhuanlan.zhihu.com/p/2012854105568196495"
+   ],
+   "data_source": "https://zhuanlan.zhihu.com/p/2012854105568196495"
+  },
+  {
+   "id": "s010",
+   "urls": [
+    "https://www.sohu.com/a/1000924642_121449313"
+   ],
+   "data_source": "https://www.sohu.com/a/1000924642_121449313"
+  },
+  {
+   "id": "s011",
    "urls": [
     "https://gitcode.csdn.net/69d6655954b52172bc67cd09.html"
    ],
    "data_source": "https://gitcode.csdn.net/69d6655954b52172bc67cd09.html"
   },
   {
-   "id": "s010",
+   "id": "s012",
    "urls": [
     "https://blog.csdn.net/xo3ylAF9kGs/article/details/143278507"
    ],
    "data_source": "https://blog.csdn.net/xo3ylAF9kGs/article/details/143278507"
   },
   {
-   "id": "s011",
+   "id": "s013",
    "urls": [
     "https://www.qhcom.com/zyjn/13227.html"
    ],
    "data_source": "https://www.qhcom.com/zyjn/13227.html"
   },
   {
-   "id": "s012",
+   "id": "s014",
    "urls": [
     "https://www.sohu.com/a/901700367_693376"
    ],
    "data_source": "https://www.sohu.com/a/901700367_693376"
   },
   {
-   "id": "s013",
+   "id": "s015",
    "urls": [
     "https://www.wondercv.com/xiaozhao/xintian-huakai-early-2026-10-cities-12277-36c8bb"
    ],
    "data_source": "https://www.wondercv.com/xiaozhao/xintian-huakai-early-2026-10-cities-12277-36c8bb"
   },
   {
-   "id": "s014",
-   "urls": [
-    "https://www.wondercv.com/xiaozhao/finebi-global-campus-2027-fall-13790-97e13d"
-   ],
-   "data_source": "https://www.wondercv.com/xiaozhao/finebi-global-campus-2027-fall-13790-97e13d"
-  },
-  {
-   "id": "s015",
+   "id": "s016",
    "urls": [
     "https://www.fxbaogao.com/q/2504186461337649"
    ],
    "data_source": "https://www.fxbaogao.com/q/2504186461337649"
   },
   {
-   "id": "s016",
+   "id": "s017",
    "urls": [
     "https://www.scit.cn/job/newslistli321_3465.htm"
    ],
    "data_source": "https://www.scit.cn/job/newslistli321_3465.htm"
   },
   {
-   "id": "s017",
+   "id": "s018",
    "urls": [
     "https://m.zhipin.com/zhaopin/3c7a9c29baa49cec1XZ60tu7GA~~"
    ],
    "data_source": "https://m.zhipin.com/zhaopin/3c7a9c29baa49cec1XZ60tu7GA~~"
   },
   {
-   "id": "s018",
+   "id": "s019",
    "urls": [
     "https://www.sohu.com/a/904691977_693376"
    ],
    "data_source": "https://www.sohu.com/a/904691977_693376"
   },
   {
-   "id": "s019",
+   "id": "s020",
    "urls": [
     "https://m.wuhan.com/recruitment/58280.html"
    ],
    "data_source": "https://m.wuhan.com/recruitment/58280.html"
   },
   {
-   "id": "s020",
+   "id": "s021",
    "urls": [
     "https://m.jobui.com/company/23525602/salary/j/dichanxiaoshoujingli"
    ],
    "data_source": "https://m.jobui.com/company/23525602/salary/j/dichanxiaoshoujingli"
+  },
+  {
+   "id": "s022",
+   "urls": [
+    "https://javabetter.cn/cityselect/nanjing.html"
+   ],
+   "data_source": "https://javabetter.cn/cityselect/nanjing.html"
+  },
+  {
+   "id": "s023",
+   "urls": [
+    "https://www.forestown.com.cn/news_Detail/1564.html"
+   ],
+   "data_source": "https://www.forestown.com.cn/news_Detail/1564.html"
+  },
+  {
+   "id": "s024",
+   "urls": [
+    "https://jishuzhan.net/article/2044787661555171329"
+   ],
+   "data_source": "https://jishuzhan.net/article/2044787661555171329"
   }
- ]
+ ],
+ "_publish_compact_format": "salary-source-catalog-v1"
 }

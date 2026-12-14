@@ -1,0 +1,60 @@
+{
+  "chip": "STM32F072",
+  "aliases": [
+    "STM32F072",
+    "STM32F071",
+    "STM32F070",
+    "STM32F030",
+    "STM32F031",
+    "STM32F042"
+  ],
+  "family": "STM32F0",
+  "model": "f1",
+  "solve": true,
+  "hsi": 8000000,
+  "sources": [
+    "RM0091 Rev 10 §7.4 RCC",
+    "DS9826 Table 45：PLL 输入 1–24 MHz；PLL 输出 16–48 MHz（无独立 VCO 窗）"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 32000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 48000000,
+  "bus": {
+    "AHB_max": 48000000,
+    "APB1_max": 48000000,
+    "APB2_max": 48000000
+  },
+  "pll": {
+    "mul": [
+      2,
+      16
+    ],
+    "src": [
+      "HSE",
+      "HSI/2"
+    ]
+  },
+  "flash_wait": {
+    "voltage": "2.4-3.6V",
+    "table": [
+      [
+        24000000,
+        0
+      ],
+      [
+        48000000,
+        1
+      ]
+    ]
+  },
+  "usb": {
+    "allowed_pll_hz": [
+      48000000
+    ],
+    "note": "F0 USB 需要 48 MHz PLL"
+  },
+  "notes": "F0 的 PLL 是 HSE（或 HSE/2、HSI/2）× PLLMUL 2–16，没有 F4 的 M/N/P 窗口。"
+}

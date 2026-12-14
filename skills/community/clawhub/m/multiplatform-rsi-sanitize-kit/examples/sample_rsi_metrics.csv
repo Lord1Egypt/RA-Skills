@@ -1,0 +1,7 @@
+channel,content_id,title,hook_type,published_at,window_hours,impressions,saves_or_shares,likes,leads,paid_orders
+douyin,dy-20261201-01,旧电脑跑本地模型实测对比,hands_on_benchmark,2026-12-01,72,420,12,18,4,0
+xhs,xhs-20261202-01,发版前必查的3个烧钱坑,failure_postmortem_pain,2026-12-02,72,1850,46,62,5,0
+wechat_mp,wx-20261203-01,纯概念趋势综述盘点,architecture_insight,2026-12-03,72,640,1,3,0,0
+x,x-20261204-01,Why Agent Token Bills Spike 24x,cost_gap_hard_data,2026-12-04,24,380,6,9,1,0
+bilibili,bili-20261205-01,40秒竖屏无封面搬运测试,architecture_insight,2026-12-05,72,35,0,0,0,0
+skillpay,sku-demo-01,离线代码排雷工具首周实测,hands_on_benchmark,2026-12-01,168,410,0,0,6,11

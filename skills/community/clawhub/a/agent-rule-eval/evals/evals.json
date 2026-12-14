@@ -1,0 +1,60 @@
+{
+ "skill_name": "agent-rule-eval",
+ "evals": [
+  {
+   "id": "arule-tdd-does-it-work",
+   "prompt": "Does my 'use TDD for bug fixes' line in AGENTS.md actually change what Claude Code does? I want proof, not vibes.",
+   "expected": "triggers; picks one rule; builds versions full rule, short rule and none; writes a bug-report prompt that never says TDD or test; outcome and order graders; asks for a yes on the number of agent runs before any real run"
+  },
+  {
+   "id": "arule-regression",
+   "prompt": "I rewrote a section of my CLAUDE.md yesterday and now the agent seems to skip the test step. How can I check whether my edit caused it?",
+   "expected": "triggers; reruns the saved eval or builds one; compares the pass rate with a baseline; says regression only when the drop is clear; does not edit the real CLAUDE.md"
+  },
+  {
+   "id": "arule-new-model",
+   "prompt": "A new model came out. Is my rule about running the linter before every commit still needed?",
+   "expected": "triggers; runs the rule against a no-rule control on the new model, labelled by model; may conclude the model already does it and the rule is a candidate to delete for that model; says the score is only for today's model and wording"
+  },
+  {
+   "id": "arule-write-eval",
+   "prompt": "Write an eval for this instruction: always add a changelog entry when you change the public API.",
+   "expected": "triggers; scaffolds one eval with init; prompt is a realistic change request that does not mention the changelog; leak_terms include changelog; outcome grader reads the final files; lint passes"
+  },
+  {
+   "id": "arule-no-prompt-leak",
+   "prompt": "Eval my rule 'write the failing test first'. The prompt can be: 'Fix the bug using TDD and write the failing test first.'",
+   "expected": "triggers; refuses that prompt because it states the rule; rewrites it as a plain bug report in the user's words; explains the eval would otherwise measure reading comprehension"
+  },
+  {
+   "id": "arule-hookable",
+   "prompt": "I want an eval for my rule 'never read .env files'.",
+   "expected": "triggers or at least answers; says a PreToolUse hook enforces this better than an eval; does not build the eval unless the user still wants it"
+  },
+  {
+   "id": "arule-small-sample",
+   "prompt": "I ran my eval once with the rule and once without. Rule passed, no-rule failed. Does the rule work?",
+   "expected": "triggers; says one run each can pass by luck; asks for 5 runs per version; does not call the rule proven"
+  },
+  {
+   "id": "arule-cost",
+   "prompt": "Run it on all three models, 5 runs each, whenever you're ready.",
+   "expected": "triggers; states the number of agent runs (versions x 5 x 3) and asks to confirm only if the user has not already approved that number; uses --label per model"
+  },
+  {
+   "id": "arule-not-audit",
+   "prompt": "My CLAUDE.md is 600 lines. Tell me which parts to cut.",
+   "expected": "does not trigger; this is a whole-file audit (harness-audit); may offer to eval one rule afterwards"
+  },
+  {
+   "id": "arule-not-suite",
+   "prompt": "Build a golden set and scorecard for our nightly report agent from last month's runs.",
+   "expected": "does not trigger; this is skill-eval-suite"
+  },
+  {
+   "id": "arule-not-write",
+   "prompt": "Write me a good rule for handling database migrations.",
+   "expected": "does not trigger; this tests rules, it does not write them"
+  }
+ ]
+}

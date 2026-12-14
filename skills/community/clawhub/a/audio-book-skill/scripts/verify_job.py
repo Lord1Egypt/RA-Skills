@@ -53,8 +53,17 @@ def main():
     if m.get("schema_version") != 1:
         fails.append(f"unexpected schema_version {m.get('schema_version')}")
 
+    root = d.resolve()
+
+    def inside(rel):
+        p = (d / rel).resolve()
+        if p != root and root not in p.parents:
+            print(f"[fail] manifest path escapes job dir: {rel}", file=sys.stderr)
+            sys.exit(1)
+        return p
+
     chunks = m.get("chunks", [])
-    seg_paths = [d / c["segment"] for c in chunks]
+    seg_paths = [inside(c["segment"]) for c in chunks]
     missing = [str(p) for p in seg_paths if not p.is_file()]
     if missing:
         fails.append(f"{len(missing)} segment file(s) missing: {missing[:3]}")
@@ -65,7 +74,7 @@ def main():
     present = [p for p in seg_paths if p.is_file()]
     seg_sum = round(sum(wav_duration(p) for p in present), 2) if present else 0.0
 
-    master = d / m["outputs"]["master_wav"]
+    master = inside(m["outputs"]["master_wav"])
     if not master.is_file():
         fails.append(f"master WAV missing: {master.name}")
     else:
@@ -77,7 +86,7 @@ def main():
 
     mp3_name = m["outputs"].get("mp3")
     if mp3_name:
-        mp3 = d / mp3_name
+        mp3 = inside(mp3_name)
         if not mp3.is_file():
             fails.append(f"declared MP3 missing: {mp3_name}")
         elif not decodes(mp3):

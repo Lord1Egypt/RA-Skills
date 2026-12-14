@@ -735,9 +735,11 @@ def set_fields(device, text, assignments, source_value=None):
                 fv = parse_number(raw)
             except ValueError:
                 names = "、".join(e.name for e in fld.write_enums if e.name)
-                hint = "给出数字（如 0x1）"
                 if names:
-                    hint += "，或字段的枚举名：" + names
+                    hint = "该位域可用枚举名：%s；也可给数字（如 0x1）" % names
+                else:
+                    hint = ("这张芯片的 SVD 没有给位域 %s 定义枚举值，只能给数字（如 0x1）；"
+                            "需要枚举语义请查参考手册对应位域表" % fld.name)
                 raise EtkError(
                     E_INPUT_INVALID,
                     "无法解析位域 %s 的值 %r" % (fld.name, raw),

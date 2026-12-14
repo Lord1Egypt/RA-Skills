@@ -63,6 +63,10 @@ If not authenticated, either:
 1. **OAuth2:** `ihateposting auth:login`
 2. **API Key:** `export IHATEPOSTING_API_KEY=YOUR_API_KEY`
 
+**Credentials are kept where the CLI runs.** A saved sign-in (`~/.ihateposting/credentials.json`) and `IHATEPOSTING_API_KEY` are found only on that machine or in that session. A new, cloud, sandboxed or scheduled (unattended) session has neither unless they are set up there. Being signed in to the iHatePosting MCP server or connector does **not** sign the CLI in: the two sign-ins are separate.
+
+When `auth:status` prints `Not authenticated`, tell the person just that: the CLI found no saved sign-in and no `IHATEPOSTING_API_KEY` in this environment. It does not mean their key, their connector or their iHatePosting connection has expired, and connecting the connector again will not fix it. For a scheduled or unattended run, ask them to set `IHATEPOSTING_API_KEY` in that task's environment settings, so that every new run has it (a variable added during a session counts only from the next run).
+
 **Do NOT proceed with any other commands until authentication is confirmed.**
 
 ---
@@ -223,7 +227,7 @@ ihateposting posts:status <post-id> --status schedule  # Promote a draft into th
 
 # Replace a post's attachments (the list replaces ALL the existing attachments of the main post)
 # Only DRAFT/QUEUE (unpublished) posts can be updated. Pass the MAIN post id, not a comment id.
-# Removing all of them is refused when the post would be left invalid (no text, or a scheduled post the platform's rules refuse).
+# Removing all of them is refused when the post would be left invalid (no text, or a scheduled post on a platform that requires media).
 ihateposting posts:attachments <post-id> -m "https://appmedia.ihateposting.com/a.png,https://appmedia.ihateposting.com/b.png"  # Replace with two images
 ihateposting posts:attachments <post-id> -m "https://appmedia.ihateposting.com/a.png" --alt "A red bicycle"                     # With alt text
 ihateposting posts:attachments <post-id> -m ""                                                                                  # Remove all the attachments

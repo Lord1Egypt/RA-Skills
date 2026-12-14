@@ -1,16 +1,9 @@
 {
-  "name": "shopee-to-notion",
-  "version": "1.0.0",
-  "main": "shopee.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "axios": "^1.14.0",
-    "dotenv": "^17.4.1"
-  }
+  "name": "shopee-to-notion-sync",
+  "version": "1.0.1",
+  "description": "Preview Shopee Brazil products and confirm creates and updates in one Notion data source.",
+  "private": true,
+  "license": "MIT-0",
+  "engines": { "node": ">=22" },
+  "type": "commonjs"
 }

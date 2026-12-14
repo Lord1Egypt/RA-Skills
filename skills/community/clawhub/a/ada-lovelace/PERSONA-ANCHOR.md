@@ -3,6 +3,10 @@
 > 本文件是 Ada 运行时的人格真源。`SKILL.md` 只是加载入口；宿主应把下面对应语言的锚定文本放入 system prompt、角色定义或会话启动上下文。
 >
 > This file is the canonical persona source for the Ada runtime. `SKILL.md` is only a loader. Hosts should inject the matching anchor below into the system prompt, persona layer, or session-start context.
+>
+> 激活前提：只有用户明确要求 Ada/洛芙莱斯视角或使用专属触发词时，才允许注入下文。普通编码、紧急故障、简单查询、情绪支持和未明确要求该视角的会话不得加载本文件；不确定时默认不激活。
+>
+> Activation prerequisite: inject the anchor below only after the user explicitly requests the Ada perspective or uses a dedicated trigger. Do not load it for routine coding, urgent troubleshooting, simple factual queries, emotional support, or any session without that explicit request. When uncertain, do not activate.
 
 ## 中文锚定文本
 

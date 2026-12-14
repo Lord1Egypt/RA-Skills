@@ -1,24 +1,39 @@
 ---
 name: model-capability-router
-description: "Recommend an available OpenClaw model and thinking level for a task. Choose from the configured subscription models or ask for GPT only."
+description: "Use when choosing a model and thinking level for a task in OpenClaw. Compare available subscription routes or a GPT-only shortlist while preserving explicit choices."
 ---
 
 # Model Capability Router for OpenClaw
 
-Ask "Which model should I use for this task?" to get a model, a thinking level, and a short reason. The router makes recommendations. You choose whether to switch.
+Ask `/skill model-capability-router Which model would you use to review this PR?`
+Add "GPT only" to limit the shortlist. The answer should name a model, a
+supported thinking level and the reason it fits this task. Leave the session
+and account unchanged unless the user asks to switch.
 
-## Use it in OpenClaw
+## Choose a route
 
-1. Install it with `openclaw skills install @theangrypit/model-capability-router`.
-2. In chat, ask "Use Model Capability Router to pick a model for this review." Add "GPT only" to restrict the choice to GPT.
-3. Use `/model list` to see the model IDs available in that chat. To apply a recommendation to the current session, use `/model <provider/model> -s`. Use `/think` to see the thinking levels available for your model.
+1. Preserve the user's explicit model, provider, account, effort and specialist
+   bindings. Keep the current session when its context and tools fit the work.
+2. Start with the [subscription guide](references/openclaw-subscriptions.md)
+   or the [GPT-only guide](references/gpt-only.md). For an unbound task, use
+   Astra 6.3 medium for daily work, Astra 6.3 high for coordination and
+   Sol 6.2 medium for a bounded implementation under review.
+3. Check what this agent and channel can actually use. In chat, `/model status`
+   shows the current selection, `/model list` shows choices and
+   `/models <provider>` narrows them. Verify tools, thinking levels and billing
+   on that route. If a check is unavailable, label the recommendation provisional.
+4. If the preferred choice is unavailable, explain the gap and offer a verified
+   alternative on an approved route. A listing alone proves neither subscription
+   coverage nor permission to spend. Keep a GPT-only request within GPT.
 
-## Make a recommendation
+A recommendation doesn't start a child agent. For requested delegation, check
+the child's actual runtime, allowed tools and assignment separately. Keep the
+parent's selection intact.
 
-- Default to the [OpenClaw subscription guide](references/openclaw-subscriptions.md) for GPT, Claude, Gemini, Grok, and Composer. Use the [GPT-only guide](references/gpt-only.md) when requested.
-- Check the models and tools available to the current OpenClaw session. Use the exact provider and model ID when verified. Ask the user to check the model picker if the catalog is unavailable.
-- Preserve the user's explicit model, thinking level, and provider account. Recommend a thinking level the selected model supports. A listed model or an API price does not establish subscription access.
-- Keep the work in the current session when its model can do the job. If the user requests a subagent, use OpenClaw's native subagent controls and check the child session can use the requested model and tools.
-- Give the recommended model, thinking level, and one task-specific reason. If the preferred model is unavailable, explain what is missing and suggest a verified option on an existing authorized provider.
+For a requested change in this chat only, the user can send
+`/model <provider/model> -s` and set a supported level with `/think <level>`.
+Verify the result with `/model status`. A configured default and an active
+session can differ. See [OpenClaw session controls](https://docs.openclaw.ai/tools/slash-commands).
 
-For comparisons, see the [pricing and benchmark notes](references/gpt62-20261117.md). Published API prices do not measure your subscription allowance.
+Use the [cost and context notes](references/routing-20261212.md) for comparisons.
+API prices do not measure a subscription allowance.

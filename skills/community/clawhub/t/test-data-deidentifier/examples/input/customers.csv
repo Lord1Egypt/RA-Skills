@@ -1,0 +1,41 @@
+customer_id,first_name,last_name,email,phone,date_of_birth,gov_id,address_line1,postcode,gender,country,segment,credit_score
+CUST-100000,Liam,Murphy,liam.murphy70@example.net,(821) 555-0111,1983-03-11,078-05-1120,102 High Road,71638,F,US,student,455
+CUST-100001,Aisha,Clark,aisha.clark47@example.org,020 7946 0178,1953-03-26,AB123456C,230 Elm Drive,M1 1GS,M,GB,premier,832
+CUST-100002,Liam,Johnson,liam.johnson38@example.net,020 7946 0956,1967-02-13,AB123456C,119 Church Lane,B15 6DT,M,GB,premier,729
+CUST-100003,Aisha,Lee,aisha.lee62@example.org,(202) 555-0117,1987-12-13,078-05-1120,219 Mill Lane,18967,M,US,premier,460
+CUST-100004,Priya,Smith,priya.smith24@example.org,(310) 555-0180,1995-11-16,219-09-9999,62 High Road,83921,F,US,premier,703
+CUST-100005,James,Taylor,james.taylor1@example.org,020 7946 0533,1954-01-15,AB123456C,86 Church Lane,SW1A 6JS,M,GB,premier,797
+CUST-100006,Chen,Lewis,chen.lewis35@example.net,(934) 555-0133,1965-10-28,219-09-9999,99 Oak Street,23088,F,US,retail,790
+CUST-100007,Carlos,Khan,carlos.khan53@example.org,020 7946 0857,1953-01-17,AB123456C,217 Park Avenue,EH3 6BL,F,GB,premier,809
+CUST-100008,Aisha,Garcia,aisha.garcia88@example.org,(899) 555-0165,1980-12-05,078-05-1120,5 High Road,13971,F,US,premier,355
+CUST-100009,Priya,Johnson,priya.johnson44@example.net,0161 496 0149,1955-01-24,AB123456C,29 King Street,SW1A 4HN,F,GB,student,515
+CUST-100010,Liam,Lee,liam.lee15@example.org,0161 496 0816,1993-07-25,AB123456C,119 Station Road,LS6 8HQ,F,GB,premier,654
+CUST-100011,Maria,Wang,maria.wang96@example.org,(716) 555-0176,1952-07-15,078-05-1120,71 King Street,35534,M,US,retail,653
+CUST-100012,Emma,Rossi,emma.rossi24@example.org,020 7946 0117,1951-06-29,AB123456C,176 High Road,LS6 9DR,F,GB,premier,660
+CUST-100013,Lucy,Hughes,lucy.hughes7@example.org,(978) 555-0190,1962-10-05,078-05-1120,137 Park Avenue,29234,M,US,retail,743
+CUST-100014,Hannah,Okafor,hannah.okafor69@example.org,(490) 555-0165,1980-08-05,219-09-9999,159 King Street,53846,F,US,retail,727
+CUST-100015,Priya,Patel,priya.patel29@example.net,(692) 555-0164,1978-10-23,219-09-9999,52 Elm Drive,86396,F,US,retail,830
+CUST-100016,Sophia,Wilson,sophia.wilson45@example.net,020 7946 0352,1953-05-20,AB123456C,14 Church Lane,M1 3FR,F,GB,retail,525
+CUST-100017,Wei,Murphy,wei.murphy32@example.net,0161 496 0956,1975-11-21,AB123456C,179 Park Avenue,EH3 8GP,M,GB,student,412
+CUST-100018,Omar,Taylor,omar.taylor33@example.org,020 7946 0257,1974-06-07,AB123456C,161 Church Lane,M1 3ES,F,GB,retail,462
+CUST-100019,Liam,Garcia,liam.garcia4@example.net,0161 496 0198,1970-08-17,AB123456C,58 Park Avenue,LS6 2AT,M,GB,student,822
+CUST-100020,Chen,Patel,chen.patel86@example.net,(708) 555-0118,1976-12-31,078-05-1120,144 Elm Drive,65274,M,US,premier,651
+CUST-100021,Grace,Taylor,grace.taylor49@example.net,(858) 555-0162,1962-05-21,219-09-9999,157 Park Avenue,72662,M,US,premier,359
+CUST-100022,Emma,Okafor,emma.okafor83@example.net,(422) 555-0179,1958-04-01,078-05-1120,209 Park Avenue,76509,F,US,premier,372
+CUST-100023,Ivan,Murphy,ivan.murphy23@example.org,(933) 555-0149,1990-07-07,078-05-1120,189 Station Road,96456,M,US,retail,671
+CUST-100024,Elena,Nguyen,elena.nguyen57@example.net,(862) 555-0111,1951-04-13,078-05-1120,172 King Street,55696,F,US,student,610
+CUST-100025,Emma,Okafor,emma.okafor75@example.org,020 7946 0175,1953-02-28,AB123456C,122 Oak Street,LS6 2DS,F,GB,student,534
+CUST-100026,Lucy,Wang,lucy.wang74@example.net,(295) 555-0136,1986-04-24,078-05-1120,212 Church Lane,96770,M,US,premier,687
+CUST-100027,Oliver,Taylor,oliver.taylor10@example.org,(485) 555-0191,1971-01-24,219-09-9999,38 Park Avenue,16422,F,US,student,408
+CUST-100028,Carlos,Patel,carlos.patel41@example.org,(660) 555-0124,1964-04-22,078-05-1120,143 Elm Drive,82749,F,US,premier,391
+CUST-100029,Fatima,Hughes,fatima.hughes93@example.net,0161 496 0192,1969-02-14,AB123456C,119 Station Road,M1 4EW,F,GB,retail,302
+CUST-100030,Daniel,Garcia,daniel.garcia67@example.net,(341) 555-0185,1975-11-24,219-09-9999,157 Elm Drive,63902,M,US,retail,457
+CUST-100031,Priya,Silva,priya.silva56@example.org,(663) 555-0181,1950-09-08,078-05-1120,18 Mill Lane,29988,F,US,retail,319
+CUST-100032,Liam,Taylor,liam.taylor92@example.org,020 7946 0740,1968-02-06,AB123456C,63 Station Road,M1 2DT,M,GB,retail,681
+CUST-100033,Priya,Garcia,priya.garcia31@example.org,020 7946 0640,1988-04-08,AB123456C,97 Station Road,LS6 7AT,M,GB,student,561
+CUST-100034,Maria,Murphy,maria.murphy36@example.net,(500) 555-0166,1962-11-08,078-05-1120,14 Church Lane,77346,M,US,premier,529
+CUST-100035,Sophia,Ali,sophia.ali68@example.net,(284) 555-0111,1991-08-15,219-09-9999,92 Station Road,89470,M,US,premier,332
+CUST-100036,Liam,Johnson,liam.johnson12@example.org,(687) 555-0142,1996-04-17,219-09-9999,80 Church Lane,96053,M,US,student,621
+CUST-100037,Ivan,Lee,ivan.lee99@example.net,(760) 555-0122,1951-09-24,219-09-9999,208 Park Avenue,43667,F,US,premier,793
+CUST-100038,Lucy,Wilson,lucy.wilson48@example.org,(617) 555-0160,1974-08-24,078-05-1120,6 Station Road,83286,F,US,retail,389
+CUST-100039,Maria,Martinez,maria.martinez80@example.org,(372) 555-0190,1985-10-06,219-09-9999,45 King Street,20535,F,US,student,697

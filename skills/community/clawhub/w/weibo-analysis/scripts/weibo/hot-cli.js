@@ -1,18 +1,10 @@
 #!/usr/bin/env node
 
 const hot = require("../api/hot");
-const token = require("../utils/token");
 const utils = require("../utils/utils");
-const { parseCliArgs, buildHelp } = require("../utils/args");
+const { buildHelp } = require("../utils/args");
 const { assertHotCategory, HOT_CATEGORIES } = require("../validate/hot");
-const {
-  emitError,
-  emitEmpty,
-  buildSuccessEnvelope,
-  finishSuccess,
-  emitUncaught,
-} = require("../utils/output");
-const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
+const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
   flags: {
@@ -52,118 +44,46 @@ function printHelp() {
   );
 }
 
-async function main() {
-  const startTime = Date.now();
-  const args = process.argv.slice(2);
-  if (await handleEarlyFlags(args, "hot")) return;
-
-  let parsed;
-  try {
-    parsed = parseCliArgs(args, SCHEMA);
-  } catch (error) {
-    utils.printError(`参数解析错误: ${error.message}`);
-    printHelp();
-    emitError("hot", "INVALID_ARGS", `参数解析错误: ${error.message}`, 2, startTime);
-    return;
-  }
-  if (parsed._help) {
-    printHelp();
-    return;
-  }
-
-  let category = parsed.category;
-  utils.printBanner();
-  try {
-    category = assertHotCategory(category);
-  } catch (error) {
-    utils.printError(error.message);
-    emitError("hot", "INVALID_ARGS", error.message, 2, startTime, {
-      command: "hot",
-      category: category,
-    });
-    return;
-  }
-  utils.printInfo(`热搜类目: ${category}`);
-
-  if (parsed.dry_run === true) {
-    const dryRequest = { command: "hot" };
-    for (const [k, v] of Object.entries(parsed)) {
-      if (k.startsWith("_") || k === "dry_run" || k === "save") continue;
-      dryRequest[k] = v;
+runCommand({
+  name: "hot",
+  schema: SCHEMA,
+  printHelp,
+  requireArgs: false,
+  failLabel: "获取微博热搜失败",
+  prepare(parsed) {
+    let category = parsed.category;
+    try {
+      category = assertHotCategory(category);
+    } catch (error) {
+      throw new CliFail("INVALID_ARGS", error.message, 2, {
+        command: "hot",
+        category,
+      });
     }
-    if (typeof keyword !== "undefined") dryRequest.keyword = keyword;
-    if (typeof url !== "undefined") dryRequest.url = url;
-    if (typeof limit !== "undefined") dryRequest.limit = limit;
-    if (typeof category !== "undefined") dryRequest.category = category;
-    if (typeof type !== "undefined") dryRequest.type = type;
-    if (typeof sort !== "undefined") dryRequest.sort = sort;
-    if (typeof time !== "undefined") dryRequest.time = time;
-    if (typeof duration !== "undefined") dryRequest.duration = duration;
-    if (typeof content !== "undefined") dryRequest.content = content;
-    if (typeof publishTime !== "undefined") dryRequest.publishTime = publishTime;
-    emitDryRun("hot", dryRequest, startTime);
-    return;
-  }
-
-  const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
-  if (tokenValue === "") {
-    emitError(
-      "hot",
-      "AUTH_REQUIRED",
-      "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符",
-      3,
-      startTime,
-      { command: "hot", category: category },
-    );
-    return;
-  }
-
-  let rows = null;
-  let taskCost;
-  try {
+    utils.printInfo(`热搜类目: ${category}`);
+    return {
+      request: { command: "hot", category },
+      ctx: { category },
+    };
+  },
+  async execute(tokenValue, prepared) {
+    const { category } = prepared.ctx;
     const taskId = await hot.createHotTask(tokenValue, category);
     utils.printSuccess("热搜任务创建成功, 正在获取中...");
-    ({ results: rows, cost: taskCost } = await hot.getHotTask(
-      tokenValue,
-      category,
-      taskId,
-    ));
-  } catch (error) {
-    utils.printError(`获取微博热搜失败: ${error.message}`);
-    emitError(
-      "hot",
-      error.code || "UNKNOWN",
-      error.message,
-      error.name === "AuthError" ? 3 : 1,
-      startTime,
-      { command: "hot", category: category },
-    );
-    return;
-  }
-
-  const request = { command: "hot", category: category };
-  if (!rows || !Array.isArray(rows) || rows.length === 0) {
-    utils.printInfo("没有找到热搜");
-    emitEmpty("没有找到热搜", startTime, request, taskCost);
-    return;
-  }
-
-  const finalOutput = buildSuccessEnvelope(
-    "获取微博热搜任务完成",
-    startTime,
-    request,
-    rows,
-    rows.length,
-    taskCost,
-  );
-  await finishSuccess(finalOutput, {
-    logFilename: `${startTime}_${category}_hot.json`,
-    stderrMessage: `热搜任务完成, 共返回 ${finalOutput.results.length} 条`,
-    save: parsed.save === true,
-  });
-}
-
-main().catch((error) => {
-  utils.printError(error.message || String(error));
-  emitUncaught("hot", error);
+    return hot.getHotTask(tokenValue, category, taskId);
+  },
+  isEmpty(results) {
+    return !results || !Array.isArray(results) || results.length === 0;
+  },
+  emptyMessage: "没有找到热搜",
+  successMessage: "获取微博热搜任务完成",
+  successTotal(_prepared, results) {
+    return results.length;
+  },
+  logFilename(prepared, startTime) {
+    return `${startTime}_${prepared.ctx.category}_hot.json`;
+  },
+  stderrMessage(_prepared, _results, envelope) {
+    return `热搜任务完成, 共返回 ${envelope.results.length} 条`;
+  },
 });

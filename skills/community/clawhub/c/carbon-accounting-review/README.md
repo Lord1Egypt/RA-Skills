@@ -2,7 +2,7 @@
 
 Evidence-led review for GHG inventories, carbon disclosures and product-footprint methods.
 
-**Author:** Simon Huang · **Original release:** 2026-11-12 · **Version date:** 2026-11-29 · **Version:** 1.1.1.
+**Author:** Simon Huang · **Original release:** 2026-11-12 · **Version date:** 2026-12-13 · **Version:** 1.1.2.
 
 **Format:** portable, text-only Agent Skill. **License:** MIT-0. The original release identifies its author; downstream attribution is appreciated but is not required by this license. No claim of endorsement by ISO, GHG Protocol, WRI, WBCSD or a regulator.
 
@@ -67,3 +67,6 @@ When AI use or AI-generated publication is in the authorized scope, use [AI tran
 
 ## Validation boundary for the AI branch
 Synthetic model trials were PARTIAL: some role, applicability-date and branch-continuation judgments were inconsistent even after instruction improvements. This branch is an evidence/triage checklist, NOT a validated autonomous legal-compliance classifier. Verify legal dates and role/use triggers against inspected authentic sources; unresolved legal conclusions need primary-source/professional review. Structural/arithmetic checks and a matching example response are not legal assurance, representative model accuracy or runtime-enforcement proof.
+
+## Conditional Taiwan branch (1.1.2)
+For Taiwan compliance, PCF labels/PCRs or official coefficient data, use [Taiwan applicability and sources](references/taiwan.md). Separate organizational reporting, product approval, PCR approval and coefficient use/admission. Local official sources supplement applicable ISO/GHG methods; database-only rules are not worldwide defaults. See [synthetic Taiwan cases](examples/taiwan-cases.json). No filing, assurance or regulatory-approval automation is added.

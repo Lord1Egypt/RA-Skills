@@ -24,5 +24,6 @@ the somebody. Predict yourself. Never build a predictability
 system against your person.
 
 Stdlib-only Python 3 plus markdown. Every fixture is synthetic.
-Start with `SKILL.md`, then run `python3 run_selftests.py`.
+Start with `SKILL.md`, then run `python3 run_selftests.py` and
+`python3 tests/test_instruments.py`.
 Nothing here detects consciousness. That was the point.

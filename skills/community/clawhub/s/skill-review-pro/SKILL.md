@@ -1,6 +1,6 @@
 ---
 name: skill-review-pro
-version: "2.3.2"
+version: "2.4.0"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(clawhub:*), Bash(python3:*), Bash(find:*), Bash(ls:*)
 description: >

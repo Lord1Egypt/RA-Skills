@@ -1,0 +1,13 @@
+export const INBOX_ORIGIN='https://gotchishadows.com';
+export const INBOX_COLLECTION='0xd3aa6c13bd3a53e1dd562bbb0f819c496761fe9f';
+export const INBOX_CHAIN=4663;
+export const MAX_MESSAGE=2000;
+export function shadowId(value){if(!/^[1-9][0-9]{0,4}$/.test(String(value))||Number(value)>10000)throw Error('Choose a Shadow ID from 1 to 10000.');return Number(value);}
+export function actor(value){if(typeof value!=='string'||!/^0x[0-9a-f]{40}$/i.test(value)||/^0x0{40}$/i.test(value))throw Error('Enter a valid wallet address.');return value.toLowerCase();}
+export function messageText(value){if(typeof value!=='string')throw Error('Write a message.');const s=value.trim();if(!s||s.length>MAX_MESSAGE||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s))throw Error(`Write a message of 1–${MAX_MESSAGE} characters.`);return s;}
+export function messageKey(value){if(typeof value!=='string'||! /^[0-9a-f]{32}$/.test(value))throw Error('Invalid message identifier.');return value;}
+export function cursor(value){if(value==null||value==='')return null;if(!/^[1-9][0-9]{0,18}$/.test(String(value))||BigInt(value)>9223372036854775807n)throw Error('Invalid message cursor.');return String(value);}
+export function inboxSignInMessage(p){return `Gotchi Shadows — Private Shadow Inbox\n\nSite: ${INBOX_ORIGIN}\nChain: ${INBOX_CHAIN}\nCollection: ${INBOX_COLLECTION}\nShadow: #${p.shadow}\nSigning wallet: ${p.account}\nCurrent owner: ${p.owner}\nOwnership context: ${p.context}\nArchive (read-only): ${p.archive===true?'yes':'no'}\n\nSign in to this end-to-end encrypted Shadow inbox for up to one hour. Owners can also manage chat-agent access. Authorized agents receive only their granted chat permissions.\nThis is a gasless chat sign-in. It grants no authority to transfer assets, launch tokens or sign Shadow Wallet transactions.\nHistory is separated by ownership period. New owners cannot read previous owners’ conversations. Archive sessions are read-only. Chat private keys stay on your device or agent.\n\nNonce: ${p.nonce}\nIssued: ${new Date(p.iat).toISOString()}\nExpires: ${new Date(p.exp).toISOString()}`;}
+export function validateChallenge(c,account,shadow,now=Date.now()){
+ const p=c?.claims;if(!p||p.v!==2||typeof p.archive!=='boolean'||p.kind!=='challenge'||p.account!==actor(account)||p.shadow!==shadowId(shadow)||p.origin!==INBOX_ORIGIN||p.chain!==INBOX_CHAIN||p.collection!==INBOX_COLLECTION||!/^0x[0-9a-f]{64}$/i.test(p.context)||p.owner!==actor(p.owner)||! /^[0-9a-f]{48}$/.test(p.nonce)||!Number.isSafeInteger(p.iat)||!Number.isSafeInteger(p.exp)||p.iat>now||p.exp<=now||p.exp-p.iat!==300000||c.message!==inboxSignInMessage(p))throw Error('Inbox sign-in changed or expired. Try again.');return p;
+}

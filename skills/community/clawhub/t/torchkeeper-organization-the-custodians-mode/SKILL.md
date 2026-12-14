@@ -1,6 +1,12 @@
 ---
 name: torchkeeper-organization-the-custodians-mode
-description: How to keep a system in service when it cannot yet be rebuilt — the calendar, owner, and endowment that keep the form carried exactly through the weak centuries, and the count of performances kept that proves it is still alive. Written against the Egyptian record, with the Phoenician correction attached: custodianship buys time; it is not the highest-scoring survival strategy.
+description: >-
+  How to keep a system in service when it cannot yet be rebuilt — the
+  calendar, owner, and endowment that keep the form carried exactly through
+  the weak centuries, and the count of performances kept that proves it is
+  still alive. Written against the Egyptian record, with the Phoenician
+  correction attached: custodianship buys time; it is not the highest-scoring
+  survival strategy.
 ---
 
 # The Custodian's Mode

@@ -8,7 +8,7 @@
 | `yotta-anti-shallow` | 元谨 | `@yottameta/yotta-anti-shallow` | 1.4.5 | quality | 防 AI 敷衍规则引擎（深入分析/根因追溯时激活） |
 | `yotta-code-quality` | 元质 | `@yottameta/yotta-code-quality` | 0.4.5 | quality | 结对式代码质量评审（十二类腐化风险 + 0-100 健康分） |
 | `yotta-workflow` | 元序 | `@yottameta/yotta-workflow` | 0.4.5 | workflow | 跨会话/跨项目通用工作流协议（状态就近存） |
-| `yotta-memory` | 元忆 | `@yottameta/yotta-memory` | 1.0.5 | memory | 数据永不出你本机的下一代记忆引擎（FACT/PREF/BOUND/COMMIT） |
+| `yotta-memory` | 元忆 | `@yottameta/yotta-memory` | 1.0.6 | memory | 数据永不出你本机的下一代记忆引擎（FACT/PREF/BOUND/COMMIT） |
 | `yotta-learn` | 元习 | `@yottameta/yotta-learn` | 0.6.6 | memory | 跨智能体知识库（CLI / MCP / 本地面板）：可复用经验沉淀为分类条目（草稿→核验→查询）；含归位决策树与首次激活引导 |
 | `yotta-security-audit` | 元安 | `@yottameta/yotta-security-audit` | 0.3.3 | security | 安全扫描引擎：13 类检测器 + 系统安全基线 + 学生数据隐私（教育版） |
 | `yotta-vetter` | 元审 | `@yottameta/yotta-vetter` | 0.2.9 | security | 安全审查协议：四阶段 review + SAFE TO INSTALL 判定 |

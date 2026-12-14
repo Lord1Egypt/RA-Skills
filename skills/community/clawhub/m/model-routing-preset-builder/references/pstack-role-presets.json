@@ -10,41 +10,41 @@
   "presets": {
     "economia": {
       "label": "Economia",
-      "coordinator": {"model": "gpt-6.1-sol", "effort": "high"},
+      "coordinator": {"model": "gpt-6.3-astra", "effort": "high"},
       "classes": {
         "execution": {"model": "gpt-6-luna", "effort": "high"},
-        "judgment_planning": {"model": "gpt-6-astra", "effort": "medium"},
+        "judgment_planning": {"model": "gpt-6.3-astra", "effort": "medium"},
         "exploration_tooling": {"model": "gpt-6-luna", "effort": "high"}
       }
     },
     "equilibrado": {
       "label": "Equilibrado",
-      "coordinator": {"model": "gpt-6.1-sol", "effort": "high"},
+      "coordinator": {"model": "gpt-6.3-astra", "effort": "high"},
       "classes": {
         "execution": {
           "model": "gpt-6-luna",
           "effort": "xhigh",
           "bounded_small_effort": "high"
         },
-        "judgment_planning": {"model": "gpt-6-astra", "effort": "medium"},
+        "judgment_planning": {"model": "gpt-6.3-astra", "effort": "medium"},
         "exploration_tooling": {"model": "gpt-6-luna", "effort": "high"}
       }
     },
     "power": {
       "label": "Power",
       "coordinator": {
-        "model": "gpt-6.1-sol",
+        "model": "gpt-6.3-astra",
         "effort": "high",
         "when": "demanding coordination; preserve an explicit operator selection"
       },
       "classes": {
-        "execution": {"model": "gpt-6.1-sol", "effort": "medium"},
+        "execution": {"model": "gpt-6.2-sol", "effort": "medium"},
         "judgment_planning": {
-          "model": "gpt-6-astra",
-          "effort": "medium",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
           "exceptional_effort": "xhigh"
         },
-        "exploration_tooling": {"model": "gpt-6.1-sol", "effort": "medium"}
+        "exploration_tooling": {"model": "gpt-6.2-sol", "effort": "medium"}
       }
     }
   },

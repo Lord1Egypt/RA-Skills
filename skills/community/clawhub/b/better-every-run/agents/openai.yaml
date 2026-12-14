@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Every Run"
+  short_description: "Review repeated mistakes before saving agent rules"
+  default_prompt: "Use $ber to show which corrections I have recorded for this project."

@@ -172,7 +172,7 @@ Think of it as pair programming for thinking:
 | Ideation and strategy sessions | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | In-depth strategic analysis | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most brainstorming well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most brainstorming well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for brainstorming.
 

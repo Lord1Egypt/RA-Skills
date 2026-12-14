@@ -1,6 +1,11 @@
 ---
 name: torchkeeper-organization-audit-the-confound
-description: The set's sceptical instrument — before crediting a design, a layout, or a form for an outcome, audit the unphotogenic structural variables that covary with it: composition, funding, demand, incentives. Written against defensible space and Pruitt-Igoe, where the corrective was found inside the original work's own data.
+description: >-
+  The set's sceptical instrument — before crediting a design, a layout, or a
+  form for an outcome, audit the unphotogenic structural variables that covary
+  with it: composition, funding, demand, incentives. Written against
+  defensible space and Pruitt-Igoe, where the corrective was found inside the
+  original work's own data.
 ---
 
 # Audit the Confound

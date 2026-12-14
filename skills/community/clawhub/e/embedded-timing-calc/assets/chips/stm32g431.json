@@ -1,0 +1,90 @@
+{
+  "chip": "STM32G431",
+  "aliases": [
+    "STM32G431RB",
+    "STM32G431CB",
+    "STM32G474",
+    "STM32G491"
+  ],
+  "family": "STM32G4",
+  "model": "g4",
+  "sources": [
+    "RM0440 Rev 8 §6.4 RCC",
+    "DS12589 STM32G431xB datasheet §5.3",
+    "RM0440 Rev 9 Table 9：Range1 boost 0–34/68/102/136/170 MHz → 0–4 WS"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 48000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 170000000,
+  "bus": {
+    "AHB_max": 170000000,
+    "APB1_max": 170000000,
+    "APB2_max": 170000000
+  },
+  "pll": {
+    "input": [
+      2660000,
+      16000000
+    ],
+    "m": [
+      1,
+      16
+    ],
+    "n": [
+      8,
+      86
+    ],
+    "p": [
+      2,
+      31
+    ],
+    "q": [
+      2,
+      15
+    ],
+    "r": [
+      2,
+      15
+    ],
+    "vco": [
+      96000000,
+      344000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "Range1 boost",
+    "table": [
+      [
+        34000000.0,
+        0
+      ],
+      [
+        68000000.0,
+        1
+      ],
+      [
+        102000000.0,
+        2
+      ],
+      [
+        136000000.0,
+        3
+      ],
+      [
+        170000000.0,
+        4
+      ]
+    ]
+  },
+  "flash_note": "按 VCORE Range 1 boost 表；Range 1 normal / Range 2 等待周期更高，见 RM0440 Table 9。",
+  "usb": {
+    "source": "PLLQ",
+    "freq": 48000000
+  },
+  "notes": "G4 的 APB1/APB2 上限均为 170 MHz；PLLP 支持 2–31。PLLQ/PLLR 均为 2–15。",
+  "preferred_input": 4000000,
+  "hsi": 16000000
+}

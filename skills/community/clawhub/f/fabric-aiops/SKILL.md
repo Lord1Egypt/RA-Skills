@@ -196,6 +196,5 @@ reads three direct five-minute history objects under the physical port DN.
 `historicalStatistics` is separate from RMON `counters`, preserving native
 interval boundaries and cumulative/per-interval strings. Repeated reads may
 cover the same interval. Missing/failed reads are unknown, not zero. No rates,
-egress-drop total or statistics-clear timestamp are inferred. Visibility using
-the MCP identity is not yet live-verified. `operSpeed` on a down port is a
+egress-drop total or statistics-clear timestamp are inferred. A reporter verified visibility through MCP on APIC 6.1(6g) with a renewed session and an environment-specific read-only access configuration; required permissions may differ. `operSpeed` on a down port is a
 reported value, not evidence of negotiated speed.

@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: zhiliao-official-tender-assistant/1.0.9
+X-Skill-Package: zhiliao-official-tender-assistant/1.0.13
 X-Skill-Source: clawhub/zhiliaobiaoxun
 ```
 <!-- request-identity:end -->
@@ -14,7 +14,7 @@ POST `https://mcp-server.zhiliaobiaoxun.com/api_v2/` + 工具名。所有请求�
 ```text
 X-API-Key: 当前已配置的平台Key
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: zhiliao-official-tender-assistant/1.0.9
+X-Skill-Package: zhiliao-official-tender-assistant/1.0.13
 X-Skill-Source: clawhub/zhiliaobiaoxun
 Content-Type: application/json
 ```
@@ -139,16 +139,16 @@ Content-Type: application/json
 | query_bids_advanced | 中标记录，match_modes=["winner"] | 2 |
 | get_company_partners | 合同客户/供应商，与企业股东不同 | 3 |
 
-返回url原样展示，不删改免登录签名；联系人工具的脱敏号码不得自行补全。
+详情链接遵循 SKILL.md 的分享与导出规则。仅在确认是查询本人私聊时，可按需展示原始详情链接。群聊、转发、报告、表格、截图以及接收者不明时，省略整条签名链接，包括路径和查询参数中的签名。只引用已核实的公开原文地址，缺失时保留纯文本。联系人工具的脱敏号码不得自行补全。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zhiliao-official-tender-assistant/1.0.9
+X-Skill-Package: zhiliao-official-tender-assistant/1.0.13
 X-Skill-Source: clawhub/zhiliaobiaoxun
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
 请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

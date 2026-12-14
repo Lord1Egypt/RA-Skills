@@ -7,7 +7,7 @@ Design rule: NEVER modify the source manuscript. This reads the source and
 writes a SEPARATE narration script. It strips/translates formatting
 artifacts only — it does not rewrite substance.
 
-The proven fixes it applies (all documented in ../references/FIXES.md):
+The proven fixes it applies (all documented in references/FIXES.md):
   * Prosody unwrap: markdown hard-wraps prose at ~70-80 chars; each soft
     line break inside a sentence can be read by the TTS G2P frontend as a
     phrase boundary, causing choppy mid-sentence pauses. We unwrap soft

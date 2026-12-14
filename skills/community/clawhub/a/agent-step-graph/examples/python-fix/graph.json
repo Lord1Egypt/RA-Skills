@@ -1,0 +1,67 @@
+{
+  "name": "python-fix: syntax, tests, report",
+  "note": "Authored once by the model after it fixed project/calc.py. Every later run is script-only until a guard fails.",
+  "steps": [
+    {
+      "id": "syntax",
+      "run": [
+        "python3",
+        "-c",
+        "import ast; ast.parse(open('project/calc.py').read()); print('syntax ok')"
+      ],
+      "guards": [
+        {
+          "type": "exit_code",
+          "equals": 0
+        },
+        {
+          "type": "stdout_contains",
+          "text": "syntax ok"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "run": "cd project && python3 -m unittest discover -s . 2>&1",
+      "guards": [
+        {
+          "type": "exit_code",
+          "equals": 0
+        },
+        {
+          "type": "stdout_regex",
+          "pattern": "^OK$"
+        }
+      ],
+      "volatile": true
+    },
+    {
+      "id": "report",
+      "run": [
+        "python3",
+        "-c",
+        "import pathlib; p=pathlib.Path('out'); p.mkdir(exist_ok=True); (p/'report.txt').write_text('tests: ok\\n')"
+      ],
+      "guards": [
+        {
+          "type": "exit_code",
+          "equals": 0
+        },
+        {
+          "type": "file_nonempty",
+          "path": "out/report.txt"
+        },
+        {
+          "type": "file_contains",
+          "path": "out/report.txt",
+          "text": "tests: ok"
+        }
+      ]
+    },
+    {
+      "id": "ship-call",
+      "type": "decision",
+      "ask": "Tests pass and the report is written. Merge now, or wait for the reviewer?"
+    }
+  ]
+}

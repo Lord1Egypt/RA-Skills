@@ -1,6 +1,6 @@
 ---
 name: audio-generation-cellcog
-description: "AI audio generation and text-to-speech powered by CellCog. Voiceover, narration, voice cloning, avatar voices, sound effects, music, podcasts, dialogue. Three voice providers (OpenAI, ElevenLabs, MiniMax). Professional audio production from text prompts."
+description: "AI audio generation and text-to-speech powered by CellCog. Voiceover, narration, voice cloning, avatar voices, sound effects, music, podcasts, dialogue. Three voice providers (Gemini, ElevenLabs, MiniMax). Professional audio production from text prompts."
 metadata:
   openclaw:
     emoji: "🎵"
@@ -20,10 +20,12 @@ CellCog provides **three voice providers**, each with different strengths. Choos
 
 | Scenario | Provider | Why |
 |----------|----------|-----|
-| Standard narration/voiceover | OpenAI | Best voice style control, consistent quality |
-| Emotional/dramatic delivery | ElevenLabs | Richest emotional range, supports emotion tags |
+| Standard narration/voiceover | Gemini (default) | Studio-grade acting, natural pacing, 2,000+ voices |
+| A specific language, accent, age or persona | Gemini (default) | Library voices across 19 languages; speaks 130 languages |
+| Two voices in one take (host and guest) | Gemini (default) | Both speakers in one take with natural turn-taking |
+| Emotion tags inside the text, dramatic character reads | ElevenLabs | Square-bracket tags such as `[laughs]` and `[whispers]` |
 | Cloned voice (avatar) | MiniMax | Only provider with voice cloning support |
-| Character voice with specific accent | ElevenLabs | 100+ diverse pre-made voices |
+| Audiobook and character voices | ElevenLabs | A curated set of pre-made voices |
 | Fine pitch/speed/volume control | MiniMax | Granular voice settings |
 
 ## How to Use
@@ -57,31 +59,26 @@ print(result["message"])
 
 ## Voice Providers
 
-### OpenAI (Default)
+### Gemini (Default)
 
-Best for standard narration, voiceovers, and single-speaker content with precise delivery control.
+Best for narration, voiceovers, emotional reads, two-speaker dialogue, and speech in almost any language. With no provider named, CellCog uses it.
 
-**Key strength**: Natural-language style instructions — describe the accent, tone, pacing, and emotion you want.
+**Key strength**: Studio-grade acting with 2,000+ library voices across 19 languages, plus 30 studio voices. Describe the voice you want (language, accent, gender, age, persona) and CellCog picks a matching one. It speaks 130 languages.
 
-**8 built-in voices:**
+**How to direct it:**
 
-| Voice | Gender | Characteristics |
-|-------|--------|----------------|
-| **cedar** | Male | Warm, resonant, authoritative, trustworthy |
-| **marin** | Female | Bright, articulate, emotionally agile, professional |
-| **ballad** | Male | Smooth, melodic, musical quality |
-| **coral** | Female | Vibrant, lively, dynamic, spirited |
-| **echo** | Male | Calm, measured, thoughtful, deliberate |
-| **sage** | Female | Wise, contemplative, reflective |
-| **shimmer** | Female | Soft, gentle, soothing, approachable |
-| **verse** | Male | Poetic, rhythmic, artistic, expressive |
+| What | How |
+|------|-----|
+| **Voice** | Describe who is speaking: "a warm British woman in her forties", "a young male Hindi speaker". Or name a studio voice (Kore, Puck, Charon, Zephyr, Aoede and more) |
+| **Style** | A few words about the manner of the whole read: "calm and reassuring", "fast, excited sports commentary". Keep the same style for every line of one character |
+| **Moments** | Tags in angle brackets inside the text: `<laugh>`, `<sigh>`, `<gasp>`, `<whispering>`, `<short pause>`, `<long pause>` |
+| **Emphasis** | CAPITALIZE the word |
+| **Two speakers** | A host and a guest, or an ad dialogue, performed in one take with natural turn-taking |
 
-Best quality: **cedar** (male), **marin** (female).
-
-**Style customization examples:**
-- "Warm conversational tone, medium pace, slight enthusiasm when mentioning features. American accent."
-- "Deep, hushed, enigmatic, with a slow deliberate cadence — true crime narrator style."
-- "Heavy French accent, sophisticated yet friendly, moderate pacing with deliberate pauses."
+**Example prompts:**
+- "Generate a 30-second voiceover in a warm, confident American female voice, medium pace: 'Meet the planner that plans itself.'"
+- "Narrate this in a deep, hushed male voice with a slow deliberate cadence, true crime style: '...'"
+- "Read this in Spanish with a native Mexican female voice, friendly and bright: '...'"
 
 ---
 
@@ -89,7 +86,7 @@ Best quality: **cedar** (male), **marin** (female).
 
 Best for emotional delivery, dramatic content, character voices, and audiobook narration.
 
-**Key strength**: Emotion tags embedded directly in text — `[laughs]`, `[sighs]`, `[whispers]`, `[excited]`, `[sarcastic]`. Plus 100+ diverse pre-made voices.
+**Key strength**: Emotion tags embedded directly in text — `[laughs]`, `[sighs]`, `[whispers]`, `[excited]`, `[sarcastic]`. Plus a curated set of pre-made voices.
 
 **Emotion tags (use sparingly — 1-2 per paragraph):**
 
@@ -113,7 +110,7 @@ Best for emotional delivery, dramatic content, character voices, and audiobook n
 
 Best for cloned voices (avatars) and fine-grained voice control.
 
-**Key strength**: MiniMax Speech 2.8 HD — studio-grade audio quality. Supports avatar cloned voice IDs for personalized content, plus 17+ standard pre-made voices with granular speed, pitch, and volume control.
+**Key strength**: MiniMax Speech 2.8 HD — studio-grade audio quality. Supports avatar cloned voice IDs for personalized content, plus 160+ standard pre-made voices with granular speed, pitch, and volume control.
 
 **Standard voices include:** `Deep_Voice_Man`, `Calm_Woman`, `Casual_Guy`, `Lively_Girl`, `Wise_Woman`, `Friendly_Person`, `Young_Knight`, `Elegant_Man`, and more.
 
@@ -139,7 +136,7 @@ This is powerful for creating consistent, personalized content — marketing vid
 
 ## Sound Effects (SFX)
 
-CellCog generates standalone sound effects from text descriptions. Royalty-free, 0.1 to 30 seconds.
+CellCog generates standalone sound effects from text descriptions. Royalty-free, 0.5 to 30 seconds.
 
 **Example prompts:**
 - "Generate a sound effect of heavy rain hitting a metal roof with occasional thunder, 10 seconds"
@@ -177,7 +174,7 @@ For precise section-by-section control (exact timing per section), describe your
 
 ## Multi-Language Support
 
-All three voice providers support 40+ languages. Provide speech text in the target language:
+All three voice providers are multilingual, and the default covers the most (130 languages). Provide speech text in the target language:
 
 English, Spanish, French, German, Italian, Portuguese, Chinese (Mandarin/Cantonese), Japanese, Korean, Hindi, Arabic, Russian, Polish, Dutch, Turkish, and many more.
 
@@ -188,9 +185,9 @@ English, Spanish, French, German, Italian, Portuguese, Chinese (Mandarin/Cantone
 | Scenario | Recommended |
 |----------|-------------|
 | Speech, narration, sound effects | `chat_mode="agent"` (defaults to the `"core"` tier) |
-| Long-form productions with many segments | `chat_mode="agent", chat_tier="max"` |
+| Long-form work with an open concept, where the extra depth is worth the extra credits | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most audio generation well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most audio generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for audio generation.
 
@@ -198,7 +195,7 @@ Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it f
 
 ## Tips for Better Audio
 
-1. **Choose the right provider**: OpenAI for standard narration, ElevenLabs for emotional/dramatic, MiniMax for cloned voices
+1. **Choose the right provider**: the default (Gemini) for narration and most reads, ElevenLabs for square-bracket emotion tags and character work, MiniMax for cloned voices
 2. **Provide the complete script**: Write out exactly what should be spoken — don't say "something about our product"
 3. **Include style instructions**: "Confident but warm", "slow and deliberate", "with slight excitement"
 4. **For music**: Specify duration, mood, genre, and tempo (BPM if you know it)

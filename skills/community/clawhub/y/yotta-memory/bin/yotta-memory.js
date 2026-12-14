@@ -26,7 +26,7 @@ const zlib = require('zlib');
 const child_process = require('child_process');
 const { AsyncLocalStorage } = require('async_hooks');
 
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const CLI_VALUE_OPTS = new Set(['--type', '--limit', '--days', '--out', '--owner', '--agent', '--agent-id', '--agent-key', '--agent-key-file', '--plugin-data', '--threshold', '--scope', '--host', '--port', '--dir', '--name', '--user', '--relationship', '--source', '--weight', '--budget', '--password', '--new-password', '--recovery-key', '--recovery-key-out', '--reason', '--merge', '--model', '--subject', '--embedding', '--focus', '--embedding-timeout', '--min-age', '--min-idle', '--max-utility', '--min-group', '--period', '--to', '--id', '--time', '--tools', '--mcp-config', '--skill-dir', '--year', '--evalset', '--k', '--seed', '--bootstrap', '--gate', '--against', '--template', '--path', '--from', '--from-plan', '--batch', '--profile']);
 const CLI_FLAG_OPTS = new Set(['--project', '--all', '--unsafe', '--no-auth', '--stdio', '--onstart', '--from-current', '--restart', '--force', '--attach', '--allow-same-volume', '--verify', '--no-hint', '--encrypt', '--no-encrypt', '--password-stdin', '--json', '--manual', '--skip-schedule', '--useful', '--useless', '--undo', '--dry-run', '--apply', '--purge', '--dedup', '--batches', '--propose', '--audit', '--capacity', '--rules', '--explain', '--semantic', '--runtime', '--ablate', '--timing', '--baseline', '--probe', '--quarantine', '--restore', '--no-usage', '--yes', '--keep-memories', '--keep-identity', '--stats', '--include-flat', '--no-policy', '--policy-candidates']);
 
@@ -71,6 +71,7 @@ const HELP_MODEL = [
       helpOption('--no-usage', '', '本次不记录命中打点', '只想临时关闭使用统计时', '只影响这一次调用，不改配置'),
     ] },
     { name: 'forget', usage: 'forget <记忆 id> [选项]', what: '删除一条记忆', when: '确认某条记忆不应继续保留时', options: [
+      helpOption('--dry-run', '', '只预览，不改库', '想先确认会移到哪里时', '预演只读，不改任何文件'),
       helpOption('--reason', '<原因>', '记录删除原因', '需要留下为什么删除的审计线索时', ''),
       helpOption('--unsafe', '', '跳过越界删除保护', '只有获得明确授权处理隔离库时', '会放宽删除边界，误删风险很高'),
     ] },
@@ -1751,7 +1752,7 @@ function walkEntryFiles(dir, out) {
   }
 }
 // 序号在「类型目录 + owner」范围内唯一，跨越旧平铺与新年/月分层，避免同名覆盖。
-function maxSeqInTree(dir) {
+function maxSeqNumberInTree(dir) {
   let max = 0;
   const files = [];
   if (fs.existsSync(dir)) walkEntryFiles(dir, files);
@@ -1760,12 +1761,30 @@ function maxSeqInTree(dir) {
     const m = f.match(/^\d{4}-\d{2}-\d{2}-(\d{4})\.md(\.enc)?$/);
     if (m) max = Math.max(max, parseInt(m[1], 10));
   }
-  return String(max + 1).padStart(4, '0');
+  return max;
 }
-function nextSeq(dir) { return maxSeqInTree(dir); }
+// 已 forget 的条目仍占着历史序号：同 owner / type 的 .trash 子树也要参与高水位，
+// 否则回收区保留旧 0003 时，新写入会复用 0003，造成同路径不同内容。
+function maxSeqInTrashFor(root, typeDir) {
+  if (!root || !typeDir) return 0;
+  const rel = path.relative(root, typeDir).replace(/\\/g, '/');
+  if (!rel || rel === '..' || rel.indexOf('../') === 0 || path.isAbsolute(rel)) return 0;
+  const trashRoot = path.join(root, '.trash');
+  let entries;
+  try { entries = fs.readdirSync(trashRoot, { withFileTypes: true }); } catch (e) { return 0; }
+  let max = 0;
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    max = Math.max(max, maxSeqNumberInTree(path.join(trashRoot, entry.name, rel)));
+  }
+  return max;
+}
 // 分层写入时序号要跨该类型全部分层计算（否则同一年不同月份会重复 0001）。
-function nextSeqFor(typeDir, writeDir) {
-  return maxSeqInTree(typeDir || writeDir);
+function nextSeqFor(typeDir, writeDir, root) {
+  const baseDir = typeDir || writeDir;
+  let max = maxSeqNumberInTree(baseDir);
+  if (root && typeDir) max = Math.max(max, maxSeqInTrashFor(path.resolve(String(root)), typeDir));
+  return String(max + 1).padStart(4, '0');
 }
 // 去重只看「最近写入窗口」：当前年/月子目录 + 平铺根，避免大库每次写入都全量扫一遍。
 function recentlyWrittenFiles(typeDir, writeDir) {
@@ -5473,7 +5492,7 @@ function rememberCore(type, subject, statement, opts) {
   let file = '';
   withIndexLock(root, function () {
     const suffix = (encrypted && scope === 'private') ? ENC_SUFFIX : '';
-    let seqNum = parseInt(nextSeqFor(typeDir, dir), 10) || 1;
+    let seqNum = parseInt(nextSeqFor(typeDir, dir, root), 10) || 1;
     for (let attempt = 0; attempt < 100; attempt++) {
       const candidate = path.join(dir, writeDate + '-' + String(seqNum).padStart(4, '0') + '.md' + suffix);
       try {
@@ -5869,6 +5888,19 @@ function forgetCore(fileRef, opts) {
     new Date().toISOString().replace(/[:.]/g, '-'),
     targetRel,
   );
+  if (opts.dryRun) {
+    return {
+      error: false,
+      dryRun: true,
+      text: [
+        '预演：将移入回收区（未改动任何文件）',
+        '目标: ' + targetRel,
+        '预计回收路径: ' + relOf(targetRoot, trashFile),
+        '索引: 执行时将移除 ' + targetRel + '（若存在）',
+        '审计: 执行时写入 .trash/audit-' + today() + '.jsonl',
+      ].join('\n'),
+    };
+  }
   try {
     fs.mkdirSync(path.dirname(trashFile), { recursive: true });
     fs.renameSync(target, trashFile);
@@ -8484,6 +8516,7 @@ function cmdForget(fileRef, opts) {
   const r = forgetCore(fileRef, {
     selfAgent: ident.id,
     unsafe: !!(opts && opts.unsafe),
+    dryRun: !!(opts && opts.dryRun),
   });
   console.log(r.text);
   const note = identityWriteNote(ident, opts);
@@ -8740,7 +8773,7 @@ function importCore(root, src) {
     const importDate = /^\d{4}-\d{2}-\d{2}$/.test(String(meta.created || '')) ? String(meta.created) : today();
     const dir = entryWriteDir(root, t, owner, importDate);
     fs.mkdirSync(dir, { recursive: true });
-    let seq = nextSeqFor(path.join(root, typeSubdir(t, owner)), dir);
+    let seq = nextSeqFor(path.join(root, typeSubdir(t, owner)), dir, root);
     const suffix = (encrypted && scope === 'private') ? ENC_SUFFIX : '';
     let file = path.join(dir, importDate + '-' + seq + '.md' + suffix);
     while (fs.existsSync(file)) { seq = String(parseInt(seq, 10) + 1).padStart(4, '0'); file = path.join(dir, importDate + '-' + seq + '.md' + suffix); }
@@ -8898,7 +8931,7 @@ function writeSelfProfile(root, agentId, extra) {
     upsertIndexEntry(root, readEntry(fp, root));
     return fp;
   }
-  const seq = nextSeq(dir);
+  const seq = nextSeqFor(dir, dir, root);
   const file = path.join(dir, today() + '-' + seq + '.md' + (encrypted ? ENC_SUFFIX : ''));
   const body = selfProfileBody(agentId, root, extra);
   const rec = {
@@ -13305,10 +13338,10 @@ function applyConsolidateGroup(root, group, batch, period, opts) {
   const absDir = path.join(root, typeSubdir(type, owner));
   fs.mkdirSync(absDir, { recursive: true });
   const enc = isEncrypted(root) && owner ? ENC_SUFFIX : '';
-  let fname = today() + '-' + nextSeq(absDir) + '.md' + enc;
+  let fname = today() + '-' + nextSeqFor(absDir, absDir, root) + '.md' + enc;
   let fp = path.join(absDir, fname);
   let guard = 0;
-  while (fs.existsSync(fp) && guard < 100) { guard++; fname = today() + '-' + nextSeq(absDir) + '.md' + enc; fp = path.join(absDir, fname); }
+  while (fs.existsSync(fp) && guard < 100) { guard++; fname = today() + '-' + nextSeqFor(absDir, absDir, root) + '.md' + enc; fp = path.join(absDir, fname); }
   const confs = group.map(function (c) { return c.e.confidence; });
   const maxConf = Math.max.apply(null, confs);
   const ws = group.map(function (c) { return c.e.weight || 1.0; }).sort(function (a, b) { return a - b; });

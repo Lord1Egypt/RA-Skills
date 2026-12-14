@@ -1,221 +1,76 @@
-# Shopee Notion Sync Skill for OpenClaw 🛍️
+# Shopee to Notion Sync 1.0.1
 
-This OpenClaw skill searches Shopee products and syncs them into a configured Notion database using a local Node.js workflow.  
-It is designed for deterministic execution, so product syncing happens through a predefined local script instead of web search, scraping, or alternative flows.
+A skill consulta a API de afiliados da Shopee Brasil e prepara uma prévia das alterações em uma base do Notion. A prévia faz consultas externas. A gravação exige confirmação na mesma sessão.
 
----
+## Migração da versão 1.0.0
 
-## Features
+- Use Node.js 22 ou superior. O pacote usa apenas módulos nativos e dispensa instalação de dependências.
+- A configuração vem do ambiente do processo. O script deixou de carregar arquivos de credenciais do computador.
+- Substitua chamadas antigas com argumentos posicionais pelo fluxo em duas etapas abaixo. Automações que gravavam sem confirmação precisam ser adaptadas.
+- O nome da skill agora coincide com o identificador do ClawHub, `shopee-to-notion-sync`. Se a configuração do agente usava a chave `shopee_notion_sync`, ajuste a chave.
+- A integração usa a versão 2025-09-03 da API do Notion. Mantenha o ID da base. A skill identifica a fonte de dados e interrompe a operação se não houver exatamente uma.
 
-- Search products on Shopee using a keyword.
-- Sync results into a configured Notion database.
-- Create new products or update existing ones.
-- Uses a local Node.js workflow for predictable execution.
-- Supports configurable targets for different Notion databases.
+## Configuração
 
----
+Defina estas quatro variáveis no ambiente protegido do processo que executa o Node. Se usar um ambiente isolado do OpenClaw, configure as variáveis nele. Não inclua valores de credenciais no pacote ou na conversa.
 
-## How It Works
+| Variável | Uso |
+| --- | --- |
+| SHOPEE_APP_ID | Identificador numérico do aplicativo de afiliados da Shopee Brasil |
+| SHOPEE_SECRET | Chave usada para assinar as consultas à Shopee |
+| NOTION_TOKEN | Token da integração do Notion com acesso apenas à base necessária |
+| NOTION_DATABASE_ID | ID da base, com ou sem hifens. Use o ID da base, sem a URL ou o ID da visualização |
 
-This skill uses the following local command:
+Use uma integração do Notion com leitura, inserção e atualização de conteúdo. Compartilhe apenas a base pretendida com ela. Prepare as colunas abaixo antes do primeiro uso.
 
-```bash
-node jobs/sync-shopee-notion.js "<keyword>" <limit> <target>
+| Coluna no Notion | Tipo | Conteúdo recebido |
+| --- | --- | --- |
+| id | Número | Identificador único do produto na Shopee |
+| nome | Título | Nome do produto |
+| valor | Número | Preço mínimo |
+| valor da comissão | Número | Comissão |
+| categoria | Seleção | Opção Shopee |
+| url da imagem | URL | Imagem |
+| link do produto | URL | Página do produto |
+
+## Uso no OpenClaw
+
+Peça, por exemplo, “Prepare uma prévia de 5 tênis de corrida da Shopee para sincronizar no Notion”. Confira a lista e autorize apenas se quiser aplicar aquelas alterações. O agente precisa de execução com entrada interativa e acesso à sessão pelo recurso process. Um pedido comum de pesquisa não deve acionar a sincronização.
+
+## Uso direto pelo terminal
+
+Na pasta da skill, inicie o programa sem argumentos.
+
+```sh
+node jobs/sync-shopee-notion.js
 ```
 
-### Parameters
+Em até um minuto, digite uma linha JSON e pressione Enter.
 
-- `keyword`: Shopee search term
-- `limit`: number of products to process
-- `target`: logical Notion target configured in `jobs/config.js`
-
-### Defaults
-
-- `target`: `shopee_produtos`
-- `limit`: `10`
-
----
-
-## Installation
-
-Copy the skill folder into the OpenClaw workspace for the target agent:
-
-```bash
-cp -r shopee-to-notion ~/.openclaw/workspace-sales/
+```json
+{"keyword":"tênis de corrida","limit":5,"target":"shopee_produtos"}
 ```
 
-Then install dependencies:
+Apenas a palavra-chave é obrigatória. O limite padrão é 10, com mínimo de 1 e máximo de 50. O destino fixo é shopee_produtos.
 
-```bash
-cd ~/.openclaw/workspace-sales
-npm install
+1. Confira a prévia. Cada item indica criação (`create`) ou atualização (`update`). As sete colunas da tabela serão preenchidas ou substituídas. Um link nulo limpa a coluna correspondente. As demais colunas permanecem intactas.
+2. Para cancelar, digite `{}` e pressione Enter. A sessão também cancela se a entrada fechar ou se passarem três minutos.
+3. Para gravar, substitua o valor do exemplo abaixo pelo código exibido em `confirmationCode` e envie a linha na mesma sessão. O código vincula a resposta à prévia atual. Ele não autentica uma pessoa.
+
+```json
+{"confirm":"código da prévia atual"}
 ```
 
-Make sure the skill is available under the agent workspace, for example:
+A saída final inclui contagens de criados, atualizados, falhas e itens ignorados (`skipped`). Uma busca sem resultados retorna `empty`. O resultado `cancelled` indica que a sessão terminou sem aplicar a prévia.
 
-```bash
-~/.openclaw/workspace-sales/
-├── jobs/
-├── skills/
-│   └── shopee-to-notion/
-│       └── SKILL.md
-├── package.json
-└── .env
-```
+## Dados e falhas
 
----
+A palavra-chave e o limite vão para https://open-api.affiliate.shopee.com.br/graphql. As consultas à base e as gravações usam https://api.notion.com. Os links recebidos dos produtos são dados e não são acessados pelo programa. A prévia contém dados de produtos e pode ficar no histórico do terminal ou do agente.
 
-## Environment Variables
+A skill bloqueia identificadores duplicados ou inválidos. Antes de gravar, confere de novo a fonte e a página de cada produto. Se a página mudou, o item recebe `PREVIEW_OUTDATED`. Evite execuções simultâneas. A consulta e a gravação são operações separadas e o lote não é uma transação.
 
-This skill requires the following environment variables:
+Se aparecer `incomplete`, algumas alterações podem já ter sido aplicadas. Confira a base e solicite uma nova prévia. Em caso de falha de rede durante uma gravação, verifique também o item que falhou. O programa não repete a gravação automaticamente.
 
-```env
-SHOPEE_APP_ID=your_shopee_app_id
-SHOPEE_SECRET=your_shopee_secret
-NOTION_TOKEN=your_notion_token
-NOTION_DATABASE_ID=your_notion_database_id
-```
+## Licença
 
-Optional additional targets:
-
-```env
-NOTION_DATABASE_ID_TESTE=your_test_database_id
-NOTION_DATABASE_ID_OFERTAS=your_offers_database_id
-```
-
-You can place them in a local `.env` file inside the agent workspace.
-
----
-
-## Required Notion Database Structure
-
-The target Notion database should contain these fields:
-
-- `id`
-- `nome`
-- `valor`
-- `valor da comissão`
-- `categoria`
-- `url da imagem`
-- `link do produto`
-
-Recommended mapping used by the sync flow:
-
-- `id` → Shopee `itemId`
-- `nome` → Shopee `productName`
-- `valor` → Shopee `priceMin`
-- `valor da comissão` → Shopee `commission`
-- `categoria` → fixed value such as `Shopee`
-- `url da imagem` → Shopee `imageUrl`
-- `link do produto` → Shopee `productLink`
-
-If you need to adjust the Notion request headers or API version, check the `criarHeadersNotion` method in `jobs/notion-client.js`.
-
----
-
-## Usage
-
-Once installed, you can ask the OpenClaw agent things like:
-
-```text
-Search Shopee products for "blusas de academia femininas" and sync them to Notion.
-```
-
-or
-
-```text
-Use the Shopee→Notion flow for keyword "tenis", limit 10, target shopee_produtos.
-```
-
-The skill will execute the local Node.js workflow and return a short summary with:
-
-- keyword used
-- target used
-- created count
-- updated count
-- failed count
-
----
-
-## Example Commands
-
-Direct script execution:
-
-```bash
-node jobs/sync-shopee-notion.js "celular" 10 shopee_produtos
-node jobs/sync-shopee-notion.js "blusas de academia femininas" 10 shopee_produtos
-node jobs/sync-shopee-notion.js "tenis corrida" 10 shopee_produtos
-```
-
-Example natural language prompts:
-
-```text
-Search Shopee products for "celular" and sync them to Notion.
-Sync Shopee results for "blusas de academia femininas" into the target shopee_produtos.
-Update the Shopee product table in Notion with 10 products for "tenis".
-```
-
----
-
-## Rules
-
-This skill is designed to use only the local Node.js workflow.
-
-It must **not**:
-
-- use web search
-- use browser tools
-- use curl directly
-- create Python scripts
-- create shell scripts
-- scrape websites
-- write memory files
-- invent product results
-
----
-
-## Output Example
-
-A typical execution summary looks like this:
-
-```text
-keyword usada: blusas de academia femininas
-target usado: shopee_produtos
-criados: 10
-atualizados: 0
-falhas: 0
-```
-
----
-
-## Dependencies
-
-- [axios](https://www.npmjs.com/package/axios) – for HTTP requests
-- [dotenv](https://www.npmjs.com/package/dotenv) – for environment variable loading
-- Node.js 18+ recommended
-
-Install dependencies with:
-
-```bash
-npm install
-```
-
----
-
-## Notes
-
-- This skill depends on valid Shopee API credentials.
-- The Notion database must already exist and be properly configured.
-- The target database fields must match the structure expected by the sync script.
-- If needed, the Notion request headers are defined in `jobs/notion-client.js`, in the `criarHeadersNotion` method.
-- The skill is intended for deterministic product sync workflows inside OpenClaw.
-
----
-
-## Contributing
-
-Feel free to improve the workflow, extend target support, or adapt the integration for additional Shopee search scenarios and Notion database schemas.
-
-## License
-
-MIT License
+MIT-0

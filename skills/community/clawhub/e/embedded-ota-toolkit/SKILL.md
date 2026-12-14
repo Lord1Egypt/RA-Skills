@@ -1,36 +1,38 @@
 ---
+displayName: 嵌入式OTA升级工具包
 name: embedded-ota-toolkit
-version: 1.2.0
-display_name: 嵌入式OTA升级工具包
-display_name_en: Embedded OTA / Bootloader Toolkit
-description_zh: 让固件升级别变砖：15 条防砖规则审计 IAP/OTA 升级代码（跳转未设VTOR、未关中断、升级无CRC、擦写未喂狗等），每条附可直接粘贴的修复代码；另配 CRC 计算、分区规划、镜像打包与校验工具，覆盖 Cortex-M/RISC-V 与 Arduino/ESP8266，一键中文 HTML 报告。
-description_en: Brick-prevention audit engine for OTA/bootloader code with 15 rules covering VTOR relocation, interrupt masking, image validation, CRC integrity, watchdog feeding, watchdog restore and erase-before-write, for bare-metal Cortex-M/RISC-V as well as the Arduino and ESP8266 frameworks, plus tooling for CRC, image headers, partition layout and package verification. Emits a shareable HTML report.
-description: 嵌入式 OTA/Bootloader 升级链路检查与打包工具。审计侧静态扫描升级代码的防砖漏洞（每条附可直接粘贴的修复代码）：跳转 APP 未重定位中断向量表（VTOR）、跳转前未关中断、未校验 APP 有效性、升级数据无 CRC/哈希、flash 擦除地址未按页对齐、擦写期间未喂看门狗、分区地址硬编码、接收等待无超时、无防降级版本校验、升级状态未持久化、写入前未擦除、关闭看门狗后未恢复等；工具侧计算 CRC32/CRC16、算分区表并生成 .h、生成 64 字节镜像头、打包升级包 .pkg、校验包完整性。当用户要做 IAP/OTA 升级、bootloader 开发与跳转、固件打包、分区规划、远程或本地固件升级、升级后变砖跑飞死机排查、毕设要做固件升级/远程升级、需检查升级流程安全性时使用；原生支持裸机 Cortex-M/RISC-V 与 Arduino/ESP8266 框架写法（认 ArduinoOTA、Update、ESPhttpUpdate、ESP.wdt*、Serial.*、delay、millis）。已配套 190 项测试（145 审计 + 45 工具）。
-author: fangcun
+version: 1.3.0
+description: "Full OTA upgrade toolkit for MCUs: dual-bank, differential update, resumable transfer and rollback protection schemes with code templates."
+license: MIT-0
+examples_en:
+  - It hangs right after jumping to the new firmware
+  - Plan the bootloader and app partitions for me
+  - Should the upgrade image carry a CRC, and over which range
 ---
 
 
-# Embedded OTA / Bootloader Upgrade Toolkit
 
-Two tools, one goal: **never brick a device during firmware upgrade**.
+# 嵌入式 OTA / Bootloader 升级工具包
 
-- `ota_audit.py` — audit side: statically scans upgrade code and reports brick-vulnerable spots by severity (no compiling, no hardware)
-- `ota_tool.py` — tool side: CRC, 64-byte image header generation, partition layout, `.pkg` packing, verification
+两个工具，一件事：**让固件升级别变砖**。
 
-**Platform coverage**: the auditor targets the **full Cortex-M family** (ST STM32 / GD32 / CH32 / APM32 / Nordic nRF5x / NXP / Renesas RA...), **RISC-V**, and the **Arduino / ESP8266 framework layer** (ESP32 built with Arduino uses vocabulary entirely different from ESP-IDF — adapted separately). Rule signals recognize ST HAL, GD32 FMC, Nordic nrfx, ESP-IDF, Zephyr, MCUboot, Arduino/ESP8266 and generic naming. The tool side (`ota_tool.py`) is **pure byte arithmetic, completely MCU-agnostic**. See "Platform Applicability" below.
+- `ota_audit.py` —— 审计侧：静态扫描升级代码，按高危/中危/低危报出防砖漏洞（不编译、不接硬件）
+- `ota_tool.py` —— 工具侧：算 CRC、生成 64 字节镜像头、算分区表、打包 `.pkg`、校验包
 
-## When to Use It
+**平台覆盖**：审计侧面向 **Cortex-M 全家族**（ST STM32 / GD32 / CH32 / APM32 / Nordic nRF5x / NXP / 瑞萨 RA…）、**RISC-V**，以及 **Arduino / ESP8266 框架层**（ESP32 用 Arduino 框架时命名词汇与 ESP-IDF 完全不同，单独适配）。规则信号同时认 ST HAL、GD32 FMC、Nordic nrfx、ESP-IDF、Zephyr、MCUboot、Arduino/ESP8266 与通用命名。工具侧（`ota_tool.py`）是**纯字节运算，与芯片平台完全无关**。详见下方「平台适用性」。
 
-- **Dead on first interrupt after upgrade**: forgot `SCB->VTOR` relocation before jumping to APP — all APP interrupts land in the bootloader vector table. Rule 1.
-- **Bricked by banked upgrades**: jumping with an empty/half-flashed APP partition — instant HardFault. Rule 3.
-- **"Boots but misbehaves"**: received data written to flash without verification — transmission errors became firmware. Rule 4.
-- **Watchdog kills upgrade mid-flash**: multi-second erase/write without feeding the dog — every failure is another brick chance. Rule 6.
-- **"Upgrade succeeded but firmware is broken"**: NOR flash can only write 1-to-0; writing a page without erasing first corrupts it. Rule 14.
-- **Don't know what goes in the header**: an industrially adequate 64-byte image header format + generator + verifier.
+## 什么场景该用它
 
-## 30-Second Demo
+- **升级后一进中断就死**：跳转 APP 前忘了 `SCB->VTOR` 重定位，APP 的中断全跳到 bootloader 向量表 —— 规则 1 专抓
+- **分层升级的砖机事故**：APP 分区是空的/烧了一半照跳，直接 hardfault —— 规则 3
+- **“升级完能启动但逻辑错乱”**：收到的数据没校验就写 flash，传输误码变成固件 —— 规则 4
+- **升级中途被看门狗打断**：擦写几秒钟不喂狗，失败一次多一次变砖机会 —— 规则 6
+- **"升级成功但固件是坏的"**：NOR flash 只能把 1 写成 0，目标页没先擦就写 —— 规则 14
+- **打包不知道头里放什么**：给你一个工业上够用的 64 字节镜像头格式 + 生成器 + 校验器
 
-Feed in a realistic IAP jump + upgrade write:
+## 30 秒看效果
+
+喂入一段真实风格的 IAP 跳转 + 升级写入代码：
 
 ```c
 /* bootloader.c */
@@ -50,158 +52,134 @@ void ota_write_image(uint8_t *buf, uint32_t len) {
 }
 ```
 
-Audit output (**score 49/100**, 4 critical, 4 major, 3 minor):
+审计输出（**评分 49/100**，4 高危 4 中危 3 低危）：
 
-| Rule | Sev | Line | Issue |
-|------|-----|------|-------|
-| R1 | CRIT | L7 | Vector table not relocated before APP jump (no `SCB->VTOR` anywhere) |
-| R2 | CRIT | L7 | Interrupts not disabled before jump (no `__disable_irq`) |
-| R3 | CRIT | L7 | APP validity not checked before jump (no SP/vector sanity) |
-| R4 | CRIT | L13 | Upgrade data has no integrity check (flash write without CRC) |
-| R5 | MAJ | L12 | Erase address `0x08008100` not 1K/2K/4K aligned |
-| R7 | MAJ | L12 | Hardcoded partition address (bare `0x08xxxxxx`) |
-| R9 | MAJ | all | No anti-rollback version check |
-| R10 | MAJ | all | Upgrade state not persisted (no resume after power loss) |
-| R11 | MIN | L13 | Flash write return value unchecked |
-| R12 | MIN | all | No progress output in upgrade flow |
-| R13 | MIN | L14 | Hardcoded delay inside upgrade flow |
+| 规则 | 级别 | 位置 | 问题 |
+|------|------|------|------|
+| R1 | 🔴 高危 | L7 | 跳转 APP 前未重定位中断向量表（全文无 `SCB->VTOR`） |
+| R2 | 🔴 高危 | L7 | 跳转前未关闭中断（无 `__disable_irq`） |
+| R3 | 🔴 高危 | L7 | 跳转前未校验 APP 有效性（无栈顶/向量表检查） |
+| R4 | 🔴 高危 | L13 | 升级数据无完整性校验（写 flash 但无 CRC） |
+| R5 | 🟡 中危 | L12 | 擦除地址 `0x08008100` 非 1K/2K/4K 整数倍 |
+| R7 | 🟡 中危 | L12 | 分区地址硬编码（裸 `0x08xxxxxx`） |
+| R9 | 🟡 中危 | 全文 | 无防降级版本校验 |
+| R10 | 🟡 中危 | 全文 | 升级状态未持久化（掉电无法续传） |
+| R11 | 🟢 低危 | L13 | flash 写未检查返回值 |
+| R12 | 🟢 低危 | 全文 | 升级流程无进度输出 |
+| R13 | 🟢 低危 | L14 | 升级流程中存在硬编码延时 |
 
-## Quick Start
+## 快速上手
 
-**Audit**
+**审计**
 
 ```bash
-python ota_audit.py bootloader.c                     # single file
-python ota_audit.py bootloader.c high                # critical only
-python ota_audit.py sketch.ino                       # Arduino sketch (.ino/.pde)
-python ota_audit.py --dir ./boot                     # directory (.c/.h/.cpp/.hpp/.cc/.cxx/.ino/.pde)
-python ota_audit.py --dir ./boot --html report.html  # HTML report
-python ota_audit.py --dir ./boot --fail-under 80     # CI gate: score < 80 exits 1
+python ota_audit.py bootloader.c                     # 单文件
+python ota_audit.py bootloader.c high                # 只看高危
+python ota_audit.py sketch.ino                       # Arduino 草图（.ino/.pde 均可）
+python ota_audit.py --dir ./boot                     # 整个目录（.c/.h/.cpp/.hpp/.cc/.cxx/.ino/.pde）
+python ota_audit.py --dir ./boot --html report.html  # 生成中文 HTML 报告
+python ota_audit.py --dir ./boot --fail-under 80     # CI 门禁：整体分低于 80 就返回 1
 ```
 
-Exit codes: 0 = clean, 1 = findings, 2 = usage/internal error (CI friendly; `--fail-under N` gates by score).
+exit code：0=无问题、1=有问题、2=用法/内部错误（CI 友好；配合 `--fail-under N` 可按分数卡门禁）。
 
-**Pack**
+**打包**
 
 ```bash
-# 1) CRC
+# 1) 算 CRC
+
 python ota_tool.py crc app.bin
 
-# 2) Partition layout (generates .h with compile-time overflow asserts)
+# 2) 规划分区（生成 .h，含编译期溢出断言）
 python ota_tool.py layout --flash 256K --align 2K boot:32K app:96K app_bak:96K cfg:8K --out partition.h
 
-# 3) Pack (bin + 64B header), also emits MCU-side header
+# 3) 打包（bin + 64B 镜像头），顺带生成 MCU 侧头文件
 python ota_tool.py pack app.bin -o app.pkg --addr 0x08008000 --ver 1.2.3 --hw-id 0x0001 --emit-header
 
-# 4) Verify (expected board/address guards against cross-flashing)
+# 4) 校验（可指定期望板型/地址，防串板）
 python ota_tool.py verify app.pkg --hw-id 0x0001 --addr 0x08008000
 ```
 
-Exit codes: 0 = success, 1 = verification failed, 2 = usage error.
+exit code：0=成功、1=校验不通过、2=用法错误。
 
-> What the tools cannot see: `references/ota-checklist.md` is the manual pre-flight checklist (power-cut / disconnect / wrong-packet fault injections), each item annotated with covering rules (`[R1]`...`[R15]`) and what must be tested on real hardware (`[HIL]`).
+> 工具扫不出的部分别漏了：`references/ota-checklist.md` 是上板前的人工自检清单（含断电/断连/错包三类必做故障注入），且逐条标注了哪些已被哪条规则覆盖（`[R1]`…`[R15]`）、哪些必须上真板（`[HIL]`）。
 
-## End-to-End Path for New Projects
+## 新项目端到端路径（毕设/从零起步照这个顺序）
 
-1. **Plan partitions**: `ota_tool.py layout` computes the table and generates `partition.h` (with compile-time overflow asserts); bootloader and APP both take address macros from it — stop hand-writing bare addresses.
-2. **Self-audit after writing upgrade code**: `ota_audit.py bootloader.c --html report.html`; clear criticals to 0 and score >= 80 before flashing. Every finding ships paste-ready fix code.
-3. **Package delivery**: `ota_tool.py pack app.bin --emit-header` produces `.pkg` + MCU-side parsing header.
-4. **Last step before flashing**: `ota_tool.py verify app.pkg --hw-id 0x0001 --addr 0x08008000` confirms package integrity and board/address match; then run the power-cut/disconnect/wrong-packet injections from `ota-checklist.md` on real hardware.
+1. **规划分区**：`ota_tool.py layout` 算出分区表并生成 `partition.h`（含编译期溢出断言），bootloader/APP 都从这里取地址宏，别再手写裸地址
+2. **写完升级代码先自查**：`ota_audit.py bootloader.c --html report.html`，把高危清到 0、整体分 ≥80 再上板；报告里每条问题都附可直接粘贴的修复代码
+3. **打包交付**：`ota_tool.py pack app.bin --emit-header` 出 `.pkg` + MCU 侧解析头文件
+4. **上板前最后一步**：`ota_tool.py verify app.pkg --hw-id 0x0001 --addr 0x08008000` 确认包完整、板型/地址没串；真板再过一遍 `references/ota-checklist.md` 的断电/断连/错包三类故障注入
 
-## Audit Rules Quick Reference (15)
+## 按任务读哪册
 
-| # | Sev | Rule | One-liner |
-|---|-----|------|-----------|
-| 1 | CRIT | Jump without VTOR relocation | Must `SCB->VTOR = APP_ADDR` before jumping |
-| 2 | CRIT | Interrupts not disabled before jump | Need `__disable_irq()` + clear NVIC pending |
-| 3 | CRIT | APP validity unchecked | SP must land in SRAM, reset vector in flash |
-| 4 | CRIT | No integrity check on upgrade data | Compare CRC/hash before/after flash write |
-| 5 | MAJ | Erase address not page-aligned | Not a 1K/2K/4K multiple — erases the wrong page |
-| 6 | MAJ | Watchdog not fed during flash | WDT enabled but not fed = guaranteed reset |
-| 7 | MAJ | Hardcoded partition address | Bare `0x08xxxxxx`; use partition macros |
-| 8 | MAJ | Receive wait without timeout | `while(!rx_done)` forever — disconnect = brick |
-| 9 | MAJ | No anti-rollback check | Missing version compare — vulnerable firmware can be reflashed |
-| 10 | MAJ | Upgrade state not persisted | State in RAM only — lost on power cut |
-| 11 | MIN | Flash write return unchecked | Write failures must not be silent |
-| 12 | MIN | No progress output | Field debugging becomes guesswork |
-| 13 | MIN | Hardcoded delays | Magic-number delays break on other platforms |
-| 14 | MAJ | No erase seen before write | NOR is 1-to-0 only; un-erased page = corrupt |
-| 15 | MAJ | Watchdog not restored after disable | Disabled WDT never re-enabled = unbootable after upgrade |
+主文档只放「怎么用」。判据、证据、包格式都在分册，按需读：
 
-**Judgment calibration** (highlights):
-
-- Upgrade-chain rules (R4, R6, R8-R15) are gated on "OTA-context keywords or jump evidence"; ordinary business code (e.g. storing config to flash) will not be spammed by upgrade rules — deliberate false-positive governance.
-- Context keywords match on "previous char is not alphanumeric" rather than ``: real code almost always uses underscore prefixes (`esp_ota_write` / `nrf_dfu_flash_store` / `gd32_ota_apply`), and `` silently kills the whole rule set; `quota` still won't match.
-- Framework-layer context additionally recognizes camelCase and dotted forms: `ArduinoOTA` / `ESPhttpUpdate` / `Update.begin(` / `Updater.write(` — a separate case-sensitive regex (case-insensitive would swallow the lowercase `ota` inside `quota`). A pure `ArduinoOTA` sketch (begin in setup, handle in loop) has no standalone ota token and would score a fake 100 without this.
-- "Jump evidence" must be call-shaped: `__set_MSP(`, `jump_to_app(`, `((void(*)(void))addr)()`, `asm volatile("mov pc, ...")`. A variable named `start_app` or a vector-table initializer does not count.
-- **Cross-file suspicion downgrade**: when this file lacks a step but evidence exists that an external module handles it (`#include "image.h"`, `verify_*()`, custom `IV[]` table, `*_partition_state()`), report as minor tagged "verify manually — likely done externally"; without such evidence still report critical (tests cover both).
-- **Framework-managed downgrades to notes (unscored)**: Arduino's erase happens inside the `Update` library — structurally invisible in a sketch, so R14 emits a note instead of a finding.
-- R13 only flags magic delays replacing timeouts: `<50ms` delays treated as yield/throttle; delays already guarded by `millis()`/`deadline`/`HAL_GetTick` not flagged; delays in Arduino `loop()` are idle metronomes.
-- R5 (erase misalignment) and R7 (bare flash address) are generic flash hygiene: always reported, upgrade or not.
-
-## Platform Applicability (honest version)
-
-| Layer | Applies to | Notes |
+| 你在做什么 | 读哪册 | 那一册解决什么 |
 |---|---|---|
-| Tool side `ota_tool.py` | **Any platform** | CRC32/CRC16/MD5/SHA256, 64B header, layout math, pack/verify — pure bytes |
-| Audit, architecture rules R1 R2 R3 R8 R9 R12 | **All Cortex-M + RISC-V** | Standard constructs: `SCB->VTOR` / `__set_MSP` / `__disable_irq` / `CPSID i`; RISC-V recognizes `csrw mtvec` |
-| Audit, peripheral rules R4 R5 R6 R7 R11 R13 R14 R15 | **Depends on platform naming** | Covers ST HAL/SPL, GD32 FMC, Nordic nrfx, ESP-IDF, Zephyr/MCUboot, Arduino/ESP8266, generic naming |
-| Audit, framework layer | **Arduino / ESP8266** | Vocabulary entirely different from ESP-IDF — separately adapted |
+| 改 bootloader / 升级代码，想先知道会被判什么 | [A 审计规则](references/audit-rules.md) | 15 条规则逐条给一句话判据 + 触发条件 |
+| 报告说我有问题，但我觉得写得对 | [A 审计规则](references/audit-rules.md) 的「判定口径」 | 语境门控、跨文件降级、框架代管转 notes 的规则 |
+| 质疑某条规则是否太严 / 想加新规则 | [B 证据基础](references/evidence-base.md) | 真实语料实测结果与误报边界 |
+| 写 MCU 侧解析代码 / 自己做打包工具 | [C 包格式](references/package-format.md) | 64 字节镜像头字段表、CRC 位置、输出格式 |
+| 想知道这套东西不能做什么 | 下面「可靠性与已知边界」 | 诚实清单，不夸大 |
 
-**Known platform limits (stated plainly)**:
+## 平台适用性（诚实版）
 
-- R7 (bare flash address) only recognizes the `0x08xxxxxx` family (ST/GD32/CH32/APM32). nRF52 (base 0x0) and ESP32 (0x10000) will **not** trigger it — a miss, not a false positive.
-- ESP32 has no `SCB->VTOR` semantics (image header + MMU boot); R1/R2/R3 don't apply and are not misreported (tested).
-- Framework-managed bootloaders (mbed): no jump trio in-file; notes emitted, not findings.
-- Arduino audits the sketch layer only: erase/verify live in the `Update` library, so R14 becomes a note and `Update.end(true)` serves as R4 evidence. "No R4/R14 on Arduino" means the sketch didn't miss it — not that the library is sound.
-- AVR Arduino (Uno/Nano/Mega): no self-upgrade capability — classified non-OTA, score 100 means "nothing to audit", not "code is safe".
-- **No "full coverage" claims**: unrecognized platform API naming means rules silently don't fire (inflated score). Check the JSON `signals` field when unsure.
+分三层说清楚，避免"以为能用在某平台、其实只认 STM32 写法"：
 
-Cross-platform recall was verified, not claimed: four platforms each got a deliberately broken bootloader — all caught. See the corpus section in the CN documentation (`references/CHANGELOG.md`) for the reproduction matrix: MCUboot/wolfBoot/Adafruit/ESP-IDF/Zephyr/mbed mature bootloaders score 100 (or 97-98 with "manual confirm"), ST's own IAP examples score 80 with real R1+R2 findings, and minimal bad samples on nRF52/ESP-IDF/RISC-V/GD32 all hit their expected rules. The famous lesson: `` word boundaries made the entire rule set silently fail on `esp_ota_write`-style underscore prefixes (fake 100s), and only real bad-sample cross-platform testing exposed it — then `ArduinoOTA` camelCase exposed the second variant of the same pit.
+| 层 | 适用范围 | 说明 |
+|---|---|---|
+| **工具侧** `ota_tool.py` | **任意平台** | CRC32/CRC16/MD5/SHA256、64B 镜像头、分区表算术、打包与校验——纯字节运算，与 MCU 架构无关 |
+| **审计·架构级规则** R1 R2 R3 R8 R9 R12 | **Cortex-M 全家族 + RISC-V** | 用架构标准写法判定：`SCB->VTOR` / `__set_MSP` / `__disable_irq` / `CPSID i`（全 Cortex-M 通用）；RISC-V 认 `csrw mtvec` |
+| **审计·外设级规则** R4 R5 R6 R7 R11 R13 R14 R15 | **取决于平台命名** | 已覆盖 ST HAL/SPL、GD32 FMC、Nordic nrfx、ESP-IDF、Zephyr/MCUboot、**Arduino/ESP8266** 与通用命名（`flash_write` / `flash_erase` / `*_erase_sector`） |
+| **审计·框架层适配** | **Arduino / ESP8266** | 命名词汇与 ESP-IDF **完全不是一套**，单独适配 |
 
-## Image Header Format (64 bytes, little-endian)
+**框架层（Arduino / ESP8266）具体认什么**：
 
-| Offset | Type | Field | Notes |
-|--------|------|-------|-------|
-| 0 | u32 | magic | `0x50555746` (ASCII "FWUP") |
-| 4 | u16 | header_ver | format version, currently 1 |
-| 6 | u16 | hw_id | hardware ID, anti cross-flash |
-| 8 | u32 | fw_ver | `major<<16 \| minor<<8 \| patch` |
-| 12 | u32 | load_addr | image load address |
-| 16 | u32 | image_size | image bytes |
-| 20 | u32 | image_crc | image CRC32 |
-| 24 | u32 | header_crc | header's own CRC32 (zero this field while computing) |
-| 28 | u32 | timestamp | pack UTC timestamp |
-| 32 | u32 | flags | bit0=force upgrade, bit1=allow downgrade |
-| 36 | u8[28] | reserved | zeros |
+| 用途 | 识别的写法 |
+|---|---|
+| OTA 语境 | `ArduinoOTA`、`ESPhttpUpdate`、`httpUpdate`、`Update.begin(` / `Updater.write(` 等点号成员调用 |
+| flash 写（R11/R14/R4） | `Update.write(...)` / `Updater.write(...)`（返回已写字节数，失败须判） |
+| 完整性校验（R4 豁免） | `Update.end(true)`、`Update.setMD5(...)`——库内已完成比对 |
+| 看门狗（R6/R15） | `ESP.wdtDisable(` / `ESP.wdtEnable(` / `ESP.wdtFeed(` |
+| 日志（R12） | `Serial.print` / `println` / `printf` / `write`（点号形态） |
+| 超时（R8） | `millis()` / `micros()`，以及 `while (client.connected())` 这类**链路等待** |
+| 状态持久化（R10） | `Preferences` / `prefs.put*` / `nvs_set_*` / `EEPROM.write` |
+| 扫描范围 | `.ino` / `.pde` 已纳入 `--dir` 目录扫描（早前会被整个跳过） |
 
-Note: MCU-side parsing must use `OTA_HEADER_SIZE` (64), never `sizeof(ota_image_header_t)` (struct padding varies).
+**平台识别**：报告会标出识别到的平台（`arduino` / `stm32` / `gd32` / `ch32` / `nordic` / `esp-idf` / `zephyr` / `rt-thread` / `riscv` / `cortex-m`），便于判断结论可信度。识别**只用于标注，不参与打分**。`arduino` 判定**排在 `esp-idf` 之前**——ESP32 用 Arduino 框架时同样含 `esp_*` 调用，不先判框架层会被误标成 ESP-IDF。
 
-## Output
+**已知平台限制（照实说，不粉饰）**：
 
-Audit JSON: `summary{high,medium,low,total}` + `issues[]{rule_id,severity,line,title,description,suggestion}` + `notes[]{line,note}` (unscored) + `score` (starts 100; critical -8 / major -4 / minor -1) + `signals`. `--dir` adds `top5_files`; `--html` sets `html_report` in the JSON.
+- **R7（裸 flash 地址）只认 `0x08xxxxxx` 系**——即 ST / GD32 / CH32 / APM32 这类 flash 映射到 `0x08000000` 的芯片。nRF52（基址 `0x00000000`）、ESP32（`0x10000`）上**不报，属漏报而非误报**。
+- **ESP32 没有 `SCB->VTOR` 语义**（启动走 image header + MMU，不是重定位向量表），R1/R2/R3 不适用；工具也不会误报（已实测）。
+- **框架托管型 bootloader**（mbed-bootloader，跳转交给 `mbed_start_application()`）本文件不含跳转三步，输出 notes 提示而非报缺失。
+- **Arduino 只审 sketch 层，不审库内部**：擦除与校验都在 `Update` 库里，sketch 里看不见。所以 R14 在 Arduino 上改出 notes（不再当问题报）、R4 靠 `Update.end(true)` 作为"库内已校验"的证据。**换句话说：Arduino 上"没报 R4/R14"只代表 sketch 没漏做，不代表库本身没问题**——库版本的行为要自己核对。
+- **AVR Arduino（Uno / Nano / Mega）天然不适用**：AVR 没有自升级代码（bootloader 是 optiboot，靠串口 STK500 烧写），sketch 里不存在 OTA 流程。这类文件判定为非 OTA 语境、得 100 分，属于**"没有可审计对象"而不是"代码安全"**，别误读。
+- **不宣称"全覆盖"**：若某平台的 flash/看门狗 API 命名不在信号表内，相应规则**会静默不触发**（得出虚高的分）。拿不准时直接看 JSON 的 `signals` 字段确认信号是否被认出。
 
-Pack JSON: `package/package_size/image/image_size/load_addr/fw_version/hw_id/image_crc32`.
+> 空口说跨平台不算数——见下节「跨平台召回验证」：四个平台各写一个真实风格的坏 bootloader，实测全部命中。
 
-## Reliability and Known Boundaries
+## 可靠性与已知边界
 
-- **190 test assertions** (145 audit + 45 tool) all passing; every rule has positive and negative cases, including "well-formed bootloaders must score 100" anti-false-positive floor tests and regressions consolidated from real open-source code (vector-table init is not a jump, HAL function definitions don't trigger R11, flash writes inside macros don't trigger R11, menu/LED feedback counts as progress, cross-file downgrade cases, recall cases for Nordic/ESP-IDF/RISC-V/GD32, 26 Arduino/ESP8266 framework cases including "bad sketch must score >=10 points below good sketch").
-- **De-noising**: code inside block/line comments and string literals doesn't count as signals; jumps inside inline asm (`asm volatile("mov pc, ...")`) are separately extracted so de-noising doesn't kill them.
-- **Known boundaries (deliberate)**: static text analysis only — no dataflow/controlflow. Cross-file division of labor reports minor "manual confirm" rather than asserting critical. R5 only checks constant erase addresses. R7 reports once per file. Pure-assembly jump files (.s/.asm) not scanned.
-- **Gating scope**: R1-R3 only with jump evidence; R4, R6, R8-R15 gated on OTA context keywords (ota/iap/dfu/firmware/upgrade/bootloader, underscore and camel prefixes allowed) or jump evidence. R5 and R7 are generic hygiene — always reported; R7 recognizes only `0x08xxxxxx`.
-- Does not replace on-target testing or HIL validation; upgrade-chain correctness is ultimately proven by power-cut/disconnect/wrong-packet injections on real hardware.
+- **190 项测试断言**（145 审计 + 45 工具，tests/）全部通过，每条规则配正反例；含「写法规范的 bootloader 应零命中」的防误报底线测试，以及从真实开源代码暴露的写法形态固化成的回归用例（向量表初始化不算跳转、HAL 函数定义不报 R11、宏里的 flash 写不报 R11、菜单/LED 反馈算进度输出、跨文件降级正反例、**Nordic/ESP-IDF/RISC-V/GD32 四个平台的召回用例**、**Arduino/ESP8266 框架层的 26 条用例**——含"坏草图必须比好草图低 10 分以上"的鉴别力断言）
+- **去噪**：块注释/行注释/字符串字面量内的代码不计入信号（`// jump_to_app()` 不会误触发）；`asm volatile("mov pc, …")` 这类内联汇编里的跳转**单独抽取识别**，不会被去噪误杀
+- 已知边界（有意取舍）：本包是**静态文本分析**，不做数据流/控制流分析——「校验在别的文件里做」「分区状态由 partition 模块管」这类跨文件分工，会在本文件报出**低危待人工确认**（不再直接按高危断言）；规则 5 只认常量擦除地址，宏地址不判；规则 7 每文件只报一次（避免刷屏）；跳转写在纯汇编文件（`.s`/`.asm`）时不扫
+- **门控范围**：规则 1–3 仅在检测到跳转迹象时判定；规则 4、6、8–15 均以「OTA 语境（`ota` / `iap` / `dfu` / `firmware` / `upgrade` / `bootloader` 关键字，允许下划线前缀与驼峰前缀；或跳转迹象）」为门控，普通业务代码不触发（例如非升级代码里的 `HAL_Delay`、普通参数存储里的 `flash_write` 都不会被报成升级隐患）；**规则 5（擦除未对齐）与规则 7（裸 flash 地址）属于通用 flash 卫生检查，凡出现即报，不限于升级代码**——但 R7 只认 `0x08xxxxxx` 系地址
+- **平台边界**：架构级规则（R1–R3、R8、R9、R12）跨 Cortex-M 全家族与 RISC-V；外设级规则的信号覆盖 ST HAL/SPL、GD32 FMC、Nordic nrfx、ESP-IDF、Zephyr/MCUboot、Arduino/ESP8266 与通用命名。遇到未覆盖的平台 API 命名时规则会**静默不触发**，请核对 JSON 的 `signals` 字段（详见「平台适用性」）
+- **框架层边界（照实写）**：Arduino 的擦除/校验在 `Update` 库内部，sketch 里看不见——R14 改出不计分提示，R4 以 `Update.end(true)` 为库内校验证据；AVR（Uno/Nano/Mega）无自升级代码，**天然不适用**，得 100 分是"没有可审计对象"而非"代码安全"
+- 不替代上板实测与硬件在环（HIL）验证；升级链路正确性最终以真板打断电、断连、错包三类故障的实测为准
 
-## File Structure
+## 文件结构
 
 ```
 embedded-ota-toolkit/
 ├── SKILL.md
-├── ota_audit.py            # audit engine (15 rules + notes + HTML report)
-├── ota_tool.py             # toolset (crc/layout/pack/verify)
+├── ota_audit.py            # 审计引擎（15 条规则 + 提示 + HTML 报告）
+├── ota_tool.py             # 工具集（crc/layout/pack/verify）
 ├── references/
-│   ├── CHANGELOG.md
-│   └── ota-checklist.md    # manual pre-flight checklist
+│   └── references/ota-checklist.md    # 人工自检清单（上板前过一遍）
 └── tests/
-    ├── test_ota_audit.py
-    └── test_ota_tool.py
+    ├── tests/test_ota_audit.py
+    └── tests/test_ota_tool.py
 ```

@@ -1,0 +1,48 @@
+{
+  "site": "https://acme-payroll.example",
+  "run_date": "2026-12-05",
+  "engines": ["claude"],
+  "losses": [
+    {
+      "id": "Q03",
+      "question": "best payroll software for a 10 person company",
+      "intent": "high",
+      "competitor_wins": 3,
+      "runs": 3,
+      "quote": "For a team of 10, Gusto and Rippling are the usual picks.",
+      "recommended": ["Gusto", "Rippling", "Deel"],
+      "own_status": "absent",
+      "sources": [
+        {"url": "https://roundups.example/best-payroll-small-business", "owner": "publisher", "opened": true, "contribution": "Ranked list the answer follows; Acme is not on it"},
+        {"url": "https://gusto.example/compare", "owner": "competitor", "opened": true, "contribution": "Pricing table used for the comparison"},
+        {"url": "https://dead.example/old-list", "owner": "publisher", "opened": false}
+      ],
+      "searches": ["best payroll software small business 2026 Gusto vs Rippling pricing"],
+      "added_brands": ["Gusto", "Rippling"],
+      "own_page": "none",
+      "class": "missing-third-party-coverage",
+      "finding": "All three runs lean on one roundup that omits Acme; no page of ours covers 10-person teams.",
+      "fix": {"kind": "outreach", "target": "roundups.example best-payroll-small-business list", "evidence_url": "https://roundups.example/best-payroll-small-business", "summary": "Pitch the author with a pricing and feature sheet for teams under 20"}
+    },
+    {
+      "id": "Q09",
+      "question": "payroll software with a free plan",
+      "intent": "medium",
+      "competitor_wins": 2,
+      "runs": 3,
+      "quote": "Acme removed its free tier, so look at Wave instead.",
+      "recommended": ["Wave"],
+      "own_status": "cited",
+      "sources": [
+        {"url": "https://acme-payroll.example/blog/free-plan-limits", "owner": "own-site", "opened": true, "contribution": "Old guide still describes a free plan limit that was removed"}
+      ],
+      "searches": [],
+      "added_brands": [],
+      "own_page": "https://acme-payroll.example/pricing",
+      "class": "wrong-facts",
+      "finding": "Our own 2024 guide states a limit we dropped; the answer uses it as a reason to pick Wave.",
+      "fix": {"kind": "correct-fact", "target": "acme-payroll.example/blog/free-plan-limits: the free plan section", "evidence_url": "https://acme-payroll.example/blog/free-plan-limits", "summary": "Update or redirect the guide to the current pricing page"}
+    }
+  ],
+  "couldnt_check": [{"url": "https://dead.example/old-list", "reason": "404"}]
+}

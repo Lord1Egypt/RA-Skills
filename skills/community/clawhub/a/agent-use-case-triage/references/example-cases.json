@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "name": "Insurance claim review",
+      "one_sentence": {"trigger": "new claim arrives", "inputs": "claim form, policy, photos", "done_looks_like": "decision memo with cited policy clauses"},
+      "simpler_option": "none",
+      "technical": {"orchestration": "yes", "judgment": "yes", "steerability": "yes", "verifiable_output": "yes", "definability": "yes"},
+      "commercial": {"business_value": "yes", "volume": "yes", "error_tolerance": "partly", "controls": "yes", "durability": "yes"},
+      "readiness": {"systems": "in_place", "process_knowledge": "in_place", "data_access": "dated", "people": "in_place", "security": "in_place"}
+    },
+    {
+      "name": "Invoice total check",
+      "one_sentence": {"trigger": "invoice posted", "inputs": "invoice and PO", "done_looks_like": "totals match or flag"},
+      "simpler_option": "plain_code",
+      "technical": {"orchestration": "partly", "judgment": "no", "steerability": "yes", "verifiable_output": "yes", "definability": "yes"},
+      "commercial": {"business_value": "yes", "volume": "yes", "error_tolerance": "yes", "controls": "yes", "durability": "yes"},
+      "readiness": {"systems": "in_place", "process_knowledge": "in_place", "data_access": "in_place", "people": "in_place", "security": "in_place"}
+    },
+    {
+      "name": "Contract clause negotiation",
+      "simpler_option": "none",
+      "technical": {"orchestration": "yes", "judgment": "yes", "steerability": "partly", "verifiable_output": "partly", "definability": "partly"},
+      "commercial": {"business_value": "yes", "volume": "yes", "error_tolerance": "yes", "controls": "partly", "durability": "yes"},
+      "readiness": {"systems": "missing", "process_knowledge": "missing", "data_access": "missing", "people": "dated", "security": "missing"}
+    }
+  ]
+}

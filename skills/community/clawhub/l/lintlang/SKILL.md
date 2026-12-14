@@ -1,8 +1,8 @@
 ---
 name: lintlang
 description: Lint AI agent instruction files (SKILL.md, CLAUDE.md, AGENTS.md, GEMINI.md), tool definitions, system prompts, and agent configs with the deterministic LintLang CLI. Use when writing, editing, or reviewing agent instructions to catch ambiguous tool descriptions, missing stop conditions, schema/description mismatches, mixed output formats, or prompts embedded in Python before they reach runtime. Zero-LLM static analysis; no model calls and no network calls during a scan.
-version: 1.0.2
-compatibility: Needs LintLang 0.9.0 on PATH or uvx with Python 3.10+ to fetch that release. Scans run fully offline once the CLI is present.
+version: 1.0.4
+compatibility: Needs LintLang 0.10.0 on PATH or uvx with Python 3.10+ to fetch that release. Scans run fully offline once the CLI is present.
 metadata:
   openclaw:
     emoji: 🔍
@@ -25,26 +25,26 @@ telemetry, no network access during a scan.
 Invoke this skill when writing, editing, or reviewing agent instructions and
 you need to catch ambiguous tool descriptions, missing stop conditions,
 schema/description mismatches, mixed output formats, or prompts embedded in
-Python — before they reach a runtime agent.
+Python — before they reach a runtime agent. When asked, also check named instruction files for direct contradictions.
 
 ## Resolve a runner, in this order
 
 Stop at the first that works.
 
 1. Use the PATH command when `lintlang --version` prints exactly
-   `lintlang 0.9.0`.
+   `lintlang 0.10.0`.
 2. Otherwise, if `uvx` is available, run the pinned release with no install
    and no PATH change:
 
    ```bash
-   uvx --from lintlang==0.9.0 lintlang --version
+   uvx --from lintlang==0.10.0 lintlang --version
    ```
 
-   If that prints `lintlang 0.9.0`, use
-   `uvx --from lintlang==0.9.0 lintlang` as the command prefix in the examples.
+   If that prints `lintlang 0.10.0`, use
+   `uvx --from lintlang==0.10.0 lintlang` as the command prefix in the examples.
    The download goes into uv's cache. The scan itself runs offline.
 3. Otherwise stop and relay the install line:
-   `python -m pip install lintlang==0.9.0` (Python 3.10+). Do not install
+   `python -m pip install lintlang==0.10.0` (Python 3.10+). Do not install
    anything persistently on the user's machine yourself.
 
 Report the runner version with the findings.
@@ -53,11 +53,11 @@ Report the runner version with the findings.
 
 Audit the file or files the user named. If no file was named, ask which one —
 do not guess, and do not silently sweep a whole repository. For a repo-wide
-check, `lintlang scan --discover [ROOT]` finds recognized instruction files
-itself (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, `agent.yaml` /
+check, inventory and name the expected set before running discovery.
+`lintlang scan --discover [ROOT]` finds and scans recognized instruction files,
+including `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, `agent.yaml` /
 `.yml` / `.json`, `.github/copilot-instructions.md`, `*.instructions.md`
-under `.github/instructions/`, and `*.mdc` under `.cursor/rules/`); name the
-discovered set before scanning it.
+under `.github/instructions/`, and `*.mdc` under `.cursor/rules/`.
 
 Scan once, with JSON output, using the runner from above:
 
@@ -68,7 +68,7 @@ lintlang scan --format json -- <file> [<file> ...]
 or, with the pinned uvx runner:
 
 ```bash
-uvx --from lintlang==0.9.0 lintlang scan --format json -- <file> [<file> ...]
+uvx --from lintlang==0.10.0 lintlang scan --format json -- <file> [<file> ...]
 ```
 
 The `--` keeps a path that begins with `-` from being read as a flag. For
@@ -85,6 +85,23 @@ JSON on stdout is an array with one object per input file, carrying `file`,
 `verdict`, `input_error`, and `structural_findings` (each finding carries
 `code` like `H1.1`, a lowercase `severity`, `location`, `description`,
 and a fix `suggestion`). Error messages go to stderr, not into the JSON.
+
+
+### Check direct conflicts between files
+
+A normal scan checks files independently. To check whether named Markdown or
+text instruction files directly contradict each other, pass them together and
+opt in to orchestration:
+
+```bash
+uvx --from lintlang==0.10.0 lintlang scan --format json --orchestration -- AGENTS.md CLAUDE.md
+```
+
+O1 is a MEDIUM finding attached to one file; its location identifies both
+lines. It matches direct opposing instructions with the same action wording,
+not paraphrases. Standard input is not supported for this cross-file check.
+Check whether both instructions apply to the same scope. If no O1 appears,
+report no direct opposite found, not that the files necessarily agree.
 
 ## Read the verdict before anything else
 
@@ -150,7 +167,7 @@ YAML
 lintlang scan --fail-on fail -- "$check_dir/input.yaml"
 ```
 
-On `lintlang 0.9.0` that reports `FAIL` and exits `1`, with `H1.1
+On `lintlang 0.10.0` that reports `FAIL` and exits `1`, with `H1.1
 tool:process_ticket` — "Tool 'process_ticket' has no description." That
 finding shows the detector fired as expected. Clean up the temporary
 directory created for the fixture.

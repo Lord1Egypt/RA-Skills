@@ -6,7 +6,7 @@ slug: goreleaser-packaging-spec-openwrt
 
 displayName: GoReleaser 打包规范（OpenWrt）
 
-version: '1.1.7'
+version: '1.2.0'
 
 summary: 面向 Golang 项目 OpenWrt 的 GoReleaser 产物命名、版本与校验规格。
 
@@ -218,3 +218,17 @@ SHA256SUMS
 6.3 平台范围与开关：本变体只构建 Linux，对应 `GORELEASER_UPX_LINUX_ENABLED`；darwin / windows 不在本模板范围内。GoReleaser 在 PATH 中找不到 `upx` 时会自动跳过（不算失败）；开启前必须验证压缩后的二进制在目标系统可运行。
 
 6.4 等级变量与校验：等级由 Makefile 计算后注入 `GORELEASER_ENV`：`UPX_LINUX_ENABLED` / `UPX_LEVEL`（去掉 `GORELEASER_` 前缀）；配置里按档位用固定 `compress` 条目，`default` 条目省略 `compress`，靠 `enabled` 模板选择。模板里只能写 `.Env.UPX_LINUX_ENABLED` / `.Env.UPX_LEVEL`，不得写带 `GORELEASER_` 前缀的名字；改完必须核对 `GORELEASER_ENV` 的 `KEY=` 集合与所有 `.Env.<KEY>` 引用的差集为 0。
+
+## 7. 多版本号升级对比规则
+
+7.1 版本先后统一按 SemVer 2.0.0 判定，实现推荐直接用 `golang.org/x/mod/semver`，不要自写字符串或按点 split 比较：给两侧版本统一补 `v` 前缀后调用 `semver.Compare(a, b)`，`semver.IsValid` 为 false 的版本不参与升级判断。
+
+7.2 可解析形态为 `MAJOR[.MINOR[.PATCH]][-PRERELEASE][+METADATA]`；省略的 minor / patch 按 0 处理，`+元数据` 忽略，`v` 前缀有无等价。主版本、次版本、补丁号逐段作数值比较。
+
+7.3 无预发布高于有预发布；预发布按点分段逐段比：数字段按数值、字母段按字典序，数字段低于字母段，前缀相同则段数多的更高。据此，§3.1 四类形态在同一 base 下的顺序是 `rc` > `nightly` > `beta` > `alpha`，同类再按序号 / `YYYYMMDD` 数值比。
+
+7.4 时间戳版 `YYYYMMDDHHmmss`（§3.1）会被解析成 `<时间戳>.0.0`，仍是合法版本；主版本号是 14 位数字，高于任何常规 `X.Y.Z`，两个时间戳版之间按数值比、后生成的更高。一旦升级到时间戳版就不会自动降回常规版本：需要持续自动升级的发布应使用 `X.Y.Z` 形态，时间戳版只作一次性构建标识。
+
+7.5 升级侧只在候选版本严格高于当前版本时替换（`semver.Compare > 0`），相等或更低跳过，不做降级；被策略跳过的版本记为已是最新。
+
+7.6 对比只决定是否升级，不参与产物命名或包内版本分叉。下载与安装仍按 §4 的文件名逐字拼装；§3.2 / §3.3 的各包格式版本转换只影响包元数据，不改变 SemVer 比较结果。

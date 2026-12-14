@@ -1,9 +1,9 @@
 ---
 name: vidnavigator-api
-description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search (YouTube's own results, or ranked by an AI reading of the videos), a YouTube channel's videos, YouTube broadcasts live now and one live with its viewers and chat, TikTok keyword search, profiles and LIVE rooms, YouTube and TikTok lives transcribed in real time, and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
+description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search (YouTube's own results, or ranked by an AI reading of the videos), a YouTube channel's videos, YouTube broadcasts live now and one live with its viewers and chat, TikTok keyword search, profiles and LIVE rooms, Snapchat search, hashtags, topics, trending videos, places and profiles, YouTube and TikTok lives transcribed in real time, and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
 metadata:
   author: VidNavigator
-  version: "1.7.0"
+  version: "1.8.0"
   openclaw:
     envVars:
       - name: VIDNAVIGATOR_API_KEY
@@ -29,7 +29,7 @@ pip install vidnavigator            # Python 3.8+; add the extra for asyncio: pi
 npm install vidnavigator            # JavaScript and TypeScript
 ```
 
-This skill follows the SDKs' version 4.1.0. Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
+This skill follows the SDKs' version 4.2.0. Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
 
 ```python
 from vidnavigator import VidNavigatorClient
@@ -58,6 +58,11 @@ const vn = new VidNavigatorClient({ apiKey: process.env.VIDNAVIGATOR_API_KEY! })
 | YouTube broadcasts live now | `client.list_youtube_live(query=...)` | `vn.listYouTubeLive({ query })` | `POST /youtube/live/search` |
 | One YouTube live: is a channel live, its viewers, likes and latest chat messages | `client.get_youtube_live_info(channel=..., include_comments=True)` | `vn.getYouTubeLiveInfo({ channel, include_comments: true })` | `POST /youtube/live/info` |
 | What is said in a YouTube live, as it is said | `client.start_youtube_live_transcription(channel=...)`, then `client.stream_youtube_live_transcription_events(session_id=...)` | `vn.startYouTubeLiveTranscription({ channel })`, then `vn.streamYouTubeLiveTranscriptionEvents({ session_id })` | `POST /youtube/live/transcribe`, `GET /youtube/live/transcribe/events` |
+| Snapchat videos, profiles, places and hashtags for a keyword | `client.search_snapchat(query=..., country=...)` | `vn.searchSnapchat({ query, country })` | `POST /snapchat/search` |
+| Videos on a Snapchat hashtag or topic | `client.get_snapchat_hashtag_videos(hashtag=...)`, `client.get_snapchat_topic_videos(topic=...)` | `vn.getSnapchatHashtagVideos({ hashtag })`, `vn.getSnapchatTopicVideos({ topic })` | `POST /snapchat/hashtag`, `POST /snapchat/topic` |
+| A country's trending Snapchat videos | `client.get_snapchat_trending_videos(country=..., max_results=...)` | `vn.getSnapchatTrendingVideos({ country, max_results })` | `POST /snapchat/trending` |
+| The latest public snaps at a place | `client.get_snapchat_place_snaps(place=...)` | `vn.getSnapchatPlaceSnaps({ place })` | `POST /snapchat/geo/search` |
+| A Snapchat profile, or one Spotlight | `client.get_snapchat_profile(username=...)`, `client.get_snapchat_video(url=...)` | `vn.getSnapchatProfile({ username })`, `vn.getSnapchatVideo({ url })` | `POST /snapchat/profile`, `POST /snapchat/video` |
 | TikTok videos for a keyword | `client.search_tiktok(query=..., max_results=...)` | `vn.tiktokSearch({ query, max_results })` | `POST /tiktok/search` |
 | The videos of a TikTok account | `client.scrape_tiktok_profile(profile_url=...)` | `vn.tiktokProfile(profileUrl)` | `POST /tiktok/profile` |
 | TikTok LIVE rooms broadcasting now | `client.search_tiktok_live(query=..., country=...)` | `vn.tiktokLiveSearch({ query, country })` | `POST /tiktok/live/search` |
@@ -136,7 +141,7 @@ const { live: one, comments, pinned_comment } = await vn.getYouTubeLiveInfo({ ch
 
 ## Background jobs
 
-Speech-to-text, extraction, tweet analysis and the three TikTok searches run as jobs on VidNavigator's servers; the YouTube searches, lists and live info answer directly. The SDK methods above submit the job, wait and return the result, for media of any length. To run many at once, submit them all first, then collect:
+Speech-to-text, extraction, tweet analysis and the three TikTok searches run as jobs on VidNavigator's servers; the YouTube searches, lists and live info and the Snapchat routes answer directly. The SDK methods above submit the job, wait and return the result, for media of any length. To run many at once, submit them all first, then collect:
 
 ```python
 jobs = [client.submit_transcribe_video(video_url=url) for url in urls]
@@ -158,6 +163,29 @@ const results = await Promise.allSettled(jobs.map((job) => job.result()));
 - Results are kept for one hour after a job finishes. Store the `task_id` when the process may restart.
 - Over HTTP: the submit route answers `202` with a `task_id`; poll `GET` on the same path with the id (`GET /transcribe/{task_id}`, `GET /tiktok/search/{task_id}`...) until `task_status` is `completed` or `failed`. The synchronous `POST /transcribe` and `POST /extract` refuse media longer than 10 minutes: use the `/async` routes.
 - A job can call a webhook when it finishes instead of being polled (`webhook_url`). Verify the signature with `construct_webhook_event` (Python) or `constructWebhookEvent` (JavaScript), on the raw request body: https://docs.vidnavigator.com/webhooks.md
+
+## Snapchat
+
+Seven routes, all `POST` with a JSON body, without AI, answering at once (no job to wait for). The SDKs 4.2.0 have one method per route, under the MCP tools' names: `search_snapchat()` / `searchSnapchat()`, `get_snapchat_hashtag_videos()` / `getSnapchatHashtagVideos()`, `get_snapchat_topic_videos()` / `getSnapchatTopicVideos()`, `get_snapchat_trending_videos()` / `getSnapchatTrendingVideos()`, `get_snapchat_place_snaps()` / `getSnapchatPlaceSnaps()`, `get_snapchat_profile()` / `getSnapchatProfile()`, `get_snapchat_video()` / `getSnapchatVideo()`, each taking the route's fields under the same names; a `404` raises `NotFoundError` with the route's `error_code`. Agents use the MCP tools (`search_snapchat`, `get_snapchat_hashtag_videos`, `get_snapchat_topic_videos`, `get_snapchat_trending_videos`, `get_snapchat_place_snaps`, `get_snapchat_profile`, `get_snapchat_video`). All accept `include_usage`.
+
+| Route | Body | Returns |
+|---|---|---|
+| `/snapchat/search` | `query` (required), `country` (two letters, default `FR`) | About 20 Spotlight `videos`, `profiles`, `places` and `related_hashtags`. One page: there is no cursor |
+| `/snapchat/hashtag` | `hashtag` | About 30 videos. `404 hashtag_not_found` when Snapchat has no page for it: `/snapchat/search` finds its videos |
+| `/snapchat/topic` | `topic` (words, slug or URL) | About 20 to 25 videos and related topics. `404 topic_not_found` |
+| `/snapchat/trending` | `country` (default `US`), `max_results` (1 to 100, default 20), `cursor` | A country's Spotlight feed, page by page, up to about 1,000 videos; `next_cursor` is `null` at the end |
+| `/snapchat/geo/search` | `place` (name, page URL or id) | The latest public snaps of a place. `404 place_not_found` |
+| `/snapchat/profile` | `username`, `include_snaps` | The profile, its Spotlights, story and highlights. `404 profile_not_found` |
+| `/snapchat/video` | `url` (a Spotlight link) | One Spotlight's details: title, caption, date, length, counts, creator |
+
+```bash
+curl -s https://api.vidnavigator.com/v1/snapchat/search \
+  -H "Authorization: Bearer $VIDNAVIGATOR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"query": "street food", "country": "gb"}'
+```
+
+- A list is billed per 30 videos (or snaps) returned, at least 1 per call, and a trending call also 1 per 5 Snapchat pages read. A `404` is not charged.
+- To read what a Spotlight says, pass its `url` to `transcribe_video` / `POST /transcribe/async`.
 
 ## A TikTok LIVE in real time
 
@@ -284,6 +312,8 @@ Python `vidnavigator` 4.0.0 and JavaScript `vidnavigator` 4.0.0 changed two thin
 
 4.1.0 adds `get_youtube_live_info()` / `getYouTubeLiveInfo()`: [one YouTube live](#youtube-search-and-lists) with its viewers, likes and channel, and on request its latest chat messages. Nothing else changes.
 
+4.2.0 adds the seven [Snapchat](#snapchat) methods. Nothing else changes.
+
 ## Errors
 
 Every SDK error extends `VidNavigatorError` and carries `status_code` and a machine-readable `error_code`: branch on the code, not on the message.
@@ -294,7 +324,7 @@ Every SDK error extends `VidNavigatorError` and carries `status_code` and a mach
 | 401 | `AuthenticationError` | Missing, invalid or deactivated API key |
 | 402 | `InsufficientCreditsError`, `StorageQuotaExceededError` (both a `PaymentRequiredError`) | Not enough credits (`insufficient_credits`), or the storage of the plan is full (`storage_quota_exceeded`) |
 | 403 | `AccessDeniedError` | The content needs a login or an age check (`content_restricted`); the plan does not include the endpoint (`access_denied`) |
-| 404 | `NotFoundError` | No transcript, no such video or file, unknown or expired `task_id`, no such YouTube channel (`channel_not_found`), no such live or not live now (`live_not_found`) |
+| 404 | `NotFoundError` | No transcript, no such video or file, unknown or expired `task_id`, no such YouTube channel (`channel_not_found`), no such live or not live now (`live_not_found`), no such Snapchat hashtag, topic, place, profile or video (`hashtag_not_found`, `topic_not_found`, `place_not_found`, `profile_not_found`, `video_not_found`) |
 | 409 | `ScenesNotAvailableError`; `LiveEndedError` | `include_scenes` on an uploaded file whose scenes are not there yet: `scenes_status` says whether to start them or to wait; a LIVE transcription asked on a TikTok room or a YouTube video that is not live now (`live_ended`) |
 | 429 | `RateLimitExceededError`; `TooManyActiveJobsError`; `TooManyActiveSessionsError` | Too many requests; too many jobs running; too many lives transcribed at once for the account, TikTok and YouTube together (stop one or wait for one to end) |
 | 451 | `GeoRestrictedError` | Content not available in the region |
@@ -309,5 +339,5 @@ Waiting for a job that outlasts its timeout raises `TaskTimeoutError`: the job k
 - Test with one short video before a batch, and bound every search with `max_results`.
 - Pass `include_usage=True` to see what a call consumed; what each operation costs: https://docs.vidnavigator.com/api-reference/usage-costs.md
 - Rate limits: https://docs.vidnavigator.com/api-reference/rate-limiting.md. On `429`, wait and retry.
-- TikTok search takes a `country` (default `ca`, `us` not available); TikTok LIVE search takes one too (default `us`), and so do the YouTube search without AI and the YouTube live search (default `us`).
+- TikTok search takes a `country` (default `ca`, `us` not available); TikTok LIVE search takes one too (default `us`), and so do the YouTube search without AI and the YouTube live search (default `us`). Snapchat search takes one (default `fr`) and the trending feed too (default `us`).
 - For an agent rather than code, the same operations are served as MCP tools at `https://api.vidnavigator.com/mcp/`: https://docs.vidnavigator.com/mcp-server.md

@@ -383,7 +383,7 @@
   },
   "gateway": {
     "gatewayCollection": "Celery Gateway is the upgradeable payment and fee-distribution contract. Supported CEL gameplay payments come from the player through Gateway; draw-credit fees are split directly, while Reforge/Upgrade escrow and Market principal reach their bound contracts. A stored market offer's principal is not collected again on acceptance. BNB draw and market principal also pass through Gateway; their saved fee policies apply separately.",
-    "approvalRisk": "When needed a player may explicitly approve a reusable unlimited CEL allowance to Gateway. A planner budget limits intended actions, not the allowance; an upgraded implementation can change behavior. Old Treasury, Tasks, Market and Wheel allowances remain active until individually revoked.",
+    "approvalRisk": "When needed, the client prepares a payment-sized CEL approval to Gateway. Existing sufficient allowances, including unlimited ones, are reused until spent or revoked. A planner budget does not constrain an existing allowance; an upgraded implementation can change behavior. Old Treasury, Tasks, Market and Wheel allowances remain active until individually revoked.",
     "sources": [
       {
         "id": 0,
@@ -502,7 +502,7 @@
     "fee": "The initial stake fee is included in the stake and is ceil(stake*500/10000); the payout multiplier uses the full stake; source 5 initially allocates that fee 0% burn / 0% retained in the wheel / 100% Treasury. The rest of the stake joins the pool before payout. Wheel feeBps and Gateway source-5 split are independently adjustable and saved per single spin or batch; actual burn uses the saved Gateway fee policy. A configured retained fee share remains in the pool, not a Gateway reserve.",
     "payoutTerms": "Actual CEL payout depends on the live settlement pool and cap.",
     "timeout": "Queued spins cannot cancel or refund.",
-    "approval": "When needed, request a reusable unlimited CELERY allowance to Celery Gateway with explicit wallet confirmation; it can be revoked. Prior approvals persist until separately revoked.",
+    "approval": "When needed, request a payment-sized CELERY allowance to Celery Gateway with explicit wallet confirmation. Existing sufficient allowances are reused; prior approvals persist until spent or separately revoked.",
     "settlementMode": "queued-block sets an earliest future block and normally settles via the keeper; no refund.",
     "activation": "Predeployed wheel stays closed until pool first reaches activationThreshold (initially 10000 CEL; targetPool is separately 5000 CEL); after opening, a later decline does not close it. Read isOpen and activationThreshold."
   },

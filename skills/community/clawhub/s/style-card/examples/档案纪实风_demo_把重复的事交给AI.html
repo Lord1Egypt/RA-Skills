@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+QingKe+HuangYou&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* === 卡片覆盖变量：档案纪实 === */
+:root {
+    --bg-page: #F2E8D5;
+    --paper: #F2E8D5;
+    --card-bg: #EADDC4;
+    --ink: #2B2B28;
+    --sub: #6B6355;
+    --accent: #C0392B;
+}
+
+/* 网点纸纹 */
+body {
+    background:
+        radial-gradient(rgba(43,43,40,0.06) 1px, transparent 1.5px) 0 0 / 22px 22px,
+        var(--bg-page);
+}
+
+.card {
+    padding: 56px 64px 48px;
+    font-family: 'Noto Sans SC', sans-serif;
+}
+
+/* 顶部档案栏 */
+.arch-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 18px;
+}
+.arch-no {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+}
+.arch-dots {
+    display: grid;
+    grid-template-columns: repeat(5, 10px);
+    gap: 6px;
+}
+.arch-dots span {
+    width: 10px; height: 10px;
+    background: var(--ink);
+    border-radius: 50%;
+    opacity: 0.5;
+}
+
+/* 主标题卡 */
+.head-card {
+    background: var(--card-bg);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 48px 52px;
+    margin-top: 56px;
+}
+.head-card h1 {
+    font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif;
+    font-size: 62px;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+}
+.head-card .meta {
+    margin-top: 16px;
+    font-family: 'Space Grotesk', monospace;
+    font-size: 24px;
+    color: var(--sub);
+    letter-spacing: 0.04em;
+}
+
+/* 步骤列表 */
+.steps {
+    margin-top: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    flex: 1;
+    justify-content: space-evenly;
+}
+.step {
+    display: flex;
+    align-items: flex-start;
+    gap: 22px;
+}
+.step .no {
+    flex: 0 0 56px;
+    height: 56px;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-family: 'Space Grotesk', monospace;
+    font-size: 30px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+.step .body h3 {
+    font-size: 30px;
+    color: var(--ink);
+}
+.step .body p {
+    font-size: 22px;
+    color: var(--sub);
+    margin-top: 4px;
+}
+.step .arrow {
+    margin-left: auto;
+    font-size: 30px;
+    color: var(--accent);
+    font-weight: 900;
+}
+
+/* 底部折痕 + 印章 */
+.foot {
+    margin-top: 36px;
+    border-top: 1px dashed rgba(43,43,40,0.4);
+    padding-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.stamp {
+    width: 84px; height: 84px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    transform: rotate(-8deg);
+}
+.src {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 22px;
+    color: var(--sub);
+    letter-spacing: 0.04em;
+}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="arch-bar">
+    <div class="arch-no">CASE-042 · 效率归档</div>
+    <div class="arch-dots"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+
+  <div class="head-card">
+    <h1>把重复的事交给 AI</h1>
+    <div class="meta">归档日期 · 2026-12-09</div>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="no">1</div>
+      <div class="body"><h3>识别重复</h3><p>列出每天重复 3 次以上的动作</p></div>
+      <div class="arrow">↗</div>
+    </div>
+    <div class="step">
+      <div class="no">2</div>
+      <div class="body"><h3>模板化</h3><p>把固定流程写成可复用的模板</p></div>
+    </div>
+    <div class="step">
+      <div class="no">3</div>
+      <div class="body"><h3>交给 AI</h3><p>让工具替你跑，你做最后把关</p></div>
+      <div class="arrow">↗</div>
+    </div>
+    <div class="step">
+      <div class="no">4</div>
+      <div class="body"><h3>沉淀资产</h3><p>每次复用都变成可积累的资产</p></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="stamp">已归档</div>
+    <div class="src">巴扎嘿的探索记录 · 存档</div>
+  </div>
+
+</div>
+</body>
+</html>

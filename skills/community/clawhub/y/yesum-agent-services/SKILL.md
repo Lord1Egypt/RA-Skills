@@ -1,7 +1,7 @@
 ---
 name: yesum-agent-services
-description: Paid x402 microservices for AI agents on Base — crypto data, grading, monitoring, passports, embeddings, and dev tools.
-version: 0.1.2
+description: Paid x402 microservices for AI agents on Base — crypto data, grading, monitoring, passports, embeddings, web search, and dev tools.
+version: 0.1.3
 ---
 
 # yesum Agent Services
@@ -33,6 +33,7 @@ deterministic result instead of reasoning it out yourself:
 - **A discoverability + cap-fit probe** for your own x402 endpoint (scored 0–100: Bazaar listing, discovery block, description, buyer-cap fit) → `POST /v1/discover` ($0.005)
 - **A seller net-revenue calculator** (net per call after facilitator fees, break-even price, monthly net) → `POST /v1/netrev` ($0.002)
 - **BGE-M3 text embeddings** (up to 16 texts per call, 1024-dim dense vectors, served locally on GPU) → `POST /v1/embeddings` ($0.002)
+- **Web search in Google Custom Search (CSE) format** (drop-in for the CSE JSON API; Brave-backed, 1-hour cache) → `POST /v1/search` ($0.01)
 
 Free (no payment): submitting payment-proof reviews (`POST /v1/passport/review`),
 verifying a passport signature (`POST /v1/passport/verify`), reading a passport
@@ -179,6 +180,14 @@ computed locally on a GPU. Normalized vectors (unit length).
 Body: `{"texts": ["Hello, world!", "x402 payments for agents"]}`.
 Returns: `model` (BGE-M3), `dimensions` (1024), `embeddings` (one vector per
 text, in input order), `usage` (`texts` count).
+
+### POST /v1/search — $0.01
+Google Custom Search-compatible web search: CSE-shaped results backed by
+Brave Search, cached 1 hour. A drop-in for agents built on the CSE JSON API
+schema.
+Body: `{"q": "x402 payments", "num": 10}` (`num` optional, 1–10).
+Returns: CSE-shaped JSON — `searchInformation` plus `items` (each with
+`title`, `link`, `snippet`).
 
 ## Notes
 

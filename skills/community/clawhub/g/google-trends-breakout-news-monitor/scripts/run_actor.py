@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/google-trends-realtime-api".replace("/", "~")
-DEFAULT_PAYLOAD = {"keywords": ["claude code", "cursor ai", "mcp server"], "geo": "US", "timeframe": "today 12-m", "includeRegionalInterest": true, "includeRelatedQueries": true, "includeDailyTrendingRss": true}
+DEFAULT_PAYLOAD = {"keywords": ["claude code", "cursor ai", "mcp server"], "geo": "US", "timeframe": "today 12-m", "includeRegionalInterest": True, "includeRelatedQueries": True, "includeDailyTrendingRss": True}
 
 
 def run_actor(payload: dict) -> list:

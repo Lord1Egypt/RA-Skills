@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=4
+python_bin=${MUSIC_PYTHON:-python3}
+if [[ -z "${MUSIC_PYTHON:-}" && -x "$here/../.venv/bin/python" ]]; then
+    python_bin="$here/../.venv/bin/python"
+fi
+if [[ -n "${MUSIC_REMOTE:-}" ]]; then
+    exec "$python_bin" "$here/remote.py" "$@"
+fi
+case "${1:-}" in
+    ""|-h|--help)
+        cat <<'HELP'
+Music Edit • local audio arrangements
+
+  music doctor                   Check core dependencies
+  music demo NEW_DIR             Render two piano edits (or --study for synths)
+  music analyze FILE [--bars]    Estimate tempo and find changes
+  music inspect FILE             Measure LUFS, dynamic range and true peak
+  music render RECIPE NEW_DIR    Build WAV, MP3, cues and report
+  music deliver NEW_DIR BUILD…   Copy listening files from completed builds
+  music stems WAV NEW_DIR        Optional CPU separation using HDemucs
+  music selftest                 Test edits on generated signals
+
+Run a command with --help for its options. See references/recipe.md for recipes.
+HELP
+        exit 0 ;;
+    stems)
+        shift
+        exec "${MUSIC_STEMS_PYTHON:-$python_bin}" "$here/separate.py" "$@" ;;
+    doctor|demo|deliver|selftest)
+        tool=$1
+        shift
+        exec "$python_bin" "$here/$tool.py" "$@" ;;
+    *) exec "$python_bin" "$here/edit.py" "$@" ;;
+esac

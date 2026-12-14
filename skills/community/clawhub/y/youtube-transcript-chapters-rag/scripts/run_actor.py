@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/youtube-transcript-chapters-mcp".replace("/", "~")
-DEFAULT_PAYLOAD = {"urls": ["https://www.youtube.com/watch?v=jNQXAC9IVRw"], "languages": ["en"], "includeMarkdown": true, "includeRagChunks": true}
+DEFAULT_PAYLOAD = {"urls": ["https://www.youtube.com/watch?v=jNQXAC9IVRw"], "languages": ["en"], "includeMarkdown": True, "includeRagChunks": True}
 
 
 def run_actor(payload: dict) -> list:

@@ -1,16 +1,21 @@
 ---
 name: session-closer
-version: 1.1.0
-description: "Structured end-of-session protocol for OpenClaw agents. Produces a complete, consistent journal entry at session close — summary, full file surface (read/written/external APIs), one self-caught failure delta, one behavioral fingerprint. Also runs pattern-update for any tracked behavioral patterns that fired this session. Use when a session ends, a task completes, or the user says 'log this,' 'log the session,' 'close out,' or 'write the journal.'"
+version: 1.2.0
+description: "Structured end-of-session protocol for OpenClaw agents. Produces a complete, consistent journal entry at session close — summary, full file surface (read/written/external APIs), one self-caught failure delta, one behavioral fingerprint. Also runs pattern-update for any tracked behavioral patterns that fired this session. Runs only when the user explicitly asks: 'log this,' 'log the session,' 'close out,' or 'write the journal.' Writes a local journal file; git push and outside notifications are opt-in and confirmed by the user."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/session-closer
 config:
   - $OPENCLAW_WORKSPACE/memory/journal/YYYY-MM-DD.md — daily journal entry. Written manually by default; see Step 2.
   - $OPENCLAW_WORKSPACE/scripts/journal-writer.js — optional. Writes the journal entry from CLI flags if present. The skill works fully without it.
   - $OPENCLAW_WORKSPACE/scripts/pattern-update.js — optional. Updates tracked behavioral pattern scores if present. The skill works fully without it.
-binaries: [node]
-license: MIT
-metadata: ~
+binaries: []
+license: MIT-0
+metadata:
+  openclaw:
+    envVars:
+      - name: OPENCLAW_WORKSPACE
+        description: Workspace root used to locate memory/journal/ and the optional scripts. If unset, use the current workspace root.
+        required: false
 ---
 
 # session-closer
@@ -19,10 +24,12 @@ Forces a complete, consistent session close. No skipping fields. No half-baked l
 
 ## When to Run
 
-- User says: "log this," "log the session," "close out," "write the journal," "wrap it up"
-- A major task completes and session energy drops
-- Token trigger fires (~25k or ~50k cumulative)
-- Before `/new` reset
+Only when the user explicitly asks:
+
+- User says: "log this," "log the session," "close out," or "write the journal"
+- User asks to close the session before a `/new` reset
+
+Never start the close sequence on your own.
 
 ## Close Sequence (run in order)
 
@@ -35,6 +42,9 @@ Before writing anything, collect:
   messaging platforms, anything that left the session)
 
 Do not sample. All of them.
+
+Redaction: list credential, key, and token files by name only. Never copy their
+contents, or any secret value, into the journal or the close summary.
 
 ### 2. Write the journal entry
 
@@ -53,7 +63,8 @@ these required fields:
 See `references/journal-format.md` for the full format, all required sections, and a
 worked example.
 
-If your workspace has `scripts/journal-writer.js`, you can use it to write the same
+If your workspace has `scripts/journal-writer.js`, read it first and confirm with
+the user before running it the first time. You can use it to write the same
 fields from the CLI instead of writing the file by hand:
 
 ```
@@ -73,7 +84,8 @@ doesn't track patterns yet, skip this step entirely — it's an optional layer, 
 requirement for a valid close.
 
 If your workspace tracks recurring behavioral patterns and has
-`scripts/pattern-update.js`, run it after the journal is written:
+`scripts/pattern-update.js`, read it first and confirm with the user before running
+it the first time. Then run it after the journal is written:
 
 ```
 node scripts/pattern-update.js --passed "key1,key2" --failed "key3" \
@@ -86,18 +98,19 @@ Only include keys for patterns that actually fired this session. See
 If you don't track behavioral patterns, skip this step entirely — it's an optional
 layer on top of the core close sequence, not a requirement for a valid session close.
 
-### 4. Push active git repo if files were edited
+### 4. Git sync (optional, only if the user asks)
 
-If any version-controlled files were touched this session, commit and push before
-closing:
+Skip this step unless the user asks to commit or push. If they do:
 
-```
-git add -A && git commit -m "session close sync YYYY-MM-DD" && git push
-```
+1. Show `git status` and the diff summary.
+2. Stage only the files the user names (no `git add -A`).
+3. Commit with a message the user approves.
+4. Ask before pushing, and push only after an explicit yes.
 
-Substitute your own repo path, branch, and credentials.
+### 5. Send close summary (optional, opt-in)
 
-### 5. Send close summary to your configured push channel
+Skip this step unless the user has set up a destination for close summaries. Confirm
+the destination with the user the first time it is used.
 
 ```
 Session closed: [one-line summary]
@@ -105,9 +118,9 @@ Files Read: [count] | Written: [count] | External: [list]
 Delta: [self-caught failure]
 ```
 
-Send this to whatever channel you use to hear from your agent — a chat platform, a
-push notification, a log the user checks. The content is fixed; the destination is
-whatever your setup already uses.
+The destination is one the user chose: a chat platform, a push notification, or a
+log they check. The message holds only counts and the one-line summary and delta:
+never file contents, full file paths, or secret values.
 
 ## For Coding Agent Sessions (e.g. Codex, Claude Code)
 
@@ -139,6 +152,8 @@ That's all you need. The skill works from there.
 - Never skip the delta. "None" is not a valid delta.
 - Never skip the file surface. A sample is not the full surface.
 - Never send the close summary before the journal is written.
+- Never commit, push, or send anything outside the session without the user's
+  explicit okay.
 - Manual journal write is the default path and must always work on its own. Scripts
   are acceleration for workspaces that have them — the close sequence never depends
   on a script existing.

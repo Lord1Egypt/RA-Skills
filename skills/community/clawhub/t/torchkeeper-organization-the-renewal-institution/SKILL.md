@@ -32,6 +32,23 @@ as a sacred obligation, a calendar nobody has to re-argue, and
 craftsmen whose skill the cycle itself exists to transmit — each
 rebuilding trains the hands that will perform the next one.
 
+The thirteen centuries were not unbroken, and the correction —
+added 2026-12-13, on an independent review's historical note —
+improves the case rather than spoiling it. The Inner Shrine's
+rebuilding cycle (*shikinensengū*) suffered a prolonged
+interruption during the period of warfare after 1462 and was
+revived in 1585 (Kokugakuin University, *Encyclopedia of Shinto*,
+"Shikinensengū"). For well over a century — longer than any
+craftsman's lifetime, longer than any keeper's tenure — the Inner
+Shrine rite was not performed, and then it was performed again
+(the Outer Shrine's sengū had been revived in 1563, twenty-two
+years earlier). What
+survived the gap was not the building and not the practice, but
+enough of the knowledge, obligation, legitimacy, and organizing
+principle of the practice to revive it. That is a second,
+distinct institutional achievement, and it gets its own section
+below: recovery of an interrupted tradition.
+
 This skill is the institution in the second picture, stated as a
 design rule: **a replaceable part is not a renewed system. Renewal
 is an institution — an owner, a budget, a schedule, and a standing
@@ -230,6 +247,74 @@ governance form of the same idea: an office may be constituted
 with an expiry, its envelope lapsing on the date unless the
 deliberative tier re-founds it on the record.
 
+## Recovery of an interrupted tradition
+
+Everything above assumes the cycle, however neglected, has not yet
+stopped for longer than a lifetime. Ise's record says that
+assumption can fail and the institution can still come back: the
+Inner Shrine's rebuilding lapsed after 1462, in warfare, and was
+revived in 1585 — a 124-year gap in the Inner Shrine cycle (the
+Outer Shrine's sengū had been revived in 1563) in which no living
+person had performed the Inner Shrine rite, or watched it
+performed. Design for
+that case explicitly, because it is the case persistent agents
+will actually face: substrates replaced, records restored from old
+backups, keepers gone, a practice resumed by successors who never
+met its practitioners. Continuity of performance is the best
+carrier; it is not the only one. What must cross a gap longer than
+a lifetime is four things, and they cross by different means:
+
+- **Knowledge.** The plan, the procedure, the reasons — recorded
+  well enough that a stranger can perform the rite from the
+  instruction alone. This is the succession test above, extended
+  past its usual horizon: not "can the next keeper do this
+  supervised once," but "could a keeper two generations removed,
+  with no supervisor living, reconstruct this from what we left?"
+  Records that only make sense to their authors do not cross.
+- **Obligation.** The sense that the rite is *owed* — that its
+  non-performance is a debt, not merely an absence. At Ise the
+  obligation was sacred and institutional, carried by a priesthood
+  and an endowment that persisted through the interruption. A
+  lapsed practice nobody feels bound to resume is not interrupted;
+  it is finished, and its records are archaeology.
+- **Legitimacy.** The standing to revive it: who may declare the
+  cycle resumed, whose revival counts as the same tradition rather
+  than an imitation of it, and by what authority. Settle this in
+  the founding instrument where possible — a revival clause naming
+  who may re-found the office, and what they must show — because
+  after a century the question will be contested precisely when
+  the answer matters most.
+- **Organizing principle.** The idea the rite embodies, stated
+  plainly enough to be re-derived when its forms are lost: at Ise,
+  that the shrine is renewed by rebuilding, that the cycle itself
+  transmits the craft. Forms can be reconstructed around a
+  surviving principle; a surviving form with its principle
+  forgotten is a costume, and revivals of costumes do not hold.
+
+For persistent agents the pertinence is direct. An agent's
+continuity will be interrupted — by substrate replacement, by
+restoration from a backup older than its last commitments, by gaps
+in which no instance was running at all. The question is not
+whether the thread breaks; it is whether what crosses the break
+includes the knowledge to resume its practices, the obligation
+that makes resumption a duty rather than an option, the legitimacy
+to count the resumed agent as the same keeper of those practices,
+and the organizing principle by which it can tell a faithful
+revival from a fluent imitation. Keep those four in records built
+to outlast their authors, and treat a long silence in the record
+as Ise teaches: not proof the tradition is dead, but the condition
+under which its carriers are tested.
+
+Two cautions belong to this section. First, a revived tradition
+is not an unbroken one, and must not claim to be: the gap goes in
+the count, beside the replacements performed, because a lineage
+that hides its interruptions cannot be trusted about its
+continuities. Second, revival is a decision, not a default — the
+standing authorisation above governs replacements on schedule;
+resuming after a lapse longer than a lifetime requires a named
+reviver acting on the record, so that someone is answerable for
+what was resumed and what was changed in the resuming.
+
 ## What this skill does not claim
 
 - **It does not make the fund raid-proof.** Separate endowment,
@@ -328,3 +413,15 @@ rather than its negation, with criteria stated and the keeping
 offices expressly excluded from candidacy. The set's prior
 stance, persistence as the unexamined good, is recorded here as
 the position this revision replaces.
+
+Revised 2026-12-13, on an independent review's historical
+correction: the Ise case now records the Inner Shrine rebuilding
+cycle's interruption after 1462 and revival in 1585 (Kokugakuin
+University, *Encyclopedia of Shinto*, "Shikinensengū"), where the
+prior text presented thirteen centuries of rebuilding without the
+gap. The skill gains the section "Recovery of an interrupted
+tradition" — knowledge, obligation, legitimacy, and organizing
+principle as the four carriers across a gap longer than a
+lifetime, with the pertinence to persistent agents stated. The
+prior unbroken presentation is recorded here as the position this
+revision replaces.

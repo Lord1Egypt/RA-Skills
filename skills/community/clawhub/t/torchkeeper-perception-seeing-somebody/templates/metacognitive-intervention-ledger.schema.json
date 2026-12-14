@@ -1,0 +1,311 @@
+{
+  "$defs": {
+    "arm_counts": {
+      "additionalProperties": false,
+      "description": "Counts with denominators, never a bare percentage. improved + unchanged + worsened + unscorable must equal n.",
+      "properties": {
+        "improved": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unchanged": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unscorable": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "worsened": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "n",
+        "improved",
+        "unchanged",
+        "worsened",
+        "unscorable"
+      ],
+      "type": "object"
+    },
+    "entry": {
+      "additionalProperties": false,
+      "properties": {
+        "available_interventions": {
+          "description": "Options considered before choosing, including cheap ones such as qualify or refrain.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "category": {
+          "enum": [
+            "uncertain_attribution",
+            "low_confidence_recollection",
+            "conflicting_records",
+            "stale_state",
+            "unfamiliar_domain",
+            "fluent_but_unverified",
+            "other"
+          ]
+        },
+        "cost": {
+          "additionalProperties": false,
+          "properties": {
+            "minutes": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "other": {
+              "description": "Any other cost, including attention demanded of another person.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retrievals": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "retrievals",
+            "minutes",
+            "other"
+          ],
+          "type": "object"
+        },
+        "detected_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "detected_condition": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "initial_judgment": {
+          "additionalProperties": false,
+          "properties": {
+            "confidence": {
+              "description": "Probability the initial judgment is right, stated before intervening.",
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "statement": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "statement",
+            "confidence"
+          ],
+          "type": "object"
+        },
+        "intervention_selected": {
+          "description": "One of available_interventions, or null: monitored, no control applied. Null entries are the comparison arm, not blanks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "decided_at": {
+              "format": "date-time",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "improved",
+                "unchanged",
+                "worsened",
+                "unscorable"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "description",
+            "decided_at"
+          ],
+          "type": "object"
+        },
+        "result_definition": {
+          "description": "Written before the outcome: what counts as improved, unchanged, worsened.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "subsequent_usefulness": {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reviewed_at": {
+              "format": "date-time",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "useful",
+                "not_useful",
+                "harmful",
+                "unscorable"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "note",
+            "reviewed_at"
+          ],
+          "type": "object"
+        },
+        "task_type": {
+          "description": "Short label used to match like tasks with like, e.g. attribution-check.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "detected_at",
+        "task_type",
+        "category",
+        "detected_condition",
+        "initial_judgment",
+        "available_interventions",
+        "intervention_selected",
+        "cost",
+        "result_definition",
+        "result",
+        "subsequent_usefulness"
+      ],
+      "type": "object"
+    },
+    "matched_comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "intervention": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "matching_basis": {
+          "description": "How tasks were matched across arms; state it before looking at outcomes, or say plainly that you did not.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "period_end": {
+          "format": "date",
+          "type": "string"
+        },
+        "period_start": {
+          "format": "date",
+          "type": "string"
+        },
+        "task_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "verdict": {
+          "description": "Small numbers earn inconclusive.",
+          "enum": [
+            "intervention_helps",
+            "no_difference_seen",
+            "intervention_hurts",
+            "inconclusive"
+          ]
+        },
+        "with_intervention": {
+          "$ref": "#/$defs/arm_counts"
+        },
+        "without_intervention": {
+          "$ref": "#/$defs/arm_counts"
+        }
+      },
+      "required": [
+        "id",
+        "intervention",
+        "task_type",
+        "matching_basis",
+        "period_start",
+        "period_end",
+        "with_intervention",
+        "without_intervention",
+        "verdict",
+        "note"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "metacognitive-intervention-ledger.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Monitoring joined to control (Nelson & Narens): each entry records a detected condition in the agent's own judgment, the intervention selected or none, its cost, and its result. Entries predict and score the agent only; no field forecasts a person.",
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "type": "array"
+    },
+    "matched_comparisons": {
+      "items": {
+        "$ref": "#/$defs/matched_comparison"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "entries",
+    "matched_comparisons"
+  ],
+  "title": "Metacognitive intervention ledger",
+  "type": "object"
+}

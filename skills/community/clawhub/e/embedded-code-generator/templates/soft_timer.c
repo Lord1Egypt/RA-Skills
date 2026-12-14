@@ -5,6 +5,7 @@
  * See soft_timer.h for the full design contract.
  */
 
+#include <stddef.h>          /* NULL：槽位空闲判断用，显式包含不依赖隐式引入 */
 #include "soft_timer.h"
 
 /* ------------------------------------------------------------------ */

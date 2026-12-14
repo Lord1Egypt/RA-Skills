@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""adapters/official_usage.py — 官方用量导出（xlsx）只读适配器（F17 · P0）
+"""adapters/official_usage.py — 官方用量导出（xlsx）只读适配器
 
 为什么需要它
 ------------
@@ -16,7 +16,7 @@
 
 设计约束
 --------
-  - **纯只读**：只打开用户自己下载的本地文件，不写不传，符合 ADR-4 / ADR-6。
+  - **纯只读**：只打开用户自己下载的本地文件，不写不传，符合只读设计约定。
   - **零新增依赖**：xlsx 本质是 zip + XML，用标准库 `zipfile` + `xml` 直接解析，
     不引入 openpyxl（技能要能在任意用户机器上跑）。
   - **按表头名映射，禁止硬编码列位**：官方导出 2026-09-13 起新增 `User Prompt` 列，
@@ -32,6 +32,7 @@
 """
 
 import datetime
+import math
 import re
 import zipfile
 from collections import defaultdict
@@ -303,18 +304,28 @@ def _require_columns(cols):
             + f"（实际识别到的表头字段：{sorted(cols)}）")
 
 
+_CREDITS_PATTERN = re.compile(r"^[+-]?(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d+)?$")
+
+
 def parse_credits(raw):
-    """积分字符串 → float。空/非数字 → 0.0（官方空值等同未计费）。"""
+    """积分单元格 → float。
+
+    空单元格（None / 空白）按官方约定视为未计费 0.0；其它值必须**完整匹配**
+    十进制数字格式，拒绝 `abc12`、`nan`、`inf` 这类残缺或非法值，且拒绝
+    非有限浮点。绝不能把脏单元格静默折算成「看起来有效的 0 元用量」——
+    该源是 L1 计费真值，一旦污染会直接影响对账结论。
+    """
     if raw is None:
         return 0.0
-    s = str(raw).strip().replace(",", "")
+    s = str(raw).strip()
     if not s:
         return 0.0
-    try:
-        return float(s)
-    except ValueError:
-        m = re.search(r"-?\d+(?:\.\d+)?", s)
-        return float(m.group(0)) if m else 0.0
+    if not _CREDITS_PATTERN.fullmatch(s):
+        raise ValueError(f"无法解析的积分值：{raw!r}（拒绝部分匹配与非有限值）")
+    value = float(s.replace(",", ""))
+    if not math.isfinite(value):
+        raise ValueError(f"积分值非有限数：{raw!r}")
+    return value
 
 
 def parse_timestamp(raw):
@@ -357,13 +368,20 @@ def load_official_usage(path, sheet=None):
 
     out = []
     skipped = 0
-    for r in rows_raw[1:]:
+    invalid_credits = []
+    for row_no, r in enumerate(rows_raw[1:], start=2):
         model = str(r[cols["model"]] if cols["model"] < len(r) else "").strip()
         if not model:
             skipped += 1
             continue
         ts = parse_timestamp(r[cols["time"]] if cols["time"] < len(r) else "")
-        credits = parse_credits(r[cols["credits"]] if cols["credits"] < len(r) else "")
+        try:
+            credits = parse_credits(
+                r[cols["credits"]] if cols["credits"] < len(r) else ""
+            )
+        except ValueError as exc:
+            invalid_credits.append(f"第 {row_no} 行（模型 {model!r}）：{exc}")
+            continue
         out.append({
             "request_id": str(r[cols["request_id"]] if cols.get("request_id", -1) < len(r)
                               and cols.get("request_id", -1) >= 0 else "").strip(),
@@ -378,6 +396,13 @@ def load_official_usage(path, sheet=None):
             "prompt": str(r[cols["prompt"]] if cols.get("prompt", -1) < len(r)
                           and cols.get("prompt", -1) >= 0 else "").strip(),
         })
+    if invalid_credits:
+        # 存在未解决的计费解析失败时拒绝给出 L1 真值，不允许残缺数据冒充官方账单。
+        raise OfficialUsageError(
+            "官方导出的「积分消耗」存在非法值，已拒绝导入 L1 真值：\n  "
+            + "\n  ".join(invalid_credits[:20])
+            + ("\n  ..." if len(invalid_credits) > 20 else "")
+        )
 
     dates = sorted(d["date"] for d in out if d["date"])
     meta = {

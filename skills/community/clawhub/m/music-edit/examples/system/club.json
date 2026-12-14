@@ -1,0 +1,1283 @@
+{
+  "title": "I Am the System (Club Mix)",
+  "artist": "Francis",
+  "album": "I Am the System",
+  "sources": {
+    "mix": {
+      "file": "master.wav",
+      "bpm": 152.025,
+      "zero": 0.56,
+      "meter": 4
+    },
+    "drums": {
+      "file": "stems/drums.wav",
+      "bpm": 152.025,
+      "zero": 0.56,
+      "meter": 4
+    },
+    "bass": {
+      "file": "stems/bass.wav",
+      "bpm": 152.025,
+      "zero": 0.56,
+      "meter": 4
+    },
+    "other": {
+      "file": "stems/other.wav",
+      "bpm": 152.025,
+      "zero": 0.56,
+      "meter": 4
+    },
+    "vocals": {
+      "file": "stems/vocals.wav",
+      "bpm": 152.025,
+      "zero": 0.56,
+      "meter": 4
+    }
+  },
+  "xfade_ms": 20,
+  "fade_in": 0.003,
+  "fade_out": 0.12,
+  "lufs": -16,
+  "peak": -1.5,
+  "clips": [
+    {
+      "name": "01 • Cue in — kick and hats",
+      "src": "drums",
+      "bar": 68,
+      "bars": 4,
+      "gain": 0.1,
+      "layers": [],
+      "repeat": 2,
+      "hp": [
+        58,
+        40,
+        28
+      ],
+      "lp": [
+        7000,
+        14500,
+        19000
+      ],
+      "fade_in": 0.006
+    },
+    {
+      "name": "09 • Bass arrives",
+      "src": "mix",
+      "bar": 68,
+      "bars": 4,
+      "gain": -0.5,
+      "layers": [
+        {
+          "src": "other",
+          "bar": 1,
+          "bars": 2,
+          "offset_beats": 16,
+          "gain": -6,
+          "repeat": 2,
+          "fade_in": 0.7,
+          "fade_out": 0.5
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "name": "17 • Dub rhythm",
+      "src": "drums",
+      "bar": 44,
+      "bars": 4,
+      "gain": -0.7,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 44,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -0.9,
+          "repeat": 2
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 3,
+          "offset_beats": 16,
+          "gain": -3.5,
+          "fade_in": 0.6,
+          "fade_out": 0.7
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 28,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "name": "25 • Vocal tease",
+      "src": "drums",
+      "bar": 42,
+      "bars": 8,
+      "gain": -0.6,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 42,
+          "bars": 8,
+          "offset_beats": 0,
+          "gain": -0.8
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.78,
+          "offset_beats": 4.0,
+          "gain": 0,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.78,
+          "offset_beats": 5.5,
+          "gain": -4,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.78,
+          "offset_beats": 7.0,
+          "gain": -8,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.8,
+          "offset_beats": 20.0,
+          "gain": -2,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.8,
+          "offset_beats": 21.5,
+          "gain": -6,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.8,
+          "offset_beats": 23.0,
+          "gain": -10,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 2,
+          "offset_beats": 24,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 2.84163788850518,
+          "fade_out": 0.03
+        }
+      ],
+      "hp": [
+        32,
+        35,
+        60,
+        130
+      ]
+    },
+    {
+      "name": "33 • Signal",
+      "src": "mix",
+      "bar": 0,
+      "bars": 8,
+      "gain": -0.4,
+      "layers": [
+        {
+          "src": "drums",
+          "bar": 68,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -4,
+          "hp": [
+            70,
+            95,
+            170,
+            350
+          ],
+          "fade_out": 0.4
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 28,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ]
+    },
+    {
+      "name": "41 • Breakbeat drop",
+      "src": "mix",
+      "bar": 8,
+      "bars": 16,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "Broken beat • bass withdrawal",
+      "src": "drums",
+      "bar": 16,
+      "bars": 8,
+      "gain": 1.2,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 16,
+          "bars": 8,
+          "offset_beats": 0,
+          "gain": -0.8,
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -1
+            ],
+            [
+              0.85,
+              -10
+            ],
+            [
+              1,
+              -28
+            ]
+          ]
+        },
+        {
+          "src": "other",
+          "bar": 1,
+          "bars": 2,
+          "offset_beats": 0,
+          "gain": -5,
+          "repeat": 4,
+          "loop_ms": 100,
+          "fade_in": 0.45,
+          "fade_out": 0.6,
+          "lp": [
+            1100,
+            5000,
+            13500
+          ]
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.76,
+          "offset_beats": 8.0,
+          "gain": -1,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.76,
+          "offset_beats": 9.5,
+          "gain": -5,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.76,
+          "offset_beats": 11.0,
+          "gain": -9,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.76,
+          "offset_beats": 22.0,
+          "gain": -2,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.76,
+          "offset_beats": 23.5,
+          "gain": -6,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.76,
+          "offset_beats": 25.0,
+          "gain": -10,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 28,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ]
+    },
+    {
+      "name": "65 • Tension",
+      "src": "drums",
+      "bar": 24,
+      "bars": 2,
+      "gain": 0.7,
+      "layers": [
+        {
+          "src": "other",
+          "bar": 1,
+          "bars": 2,
+          "offset_beats": 0,
+          "gain": -4,
+          "repeat": 4,
+          "loop_ms": 100,
+          "fade_in": 0.45,
+          "fade_out": 0.6,
+          "lp": [
+            1100,
+            5000,
+            13500
+          ]
+        },
+        {
+          "src": "other",
+          "bar": 60,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -3
+        },
+        {
+          "src": "drums",
+          "bar": 28,
+          "bars": 2,
+          "offset_beats": 24,
+          "gain": -3,
+          "hp": 120
+        }
+      ],
+      "repeat": 4,
+      "lp": [
+        2100,
+        4500,
+        16000
+      ]
+    },
+    {
+      "name": "73 • Voice and silence",
+      "src": "mix",
+      "bar": 26,
+      "bars": 8,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "81 • Drop two",
+      "src": "mix",
+      "bar": 34,
+      "bars": 6,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "87 • Dub delay",
+      "src": "mix",
+      "bar": 36,
+      "bars": 4,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "vocals",
+          "bar": 26,
+          "bars": 1.58,
+          "offset_beats": 0.8,
+          "gain": -4,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 26,
+          "bars": 1.58,
+          "offset_beats": 3.8,
+          "gain": -8,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 26,
+          "bars": 1.58,
+          "offset_beats": 6.8,
+          "gain": -12,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 12,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ],
+      "lp": [
+        6000,
+        12000,
+        19000
+      ]
+    },
+    {
+      "name": "91 • Ratchet",
+      "src": "mix",
+      "bar": 34,
+      "bars": 4,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.78,
+          "offset_beats": 0,
+          "gain": 1,
+          "hp": 200
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.375,
+          "offset_beats": 4,
+          "gain": -1,
+          "repeat": 2,
+          "hp": 270
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.25,
+          "offset_beats": 8,
+          "gain": -2,
+          "repeat": 3,
+          "hp": 350
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.125,
+          "offset_beats": 12,
+          "gain": -4,
+          "repeat": 6,
+          "hp": 450,
+          "fade_out": 0.1
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 12,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ]
+    },
+    {
+      "name": "95 • Bass turns",
+      "src": "mix",
+      "bar": 40,
+      "bars": 10,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "Four to the floor • dub",
+      "src": "drums",
+      "bar": 42,
+      "bars": 8,
+      "gain": -0.4,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 42,
+          "bars": 8,
+          "offset_beats": 0,
+          "gain": -0.3
+        },
+        {
+          "src": "other",
+          "bar": 1,
+          "bars": 2,
+          "offset_beats": 0,
+          "gain": -4,
+          "repeat": 4,
+          "loop_ms": 100,
+          "fade_in": 0.45,
+          "fade_out": 0.6,
+          "lp": [
+            1100,
+            5000,
+            13500
+          ]
+        },
+        {
+          "src": "vocals",
+          "bar": 50,
+          "bars": 1.84,
+          "offset_beats": 2.0,
+          "gain": -6,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 50,
+          "bars": 1.84,
+          "offset_beats": 3.5,
+          "gain": -10,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 50,
+          "bars": 1.84,
+          "offset_beats": 5.0,
+          "gain": -14,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.74,
+          "offset_beats": 20.0,
+          "gain": -1,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.74,
+          "offset_beats": 21.5,
+          "gain": -5,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.74,
+          "offset_beats": 23.0,
+          "gain": -9,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 28,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ],
+      "curve": [
+        [
+          0,
+          -0.6
+        ],
+        [
+          0.7,
+          0
+        ],
+        [
+          1,
+          -0.8
+        ]
+      ]
+    },
+    {
+      "name": "113 • Call and response",
+      "src": "mix",
+      "bar": 50,
+      "bars": 10,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "123 • Aftershock",
+      "src": "mix",
+      "bar": 68,
+      "bars": 6,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "vocals",
+          "bar": 58,
+          "bars": 0.75,
+          "offset_beats": 8.0,
+          "gain": -1,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 58,
+          "bars": 0.75,
+          "offset_beats": 9.5,
+          "gain": -5,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 58,
+          "bars": 0.75,
+          "offset_beats": 11.0,
+          "gain": -9,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 20,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ]
+    },
+    {
+      "name": "129 • Bass falls away",
+      "src": "mix",
+      "bar": 60,
+      "bars": 4,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "133 • Breaks under the synth",
+      "src": "drums",
+      "bar": 24,
+      "bars": 2,
+      "gain": -0.4,
+      "layers": [
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 3,
+          "offset_beats": 0,
+          "gain": -4,
+          "fade_out": 0.55
+        },
+        {
+          "src": "vocals",
+          "bar": 26,
+          "bars": 1.55,
+          "offset_beats": 4.0,
+          "gain": -5,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 26,
+          "bars": 1.55,
+          "offset_beats": 5.5,
+          "gain": -9,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 26,
+          "bars": 1.55,
+          "offset_beats": 7.0,
+          "gain": -13,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "name": "Low-pass interlude • first call returns",
+      "src": "mix",
+      "bar": 60,
+      "bars": 4,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "vocals",
+          "bar": 3,
+          "bars": 4.95,
+          "offset_beats": 8,
+          "gain": -1.2,
+          "fade_in": 0.16,
+          "fade_out": 0.07
+        },
+        {
+          "src": "other",
+          "bar": 1,
+          "bars": 2,
+          "offset_beats": 0,
+          "gain": -3,
+          "repeat": 4,
+          "loop_ms": 100,
+          "fade_in": 0.45,
+          "fade_out": 0.6,
+          "lp": [
+            1100,
+            5000,
+            13500
+          ]
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 28,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ],
+      "repeat": 2,
+      "hp": [
+        55,
+        100,
+        170,
+        300
+      ],
+      "lp": [
+        13000,
+        3800,
+        1800,
+        6800
+      ],
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.6,
+          -2
+        ],
+        [
+          1,
+          -4
+        ]
+      ]
+    },
+    {
+      "name": "145 • Snare climb",
+      "src": "mix",
+      "bar": 64,
+      "bars": 4,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "149 • Kick roll",
+      "src": "mix",
+      "bar": 68,
+      "bars": 4,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "vocals",
+          "bar": 55,
+          "bars": 0.93,
+          "offset_beats": 4.0,
+          "gain": -4,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 55,
+          "bars": 0.93,
+          "offset_beats": 5.5,
+          "gain": -8,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 12,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ]
+    },
+    {
+      "name": "153 • Roll into the bass",
+      "src": "drums",
+      "bar": 68,
+      "bars": 4,
+      "gain": 0.2,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 16,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -0.8
+        },
+        {
+          "src": "other",
+          "bar": 16,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -3
+        },
+        {
+          "src": "drums",
+          "bar": 16,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -7,
+          "hp": 250,
+          "fade_out": 0.15
+        }
+      ]
+    },
+    {
+      "name": "157 • Acid pulse",
+      "src": "mix",
+      "bar": 44,
+      "bars": 2,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 3,
+          "offset_beats": 0,
+          "gain": -5
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.8,
+          "offset_beats": 0.0,
+          "gain": -2,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.8,
+          "offset_beats": 1.5,
+          "gain": -6,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 11,
+          "bars": 0.8,
+          "offset_beats": 3.0,
+          "gain": -10,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 12,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "name": "161 • High breaks",
+      "src": "mix",
+      "bar": 68,
+      "bars": 4,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "drums",
+          "bar": 34,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -6,
+          "hp": 320
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.8,
+          "offset_beats": 4.0,
+          "gain": -1,
+          "pan": 0,
+          "hp": 160,
+          "lp": 9200,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.8,
+          "offset_beats": 5.5,
+          "gain": -5,
+          "pan": 0.58,
+          "hp": 160,
+          "lp": 5800,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        },
+        {
+          "src": "vocals",
+          "bar": 14,
+          "bars": 0.8,
+          "offset_beats": 7.0,
+          "gain": -9,
+          "pan": -0.58,
+          "hp": 160,
+          "lp": 3900,
+          "fade_in": 0.012,
+          "fade_out": 0.065
+        }
+      ]
+    },
+    {
+      "name": "165 • Blackout",
+      "src": "drums",
+      "bar": 48,
+      "bars": 2,
+      "gain": -0.25,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 44,
+          "bars": 2,
+          "offset_beats": 0,
+          "gain": -2
+        },
+        {
+          "src": "vocals",
+          "bar": 50,
+          "bars": 1.96,
+          "offset_beats": 8,
+          "gain": -1,
+          "fade_out": 0.05
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 12,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ],
+      "repeat": 2,
+      "hp": [
+        35,
+        42,
+        110,
+        600
+      ],
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.5,
+          0
+        ],
+        [
+          0.58,
+          -10
+        ],
+        [
+          0.8,
+          -14
+        ],
+        [
+          1,
+          -28
+        ]
+      ]
+    },
+    {
+      "name": "169 • Peak",
+      "src": "mix",
+      "bar": 42,
+      "bars": 8,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "other",
+          "bar": 34,
+          "bars": 4,
+          "offset_beats": 16,
+          "gain": -2
+        }
+      ]
+    },
+    {
+      "name": "177 • Last vocal",
+      "src": "mix",
+      "bar": 50,
+      "bars": 10,
+      "gain": 0,
+      "layers": []
+    },
+    {
+      "name": "187 • Release",
+      "src": "mix",
+      "bar": 68,
+      "bars": 6,
+      "gain": 0,
+      "layers": [
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 1,
+          "offset_beats": 20,
+          "gain": -4,
+          "reverse": true,
+          "hp": 350,
+          "fade_in": 1.42081894425259,
+          "fade_out": 0.03
+        }
+      ]
+    },
+    {
+      "name": "193 • Mix out — bass",
+      "src": "drums",
+      "bar": 44,
+      "bars": 4,
+      "gain": -0.65,
+      "layers": [
+        {
+          "src": "bass",
+          "bar": 44,
+          "bars": 4,
+          "offset_beats": 0,
+          "gain": -1.7,
+          "repeat": 2,
+          "fade_out": 0.5
+        },
+        {
+          "src": "other",
+          "bar": 0,
+          "bars": 3,
+          "offset_beats": 0,
+          "gain": -5,
+          "fade_out": 0.4
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "name": "201 • Mix out — kick and hats",
+      "src": "drums",
+      "bar": 68,
+      "bars": 4,
+      "gain": 0,
+      "layers": [],
+      "repeat": 2,
+      "hp": [
+        32,
+        38,
+        53,
+        80
+      ],
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.86,
+          0
+        ],
+        [
+          1,
+          -3
+        ]
+      ],
+      "fade_out": 0.23
+    }
+  ],
+  "target_seconds": 328.3671
+}

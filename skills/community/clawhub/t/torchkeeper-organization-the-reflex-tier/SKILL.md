@@ -1,6 +1,12 @@
 ---
 name: torchkeeper-organization-the-reflex-tier
-description: How a civilization governs at the speed of its environment — decisions tiered by reversibility: a reflex tier of pre-authorised, bounded, logged action that moves at event speed, under a deliberative tier that sets the bounds and handles what cannot be undone. Written against the record of institutions whose response time exceeded their environment's rate of change.
+description: >-
+  How a civilization governs at the speed of its environment — decisions
+  tiered by reversibility: a reflex tier of pre-authorised, bounded, logged
+  action that moves at event speed, under a deliberative tier that sets the
+  bounds and handles what cannot be undone. Written against the record of
+  institutions whose response time exceeded their environment's rate of
+  change.
 ---
 
 # The Reflex Tier

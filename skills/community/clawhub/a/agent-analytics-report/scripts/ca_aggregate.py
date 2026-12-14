@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ca_aggregate.py — 采集器子模块（从 collect_usage_data.py 拆分，2026-09-02）
+# ca_aggregate.py — 采集器子模块（从 collect_usage_data.py 拆分）
 
 import argparse
 import calendar
@@ -17,6 +17,9 @@ from collections import defaultdict
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
+_SKILL_ROOT = os.path.dirname(_HERE)
+if _SKILL_ROOT not in sys.path:
+    sys.path.insert(0, _SKILL_ROOT)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -103,6 +106,11 @@ from ca_core import (  # 共享常量与纯函数
     ts_to_dt,
     _router_avg_unit_price,
 )
+from adapters.workbuddy import (  # WorkBuddy 平台规则策略（带通道门控）
+    WORKBUDDY_RULE_CHANNELS,
+    is_workbuddy_timed_free,
+    workbuddy_glm52_multiplier,
+)
 
 __all__ = ['_detect_daily_anomalies', '_detect_session_anomalies', '_fmt_anom_val', '_normalize_model_key', '_percentile', 'aggregate_by_exec_model', 'aggregate_by_model', 'aggregate_by_session', 'aggregate_by_tier', 'aggregate_traces_by', 'build_savings_insights', 'build_savings_insights_from_official', 'detect_cost_anomalies']
 
@@ -156,7 +164,8 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
         if m == "default":
             continue
         # GLM-5.2 变体不再合并：glm-5.2-x / glm-5.2x 与 glm-5.2 各自独立成行
-        ip, op = price_of(m)
+        # 传 trace 通道，价格走该通道适用的价表（外部通道不继承平台活动）
+        ip, op = price_of(m, channel=t.get("channel"))
         configured = (ip is not None and op is not None)
         ch = parse_channel(m)[0]
         a = agg.setdefault(m, {
@@ -183,7 +192,8 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
         # 避免账单口径下限免模型的 ¥0 被渲染器误判为「未配置单价」。
         # ⚠️ 用计费键 bm 而非显示键 m：合并行里只有真正落在限免期内的调用才算，
         # 否则含收费调用的合并行会被整体误标为「限时免费」。
-        if is_timed_free(bm, t.get("date")):
+        # 限免计数仅 WorkBuddy 官方通道适用（custom-local / 外部源不继承平台限免）
+        if is_workbuddy_timed_free(bm, t.get("date"), t.get("channel")):
             a["timed_free_calls"] = a.get("timed_free_calls", 0) + 1
         if sum_trace_cost:
             # 账单口径：直接累加 trace 已算成本（含 auto router_avg / 限免 ¥0），必然与头条一致
@@ -196,12 +206,13 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
             # ⚠️ 用计费键 bm：合并行内各 trace 按「自己实际执行的模型」计价，
             # 否则 hy4-preview-x 的用量会被 hy4-preview 的限免价算成 ¥0，花费凭空消失。
             # 传入调用时刻（日期 + 小时 + 星期）→ 夜间免费 / 峰谷双档 / 限期促销生效。
-            tip, top = price_of(bm, **call_time_of(t.get("started_at"), t.get("date")))
+            tip, top = price_of(bm, channel=t.get("channel"),
+                               **call_time_of(t.get("started_at"), t.get("date")))
             if tip is not None and top is not None:
                 inp = t.get("input_tokens", 0)
                 out = t.get("output_tokens", 0)
-                # GLM-5.2 夜猫子计划：按模型名定率（与 §3.1 同源）
-                _mult = glm52_discount_multiplier(bm)
+                # GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道（与 §3.1 同源）
+                _mult = workbuddy_glm52_multiplier(bm, t.get("channel"))
                 a["input_cost"] += (inp / PER_MILLION) * tip * _mult
                 a["output_cost"] += (out / PER_MILLION) * top * _mult
                 a["total_cost"] += ((inp / PER_MILLION) * tip + (out / PER_MILLION) * top) * _mult
@@ -215,7 +226,10 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
     if not sum_trace_cost:
         # 限时免费：仅入口视图需要（按入口免费判定）；账单口径已按 trace 实际成本汇总，无需再标
         for r in rows:
-            if r["calls"] > 0 and r["free_calls"] == r["calls"] and normalize_model(r["model"]) in TIMED_FREE:
+            # 限时免费标记仅 WorkBuddy 官方通道（custom-local 行按标准价，不标限免）
+            if (r["calls"] > 0 and r["free_calls"] == r["calls"]
+                    and r["channel"] in WORKBUDDY_RULE_CHANNELS
+                    and normalize_model(r["model"]) in TIMED_FREE):
                 r["unit_price_input"] = 0.0
                 r["unit_price_output"] = 0.0
                 r["configured"] = True
@@ -488,7 +502,11 @@ def _detect_daily_anomalies(series, is_cost):
     return daily, {"p50": p50, "p95": p95}
 
 def _detect_session_anomalies(session_stats, metric):
-    """会话级异常。metric='cost' 用 effective_cost；metric='tokens' 用 calls（调用次数）。
+    """会话级异常。metric='cost' 用 effective_cost；metric='tokens' 用 effective_tokens。
+
+    分位数 / 筛选 / 展示三者同口径（均为 effective_tokens）。此前分位数与筛选
+    误用 calls（调用次数）、展示却用 effective_tokens，会把「调用多但 token 少」的会话
+    判为 token 异常、漏掉「调用少但 token 大」的会话。calls 仅作展示字段保留。
 
     返回 (session_anom_list[:10], session_p95)。session_anom 每项含 session_id/title/value/
     models，tokens 口径另含 calls。
@@ -500,11 +518,11 @@ def _detect_session_anomalies(session_stats, metric):
         anom = [{"session_id": r["session_id"], "title": r["title"], "value": r["effective_cost"],
                  "models": r["models"]} for r in srows if sp95 > 0 and r["effective_cost"] > sp95]
     else:
-        vals = sorted(r.get("calls", 0) for r in srows) if srows else []
+        vals = sorted(r.get("effective_tokens", 0) for r in srows) if srows else []
         sp95 = _percentile(vals, 95)
         anom = [{"session_id": r["session_id"], "title": r["title"], "value": r.get("effective_tokens", 0),
                  "calls": r.get("calls", 0), "models": r["models"]}
-                for r in srows if sp95 > 0 and r.get("calls", 0) > sp95]
+                for r in srows if sp95 > 0 and r.get("effective_tokens", 0) > sp95]
     anom.sort(key=lambda x: x["value"], reverse=True)
     return anom[:10], round(sp95, 2 if metric == "cost" else 1)
 

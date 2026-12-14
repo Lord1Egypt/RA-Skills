@@ -150,6 +150,34 @@ vmware-monitor deployment-size [--target <name>]
 
 > These four commands resolve config **without opening a SOAP session** and only ever GET, so they still degrade gracefully when vCenter is mid-patch (answering 503). The three REST commands' endpoints are spec-verified, but their JSON field names are read defensively pending a live 9.1 vCenter replay — each result carries a `note` that self-labels the parse as best-effort.
 
+## Migration Assessment (read-only)
+
+```bash
+vmware-monitor migration assess [--scope all|cluster|folder|vapp] [--scope-value <v>] \
+  [--details] [--limit <n>] [--wave-limit <n>] [--max-vms-per-wave <n>] \
+  [--destination <dir>] [--target <name>]
+vmware-monitor migration candidates [--scope ...] [--scope-value <v>] \
+  [--name <substr>] [--readiness blocked|unmeasured|ready] [--limit <n>] [--target <name>]
+```
+
+- `migration assess`: Summary of per-VM readiness (blocked / unmeasured / ready), blocker and attention counts, advisory waves, coverage gaps and method notes. `--details` adds per-VM rows and top-N dependency findings (raise `--limit` to see more). It never executes a migration.
+- `migration candidates`: Top-N VM rows ordered blocked → unmeasured → ready. The envelope's `truncated`/`total`/`hint` say when rows were cut: raise `--limit` or narrow with `--name`/`--readiness`/`--scope`. There is no offset paging. `ready` means every required field was read and no blocker was found; it is not a target-platform compatibility guarantee.
+- `--destination <dir>` writes a self-contained HTML report plus CSV files (VM, blocker, dependency, wave, coverage-gap) to that host directory. Over a network MCP transport the path must be inside `VMWARE_MCP_FILE_ROOT`; configuration directories are refused. No file is written by default. Read-only refers to vSphere: this local file write is an explicit opt-in side effect and no vSphere object is modified.
+- An unknown cluster/folder/vApp value is a teaching error, never an empty result. Tag-based scope is not implemented in this version. Full semantics: [`migration-assessment.md`](migration-assessment.md).
+
+## HyperArmor Deployment Summary (read-only, optional)
+
+```bash
+vmware-monitor hyperarmor-summary --target <console-alias> [--config <file>]
+```
+
+- Reads one stored deployment summary from a configured HyperArmor Console. It does not contact vCenter or ESXi; the only request is the fixed `GET /api/v1/deployment/summary`.
+- The alias comes from `hyperarmor_consoles` in `config.yaml` (or the file passed with `--config`) and must not collide with a `targets:` name.
+- Requires `url` (https), an existing `ca_file` PEM, and a bearer token in the environment variable named by `token_env`. The token is read at call time and never printed.
+- Prints one JSON object with `source`, `observedAt`, `summaryAgeSeconds`, `summaryFreshness` (always `unknown`) and aggregate `summary` counts. Per-console `rows` are dropped.
+- Failures are fixed codes on stderr with exit 1: `AUTHORIZATION_DENIED`, `SERVICE_ERROR`, `INVALID_RESPONSE`, `RESPONSE_TOO_LARGE`, `TIMEOUT`, `INVALID_CONFIGURATION`. Upstream response text is never copied.
+- Not validated against a real HyperArmor Console. MCP tool: `get_hyperarmor_deployment_summary`.
+
 ## Scanning & Daemon
 
 ```bash

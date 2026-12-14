@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset_name": "wxmp-sensitive-words-replace-v1",
+  "description": "个人主体微信小程序提审前高危触发词规则库与 1 对 1 安全替代词典（覆盖深度合成/AI 误判、虚拟支付、UGC 社交、强监管金融医疗）。",
+  "ignored_dirs": [
+    ".git",
+    "node_modules",
+    "tests",
+    "test",
+    "__tests__",
+    "docs",
+    "dist",
+    "build",
+    "miniprogram_npm"
+  ],
+  "scan_extensions": [
+    ".json",
+    ".wxml",
+    ".xml",
+    ".js",
+    ".ts",
+    ".wxss"
+  ],
+  "external_ai_domains": [
+    "api.openai.com",
+    "api.anthropic.com",
+    "generativelanguage.googleapis.com",
+    "api.deepseek.com",
+    "openrouter.ai",
+    "dashscope.aliyuncs.com",
+    "ark.cn-beijing.volces.com",
+    "api.moonshot.cn",
+    "api.minimax.chat"
+  ],
+  "word_rules": [
+    {
+      "id": "WX-AI-001",
+      "category": "ai_deep_synthesis",
+      "severity": "blocker",
+      "title": "页面或配置包含「AI / 人工智能 / 大模型」字眼（易触发个人主体深度合成误判）",
+      "pattern": "(?:(?<![A-Za-z0-9_])AI(?![A-Za-z0-9_])|人工智能|大模型|生成式|AIGC|深度合成|智能问答|智能对话|AI助手|AI\\s*助手)",
+      "replacement_suggestion": "建议替换为：『纯本地计算工具』『效率参数估算』『离线规则自检器』『模型/方案费用测算』",
+      "why": "个人主体无深度合成与算法备案资质；即使底层是纯本地公式计算，只要标题、文案或字段带 AI/大模型/问答字样，极易被机审或初审直接判定涉深度合成服务而驳回。"
+    },
+    {
+      "id": "WX-AI-002",
+      "category": "ai_deep_synthesis",
+      "severity": "blocker",
+      "title": "包含具体大模型品牌或 Agent 术语（GPT / Claude / Gemini / Agent / Prompt）",
+      "pattern": "(?i)(?:\\bChatGPT\\b|\\bGPT-?[3456]\\b|\\bClaude\\b|\\bGemini\\b|\\bDeepSeek\\b|\\bLLM\\b|\\bAgent\\b|\\bPrompt\\b|智能体|提示词问答)",
+      "replacement_suggestion": "建议替换为：『方案 A / 方案 B』『标准档 / 高配档』『云端服务调用』『自定义规则模板』",
+      "why": "品牌大模型词与 Agent/Prompt 对话词会强化“生成式对话服务”表征，增加个人主体类目拒审风险。"
+    },
+    {
+      "id": "WX-AI-003",
+      "category": "ai_deep_synthesis",
+      "severity": "warning",
+      "title": "包含 Token / 上下文窗口等典型大模型计费术语",
+      "pattern": "(?i)(?:\\bTokens?\\b|百万\\s*Token|上下文窗口|提示词缓存)",
+      "replacement_suggestion": "如面向个人主体纯算账工具，建议去敏改为：『千字/百万字符用量』『单次请求规模』『重复内容复用率』",
+      "why": "在去敏重提（has_ai: false）时，将界面可见的 Token 术语替换为通用“字符/用量”口径可显著降低复审误伤概率。"
+    },
+    {
+      "id": "WX-PAY-001",
+      "category": "commerce_payment",
+      "severity": "blocker",
+      "title": "个人主体小程序出现收费/充值/下单/会员付费引导词",
+      "pattern": "(?:立即购买|付费解锁|开通会员|VIP\\s*充值|扫码付款|打赏支持|微信支付|限时抢购|下单购买)",
+      "replacement_suggestion": "个人主体不支持交易与虚拟支付，请移除全部付费/打赏/购买入口与引导文案，改为纯免费离线工具展示。",
+      "why": "个人主体不开放电商与虚拟支付类目，出现支付或收费引导会直接触发主体与类目不符驳回。"
+    },
+    {
+      "id": "WX-UGC-001",
+      "category": "ugc_social",
+      "severity": "blocker",
+      "title": "包含公开社区/发帖/评论广场等 UGC 社交特征词",
+      "pattern": "(?:发布动态|发帖交流|广场热议|公开评论区|关注好友|私信聊天|社区论坛)",
+      "replacement_suggestion": "个人主体严禁开放 UGC 公开社交功能；请移除发帖/评论模块，仅保留个人本机存储与微信好友卡片分享。",
+      "why": "UGC 社交内容安全审核要求企业主体与对应资质，个人主体含此类页面几乎必拒。"
+    },
+    {
+      "id": "WX-REG-001",
+      "category": "regulated_industry",
+      "severity": "blocker",
+      "title": "包含强监管金融荐股或医疗诊断敏感词",
+      "pattern": "(?:股票推荐|必涨牛股|基金代购|贷款审批|线上问诊|开具处方|疾病诊断)",
+      "replacement_suggestion": "请移除金融/医疗诊断类表述；仅可保留中性的通用数值计算器并附『结果仅供日常参考』提示。",
+      "why": "金融与医疗类目要求严格特种行业许可，个人主体不可触碰。"
+    }
+  ]
+}

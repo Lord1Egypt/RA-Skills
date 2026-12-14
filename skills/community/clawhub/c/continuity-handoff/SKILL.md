@@ -1,21 +1,23 @@
 ---
 name: continuity-handoff
-description: Prepare a compact, durable handoff between OpenClaw sessions or agents without copying the full conversation. Use /compact for same-session context reduction; use this skill when work must continue in a fresh session or another runtime.
+description: "Prepare a compact handoff to another OpenClaw session or agent. Use when work must resume elsewhere with decisions, verified evidence and a precise next action."
 ---
 
 # Continuity Handoff
 
-Preserve the work that must continue, not the whole transcript. OpenClaw's
-native session controls manage the conversation; this skill writes a concise
-project handoff only when useful and keeps the next session's work distinct.
+Try `/skill continuity-handoff Prepare a handoff for the next session. Keep this one open.`
+
+Give the receiving agent enough information to verify the current state and
+take the next step. Keep the transcript and session controls with the owner.
 
 ## Choose the right continuity action
 
 - Use `/compact` when the same OpenClaw session should continue with a shorter
   context. Compaction summarizes older conversation in that session.
-- Use `/new` when the user wants a fresh session for the same chat. OpenClaw
-  archives the current session and starts a fresh one; it does not copy the
-  transcript into the new session.
+- For a fresh chat, `/new` normally archives the session and starts another.
+  In the Control UI, with `session.dmScope: "main"` on the main session, it
+  can reset that session in place. If preserving the original is essential,
+  use a separate session that the operator can verify before transferring work.
 - Use `/reset` only when the user wants to reset the current session in place.
 - Use `/fork` only when the user explicitly wants an independent copy of the
   conversation. Do not use it as a context-reduction shortcut.
@@ -23,10 +25,8 @@ project handoff only when useful and keeps the next session's work distinct.
 These command semantics are defined in the [OpenClaw session commands](https://docs.openclaw.ai/tools/slash-commands)
 and [session management guide](https://docs.openclaw.ai/session).
 
-These are OpenClaw native commands. Do not invent Codex Thread IDs, Profiles,
-CODEX_HOME paths, rollout files, or Codex task-creation APIs for an OpenClaw
-session. OpenClaw session metadata may be unavailable to the agent; record only
-what the live runtime exposes and mark the rest unknown.
+Record only the session and agent metadata OpenClaw actually exposes. Leave
+unavailable identifiers unknown.
 
 ## Prepare a handoff
 
@@ -43,20 +43,28 @@ what the live runtime exposes and mark the rest unknown.
 4. Fill [the OpenClaw packet template](references/packet-template.md). Record
    the OpenClaw agent/session identity and Gateway/device only when available;
    project and repository identity are separate from machine-local paths.
-5. If the project is in a verified Git worktree, use the bundled
-   `scripts/write-continuity-packet.mjs` to scan for high-confidence secrets
-   and atomically write `.traverse/continuity/<work-slug>.md`. Confirm the exact
-   project root before writing. If there is no verified Git worktree, no
-   authorized file tool, or no safe destination, return the packet in the
-   conversation instead. Never place a packet with secrets in a shared project
-   or agent workspace.
-6. Verify that the written packet exists, is readable, and is not ignored when
-   version control is expected. Do not commit or publish it automatically.
-7. If the user explicitly asks to move to a fresh OpenClaw session now, give
-   them the exact packet path and then use `/new` as a standalone message only
-   when the active channel permits it. In the new session, ask the agent to
-   read that packet and acknowledge the mission, checkpoint, verified facts,
-   next action, and protected state before implementation.
+5. When an authorized Git workspace, Node.js and Git are available, prepare a
+   reviewed, secret-free draft. Set `PROJECT_ROOT` to the verified worktree,
+   `WORK_SLUG` to a fresh lowercase hyphenated name and `PACKET_FILE` to the
+   authorized draft path. Run the bundled writer in the same execution context.
+
+   ```bash
+   node "{baseDir}/scripts/write-continuity-packet.mjs" \
+     --project-root "$PROJECT_ROOT" --work-slug "$WORK_SLUG" --packet-file "$PACKET_FILE"
+   ```
+
+   It checks for common secret patterns and writes `.traverse/continuity/<work-slug>.md`
+   atomically. Check for an existing packet before writing. If the helper cannot
+   run, return a redacted packet in the authorized private conversation. In a
+   shared channel, disclose only what that audience may see.
+6. Read the resulting file and confirm Git sees it. Do not commit or publish it
+   automatically. Confirm that the recipient can reach the same project before
+   relying on a local path.
+7. For an explicitly requested transition, give the operator the packet location
+   and a prompt for the recipient. Let the operator issue any native session
+   command in a supported channel. Printing the command does not execute it.
+   Confirm the actual destination and ask the recipient to read back the goal,
+   checkpoint, verified facts, next action and protected state before resuming.
 8. If the user only asked to prepare a handoff, stop after verifying the packet.
    Do not archive, reset, fork, message another agent, or create a session.
 

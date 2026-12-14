@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "id": "ai-launch-cost-audit",
+  "slug": "ai-launch-cost-audit",
+  "name": "AI 工程上线前 10 项安检与 Token 成本算账",
+  "name_en": "AI Launch 10-Point Audit & True Token Cost Calculator",
+  "version": "1.0.1",
+  "author": {
+    "name": "CharisMao",
+    "handle": "@cnmyxs"
+  },
+  "license": "MIT",
+  "category": "developer-tools",
+  "tags": [
+    "ai-engineering",
+    "cost-audit",
+    "agent-safety",
+    "token-calculator",
+    "launch-checklist"
+  ],
+  "description": "面向 AI Agent、RAG 与大模型工作流上线前的纯本地确定性算账与 10 项硬验收工具：同时核算显性 Token 账单（含缓存命中与重试倍率）与隐性人工返工单价，并基于 4 项一票否决红线输出 Go/No-Go 裁定。",
+  "description_en": "Offline deterministic pre-launch 10-point safety checklist and true cost-per-verified-output calculator (token spend + human rework) for AI agents and LLM workflows.",
+  "entry": "SKILL.md",
+  "skill_file": "SKILL.md",
+  "compatibility": [
+    "red-skill",
+    "workbuddy",
+    "skillhub",
+    "clawhub",
+    "agent-skills-v1"
+  ],
+  "triggers": [
+    "AI 上线前验收",
+    "Agent 上线安检",
+    "Token 成本算账",
+    "算清返工单价",
+    "ai launch audit",
+    "token cost calculator"
+  ],
+  "runtime": {
+    "language": "python",
+    "min_version": "3.10",
+    "dependencies": [],
+    "offline_only": true
+  },
+  "scripts": [
+    {
+      "id": "audit_calc",
+      "path": "scripts/audit_calc.py",
+      "command": "python3 scripts/audit_calc.py --input <config.json> --format markdown",
+      "deterministic": true,
+      "description": "零外部依赖 Python 确定性算账与 10 项上线红线打分 CLI"
+    }
+  ],
+  "examples": [
+    "examples/case_01_agent_routing.json",
+    "examples/case_01_output_sample.md",
+    "examples/case_02_lowcode_exit.json"
+  ],
+  "permissions": {
+    "network": false,
+    "external_api_keys": false,
+    "telemetry": false,
+    "filesystem": "read_input_json_only",
+    "shell_exec": "local_python_script_only",
+    "privacy_note": "100% 本地确定性计算，不发起任何外部网络请求，不采集或上传任何项目配置与业务数据。"
+  }
+}

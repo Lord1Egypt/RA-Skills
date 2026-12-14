@@ -6,6 +6,11 @@ records that might matter grouped and tagged, what each group totals where the
 grouping holds, the gaps and missing receipts, and the questions the preparer
 will ask. Candor organizes the facts; the preparer decides the tax treatment.
 
+**A business workspace** (`workspace_setup.kind` is `business`): load
+[Business taxes and preparer handoff](references/business-taxes.md) to start
+from `taxes.get`, save tax inputs and payment marks, confirm 1099 contractors,
+and build `tax_estimate` or `for_my_preparer` pages.
+
 ## Workflow
 
 Work through these steps in order:
@@ -109,8 +114,10 @@ Want to go through the 9 mixed orders now?
 
 ## Gotchas
 
-- Never call a record a deduction or estimate tax owed. Say "candidate" or
-  "to review", and leave treatment to the preparer.
+- Never call a record a deduction. On a personal workspace, do not estimate
+  tax owed; on a business workspace, state safe-harbor and set-aside
+  assumptions clearly and leave final tax treatment to the preparer. Say
+  "candidate" or "to review" for records.
 - Merchant name and category do not establish tax treatment. A purchase at
   an office supply store can be personal.
 - Do not invent a business purpose, a split, or a receipt. Ask, or list it as
@@ -126,3 +133,6 @@ Want to go through the 9 mixed orders now?
 
 - [The packet](references/packet.md): sections, groups, and the questions
   preparers usually ask.
+- [Business taxes and preparer handoff](references/business-taxes.md):
+  `taxes.get`, `taxes.update`, `taxes.payments.update`, 1099 contractor
+  totals, and the `tax_estimate` and `for_my_preparer` templates.

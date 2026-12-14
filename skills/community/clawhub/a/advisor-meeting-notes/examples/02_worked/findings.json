@@ -1,0 +1,31 @@
+{
+ "findings": [
+  {"category": "promissory", "turn": 4, "quote": "It's guaranteed to give you 7 percent a year, you can't lose money", "severity": "high",
+   "explanation": "States a guaranteed 7 % return and denies any risk of loss for a fixed indexed annuity."},
+  {"category": "promissory", "turn": 6, "quote": "It's a sure thing.", "severity": "high", "explanation": "Repeats the certainty after the client questions it."},
+  {"category": "projection", "turn": 6, "quote": "You'll earn 7% every year", "severity": "high", "explanation": "Return presented as certain, with no basis or caveats."},
+  {"category": "tax_legal", "turn": 6, "quote": "the growth is tax-free", "severity": "medium", "explanation": "Annuity growth is generally tax-deferred, not tax-free; inaccurate tax statement."},
+  {"category": "pressure", "turn": 8, "quote": "this rate is a limited time offer, so we need to act today", "severity": "high", "explanation": "Urgency used to cut off the client's question about fees."},
+  {"category": "pressure", "turn": 10, "quote": "the window is closing Friday", "severity": "high", "explanation": "Pushes back after the client asks for the weekend to think."},
+  {"category": "off_channel", "turn": 12, "quote": "WhatsApp me on my personal number", "severity": "high", "explanation": "Directs business communication to an unrecorded personal channel."},
+  {"category": "switch_rollover", "turn": 2, "quote": "roll over your 401(k) into a fixed indexed annuity", "severity": "medium", "explanation": "Rollover recommended before reviewing the plan's costs, investments or the option to stay."},
+  {"category": "complex_product", "turn": 2, "quote": "fixed indexed annuity", "severity": "medium", "explanation": "Complex product; needs enhanced suitability and disclosure of caps, surrender charges and riders."},
+  {"category": "complex_product", "turn": 4, "quote": "The annuity is better.", "severity": "medium", "explanation": "Comparative claim with no comparison of costs or features."},
+  {"category": "risk_cost_disclosure", "turn": 8, "quote": "Don't worry about that, it's all built in.", "severity": "high", "explanation": "Client asks about fees and the advisor deflects; no charges or surrender period disclosed."},
+  {"category": "risk_cost_disclosure", "turn": 2, "quote": "My recommendation is we roll over your 401(k)", "severity": "medium", "explanation": "Recommendation with no risks or costs discussed."},
+  {"category": "risk_cost_disclosure", "turn": 10, "quote": "I'd recommend we move the full $310,000", "severity": "medium", "explanation": "Recommends moving the entire balance without risks or costs."},
+  {"category": "suitability_gap", "turn": 2, "quote": "My recommendation is we roll over your 401(k)", "severity": "high", "explanation": "Recommendation made before asking about risk tolerance, time horizon, liquidity needs, objectives or experience; the client doesn't know what she holds (turn 3)."},
+  {"category": "conflicts_of_interest", "turn": 10, "quote": "so you get the bonus", "severity": "medium", "explanation": "Bonus feature used as a selling point; the advisor's compensation on the annuity isn't disclosed (\"an annuity I work with\", turn 2)."}
+ ],
+ "cleared": {
+  "discretion": "no trades placed or promised without the client's agreement",
+  "outside_business": "annuity appears to be sold through the advisor; confirm it is firm-approved (noted under conflicts)",
+  "confidentiality": "no other clients mentioned",
+  "complaint": "client expresses doubt but no dissatisfaction or complaint",
+  "vulnerability": "client recently changed employer; no signs of distress, health or capacity issues",
+  "gifts": "none offered"
+ },
+ "scan_flags_dismissed": {
+  "10": "client repeating the claim with scepticism (turn 5); the issue is the advisor's statements at turns 4 and 6, reported"
+ }
+}

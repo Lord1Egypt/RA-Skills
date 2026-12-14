@@ -1,0 +1,24 @@
+{
+ "transactions": {
+  "t00071": {
+   "category": "loan_proceeds",
+   "reason": "ACH from Rapid Funding LLC; fixed $420 daily debits to RAPID FUNDING start two business days later"
+  },
+  "t00228": {
+   "category": "non_revenue_in",
+   "reason": "round $7,500 'DEPOSIT' with no payer, unlike any other credit; excluded from revenue pending the applicant's explanation"
+  },
+  "t00279": {
+   "category": "loan_proceeds",
+   "reason": "wire from Summit Capital Partners; $310 daily 'SMRT CAPITAL PMT' debits start two days later"
+  }
+ },
+ "recurring": {
+  "g0": {
+   "debt": true,
+   "lender": "First Community Bank",
+   "type": "term loan",
+   "reason": "fixed $1,150 'LOAN PMT' on the 5th of every month"
+  }
+ }
+}

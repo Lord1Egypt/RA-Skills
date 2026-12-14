@@ -1,0 +1,152 @@
+[
+  {
+    "title": "Antes de abrir",
+    "topic": "Processo de negócio",
+    "start": -600,
+    "seconds": 26,
+    "text": "Na região comercial, o movimento aperta das 8h às 9h. Bruno quer entender a demora antes de contratar. Acompanhe o caminho de um expresso.",
+    "tip": "O pedido entra no caixa, o grão vira bebida e a entrega encerra o processo. Qual etapa pode impor o ritmo às outras?",
+    "lines": [
+      [
+        3,
+        13,
+        "Bruno",
+        "Hoje quero entender por que estamos demorando tanto para entregar os pedidos."
+      ]
+    ]
+  },
+  {
+    "title": "O primeiro pedido",
+    "topic": "Entrada do processo",
+    "start": 0,
+    "seconds": 25,
+    "text": "Camila entra às 8h. São 10 segundos até o caixa, incluindo a escolha no cardápio. Fernanda registra, cobra e imprime a comanda em mais 15 segundos.",
+    "tip": "Observe o cartão e a impressora. O pedido só fica disponível para Ana depois da confirmação.",
+    "lines": [
+      [10, 15, "Fernanda", "Bom dia! Qual será o seu pedido?"],
+      [15, 20, "Camila", "Um café expresso, por favor."]
+    ]
+  },
+  {
+    "title": "Da moagem à xícara",
+    "topic": "Tempo de processamento",
+    "start": 25,
+    "seconds": 30,
+    "text": "Ana separa a xícara, mói os grãos, encaixa o porta-filtro e aciona a extração. O ciclo inclui a finalização e a passagem para Lucas.",
+    "tip": "Se a máquina fica reservada por 30 segundos completos, quantos pedidos cabem em 60 segundos?",
+    "lines": [[1, 10, "Ana", "Cada café ocupa a máquina durante 30 segundos."]]
+  },
+  {
+    "title": "O expresso de Camila",
+    "topic": "Saída e lead time",
+    "start": 55,
+    "seconds": 30,
+    "text": "Lucas confere a comanda e chama Camila. O tempo total, ou lead time, vai da chegada até o recebimento. O consumo à mesa fica fora da conta.",
+    "tip": "Sem fila, a conta inclui 10 s de percurso, 15 s de caixa, 30 s de preparo e 10 s de entrega. Acompanhe o relógio.",
+    "lines": [
+      [1, 8, "Lucas", "Pedido número 01!"],
+      [20, 27, "Camila", "Agora posso sentar e tomar meu café."]
+    ]
+  },
+  {
+    "title": "O pico da manhã",
+    "topic": "Demanda e capacidade",
+    "start": 900,
+    "seconds": 130,
+    "text": "O intervalo entre chegadas caiu de mais de meio minuto para 20 segundos. A partir das 8h15, são três clientes por minuto. Cada um pede um expresso.",
+    "tip": "Compare os comprovantes emitidos com os cafés entregues. Observe onde os papéis e as pessoas se acumulam.",
+    "lines": [
+      [12, 20, "Fernanda", "Já tenho outro pedido para enviar."],
+      [85, 93, "Lucas", "Ainda estou esperando o próximo café."]
+    ]
+  },
+  {
+    "title": "Onde o pedido para?",
+    "topic": "Espera e trabalho em andamento",
+    "start": 1320,
+    "seconds": 20,
+    "text": "O trabalho em andamento (WIP) inclui todos que chegaram e ainda não receberam. Parte está em serviço, outra parte espera. Veja quem já pagou e ainda aguarda o início do preparo.",
+    "tip": "Clique em um cliente para conferir os segundos que passou em fila. Caminhar até o caixa e receber atendimento não contam como espera.",
+    "lines": [
+      [5, 10, "Mônica", "Já faz vários minutos que fiz meu pedido."],
+      [10, 14, "Murilo", "Meu café ainda vai demorar?"],
+      [14, 20, "Mariana", "Vou conferir o caminho dos pedidos."]
+    ]
+  },
+  {
+    "title": "A hipótese de Bruno",
+    "topic": "Faça uma previsão",
+    "start": 1340,
+    "seconds": 16,
+    "text": "Qual é o principal gargalo da cafeteria? Investigue os setores no cenário e registre uma hipótese antes de continuar.",
+    "tip": "Na próxima cena, Mariana vai conferir cada capacidade com a equipe.",
+    "lines": [
+      [
+        0,
+        7,
+        "Bruno",
+        "Acho que precisamos colocar mais uma pessoa para atender os clientes."
+      ],
+      [
+        7,
+        15,
+        "Mariana",
+        "Antes disso, vamos verificar onde os pedidos estão ficando parados."
+      ]
+    ]
+  },
+  {
+    "title": "A ronda de Mariana",
+    "topic": "Teoria das restrições",
+    "start": 1356,
+    "seconds": 24,
+    "text": "Mariana mede quantos pedidos cada etapa consegue concluir em um minuto. Em série, a menor capacidade limita a vazão sustentável do conjunto.",
+    "tip": "Na teoria das restrições, identifique o gargalo e proteja seu tempo. Ajuste o ritmo das outras etapas, amplie a restrição se necessário e meça de novo.",
+    "lines": [
+      [0, 6, "Fernanda", "Consigo registrar quatro pedidos por minuto."],
+      [
+        8,
+        14,
+        "Ana",
+        "Esta máquina consegue preparar apenas dois cafés por minuto."
+      ],
+      [
+        16,
+        24,
+        "Lucas",
+        "Consigo entregar seis pedidos por minuto, mas passo boa parte do tempo esperando os cafés ficarem prontos."
+      ]
+    ]
+  },
+  {
+    "title": "Teste uma mudança",
+    "topic": "Laboratório",
+    "start": 1372,
+    "seconds": 548,
+    "text": "Escolha uma configuração. Após 8 s de montagem, o relógio mede nove minutos com a mesma fila inicial. Cada escolha reinicia o teste.",
+    "tip": "A vazão é o número de entregas por minuto. A utilização é a fração de tempo ocupado. Cada máquina ativa precisa de um barista. Pedro só pode reforçar um setor por vez.",
+    "lines": []
+  },
+  {
+    "title": "O que mudou?",
+    "topic": "Melhoria contínua",
+    "start": 1900,
+    "seconds": 20,
+    "text": "A cena repete os 20 segundos finais do teste. A tabela compara os nove minutos completos com a mesma sequência de chegadas.",
+    "tip": "A produtividade por hora de trabalho exigiria conhecer as horas de toda a equipe. Aqui medimos a vazão. Enquanto há fila, as entregas podem superar as chegadas.",
+    "lines": [
+      [
+        0,
+        8,
+        "Bruno",
+        "Então contratar mais um atendente no caixa não resolveria o nosso problema?"
+      ],
+      [
+        8,
+        20,
+        "Mariana",
+        "Precisávamos aumentar a capacidade da etapa que estava limitando todo o processo."
+      ]
+    ]
+  }
+]

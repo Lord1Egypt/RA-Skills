@@ -4,7 +4,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -124,6 +124,46 @@ try {
     "unknown/unclassified privacy sensitivity as fail-closed",
     "Classify privacy sensitivity before outbound `search` or `extract`",
   ]);
+  // Procedure assertions only: these do not claim automatic CLI approval enforcement.
+  for (const [label, doc] of [["SKILL", skillMd], ["contract", contractMd]]) {
+    checkText("outbound privacy covers all fields in " + label, doc, ["Classify the entire outbound payload, including query text, extract URLs, and both include/exclude domain filters; obtain external-send approval for every sensitive/client/private field. A harmless query does not authorize sending private domain filters."]);
+    checkText("send and retention approval are separate in " + label, doc, ["Approval to send is not approval for local retention. For an explicitly approved but still unknown-sensitivity request, use `--no-log --no-cache` unless separate local-retention approval is obtained. For approved sensitive/client/private requests, always use `--no-log --no-cache`."]);
+  }
+  const typoHome = join(tempHome, "privacy-typo-home");
+  mkdirSync(typoHome);
+  const refuseKeyRead = join(tempHome, "privacy-typo-no-key-read.mjs");
+  writeFileSync(refuseKeyRead, `process.env = new Proxy(process.env, {
+    get(target, key) {
+      if (key === "TAVILY_API_KEY") {
+        process.stderr.write("SELFTEST UNEXPECTED KEY ACCESS BLOCKED\\n");
+        process.exit(96);
+      }
+      return Reflect.get(target, key);
+    }
+  });\n`);
+  for (const flag of ["-no-log", "-no-cache"]) {
+    const combinations = [["search", flag, "private fixture"], ["search", "private fixture", flag]];
+    for (const help of ["-h", "--help"]) {
+      combinations.push(["search", help, flag, "private fixture"], ["search", flag, "private fixture", help]);
+    }
+    for (const args of combinations) {
+      for (const keyed of [false, true]) run("reject privacy typo " + flag + " keyed=" + keyed + " position=" + args.indexOf(flag), args, {
+        env: { HOME: typoHome, USERPROFILE: typoHome, ...(keyed ? { TAVILY_API_KEY: "synthetic-test-key", TAVILY_PRO_SELFTEST: "1", TAVILY_PRO_MOCK_JSON: mockSearch } : {}) },
+        nodeArgs: ["--import", pathToFileURL(refuseKeyRead).href],
+        expectCode: 1, stderrIncludes: "malformed privacy flag", stderrExcludes: ["TAVILY_API_KEY not set", "using TAVILY_API_KEY", "MOCK TRANSPORT ACTIVE", "SELFTEST UNEXPECTED FETCH BLOCKED"], stdoutExcludes: ["private fixture"],
+      });
+    }
+  }
+  if (existsSync(join(typoHome, ".openclaw"))) { failed = true; console.error("FAIL privacy typo creates no persistent state"); }
+  else console.log("PASS privacy typo creates no persistent state");
+  for (const [url, diagnostic] of [["not-a-url", "invalid URL"], ["https://user@example.com/", "URL userinfo is not allowed"], ["http://127.0.0.1/", "refusing local/private URL"]]) {
+    for (const keyed of [false, true]) run("extract URL refusal without key read " + diagnostic + " keyed=" + keyed, ["extract", url], {
+      env: {HOME: typoHome, USERPROFILE: typoHome, ...(keyed ? {TAVILY_API_KEY: "synthetic-test-key"} : {})},
+      nodeArgs: ["--import", pathToFileURL(refuseKeyRead).href], expectCode: 1, stderrIncludes: diagnostic,
+      stderrExcludes: [url, "SELFTEST UNEXPECTED KEY ACCESS", "SELFTEST UNEXPECTED FETCH"],
+    });
+  }
+  if (existsSync(join(typoHome, ".openclaw"))) {failed=true;console.error("FAIL URL refusals leave home empty");} else console.log("PASS URL refusals leave home empty");
   run("help", ["help"], { stdoutIncludes: "research-grade web search" });
   run("stats json empty", ["stats", "--json"], { stdoutIncludes: "total_calls" });
   run("stats human estimated credits", ["stats"], { stdoutIncludes: "Estimated credits used" });
@@ -132,7 +172,7 @@ try {
   run("cache default info", ["cache"], { stdoutIncludes: "Cache dir:" });
   run("cache info rejects unknown args", ["cache", "info", "--json", "--bogus"], { expectCode: 1, stderrIncludes: "unknown argument for cache info" });
   for (const flag of ["-h", "--help"]) {
-    run("search rejects " + flag + " before key", ["search", flag], { expectCode: 1, stderrIncludes: "search help flags are not supported", stderrExcludes: ["TAVILY_API_KEY not set"] });
+    run("search rejects " + flag + " before key loading", ["search", flag], { expectCode: 1, stderrIncludes: "search help flags are not supported", stderrExcludes: ["TAVILY_API_KEY not set"] });
     run("search rejects " + flag + " with synthetic key before transport", ["search", flag], { env: { TAVILY_API_KEY: "synthetic-test-key", TAVILY_PRO_SELFTEST: "1", TAVILY_PRO_MOCK_JSON: mockSearch }, expectCode: 1, stderrIncludes: "search help flags are not supported", stderrExcludes: ["MOCK TRANSPORT ACTIVE"] });
   }
   run("no-key search fails before spend", ["search", "no key smoke", "--no-cache", "--no-log"], { expectCode: 1, stderrIncludes: "TAVILY_API_KEY not set" });
@@ -269,8 +309,10 @@ syncBuiltinESMExports();`);
   writeFileSync(stub, `
 const fixture = JSON.parse(process.env.PRO_TEST_FIXTURE);
 let calls = 0;
+const waits = [];
 const nativeSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (fn, ms, ...rest) => {
+  if (fixture.retryWaits && ms >= 1000) { waits.push(ms); return nativeSetTimeout(fn, 0, ...rest); }
   if (fixture.waitMs && ms === fixture.waitMs) { globalThis.waitSeen = true; return nativeSetTimeout(fn, 0, ...rest); }
   return nativeSetTimeout(fn, ms, ...rest);
 };
@@ -284,13 +326,23 @@ globalThis.fetch = async (url, options) => {
   const status = fixture.retry && calls === 1 ? 429 : (fixture.status || 200);
    return {status, ok: status >= 200 && status < 300, headers: {get: () => fixture.retry ? (fixture.retryAfter ?? '0') : (fixture.header || null)},
     text: async () => {
-      if (fixture.neverBody) await new Promise((_,reject) => options.signal.addEventListener('abort', () => reject(Error('body aborted')), {once:true}));
+      if ((!fixture.failFirstBodyOnly || calls === 1) && fixture.bodyError) throw Error('synthetic body read failure');
+      if ((!fixture.failFirstBodyOnly || calls === 1) && fixture.neverBody) await new Promise((_,reject) => options.signal.addEventListener('abort', () => reject(Error('body aborted')), {once:true}));
       if (status >= 300 && status < 400) throw Error('redirect body must not be read');
       return fixture.text;
     }};
 };
- process.on('exit', () => { if (calls !== (fixture.calls ?? 1) || (fixture.waitMs && !globalThis.waitSeen)) process.exitCode = 97; });
+ process.on('exit', () => { if (calls !== (fixture.calls ?? 1) || (fixture.waitMs && !globalThis.waitSeen) || (fixture.retryWaits && JSON.stringify(waits) !== JSON.stringify(fixture.retryWaits))) process.exitCode = 97; });
 `);
+  const invalidBody = { query: "malformed cache fixture", topic: "general", search_depth: "basic", max_results: 5, include_answer: true, include_raw_content: false, include_images: false };
+  const invalidFile = join(cacheRoot, cacheKey("search", invalidBody) + ".json");
+  const invalidMarker = "SYNTHETIC_CACHE_CONTENT_NOT_FOR_DIAGNOSTICS";
+  writeFileSync(invalidFile, invalidMarker);
+  run("malformed cache diagnostic excludes contents and falls back", ["search", invalidBody.query, "--no-log", "--json"], {
+    nodeArgs: ["--import", pathToFileURL(stub).href], env: { TAVILY_API_KEY: "synthetic-test-key", PRO_TEST_FIXTURE: JSON.stringify({ text: mockSearch }) },
+    jsonOutput: true, stdoutIncludes: "Mock Result", stderrIncludes: "cache read failed: invalid JSON", stderrExcludes: [invalidMarker], stdoutExcludes: [invalidMarker],
+  });
+  rmSync(invalidFile);
   const outsideLogTarget = join(tempHome, "outside-usage-log-target.txt");
   writeFileSync(outsideLogTarget, "safe", "utf8");
   const usageLog = join(tempHome, ".openclaw", "cache", "tavily-search-pro-native-node", "usage.log");
@@ -389,12 +441,12 @@ globalThis.fetch = async (url, options) => {
   run("extract rejects non-http protocol before key", ["extract", "ftp://example.com/", "--no-cache", "--no-log"], { expectCode: 1, stderrIncludes: "invalid URL" });
   run("extract rejects username userinfo before key without echo", ["extract", "https://user@example.com/", "--no-cache", "--no-log"], {
     expectCode: 1,
-    stderrIncludes: "credential-bearing URLs are not allowed",
+    stderrIncludes: "URL userinfo is not allowed",
     stderrExcludes: ["https://user@example.com/", "user@example.com"],
   });
   run("extract rejects encoded userinfo before key without echo", ["extract", "https://user%40corp@example.com/", "--no-cache", "--no-log"], {
     expectCode: 1,
-    stderrIncludes: "credential-bearing URLs are not allowed",
+    stderrIncludes: "URL userinfo is not allowed",
     stderrExcludes: ["https://user%40corp@example.com/", "user%40corp"],
   });
   run("extract rejects unspecified IPv4", ["extract", "http://0.0.0.0/", "--no-cache", "--no-log"], { expectCode: 1, stderrIncludes: "refusing local/private URL" });
@@ -445,6 +497,32 @@ globalThis.fetch = async (url, options) => {
   function probe(name, args, fixture, opts = {}) {
     run(name, args, { ...opts, nodeArgs: ['--import', pathToFileURL(stub).href], env: { TAVILY_API_KEY: dummy, PRO_TEST_FIXTURE: JSON.stringify(fixture), ...opts.env } });
   }
+  for (const kind of ['search', 'extract']) {
+    const body=kind==='search'?{query:'cached null regression',topic:'general',search_depth:'basic',max_results:5,include_answer:true,include_raw_content:false,include_images:false}:{urls:['https://example.com/cached-null'],extract_depth:'basic',include_images:false};
+    const args=kind==='search'?['search','cached null regression','--no-log','--json']:['extract','https://example.com/cached-null','--no-log','--json'];
+    const entry=join(cacheRoot,cacheKey(kind,body)+'.json');
+    for (const invalid of ['null','false','0','[]','{}']) {
+      writeFileSync(entry,invalid);
+      probe('cached invalid shape refuses without fetch '+kind+' '+invalid,args,{calls:0},{expectCode:1,stderrIncludes:'invalid '+kind+' response shape'});
+      if(readFileSync(entry,'utf8')!==invalid){failed=true;console.error('FAIL invalid cache unchanged '+kind);}else console.log('PASS invalid cache unchanged '+kind+' '+invalid);
+    }
+    writeFileSync(entry,'{bad json');
+    probe('malformed JSON still refetches '+kind,args,{text:kind==='search'?mockSearch:mockExtract,calls:1},{stderrIncludes:'cache read failed: invalid JSON',jsonOutput:true});
+    rmSync(entry);
+    probe('absent cache still fetches '+kind,args,{text:kind==='search'?mockSearch:mockExtract,calls:1},{jsonOutput:true});
+    rmSync(entry);
+  }
+  for (const kind of ['search', 'extract']) {
+    const args = kind === 'search' ? ['search', 'body failure regression'] : ['extract', 'https://example.com/'];
+    for (const status of [401, 432]) {
+      for (const mode of ['bodyError', 'neverBody']) {
+        probe(kind + ' retains HTTP ' + status + ' on ' + mode,
+          [...args, '--no-cache', '--no-log', '--timeout-ms', '10'],
+          {status, [mode]: true, calls: 1},
+          {expectCode: 1, stderrIncludes: 'HTTP ' + status, stderrExcludes: ['HTTP 0', 'synthetic body read failure']});
+      }
+    }
+  }
   for (const kind of ['search','extract']) {
     const args=kind==='search'?['search','mock isolation query','--json']:['extract','https://example.com/mock-isolation','--json'];
     const body=kind==='search'?{query:'mock isolation query',topic:'general',search_depth:'basic',max_results:5,include_answer:true,include_raw_content:false,include_images:false}:{urls:['https://example.com/mock-isolation'],extract_depth:'basic',include_images:false};
@@ -483,6 +561,29 @@ globalThis.fetch = async (url, options) => {
   probe('429 retry preserves request',sq.filter(a=>a!=='--no-retry'),{retry:true,calls:2,text:mockSearch},{stdoutIncludes:'Mock Result'});
   probe('429 Retry-After capped at 5s without delay',sq.filter(a=>a!=='--no-retry'),{retry:true,retryAfter:'999999999',waitMs:5000,calls:2,text:mockSearch},{stdoutIncludes:'Mock Result'});
   probe('no retry on 429',sq,{status:429,text:'rate limit'},{expectCode:1,stderrIncludes:'HTTP 429'});
+  // Same received 429 contract across readable, failed and timed-out response bodies.
+  for (const kind of ['search', 'extract']) {
+    const args = kind === 'search' ? ['search', '429 body regression'] : ['extract', 'https://example.com/'];
+    for (const mode of ['readable', 'bodyError', 'neverBody']) {
+      const bodyMode = mode === 'readable' ? {} : {[mode]: true};
+      for (const noRetry of [false, true]) {
+        const before = existsSync(usageLog) ? readFileSync(usageLog, 'utf8') : '';
+        probe(kind+' 429 '+mode+' noRetry='+noRetry,
+          [...args, '--no-cache', '--timeout-ms', '10', ...(noRetry ? ['--no-retry'] : [])],
+          {status:429, header:'5', text:'rate limit', ...bodyMode, calls:noRetry?1:3, retryWaits:noRetry?[]:[5000,5000]},
+          {expectCode:1, stderrIncludes:'HTTP 429', stderrExcludes:['HTTP 0', 'network error', 'synthetic body read failure']});
+        const after = readFileSync(usageLog, 'utf8');
+        const added = after.slice(before.length).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+        if (!after.startsWith(before) || added.length !== 1 || String(added[0]?.error) !== '429') {
+          failed=true; console.error('FAIL '+kind+' 429 usage accounting '+mode+' noRetry='+noRetry);
+        } else console.log('PASS '+kind+' 429 usage accounting '+mode+' noRetry='+noRetry);
+      }
+      probe(kind+' recovers after 429 '+mode,
+        [...args, '--no-cache', '--no-log', '--timeout-ms', '10'],
+        {retry:true, retryAfter:'5', ...bodyMode, failFirstBodyOnly:true, calls:2, retryWaits:[5000], text:kind==='search'?mockSearch:mockExtract},
+        {stdoutIncludes:kind==='search'?'Mock Result':'mock extracted content', stderrExcludes:['HTTP 0']});
+    }
+  }
   const errorsBefore = (existsSync(usageLog) ? readFileSync(usageLog, 'utf8') : '').split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(row => row.error).length;
   for (const kind of ['search','extract']) {
     const args = kind === 'search' ? ['search','network stats regression','--no-cache','--no-retry'] : ['extract','https://example.com/','--no-cache','--no-retry'];
@@ -524,6 +625,118 @@ globalThis.fetch = async (url, options) => {
     } else console.log('PASS malformed success zero-estimate accounting '+kind);
   }
 
+
+  // Malformed usage records must neither affect totals nor echo stored fields.
+  const statsHome=join(tempHome,'typed-stats-home');
+  const statsBase=join(statsHome,'.openclaw','cache','tavily-search-pro-native-node');
+  mkdirSync(statsBase,{recursive:true});
+  const validRow={ts:Date.now(),kind:'search',cached:false,credits:2,depth:'advanced'};
+  const invalidRows=[null,{},[],{...validRow,credits:'STORED_TEXT_MARKER'}, {...validRow,ts:'yesterday'}, {...validRow,ts:null}, {...validRow,ts:-1}, {...validRow,kind:'other'}, {...validRow,cached:'yes'}, {...validRow,credits:-1}, {...validRow,credits:1e308}, {...validRow,error:{}}, {...validRow,urls:[42]}];
+  writeFileSync(join(statsBase,'usage.log'),[validRow,...invalidRows].map(JSON.stringify).join('\n')+'\n');
+  const statsEnv={HOME:statsHome,USERPROFILE:statsHome};
+  run('typed stats JSON excludes malformed records',['stats','--json'],{env:statsEnv,stdoutIncludes:'"total_calls": 1',stdoutExcludes:['STORED_TEXT_MARKER'],jsonOutput:true});
+  run('typed stats JSON numeric credits',['stats','--json'],{env:statsEnv,stdoutIncludes:'"credits_used": 2',jsonOutput:true});
+  run('typed stats human excludes malformed records',['stats'],{env:statsEnv,stdoutIncludes:'Estimated credits used: 2',stdoutExcludes:['STORED_TEXT_MARKER']});
+  for(const kind of ['search','extract']) {
+    const body=kind==='search'?{query:'typed result regression',topic:'general',search_depth:'basic',max_results:5,include_answer:true,include_raw_content:false,include_images:false}:{urls:['https://example.com/typed'],extract_depth:'basic',include_images:false};
+    const args=kind==='search'?['search',body.query]:['extract',...body.urls];
+    const p=join(cacheRoot,cacheKey(kind,body)+'.json');
+    const badItems=[{}, {url:42}, {url:''}, {url:'  '}, {url:'https://example.com/',content:{}}, {url:'https://example.com/',raw_content:42}, {url:'https://example.com/',title:[]}, {url:'https://example.com/',score:'high'}];
+    for(const [i,item]of badItems.entries()) {
+      const text=JSON.stringify({results:[item]});
+      probe('typed fresh result '+kind+i,[...args,'--no-cache','--no-log'],{text},{expectCode:1,stderrIncludes:'invalid '+kind+' response shape'});
+      writeFileSync(p,text);
+      probe('typed cached result '+kind+i,[...args,'--no-log'],{calls:0},{expectCode:1,stderrIncludes:'invalid '+kind+' response shape'});
+    }
+    const good=JSON.stringify({results:[{url:'https://example.com/',content:'',raw_content:null}]});
+    writeFileSync(p,good);
+    probe('minimal optional fields cached '+kind,[...args,'--no-log','--json'],{calls:0},{jsonOutput:true,stdoutIncludes:'https://example.com/'});
+    probe('minimal optional fields fresh '+kind,[...args,'--no-cache','--no-log','--json'],{text:good},{jsonOutput:true});
+    const future=new Date(Date.now()+3600_000);utimesSync(p,future,future);
+    probe('positive TTL misses future cache '+kind,[...args,'--no-log','--json'],{calls:1,text:'{"results":[]}'},{jsonOutput:true,stdoutExcludes:['https://example.com/']});
+  }
+  for(const bad of [{url:42,error:'bad'},{url:'https://example.com/',error:{}}]) probe('typed failed extract record '+JSON.stringify(bad),eq,{text:JSON.stringify({results:[],failed_results:[bad]})},{expectCode:1,stderrIncludes:'invalid extract response shape'});
+
+
+  // Optional fields remain optional, but malformed consumed values fail on both paths.
+  for(const kind of ['search','extract']) {
+    const body=kind==='search'?{query:'optional field regression',topic:'general',search_depth:'basic',max_results:5,include_answer:true,include_raw_content:false,include_images:false}:{urls:['https://example.com/optional'],extract_depth:'basic',include_images:false};
+    const args=kind==='search'?['search',body.query]:['extract',...body.urls];
+    const p=join(cacheRoot,cacheKey(kind,body)+'.json');
+    const bad=[{results:[{url:'https://example.com/',published_date:{x:1}}]}, {results:[],answer:{}}, {results:[],response_time:'fast'}];
+    if(kind==='extract')bad.push({results:[],failed_results:[{url:42}]},{results:[],failed_results:[{error:42}]});
+    const good=[{results:[]},{results:[{url:'https://example.com/',published_date:null}],answer:null,response_time:null},{results:[{url:'https://example.com/',published_date:'2026-12-12'}],answer:'A',response_time:0.2}];
+    if(kind==='extract')for(const failure of [{},{url:'https://example.com/'},{error:'unavailable'},{url:null,error:null},{url:'',error:''}])good.push({results:[{url:'https://example.com/',raw_content:'usable'}],failed_results:[failure]});
+    for(const [label,payloads,code]of [['bad',bad,1],['good',good,0]])for(const [i,value]of payloads.entries()) {
+      const text=JSON.stringify(value),expect=code?{expectCode:1,stderrIncludes:'invalid '+kind+' response shape'}:{jsonOutput:true};
+      probe('optional fresh '+kind+label+i,[...args,'--no-cache','--no-log','--json'],{text},expect);
+      writeFileSync(p,text);
+      probe('optional cached '+kind+label+i,[...args,'--no-log','--json'],{calls:0},expect);
+    }
+    if(kind==='extract') {
+      const text=JSON.stringify({results:[],failed_results:[{}]});
+      probe('partial failure human fallback fresh',[...args,'--no-cache','--no-log'],{text},{stdoutIncludes:'(unknown) :: unknown error'});
+      writeFileSync(p,text);
+      probe('partial failure human fallback cached',[...args,'--no-log'],{calls:0},{stdoutIncludes:'(unknown) :: unknown error'});
+    }
+  }
+
+  // Real local hardlinks only, all beneath a disposable home; transport is stubbed.
+  const hardHome = join(tempHome, "hardlink-home");
+  const hardBase = join(hardHome, ".openclaw", "cache", "tavily-search-pro-native-node");
+  const hardCache = join(hardBase, "cache");
+  mkdirSync(hardCache, { recursive: true });
+  const hardEntry = join(hardCache, cacheKey("search", cacheBody) + ".json");
+  const hardLog = join(hardBase, "usage.log");
+  const hardEnv = { HOME: hardHome, USERPROFILE: hardHome, TAVILY_API_KEY: "dummy-pro-test-key", PRO_TEST_FIXTURE: JSON.stringify({text: mockSearch}) };
+  const hardNode = ['--import', pathToFileURL(stub).href];
+  run("single-link cache and log fresh writes", ["search", "mock query", "--json"], {env:hardEnv, nodeArgs:hardNode, jsonOutput:true});
+  run("single-link cache hit without transport", ["search", "mock query", "--json"], {env:{...hardEnv, PRO_TEST_FIXTURE:JSON.stringify({calls:0})}, nodeArgs:hardNode, jsonOutput:true});
+  run("single-link usage stats read", ["stats", "--json"], {env:hardEnv, jsonOutput:true, stdoutIncludes:'"total_calls": 2'});
+  const raceHook = join(tempHome, "hardlink-open-hook.mjs");
+  writeFileSync(raceHook, `import fs from 'node:fs'; import {syncBuiltinESMExports} from 'node:module';
+const original = fs.openSync; let linked = false;
+fs.openSync = function(p, flags, ...rest) {
+  if (!linked && String(p) === process.env.PRO_LINK_TARGET && !(flags & fs.constants.O_EXCL)) {
+    fs.linkSync(p, process.env.PRO_LINK_ALIAS); linked = true;
+  }
+  return original.call(this,p,flags,...rest);
+}; syncBuiltinESMExports();
+process.on('exit',()=>{if(!linked)process.exitCode=97;});\n`);
+  const hardCanary = join(hardHome, "canary.json");
+  let hardlinkProbed = false;
+  try {
+    // Probe link support before treating skips as an environmental limitation.
+    writeFileSync(hardCanary, "probe");
+    const probe = join(hardHome,"probe-link");linkSync(hardCanary,probe);rmSync(probe);
+    hardlinkProbed = true;
+    for (const [kind,target] of [["cache",hardEntry],["log",hardLog]]) {
+      const original = readFileSync(target);
+      rmSync(hardCanary, {force:true});linkSync(target,hardCanary);
+      const args = ["search", "mock query", "--ttl", "0", "--json", ...(kind === "cache" ? ["--no-log"] : ["--no-cache"])];
+      run(`hardlink ${kind} write refused`, args, {env:hardEnv,nodeArgs:hardNode,jsonOutput:true,stderrIncludes:"not a single-link file"});
+      if (!readFileSync(hardCanary).equals(original)) { failed=true;console.error(`FAIL hardlink ${kind} canary preserved`); }
+      else console.log(`PASS hardlink ${kind} canary preserved`);
+      if (kind === "cache") {
+        const ordinaryEntry=join(hardCache,'00000000000000000000000000000000.json');
+        writeFileSync(ordinaryEntry,'ordinary cache canary');
+        run("hardlink clear preflight refuses mixed entries",["cache","clear","--confirm-cache-clear"],{env:hardEnv,expectCode:1,stderrIncludes:"not a single-link file"});
+        if(!existsSync(ordinaryEntry)||readFileSync(ordinaryEntry,'utf8')!=='ordinary cache canary'||!existsSync(target)||!readFileSync(target).equals(original)||!readFileSync(hardCanary).equals(original)){failed=true;console.error("FAIL hardlink clear zero deletions");}else console.log("PASS hardlink clear zero deletions");
+        rmSync(ordinaryEntry);
+
+        run("hardlink cache read skipped", ["search","mock query","--no-log","--json"], {env:hardEnv,nodeArgs:hardNode,jsonOutput:true,stderrIncludes:"refusing cache read: target is not a single-link file"});
+        run("hardlink cache info refused", ["cache","info","--json"], {env:hardEnv,expectCode:1,stderrIncludes:"not a single-link file"});
+      } else run("hardlink usage stats refused", ["stats","--json"], {env:hardEnv,expectCode:1,stderrIncludes:"not a single-link file"});
+      rmSync(hardCanary);
+      run(`hardlink ${kind} added during open refused`,args,{env:{...hardEnv,PRO_LINK_TARGET:target,PRO_LINK_ALIAS:hardCanary},nodeArgs:[...hardNode,'--import',pathToFileURL(raceHook).href],jsonOutput:true,stderrIncludes:"opened target is not a single-link file"});
+      if (!readFileSync(hardCanary).equals(original)) { failed=true;console.error(`FAIL opened hardlink ${kind} canary preserved`); }
+      else console.log(`PASS opened hardlink ${kind} canary preserved`);
+      rmSync(hardCanary);
+    }
+  } catch(e) {
+    if (!hardlinkProbed && ["EPERM","EACCES","ENOTSUP","EOPNOTSUPP","EXDEV"].includes(e?.code)) console.log(`SKIP hardlink regressions: ${e.code}`);
+    else throw e;
+  }
 } finally {
   rmSync(tempHome, { recursive: true, force: true });
 }

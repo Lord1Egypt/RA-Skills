@@ -1,0 +1,91 @@
+{
+  "chip": "STM32H743",
+  "aliases": [
+    "STM32H743",
+    "STM32H745",
+    "STM32H747",
+    "STM32H750",
+    "STM32H742"
+  ],
+  "family": "STM32H7",
+  "model": "h7",
+  "solve": true,
+  "sources": [
+    "DS12110 Rev 11 Table 147：PLL1 wide VCO 192–960 MHz，PLL 输入 2–16 MHz；RM0433 写作 836 为旧值，ST 社区确认 DS 的 960 适用于 rev V",
+    "真实 .ioc 观测：H743 跑到 400 MHz，AHB12 200 MHz，APB1–4 100 MHz"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 50000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 480000000,
+  "bus": {
+    "AHB_max": 240000000,
+    "APB1_max": 120000000,
+    "APB2_max": 120000000
+  },
+  "pll": {
+    "input": [
+      2000000,
+      16000000
+    ],
+    "m": [
+      1,
+      63
+    ],
+    "n": [
+      4,
+      512
+    ],
+    "p": [
+      2,
+      128
+    ],
+    "q": [
+      1,
+      128
+    ],
+    "r": [
+      1,
+      128
+    ],
+    "p_even": true,
+    "vco": [
+      192000000,
+      960000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "VOS0 1.26-1.40V",
+    "table": [
+      [
+        70000000.0,
+        0
+      ],
+      [
+        140000000.0,
+        1
+      ],
+      [
+        210000000.0,
+        2
+      ],
+      [
+        225000000.0,
+        3
+      ],
+      [
+        240000000.0,
+        4
+      ]
+    ]
+  },
+  "flash_note": "H7 的 Flash 等待按 AXI/HCLK（最大 240 MHz）查表，不是 CPU 480 MHz；按 VOS0 表。",
+  "notes": "H7 的 .ioc 只有 VCOInput1/VCO1Output，没有 PLLM/PLLN；按声明 VCO 与 SYSCLK 校验，AHB 取 AHB12Freq_Value。",
+  "usb": {
+    "source": "hsi48_or_pll3",
+    "skip_check": true,
+    "note": "USB 由 HSI48/PLL3 提供，不走主 PLL Q；本工具不校验 USB 时钟"
+  }
+}

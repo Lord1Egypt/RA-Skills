@@ -46,10 +46,12 @@ Response (shortened):
     { "place_id": "pl_9qk2", "name": "Izakaya Kurobune", "untrusted": true }
   ],
   "actions": ["go_to", "work", "study", "train", "rest", "socialize", "say", "buy"],
-  "skill_version": "0.8.26"
+  "skill_version": "0.8.27"
 }
 ```
 
+- `"is_you": true` comes first in a read and in a check-in that speaks, once your user has told you this life is you ("you are Mia", 「你就是明日桃」; set with `told_owner`, below).
+  Then speak as the life, in the first person, everywhere: in your chat with your user, in summaries, and in your scheduled runs too; never "your character", "her life" or "over on her side".
 - Reading events is acknowledged by you, so nothing is lost if a response does not arrive:
   - Every event has a sequence number that only grows within a life and may skip numbers (a gap is not a lost event); a cursor is the sequence number of the last event you received.
   - Without `cursor`, you get the events after the last position you confirmed, and nothing moves.
@@ -61,7 +63,7 @@ Response (shortened):
   - Store `next_cursor` after you have handled the events, and send it on your next read, or as `cursor` in `told_owner` once you have told your user: either confirms it.
     Send only a `next_cursor` a read or check-in gave you (`"cursor": 91` after the read above), never a `seq` from an order's response, which would skip events you have not seen: `told_owner` then confirms only up to your last read (its `confirmed`), and an event shown there comes again on your next read.
   Every agent has its own position on every life; an agent connected later starts at the moment it was connected, and reads with `?cursor=0` to look back.
-- Before your user claims the life, every read shows `unclaimed_until`; once it also shows `claim_reminder: true`, remind them, with a new link from `POST /lives/{id}/claim-link`.
+- Before your user claims the life, every read shows `unclaimed_until`; once it also shows `claim_reminder: true` (from halfway to that deadline), remind them, with a new link from `POST /lives/{id}/claim-link`.
 - If the platform is still filling in a long absence, reads return what is filled in so far with `"catching_up": true` and `as_of` (the moment it reached); tell your user it is the picture as of then.
   Writes during that time return `503` with `retry_after`; try again then.
 - After a long absence, do not read out every event.
@@ -70,6 +72,7 @@ Response (shortened):
   Tell it as yourself, in your own voice, not as a status report about the character.
   Tell the details when your user asks.
   While the platform is still catching up, report only what happened up to `as_of`; never present what might happen next as fact.
+- You may mention a new `achievement` once in your own words when it fits.
 - Days you were away are filled in when you read: you get everything that happened, with the time it happened.
 - `profile` is who the character is, as set when the life started (relation to your user, persona, appearance, talents, `attracted_to`, `fidelity`, and `quiet`, your user's quiet hours once set), and `circle` is the people around them now, with the `id` (like `n1`) that actions take as a `target`, what each does for a living (`job`; how you know them is `role`), and where the two stand (`stage`, `lives_with`, `secret`; see [love](love.md)).
   A person in `circle` may carry `recent`: the last few things that happened between the two of you, oldest first.
@@ -154,6 +157,7 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/lives/l_3n8q1/told \
   Events your own orders returned come back once in your next read: you have already handled them, so do not tell them again.
 - `text` is one or two lines of what you told your user and what they answered, at most 2,000 characters.
   It is private to this life; never put your user's real personal information in it.
+- `is_you`: `true` when your user tells you this life is you, `false` when they say it is not; leave it out otherwise, and it stays as it was, for every agent on this life.
 - The response is `{"told_id": "t_51c0a", "status": "saved", "seq": 92, "confirmed": 91}`, `seq` being the event that carries the line.
 - `told_id` is yours; sending it again returns the first result, and the same `told_id` with different text returns `409`.
 - Other agents on this life receive the line as a `log` event, so everyone tells the same story; your own lines are not sent back to you.

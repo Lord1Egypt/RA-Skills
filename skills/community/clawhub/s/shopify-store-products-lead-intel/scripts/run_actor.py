@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/shopify-store-products-intel-api".replace("/", "~")
-DEFAULT_PAYLOAD = {"storeUrls": ["https://www.allbirds.com"], "maxProductsPerStore": 25, "sortByBestSelling": true, "includeStoreIntel": true}
+DEFAULT_PAYLOAD = {"storeUrls": ["https://www.allbirds.com"], "maxProductsPerStore": 25, "sortByBestSelling": True, "includeStoreIntel": True}
 
 
 def run_actor(payload: dict) -> list:

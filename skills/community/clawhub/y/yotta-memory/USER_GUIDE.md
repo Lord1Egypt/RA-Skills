@@ -355,7 +355,7 @@ OpenCode `$XDG_CONFIG_HOME/opencode`、通用 `~/.<agent_id>`），文件名固�
 | `recall [关键词] [--explain]` / `search` | 检索 |
 | `context [--focus <词>] [--budget N]` | 开工上下文 |
 | `profile` / `distill` / `explain <文件>` | 画像 / 蒸馏 / 效用解释 |
-| `forget <文件>` / `archive [--dry-run]` | 回收区 / 归档 |
+| `forget <文件> [--dry-run]` / `archive [--dry-run]` | 回收区 / 归档；预览只读 |
 | `maintain [...]` / `consolidate [...]` | 自组织 / 周期摘要 |
 | `doctor [--json] [--quick] [--runtime] [--baseline]` | 体检（`--quick` 四项单行） |
 | `backup volumes/setup/status/create/list/doctor/restore/drill` | 备份与恢复 |

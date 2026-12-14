@@ -25,7 +25,7 @@ Codex CLI JSONL 行格式（每行一个事件，append-only，按日期分目�
   - 模型名从 session_meta.payload.model / turn_context.payload.model / response_item
     消息的 model 字段抓取（不同版本位置不一），按文件扫描顺序取最近一次已知值。
   - 跨版本兼容：事件类型字段可能是 `type`（新）或 `item_type`（旧）；reasoning token
-    字段可能是 `reasoning_output_tokens`（v0.131+）或 `reasoning_tokens`（旧）。
+    字段可能是 `reasoning_output_tokens`（+）或 `reasoning_tokens`（旧）。
 
 ⚠️ MVP 限制：
   - reasoninig token 成本未单独计入（与 Claude Code 一致：total_cost 仅按
@@ -113,11 +113,36 @@ def resolve_codex_sessions_root():
     return candidates[0]
 
 
-def _iter_jsonl_files(sessions_root):
-    """递归遍历 sessions 根下所有 *.jsonl（含嵌套 YYYY/MM/DD 与 archived_sessions）。"""
+def _iter_jsonl_files(sessions_root, start_date=None, end_date=None):
+    """只枚举 Codex 官方落盘布局 sessions/YYYY/MM/DD/rollout-*.jsonl。
+
+    archived_sessions/、临时目录、非 rollout 命名的 jsonl 一律不读；符号链接
+    （或 junction）指向 sessions 根之外的一律拒绝：resolve() 后必须仍在 root 内。
+
+    目录日期只做上界粗筛（排除未来目录）；下界刻意放宽——跨周会话创建日早于
+    查询窗口、活动落在窗口内的情况，仍交给 trace 级日期过滤处理，避免漏算。
+    """
     if not sessions_root or not sessions_root.exists():
         return
-    for f in sessions_root.rglob("*.jsonl"):
+    root = Path(sessions_root).resolve()
+    try:
+        candidates = sorted(
+            root.glob("[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]/rollout-*.jsonl")
+        )
+    except OSError:
+        return
+    for f in candidates:
+        folder_date = "%s-%s-%s" % (
+            f.parent.parent.parent.name, f.parent.parent.name, f.parent.name
+        )
+        if end_date and folder_date > end_date:
+            continue
+        try:
+            real = f.resolve(strict=False)
+        except (OSError, RuntimeError):
+            continue
+        if not real.is_relative_to(root):
+            continue
         yield f
 
 
@@ -147,19 +172,27 @@ def _stable_pid(seed):
     return int(h[:8], 16)
 
 
-def _read_jsonl_lines(path):
-    """逐行读取 JSONL，容错跳过损坏行（与 collect_traces 的容错一致）。"""
+def _read_jsonl_lines(path, stats=None, strict=False):
+    """逐行读取 JSONL；坏行与不可读文件分别计数，strict 时硬失败。"""
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
-    except (OSError, IOError):
+    except (OSError, IOError) as exc:
+        if stats is not None:
+            stats["read_failures"] = stats.get("read_failures", 0) + 1
+        if strict:
+            raise ValueError(f"{path} 无法读取会话转录：{exc}") from exc
         return
-    for ln in text.splitlines():
+    for lineno, ln in enumerate(text.splitlines(), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
             yield json.loads(ln)
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError(f"{path}:{lineno} 无法解析的 JSONL 行") from exc
             continue
 
 
@@ -193,7 +226,7 @@ def _get(obj, key):
     return None
 
 
-def _parse_codex_file(path, start_date, end_date):
+def _parse_codex_file(path, start_date, end_date, stats=None, strict=False):
     """解析单个 Codex rollout JSONL，产出 (traces, session_meta)。
 
     traces: 本文件内在日期范围内的 turn.completed 用量记录（统一 schema）。
@@ -211,8 +244,12 @@ def _parse_codex_file(path, start_date, end_date):
     # 会话级累计基线：用于 total_token_usage 增量去重，避免把累计快照当逐轮重复计入
     _cum = {}
 
-    for obj in _read_jsonl_lines(path):
+    for obj in _read_jsonl_lines(path, stats=stats, strict=strict):
         if not isinstance(obj, dict):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError(f"{path} 存在非对象 JSONL 行")
             continue
         # 兼容旧版本 item_type 字段
         typ = obj.get("type") or obj.get("item_type") or ""
@@ -335,12 +372,14 @@ def _emit_trace(traces, session_id, cwd, ts, model, usage, start_date, end_date)
     if reasoning == 0:
         reasoning = _to_int(usage.get("reasoning_tokens"))
     # 已计费的输出 = output_tokens（reasoning token 成本记透明字段，MVP 不单独计价）
-    # 透明口径：raw total 含缓存读，便于账单对账；eff_tokens 仍按下方原口径，不改变费用数值
-    total = in_tok + out_tok + cache_read
+    # OpenAI 的 input_tokens 已**包含** cached_input_tokens，缓存读不能再加一次；
+    # 否则 total_tokens 会被放大，趋势 / 异常检测都会失真。缓存占比另由 cached_tokens
+    # 单独披露，effective_tokens 继续按折扣口径计算，费用数值不受影响。
+    total = in_tok + out_tok
     bare = normalize_model(model) if model else _UNKNOWN_MODEL
     model_key = f"{CODEX_CHANNEL}:{bare}"
     pricing_model = resolve_model(bare)
-    # v1.7.1：传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
+    # 传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
     _when = call_time_of(ts, date)
     ip, op = price_of(model_key, **_when)
     if ip is not None and op is not None:
@@ -394,14 +433,30 @@ def _ms_to_iso(ms):
         return ""
 
 
-def collect_codex_traces(start_date, end_date, sessions_root=None):
-    """读取 Codex 会话历史，返回统一 schema 的 trace 列表（含成本字段）。"""
+def collect_codex_traces(start_date, end_date, sessions_root=None, strict=False,
+                         stats=None):
+    """读取 Codex 会话历史，返回统一 schema 的 trace 列表（含成本字段）。
+
+    stats 可选，回写 parse_failures / read_failures；不传也在 stderr 告警，
+    不静默丢弃完整性计数。
+    """
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []
-    for f in _iter_jsonl_files(root):
-        file_traces, _ = _parse_codex_file(f, start_date, end_date)
+    counters = stats if stats is not None else {"parse_failures": 0, "read_failures": 0}
+    counters.setdefault("parse_failures", 0)
+    counters.setdefault("read_failures", 0)
+    for f in _iter_jsonl_files(root, start_date, end_date):
+        file_traces, _ = _parse_codex_file(f, start_date, end_date,
+                                           stats=counters, strict=strict)
         traces.extend(file_traces)
     traces.sort(key=lambda x: x.get("started_at") or "")
+    if counters["parse_failures"] or counters["read_failures"]:
+        print(
+            "[WARN] Codex trace 采集数据不完整："
+            f"跳过 {counters['parse_failures']} 条坏行、"
+            f"{counters['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
     return traces
 
 
@@ -410,18 +465,20 @@ def _session_in_window(meta, file_traces, start_date, end_date):
 
     越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
     合并 collector（collect_codex）与分表 collector（collect_codex_sessions）
-    共用此判断，避免两者隐私口径漂移（SDI-4 修复点）。
+    共用此判断，避免两者隐私口径漂移。
     """
     cd = meta.get("created_date") or ""
     return (bool(cd) and start_date <= cd <= end_date) or bool(file_traces)
 
 
-def collect_codex_sessions(start_date, end_date, sessions_root=None):
+def collect_codex_sessions(start_date, end_date, sessions_root=None, strict=False):
     """读取 Codex 会话历史，返回合成 db_data（sessions 已预分类 task_type）。"""
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     sessions = []
-    for f in _iter_jsonl_files(root):
-        file_traces, meta = _parse_codex_file(f, start_date, end_date)
+    counters = {"parse_failures": 0, "read_failures": 0}
+    for f in _iter_jsonl_files(root, start_date, end_date):
+        file_traces, meta = _parse_codex_file(f, start_date, end_date,
+                                              stats=counters, strict=strict)
         # 契约：仅纳入「created_date 落在窗口内」或「窗口内有 trace」的会话；
         # 越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
         if not _session_in_window(meta, file_traces, start_date, end_date):
@@ -430,25 +487,31 @@ def collect_codex_sessions(start_date, end_date, sessions_root=None):
         meta["task_type"] = classify_task(text)
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
-    return {
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    completeness = {k: v for k, v in counters.items() if v}
+    if completeness:
+        db_data["_meta"] = completeness
+    return db_data
 
 
-def collect_codex(start_date, end_date, sessions_root=None):
+def collect_codex(start_date, end_date, sessions_root=None, strict=False):
     """一次性返回 (traces, db_data)，供 collect_usage_data.py --source codex 直接使用。
 
     隐私边界与 collect_codex_sessions 完全一致：越窗会话（无窗内 trace 且
     created_date 不在窗口内）整体跳过，不进 traces 也不进 sessions 元数据
-    （SDI-1 / SDI-4 修复点：合并 collector 原先漏做窗口过滤）。
+    合并 collector 与分表 collector 必须同做窗口过滤，避免越窗会话进入报告。
     """
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []
     sessions = []
-    for f in _iter_jsonl_files(root):
-        file_traces, meta = _parse_codex_file(f, start_date, end_date)
+    counters = {"parse_failures": 0, "read_failures": 0}
+    for f in _iter_jsonl_files(root, start_date, end_date):
+        file_traces, meta = _parse_codex_file(f, start_date, end_date,
+                                              stats=counters, strict=strict)
         if not _session_in_window(meta, file_traces, start_date, end_date):
             continue
         traces.extend(file_traces)
@@ -457,8 +520,19 @@ def collect_codex(start_date, end_date, sessions_root=None):
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
     traces.sort(key=lambda x: x.get("started_at") or "")
-    return traces, {
+    if counters["parse_failures"] or counters["read_failures"]:
+        print(
+            "[WARN] Codex 采集数据不完整："
+            f"跳过 {counters['parse_failures']} 条坏行、"
+            f"{counters['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    completeness = {k: v for k, v in counters.items() if v}
+    if completeness:
+        db_data["_meta"] = completeness
+    return traces, db_data

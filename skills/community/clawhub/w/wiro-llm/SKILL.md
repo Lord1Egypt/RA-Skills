@@ -21,13 +21,13 @@ To point a coding agent (Cursor, Claude Code, VS Code, Cline in Windsurf, OpenCl
 ## Pick a model
 
 ```bash
-curl -s "https://llm.wiro.ai/v1/models?search=nano&limit=5" \
+curl -s "https://llm.wiro.ai/v1/models?search=luna&limit=5" \
   -H "Authorization: Bearer ${WIRO_API_KEY}"
-curl -s "https://llm.wiro.ai/v1/models/openai/gpt-5-4-nano" \
+curl -s "https://llm.wiro.ai/v1/models/openai/gpt-6-luna" \
   -H "Authorization: Bearer ${WIRO_API_KEY}"
 ```
 
-- Ids are lowercase `owner/model`, such as `openai/gpt-5-4-nano`, `claude/sonnet-5` or `deepseek/v4-flash`. Send the exact id, not a provider's own model name. The list also takes `order` and `after`/`before` cursors, and people can browse the same models at https://wiro.ai/models?categories=llm-tool-call.
+- Ids are lowercase `owner/model`, such as `openai/gpt-6-luna`, `claude/sonnet-5` or `deepseek/v4-flash`. Send the exact id, not a provider's own model name. The list also takes `order` and `after`/`before` cursors, and people can browse the same models at https://wiro.ai/models?categories=llm-tool-call.
 - Before you rely on a feature, read `capabilities.endpoints` (`chat`, `responses`, `anthropic`), `supported_parameters` (optional fields such as `tools`, `response_format`, `reasoning_effort` or `temperature`), `capabilities.function_tools`, `capabilities.structured_output_modes`, `capabilities.strict_json_schema` and `capabilities.input_modalities` (`text`, `image`, `document`).
 - Sizes are in `context_length`, `max_input_tokens` and `max_tokens` (the longest answer). When set, `pricing.prompt` and `pricing.completion` are USD per token, as strings, and tiered rates are in `x_wiro.pricing_tiers`.
 - A model that is not in the list can still run through Wiro's Run API (see the wiro-ai skill).
@@ -37,7 +37,7 @@ curl -s "https://llm.wiro.ai/v1/models/openai/gpt-5-4-nano" \
 ```bash
 curl -s "https://llm.wiro.ai/v1/chat/completions" \
   -H "Authorization: Bearer ${WIRO_API_KEY}" -H "Content-Type: application/json" \
-  -d '{"model": "openai/gpt-5-4-nano", "max_completion_tokens": 512,
+  -d '{"model": "openai/gpt-6-luna", "max_completion_tokens": 512,
        "messages": [{"role": "user", "content": "Say hello in five words."}]}'
 ```
 
@@ -49,13 +49,13 @@ import OpenAI from "openai";
 const client = new OpenAI({ baseURL: "https://llm.wiro.ai/v1", apiKey: process.env.WIRO_API_KEY });
 
 const completion = await client.chat.completions.create({
-  model: "openai/gpt-5-4-nano", max_completion_tokens: 512,
+  model: "openai/gpt-6-luna", max_completion_tokens: 512,
   messages: [{ role: "user", content: "Say hello in five words." }],
 });
 console.log(completion.choices[0].message.content, completion.usage?.cost);
 
 const stream = await client.chat.completions.create({
-  model: "openai/gpt-5-4-nano", max_completion_tokens: 512, stream: true,
+  model: "openai/gpt-6-luna", max_completion_tokens: 512, stream: true,
   stream_options: { include_usage: true }, // adds a last chunk with the usage and cost
   messages: [{ role: "user", content: "Count from one to five." }],
 });
@@ -77,7 +77,7 @@ for await (const chunk of stream) {
 ```javascript
 // with the client from Chat Completions
 const response = await client.responses.create({
-  model: "openai/gpt-5-4-nano", max_output_tokens: 512, store: false,
+  model: "openai/gpt-6-luna", max_output_tokens: 512, store: false,
   input: "Say hello in five words.",
 });
 console.log(response.output_text, response.usage?.cost);
@@ -100,7 +100,7 @@ const anthropic = new Anthropic({
 });
 
 const message = await anthropic.messages.create({
-  model: "openai/gpt-5-4-nano", max_tokens: 512,
+  model: "openai/gpt-6-luna", max_tokens: 512,
   messages: [{ role: "user", content: "Say hello in five words." }],
 });
 console.log(message.content.find((b) => b.type === "text")?.text, message.usage.cost);
@@ -110,7 +110,7 @@ console.log(message.content.find((b) => b.type === "text")?.text, message.usage.
 curl -s "https://llm.wiro.ai/v1/messages" \
   -H "x-api-key: ${WIRO_API_KEY}" -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
-  -d '{"model": "openai/gpt-5-4-nano", "max_tokens": 512,
+  -d '{"model": "openai/gpt-6-luna", "max_tokens": 512,
        "messages": [{"role": "user", "content": "Say hello in five words."}]}'
 ```
 
@@ -130,7 +130,7 @@ import { wiro } from "@wiro-ai/wiro-llm";
 import { generateText, isStepCount, Output, streamText, tool } from "ai";
 import { z } from "zod";
 
-const model = wiro("openai/gpt-5-4-nano");
+const model = wiro("openai/gpt-6-luna");
 
 const result = await generateText({ model, prompt: "Say hello in five words." });
 console.log(result.text, result.providerMetadata?.wiro?.cost);
@@ -192,7 +192,7 @@ curl -s "https://llm.wiro.ai/v1/generation?id=RESPONSE_ID" \
 ```
 
 - Calls are paid from your Wiro wallet. Before paid work, tell the user the model and the expected cost: tokens times `pricing.prompt` and `pricing.completion`, or the `usage.cost` of one small call.
-- Test with a small model such as `openai/gpt-5-4-nano`, short prompts and a capped output. Set `maxRetries: 0` (OpenAI and Anthropic clients, AI SDK calls) so a failed call is not sent again on its own.
+- Test with a small model such as `openai/gpt-6-luna`, short prompts and a capped output. Set `maxRetries: 0` (OpenAI and Anthropic clients, AI SDK calls) so a failed call is not sent again on its own.
 - Ask first before large or open-ended jobs (loops, batches, long contexts) and before any paid call the user did not ask for, retries included.
 - Never retry a paid call blindly. Read the error first, and when the outcome of a call is unclear, look it up with `/v1/generation` before you send it again.
 
@@ -200,7 +200,13 @@ curl -s "https://llm.wiro.ai/v1/generation?id=RESPONSE_ID" \
 
 - Chat Completions, Responses, models and generation errors look like `{"error": {"message", "type", "param", "code"}}`: decide on `error.code`. Messages errors look like `{"type": "error", "error": {"type", "message"}}`: decide on `error.type`. Once a stream has started, errors arrive as events: an error `data:` frame then `[DONE]` on Chat Completions, `response.failed` on Responses, `error` on Messages.
 - `unsupported_capability`: the model does not declare something the request asked for, such as a structured output mode. It is refused before anything is billed; pick another model or change the request.
-- `model_not_found` or `invalid_model`: check the id with `GET /v1/models`. HTTP 403 `permission_denied`: the team's Model Access settings do not allow this model.
+- `model_not_found` or `invalid_model`: check the id with `GET /v1/models`.
+- HTTP 403 `model_not_allowed`: a Model Access rule of the account or the team blocks this model, and the message names the rule. Nothing ran and nothing was billed. Do not retry, and do not switch to another model on your own: tell the user which rule blocked it. The account owner, a team admin or the organization owner can change the rule at https://wiro.ai/panel/controls/model-access, or the user can pick another model.
+- HTTP 402 `spend_limit_reached`: a spend limit of the account or the team is reached, and the message names the limit and when it resets. Nothing ran and nothing was billed. It is not the balance, so adding funds does not help. Do not retry: the call stays refused until the limit resets or the account owner, a team admin or the organization owner raises it at https://wiro.ai/panel/controls/spend-limits. If the message says runs in progress hold part of it, that part frees up when they end; try again then only with the user's yes.
+- HTTP 402 `insufficient_quota`: the wallet balance is too low. The user adds funds at https://wiro.ai/panel/wallet/deposit/credit-card.
+- HTTP 403 `permission_denied`: Wiro does not let this project make the call, such as a model that only a signed-in account can run. It is not a Model Access rule.
+- Messages errors carry no `code`. A 403 `permission_error` whose message names a Model Access rule is `model_not_allowed`, and a 402 `billing_error` whose message names a spend limit is `spend_limit_reached`.
+- With the AI SDK these arrive as an `APICallError`: a chat call has the code in `error.data.error.code`. A media model that Wiro refuses keeps Wiro's answer in `error.data.errors`, where code 92 is a Model Access rule and code 93 a spend limit, handled the same way.
 - HTTP 429: wait the seconds in `retry-after`, then retry. HTTP 503 and 529 can be retried. Every reply carries `ratelimit-remaining`, `ratelimit-reset` and `request-id` headers.
 
 ## Links

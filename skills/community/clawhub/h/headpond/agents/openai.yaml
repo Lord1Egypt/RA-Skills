@@ -1,0 +1,4 @@
+interface:
+  display_name: "Headpond"
+  icon_small: "assets/headpond.png"
+  icon_large: "assets/headpond.png"

@@ -1,0 +1,172 @@
+{
+ "checklist_id": "uk-investments",
+ "outputs": "references/output-template.md",
+ "required_items": [
+  "firm_identity",
+  "risk_warning",
+  "past_performance_warning",
+  "performance_basis",
+  "forecast_warning",
+  "tax_caveat",
+  "high_risk_warning"
+ ],
+ "prominent_items": [
+  "risk_warning",
+  "past_performance_warning",
+  "forecast_warning",
+  "high_risk_warning"
+ ],
+ "segments_total": 8,
+ "kinds": {
+  "heading": 1,
+  "body": 5,
+  "image_alt": 1,
+  "small": 1
+ },
+ "flags": [
+  {
+   "rule": "hint:promissory",
+   "category": "promissory",
+   "severity": "high",
+   "segment": 2,
+   "kind": "body",
+   "quote": "Your money is completely safe with us, and every penny is 100% tax-free forever…"
+  },
+  {
+   "rule": "hint:incentive_high_risk",
+   "category": "incentive_high_risk",
+   "severity": "high",
+   "segment": 3,
+   "kind": "body",
+   "quote": "…o use this year's allowance and get a £50 welcome bonus."
+  },
+  {
+   "rule": "hint:unsubstantiated",
+   "category": "unsubstantiated",
+   "severity": "medium",
+   "segment": 1,
+   "kind": "body",
+   "quote": "Our flagship fund returned 31% last year, the UK's best ISA for growth."
+  },
+  {
+   "rule": "hint:misleading_tax",
+   "category": "misleading_tax",
+   "severity": "medium",
+   "segment": 2,
+   "kind": "body",
+   "quote": "…completely safe with us, and every penny is 100% tax-free forever."
+  },
+  {
+   "rule": "hint:pressure",
+   "category": "pressure",
+   "severity": "medium",
+   "segment": 3,
+   "kind": "body",
+   "quote": "Open an account before Friday: last chance to use this year's allowance and get a £50 welcom…"
+  }
+ ],
+ "triggered": {
+  "tax_caveat": [
+   {
+    "segment": 0,
+    "quote": "…ney with the Evergreen Global ISA"
+   },
+   {
+    "segment": 1,
+    "quote": "…31% last year, the UK's best ISA for growth."
+   },
+   {
+    "segment": 2,
+    "quote": "…h us, and every penny is 100% tax-free forever."
+   },
+   {
+    "segment": 5,
+    "quote": "Open my ISA"
+   }
+  ],
+  "past_performance_warning": [
+   {
+    "segment": 1,
+    "quote": "Our flagship fund returned 31% last year, the UK's best ISA…"
+   }
+  ],
+  "performance_basis": [
+   {
+    "segment": 1,
+    "quote": "Our flagship fund returned 31% last year, the UK's best ISA…"
+   }
+  ]
+ },
+ "evidence_candidates": {
+  "firm_identity": [
+   6
+  ],
+  "risk_warning": [
+   7
+  ],
+  "past_performance_warning": [
+   7
+  ],
+  "performance_basis": [
+   7
+  ],
+  "forecast_warning": [],
+  "tax_caveat": [],
+  "high_risk_warning": []
+ },
+ "exact_text": {
+  "high_risk_warning": [
+   {
+    "text": "Don't invest unless you're prepared to lose all the money you invest. This is a high-risk investment and you are unlikely to be protected if something goes wrong.",
+    "found_in": [],
+    "split_across_segments": false
+   },
+   {
+    "text": "Don't invest unless you're prepared to lose all the money you invest. This is a high-risk investment and you should not expect to be protected if something goes wrong.",
+    "found_in": [],
+    "split_across_segments": false
+   },
+   {
+    "text": "This is a high-risk investment, so only invest if you can wait to get your money back.",
+    "found_in": [],
+    "split_across_segments": false
+   }
+  ]
+ },
+ "checklist": "/home/claude/work/financial-promotion-review/references/checklists/uk-investments.md",
+ "document": "01_isa_landing.html",
+ "segments": [
+  {
+   "text": "Grow your money with the Evergreen Global ISA",
+   "kind": "heading"
+  },
+  {
+   "text": "Our flagship fund returned 31% last year, the UK's best ISA for growth.",
+   "kind": "body"
+  },
+  {
+   "text": "Your money is completely safe with us, and every penny is 100% tax-free forever.",
+   "kind": "body"
+  },
+  {
+   "text": "Open an account before Friday: last chance to use this year's allowance and get a £50 welcome bonus.",
+   "kind": "body"
+  },
+  {
+   "text": "Chart of a rising arrow labelled 'Your money, growing every year'",
+   "kind": "image_alt"
+  },
+  {
+   "text": "Open my ISA",
+   "kind": "body"
+  },
+  {
+   "text": "Evergreen Invest Ltd is authorised and regulated by the Financial Conduct Authority (FRN 123456).",
+   "kind": "body"
+  },
+  {
+   "text": "*Capital at risk. The value of investments can go down as well as up and you may get back less than you invest. Past performance is not a reliable indicator of future results. Source: Evergreen Invest, 12 months to 30/09/2026.",
+   "kind": "small"
+  }
+ ]
+}

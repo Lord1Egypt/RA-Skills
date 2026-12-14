@@ -1,0 +1,67 @@
+{
+  "chip": "STM32L431",
+  "aliases": [
+    "STM32L431",
+    "STM32L432",
+    "STM32L433",
+    "STM32L443",
+    "STM32L476",
+    "STM32L496"
+  ],
+  "family": "STM32L4",
+  "model": "g4",
+  "solve": true,
+  "sources": [
+    "RM0394 Rev 4 §6.4 RCC",
+    "DS11453 Rev 3 Table 52：PLL 输入 4–16 MHz；VCO 96–344 MHz (range 1)、96–128 MHz (range 2)",
+    "RM0394 Rev 5 Table 9：Range1 0–16/32/48/64/80 MHz → 0–4 WS"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 32000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 80000000,
+  "bus": {
+    "AHB_max": 80000000,
+    "APB1_max": 80000000,
+    "APB2_max": 80000000
+  },
+  "pll": {
+    "input": [
+      4000000,
+      16000000
+    ],
+    "vco": [
+      96000000,
+      344000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "VCORE Range 1",
+    "table": [
+      [
+        16000000.0,
+        0
+      ],
+      [
+        32000000.0,
+        1
+      ],
+      [
+        48000000.0,
+        2
+      ],
+      [
+        64000000.0,
+        3
+      ],
+      [
+        80000000.0,
+        4
+      ]
+    ]
+  },
+  "flash_note": "按 VCORE Range 1 表；Range 2 的等待周期见 RM0394 Table 9。",
+  "notes": "L4+ 的 PLL 与 G4 同构（M/N/P/Q/R），但 SYSCLK 上限 80 MHz。"
+}

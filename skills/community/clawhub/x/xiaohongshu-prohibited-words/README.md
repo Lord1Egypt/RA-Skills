@@ -1,12 +1,14 @@
-# xiaohongshu-prohibited-words
+# prohibited-words
 
-小红书违禁词离线检测（单一真相源）。纯本地词库 + 扫描脚本，不依赖付费 API，覆盖免费课程/证书等场景实测限流词 + 通用违禁词。发布前必跑，退出码 0 才可发布。
+> 发小红书/公众号怕踩违禁词？prohibited-words 是一个离线违禁词检测工具，纯本地词库 + 扫描脚本，不依赖付费 API，发布前必跑、退出码 0 才发。用法：把内容丢给它扫一遍。
+
+中文内容平台违禁词离线检测（单一真相源）。纯本地词库 + 扫描脚本，不依赖付费 API，覆盖小红书/公众号/抖音的实测限流词 + 通用违禁词 + 广告法红线。发布前必跑，退出码 0 才可发布。
 
 ## 为什么用离线库
 
-- `multi-wordcheck` 依赖 REDFOX API（付费），积分耗尽时无法运行
-- 本 skill 纯本地、零依赖、随时可跑，作为发布前**强制兜底**
-- REDFOX 充值后可补跑 API 做双保险，但离线扫描是底线
+- 纯本地、零依赖、随时可跑，作为发布前**强制兜底**
+- 不依赖任何付费 API，积分耗尽、断网都能跑
+- （历史：曾与付费 API skill `multi-wordcheck` 并存，现已弃用，统一走本库）
 
 ## 快速开始
 
@@ -36,7 +38,12 @@ python3 scripts/check_prohibited.py "标题" "正文" "标签"
 
 - 被 `free-course-share` 引用（免费课程/证书笔记发布前必跑）
 - 被 `xiaohongshu-content-workflow` 引用（通用内容生产第 7 步风险检查）
+- 被 `xiaohongshu-preflight-check` 引用（发布前闸门，词库 + 解析都从这里载入）
 
 ## License
 
 MIT
+
+---
+
+巴扎嘿（AI 实操分享）· 博客：bonnieai.me · 更多 skill：ClawHub @bonniegeng-max

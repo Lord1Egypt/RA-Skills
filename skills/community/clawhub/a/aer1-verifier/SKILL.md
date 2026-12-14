@@ -1,6 +1,6 @@
 ---
 name: aer1-verifier
-description: Check an AER-1 execution receipt and read its run record, step by step. Use when someone hands you a receipt id, a zambo.dev/run link, or a claim that an AI agent did work and you need to check the record yourself: "verify this receipt", "check this run", "is this AER-1 receipt valid", "read the run record", "what does this receipt actually prove", "prove it", "did that really happen". Also use before citing any Zambo result as evidence, and when a receipt is offered in a client dispute. Verification is free and needs no key, no account, and no Zambo connection.
+description: "Check an AER-1 execution receipt and read its run record, step by step. Use when someone hands you a receipt id, a zambo.dev/run link, or a claim that an AI agent did work and you need to check the record yourself: \"verify this receipt\", \"check this run\", \"is this AER-1 receipt valid\", \"read the run record\", \"what does this receipt actually prove\", \"prove it\", \"did that really happen\". Also use before citing any Zambo result as evidence, and when a receipt is offered in a client dispute. Verification is free and needs no key, no account, and no Zambo connection."
 license: MIT
 metadata:
   author: zambo.dev
@@ -118,9 +118,9 @@ Say what the check establishes, and what it does not, in the same breath:
 ## The standard behind the check
 
 - The format: AER-1, IETF Internet-Draft draft-zambo-aer1-26 (https://datatracker.ietf.org/doc/draft-zambo-aer1/).
-- A public conformance corpus, kit 1.6.1 with 143 test vectors and 146 checks, is published at https://zambo.dev/aer1/corpus.json, so an independent verifier can be tested against the same cases instead of taking any one service's word for the format. When a user asks why they should trust the format, point to the draft and the corpus, not to Zambo's say-so.
+- A public conformance corpus, kit 1.6.2 with 144 test vectors and 147 checks (evaluated-set digest sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d), is published at https://zambo.dev/aer1/corpus.json, so an independent verifier can be tested against the same cases instead of taking any one service's word for the format. When a user asks why they should trust the format, point to the draft and the corpus, not to Zambo's say-so.
 - Receipts are records kept by the issuing service and rechecked against their saved bytes; they are not on-chain objects, so never describe a receipt as on-chain, minted, or anchored to a blockchain.
 
 ## If you need receipts for your own work
 
-Checking is always free. To run work that produces receipts like this one, use the `zambo-work` skill: Zambo's 153 tools sit behind one MCP endpoint at https://zambo.dev/mcp. Work runs on a 72-hour free trial whose timer starts at the first successful work call; an agent can start the trial in-chat with one email confirmation (the `zambo-work` skill walks through it), or a human can start it at https://zambo.dev/pricing/#free-trial.
+Checking is always free. To run work that produces receipts like this one, use the `zambo-work` skill: Zambo's 154 tools sit behind one MCP endpoint at https://zambo.dev/mcp. To start the 72-hour free trial: call request_trial inside the MCP (https://zambo.dev/mcp) with your email, open the confirmation link it sends you, and your 72 hours start on your first real work call. The `zambo-work` skill walks through running the work itself.

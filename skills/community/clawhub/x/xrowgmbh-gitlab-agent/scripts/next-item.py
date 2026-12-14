@@ -6,7 +6,6 @@
 """Consume one currently actionable item from the ordered discovery snapshot."""
 
 import fcntl
-import importlib.util
 import json
 import os
 import subprocess
@@ -14,27 +13,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-
-SCRIPTS = Path(__file__).resolve().parent
-
-
-def discover_items():
-    # A failed discovery also prints []; do not mistake it for an empty queue.
-    result = subprocess.run(
-        [sys.executable, str(SCRIPTS / "list-active-items.py")],
-        check=True, stdout=subprocess.PIPE, text=True,
-    )
-    return json.loads(result.stdout)
+from gitlab_queue import active_items
+from gitlab_queue.next_item_context import enrich
+from gitlab_queue.next_item_eligibility import build_check
 
 
 def make_check():
-    from next_item_eligibility import build_check
-
-    # Reuse the same bounded GitLab reads as discovery.
-    spec = importlib.util.spec_from_file_location("active_items", SCRIPTS / "list-active-items.py")
-    active = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(active)
-    return build_check(active)
+    return build_check(active_items)
 
 
 def xdg_state_home():
@@ -71,11 +56,11 @@ def scan(items, check):
                 first_error = error
             continue
         if eligible:
-            return item, deferred + items[index + 1:], first_error
+            return (item, eligible), deferred + items[index + 1:], first_error
     return None, deferred, first_error
 
 
-def next_item(state_home=None, discover=discover_items, make_check=make_check):
+def next_item(state_home=None, discover=active_items.discover_items, make_check=make_check, prepare=None):
     directory = (state_home if state_home is not None else xdg_state_home()) / "gitlab-agent"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = directory / "queue.json"
@@ -93,18 +78,23 @@ def next_item(state_home=None, discover=discover_items, make_check=make_check):
             return None
 
         check = make_check()
-        item, remaining, error = scan(items, check)
+        selection, remaining, error = scan(items, check)
         if remaining != items:
             save(path, remaining)
-        if item is not None or error is None:
-            return item
-        # An unreadable item is not an empty queue. Keep it for the next call.
-        raise error
+        if selection is None:
+            if error is not None:
+                # An unreadable item is not an empty queue. Keep it for the next call.
+                raise error
+            return None
+
+    # Relationship reads are optional and should not hold the shared queue lock.
+    item, live = selection
+    return prepare(item, live) if prepare is not None else item
 
 
 def main():
     try:
-        item = next_item()
+        item = next_item(prepare=enrich)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         print(f"next-item: {error}", file=sys.stderr)
         return 1

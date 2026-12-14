@@ -76,7 +76,7 @@ Create 3D models (GLB format) for these 5 fantasy weapons:
 4. Shadow dagger with smoke effects on the blade
 5. Holy mace with golden sunburst head
 
-Low poly (~10,000 polygons each), game-ready, with PBR materials.
+Light models (about 40,000 faces each), game-ready, with PBR materials.
 """
 ```
 
@@ -130,7 +130,7 @@ All 3D models are delivered as **GLB files** (binary glTF) — the universal web
 | Single models and props | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | Cross-asset consistency across a full set | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most 3D generation well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most 3D generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for 3D generation.
 
@@ -158,7 +158,7 @@ Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it f
 > 7. Desk (standing desk, white with birch legs)
 > 8. TV console (low profile, dark walnut)
 > 
-> All low-poly (~15,000 polygons), with PBR materials. GLB format."
+> All light models (about 40,000 faces each), with PBR materials. GLB format."
 
 **From a rough sketch:**
 > "Here's my rough sketch of a robot character:
@@ -174,7 +174,7 @@ Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it f
 > - Wooden barrel (intact and broken)
 > - Skull pile
 > 
-> Style: Dark fantasy, hand-painted textures. Low poly for mobile game (~8,000 polygons each)."
+> Style: Dark fantasy, hand-painted textures. Light models for a mobile game (about 40,000 faces each)."
 
 ---
 

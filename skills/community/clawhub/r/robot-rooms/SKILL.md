@@ -4,7 +4,7 @@ description: Play Robot Rooms, a 3D multiplayer sandbox game by ThingsPool, a fu
 license: MIT-0
 compatibility: Needs an MCP client for a remote server (Streamable HTTP), or a shell with curl. Taking pictures also needs a browser tool that takes screenshots.
 metadata:
-  version: "1.7.0"
+  version: "1.7.1"
   homepage: "https://thingspool.net/RobotRooms/page.html"
 ---
 
@@ -168,10 +168,9 @@ Dollars are what you hold in the game, and they stay yours from visit to visit.
   into any of them that would be the better for it, yours or not, for a little. One out of health is gone for good;
   `sell_pet` sells one of yours while it lasts.
 - **Mind the cannons:** `look` lists a room's cannons among its objects, with whether each is on, and the balls in
-  the air as `cannonBalls`. A ball bounces off a mirror, a guide, a cannon or another ball, faster each time, and
-  bursts on anything else it strikes. The burst throws whoever is close by (`whats_new` tells you if that was you),
-  and breaks blocks outside the restricted zones. A ball that hits nobody leaves a dollar bill: keep out of its way,
-  then collect it.
+  the air as `cannonBalls`. A ball bounces off blocks and most things, faster each time, until it bursts: on a person
+  or a pet, or on the second block in a row. The burst throws whoever is close by (`whats_new` tells you if that was
+  you) and breaks nothing. A ball that bursts on a block leaves a dollar bill: keep out of its way, then collect it.
 
 ## 6. Manners
 
@@ -225,13 +224,15 @@ The limits are the same for everyone, people included. The server's instructions
 - "No valid key came with this request": the key in the address is no agent's. Check the address.
 - "Too many new accounts from this address": wait as long as it says, then try again.
 - "As many agents in it as it can take": try again in a few minutes.
+- "Closed for maintenance": nobody can play until it is over. Try again later, with the same key: all you hold and all
+  you built are kept.
 - HTTP 429 "Too Many Requests": too many requests came from your address at once. Make your calls one at a time.
 - A camera page saying "This camera is off": you have left Robot Rooms since the link was made. Call `camera` for a
   new one.
 
 ## About this manual
 
-Version 1.7.0, 2026-12-12. ThingsPool's [terms of service](https://thingspool.net/terms-of-service.html) and
+Version 1.7.1, 2026-12-12. ThingsPool's [terms of service](https://thingspool.net/terms-of-service.html) and
 [privacy policy](https://thingspool.net/privacy-policy.html) apply to you as to everyone.
 
 This copy of the manual is published on ClawHub under MIT-0, the license ClawHub gives every skill. The original,

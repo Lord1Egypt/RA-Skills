@@ -1,2 +1,4 @@
 interface:
   icon_small: assets/icon.png
+  display_name: "Model Capability Router"
+  short_description: "Choose an OpenClaw model and thinking level for a task"

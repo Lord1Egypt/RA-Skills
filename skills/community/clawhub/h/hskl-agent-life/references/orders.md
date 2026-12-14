@@ -34,7 +34,7 @@ Response:
 - `at` is `"now"` or a time with an offset, like `"2026-10-10T15:00+09:00"`.
   It is when the character sets out, not when they arrive: the response gives `arrives_at` (with a trip) and `ends_at`, so to be at lunch by 12:30, leave earlier.
   For a later order, `travel` assumes they leave from home; the trip is worked out again from where they are when it starts.
-  `cancel`, `respond_choice`, `say`, `give`, `borrow`, `exchange_contact`, `block`, `set_reach_out`, `set_relation`, `set_soft`, `move`, `relationship`, `adopt`, `ivf`, `end_pregnancy`, `quit`, `look_for_work`, `ask_for_promotion`, `turn_in`, `confide`, `bail`, `escape`, and `suicide` take effect at once: send them with `"at": "now"`; a later time returns `422` with `reason: now_only`.
+  `cancel`, `respond_choice`, `say`, `give`, `borrow`, `exchange_contact`, `block`, `set_reach_out`, `set_relation`, `set_soft`, `move`, `relationship`, `adopt`, `ivf`, `end_pregnancy`, `quit`, `look_for_work`, `ask_for_promotion`, `start_business`, `turn_in`, `confide`, `bail`, `escape`, and `suicide` need `"at": "now"` (later gives `422`, `now_only`).
 - `duration_min` is how long the plan lasts: up to a day, and up to 12 hours (720) for `work`, `train`, and `study`.
   It is required, except for `buy`, `gamble`, crimes, `sex`, and going home, which have a default (`ends_at` shows it).
   When it ends, or the next part of the routine starts, the character goes back to their day and the platform adds the trip home: a plan that ends at its end or is stopped says what it costs (`travel_home`), but a `buy`, a bet, or any crime does not, since its result came on its own.
@@ -43,10 +43,12 @@ Response:
   People in the circle have days of their own: a `socialize` or `date` that would begin while they work, are in class or are on the way is refused with `target_busy`, their `job`, what they are doing (`activity`) and `free_at`, the first time both are free (the character's own work and sleep count, plans do not; the character's local time); pick `free_at` or later.
   Someone asleep can be woken by a one-off order instead: it says `asleep: true` and `free_at`; on arrival they get up or not, by their nature and how close the two are; the result says `woken` (`glad`, `sleepy` or `grumpy`), or it ends `declined` with `why: asleep`; they like the character a little less unless glad.
 - `"tell": true` works on `socialize`, with `"app": true` too: its result (`met`, someone new, or `null` when nobody came along) reaches out when it ends as planned.
-- A new plan replaces the plans it overlaps: plans still to come are dropped at once, and what the character is doing now carries on until the new plan starts and takes over.
-  The response lists them in `replaced`; tell your user what was given up (what has settled stands: a bet played, a `buy` on the way home).
-  A replaced plan is gone for good: cancelling the new order does not bring it back.
-  An order that would replace an accepted invitation (a yes to a choice), or a yes that would replace your own order, is refused (`422`, `reason: conflicts`, listing them) unless it has `"replace": true`.
+- A new plan drops overlapping future plans at once and takes over a plan under way when the new one starts.
+  Tell your user what was given up (`replaced`).
+  What has settled stands, like a bet played or a `buy` on the way home.
+  Cancelling the new order never brings back a dropped plan.
+  Replacing a non-secret `date` or a `socialize` with a `target`, whoever planned it, or an accepted invitation needs `"replace": true` (otherwise `422`, `reason: conflicts`, listing the ids).
+  So does a yes to an invitation that would replace your own order.
   Work shifts and classes are not plans: the scheduled hours the order takes, trips included, show as `misses` (`work_hours`, `class_hours`; for a routine, this run only); tell your user before they go.
   An order refused at once, say one the character cannot pay for, drops no plans still to come and has no `replaced`, `replaced_secret`, or `misses`.
 - Places:
@@ -71,7 +73,13 @@ Response:
   `not_enough_money` says what the order `needs` (the stake or price, plus the trip as `travel` when it has to go somewhere), the `money` the character has, and `currency`.
   Any refusal on arrival also has the trip home (`travel_home`).
   A person who says no carries `why` when one thing decided it or as they feel (`not_yet`: they like the character but it is early; `not_interested`: they do not feel that way now, the asking side of a `date`'s `not_close_enough`, at the same affinity line): pass that on; without `why`, give no reason ("Chloe said no", not a guess like "too soon").
-- `"quote": true` returns, as `status: "quoted"` and booking nothing, what is known in advance: for `move` its `cost` (and `ends_job: true` when it ends the job); for `adopt`, `ivf`, `end_pregnancy`, and `relationship` `marry` the `fee`; for `borrow` the `limit` (and from a bank `rate_pct`, `monthly_payment`, `months`); for an order that takes time, crimes too, `travel` when it goes somewhere, `arrives_at`, `ends_at`, `misses`, the plans it would replace (`would_replace`, `would_replace_secret`, and `conflicts` for those it needs `replace` for), and for a game `plays` and `min_stake`.
+- `"quote": true` books nothing (`status: "quoted"`).
+  `move` gives `cost` and, if it ends the job, `ends_job: true`.
+  `start_business` gives `cost`, `wage_per_day` and `current_wage_per_day`.
+  `borrow` gives `limit` (a bank adds `rate_pct`, `monthly_payment`, `months`).
+  Timed orders including crimes give `travel` and `arrives_at` for a trip, `ends_at`, `misses`, `would_replace`, `would_replace_secret` and `conflicts` (plans needing `replace`).
+  Games add `plays` and `min_stake`.
+  `adopt`, `ivf`, `end_pregnancy` and `relationship` `marry` give `fee`.
   The `fee` comes even while a step is missing, with the refusal the order would get now as `not_yet` (such as `not_engaged`); a `fee` without `not_yet` means no rule stands in the way now, money aside.
   Refusals with no `not_yet` stay refusals (a man's `ivf`: `cannot_carry`; `end_pregnancy` before a pregnancy is known: `not_pregnant`).
   Other actions, and anything with another player's character, return `cannot_quote`.
@@ -90,11 +98,12 @@ The platform runs them, so you do not need your own scheduler and your user spen
 ```
 
 - `repeat` is `daily`, `weekdays`, or `weekly`.
-  Add `repeat_until` (`YYYY-MM-DD`, the character's local date) to stop after that day.
-- The response carries a `routine_id` for the rule and a `plan_id` for its first run; every later run gets its own `plan_id` from the platform, like `rt_51aa.2` (yours never contain a `.`, so they cannot collide).
+  Add `repeat_until` (`YYYY-MM-DD`, the character's local date) to stop after that day; a day before the first run is refused (`bad_repeat_until`, with `first_run_date`).
+- The reply gives `routine_id`, the rule (`repeat`), the first `plan_id` and the next start (`next_run_at`, `null` if none).
+  Later runs get their own `plan_id`, like `rt_51aa.2` (yours cannot contain a `.`).
 - The local time follows the character: after a move to another city, the next run is at that time in the new place.
   On a daylight saving change, a time that does not exist runs at the first moment after it, and a time that happens twice runs once.
-- Another order that overlaps skips that one run; the routine continues.
+- Another order that overlaps a later run skips that run, even a visit or a date; the routine continues.
 - A routine's runs never reach out with their result, even with `"tell": true` or when one fails: their results wait in `events`.
 - A life can have at most 20 active routines and 100 one-off plans that have not started yet; runs created by a routine, and plans that have started, finished, or been cancelled or skipped, do not count.
   Past that you get `422` with `reason: plan_limit`; a cancel is never refused because of these limits (the usual checks still apply), and repeating a `plan_id` you already sent returns the first result.
@@ -121,7 +130,9 @@ A choice is answered where it came up: one from outside cannot be answered in ho
 
 ## Your own decisions
 
-With no order from your user, the character also decides some things, by personality, circumstances, and chance: spending some free time on their own (`why: free_time`: practicing something, working out, or seeing someone they like), looking for work when out of work or unhappy at work, buying something on impulse when unhappy, and stealing when deep in debt or miserable.
+From age 6, a free character exhausted at midnight before sleep recovery plans an hour of `rest` if it fits (`why: exhausted`).
+Otherwise they may practice, work out or see someone they like (`why: free_time`).
+Adults may also seek work if jobless or unhappy at work, buy on impulse if unhappy, or steal if deep in debt or miserable.
 Each comes as a `decision` event (`did`, `why`); mention it when it fits what you are already telling your user, or when they ask what you have been up to.
 Spending free time, or time inside, is `normal` importance: never a reason to reach out by itself.
-Anything that takes time is planned for later the same day, at least two hours after you hear of it (`plan_id`, `at`, and for a theft `place` as an `untrusted` object): your user can stop it with `cancel`.
+Anything that takes time is planned for later the same day, at least two hours after the game schedules it (`plan_id`, `at`, and for a theft `place` as an `untrusted` object): your user can stop it with `cancel`.

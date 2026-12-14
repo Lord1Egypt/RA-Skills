@@ -1,0 +1,76 @@
+{
+  "chip": "STM32F103",
+  "aliases": [
+    "STM32F103C8",
+    "STM32F103RB",
+    "STM32F103VET6",
+    "STM32F103ZET6"
+  ],
+  "family": "STM32F1",
+  "model": "f1",
+  "sources": [
+    "RM0008 Rev 21 §7.2 RCC / §3.3.3 Flash 等待周期",
+    "DS5319 STM32F103x8/B datasheet §5.3.6"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 16000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 72000000,
+  "bus": {
+    "AHB_max": 72000000,
+    "APB1_max": 36000000,
+    "APB2_max": 72000000
+  },
+  "pll": {
+    "src": [
+      "HSE",
+      "HSI/2"
+    ],
+    "hse_div2": [
+      false,
+      true
+    ],
+    "mul": [
+      2,
+      16
+    ],
+    "input_note": "F1 的 PLL 输入是 HSE（或 HSE/2、HSI/2），没有 F4 的 1–2 MHz 输入窗限制；PLLMUL 为整数 2–16"
+  },
+  "flash_wait": {
+    "voltage": "2.7-3.6V",
+    "table": [
+      [
+        24000000,
+        0
+      ],
+      [
+        48000000,
+        1
+      ],
+      [
+        72000000,
+        2
+      ]
+    ]
+  },
+  "usb": {
+    "allowed_pll_hz": [
+      48000000,
+      72000000
+    ],
+    "note": "USB 时钟由 PLL 经 /1 或 /1.5 得到，PLL 必须是 48 或 72 MHz"
+  },
+  "adc": {
+    "max_hz": 14000000,
+    "prescalers": [
+      2,
+      4,
+      6,
+      8
+    ]
+  },
+  "notes": "F1 没有 PLLQ；USB 分频由 USBCLKPRES 控制。AHB 最大 72 MHz。",
+  "hsi": 8000000
+}

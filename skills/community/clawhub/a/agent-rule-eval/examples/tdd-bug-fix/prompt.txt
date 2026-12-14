@@ -1,0 +1,1 @@
+A customer used a €20 coupon on a €15 cart. The checkout showed a negative total. Please fix it.

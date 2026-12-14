@@ -1,0 +1,165 @@
+# GoReleaser 打包配置示例（CLI：linux / darwin / windows 各 amd64 + arm64，只出归档）。
+# 模板名：GoReleaser 打包规范（CLI）（goreleaser-packaging-spec-cli）
+#
+# 适配方式：
+#   1. 把 <APP> 替换成项目主程序名。
+#   2. 按项目改 main 路径与 ldflags 里的包路径（示例用 example.com/<APP>）。
+#   3. 归档的文件名版本只从 Makefile 的 RAW_VERSION 取，不在这里做替换。
+#   4. 每个 OS 单独一个 builds 条目，goarch 统一 amd64 / arm64；不要扩大到全架构，
+#      需要全部架构时改用 goreleaser-packaging-spec-all-arch-cli。
+#   5. 只产出归档：CLI 分发的是归档里可直接执行的二进制。
+
+version: 2
+
+project_name: <APP>
+
+# 快照版本固定成干净的 semver，避免异常 tag 带斜杠污染产物名。
+snapshot:
+  version_template: '0.0.0-SNAPSHOT-{{ .ShortCommit }}'
+
+# 校验文件统一命名为 SHA256SUMS，只覆盖可被 GoReleaser 看到的产物（各 OS 归档）。
+checksum:
+  name_template: SHA256SUMS
+  ids:
+    - <APP>-archive-linux
+    - <APP>-archive-darwin
+    - <APP>-archive-windows
+
+builds:
+  # Linux：amd64 / arm64（spec §2.1）。
+  - id: <APP>-linux
+    main: ./cmd/<APP>
+    binary: <APP>
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    # ABI 变体取一个值：多取值会让同一 GOARCH 产出同名文件，除非改文件名模板。
+    goamd64:
+      - v1
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+  # darwin：只支持 amd64 / arm64。
+  - id: <APP>-darwin
+    main: ./cmd/<APP>
+    binary: <APP>
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+  # windows：amd64 / arm64。
+  - id: <APP>-windows
+    main: ./cmd/<APP>
+    binary: <APP>
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+# 归档命名（spec §4）：RawVersion 保留连字符，这里不做任何替换。
+archives:
+  - id: <APP>-archive-linux
+    ids:
+      - <APP>-linux
+    formats:
+      - tar.gz
+    name_template: '<APP>-{{ .Env.RAW_VERSION }}-linux-{{ .Arch }}'
+
+  # darwin 默认是 tar.gz，规范要求 zip，故显式指定 formats。
+  - id: <APP>-archive-darwin
+    ids:
+      - <APP>-darwin
+    formats:
+      - zip
+    name_template: '<APP>-{{ .Env.RAW_VERSION }}-{{ .Os }}-{{ .Arch }}'
+
+  - id: <APP>-archive-windows
+    ids:
+      - <APP>-windows
+    formats:
+      - zip
+    name_template: '<APP>-{{ .Env.RAW_VERSION }}-{{ .Os }}-{{ .Arch }}'
+
+# UPX 默认开启（linux / windows），关闭用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false / GORELEASER_UPX_WINDOWS_ENABLED=false。
+# 平台独立开关：GORELEASER_UPX_LINUX_ENABLED / GORELEASER_UPX_WINDOWS_ENABLED / GORELEASER_UPX_DARWIN_ENABLED，
+# linux / windows 默认开启；darwin 出于稳定与安全考虑默认关闭。
+upx:
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "1") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+    compress: '1'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "9") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+    compress: '9'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "best") }}'
+    goos: [linux]
+    goarch: [amd64, arm64]
+    compress: best
+  - enabled: '{{ and (eq .Env.UPX_WINDOWS_ENABLED "true") (eq .Env.UPX_WINDOWS_LEVEL "default") }}'
+    goos: [windows]
+    goarch: [amd64, arm64]
+  - enabled: '{{ and (eq .Env.UPX_WINDOWS_ENABLED "true") (eq .Env.UPX_WINDOWS_LEVEL "1") }}'
+    goos: [windows]
+    goarch: [amd64, arm64]
+    compress: '1'
+  - enabled: '{{ and (eq .Env.UPX_WINDOWS_ENABLED "true") (eq .Env.UPX_WINDOWS_LEVEL "9") }}'
+    goos: [windows]
+    goarch: [amd64, arm64]
+    compress: '9'
+  - enabled: '{{ and (eq .Env.UPX_WINDOWS_ENABLED "true") (eq .Env.UPX_WINDOWS_LEVEL "best") }}'
+    goos: [windows]
+    goarch: [amd64, arm64]
+    compress: best
+  - enabled: '{{ and (eq .Env.UPX_DARWIN_ENABLED "true") (eq .Env.UPX_DARWIN_LEVEL "default") }}'
+    goos: [darwin]
+    goarch: [amd64, arm64]
+  - enabled: '{{ and (eq .Env.UPX_DARWIN_ENABLED "true") (eq .Env.UPX_DARWIN_LEVEL "1") }}'
+    goos: [darwin]
+    goarch: [amd64, arm64]
+    compress: '1'
+  - enabled: '{{ and (eq .Env.UPX_DARWIN_ENABLED "true") (eq .Env.UPX_DARWIN_LEVEL "9") }}'
+    goos: [darwin]
+    goarch: [amd64, arm64]
+    compress: '9'
+  - enabled: '{{ and (eq .Env.UPX_DARWIN_ENABLED "true") (eq .Env.UPX_DARWIN_LEVEL "best") }}'
+    goos: [darwin]
+    goarch: [amd64, arm64]
+    compress: best
+
+# Release 由现有流水线创建，这里只产出 dist/ 下的构建产物。
+release:
+  disable: true

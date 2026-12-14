@@ -1,0 +1,596 @@
+{
+  "date": "2026-12-13",
+  "trade_date": "2026-12-11",
+  "ladder": [
+    {
+      "count": 42,
+      "height": 1
+    },
+    {
+      "count": 11,
+      "height": 2
+    },
+    {
+      "count": 3,
+      "height": 3
+    },
+    {
+      "count": 1,
+      "height": 5
+    }
+  ],
+  "groups": [
+    {
+      "prev_height": 4,
+      "count": 2,
+      "promoted": 1,
+      "promotion_rate": 0.5,
+      "members": [
+        [
+          "SZSE:000721",
+          "promoted"
+        ],
+        [
+          "SSE:601579",
+          "failed"
+        ]
+      ]
+    },
+    {
+      "prev_height": 3,
+      "count": 4,
+      "promoted": 0,
+      "promotion_rate": 0,
+      "members": [
+        [
+          "SZSE:002786",
+          "broken"
+        ],
+        [
+          "SSE:603316",
+          "failed"
+        ],
+        [
+          "SSE:603360",
+          "failed"
+        ],
+        [
+          "SZSE:002467",
+          "failed"
+        ]
+      ]
+    },
+    {
+      "prev_height": 2,
+      "count": 7,
+      "promoted": 3,
+      "promotion_rate": 0.42857142857142855,
+      "members": [
+        [
+          "SSE:603370",
+          "promoted"
+        ],
+        [
+          "SZSE:002017",
+          "promoted"
+        ],
+        [
+          "SZSE:000888",
+          "promoted"
+        ],
+        [
+          "SSE:600749",
+          "broken"
+        ],
+        [
+          "SSE:605366",
+          "failed"
+        ],
+        [
+          "SSE:603357",
+          "failed"
+        ],
+        [
+          "SSE:603203",
+          "failed"
+        ]
+      ]
+    },
+    {
+      "prev_height": 1,
+      "count": 48,
+      "promoted": 11,
+      "promotion_rate": 0.22916666666666666,
+      "members": [
+        [
+          "SSE:600712",
+          "promoted"
+        ],
+        [
+          "SZSE:002696",
+          "promoted"
+        ],
+        [
+          "SSE:603191",
+          "promoted"
+        ],
+        [
+          "SSE:605179",
+          "promoted"
+        ],
+        [
+          "SSE:600797",
+          "promoted"
+        ],
+        [
+          "SZSE:000978",
+          "promoted"
+        ],
+        [
+          "SZSE:000812",
+          "promoted"
+        ],
+        [
+          "SSE:603166",
+          "promoted"
+        ],
+        [
+          "SZSE:000530",
+          "promoted"
+        ],
+        [
+          "SZSE:000030",
+          "promoted"
+        ],
+        [
+          "SSE:600658",
+          "promoted"
+        ],
+        [
+          "SZSE:002685",
+          "broken"
+        ],
+        [
+          "SSE:600983",
+          "broken"
+        ],
+        [
+          "SSE:688203",
+          "failed"
+        ],
+        [
+          "SSE:603890",
+          "failed"
+        ],
+        [
+          "SZSE:000430",
+          "failed"
+        ],
+        [
+          "SSE:603662",
+          "failed"
+        ],
+        [
+          "SSE:688651",
+          "failed"
+        ],
+        [
+          "SZSE:002612",
+          "failed"
+        ],
+        [
+          "SSE:600185",
+          "failed"
+        ],
+        [
+          "SZSE:002059",
+          "failed"
+        ],
+        [
+          "SZSE:000668",
+          "failed"
+        ],
+        [
+          "SZSE:002631",
+          "failed"
+        ],
+        [
+          "SZSE:300859",
+          "failed"
+        ],
+        [
+          "SZSE:002570",
+          "failed"
+        ],
+        [
+          "SZSE:000910",
+          "failed"
+        ],
+        [
+          "SSE:605577",
+          "failed"
+        ],
+        [
+          "SZSE:002642",
+          "failed"
+        ],
+        [
+          "SZSE:002811",
+          "failed"
+        ],
+        [
+          "SSE:603027",
+          "failed"
+        ],
+        [
+          "SSE:600622",
+          "failed"
+        ],
+        [
+          "SSE:600702",
+          "failed"
+        ],
+        [
+          "SZSE:002354",
+          "failed"
+        ],
+        [
+          "SZSE:000799",
+          "failed"
+        ],
+        [
+          "SZSE:003004",
+          "failed"
+        ],
+        [
+          "SZSE:002066",
+          "failed"
+        ],
+        [
+          "SSE:603185",
+          "failed"
+        ],
+        [
+          "SZSE:002104",
+          "failed"
+        ],
+        [
+          "SZSE:002199",
+          "failed"
+        ],
+        [
+          "SSE:600381",
+          "failed"
+        ],
+        [
+          "SZSE:002406",
+          "failed"
+        ],
+        [
+          "SSE:688797",
+          "failed"
+        ],
+        [
+          "SZSE:002123",
+          "failed"
+        ],
+        [
+          "SZSE:002148",
+          "failed"
+        ],
+        [
+          "SZSE:002868",
+          "failed"
+        ],
+        [
+          "SSE:603324",
+          "failed"
+        ],
+        [
+          "SZSE:002579",
+          "failed"
+        ],
+        [
+          "SZSE:002248",
+          "failed"
+        ]
+      ]
+    }
+  ],
+  "active": [
+    "SZSE:000721",
+    "SZSE:002017",
+    "SZSE:000888",
+    "SSE:603370",
+    "SZSE:002696",
+    "SSE:600712",
+    "SSE:605179",
+    "SSE:603166",
+    "SZSE:000978",
+    "SZSE:000812",
+    "SSE:600658",
+    "SZSE:000530",
+    "SZSE:000030",
+    "SSE:600797",
+    "SSE:603191",
+    "SZSE:000521",
+    "SZSE:000525",
+    "SSE:603112",
+    "SSE:600467",
+    "SZSE:002045",
+    "SZSE:000818",
+    "SZSE:002432",
+    "SSE:603991",
+    "SSE:605011",
+    "SSE:600719",
+    "SSE:605258",
+    "SSE:605378",
+    "SSE:688798",
+    "SSE:600706",
+    "SZSE:000409",
+    "SSE:600126",
+    "SSE:601086",
+    "SSE:600682",
+    "SSE:600571",
+    "SZSE:000759",
+    "SSE:603091",
+    "SSE:603103",
+    "SSE:600396",
+    "SSE:600356",
+    "SZSE:001219",
+    "SZSE:001221",
+    "SZSE:001230",
+    "SZSE:001338",
+    "SSE:600149",
+    "SZSE:301287",
+    "SZSE:002099",
+    "SZSE:002162",
+    "SZSE:002191",
+    "SSE:603755",
+    "SZSE:002599",
+    "SZSE:002623",
+    "SSE:600127",
+    "SZSE:003032",
+    "SZSE:003039",
+    "SZSE:300313",
+    "SZSE:300766",
+    "SSE:603696"
+  ],
+  "all": [
+    "SZSE:000721",
+    "SZSE:002017",
+    "SZSE:000888",
+    "SSE:603370",
+    "SZSE:002696",
+    "SSE:605179",
+    "SSE:600712",
+    "SSE:603166",
+    "SZSE:000978",
+    "SZSE:000812",
+    "SZSE:000530",
+    "SSE:600658",
+    "SZSE:000030",
+    "SSE:600797",
+    "SSE:603191",
+    "SZSE:000521",
+    "SZSE:000525",
+    "SSE:600467",
+    "SSE:603112",
+    "SZSE:002045",
+    "SSE:600126",
+    "SZSE:002432",
+    "SSE:603696",
+    "SSE:603755",
+    "SSE:603825",
+    "SSE:603991",
+    "SSE:605011",
+    "SSE:600706",
+    "SSE:605258",
+    "SSE:605378",
+    "SSE:688798",
+    "SSE:603091",
+    "SZSE:000409",
+    "SSE:600818",
+    "SSE:601086",
+    "SSE:600571",
+    "SSE:600537",
+    "SZSE:000759",
+    "SSE:603103",
+    "SZSE:000818",
+    "SSE:600396",
+    "SSE:600356",
+    "SZSE:001219",
+    "SZSE:001221",
+    "SZSE:001230",
+    "SZSE:001338",
+    "SSE:600149",
+    "SZSE:301287",
+    "SZSE:002099",
+    "SZSE:002162",
+    "SZSE:002191",
+    "SSE:600719",
+    "SZSE:002599",
+    "SZSE:002623",
+    "SSE:600127",
+    "SZSE:003032",
+    "SZSE:003039",
+    "SZSE:300313",
+    "SZSE:300338",
+    "SZSE:300766",
+    "SSE:600682"
+  ],
+  "history": [
+    {
+      "broken_count": 28,
+      "ever_broken_count": 47,
+      "limit_up_count": 53,
+      "max_height": 4,
+      "trade_date": "2026-12-07"
+    },
+    {
+      "broken_count": 27,
+      "ever_broken_count": 66,
+      "limit_up_count": 111,
+      "max_height": 4,
+      "trade_date": "2026-12-08"
+    },
+    {
+      "broken_count": 22,
+      "ever_broken_count": 51,
+      "limit_up_count": 55,
+      "max_height": 5,
+      "trade_date": "2026-12-09"
+    },
+    {
+      "broken_count": 30,
+      "ever_broken_count": 59,
+      "limit_up_count": 62,
+      "max_height": 4,
+      "trade_date": "2026-12-10"
+    },
+    {
+      "broken_count": 21,
+      "ever_broken_count": 33,
+      "limit_up_count": 61,
+      "max_height": 5,
+      "trade_date": "2026-12-11"
+    }
+  ],
+  "fields": [
+    "industry_name",
+    "top_concept_name",
+    "unlock_30d_pct",
+    "shareholder_decrease_30d_pct",
+    "pledge_pct",
+    "news_count_7d",
+    "views_count_7d",
+    "report_count_7d",
+    "announcement_count_7d",
+    "positive_view_count_7d",
+    "negative_view_count_7d",
+    "volume_surge_next_excess_win_pct",
+    "volume_surge_sample_count",
+    "overhead_amount_share_60d_pct",
+    "limit_up_height",
+    "first_limit_minute",
+    "seal_amount",
+    "seal_remaining_ratio_pct",
+    "limit_up_broken_count",
+    "limit_up_status",
+    "main_net_in_delta_5m",
+    "main_net_in_delta_15m",
+    "main_net_in_delta_30m",
+    "industry_amount_rank",
+    "industry_pct_change_rank",
+    "industry_relative_pct_change",
+    "industry_member_count",
+    "top_concept_amount_rank",
+    "top_concept_pct_change_rank",
+    "top_concept_relative_pct_change",
+    "top_concept_member_count",
+    "security_type",
+    "exchange",
+    "board",
+    "is_st",
+    "is_halted",
+    "listed_days",
+    "is_margin_target",
+    "price",
+    "pct_change",
+    "open",
+    "high",
+    "low",
+    "amount",
+    "volume",
+    "turnover_rate",
+    "speed_3min",
+    "same_minute_volume_ratio",
+    "main_net_in",
+    "main_net_in_ratio_pct",
+    "main_net_in_status",
+    "main_net_in_trade_date",
+    "margin_balance",
+    "financing_net_buy_cny",
+    "auction.status",
+    "auction.pct_change",
+    "auction.amount",
+    "auction_to_prev_amount_ratio",
+    "consecutive_up_completed",
+    "consecutive_up_live",
+    "consecutive_up_3pct_completed",
+    "consecutive_up_3pct_live",
+    "return_3d_completed",
+    "return_5d_completed",
+    "return_10d_completed",
+    "return_20d_completed",
+    "return_60d_completed",
+    "return_3d_live",
+    "return_5d_live",
+    "return_20d_live",
+    "limit_up_count_20d",
+    "ma_5",
+    "ma_10",
+    "ma_20",
+    "ma_60",
+    "ma_bull_align",
+    "rsi_6",
+    "macd_hist",
+    "pos_in_52w",
+    "atr_14",
+    "amount_ma20",
+    "amount_ma60",
+    "amount_ratio_20d",
+    "drawdown_from_high_pct",
+    "ah_close_premium_pct",
+    "ah_close_percentile_1y_pct",
+    "ah_close_samples_1y",
+    "ah_close_percentile_3y_pct",
+    "ah_close_samples_3y",
+    "upper_shadow_pct",
+    "distance_to_ma20_pct",
+    "breakout_20d_high",
+    "total_mv",
+    "float_mv",
+    "pe_ttm",
+    "pb",
+    "ps_ttm",
+    "dv_ttm",
+    "roe_ttm",
+    "revenue_yoy",
+    "net_profit_yoy",
+    "gross_margin"
+  ],
+  "presets": [
+    "qizhi_three_streak_v1",
+    "qizhi_two_streak_v1",
+    "inst_mainline_leaders_v1",
+    "trend_pullback_basic_v1",
+    "auction_strong_open_v1",
+    "high_dividend_basic_v1",
+    "high_dividend_risk_checked_v1",
+    "limit_up_first_board_early_v1",
+    "limit_up_relay_strong_v1",
+    "limit_up_reseal_divergence_v1",
+    "mainline_leader_resonance_v1",
+    "concept_leader_kami_v1",
+    "trend_pullback_shrinking_v1",
+    "volume_dryup_coil_v1",
+    "fund_inflow_breakout_v1",
+    "oversold_reversal_confirm_v1",
+    "overheated_fade_warning_v1",
+    "quality_growth_roe_v1",
+    "margin_net_buy_accel_v1",
+    "research_consensus_7d_v1",
+    "silent_accumulation_v1",
+    "hk_active_risers_v1",
+    "hk_near_high_v1",
+    "hk_pullback_v1"
+  ],
+  "screen": {
+    "preset": "trend_pullback_basic_v1",
+    "universe_total": 5030,
+    "matched_total": 51,
+    "excluded_total": 4974,
+    "unknown_total": 5
+  }
+}

@@ -6,6 +6,10 @@
  * 注意：业务 errcode 410 = TOKEN 状态异常，不是「接口下线 / 任务过期」。
  */
 const { ApiError, AuthError } = require("./errors");
+const {
+  MONTHLY_SEARCH_MAX,
+  MONTHLY_COMMENT_MAX,
+} = require("../config/constants");
 
 const PLAN_LIMIT_RE =
   /包月TOKEN|搜索量受限|作品量受限|评论量受限|获取量受限|最多支持\d+条/;
@@ -17,7 +21,7 @@ const TOKEN_EXPIRED_RE = /TOKEN已过期|请通过www\.guaikei\.com延期/;
 const FEATURE_CLOSED_RE = /^Method Not Allowed$/i;
 
 const PLAN_LIMIT_FALLBACK =
-  "当前 TOKEN 套餐单次条数超限（包月：搜索最多 40，作品最多 30，评论最多 20）。请降低 --limit，或到 www.guaikei.com 升级按量套餐";
+  `当前 TOKEN 套餐单次条数超限（包月现行：搜索/作品最多 ${MONTHLY_SEARCH_MAX}，评论最多 ${MONTHLY_COMMENT_MAX}；历史包月或可至 40/30/20）。请降低 --limit，或到 www.guaikei.com 升级按量套餐`;
 
 const TOKEN_DISABLED_MSG =
   "GUAIKEI_API_TOKEN 已停用或状态异常，请到 www.guaikei.com 检查 TOKEN 或联系客服（不是接口下线）";

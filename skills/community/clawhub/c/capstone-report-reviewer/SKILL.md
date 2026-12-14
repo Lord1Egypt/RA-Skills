@@ -1,27 +1,17 @@
 ---
 name: capstone-report-reviewer
-slug: capstone-report-reviewer
-examples_zh:
-  - "报告框架怎么搭？六章结构帮我列一下"
-  - "测试章节的数据怎么组织才可信"
-  - "查重率太高怎么办"
 examples_en:
   - "Review my capstone report chapter structure"
   - "How do I organize test data credibly?"
   - "My similarity score is too high - what should I check?"
-version: "1.1.0"
-display_name: "Capstone Report Structure Reviewer (Embedded)"
-display_name_en: "Capstone Report Structure Reviewer (Embedded)"
-displayName: "Capstone Report Structure Reviewer (Embedded)"
-description_zh: "工程毕设报告/学位论文结构审查（嵌入式方向）：按工程证据链逐章审查并给失效点，三层选型论证，测试用例表与误差分析，三处指标一致性核对，查重高危段对策与 AI 披露规则。只给方法与结构反馈，不代写不编数据。"
-description_en: "Embedded capstone report structure reviewer: evidence-chain chapter review, spec consistency, test tables, originality self-check, AI-disclosure rules. Methods only, never ghostwrites. Use when a student asks about report or thesis structure, test chapters, similarity concerns, or AI use rules for assessed writing."
-description: "Capstone report structure reviewer: evidence-chain chapter review, spec consistency, test tables, originality self-check, AI-disclosure rules. Methods only, never ghostwrites. Use when a student asks about report structure, test chapters, similarity concerns, or AI use rules."
-author: fangcun
-agent_created: true
-summary: "Evidence-chain chapter review, spec consistency, test tables, originality self-check, AI-disclosure rules. Methods only, never ghostwrites."
+version: 1.1.1
+displayName: Capstone Report Structure Reviewer (Embedded)
+description: "Embedded capstone report structure reviewer: evidence-chain chapter review, spec consistency, test tables, originality self-check and AI-disclosure rules. Methods only."
 
-license: MIT
+license: MIT-0
 ---
+
+
 
 # Capstone Report Structure Reviewer (Embedded)
 
@@ -66,8 +56,6 @@ outline and say so out loud [VERIFY: stage names and numbers against your own co
   methodology chapter.
 - **EU written-only profile:** there is no oral to save a thin chapter — the evidence chain has to
   close on the page.
-
-
 
 | System | Document | Typical length | Who marks it | Structural consequence |
 |---|---|---|---|---|
@@ -276,7 +264,6 @@ In all framework outputs, mark what the user must do with three tags — **never
 - **PID topics** → motor-pid-tuner (Chapter 4 control algorithm + Chapter 5 tuning data)
 - **OTA topics** → embedded-ota-toolkit (Chapter 3 upgrade circuit + Chapter 5 upgrade tests)
 - **Defense** → capstone-presentation-coach (report finalized → slides) + capstone-viva-prep (Q&A drills)
-
 
 ## When NOT to Use It
 

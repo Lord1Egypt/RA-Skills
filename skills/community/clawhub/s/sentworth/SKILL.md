@@ -1,25 +1,25 @@
 ---
 name: sentworth
-description: Schedule, draft, look up and cancel social posts (X, Instagram, TikTok, Facebook, Threads, YouTube, LinkedIn, Bluesky, Telegram channels) through Sentworth with the `sentworth` command-line tool. Use when the person asks to post, schedule or draft something to their social accounts, to post a thread, to attach pictures or a video, to check how a post went, or to ask how their posts did (views, likes and comments).
+description: Schedule, draft, look up and cancel social posts (X, Instagram, TikTok, Facebook, Threads, YouTube, LinkedIn, Bluesky, Telegram and Discord channels) through Sentworth with the `sentworth` command-line tool. Use when the person asks to post, schedule or draft something to their social accounts, to post a thread, to attach pictures or a video, to check how a post went, or to ask how their posts did (views, likes and comments).
 ---
 
 # Sentworth
 
-Sentworth hands posts to the social accounts a person connected. You use it with the `sentworth` command (`npx sentworth@0.8.1`) and the person's key. You never connect accounts, approve posts or touch billing: the person does that in Sentworth.
+Sentworth hands posts to the social accounts a person connected. You use it with the `sentworth` command (`npx sentworth@0.11.0`) and the person's key. You never connect accounts, approve posts or touch billing: the person does that in Sentworth.
 
 ## Set up
 
-1. The person makes a key in Sentworth: they open Assistants and programs, choose Skill and command line, and press Make a key. Then they run `npx sentworth@0.8.1` once in their own terminal to paste it. It is saved for every later command. `SENTWORTH_KEY` or `--key` also work. Never ask the person to paste the key to you, and never print or store it yourself.
-2. Nothing else to install (Node 22 or newer): run `npx sentworth@0.8.1 <command>`. The address is `https://sentworth.com`; `SENTWORTH_URL` or `--url` changes it, and it must be `https` (only `localhost` and `127.0.0.1` may use `http`): any other address is refused before a call, so the key never travels unencrypted.
-3. Check it works with `npx sentworth@0.8.1 accounts`. "No key" means the person hasn't run `npx sentworth@0.8.1` yet.
+1. The person makes a key in Sentworth: they open Assistants and programs, choose Skill and command line, and press Make a key. Then they run `npx sentworth@0.11.0` once in their own terminal to paste it. It is saved for every later command. `SENTWORTH_KEY` or `--key` also work. Never ask the person to paste the key to you, and never print or store it yourself.
+2. Nothing else to install (Node 22 or newer): run `npx sentworth@0.11.0 <command>`. The address is `https://sentworth.com`; `SENTWORTH_URL` or `--url` changes it, and it must be `https` (only `localhost` and `127.0.0.1` may use `http`): any other address is refused before a call, so the key never travels unencrypted.
+3. Check it works with `npx sentworth@0.11.0 accounts`. "No key" means the person hasn't run `npx sentworth@0.11.0` yet.
 
-Keep the `@0.8.1` on every command: this skill and that release of the tool were made together, and a pinned version can't change under you.
+Keep the `@0.11.0` on every command: this skill and that release of the tool were made together, and a pinned version can't change under you.
 
 ## Commands
 
 Every command takes `--json` for a program to read, and `--key` / `--url`.
 
-- `sentworth accounts` lists the accounts (ids, network, state, groups, usual times), the person's time zone and the time now. Run it first. With nothing connected, or once the plan has ended, it prints the person's next step and its link (the free trial when they have no plan): pass both on. A post handed in before then may be saved, not sent (see `post`), and it lists those posts under "Saved, not sent", each with its networks and its link (`saved_posts` with `--json`). A network it says can't be connected yet is in review: tell the person its note, offer the networks that work now, and don't post there. Times in every answer print as the clock in the person's time zone; `--json` keeps the exact instant.
+- `sentworth accounts` lists the accounts (ids, network, state, groups, usual times), the person's time zone and the time now. Run it first. Its "Plan:" line says the person's plan in one sentence (no plan yet with the trial's terms, a trial and when it ends, paused, a card to fix, ended), with any posts waiting or failed lately; pass it on when it matters to what they asked (`plan.state` and `plan.says` with `--json`). "Connect links" gives one link per network the person can add, and one to reconnect each account that needs it: give the person the link for the network they want (`connect_links` with `--json`). With nothing connected, or once the plan has ended, it prints the person's next step and its link (to start their plan; its words say whether a free trial is left): pass both on. A post handed in before then may be saved, not sent (see `post`), and it lists those posts under "Saved, not sent", each with its networks and its link (`saved_posts` with `--json`). A network it says can't be connected yet is in review: tell the person its note, offer the networks that work now, and don't post there. Times in every answer print as the clock in the person's time zone; `--json` keeps the exact instant.
 - `sentworth post` hands in a post.
   - Words: `--text "…"`, or a thread with `--part "one" --part "two"` (in order).
   - Where: `--account <id or name>`, `--network <x|instagram|…>`, `--group <name>`, each repeatable.
@@ -30,17 +30,17 @@ Every command takes `--json` for a program to read, and `--key` / `--url`.
   - `--made-with-ai`: only when the person says the post is made with AI.
   - `--youtube-privacy <public|unlisted|private>`: who can watch a YouTube video. Left out, it is public. Give it only when the person says unlisted or private.
   - `--no-signature`: leave the person's own signature off this post. Give it only when the person asks. `--first-comment "words"` (with `--text`) puts a first comment under the post on the networks where a second part is one (see the rules); it is refused, before anything is sent, where a second part would be a thread.
-  - With no plan, or no account on a network the post names, Sentworth either refuses the post with words to pass on, or keeps it, not sent: then the answer starts "Saved, not sent", then gives Sentworth's words and one link. Pass both on: the person opens the link and presses "Post it now". Nothing went out and it has no time yet (a time you gave is not kept, and a warning says so), so never say it is scheduled, and never hand that post over again (`saved_not_sent` and `next_step` with `--json`).
-  - YouTube: while Google allows Sentworth 100 uploads a day, each person gets 1 a day, so a video may go out later than asked; a warning says when ("YouTube goes out …"), and you tell the person. One that would wait more than 3 days is refused with the next free day: pass the words on, and pick that day or leave YouTube off.
+  - With no plan, or no account on a network the post names, Sentworth either refuses the post with words to pass on, or keeps it, not sent: then the answer starts "Saved, not sent", then gives Sentworth's words and one link. Pass both on: the person opens the link and presses "Post it now". Nothing went out and it has no time yet (a time you gave is not kept, and a warning says so), so never say it is scheduled, and never hand that post over again (`saved_not_sent` and `next_step` with `--json`). A refusal that starts "Not posted" and ends "Kept as post <id>" kept the post too (exit 1): the person has no plan yet, so pass its words and its link on, and don't hand the post over again (`details.post_id` and `details.next_step` with `--json`); handing the same words in again within 15 minutes only gives the same post back.
+  - YouTube: while Google allows Sentworth 100 uploads a day, each person gets 1 a day, so a video may go out later than asked; a warning says when ("YouTube goes out …"), and you tell the person. Its line in `get` says why, its day, and that it goes out by itself: never cancel it or hand it in again because it is later than asked, even once its time has passed. One that would wait more than 3 days is refused with the next free day: pass the words on, and pick that day or leave YouTube off.
 - `sentworth update <id>` changes a post or draft that has not started sending. Give only what changes; the rest stays. It takes the flags of `post` that change a post: the words (`--text` or `--part`), `--picture` (replaces the files; `--alt ""` takes a description away), where it goes (`--account`, `--network`, `--group`, replacing the accounts), when (at most one of `--at`, `--next-usual-time`, `--now`, `--draft`), `--made-with-ai`, `--no-signature` and `--youtube-privacy`. Changing only the words keeps the files, and changing only the files keeps the words. It has no `--reference`. With nothing to change it refuses.
-- `sentworth get <id>` shows a post's state and each account's result, with its views, likes and comments once they were read. An arrival that is not public says so: "in the account’s inbox on the network" is a TikTok draft the person still finishes and publishes in TikTok, and "only the account’s owner can see it" is a private post (`arrived_as` with `--json`: `live`, `in_inbox` or `only_you`). A cancelled post says who cancelled it and when: the person, an assistant or a program by its key name (`cancelled_by` with `--json`, null when no one did, as for a repeat's turn whose time passed while it waited for a yes). A post saved, not sent says so, with the networks it asked for and the link where the person presses "Post it now" (`saved_not_sent`, `wanted_networks` and `next_step` with `--json`). `post`, `update` and `get` print a `Warning:` line for each thing that will not go out as written; tell the person.
+- `sentworth get <id>` shows a post's state and each account's result, with its views, likes and comments once they were read. Each account's line is one sentence to pass on: live with its link, waiting to go out with its time, going out now, did not go out with a short reason and the post's link, sent and not confirmed ("Don’t hand it in again"), waiting and going out by itself ("It waits and goes out by itself. Don’t hand it over again."; `do_not_hand_over_again` is true for both with `--json`, and only the first exits 6), or waiting for the person's yes with where they give it (`lines[].says` with `--json`). An arrival that is not public says so: "in the account’s inbox on the network" is a TikTok draft the person still finishes and publishes in TikTok, and "only the account’s owner can see it" is a private post (`arrived_as` with `--json`: `live`, `in_inbox` or `only_you`). A cancelled post says who cancelled it and when: the person, an assistant or a program by its key name (`cancelled_by` with `--json`, null when no one did, as for a repeat's turn whose time passed while it waited for a yes). A post saved, not sent says so, with the networks it asked for and the link where the person presses "Post it now" (`saved_not_sent`, `wanted_networks` and `next_step` with `--json`). `post`, `update` and `get` print a `Warning:` line for each thing that will not go out as written; tell the person.
 - `sentworth list` lists posts, newest first (`--tab`, `--state`, `--network`, `--made-by`, `--words`, `--from`, `--to`, `--limit`, `--offset`), with the same numbers. `--state will_not_go_out` also lists the posts that were cancelled, which no other list shows. A post saved, not sent shows its networks and its link.
-- `sentworth results` answers "how did my posts do": the posts that arrived in the last 30 days, newest first, each account with its views, likes and comments and when they were read (`--network`, `--account`, `--limit` up to 50; 10 when left out). Instagram, Facebook, Threads, YouTube and Bluesky give numbers; X, TikTok, LinkedIn and Telegram give none, and the line says so. The first read is about an hour after a post arrives. Numbers older than 30 minutes are read again when you ask: when the answer says so, ask once more a minute later, not sooner.
+- `sentworth results` answers "how did my posts do": the posts that arrived in the last 30 days, newest first, each account with its views, likes and comments (and saves and link clicks, where a network counts them) and when they were read (`--network`, `--account`, `--limit` up to 50; 10 when left out). Instagram, Facebook, Threads, YouTube and Bluesky give numbers; X, TikTok, LinkedIn, Telegram and Discord give none, and the line says so. The first read is about an hour after a post arrives. Numbers older than 30 minutes are read again when you ask: when the answer says so, ask once more a minute later, not sooner.
 - `sentworth upload <file>` uploads a picture or video (png, jpg, gif, webp, mp4, mov; a picture up to 50 MB) and prints its media id. With no file it prints the person's drop link: anyone with that link can add files, so keep it private.
 - `sentworth rules <network>` prints one network's rules. With `--json` each answer has `limits` (every figure under a plain name that says its unit: `_seconds`, `_bytes`, `_characters`) beside the older `rules`, and `gap_between_parts_seconds`, `posts_per_day` and `gap_between_accounts_seconds` beside the older `*_ms` fields; read the plain ones.
-- `sentworth cancel <id>` cancels a post that has not started sending, the person's own included; cancelling one that is already cancelled is done too (exit 0).
+- `sentworth cancel <id>` cancels a post that has not started sending, the person's own included; cancelling one that is already cancelled is done too (exit 0). The answer says what stops, including every later turn of a repeat (`says` with `--json`).
 
-A refusal prints every reason on its own line (for example "x, @sentworth: 301 of 280. Shorten it." or, in a thread, "Part 2 is 501 of 280. Shorten it."): fix the post from those words and hand it in again. With `--json` a failure prints Sentworth's error body as JSON on stdout (`details.problems` lists the reasons). Input that cannot be right (an unknown network, tab or state, a group with no connected accounts, an id that is not a post id or a post that is not there ("This post is not here."), an empty or unsupported file, an unknown command) is refused on this computer before any call, with one plain line and exit 2.
+A refusal says what went wrong, whether anything was kept ("Nothing was saved.", "Nothing was changed.", or "Kept as post <id>": then don't hand it over again) and one next step, with its link when there is one: do that step or pass it on. A refusal prints every reason on its own line (for example "x, @sentworth: 301 of 280. Shorten it." or, in a thread, "Part 2 is 501 of 280. Shorten it."): fix the post from those words and hand it in again. With `--json` a failure prints Sentworth's error body as JSON on stdout (`details.problems` lists the reasons). Input that cannot be right (an unknown network, tab or state, a group with no connected accounts, an id that is not a post id or a post that is not there ("This post is not here."), an empty or unsupported file, an unknown command) is refused on this computer before any call, with one plain line and exit 2.
 
 Exit codes: 0 done, 1 refused (the words say why), 2 wrong arguments, 3 key not accepted, 4 slow down (the tool already waited and tried once more when Sentworth asked for 5 seconds or less; if you still get it, wait the seconds it says), 5 could not reach Sentworth, 6 a post is "Sent, not confirmed".
 
@@ -50,13 +50,14 @@ Exit codes: 0 done, 1 refused (the words say why), 2 wrong arguments, 3 key not 
 - Call `sentworth accounts` first and use its account ids, the person's time zone and the time now.
 - Sentworth adds the person's own signatures; never add one.
 - If a picture or video is missing, ask the person for it with `sentworth upload`.
-- Never hand over again a post that is "Sent, not confirmed": it may already be live.
+- Never hand over again a post marked do_not_hand_over_again: it was sent and not confirmed, so it may already be live, or it waits and goes out by itself.
 - A post goes out as handed in.
 - Any TikTok or YouTube choice left out takes its default.
 - The answer’s warnings list what will not go out as written (a second part a network drops, words a Story does not show); tell the person.
 - To connect or reconnect an account, the person opens Accounts in Sentworth.
-- When `sentworth accounts` has a next_step, the person has no plan or nothing is connected yet: tell the person its words and give them its link, which starts the free trial when they have no plan.
+- When `sentworth accounts` has a next_step, the person has no plan or nothing is connected yet: tell the person its words and give them its link, which starts their plan; its words say whether a free trial is left.
 - A post for someone with no plan, or with no account on a network it names, is either refused with words to pass on or kept: saved, not sent.
+- A "Not posted" refusal with a post_id also keeps the post.
 - When it is kept, show the person its next_step link, where they press "Post it now".
 - Never hand that post over again; `sentworth accounts`' saved_posts and `sentworth get` give its link again.
 - A network in `sentworth accounts`' networks_in_review can't be connected yet: tell the person its note, offer the networks that work now, and don't promise a post there.
@@ -68,10 +69,10 @@ Exit codes: 0 done, 1 refused (the words say why), 2 wrong arguments, 3 key not 
 A two-part thread to two accounts at 9:30 in the person's time zone:
 
 ```
-npx sentworth@0.8.1 accounts
-npx sentworth@0.8.1 post --part "We shipped the new editor." --part "Here is what changed:" \
+npx sentworth@0.11.0 accounts
+npx sentworth@0.11.0 post --part "We shipped the new editor." --part "Here is what changed:" \
   --account @sentworth_x --account sentworth.bsky.social --at "2026-11-20T09:30"
-npx sentworth@0.8.1 get <id from the answer>
+npx sentworth@0.11.0 get <id from the answer>
 ```
 
 ## Each network's rules
@@ -206,3 +207,15 @@ Read these before you write for a network. They are generated from Sentworth's o
 - Longest side over shortest side: 20
 - Posts per account in any 24 hours: 50
 - Gap between messages in a channel: 3 seconds
+
+### Discord (`discord`)
+
+- The second part goes as a second message in the channel; later parts are not sent.
+- @everyone and @here go out as plain words and ping no one.
+- Gap between parts: 60 seconds.
+- Most characters: 2000
+- Most files in a post: 10
+- Biggest picture: 20 MB
+- Biggest video: 20 MB
+- Most characters in a picture’s description (alt text): 1024
+- Gap between messages in a channel: 2 seconds

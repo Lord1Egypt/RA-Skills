@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/sec-edgar-filings-rag-api".replace("/", "~")
-DEFAULT_PAYLOAD = {"tickersOrCiks": ["NVDA", "AAPL"], "formTypes": ["10-K", "10-Q", "4"], "maxFilingsPerCompany": 5, "includeXbrlFinancials": true, "includeInsiderTrades": true}
+DEFAULT_PAYLOAD = {"tickersOrCiks": ["NVDA", "AAPL"], "formTypes": ["10-K", "10-Q", "4"], "maxFilingsPerCompany": 5, "includeXbrlFinancials": True, "includeInsiderTrades": True}
 
 
 def run_actor(payload: dict) -> list:

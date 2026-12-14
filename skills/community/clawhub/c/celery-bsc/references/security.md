@@ -2,7 +2,19 @@
 
 Verify the network, deployment addresses and contract source before preparing transactions. Inspect current balances, card ownership, orders and pending requests, then check the transaction target, amounts, fees and gas in the wallet before signing. Never share private keys, seed phrases or passwords.
 
-CELERY gameplay uses the Gateway allowance. A reusable approval can exceed the amount of a single action; review it in the wallet and revoke it when no longer needed. The independent CELERY market uses a separate approval. Listing an NFT authorizes a sale on the listed terms until it expires or is cancelled; revoking an NFT approval does not cancel the listing.
+CELERY gameplay uses the Gateway allowance. When it is insufficient, this client prepares an approval for the payment amount, potentially after a separate reset of an existing nonzero allowance. Verify the spender and amount in the wallet, confirm each receipt and reprepare; a changed quote may need another authorization and gas. A sufficient existing allowance is reused, including an unlimited approval from an older client or an explicit wallet action. Existing approvals do not change automatically and can outlive a planner budget or Gateway upgrade. Review and revoke any unwanted allowance separately with `approveToken` (`asset: "celery"`, `spender: "gateway"`, `amountUnits: "0"`) or in the wallet. Even a finite unspent allowance is exposed to Gateway upgrades. The independent CELERY market uses a separate approval. Listing an NFT authorizes a sale on the listed terms until it expires or is cancelled; revoking an NFT approval does not cancel the listing.
+
+## Set or revoke a specific Gateway allowance
+
+To set a limit explicitly, first inspect `account.celeryGateway.allowance`, obtain the wallet owner's choice of amount, and use `prepare` with `approveToken`. From the downloaded client directory in [quickstart](quickstart.md), replace both placeholders with the public wallet address and the approved nonnegative **integer in raw CELERY units**, respectively:
+
+```bash
+node agent.mjs prepare '{"baseUrl":"https://app.celery.trade","from":"YOUR_PUBLIC_WALLET_ADDRESS","operation":"approveToken","asset":"celery","spender":"gateway","amountUnits":"USER_APPROVED_RAW_UNITS"}'
+```
+
+`amountUnits` is not a BNB amount; use `"0"` to revoke the Gateway allowance. When replacing a nonzero allowance with another nonzero amount, the plan may first require an approval of zero. Review and authorize only the first actionable step, verify its successful receipt, then reprepare the same operation and repeat for any remaining step. A failed or unconfirmed approval is not permission to proceed. After approval, reprepare the intended gameplay action against a fresh quote and obtain separate authorization; a changed quote or inadequate allowance can require another finite approval. Old clients or the website's explicit unlimited option can behave differently, and sufficient old unlimited approvals remain active until separately revoked.
+
+Before each wallet confirmation, compare the chain, signer, target, calldata, native value and token allowance changes with what the user approved. Simulation is a snapshot, not a guarantee of later execution; a planner's spending budget does not cap an existing reusable allowance.
 
 ## Queued settlement
 

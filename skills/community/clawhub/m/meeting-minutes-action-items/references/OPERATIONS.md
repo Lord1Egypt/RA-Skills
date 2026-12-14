@@ -8,4 +8,4 @@
 
 ## 导出会议交付物
 
-`meeting.export` 接收当前用户七日内成功的 `analyze_task_id`，以及 1 至 3 个 `formats`：`markdown`、`docx`、`pdf`。返回私有 `artifacts`，导出不会发送消息、创建日历或写入任务系统。
+`meeting.export` 接收当前用户七日内成功或已结算且可交付的部分结果的 `analyze_task_id`，以及 1 至 3 个 `formats`：`markdown`、`docx`、`pdf`。返回私有 `artifacts`，导出不会发送消息、创建日历或写入任务系统。

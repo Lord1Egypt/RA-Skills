@@ -106,6 +106,14 @@ def audit(root: Path) -> tuple[list[str], dict]:
         if triggers:
             all_triggers[sid] = triggers
 
+        # references/assets 数据文件机械检查:JSON 必须可解析(手工编辑漂移的高发点)
+        for jf in sorted(d.glob("**/*.json")):
+            try:
+                import json as _json
+                _json.load(jf.open(encoding="utf-8"))
+            except Exception as e:
+                issues.append(f"[{sid}] JSON 解析失败: {jf.relative_to(root)} ({str(e)[:60]})")
+
     # 触发词冲突
     seen: dict[str, str] = {}
     for sid, words in all_triggers.items():

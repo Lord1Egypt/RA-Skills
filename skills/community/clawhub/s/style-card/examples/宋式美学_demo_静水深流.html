@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;900&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* === 卡片覆盖变量：宋式美学 === */
+:root {
+    --bg-page: #E8EEF0;   /* 天青 */
+    --ink: #3A4A52;       /* 黛青 */
+    --sub: #6B7A80;
+    --accent: #7FA8A3;    /* 青瓷 */
+}
+
+.card {
+    font-family: 'Noto Serif SC', serif;
+    padding: 150px 110px 90px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 主标题 */
+h1.title {
+    font-size: 88px;
+    font-weight: 900;
+    color: var(--ink);
+    letter-spacing: 0.10em;
+    line-height: 1.5;
+    margin-top: 40px;
+}
+/* 副题 */
+.sub {
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--sub);
+    letter-spacing: 0.12em;
+    margin-top: 34px;
+    line-height: 2.1;
+}
+/* 唯一细线 */
+.rule {
+    width: 180px;
+    height: 2px;
+    background: var(--accent);
+    margin-top: 60px;
+}
+/* 极简图形：叠山 + 月 */
+.figure {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 380px;
+    position: relative;
+}
+.moon {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.75;
+    position: absolute;
+    top: 30px;
+    right: 90px;
+}
+.mtn1 {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 240px solid transparent;
+    border-right: 240px solid transparent;
+    border-bottom: 260px solid var(--accent);
+    opacity: 0.85;
+}
+.mtn2 {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 150px solid transparent;
+    border-right: 150px solid transparent;
+    border-bottom: 165px solid var(--ink);
+    opacity: 0.55;
+}
+/* 落款 */
+.sign {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--sub);
+    letter-spacing: 0.20em;
+    text-align: right;
+    margin-top: 40px;
+}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <h1 class="title">静水深流</h1>
+  <div class="sub">不争，自有力量</div>
+  <div class="rule"></div>
+
+  <div class="figure">
+    <div class="moon"></div>
+    <div class="mtn2"></div>
+    <div class="mtn1"></div>
+  </div>
+
+  <div class="sign">巴扎嘿 · 2026</div>
+
+</div>
+</body>
+</html>

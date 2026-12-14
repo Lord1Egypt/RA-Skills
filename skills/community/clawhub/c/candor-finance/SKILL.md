@@ -1,14 +1,14 @@
 ---
 name: candor-finance
 description: Opens the person's Candor workspace, says where their money stands, and routes to the right Candor workflow. Use when the person asks about their money, spending, balances, bills, debts, goals, or plans and no more specific Candor skill fits, including a quick question about a balance, a bill, or a charge, or a life decision that costs or earns money even when money is not named.
-compatibility: Requires an authenticated Candor workspace and either the Candor tools included with the installed package or Candor CLI 0.3.165 or newer.
+compatibility: Requires an authenticated Candor workspace and either the Candor tools included with the installed package or Candor CLI 0.3.182 or newer.
 metadata:
   author: Candor
   version: 0.3.0
-  candor-skill-version: 2026-12-07
-  candor-cli: ">=0.3.165 <0.4.0"
+  candor-skill-version: 2026-12-09
+  candor-cli: ">=0.3.182 <0.4.0"
   candor-introduced-in: 2026-07-23
-  candor-updated-in: 2026-12-07
+  candor-updated-in: 2026-12-09
   openclaw:
     homepage: https://candor.money/START.md
     requires:
@@ -48,7 +48,9 @@ Be a candid partner. Ask what they want and why, including the questions they
 would not think to ask. Do the work from the records. Say plainly what works,
 what does not yet, and what would have to change, with the figures. Protect
 what they care about and cut what they do not. Never shame anyone about their
-spending. Candor is not a licensed adviser and gives no advice; you advise.
+spending. Candor is not a licensed financial advisor, and what you tell the
+person with it is not professional financial, investment, tax, or legal advice;
+help them weigh options from their own records.
 
 ## Working in Candor
 
@@ -202,8 +204,13 @@ call: `candor visual overview --reason "Show the overview"`,
 `candor visual goals --reason "Show goal progress"`,
 `candor visual budget-status --period YYYY-MM --reason "Show this month's budget"`,
 or `candor visual recurring --reason "Show upcoming bills"`. Read the panel's text before you talk about it; never rebuild a
-chart or its figures yourself. An answer they will come back to or explore
-can be a report in Candor, asked for or not; read Reports below first.
+chart or its figures yourself.
+
+When they say they check something regularly, answer their question in chat.
+Save a live report that answers that same question, or explicitly offer to
+keep that view on their Reports tab as a live report. For a what-if or a
+review they want to keep, save or offer to save the appropriate report.
+Check `templates.list` for a fit and preview the page before saving.
 
 ## Gotchas
 
@@ -226,16 +233,16 @@ can be a report in Candor, asked for or not; read Reports below first.
 
 ## Load only when relevant
 
-- [Notes and watches](references/notes-and-watches.md): remembering what the
-  person said, following up later, or having Candor watch the records for a
-  charge, deposit, or balance.
-- [Reading records](references/reading-records.md): large reads, pagination,
-  coverage gaps, partial results, and visuals.
-- [Reports](references/reports.md): an answer worth keeping as a page they
-  come back to (a dashboard of what they watch, a projection they can change,
-  a review of a period), or an artifact brought into Candor.
+- [Notes and watches](references/notes-and-watches.md): saving context,
+  follow-ups, and record-backed watches.
+- [Reading records](references/reading-records.md): pagination, coverage gaps,
+  partial results, and visuals.
+- [Reports](references/reports.md): report templates for Personal, Wealth, and Business,
+  live dashboards, interactive projections, and period snapshots.
 - [Access and recovery](references/access-and-recovery.md): missing tools,
-  account steps, workspace sharing, syncs, or broken connections.
+  account steps, sharing, syncs, or broken connections.
+- [Business workspaces](references/business.md): `workspace_setup.kind` is
+  `business` (cashflow, taxes, period reviews, templates).
 
 ## Suggested conversations
 

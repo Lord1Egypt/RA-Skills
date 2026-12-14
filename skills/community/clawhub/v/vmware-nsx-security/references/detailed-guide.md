@@ -34,7 +34,7 @@ Full agent instructions: [`skills/vmware-nsx-security/SKILL.md`](../../../skills
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install vmware-nsx-security==1.17.4
+uv tool install vmware-nsx-security==1.18.0
 vmware-nsx-security --help
 ```
 
@@ -46,7 +46,7 @@ Target, credential and local data setup: [setup guide](../../../skills/vmware-ns
 ### Quick Start
 
 ```bash
-uv tool install vmware-nsx-security==1.17.4
+uv tool install vmware-nsx-security==1.18.0
 
 mkdir -p ~/.vmware-nsx-security
 cp config.example.yaml ~/.vmware-nsx-security/config.yaml
@@ -108,7 +108,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-nsx-security": {
       "command": "uvx",
-      "args": ["--from", "vmware-nsx-security==1.17.4", "vmware-nsx-security-mcp"],
+      "args": ["--from", "vmware-nsx-security==1.18.0", "vmware-nsx-security-mcp"],
       "env": {
         "VMWARE_NSX_SECURITY_CONFIG": "~/.vmware-nsx-security/config.yaml"
       }
@@ -124,7 +124,7 @@ The following sections retain preinstalled CLI alternatives and product-specific
 
 ### MCP Server Setup
 
-**After `uv tool install vmware-nsx-security==1.17.4`, start the MCP server with one command** (v1.5.15+):
+**After `uv tool install vmware-nsx-security==1.18.0`, start the MCP server with one command** (v1.5.15+):
 
 ```bash
 # Recommended — single command, no network re-resolve
@@ -155,7 +155,7 @@ Add to `~/.claude.json`:
 
 ```bash
 # Run without installing (requires PyPI access each launch)
-uvx --from vmware-nsx-security==1.17.4 vmware-nsx-security mcp
+uvx --from vmware-nsx-security==1.18.0 vmware-nsx-security mcp
 
 # Legacy entry point (still works, kept for backward compatibility)
 vmware-nsx-security-mcp
@@ -236,11 +236,11 @@ entries carry `reason` + `acl_rule_id`), and a `dfw_hits` summary.
 
 ### Safety
 
-- **Dependency checks**: Cannot delete a policy with active rules, or a group referenced by DFW or gateway-firewall rules/scopes or by a parent group; group deletion aborts if the reference scan fails
+- **Dependency checks**: Cannot delete a policy with active rules, or a group referenced by DFW, gateway-firewall, IDPS or redirection rules/scopes, by a parent group, by the DFW exclusion list, by the service-insertion security exclude list or service-profile/service-instance group associations, or by an LB virtual-server access list; group deletion aborts if the reference scan fails, and `reference_scan` names the classes checked and any not read plus `coverage_note` (default domain only; an empty list is not proof)
 - **Audit logging**: All write ops logged to `~/.vmware-nsx-security/audit.log`
 - **Input validation**: IDs validated; all API text sanitized against prompt injection
 - **Dry-run mode**: All CLI write commands support `--dry-run`
-- **MCP delete preview**: `delete_dfw_policy`, `delete_dfw_rule` and `delete_group` preview by default — without `confirm=True` they return `blast_radius` (what would be removed, `blockers`, `unmeasured`) and delete nothing; `confirm=True` is refused while a blocker remains or a read failed
+- **MCP delete preview**: `delete_dfw_policy`, `delete_dfw_rule` and `delete_group` preview by default — without `confirm=True` they return `blast_radius` (what would be removed, `blockers`, `unmeasured`) and delete nothing; `confirm=True` is refused while a blocker remains or a read failed. A group's `blast_radius` also carries `reference_scan` — the reference classes checked and any not read, plus `coverage_note` (default domain only); the preview still says an empty list is not proof the group is unused
 - **Credential safety**: Passwords only from env vars, never in config files
 
 #### Companion Skills

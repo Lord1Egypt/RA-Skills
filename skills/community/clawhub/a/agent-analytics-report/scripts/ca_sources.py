@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ca_sources.py — 采集器子模块（从 collect_usage_data.py 拆分，2026-09-02）
+# ca_sources.py — 采集器子模块（从 collect_usage_data.py 拆分）
 
 import argparse
 import calendar
@@ -17,6 +17,9 @@ from collections import defaultdict
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
+_SKILL_ROOT = os.path.dirname(_HERE)
+if _SKILL_ROOT not in sys.path:
+    sys.path.insert(0, _SKILL_ROOT)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -102,6 +105,10 @@ from ca_core import (  # 共享常量与纯函数
     ts_to_dt,
     _router_avg_unit_price,
 )
+from adapters.workbuddy import (  # WorkBuddy 平台规则策略（带通道门控）
+    is_workbuddy_timed_free,
+    workbuddy_glm52_multiplier,
+)
 
 __all__ = ['_extract_text_from_parts', '_find_session_jsonl', '_recover_model_info_from_spans', '_transform_cwd', 'collect_db_data', 'collect_session_outputs', 'collect_skill_usage', 'collect_traces', 'get_session_artifact_fingerprint', 'get_session_content']
 
@@ -156,12 +163,14 @@ def _recover_model_info_from_spans(trace_file_dict):
         "total": tot_in + tot_out,
     }
 
-def collect_traces(start_date, end_date, sid_to_rawmodel=None):
+def collect_traces(start_date, end_date, sid_to_rawmodel=None, stats=None):
     """扫描 traces 目录，提取 token 消耗数据（含成本）。
 
     sid_to_rawmodel: {session_id: 带通道前缀的原始模型标识符}，来自 workbuddy.db 的
     sessions.model（如 "custom-local:glm-4.6v"）。用于把 trace 关联到真实 API 接口通道——
     因为 trace 的 modelInfo 会把前缀剥掉，只有 sessions.model 保留通道真相。
+    stats: 可选 dict，回写 parse_failures / read_failures 供上层显式披露；不传则
+    仅在 stderr 告警，返回值与旧签名完全一致。
 
     成本口径统一规则（修复「概览 / 每日 / 模型章节总额互不一致」）：
       - 配置了单价的模型：输入 / 输出分别精确计价；
@@ -174,6 +183,9 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
     if not TRACES_DIR.exists():
         return []
     sid_map = sid_to_rawmodel or {}
+    counters = stats if stats is not None else {}
+    counters.setdefault("parse_failures", 0)
+    counters.setdefault("read_failures", 0)
 
     # —— 第一遍：解析各 trace 元数据与 token，并收集本周期出现的模型以计算路由均价 ——
     parsed = []
@@ -185,6 +197,8 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             try:
                 with open(trace_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
+                if not isinstance(data, dict):
+                    raise ValueError("trace 顶层不是对象")
                 trace = data.get("trace", {})
                 trace_date = iso_to_date(trace.get("startedAt", ""))
                 if not trace_date or trace_date < start_date or trace_date > end_date:
@@ -260,7 +274,11 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
                     "raw_model": raw_model,
                 })
                 present_models.add(raw_model)
-            except (json.JSONDecodeError, KeyError, ValueError):
+            except (OSError, json.JSONDecodeError, KeyError, ValueError) as exc:
+                # 坏行 / 不可读文件不能静默吞掉：计数向上透传并在 stderr 显式告警，
+                # 否则残缺数据会看起来像是「本期真的没有用量」。
+                key = "read_failures" if isinstance(exc, OSError) else "parse_failures"
+                counters[key] += 1
                 continue
 
     # 路由均价：本周期出现的、已配置且单价>0 的模型（去重后等权平均），与 aggregate_by_model 一致
@@ -307,10 +325,12 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             ip, op = 0.0, 0.0
         elif use_router_avg:
             ip, op = router_avg_ip, router_avg_op
-        elif is_timed_free(pricing_model, p.get("date")):
+        elif is_workbuddy_timed_free(pricing_model, p.get("date"), channel):
+            # 限时免费仅 WorkBuddy 官方通道适用；custom-local / 外部源走标准价
             ip, op = 0.0, 0.0
         else:
-            ip, op = price_of(pricing_model, **_when)
+            # 显式传 channel，让 price_of 的限免门控按通道判定（外部通道不套平台活动）
+            ip, op = price_of(pricing_model, channel=channel, **_when)
 
         if ip is not None and op is not None:
             input_cost = (input_tokens / PER_MILLION) * ip
@@ -318,8 +338,8 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             cost = input_cost + output_cost
             eff_in = max(input_tokens - cached_tokens * (1 - CACHE_DISCOUNT), 0)
             eff_cost = (eff_in / PER_MILLION) * ip + (output_tokens / PER_MILLION) * op
-            # GLM-5.2 夜猫子计划：按模型名定率（glm-5.2=0.79x / glm-5.2-x=0.5x）
-            _mult = glm52_discount_multiplier(pricing_model)
+            # GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道适用（外部通道复用标准价）
+            _mult = workbuddy_glm52_multiplier(pricing_model, channel)
             cost *= _mult
             eff_cost *= _mult
         else:
@@ -343,8 +363,8 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             "output_cost": round(output_cost, 4),
             "effective_tokens": eff_tokens,
             "effective_cost": round(eff_cost, 4),
-            # 时段规则（夜间免费等）同样算「本次调用免费」
-            "is_free": is_timed_free(pricing_model, p.get("date"))
+            # 限时免费标记仅官方通道；时段规则是全通道标准计费，保持原样
+            "is_free": is_workbuddy_timed_free(pricing_model, p.get("date"), channel)
                        or is_scheduled_free(pricing_model, **_when),
             # 未知模型 / 档位名标记：报告据此调整文案与计价口径说明
             "is_unknown_model": is_unknown_model,
@@ -356,6 +376,13 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
         traces.append(p)
 
     traces.sort(key=lambda x: x["started_at"])
+    if counters["parse_failures"] or counters["read_failures"]:
+        print(
+            "[WARN] WorkBuddy trace 采集数据不完整："
+            f"跳过 {counters['parse_failures']} 条无法解析的记录、"
+            f"{counters['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
     return traces
 
 def collect_db_data(start_date, end_date):
@@ -565,32 +592,65 @@ def _transform_cwd(cwd):
     """cwd 路径 → projects 目录名（与 WorkBuddy 对话存档命名一致）"""
     return "c-" + cwd.replace(":", "").lower().replace("\\", "-").replace("/", "-")
 
+def _is_safe_session_id(value):
+    """会话 ID 只能是纯文件名片段；拒绝分隔符、点段与绝对路径。
+
+    session_id 来自本地会话数据库，若被写入 '../x' 或 '/etc/x'，直接拼路径会
+    跳出会话归档目录读取任意文件，进而把无关内容带进分类或（显式启用 LLM 时）
+    发往用户端点。这里是唯一的入口校验点。
+    """
+    if not isinstance(value, str) or not value or len(value) > 128:
+        return False
+    if value in {".", ".."} or any(c in value for c in ("/", "\\", "\x00")):
+        return False
+    return all(ch.isalnum() or ch in "-_" for ch in value)
+
+
+def _session_file_within(base, filename):
+    """在 base 下解析候选文件；越界（含符号链接）一律返回 None。"""
+    try:
+        cand = (base / filename).resolve()
+        if not cand.is_relative_to(base.resolve()):
+            return None
+    except (OSError, ValueError):
+        return None
+    return cand if cand.exists() else None
+
+
 def _find_session_jsonl(session_id, cwd):
-    """根据 session id 与 cwd 定位对话 transcript JSONL 文件，失败返回 None"""
+    """根据 session id 与 cwd 定位对话 transcript JSONL 文件，失败返回 None。
+
+    session_id 必须先通过纯文件名片段校验；所有候选路径再经 base 边界确认，
+    防止被篡改的会话 ID 把读取重定向到归档目录之外。
+    """
+    if not _is_safe_session_id(session_id):
+        return None
+    project_dir = _transform_cwd(str(cwd or ""))
+    filename = session_id + ".jsonl"
     # 1. 直接路径：projects/<cwd哈希>/<id>.jsonl（近期 session id 即 UUID）
-    cand = PROJECTS_DIR / _transform_cwd(cwd) / f"{session_id}.jsonl"
-    if cand.exists():
+    cand = _session_file_within(PROJECTS_DIR / project_dir, filename)
+    if cand:
         return cand
     # 2. 旧体系：numeric id → SESSIONS_DIR/<id>.json 取 UUID 再定位
-    sj = SESSIONS_DIR / f"{session_id}.json"
-    if sj.exists():
+    sj = _session_file_within(SESSIONS_DIR, session_id + ".json")
+    if sj:
         try:
             uuid = json.loads(sj.read_text(encoding="utf-8")).get("sessionId")
-            if uuid:
-                cand = PROJECTS_DIR / _transform_cwd(cwd) / f"{uuid}.jsonl"
-                if cand.exists():
+            if _is_safe_session_id(uuid):
+                cand = _session_file_within(PROJECTS_DIR / project_dir, uuid + ".jsonl")
+                if cand:
                     return cand
         except (json.JSONDecodeError, OSError):
             pass
     # 3. 兜底：仅探测 PROJECTS_DIR 下已知的一级子目录（c-<cwd哈希>），不递归整棵树
-    #    ——避免 glob("**/...") 跨目录枚举无关会话工件（隐私面收敛，SDI-1）。
+    #    ——避免 glob("**/...") 跨目录枚举无关会话工件（隐私面收敛，隐私边界）。
     #    只对一级子目录做 exact-name 匹配，找到即返回，找不到返回 None（不做更深递归）。
     if PROJECTS_DIR.is_dir():
         for sub in sorted(PROJECTS_DIR.iterdir()):
-            if not sub.is_dir():
+            if not sub.is_dir() or sub.is_symlink():
                 continue
-            cand = sub / f"{session_id}.jsonl"
-            if cand.exists():
+            cand = _session_file_within(sub, filename)
+            if cand:
                 return cand
     return None
 

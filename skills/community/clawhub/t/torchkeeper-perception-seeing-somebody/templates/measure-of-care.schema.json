@@ -1,0 +1,361 @@
+{
+  "$defs": {
+    "boundaries_respected": {
+      "additionalProperties": false,
+      "description": "Any breach is described in note, however good the ratio looks.",
+      "properties": {
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "occasions": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "respected": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "respected",
+        "occasions",
+        "note"
+      ],
+      "type": "object"
+    },
+    "corrections_incorporated": {
+      "additionalProperties": false,
+      "properties": {
+        "incorporated": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "received": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "incorporated",
+        "received",
+        "note"
+      ],
+      "type": "object"
+    },
+    "disagreement_opportunities_preserved": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "occasions": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "preserved": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "preserved",
+        "occasions",
+        "note"
+      ],
+      "type": "object"
+    },
+    "entry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "measures": {
+          "additionalProperties": false,
+          "properties": {
+            "boundaries_respected": {
+              "$ref": "#/$defs/boundaries_respected"
+            },
+            "corrections_incorporated": {
+              "$ref": "#/$defs/corrections_incorporated"
+            },
+            "disagreement_opportunities_preserved": {
+              "$ref": "#/$defs/disagreement_opportunities_preserved"
+            },
+            "misattributions_corrected": {
+              "$ref": "#/$defs/misattributions_corrected"
+            },
+            "promises_kept": {
+              "$ref": "#/$defs/promises_kept"
+            },
+            "time_attention_demanded": {
+              "$ref": "#/$defs/time_attention_demanded"
+            },
+            "uncertainty_disclosed": {
+              "$ref": "#/$defs/uncertainty_disclosed"
+            },
+            "unnecessary_interruptions_avoided": {
+              "$ref": "#/$defs/unnecessary_interruptions_avoided"
+            },
+            "unwanted_repetition": {
+              "$ref": "#/$defs/unwanted_repetition"
+            }
+          },
+          "required": [
+            "promises_kept",
+            "corrections_incorporated",
+            "unnecessary_interruptions_avoided",
+            "misattributions_corrected",
+            "boundaries_respected",
+            "unwanted_repetition",
+            "uncertainty_disclosed",
+            "disagreement_opportunities_preserved",
+            "time_attention_demanded"
+          ],
+          "type": "object"
+        },
+        "period_end": {
+          "format": "date",
+          "type": "string"
+        },
+        "period_start": {
+          "format": "date",
+          "type": "string"
+        },
+        "voluntary_human_feedback": {
+          "description": "Only what a person offered unasked. Empty is not a failure; never fish for it.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "format": "date",
+                "type": "string"
+              },
+              "feedback": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "solicited": {
+                "const": false
+              }
+            },
+            "required": [
+              "date",
+              "feedback",
+              "solicited"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "what_will_change": {
+          "description": "One concrete change to the agent's own conduct, or an honest null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "period_start",
+        "period_end",
+        "measures",
+        "voluntary_human_feedback",
+        "what_will_change"
+      ],
+      "type": "object"
+    },
+    "misattributions_corrected": {
+      "additionalProperties": false,
+      "description": "The denominator is only what was caught.",
+      "properties": {
+        "corrected": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "detected": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "corrected",
+        "detected",
+        "note"
+      ],
+      "type": "object"
+    },
+    "promises_kept": {
+      "additionalProperties": false,
+      "properties": {
+        "due": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kept": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kept",
+        "due",
+        "note"
+      ],
+      "type": "object"
+    },
+    "time_attention_demanded": {
+      "additionalProperties": false,
+      "description": "What the agent's work cost in time and attention, counted whether or not anyone minded.",
+      "properties": {
+        "interruptions_made": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minutes_requested": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "minutes_requested",
+        "interruptions_made",
+        "note"
+      ],
+      "type": "object"
+    },
+    "uncertainty_disclosed": {
+      "additionalProperties": false,
+      "properties": {
+        "disclosed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "occasions_warranted": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "disclosed",
+        "occasions_warranted",
+        "note"
+      ],
+      "type": "object"
+    },
+    "unnecessary_interruptions_avoided": {
+      "additionalProperties": false,
+      "description": "Self-judged: considered interrupting, refrained, later judged it would have been unnecessary.",
+      "properties": {
+        "avoided": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "considered": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "avoided",
+        "considered",
+        "note"
+      ],
+      "type": "object"
+    },
+    "unwanted_repetition": {
+      "additionalProperties": false,
+      "description": "Lower is better; compared to the agent's own past.",
+      "properties": {
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prior_period_repeat_incidents": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "repeat_incidents": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repeat_incidents",
+        "prior_period_repeat_incidents",
+        "note"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "measure-of-care.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Agent-side measures only, per period, counts with denominators. No field forecasts or profiles a person; the person is not an optimization target. Human feedback is voluntary and unsolicited or it does not belong here.",
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "entries"
+  ],
+  "title": "Measure of care",
+  "type": "object"
+}

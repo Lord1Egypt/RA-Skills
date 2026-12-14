@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 # ca_core.py — 采集器核心：常量 / 定价加载 / 日期 / 纯函数
-# （从 collect_usage_data.py 拆分，2026-09-02）
+# （从 collect_usage_data.py 拆分）
 #
 # 模型单价（元 / 1M tokens）来源：联网查证 2026-07-29；限时免费截止日随官方活动更新。
-# 本模块不含任何 IO；路由类别名（auto / 三档）单价由「所有计费模型均价」估算。
+# 本模块不读写用户会话数据；仅加载自有定价与规则配置（pricing.json / pricing.local.json / task_rules.json）；路由类别名（auto / 三档）单价由「所有计费模型均价」估算。
 
 import argparse
 import calendar
@@ -23,11 +23,17 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 
-__all__ = ['ALL_CUSTOM_MODELS', 'ALL_LOCAL_MODELS', 'ALL_ROUTER_MODELS', 'CACHE_DISCOUNT', 'CUSTOM_LOCAL_PRICING', 'DB_PATH', 'DEFAULT_BLENDED_PER_MILLION', 'DEFAULT_MODEL', 'DELISTED_MODELS', 'DISCOVERED_EXTERNAL', 'DISCOVERED_LOCAL', 'DISCOVERED_ROUTER', 'DISPLAY_MERGE', 'GLM52_FAMILY', 'GLM52_RATE', 'HOME', 'LOW_CONFIDENCE', 'LOW_CONFIDENCE_BIAS', 'MEDIA_EXTS', 'MODEL_PRICING', 'MODE_RATES_META', 'ORPHAN_KEY', 'ORPHAN_LABEL', 'PERIOD_DAYS', 'PERIOD_LABELS', 'PERIOD_NEXT', 'PERIOD_SHORT', 'PER_MILLION', 'PROJECTS_DIR', 'ROUTER_ALIASES', 'ROUTER_HOSTS', 'ROUTER_VENDORS', 'SCHEDULED_PRICING', 'SESSIONS_DIR', 'SILICONFLOW_VENDOR_PREFIXES', 'SYSTEM_REMINDER_RE', 'TASK_RULES_PATH', 'TASK_TYPE_RULES', 'TIER_ALIASES', 'TIER_CANON', 'TIER_LABELS', 'TIMED_FREE', 'TRACES_DIR', 'TZ', 'UNNAMED_LABEL', 'USAGE_LOG_PATH', 'USER_CUSTOM_MODELS', 'WB_DIR', 'WORKBUDDY_SESSIONS', '_CHEAPER_ALT', '_PRICING', '_PRICING_LOCAL_LOADED', '_build_sid_to_title', '_load_acc_product_config', '_load_pricing_config', '_to_num', 'call_time_of', 'canonical_tier', 'compute_cost', 'discover_custom_models', 'effective_tokens_of', 'glm52_discount_multiplier', 'is_router_like', 'is_scheduled_free', 'is_timed_free', 'iso_to_date', 'iso_to_dt', 'load_task_rules', 'low_confidence_reason', 'low_confidence_bias', 'merge_display_key', 'normalize_model', 'parse_channel', 'parse_date_range', 'price_of', 'resolve_date_range', 'resolve_model', 'score_task_types', 'trace_cost', 'ts_to_date', 'ts_to_dt', '_router_avg_unit_price']
+__all__ = ['ALL_CUSTOM_MODELS', 'ALL_LOCAL_MODELS', 'ALL_ROUTER_MODELS', 'CACHE_DISCOUNT', 'CUSTOM_LOCAL_PRICING', 'DB_PATH', 'DEFAULT_BLENDED_PER_MILLION', 'DEFAULT_MODEL', 'DELISTED_MODELS', 'DISCOVERED_EXTERNAL', 'DISCOVERED_LOCAL', 'DISCOVERED_ROUTER', 'DISPLAY_MERGE', 'QWENWORK_ENTRY_TIERS', 'ENTRY_MODEL_MAP', 'CREDITS_INDEX', 'is_entry_tier', 'resolve_entry_model', 'GLM52_FAMILY', 'GLM52_RATE', 'HOME', 'LOW_CONFIDENCE', 'LOW_CONFIDENCE_BIAS', 'MEDIA_EXTS', 'MODEL_PRICING', 'MODE_RATES_META', 'ORPHAN_KEY', 'ORPHAN_LABEL', 'PERIOD_DAYS', 'PERIOD_LABELS', 'PERIOD_NEXT', 'PERIOD_SHORT', 'PER_MILLION', 'PROJECTS_DIR', 'ROUTER_ALIASES', 'ROUTER_HOSTS', 'ROUTER_VENDORS', 'SCHEDULED_PRICING', 'SESSIONS_DIR', 'SILICONFLOW_VENDOR_PREFIXES', 'SYSTEM_REMINDER_RE', 'TASK_RULES_PATH', 'TASK_TYPE_RULES', 'TIER_ALIASES', 'TIER_CANON', 'TIER_LABELS', 'TIMED_FREE', 'TRACES_DIR', 'TZ', 'UNNAMED_LABEL', 'USAGE_LOG_PATH', 'USER_CUSTOM_MODELS', 'WB_DIR', 'WORKBUDDY_RULE_CHANNELS', 'WORKBUDDY_SESSIONS', 'DELISTED_PRICING', '_CHEAPER_ALT', '_PRICING', '_PRICING_LOCAL_LOADED', '_build_sid_to_title', '_load_acc_product_config', '_load_pricing_config', '_to_num', 'call_time_of', 'canonical_tier', 'compute_cost', 'discover_custom_models', 'effective_tokens_of', 'glm52_discount_multiplier', 'is_router_like', 'is_scheduled_free', 'is_timed_free', 'iso_to_date', 'iso_to_dt', 'load_task_rules', 'low_confidence_reason', 'low_confidence_bias', 'merge_display_key', 'normalize_model', 'parse_channel', 'parse_date_range', 'price_of', 'resolve_date_range', 'resolve_model', 'score_task_types', 'trace_cost', 'ts_to_date', 'ts_to_dt', '_router_avg_unit_price']
+# WorkBuddy 平台计费规则（限免 / 下架 / 时段 / GLM52 折扣）仅对这些官方通道生效。
+# custom-local / openrouter-free / claude-code / codex / qwenwork 等外部通道一律只走
+# skill 模型列表（pricing.json models 段）里按 API 文档定义的标准价。
+WORKBUDDY_RULE_CHANNELS = frozenset({"gateway", "tier", "router"})
+
 TIMED_FREE = {
     # 兜底种子值；运行时 _load_pricing_config() 会从 pricing.json 合并覆盖，
     # 以 pricing.json 的 timed_free 段为准（权威源）。
-    "hy3": "2026-10-31",
+    "hy3": "2026-11-15",
+    "hy4flash-free": "2026-12-31",  # 官方免费额度延续至 12-31 23:59；付费调用仍切独立 key hy4flash
 }
 
 LOW_CONFIDENCE = {
@@ -44,6 +50,34 @@ LOW_CONFIDENCE_BIAS = {
     # ⚠️ 必须先在此处定义：_load_pricing_config() 在模块加载早期（下方）就会读取它来
     # 初始化 cfg，若只在 _PRICING 生成后再赋值会触发 NameError。
 }
+
+# 档位入口（qwenwork）：入口 id -> 说明。这些 id 无单一 ¥ 单价、不进未配置清单、
+# 不出金额。兜底种子；运行时由 pricing.json 的 entry_tiers 段覆盖（权威源）。
+QWENWORK_ENTRY_TIERS = {
+    "qwenwork:pro": "高级档（1x，现名）：底层模型官方未公开",
+    "qwenwork:flash": "标准档入口（0.1x，现名）：flash >=2026-08-26 可按 entry_model_map 归一",
+    "qwenwork:qwork-lite": "经济档旧名：官方从未映射底层模型，金额不适用",
+    "qwenwork:qwork-advanced": "高级档旧名（今 pro）：底层未公开，金额不适用",
+    "qwenwork:qwork-auto": "自动路由档旧名：无官方 ¥ 价，走入口语义",
+    "qwenwork:qmodel_latest": "前沿档旧名：推断映射默认关闭，金额不适用",
+}
+
+# 档位入口 -> 具名模型的带生效日映射。兜底种子；权威源为 pricing.json 的 entry_model_map。
+# 老 id（qwork-* / qmodel_latest）一律不在此表出 ¥；只有 flash 的 08-26 门限有官方发布依据。
+# qmodel_latest 条目 enabled=false → 推断映射默认关闭，需 pricing.local.json 显式开启。
+ENTRY_MODEL_MAP = {
+    "qwenwork:flash": [
+        {"from": "2026-08-26", "model": "qwen3.8-flash"},
+    ],
+    "qwenwork:qmodel_latest": [
+        {"from": "2026-08-03", "model": "qwen3.8-max-preview",
+         "enabled": False, "inferred": True,
+         "note": "【推断，默认关闭】前沿档旧名 → Qwen3.8-Max；时间线只能证明出现窗口，不能证明底层模型身份"},
+    ],
+}
+
+# 积分相对指数参数（仅配置不渲染）。兜底种子；权威源 pricing.json 的 credits_index。
+CREDITS_INDEX = {"T": 1600, "T_note": "单一账号两天实测倒推、可本地校准；第三方口径、非官方兑换率", "multipliers": {}}
 
 SCHEDULED_PRICING = {
     # 兜底种子值（通常为空）；运行时由 pricing.json 的 scheduled_pricing 段覆盖（权威源）。
@@ -66,8 +100,11 @@ MODEL_PRICING = {
     # 路由别名：无单一单价，由代码估算（见 ROUTER_ALIASES）
     "auto": None,            # WorkBuddy 智能路由：执行时自动调配最适合模型
     # —— 腾讯混元（官方 RMB）——
-    "hy3": {"input": 1.0, "output": 4.0},           # 腾讯混元官方：输入1 / 输出4（限时免费至 2026-10-31）
+    "hy4flash-free": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 免费期 trace key（2026-11-16 首发，限免延至 12-31 23:59）：官方 ¥0.5/¥2/缓存0.02；trace 实测 key 为 hy4flash-free，非 hy4-flash；11-19 起该期已进 timed_free 归零
+    "hy4flash": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 付费期 trace key（2026-11-19 实测）：免费额度用尽后从 hy4flash-free 切换而来，账单展示名 hy4-flash；刊例价同 0.5/2/0.02
+    "hy4": {"input": 6.0, "output": 18.0, "cache_hit_input": 0.3},  # Hy4 正式版（2026-11-04）：限免已于 11-15 23:59 结束，11-16 起恢复计费；刊例价不变 6/18/0.3
     "hy4-preview": {"input": 6.0, "output": 18.0},  # 腾讯混元 Hy4 preview（2026-08-28 发布开源，WorkBuddy 首发）：输入6 / 输出18（缓存命中0.3）；WorkBuddy 2 周限免
+    # hy3 / hy3-x 于 2026-11-16 端内下线，已移入 pricing.json 的 delisted 段（历史调用仍计价）；限免最终截止 11-15 23:59
     # —— 智谱 GLM 系列（bigmodel.cn 国内官方 RMB，非 Z.ai 美元折算）——
     "glm-5.2": {"input": 8.0, "output": 28.0},      # 智谱官方 1M 上下文：输入8 / 输出28
     "glm-5.1": {"input": 8.0, "output": 28.0},      # 智谱官方：输入8 / 输出28
@@ -77,8 +114,17 @@ MODEL_PRICING = {
     "minimax-m3": {"input": 2.1, "output": 8.4},    # MiniMax 官方分档价：≤512K 输入2.1/输出8.4/缓存命中0.42（=$0.30/$1.20×7），>512K 4.2/16.8（2026-10-20 修正，原 ¥1/¥4 误记）
     "minimax-m3.1-flash": {"input": 1.0, "output": 4.0, "cache_hit_input": 0.1},  # MiniMax M3.1 Flash（2026-10-19 正式发布，Space Bunny 正式版）：官方 ¥1/¥4/缓存0.1
     "minimax-m2.7": {"input": 2.1, "output": 8.4},  # MiniMax 官方：输入2.1 / 输出8.4
+    # —— 阿里通义千问（官方 RMB，直连 API 刊例价；千问办公 2026-11-16 起 10 款模型可用）——
+    # ⚠️ 这些是各模型直连 API 的 ¥ 刊例价；千问办公平台内按积分倍率计费（0.1x~2.4x），
+    #    两套口径正交。用于「按同款模型直连单价估算的 token 价值」，非订阅真实支出。
+    "qwen4-max": {"input": 10.0, "output": 30.0},   # Qwen4-Max（2026-11-11 预览/11-16 千问办公首发）：百炼 ¥10/¥30
+    "qwen3.8-max": {"input": 12.0, "output": 36.0, "cache_hit_input": 1.5},  # Qwen3.8-Max（qwen3.8-max-0902）：百炼 ¥12/¥36/缓存1.5
+    "qwen3.8-max-preview": {"input": 12.0, "output": 36.0, "cache_hit_input": 1.5},  # Qwen3.8-Max 档真实 trace id（千问办公实测）：同 qwen3.8-max 同价，两条并存兜底
+    "qwen3.8-flash": {"input": 0.8, "output": 2.7, "cache_hit_input": 0.1},  # Qwen3.8-Flash（2026-08-26 发布）：百炼现行 ¥0.8/¥2.7/缓存0.1
+    "ling-3.1-flash": {"input": 0.0, "output": 0.0},  # 蚂蚁 Ling-3.1-Flash：官方定价页 ¥0（限时免费两周，后续费率未公布）
     # —— Kimi（官方 RMB）——
     "kimi-k3": {"input": 20.0, "output": 100.0},    # Kimi K3 官方：输入20 / 输出100
+    "kimi-k3.1-pro": {"input": 13.0, "output": 68.0, "cache_hit_input": 1.3},  # Kimi K3.1 Pro（2026-10-24 发布）：官方 ¥13/¥68/缓存1.3（较 K3 降 35%/32%）
     "kimi-k2.7-code": {"input": 6.5, "output": 27.0}, # Kimi 官方：输入6.5 / 输出27
     "kimi-k2.8-preview": {"input": 6.5, "output": 27.0, "cache_hit_input": 1.7},  # Kimi K2.8 Preview（2026-09-11 上线，kimi-for-coding 升级）：¥6.5/¥27/缓存1.7
     "kimi-k2.6": {"input": 6.5, "output": 27.0},    # Kimi 官方：输入6.5 / 输出27
@@ -177,6 +223,15 @@ ROUTER_HOSTS = (
 DEFAULT_BLENDED_PER_MILLION = 1.0
 
 CACHE_DISCOUNT = 0.1
+# Claude prompt-cache 官方倍率（platform.claude.com/pricing）：
+# 5m cache write 1.25×、1h cache write 2×、cache read 0.1× base input。
+# 本地 Claude Code JSONL 的 cache_creation_input_tokens 是合并值，无 TTL 细分，
+# 所以 billing_equivalent_cost 统一按 5m（1.25×）估算，并在报告中显式标注该假设。
+CLAUDE_CACHE_MULTIPLIERS = {
+    "write_5m": 1.25,
+    "write_1h": 2.0,
+    "read": 0.1,
+}
 PER_MILLION = 1_000_000  # 每百万 token / 每百万积分换算分母（成本货币化统一口径）
 
 def effective_tokens_of(total_tokens, cached_tokens):
@@ -288,10 +343,14 @@ def _load_pricing_config():
         "custom_local": dict(CUSTOM_LOCAL_PRICING),
         "default_model": DEFAULT_MODEL,
         "delisted_models": set(),
+        "delisted_pricing": {},  # 下架模型的历史标准价：独立于 MODEL_PRICING，供所有通道复用
         "user_custom_models": set(),
         "display_merge": {},
         "mode_rates": {},
         "mode_rates_meta": {},
+        "entry_tiers": dict(QWENWORK_ENTRY_TIERS),
+        "entry_model_map": {k: list(v) for k, v in ENTRY_MODEL_MAP.items()},
+        "credits_index": dict(CREDITS_INDEX),
     }
     cfg_path = here / "pricing.json"
     if cfg_path.exists():
@@ -323,8 +382,9 @@ def _load_pricing_config():
                      if not str(k).startswith("_")}
                 )
             if isinstance(data.get("delisted"), dict):
-                # 已下架的官方模型：仍并入 models 以便历史调用计价，并记录到下架集合供报告标注
-                cfg["models"].update(data["delisted"])
+                # 下架模型的历史价单独存放，不再并入 models（skill 模型列表只放标准价）。
+                # 该价本身仍是 API 文档标准价，price_of 全通道可查；「下架」标记仅官方通道生效。
+                cfg["delisted_pricing"].update(data["delisted"])
                 cfg["delisted_models"].update(normalize_model(k) for k in data["delisted"])
             if isinstance(data.get("user_custom_models"), (list, tuple, set)):
                 # 用户声明覆盖：这些模型名虽可能经 gateway 调用，但实为外部 API 自定义接入
@@ -337,6 +397,17 @@ def _load_pricing_config():
                     {normalize_model(k): str(v) for k, v in data["display_merge"].items()
                      if not str(k).startswith("_")}
                 )
+            if isinstance(data.get("entry_tiers"), dict):
+                cfg["entry_tiers"] = {
+                    normalize_model(k): str(v) for k, v in data["entry_tiers"].items()
+                    if not str(k).startswith("_")}
+            if isinstance(data.get("entry_model_map"), dict):
+                cfg["entry_model_map"] = {
+                    normalize_model(k): [dict(x) for x in v if isinstance(x, dict)]
+                    for k, v in data["entry_model_map"].items()
+                    if not str(k).startswith("_") and isinstance(v, list)}
+            if isinstance(data.get("credits_index"), dict):
+                cfg["credits_index"] = dict(data["credits_index"])
             if isinstance(data.get("mode_rates"), dict):
                 # 档位估算单价（倍率锚定法）：fast / balanced / extreme →
                 # {alias, label, multiplier, input, output}。并入 cfg["mode_rates"]。
@@ -354,7 +425,7 @@ def _load_pricing_config():
             if isinstance(local.get("models"), dict):
                 cfg["models"].update(local["models"])
             if isinstance(local.get("delisted"), dict):
-                cfg["models"].update(local["delisted"])
+                cfg["delisted_pricing"].update(local["delisted"])
                 cfg["delisted_models"].update(normalize_model(k) for k in local["delisted"])
             if isinstance(local.get("custom_local"), dict):
                 cfg["custom_local"].update(local["custom_local"])
@@ -385,6 +456,17 @@ def _load_pricing_config():
                      for k, v in local["scheduled_pricing"].items()
                      if not str(k).startswith("_")}
                 )
+            if isinstance(local.get("entry_tiers"), dict):
+                cfg["entry_tiers"].update(
+                    {normalize_model(k): str(v) for k, v in local["entry_tiers"].items()
+                     if not str(k).startswith("_")})
+            if isinstance(local.get("entry_model_map"), dict):
+                cfg["entry_model_map"].update(
+                    {normalize_model(k): [dict(x) for x in v if isinstance(x, dict)]
+                     for k, v in local["entry_model_map"].items()
+                     if not str(k).startswith("_") and isinstance(v, list)})
+            if isinstance(local.get("credits_index"), dict):
+                cfg["credits_index"].update(local["credits_index"])
             if isinstance(local.get("mode_rates"), dict):
                 # 本地覆盖也允许改档位估算单价（优先级高于发布版 pricing.json）
                 cfg["mode_rates"].update(local["mode_rates"])
@@ -443,7 +525,16 @@ DEFAULT_MODEL = _PRICING["default_model"]
 
 DELISTED_MODELS = _PRICING.get("delisted_models", set())
 
+# 已下架模型的历史标准价（与 MODEL_PRICING 物理分离，但同属 API 文档标准价）
+DELISTED_PRICING = _PRICING.get("delisted_pricing", {})
+
 DISPLAY_MERGE = _PRICING.get("display_merge", {})
+
+QWENWORK_ENTRY_TIERS = _PRICING.get("entry_tiers", {})
+
+ENTRY_MODEL_MAP = _PRICING.get("entry_model_map", {})
+
+CREDITS_INDEX = _PRICING.get("credits_index", {})
 
 MODE_RATES_META = _PRICING.get("mode_rates_meta", {})
 
@@ -452,6 +543,59 @@ def merge_display_key(name):
     if not name:
         return name
     return DISPLAY_MERGE.get(normalize_model(name), name)
+
+
+def is_entry_tier(model):
+    """该模型 id 是否为「档位入口」（无单一单价、不进未配置清单、不出金额）。
+
+    入口 id 可能以 `qwenwork:pro` 或裸 `pro` 两种形态出现（trace model_key 带前缀，
+    聚合后 exec_model 为裸名）。两种形态都识别；通道前缀只认 qwenwork，避免
+    WorkBuddy 源里恰好同名的模型被误判（零漂移硬约束）。
+    """
+    if not model:
+        return False
+    name = normalize_model(model)
+    # 显式登记的入口 id（带 qwenwork: 前缀）
+    if name in QWENWORK_ENTRY_TIERS:
+        return True
+    # 配置里从 qwenwork:xxx 派生出的裸名集合（如 pro）——§3.1 的 exec_model 是裸名。
+    # 只认这份派生集合，WorkBuddy 自己的 *-flash / *-pro 不会误命中（零漂移）。
+    qwenwork_bare = {
+        normalize_model(k).split(":", 1)[-1] for k in QWENWORK_ENTRY_TIERS
+        if normalize_model(k).startswith("qwenwork:")
+    }
+    return name in qwenwork_bare
+
+
+def resolve_entry_model(model, date):
+    """把「底层已公开的档位入口」按生效日映射为具名模型；不适用返回 None。
+
+    date 为 YYYY-MM-DD 字符串。按 from<=date 取最后一条（可表达历史变更）。
+    规则可带 enabled=False（推断映射默认关闭，直接跳过）/ inferred=True（需注记），
+    缺省 enabled 视为 True。仅 qwenwork 通道；映射表来自 pricing.json 的
+    entry_model_map（可被 local 覆盖）。
+    """
+    if not model or not date:
+        return None
+    name = normalize_model(model)
+    key = name if name in ENTRY_MODEL_MAP else None
+    if key is None:
+        # 裸名（§3.1 exec_model）或带前缀名都映射到 qwenwork 配置的裸名
+        bare = name.split(":", 1)[-1]
+        for cand in ENTRY_MODEL_MAP:
+            if normalize_model(cand).split(":", 1)[-1] == bare:
+                key = cand
+                break
+    if key is None:
+        return None
+    applicable = [r for r in ENTRY_MODEL_MAP.get(key, [])
+                  if isinstance(r, dict)
+                  and r.get("enabled", True) is not False
+                  and str(r.get("from", "")) <= str(date)]
+    if not applicable:
+        return None
+    chosen = applicable[-1].get("model")
+    return normalize_model(chosen) if chosen else None
 
 USER_CUSTOM_MODELS = _PRICING.get("user_custom_models", set())
 
@@ -792,6 +936,10 @@ def price_of(model_name, channel=None, as_of_date=None, as_of_hour=None, as_of_d
     model_name = resolve_model(model_name)
     if channel is None:
         channel, model_name = parse_channel(model_name)
+    else:
+        # 显式传 channel 时 model_name 仍可能带通道前缀（如 custom-local:xxx /
+        # claude-code:xxx），统一去掉前缀再查标准价表，避免查不到而误判未配置。
+        model_name = parse_channel(model_name)[1]
     if channel == "openrouter-free":
         return (0.0, 0.0)
     # 本地模型（Ollama / localhost:11434）零 API 成本：强制归零，杜绝借用同名官方价
@@ -801,8 +949,9 @@ def price_of(model_name, channel=None, as_of_date=None, as_of_hour=None, as_of_d
         return (0.0, 0.0)
     if channel == "router":
         return (None, None)
-    # 限时免费：在截止日（含）之前的调用免费（与通道无关，gateway / custom-local 均适用）
-    if as_of_date and is_timed_free(model_name, as_of_date):
+    # 限时免费仅 WorkBuddy 官方通道适用（custom-local / 外部源复用标准价，不继承平台活动）
+    if (channel in WORKBUDDY_RULE_CHANNELS and as_of_date
+            and is_timed_free(model_name, as_of_date)):
         return (0.0, 0.0)
     # —— 取静态基础单价 ——
     entry = None
@@ -814,11 +963,16 @@ def price_of(model_name, channel=None, as_of_date=None, as_of_hour=None, as_of_d
         # （通道前缀已在 parse_channel 去掉；OpenAI 模型单价见 pricing.json 的 codex 估算段）。
         entry = MODEL_PRICING.get(normalize_model(model_name))
     if entry is None:
+        # 下架模型的价从独立标准价表取（全通道可复用，避免自定义端点查不到历史价）
+        entry = DELISTED_PRICING.get(normalize_model(model_name))
+    if entry is None:
         return (None, None)
     ip, op = entry.get("input"), entry.get("output")
     if ip is None or op is None:
         return (ip, op)
     # —— 时段定价：夜间免费 / 峰谷双档 / 限期促销 ——
+    # 此处不按通道门控——deepseek 峰谷双档等是官方 API 文档定义的标准计费，
+    # 外部通道复用同名模型配置时同样适用；仅「限时免费 / 下架 / GLM52 折扣」属平台活动。
     ip, op, _matched = resolve_scheduled_price(
         ip, op, model_name, as_of_date, as_of_hour, as_of_dow, model_entry=entry)
     return (ip, op)

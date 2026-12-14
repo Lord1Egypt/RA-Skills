@@ -1,0 +1,395 @@
+# -*- coding: utf-8 -*-
+"""af_palette — 配色引擎核心（v8.3.5 起）：OKLCH 色彩空间、色带生成、色盲模拟、
+对比度与色差度量。纯标准库实现（不引第三方依赖），供 gen_figure / af_draw 共用。
+
+设计原则：
+  - 一切默认色板用 OKLCH 定义（感知均匀），导出 sRGB hex 时做 gamut 映射；
+  - 生成的顺序/发散色带在 L* 上单调，C 随端点平滑（避免脏灰过渡）；
+  - 分类色板以「白底 WCAG≥3、色相分离、色盲可辨」为闸；
+  - 计算确定：同一输入同一 hex，无随机数。
+
+命名空间：oklch / hex / contrast / delta_e / simulate 六组纯函数。
+"""
+import math
+
+# ── sRGB / OKLab 基础 ────────────────────────────────────────────────
+_M1 = ((0.4122214708, 0.5363325363, 0.0514459929),
+       (0.2119034982, 0.6806995451, 0.1073969566),
+       (0.0883024619, 0.2817188376, 0.6299787005))
+_M2 = ((0.2104542553, 0.7936177850, -0.0040720468),
+       (1.9779984951, -2.4285922050, 0.4505937099),
+       (0.0259040371, 0.7827717662, -0.8086757660))
+_M2_INV = ((1.0, 0.3963377774, 0.2158037573),
+           (1.0, -0.1055613458, -0.0638541728),
+           (1.0, -0.0894841775, -1.2914855480))
+_M1_INV = ((4.0767416621, -3.3077115913, 0.2309699292),
+           (-1.2684380046, 2.6097574011, -0.3413193965),
+           (-0.0041960863, -0.7034186147, 1.7076147010))
+
+
+def hex_to_rgb(h):
+    """'#RRGGBB'/'#RGB' → (r,g,b) 0~1；非法抛 ValueError。"""
+    s = str(h).strip()
+    if not s.startswith("#"):
+        raise ValueError(f"颜色须为 #RRGGBB：{h!r}")
+    s = s[1:]
+    if len(s) == 3:
+        s = "".join(c * 2 for c in s)
+    if len(s) != 6:
+        raise ValueError(f"颜色须为 #RRGGBB：{h!r}")
+    return tuple(int(s[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+def rgb_to_hex(rgb):
+    return "#%02x%02x%02x" % tuple(max(0, min(255, int(round(c * 255)))) for c in rgb)
+
+
+def _lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _delin(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * (c ** (1 / 2.4)) - 0.055
+
+
+def _mat(m, v):
+    return tuple(sum(m[i][j] * v[j] for j in range(3)) for i in range(3))
+
+
+def hex_to_oklab(h):
+    r, g, b = (_lin(c) for c in hex_to_rgb(h))
+    l, m, s = _mat(_M1, (r, g, b))
+    l_, m_, s_ = (math.copysign(abs(x) ** (1 / 3), x) for x in (l, m, s))
+    return _mat(_M2, (l_, m_, s_))
+
+
+def oklab_to_linear(lab):
+    l_, m_, s_ = _mat(_M2_INV, lab)
+    l, m, s = (x ** 3 for x in (l_, m_, s_))
+    return _mat(_M1_INV, (l, m, s))
+
+
+def _in_gamut(lin, eps=1e-4):
+    return all(-eps <= c <= 1 + eps for c in lin)
+
+
+def oklab_to_hex(lab, gamut=True):
+    """OKLab → sRGB hex；gamut=True 时降 C（保持 L、h）直到落入色域。"""
+    L, a, b = lab
+    C = math.hypot(a, b)
+    h = math.degrees(math.atan2(b, a))
+    if gamut:
+        lo, hi = 0.0, C
+        for _ in range(28):
+            mid = (lo + hi) / 2
+            if _in_gamut(oklab_to_linear(_lch_to_lab(L, mid, h))):
+                lo = mid
+            else:
+                hi = mid
+        C = lo
+    lin = oklab_to_linear(_lch_to_lab(L, C, h))
+    return rgb_to_hex(tuple(_delin(max(0.0, min(1.0, c))) for c in lin))
+
+
+def _lch_to_lab(L, C, h):
+    r = math.radians(h)
+    return (L, C * math.cos(r), C * math.sin(r))
+
+
+def hex_to_oklch(h):
+    L, a, b = hex_to_oklab(h)
+    return (L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360.0)
+
+
+def oklch_to_hex(L, C, h, gamut=True):
+    return oklab_to_hex(_lch_to_lab(L, C, h), gamut=gamut)
+
+
+# ── 感知度量 ─────────────────────────────────────────────────────────
+def _xyz_to_lab(xyz):
+    wx, wy, wz = 0.95047, 1.0, 1.08883
+
+    def f(t):
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    fx, fy, fz = f(xyz[0] / wx), f(xyz[1] / wy), f(xyz[2] / wz)
+    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+
+
+def hex_to_lab(h):
+    r, g, b = (_lin(c) for c in hex_to_rgb(h))
+    # sRGB(linear) → XYZ(D65)
+    xyz = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b,
+           0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
+           0.0193339 * r + 0.1191920 * g + 0.9503041 * b)
+    return _xyz_to_lab(xyz)
+
+
+def lstar(h):
+    return hex_to_lab(h)[0]
+
+
+def white_contrast(h):
+    """WCAG 2.x 相对亮度对比（白底）。"""
+    def _lin2(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (_lin2(c) for c in hex_to_rgb(h))
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return 1.05 / (lum + 0.05)
+
+
+def delta_e00(h1, h2):
+    """CIEDE2000 色差（0~100 量级）。"""
+    L1, a1, b1 = hex_to_lab(h1)
+    L2, a2, b2 = hex_to_lab(h2)
+    C1, C2 = math.hypot(a1, b1), math.hypot(a2, b2)
+    Cb = (C1 + C2) / 2
+    G = 0.5 * (1 - math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7))) if Cb else 0
+    a1p, a2p = (1 + G) * a1, (1 + G) * a2
+    C1p, C2p = math.hypot(a1p, b1), math.hypot(a2p, b2)
+    h1p = math.degrees(math.atan2(b1, a1p)) % 360
+    h2p = math.degrees(math.atan2(b2, a2p)) % 360
+    dLp, dCp = L2 - L1, C2p - C1p
+    if C1p * C2p == 0:
+        dhp = 0
+    elif abs(h2p - h1p) <= 180:
+        dhp = h2p - h1p
+    elif h2p - h1p > 180:
+        dhp = h2p - h1p - 360
+    else:
+        dhp = h2p - h1p + 360
+    dHp = 2 * math.sqrt(C1p * C2p) * math.sin(math.radians(dhp / 2))
+    Lbp, Cbp = (L1 + L2) / 2, (C1p + C2p) / 2
+    hbp = h1p + h2p
+    if C1p * C2p == 0:
+        hbp = h1p + h2p
+    elif abs(h1p - h2p) <= 180:
+        hbp = (h1p + h2p) / 2
+    elif h1p + h2p < 360:
+        hbp = (h1p + h2p + 360) / 2
+    else:
+        hbp = (h1p + h2p - 360) / 2
+    T = (1 - 0.17 * math.cos(math.radians(hbp - 30))
+         + 0.24 * math.cos(math.radians(2 * hbp))
+         + 0.32 * math.cos(math.radians(3 * hbp + 6))
+         - 0.20 * math.cos(math.radians(4 * hbp - 63)))
+    dtheta = 30 * math.exp(-((hbp - 275) / 25) ** 2)
+    Rc = 2 * math.sqrt(Cbp ** 7 / (Cbp ** 7 + 25 ** 7)) if Cbp else 0
+    Sl = 1 + 0.015 * (Lbp - 50) ** 2 / math.sqrt(20 + (Lbp - 50) ** 2)
+    Sc = 1 + 0.045 * Cbp
+    Sh = 1 + 0.015 * Cbp * T
+    Rt = -math.sin(math.radians(2 * dtheta)) * Rc
+    return math.sqrt((dLp / Sl) ** 2 + (dCp / Sc) ** 2 + (dHp / Sh) ** 2
+                     + Rt * (dCp / Sc) * (dHp / Sh))
+
+
+# ── 色盲模拟（Viénot–Brettel 线性矩阵近似） ──────────────────────────
+_CVD = {
+    "protan": ((0.152286, 1.052583, -0.204868),
+               (0.114503, 0.786281, 0.099216),
+               (-0.003882, -0.048116, 1.051998)),
+    "deutan": ((0.367322, 0.860646, -0.227968),
+               (0.280085, 0.672501, 0.047413),
+               (-0.011820, 0.042940, 0.968881)),
+    "tritan": ((1.255528, -0.076749, -0.178779),
+               (-0.078411, 0.930809, 0.147602),
+               (0.004733, 0.691367, 0.303900)),
+}
+
+
+def simulate_cvd(h, kind="deutan"):
+    """返回色盲模拟后的 hex（protan/deutan/tritan）。"""
+    m = _CVD[kind]
+    r, g, b = (_lin(c) for c in hex_to_rgb(h))
+    out = tuple(sum(m[i][j] * (r, g, b)[j] for j in range(3)) for i in range(3))
+    return rgb_to_hex(tuple(_delin(max(0.0, min(1.0, c))) for c in out))
+
+
+# ── 色带生成 ─────────────────────────────────────────────────────────
+def ramp(anchors, n=256, space="oklch"):
+    """由 OKLCH 锚点 {pos: (L,C,h)} 生成 n 级色带（线性插值，h 沿最短弧）。
+    anchors 至少 2 个；pos∈[0,1]。返回 hex 列表（含两端）。"""
+    if len(anchors) < 2:
+        raise ValueError("ramp: 至少需要 2 个锚点")
+    pts = sorted(anchors.items())
+    out = []
+    for i in range(n):
+        p = i / (n - 1)
+        # 找包夹区间
+        a = pts[0]
+        b = pts[-1]
+        for j in range(len(pts) - 1):
+            if pts[j][0] <= p <= pts[j + 1][0]:
+                a, b = pts[j], pts[j + 1]
+                break
+        span = (b[0] - a[0]) or 1.0
+        t = (p - a[0]) / span if span else 0.0
+        L = a[1][0] + (b[1][0] - a[1][0]) * t
+        C = a[1][1] + (b[1][1] - a[1][1]) * t
+        h1, h2 = a[1][2] % 360, b[1][2] % 360
+        dh = ((h2 - h1 + 540) % 360) - 180
+        h = (h1 + dh * t) % 360
+        out.append(oklch_to_hex(L, C, h))
+    return out
+
+
+# ── 分类色板校验（白底对比/色差/色盲可辨） ───────────────────────────
+def categorical_probe(palette, bg="#FFFFFF", min_contrast=3.0,
+                      min_delta_e=10.0, cvd=("deutan", "protan")):
+    """对分类色板做白底可读性与色盲可辨性体检。返回问题列表（空=全过）。
+
+    判据：每色对 bg 的 WCAG≥min_contrast；任意两色 ΔE00≥min_delta_e；
+    deutan/protan 模拟后任意两色 ΔE00≥min_delta_e（模拟色仅用于检查，
+    不替代真实色相——色盲友好仍需形状/纹理兜底）。"""
+    probs = []
+    hexes = [str(c).lower() for c in palette]
+    for c in hexes:
+        try:
+            cr = white_contrast(c) if bg.upper() == "#FFFFFF" else None
+        except ValueError:
+            probs.append(f"非法颜色 {c}")
+            continue
+        if cr is not None and cr < min_contrast:
+            probs.append(f"{c} 白底对比 {cr:.2f} < {min_contrast}")
+    for i in range(len(hexes)):
+        for j in range(i + 1, len(hexes)):
+            d = delta_e00(hexes[i], hexes[j])
+            if d < min_delta_e:
+                probs.append(f"{hexes[i]} vs {hexes[j]} ΔE00 {d:.1f} < {min_delta_e}")
+    for kind in cvd:
+        sim = [simulate_cvd(c, kind) for c in hexes]
+        for i in range(len(sim)):
+            for j in range(i + 1, len(sim)):
+                d = delta_e00(sim[i], sim[j])
+                if d < min_delta_e:
+                    probs.append(f"[{kind}] {hexes[i]} vs {hexes[j]} ΔE00 {d:.1f} < {min_delta_e}")
+    return probs
+
+
+def ramp_probe(colors, min_step_l=8.0):
+    """顺序色带体检：相邻阶 L* 单调且步长≥min_step_l（n≤16 时）。"""
+    ls = [lstar(c) for c in colors]
+    probs = []
+    inc = all(b >= a for a, b in zip(ls, ls[1:]))
+    dec = all(b <= a for a, b in zip(ls, ls[1:]))
+    if not (inc or dec):
+        probs.append("L* 非单调")
+    if len(colors) <= 16:
+        steps = [abs(b - a) for a, b in zip(ls, ls[1:])]
+        if steps and min(steps) < min_step_l:
+            probs.append(f"相邻阶最小 ΔL* {min(steps):.1f} < {min_step_l}")
+    return probs
+
+
+# ── AF 调色板注册表（v8.3.5 起；所有默认色板在此单一来源） ────────────
+# 分类色板：OKLCH 亮度阶梯构造（灰度可分）+ 色相分离（duplicate 红绿对规避）
+PALETTES = {
+    "atlas": ["#2c6194", "#c05b6e", "#005956", "#cea856",
+              "#4d2456", "#99cedf", "#8a8a8a", "#0b1017"],
+}
+
+# 色带锚点 {位置: (OKLCH L, C, h)}；L 单调是硬约束（ramp_probe 锁）
+CMAP_ANCHORS = {
+    "af_fjord": {0.0: (0.93, 0.020, 220), 0.25: (0.75, 0.050, 215),
+                 0.50: (0.58, 0.080, 212), 0.75: (0.42, 0.080, 222),
+                 1.0: (0.26, 0.070, 230)},
+    "af_ember": {0.0: (0.94, 0.020, 85), 0.25: (0.76, 0.060, 80),
+                 0.50: (0.58, 0.110, 65), 0.75: (0.40, 0.120, 50),
+                 1.0: (0.24, 0.100, 30)},
+    "af_moss": {0.0: (0.94, 0.020, 120), 0.33: (0.72, 0.050, 135),
+                0.66: (0.48, 0.070, 150), 1.0: (0.24, 0.070, 165)},
+    "af_dusk": {0.0: (0.35, 0.090, 225), 0.25: (0.62, 0.075, 215),
+                0.50: (0.965, 0.012, 90), 0.75: (0.62, 0.090, 45),
+                1.0: (0.38, 0.090, 30)},
+    # 有序多类回退（>8 类）：单一色相明度阶梯，灰度可分
+    "af_ordinal": {0.0: (0.80, 0.060, 215), 0.5: (0.55, 0.085, 215),
+                   1.0: (0.25, 0.065, 225)},
+}
+
+
+def cmap_colors(name, n=9):
+    """取已注册色带的 n 级采样（用于色阶探针与离散档位）。"""
+    return ramp(CMAP_ANCHORS[name], n)
+
+
+def categorical(n, base="atlas"):
+    """分类色请求：n≤8 用 atlas 前 n 色；n>8 自动切换明度阶梯（避免色相/灰度塌陷）。"""
+    if n <= 0:
+        return []
+    if n <= len(PALETTES[base]):
+        return PALETTES[base][:n]
+    # >8 类：单一色相明度阶梯（避免色相堆叠与灰度塌陷）
+    return ramp(CMAP_ANCHORS["af_ordinal"], n)
+
+
+def palette_cmap(colors, name="af_custom"):
+    """由任意 hex 序列构建线性连续色阶（--palette 注热图用）。"""
+    from matplotlib.colors import LinearSegmentedColormap
+    return LinearSegmentedColormap.from_list(name, [str(c) for c in colors])
+
+
+_REGISTERED = [False]
+
+
+def register_colormaps():
+    """注册 af_* 色带到 matplotlib 注册表（幂等）。"""
+    if _REGISTERED[0]:
+        return
+    from matplotlib.colors import LinearSegmentedColormap
+    import matplotlib
+    for name, anchors in CMAP_ANCHORS.items():
+        cm = LinearSegmentedColormap.from_list(name, ramp(anchors, 256))
+        try:
+            matplotlib.colormaps.register(cm, name=name)
+            matplotlib.colormaps.register(cm.reversed(), name=name + "_r")
+        except ValueError:
+            pass  # 已注册（重复 import 场景）
+    _REGISTERED[0] = True
+
+
+try:  # 导入即注册（matplotlib 缺失时静默；渲染路径必有 matplotlib）
+    register_colormaps()
+except Exception:
+    pass
+
+
+# ── v8.3.6 分图型默认色板（族级默认；只作用于 atlas 默认主题） ─────────
+FAMILY_ORDINAL = {"ridgeline", "stacked_bar"}   # 有序族：单一色相明度阶梯
+FAMILY_SINGLE = {"bar", "hbar", "horizontal_bar", "line", "lollipop"}  # 单序列用主色
+FAMILY_GROUP = {"lollipop"}  # 组着色族：data['group'] 的不同取值数=颜色数
+
+
+def series_count(chart_type, data):
+    """推断系列数：dict series/datasets 的键数；组着色族按 group 去重数。"""
+    if not isinstance(data, dict):
+        return 1
+    d = data.get("series") or data.get("datasets") or {}
+    if isinstance(d, dict) and d:
+        return len(d)
+    if chart_type in FAMILY_GROUP:
+        g = data.get("group")
+        if isinstance(g, (list, tuple)) and g:
+            uniq = {str(x) for x in g if str(x).strip()}
+            if uniq:
+                return len(uniq)
+    return 1
+
+
+def family_colors(chart_type, n, base="atlas"):
+    """族级默认色：有序族→明度阶梯；单序列→主色；其余→完整分类板。
+
+    未识别图型必须保留整板（venn/forest/flow 等按固定索引取色，缩板会越界）；
+    单色化简只对 FAMILY_SINGLE 且确为单系列时生效。"""
+    if chart_type in FAMILY_ORDINAL:
+        return ramp(CMAP_ANCHORS["af_ordinal"], max(2, int(n)))
+    if chart_type in FAMILY_SINGLE and int(n) <= 1:
+        return [PALETTES[base][0]]
+    return list(PALETTES[base])
+
+
+def apply_family_theme(theme, chart_type, data, theme_key=None, has_palette=False):
+    """按图型族替换 theme['colors']（仅 atlas 默认主题、且未显式 --palette 时）。"""
+    t = dict(theme)
+    key = theme_key or t.get("theme_key")
+    if key == "atlas" and not has_palette:
+        t["colors"] = family_colors(chart_type, series_count(chart_type, data))
+    return t

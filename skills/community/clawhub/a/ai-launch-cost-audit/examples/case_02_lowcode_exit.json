@@ -1,0 +1,26 @@
+{
+  "project_name": "低代码平台快速搭建售后自动化（未设护栏反面示例）",
+  "currency": "CNY",
+  "daily_requests": 1000,
+  "avg_input_tokens": 4200,
+  "avg_output_tokens": 500,
+  "cache_hit_rate": 0.0,
+  "retry_multiplier": 1.35,
+  "input_price_per_1m": 1.5,
+  "output_price_per_1m": 6.0,
+  "cached_input_price_per_1m": 1.5,
+  "pass_rate": 0.78,
+  "human_rework_cost_per_fail": 5.0,
+  "checklist": {
+    "destructive_confirm_gate": false,
+    "least_privilege_and_secret_isolation": false,
+    "golden_eval_set_20": false,
+    "rollback_and_fallback_tested": false,
+    "readback_verification": false,
+    "budget_hard_cap": true,
+    "no_redundant_agent_layers": false,
+    "observability_trace": true,
+    "prompt_and_contract_git": false,
+    "exit_migration_drill": false
+  }
+}

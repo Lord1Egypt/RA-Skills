@@ -1,7 +1,7 @@
 ---
 name: "qubrics-token-efficient-usage"
 description: "Choose low-token Qubrics calls across MCP, CLI, SDKs, and HTTP by using snippets, counts, batches, deltas, cursors, ETags, and idempotency."
-version: "2.0.18"
+version: "2.0.21"
 metadata:
   openclaw:
     skillKey: "qubrics-token-efficient-usage"
@@ -49,7 +49,7 @@ Before any CLI or SDK connection check or task command, start an isolated child 
 For the documented keyless self-registration flow, complete registration first, then verify the newly saved profile before content reads, sending or other task work. For existing credentials or profiles, verify the returned connection identity and any authorised mailbox selection against the intended account and credential before task work. A permission grant alone does not establish the intended identity. If identity differs or cannot be verified, stop and resolve it with the user rather than reading or mutating another account.
 
 - Do not ask the user to paste an API key.
-- For API-key authentication, use `smx_mbx_*` keys for normal Mailbox calls.
+- For API-key authentication, use `smx_mbx_*` keys or `smx_int_*` keys with Mailbox permissions for normal Mailbox calls.
 - For a self-registered agent, reuse one durable CLI profile. Mailbox reads become available after provisioning, before owner approval; Sending stays blocked until owner approval.
 - For API-key authentication, use `smx_int_*` (or older `smx_root_*`) keys for Management calls.
 - Do not default to MCP for every task. MCP is best when the required tool is curated; CLI and SDK cover broader surfaces.
@@ -163,7 +163,7 @@ qubrics mailbox:batch-get-messages \
 
 Batch when there is more than one target.
 
-For API-key or delegated-token authentication, name the Sending authority alongside the recommended call: a send-capable `smx_mbx_*` key or owner-approved Sending-resource `smx_agent_*` token. This applies to both single and batch sends.
+For API-key or delegated-token authentication, name the Sending authority alongside the recommended call: a send-capable `smx_mbx_*` key, an `smx_int_*` key with `email.send`, or an owner-approved Sending-resource `smx_agent_*` token. This applies to both single and batch sends.
 
 ```bash
 qubrics sending:send:batch \
@@ -310,7 +310,7 @@ Good candidates:
 
 - `sending:send` and `sending:send:batch`.
 - `mailbox:send-message`.
-- Management creates, mailbox key creation, suspend/resume, provider mutations, webhook create/rotate/test.
+- Management creates, API key and mail password key creation, suspend/resume, provider mutations, webhook create/rotate/test.
 
 When retrying application code, prefer SDK retry helpers only for safe reads or idempotent writes. Non-idempotent writes should fail rather than risk duplicate side effects.
 

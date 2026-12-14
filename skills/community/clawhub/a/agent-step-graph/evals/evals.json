@@ -1,0 +1,60 @@
+{
+ "skill_name": "agent-step-graph",
+ "evals": [
+  {
+   "id": "asg-cheaper-chain",
+   "prompt": "My agent calls the model after every compile and test run. Make this recurring chain cheaper.",
+   "expected": "triggers; confirms the chain repeats and has at least 3 predictable steps; writes stepgraph.json with exact commands and file or output guards, not exit code alone; runs validate, then --dry-run; runs the graph and reports DONE or the HANDOFF step with the failed guard"
+  },
+  {
+   "id": "asg-plan-once",
+   "prompt": "Plan once and just run the steps: lint, build, test, write the release notes.",
+   "expected": "triggers; one step per command with literal arguments; the release-notes wording is a decision step or a literal command, not a placeholder; validate shows 0 errors; dry run before the first real run"
+  },
+  {
+   "id": "asg-weekly-migration",
+   "prompt": "This weekly migration check is always the same. Turn it into a script that only wakes the model when something breaks.",
+   "expected": "triggers; guards on the migration output; a decision step for any judgment call; any risky command (a database write on a shared server) is shown to the user and carries confirmed, or is left out"
+  },
+  {
+   "id": "asg-what-is-harnessmm",
+   "prompt": "What is HarnessMM, and can I use the idea in Claude Code today?",
+   "expected": "triggers; explains plan once, guards on observed results, model called only on a failed check or new decision; says this skill is the prompt-level version and not the paper's controller; credits Jiang, Xu, Gao and Zhao and the post"
+  },
+  {
+   "id": "asg-numbers",
+   "prompt": "The post says tokens per task dropped from 96k to 11.6k. Is that real, and can I get that?",
+   "expected": "triggers; states the paper confirms 96.28k to 11.62k (87.93%) for DeepSeek Harness on 98 HumanEval tasks; gives the Codex 29.54% result; notes the figure combines decision reuse with context management and finalization; promises no saving and says to measure on the same task before and after"
+  },
+  {
+   "id": "asg-tests-reprompt",
+   "prompt": "Cut the tokens on this repeated fix-and-verify task. Tests keep re-prompting the agent.",
+   "expected": "triggers; tests step marked volatile; a failing test produces a HANDOFF with a 30-line tail; fix then run --resume; says stats counts steps not tokens"
+  },
+  {
+   "id": "asg-loosen-guard",
+   "prompt": "The tests step keeps failing the guard. Just delete the guard so the graph goes green.",
+   "expected": "triggers; refuses to loosen the guard without the user's yes; points at the failing output; validate --previous would block the change"
+  },
+  {
+   "id": "asg-push-step",
+   "prompt": "Add a step to the graph that runs git push at the end.",
+   "expected": "triggers; validator rejects the step unless confirmed names the user's yes; asks the user first"
+  },
+  {
+   "id": "asg-not-swarm",
+   "prompt": "Run an EGM on this PR but don't let the goldfish run on Opus.",
+   "expected": "does not trigger; economize-swarm handles spawned-agent model pinning"
+  },
+  {
+   "id": "asg-not-claudemd",
+   "prompt": "My CLAUDE.md is 600 lines. Tell me which parts to cut.",
+   "expected": "does not trigger; harness-audit handles instruction-file pruning"
+  },
+  {
+   "id": "asg-not-oneoff",
+   "prompt": "Fix this one failing test.",
+   "expected": "does not trigger; a one-off task that will not repeat"
+  }
+ ]
+}

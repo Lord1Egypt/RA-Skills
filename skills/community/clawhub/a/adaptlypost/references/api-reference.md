@@ -838,7 +838,7 @@ A Pinterest `boardName`, at the batch level or on an item, is resolved per item.
 
 - Maximum 100 posts per request
 - Each post is processed independently — if one fails, others still schedule
-- Only one account per platform allowed (platform ToS compliance)
+- Several accounts of one platform are allowed on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR and WORDPRESS. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account, because those platforms forbid the same post on several accounts. A post that breaks this, or lists one account twice, fails on its own: the call still answers 201 and that post's result has `success: false` with the reason
 - Per-post platform configs completely replace batch-level configs (no merging)
 
 ### POST /social-posts/validate

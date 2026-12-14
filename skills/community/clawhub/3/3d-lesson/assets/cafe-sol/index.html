@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,viewport-fit=cover"
+    />
+    <title>Café Sol · Gestão de processos, filas e gargalos</title>
+    <!--style-->
+  </head>
+  <body>
+    <header>
+      <div id="brand">
+        <svg viewBox="0 0 48 48" width="43" height="43" fill="none">
+          <rect width="48" height="48" rx="14" fill="#164d3e" />
+          <path d="M15 23a8 8 0 0 1 16 0" fill="#ffba4c" />
+          <path
+            stroke="#ffba4c"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            d="M23 9v3M10 22h2M34 22h2M14 13l2 2M32 13l-2 2"
+          />
+          <path d="M12 25h22c0 12-21 12-22 0" fill="ivory" />
+          <path
+            stroke="ivory"
+            d="M33 26q8 0 0 5M15 37h16"
+            stroke-width="2.3"
+            stroke-linecap="round"
+          /></svg
+        >Café Sol
+      </div>
+      <div class="course">
+        Gestão de processos<small>Filas, gargalos e produtividade</small>
+      </div>
+      <div class="spacer"></div>
+      <span class="clock"><i data-i="clock"></i><time id="clock"></time></span>
+      <button id="read" title="Modo de leitura">
+        <i data-i="book"></i><span>Leitura</span>
+      </button>
+      <button id="screen" title="Tela cheia" data-i="expand"></button
+      ><button id="hide" title="Ocultar interface" data-i="eye"></button>
+    </header>
+    <main>
+      <section id="view">
+        <div id="space">
+          <canvas
+            aria-label="Cafeteria 3D. Arraste para girar. Use a roda ou pinça para aproximar."
+          ></canvas>
+          <div id="annotations"></div>
+          <div id="tooltip" hidden></div>
+        </div>
+        <div id="stats"></div>
+        <div id="tools">
+          <button id="minus" data-i="minus" title="Afastar"></button
+          ><button id="plus" data-i="plus" title="Aproximar"></button
+          ><button id="rotate" data-i="rotate" title="Girar"></button
+          ><button id="home" data-i="home" title="Visão geral"></button>
+        </div>
+        <div id="camera">
+          <label
+            ><i data-i="camera"></i
+            ><select id="mode" aria-label="Câmera">
+              <option value="auto">Seguir a cena</option>
+              <option value="overview">Visão geral</option>
+              <option value="door">Entrada</option>
+              <option value="pos">Caixas</option>
+              <option value="mac">Preparação</option>
+              <option value="out">Retirada</option>
+              <option value="queue">Fila</option>
+              <option value="lounge">Salão</option>
+              <option value="free">Exploração livre</option>
+              <option hidden value="person">Personagem</option>
+              <option hidden value="order">Pedido</option>
+            </select></label
+          ><button id="free" title="Exploração livre" data-i="move"></button
+          ><button id="tags" title="Nomes e funções" data-i="tag"></button>
+        </div>
+        <button id="open" title="Mostrar painel" data-i="panel" hidden></button>
+        <section id="reading" hidden></section>
+      </section>
+      <aside id="panel">
+        <nav>
+          <button data-tab="lesson">Aula</button
+          ><button data-tab="kpi">Indicadores</button
+          ><button data-tab="inspect">Explorar</button
+          ><button
+            title="Recolher painel"
+            id="collapse"
+            data-i="panel"
+          ></button>
+        </nav>
+        <div id="content"></div>
+        <div id="nav">
+          <button id="previous" title="Cena anterior" data-i="left"></button
+          ><select id="chapters" aria-label="Ir para cena"></select
+          ><button id="next">Próxima <i data-i="right"></i></button>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <button id="back" title="Voltar uma cena" data-i="prev"></button
+      ><button id="play" title="Reproduzir"></button
+      ><button id="forward" title="Avançar uma cena" data-i="next"></button>
+      <button id="reset" title="Reiniciar cena" data-i="restart"></button
+      ><span id="elapsed"></span>
+      <input
+        type="range"
+        id="timeline"
+        min="0"
+        max="26"
+        step="0.05"
+        value="0"
+        aria-label="Tempo da cena"
+      />
+      <span id="total"></span>
+      <select id="speed" aria-label="Velocidade">
+        <option value=".5">0,5×</option>
+        <option selected value="1">1×</option>
+        <option>2×</option>
+        <option>4×</option>
+        <option>8×</option>
+        <option>16×</option>
+        <option>32×</option>
+      </select>
+    </footer>
+    <button id="show" title="Mostrar interface" hidden data-i="eye"></button>
+    <!--app-->
+  </body>
+</html>

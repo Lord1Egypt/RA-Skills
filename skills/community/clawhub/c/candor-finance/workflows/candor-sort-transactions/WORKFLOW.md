@@ -7,6 +7,11 @@ the same thing, tags for money a goal tracks, and a recurring list of the
 bills and subscriptions that really repeat. Every change stays reversible and
 you say what changed.
 
+**A business workspace** (`workspace_setup.kind` is `business`): load
+[Business transaction sorting](references/business-sorting.md) for the fixed
+35-category taxonomy, monthly close unsorted queue, owner draws, gross
+processor payouts, and client/contractor confirmations.
+
 ## Workflow
 
 Work through these steps in order:
@@ -152,3 +157,6 @@ Want me to tag the Etsy sales and supplies so your shop's goal can track what it
 - [Recurring curation](references/recurring-curation.md): statuses, expected
   windows, amount ranges, a series' full history, renamed payees, and
   declaring a bill Candor has not seen.
+- [Business transaction sorting](references/business-sorting.md): the fixed
+  35-category taxonomy, monthly close `unsorted_month` queue, owner draws,
+  gross processor payout breakdowns, and counterparty confirmations.

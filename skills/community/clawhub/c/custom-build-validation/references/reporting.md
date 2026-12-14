@@ -37,10 +37,12 @@ intentionally retained. Do not relabel failed, unknown, or unfinished cleanup as
 retention. Use `complete` for completed cleanup and `not-required` when none was
 required; keep unattempted required cleanup explicit before final closeout.
 
-Render before review (stdout is the complete comment draft):
+Set `SKILL_DIR` to the installed directory confirmed by `openclaw skills info`
+for the target agent. Set `REPORT` to the reviewed local JSON export. Render
+a private draft before review. Standard output contains the complete draft.
 
 ```sh
-node <skill-directory>/scripts/report.mjs <sanitized-export.json>
+node "$SKILL_DIR/scripts/report.mjs" "$REPORT"
 ```
 
 It validates the contract, produces visible Markdown and an escaped hidden JSON

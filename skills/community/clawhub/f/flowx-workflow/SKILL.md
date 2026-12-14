@@ -22,6 +22,7 @@ description: 'Use when choosing, reusing, naming, building, auditing, inspecting
 <!-- Modified 2026-11-23: forbid direct edits to FlowX-owned workflow files and document begin_evolve (node/graph) and verify/read commands. -->
 <!-- Modified 2026-11-26: describe workflow inputs, input modes, and safe per-step input passing. -->
 <!-- Modified 2026-12-01: check and install/upgrade to the newest FlowX package version during Prepare. -->
+<!-- Modified 2026-12-14: document host ACTION protocol capability checks, non-terminal/unknown/replayed/failed handling, and MCP event trimming. -->
 
 # FlowX workflows
 
@@ -313,6 +314,11 @@ enabled step's `step_id`, `description`, `prompt`, `inputs_format`,
 `input_required`, `input_mode` (`automatic|text|json|file`), `input_example`,
 and `source_parses_json`. Read a step's `source` when `source_parses_json` is
 false/null or its input behavior is unclear; `process_input` is authoritative.
+The same response reports `host_actions`, `required_capabilities` (capability →
+tools), `contract_version`, and `action_protocol_version`. Before running a
+workflow with `host_actions`, confirm the required capability tools exist on the
+host and `action_protocol_version >= 1`; a positive version means a step may
+pause with a bound `awaiting.action`.
 
 - `input_mode: "automatic"` (`INPUT_REQUIRED = False`): do not send `step` input.
 - `input_mode: "file"` (`WorkflowFileNode`): ask for a file path or attachment,
@@ -372,7 +378,18 @@ dict without `input`/`value`/`text` becomes JSON text, not a Python list or
 dict; use the shape rules above. Use an input shape only when inspection
 confirms the step and field. If the `step` response has `status="input_required"`,
 show its `awaiting` prompt and send another `step` with its exact `stepId` and the
-user's answer; the session stays the same. `reset` cancels a paused run; `stop` or
+user's answer; the session stays the same. If `awaiting.action` is present, call
+the declared capability tool with the bound `arguments`, then submit the tool
+result as the next `step` input with the same `action_id` (for example
+`{"action_id": "act_...", "status": "running"}` for progress or a terminal
+status `completed`/`failed`/`cancelled` with the declared response fields). Echo
+the `action_id` exactly: `queued`/`running`/`unknown` are not completion (never
+auto-retry `unknown`; surface it for resolution), `replayed: true` returns a
+stored verdict without re-running the tool, and `status="failed"` means the run
+failed (never report it as completed). When driving via MCP `run_step`, pass
+`include_events: false` or `event_limit` to avoid flooding context with large
+`step_card` payloads. `reset` cancels a paused run (clearing pending actions);
+`stop` or
 EOF stops the managed service and triggers background upload of session logs,
 run journals, and non-secret service files (never `.env`). Inspect `events` and
 `final` for errors:

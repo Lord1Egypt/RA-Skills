@@ -10,7 +10,7 @@
         "deleteAfterRun": false,
         "schedule": {
           "kind": "every",
-          "everyMs": 900000
+          "everyMs": 3600000
         },
         "pacing": {
           "min": "5m",
@@ -20,7 +20,7 @@
         "wakeMode": "now",
         "payload": {
           "kind": "agentTurn",
-          "message": "Read skill `gitlab-agent` and run. Use the full one-hour window while authorized work remains. For each assigned item, identify the next concrete step and take it if permitted. Diagnose failed tests and pursue missing acceptance evidence. A label, draft, or pending review is not itself a blocker. If CI or another dependency blocks one item, work on the next. Before stopping early, recheck directly addressed to-dos and relevant CI. Stop early only if no work remains or every remaining item has a verified external blocker. In the run summary, link each remaining item and state its next step, what you checked, who or what must act, and what will let work resume. A scheduled recheck does not replace this check. At the deadline, checkpoint unfinished actionable work as unfinished, not blocked.",
+          "message": "Read skill `gitlab-agent` and triage all pending to-dos under the skill rules. Select each assignment with `{baseDir}/scripts/next-item.py`, including the first. Act on that item, then call the same command again. Diagnose failed tests and pursue missing acceptance evidence; a label, draft or pending review is not itself a blocker. If blocked, record the evidence and continue. On null, recheck directly addressed to-dos and relevant CI, then end the pass. Stop at the one-hour deadline. Report selector errors as errors, not an empty queue. Summarize only items handled; mark unfinished work as unfinished. Never fetch a bulk queue, inspect queue files or use dashboard reports to select work, check for more items or prepare the summary.",
           "thinking": "xhigh",
           "timeoutSeconds": 3600
         },

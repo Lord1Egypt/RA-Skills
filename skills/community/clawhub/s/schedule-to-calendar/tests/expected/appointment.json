@@ -1,0 +1,26 @@
+{
+ "calendar": {
+  "name": "Dentist",
+  "timezone": "Europe/London",
+  "default_reminders": [
+   1440,
+   60
+  ]
+ },
+ "events": [
+  {
+   "title": "Dental check-up",
+   "start": "2027-03-16T15:40",
+   "duration_minutes": 30,
+   "location": "Brightsmile Dental, 12 High Street, Exampleton",
+   "weekday_label": "Tuesday"
+  },
+  {
+   "title": "Hygienist",
+   "start": "2027-03-16T16:10",
+   "duration_minutes": 20,
+   "location": "Brightsmile Dental, 12 High Street, Exampleton",
+   "weekday_label": "Tuesday"
+  }
+ ]
+}

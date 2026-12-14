@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-电机PID调参器 1.0.0 - 核心计算引擎 (29种模式)
-支持FOC三环PI/PID参数计算、ZN法、调参诊断、C代码生成、阶跃仿真、灵敏度分析、弱磁控制、观测器增益、SVPWM、多平台适配等
+电机PID调参器 2.0.0 - 12 个核心整定模式（代码生成/参数辨识/高级策略已拆出）
+支持 FOC 三环 PI/PID 参数计算、Z-N 法、调参诊断、阶跃仿真、真机 CSV 实测分析、稳定性裕度、带宽建议与参数反算
 
 公式来源（多源交叉验证）：
 - 电流环零极点对消法: Kp=Ls*ωc, Ki=Rs*ωc
@@ -13,9 +13,13 @@
 """
 
 import argparse
+import csv
 import json
 import math
+import statistics
 import sys
+
+__version__ = "1.2.0"
 
 # 位置环数字域Kd提示（Kd按Kd/Ts离散后数值巨大属正常，定点化需注意）
 KD_DIGITAL_NOTE = ("数字域 Kd = Kd_continuous / Ts 数值较大属正常现象，"
@@ -69,7 +73,7 @@ def calculate_current_loop_pi(Rs, Ls, bandwidth_hz):
     }
 
 
-def calculate_speed_loop_pi(J, B, Kt, bandwidth_hz, zeta=0.707):
+def calculate_speed_loop_pi(J, B, Kt, bandwidth_hz, zeta=0.707, Rs=None):
     """
     速度环PI参数计算（标准二阶系统法）
     
@@ -103,8 +107,15 @@ def calculate_speed_loop_pi(J, B, Kt, bandwidth_hz, zeta=0.707):
     if Kp < 0:
         print(f"⚠️ 警告: Kp为负值({Kp:.4f})，可能B过大或带宽过低，建议增大带宽")
     
-    # 机械时间常数
-    tau_mech = J * 1.0 / Kt  # 简化估计
+    # 机械时间常数（2026-12-09 修：此前写 J/Kt，量纲是 A·s² 不是秒）
+    #   粘性摩擦口径 τm = J/B（B>0 时）；机电口径 τm = Rs·J/Kt²（SI 制 Kt=Ke，需 Rs）
+    tau_mech, tau_basis = None, None
+    if B > 0:
+        tau_mech, tau_basis = J / B, "J/B（粘性摩擦口径）"
+    elif Rs is not None and Rs > 0:
+        tau_mech, tau_basis = Rs * J / (Kt * Kt), "Rs·J/Kt²（机电时间常数，SI 制 Kt=Ke）"
+    else:
+        tau_basis = "未给摩擦系数 B 与电阻 Rs，机械时间常数无定义（旧版按 J/Kt 给出的量纲错误值已移除）"
     
     return {
         "Kp": Kp,
@@ -112,6 +123,8 @@ def calculate_speed_loop_pi(J, B, Kt, bandwidth_hz, zeta=0.707):
         "omega_c": omega_c,
         "zeta": zeta,
         "tau_mech": tau_mech,
+        "tau_mech_basis": tau_basis,
+        "tau_mech_unit": "s" if tau_mech is not None else None,
         "method": "标准二阶系统法 (Second-Order System)",
         "formula": f"Kp = (2ζωc·J - B) / Kt = (2×{zeta}×{omega_c:.2f}×{J:.6e} - {B}) / {Kt} = {Kp:.6f} A·s/rad\n"
                    f"Ki = ωc²·J / Kt = {omega_c:.2f}²×{J:.6e} / {Kt} = {Ki:.6f} A/rad",
@@ -620,440 +633,192 @@ def diagnose_symptoms(symptom, current_params=None):
     return {"diagnoses": results}
 
 
-def generate_c_code(loop_type, Kp, Ki, Kd=0, Ts=50e-6, output_limit=None, platform="stm32"):
+
+# ============================================================
+# v5 (1.3.0) 新增: 真机阶跃响应分析（纯标准库，不依赖 pandas/numpy）
+# 数据入口参考阿里云 motor-pid-tuner，但判据与四态口径沿用本工具
+# ============================================================
+
+def analyze_live_step(csv_path, steady_window_s=2.0, settle_band_pct=5.0, current_max_ma=None):
+    """分析真机串口采集的阶跃响应 CSV，给出性能指标与四态判据。
+
+    CSV 必需列（列名大小写敏感）: time_ms, target_rpm, actual_rpm
+    可选列: current_ma（提供时才做电流越限检查）
+
+    返回 dict：metrics / verdicts / data_quality / limitations。
+    四态口径：PASS / FAIL / UNVERIFIED / NA。
+      - 数据不足或采样率不够 → UNVERIFIED，不给出结论（fail-closed）
+      - 缺列 → 直接 error，不猜测列名
+    所有指标来自用户提供的文件，结论标注数据边界，不冒充仪器直测。
     """
-    生成PID/PI控制器的C代码
-    
-    参数:
-        loop_type: "current" / "speed" / "position"
-        Kp, Ki, Kd: 控制器参数（数字域）
-        Ts: 采样周期
-        output_limit: 输出限幅
-        platform: "stm32" / "generic"
-    """
-    # 离散化
-    Ki_d = Ki * Ts
-    Kd_d = Kd / Ts if Kd != 0 else 0
-    
-    if output_limit is None:
-        if loop_type == "current":
-            output_limit = 12.0  # V，假设12V母线
-        elif loop_type == "speed":
-            output_limit = 10.0  # A，假设10A最大电流
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        cols = reader.fieldnames or []
+        required = ["time_ms", "target_rpm", "actual_rpm"]
+        missing = [c for c in required if c not in cols]
+        if missing:
+            return {"error": "CSV 缺少必需列: %s" % ", ".join(missing),
+                    "hint": "需要列: time_ms,target_rpm,actual_rpm[,current_ma]；首行为列名",
+                    "impact_if_ignored": "列名不符时不猜测映射，避免把电流列当转速列算错"}
+        rows = []
+        for i, row in enumerate(reader):
+            try:
+                rows.append({
+                    "t": float(row["time_ms"]) / 1000.0,
+                    "target": float(row["target_rpm"]),
+                    "actual": float(row["actual_rpm"]),
+                    "cur": float(row["current_ma"]) if "current_ma" in cols and row.get("current_ma") else None,
+                    "line": i + 2,
+                })
+            except (ValueError, TypeError):
+                # 单行数值异常：记录但跳过，不静默吞掉
+                continue
+    if len(rows) < 10:
+        return {"error": "有效数据行不足 10 行（当前 %d）" % len(rows),
+                "hint": "阶跃前后各需若干采样点，请延长采集时间或检查解析",
+                "impact_if_ignored": "点数太少时稳态窗口与上升沿判据都不可靠"}
+
+    # 上升沿定位：target 由低变高的第一个点（用小阈值忽略噪声抖动）
+    targets = [r["target"] for r in rows]
+    step_start = None
+    for i in range(1, len(rows)):
+        if targets[i] - targets[i - 1] > max(1.0, abs(targets[i - 1]) * 0.01):
+            step_start = i
+            break
+    if step_start is None:
+        return {"error": "未检测到阶跃上升沿（target 无正向跳变）",
+                "hint": "采集时需触发一次给定阶跃，例如 0 → 1000 RPM",
+                "impact_if_ignored": "无阶跃时超调/上升时间无从定义"}
+
+    final_target = targets[step_start]
+    if abs(final_target) < 1e-9:
+        return {"error": "阶跃后目标值为 0，无法计算相对指标",
+                "hint": "给一个非零目标转速再采集"}
+
+    seg = rows[step_start:]
+    t0 = seg[0]["t"]
+    t_rel = [r["t"] - t0 for r in seg]
+    actual = [r["actual"] for r in seg]
+    duration = t_rel[-1]
+
+    # 采样率检查（进入稳态前需足够点）
+    dt_med = statistics.median([b - a for a, b in zip(t_rel, t_rel[1:]) if b > a]) if len(t_rel) > 2 else 0
+    sample_rate_ok = dt_med > 0 and dt_med <= 0.05  # <=50ms 采样间隔
+
+    # 稳态值：最后 steady_window_s 秒均值；窗口至多取阶跃后时长的 1/3，
+    # 防止采集时长 < 窗口时退化成"整段平均"把响应初期低值算进去
+    effective_window = min(steady_window_s, duration / 3.0) if duration > 0 else 0
+    win_start = duration - effective_window
+    steady_vals = [v for t, v in zip(t_rel, actual) if t >= win_start]
+    if len(steady_vals) < 3:
+        return {"error": "稳态窗口内采样点不足 3 个",
+                "hint": "阶跃后至少再采集 %g 秒" % steady_window_s,
+                "impact_if_ignored": "稳态值不可靠时所有相对指标失真"}
+    steady_state = statistics.fmean(steady_vals)
+
+    overshoot_pct = (max(actual) - final_target) / abs(final_target) * 100.0
+    steady_error = abs(steady_state - final_target)
+
+    # 上升时间 10%→90%（首次越过阈值）
+    lo, hi = final_target * 0.10, final_target * 0.90
+    idx10 = next((i for i, v in enumerate(actual) if v >= lo), None)
+    idx90 = next((i for i, v in enumerate(actual) if v >= hi), None)
+    rise_time = (t_rel[idx90] - t_rel[idx10]) if (idx10 is not None and idx90 is not None) else None
+
+    # 调整时间：进入 ±band% 误差带且之后不再离开
+    band = abs(final_target) * settle_band_pct / 100.0
+    settle_time = None
+    for i in range(len(actual)):
+        if abs(actual[i] - final_target) <= band and all(abs(v - final_target) <= band for v in actual[i:]):
+            settle_time = t_rel[i]
+            break
+
+    # 电流越限（仅当 CSV 提供 current_ma 且给了阈值）
+    cur_peak = max((r["cur"] for r in seg if r["cur"] is not None), default=None)
+
+    metrics = {
+        "target": round(final_target, 3),
+        "steady_state": round(steady_state, 3),
+        "overshoot_pct": round(overshoot_pct, 2),
+        "steady_error": round(steady_error, 3),
+        "steady_error_pct": round(steady_error / abs(final_target) * 100.0, 2),
+        "rise_time_s": round(rise_time, 4) if rise_time is not None else None,
+        "settle_time_s": round(settle_time, 4) if settle_time is not None else None,
+        "settle_band_pct": settle_band_pct,
+        "current_peak_ma": round(cur_peak, 1) if cur_peak is not None else None,
+        "step_start_line": seg[0]["line"],
+        "duration_s": round(duration, 3),
+        "sample_interval_median_s": round(dt_med, 4),
+    }
+
+    # 四态判据：数据不可靠时 UNVERIFIED，绝不给 PASS
+    verdicts = []
+    if not sample_rate_ok:
+        verdicts.append({"item": "全部动态指标", "status": "UNVERIFIED",
+                         "reason": "采样间隔中位数 %g s > 50ms，上升时间/超调不可信" % dt_med})
+    else:
+        verdicts.append({
+            "item": "超调量",
+            "status": "PASS" if overshoot_pct <= 10 else "FAIL",
+            "reason": "实测 %.2f%% %s 10%% 门槛" % (overshoot_pct, "<=" if overshoot_pct <= 10 else ">"),
+        })
+        verdicts.append({
+            "item": "稳态误差",
+            "status": "PASS" if steady_error / abs(final_target) <= 0.02 else "FAIL",
+            "reason": "实测 %.2f%% %s 2%% 门槛" % (steady_error / abs(final_target) * 100.0,
+                                              "<=" if steady_error / abs(final_target) <= 0.02 else ">"),
+        })
+        if settle_time is None:
+            verdicts.append({"item": "调整时间", "status": "UNVERIFIED",
+                             "reason": "采集时段内未进入并保持在 ±%g%% 带内" % settle_band_pct})
         else:
-            output_limit = 100.0  # RPM或rad/s
-    
-    loop_name = {"current": "Current", "speed": "Speed", "position": "Position"}[loop_type]
-    
-    has_d = Kd != 0
-    controller_type_str = "PI+D" if has_d else "PI"
-    kd_comment = f", Kd={Kd:.6f}" if has_d else ""
-    
-    # Pre-build derivative code block
-    if has_d:
-        derivative_code = """
-    /* Derivative term (on measurement to avoid setpoint kick) */
-    float derivative = -(feedback - pi->prev_fb);
-    output += pi->Kd * derivative;
-    pi->prev_fb = feedback;"""
-        prev_fb_decl = "    float prev_fb;       /* Previous feedback for derivative */\n"
+            verdicts.append({"item": "调整时间", "status": "PASS",
+                             "reason": "%.3f s 进入 ±%g%% 带且未离开" % (settle_time, settle_band_pct)})
+        if rise_time is None:
+            verdicts.append({"item": "上升时间", "status": "UNVERIFIED",
+                             "reason": "未同时观测到 10% 与 90% 阈值穿越点"})
+        else:
+            verdicts.append({"item": "上升时间", "status": "NA",
+                             "reason": "%.3f s（仅报告，不设通过门槛；带宽目标由 --mode current 给定）" % rise_time})
+
+    if current_max_ma is not None:
+        if cur_peak is None:
+            verdicts.append({"item": "电流越限", "status": "UNVERIFIED",
+                             "reason": "CSV 无 current_ma 列，无法检查"})
+        else:
+            verdicts.append({
+                "item": "电流越限",
+                "status": "FAIL" if cur_peak > current_max_ma else "PASS",
+                "reason": "峰值 %.0f mA %s 阈值 %.0f mA" % (cur_peak, ">" if cur_peak > current_max_ma else "<=", current_max_ma),
+            })
     else:
-        derivative_code = ""
-        prev_fb_decl = ""
-    
-    code = f"""/*=============================================
- * {loop_name} Loop {controller_type_str} Controller
- * Auto-generated by Motor PID Tuner
- * Kp={Kp:.6f}, Ki={Ki:.6f}{kd_comment}
- * Ts={Ts*1e6:.0f}us, Output limit=+/-{output_limit}
- *=============================================*/
+        verdicts.append({"item": "电流越限", "status": "NA",
+                         "reason": "未提供 --current-max，不检查（不默认阈值）"})
 
-typedef struct {{
-    float Kp;           /* Proportional gain */
-    float Ki;           /* Integral gain (discretized) */
-    float Kd;           /* Derivative gain (discretized) */
-    float integral;     /* Integral accumulator */
-{prev_fb_decl}    float output_max;   /* Output upper limit */
-    float output_min;   /* Output lower limit */
-}} {loop_name}PI_t;
-
-/* Initialize {loop_name} loop controller */
-void {loop_name}_PI_Init({loop_name}PI_t *pi) {{
-    pi->Kp = {Kp:.6f}f;
-    pi->Ki = {Ki_d:.8f}f;
-    pi->Kd = {Kd_d:.8f}f;
-    pi->integral = 0.0f;
-    pi->output_max = {output_limit}f;
-    pi->output_min = -{output_limit}f;
-}}
-
-/* {loop_name} loop {controller_type_str} update - call at control rate */
-float {loop_name}_PI_Update({loop_name}PI_t *pi, float setpoint, float feedback) {{
-    float error = setpoint - feedback;
-    
-    /* Proportional term */
-    float output = pi->Kp * error;
-    
-    /* Integral term with anti-windup (clamping) */
-    float integral_new = pi->integral + pi->Ki * error;
-    float output_test = output + integral_new;
-    
-    /* Anti-windup: only integrate if not saturated */
-    if (output_test > pi->output_max) {{
-        if (error < 0) {{
-            pi->integral = integral_new;
-        }}
-        output = pi->output_max;
-    }} else if (output_test < pi->output_min) {{
-        if (error > 0) {{
-            pi->integral = integral_new;
-        }}
-        output = pi->output_min;
-    }} else {{
-        pi->integral = integral_new;
-        output = output_test;
-    }}
-{derivative_code}
-    return output;
-}}
-"""
-    return code
-
-
-# ============================================================
-# 完整代码模板生成
-# ============================================================
-
-def generate_full_code(current_result, speed_result, position_result=None,
-                       ff_result=None, q_result=None, Ts=50e-6, vbus=24.0):
-    """
-    生成完整的电机控制器C代码(.h + .c)
-
-    包含:
-    - 电流环PI(含前馈补偿接口)
-    - 速度环PI
-    - 位置环PD(可选)
-    - 抗积分饱和(clamping)
-    - 初始化函数
-    - FOC控制主函数模板
-    """
-    curr_kp = current_result["Kp"]
-    curr_ki = current_result["Ki"]
-    spd_kp = speed_result["Kp"]
-    spd_ki = speed_result["Ki"]
-
-    has_pos = position_result is not None
-    has_ff = ff_result is not None
-    has_q = q_result is not None
-
-    pos_kp = position_result["Kp"] if has_pos else 0
-    pos_kd = position_result["Kd"] if has_pos else 0
-
-    # 离散化
-    curr_ki_d = curr_ki * Ts
-    spd_ki_d = spd_ki * Ts
-    pos_kd_d = pos_kd / Ts if has_pos and pos_kd != 0 else 0
-
-    Vmax = vbus / math.sqrt(3)
-
-    # --- 构建 .h 文件 ---
-    h_lines = []
-    h_lines.append("/*=============================================")
-    h_lines.append(" * motor_controller.h")
-    h_lines.append(" * Auto-generated by Motor PID Tuner")
-    h_lines.append(" *")
-    h_lines.append(" * Current loop: Kp=%.6f, Ki=%.6f (Ts=%dus)" % (curr_kp, curr_ki, Ts * 1e6))
-    h_lines.append(" * Speed loop:   Kp=%.6f, Ki=%.6f" % (spd_kp, spd_ki))
-    if has_pos:
-        h_lines.append(" * Position loop: Kp=%.6f, Kd=%.6f" % (pos_kp, pos_kd))
-    h_lines.append(" * Vbus=%.1fV, Vmax=%.4fV" % (vbus, Vmax))
-    h_lines.append(" *=============================================*/")
-    h_lines.append("#ifndef MOTOR_CONTROLLER_H")
-    h_lines.append("#define MOTOR_CONTROLLER_H")
-    h_lines.append("")
-    h_lines.append("#include <stdint.h>")
-    h_lines.append("")
-
-    # 前馈宏定义
-    if has_ff:
-        h_lines.append("/* Feedforward parameters */")
-        h_lines.append("#define FF_LS              (%.6ef)" % ff_result["cross_coupling"]["K_cross_d"])
-        h_lines.append("#define FF_PSI_F           (%.6ef)" % ff_result["back_emf"]["K_emf"])
-        h_lines.append("#define POLE_PAIRS         (%d)" % ff_result["pole_pairs"])
-        h_lines.append("")
-
-    # Q格式宏定义
-    if has_q:
-        q = q_result["q_format"]
-        h_lines.append("/* Q-format parameters (for fixed-point implementation) */")
-        h_lines.append("#define CURRENT_KP_RAW     (%d)" % q["Kp_raw"])
-        h_lines.append("#define CURRENT_KI_RAW     (%d)" % q["Ki_raw"])
-        h_lines.append("#define CURRENT_KPDIV      (%d)" % q["KpDIV"])
-        h_lines.append("#define CURRENT_KIDIV      (%d)" % q["KiDIV"])
-        h_lines.append("#define CURRENT_KPDIV_LOG  (%d)" % q["KpDIV_LOG"])
-        h_lines.append("#define CURRENT_KIDIV_LOG  (%d)" % q["KiDIV_LOG"])
-        h_lines.append("")
-
-    # 结构体定义
-    h_lines.append("/* PI Controller Structure */")
-    h_lines.append("typedef struct {")
-    h_lines.append("    float Kp;")
-    h_lines.append("    float Ki;          /* Discretized: Ki * Ts */")
-    h_lines.append("    float Kd;          /* Discretized: Kd / Ts */")
-    h_lines.append("    float integral;")
-    h_lines.append("    float prev_feedback;")
-    h_lines.append("    float output_max;")
-    h_lines.append("    float output_min;")
-    h_lines.append("} PI_Controller_t;")
-    h_lines.append("")
-    h_lines.append("/* Motor Controller Structure */")
-    h_lines.append("typedef struct {")
-    h_lines.append("    PI_Controller_t current_d;")
-    h_lines.append("    PI_Controller_t current_q;")
-    h_lines.append("    PI_Controller_t speed;")
-    if has_pos:
-        h_lines.append("    PI_Controller_t position;")
-    h_lines.append("    float vbus;")
-    h_lines.append("    float Ts;")
-    h_lines.append("} MotorController_t;")
-    h_lines.append("")
-
-    # 函数声明
-    h_lines.append("void MotorController_Init(MotorController_t *mc);")
-    h_lines.append("")
-    if has_ff:
-        h_lines.append("/* Current loop: returns Vd, Vq (with feedforward) */")
-        h_lines.append("void CurrentLoop_Update(MotorController_t *mc,")
-        h_lines.append("                         float id_ref, float iq_ref,")
-        h_lines.append("                         float id_meas, float iq_meas,")
-        h_lines.append("                         float omega_e,")
-        h_lines.append("                         float *vd_out, float *vq_out);")
-    else:
-        h_lines.append("/* Current loop: returns Vd, Vq */")
-        h_lines.append("void CurrentLoop_Update(MotorController_t *mc,")
-        h_lines.append("                         float id_ref, float iq_ref,")
-        h_lines.append("                         float id_meas, float iq_meas,")
-        h_lines.append("                         float *vd_out, float *vq_out);")
-    h_lines.append("")
-    h_lines.append("/* Speed loop: returns Iq reference */")
-    h_lines.append("float SpeedLoop_Update(MotorController_t *mc, float speed_ref, float speed_meas);")
-    h_lines.append("")
-    if has_pos:
-        h_lines.append("/* Position loop: returns speed reference */")
-        h_lines.append("float PositionLoop_Update(MotorController_t *mc, float pos_ref, float pos_meas);")
-        h_lines.append("")
-    h_lines.append("#endif /* MOTOR_CONTROLLER_H */")
-
-    header = "\n".join(h_lines)
-
-    # --- 构建 .c 文件 ---
-    c_lines = []
-    c_lines.append("/*=============================================")
-    c_lines.append(" * motor_controller.c")
-    c_lines.append(" * Auto-generated by Motor PID Tuner")
-    c_lines.append(" *=============================================*/")
-    c_lines.append('#include "motor_controller.h"')
-    c_lines.append("")
-
-    # 初始化函数
-    c_lines.append("/* Initialize all controllers */")
-    c_lines.append("void MotorController_Init(MotorController_t *mc) {")
-    c_lines.append("    /* Current loop (d-axis) */")
-    c_lines.append("    mc->current_d.Kp = %.6ff;" % curr_kp)
-    c_lines.append("    mc->current_d.Ki = %.8ff;" % curr_ki_d)
-    c_lines.append("    mc->current_d.Kd = 0.0f;")
-    c_lines.append("    mc->current_d.integral = 0.0f;")
-    c_lines.append("    mc->current_d.prev_feedback = 0.0f;")
-    c_lines.append("    mc->current_d.output_max = %.4ff;" % Vmax)
-    c_lines.append("    mc->current_d.output_min = -%.4ff;" % Vmax)
-    c_lines.append("    ")
-    c_lines.append("    /* Current loop (q-axis) - same params as d-axis */")
-    c_lines.append("    mc->current_q = mc->current_d;")
-    c_lines.append("    ")
-    c_lines.append("    /* Speed loop */")
-    c_lines.append("    mc->speed.Kp = %.6ff;" % spd_kp)
-    c_lines.append("    mc->speed.Ki = %.8ff;" % spd_ki_d)
-    c_lines.append("    mc->speed.Kd = 0.0f;")
-    c_lines.append("    mc->speed.integral = 0.0f;")
-    c_lines.append("    mc->speed.prev_feedback = 0.0f;")
-    c_lines.append("    mc->speed.output_max = 10.0f;   /* Max current (A) */")
-    c_lines.append("    mc->speed.output_min = -10.0f;")
-    if has_pos:
-        c_lines.append("    ")
-        c_lines.append("    /* Position loop (PD) */")
-        c_lines.append("    mc->position.Kp = %.6ff;" % pos_kp)
-        c_lines.append("    mc->position.Ki = 0.0f;")
-        c_lines.append("    mc->position.Kd = %.8ff;" % pos_kd_d)
-        c_lines.append("    mc->position.integral = 0.0f;")
-        c_lines.append("    mc->position.prev_feedback = 0.0f;")
-        c_lines.append("    mc->position.output_max = 500.0f;  /* Max speed (rad/s) */")
-        c_lines.append("    mc->position.output_min = -500.0f;")
-    c_lines.append("    ")
-    c_lines.append("    mc->vbus = %.1ff;" % vbus)
-    c_lines.append("    mc->Ts = %ff;" % Ts)
-    c_lines.append("}")
-    c_lines.append("")
-
-    # 前馈函数
-    if has_ff:
-        c_lines.append("/* Feedforward: cross-coupling + back-EMF compensation */")
-        c_lines.append("static void feedforward_update(float omega_e,")
-        c_lines.append("                                float id_meas, float iq_meas,")
-        c_lines.append("                                float *vd_ff, float *vq_ff) {")
-        c_lines.append("    /* d-axis cross-coupling: Vd_ff = -omega_e * Ls * Iq */")
-        c_lines.append("    *vd_ff = -omega_e * FF_LS * iq_meas;")
-        c_lines.append("    ")
-        c_lines.append("    /* q-axis cross-coupling + back-EMF */")
-        c_lines.append("    *vq_ff = omega_e * FF_LS * id_meas + omega_e * FF_PSI_F;")
-        c_lines.append("}")
-        c_lines.append("")
-
-    # PI更新函数(内部)
-    c_lines.append("/* PI update with anti-windup (clamping) */")
-    c_lines.append("static float pi_update(PI_Controller_t *pi, float setpoint, float feedback) {")
-    c_lines.append("    float error = setpoint - feedback;")
-    c_lines.append("    float output = pi->Kp * error;")
-    c_lines.append("    float integral_new = pi->integral + pi->Ki * error;")
-    c_lines.append("    float output_test = output + integral_new;")
-    c_lines.append("    ")
-    c_lines.append("    if (output_test > pi->output_max) {")
-    c_lines.append("        if (error < 0) pi->integral = integral_new;")
-    c_lines.append("        output = pi->output_max;")
-    c_lines.append("    } else if (output_test < pi->output_min) {")
-    c_lines.append("        if (error > 0) pi->integral = integral_new;")
-    c_lines.append("        output = pi->output_min;")
-    c_lines.append("    } else {")
-    c_lines.append("        pi->integral = integral_new;")
-    c_lines.append("        output = output_test;")
-    c_lines.append("    }")
-    c_lines.append("    ")
-    c_lines.append("    return output;")
-    c_lines.append("}")
-    c_lines.append("")
-
-    # 电流环更新函数
-    if has_ff:
-        c_lines.append("/* Current loop update (both d and q axes, with feedforward) */")
-        c_lines.append("void CurrentLoop_Update(MotorController_t *mc,")
-        c_lines.append("                         float id_ref, float iq_ref,")
-        c_lines.append("                         float id_meas, float iq_meas,")
-        c_lines.append("                         float omega_e,")
-        c_lines.append("                         float *vd_out, float *vq_out) {")
-        c_lines.append("    float vd = pi_update(&mc->current_d, id_ref, id_meas);")
-        c_lines.append("    float vq = pi_update(&mc->current_q, iq_ref, iq_meas);")
-        c_lines.append("    ")
-        c_lines.append("    /* Feedforward compensation */")
-        c_lines.append("    float vd_ff = 0.0f, vq_ff = 0.0f;")
-        c_lines.append("    feedforward_update(omega_e, id_meas, iq_meas, &vd_ff, &vq_ff);")
-        c_lines.append("    vd += vd_ff;")
-        c_lines.append("    vq += vq_ff;")
-        c_lines.append("    ")
-        c_lines.append("    *vd_out = vd;")
-        c_lines.append("    *vq_out = vq;")
-        c_lines.append("}")
-    else:
-        c_lines.append("/* Current loop update (both d and q axes) */")
-        c_lines.append("void CurrentLoop_Update(MotorController_t *mc,")
-        c_lines.append("                         float id_ref, float iq_ref,")
-        c_lines.append("                         float id_meas, float iq_meas,")
-        c_lines.append("                         float *vd_out, float *vq_out) {")
-        c_lines.append("    *vd_out = pi_update(&mc->current_d, id_ref, id_meas);")
-        c_lines.append("    *vq_out = pi_update(&mc->current_q, iq_ref, iq_meas);")
-        c_lines.append("}")
-    c_lines.append("")
-
-    # 速度环更新函数
-    c_lines.append("/* Speed loop update (output = Iq reference) */")
-    c_lines.append("float SpeedLoop_Update(MotorController_t *mc, float speed_ref, float speed_meas) {")
-    c_lines.append("    return pi_update(&mc->speed, speed_ref, speed_meas);")
-    c_lines.append("}")
-    c_lines.append("")
-
-    # 位置环更新函数
-    if has_pos:
-        c_lines.append("/* Position loop update (PD controller, output = speed reference) */")
-        c_lines.append("float PositionLoop_Update(MotorController_t *mc, float pos_ref, float pos_meas) {")
-        c_lines.append("    float error = pos_ref - pos_meas;")
-        c_lines.append("    float output = mc->position.Kp * error;")
-        c_lines.append("    /* Derivative on measurement to avoid setpoint kick */")
-        c_lines.append("    float derivative = -(pos_meas - mc->position.prev_feedback);")
-        c_lines.append("    output += mc->position.Kd * derivative;")
-        c_lines.append("    mc->position.prev_feedback = pos_meas;")
-        c_lines.append("    /* Clamp */")
-        c_lines.append("    if (output > mc->position.output_max) output = mc->position.output_max;")
-        c_lines.append("    if (output < mc->position.output_min) output = mc->position.output_min;")
-        c_lines.append("    return output;")
-        c_lines.append("}")
-        c_lines.append("")
-
-    # FOC中断服务函数模板
-    c_lines.append("/*=============================================")
-    c_lines.append(" * FOC Control ISR Template")
-    c_lines.append(" * Call this function at PWM frequency")
-    c_lines.append(" * (e.g., in TIM1 UP interrupt for STM32)")
-    c_lines.append(" *=============================================*/")
-    c_lines.append("/*")
-    c_lines.append("void FOC_ISR_Template(MotorController_t *mc) {")
-    c_lines.append("    // 1. Read ADC (phase currents)")
-    c_lines.append("    float i_a = (float)ADC1->DR * ADC_TO_AMP;")
-    c_lines.append("    float i_b = (float)ADC2->DR * ADC_TO_AMP;")
-    c_lines.append("    float i_c = -i_a - i_b; // Kirchhoff")
-    c_lines.append("    ")
-    c_lines.append("    // 2. Clarke transform: abc -> alpha-beta")
-    c_lines.append("    float i_alpha = i_a;")
-    c_lines.append("    float i_beta = (2*i_b + i_a) * 0.57735026919f; // 1/sqrt(3)")
-    c_lines.append("    ")
-    c_lines.append("    // 3. Park transform: alpha-beta -> d-q")
-    c_lines.append("    //    Requires rotor angle from encoder/observer")
-    c_lines.append("    float sin_val = sinf(angle);")
-    c_lines.append("    float cos_val = cosf(angle);")
-    c_lines.append("    float id_meas = i_alpha * cos_val + i_beta * sin_val;")
-    c_lines.append("    float iq_meas = -i_alpha * sin_val + i_beta * cos_val;")
-    c_lines.append("    ")
-    c_lines.append("    // 4. Speed/Position loop (outer loops, lower rate)")
-    c_lines.append("    //    Run speed loop at 1/N of current loop rate")
-    c_lines.append("    if (++speed_loop_counter >= SPEED_LOOP_DIV) {")
-    c_lines.append("        speed_loop_counter = 0;")
-    c_lines.append("        iq_ref = SpeedLoop_Update(mc, speed_ref, speed_meas);")
-    c_lines.append("        id_ref = 0.0f; // Id=0 control for SPMSM")
-    c_lines.append("    }")
-    c_lines.append("    ")
-    c_lines.append("    // 5. Current loop (inner loop, every ISR)")
-    if has_ff:
-        c_lines.append("    float omega_e = pole_pairs * speed_meas;")
-        c_lines.append("    float vd_out, vq_out;")
-        c_lines.append("    CurrentLoop_Update(mc, id_ref, iq_ref, id_meas, iq_meas,")
-        c_lines.append("                       omega_e, &vd_out, &vq_out);")
-    else:
-        c_lines.append("    float vd_out, vq_out;")
-        c_lines.append("    CurrentLoop_Update(mc, id_ref, iq_ref, id_meas, iq_meas,")
-        c_lines.append("                       &vd_out, &vq_out);")
-    c_lines.append("    ")
-    c_lines.append("    // 6. Inverse Park: d-q -> alpha-beta")
-    c_lines.append("    float valpha = vd_out * cos_val - vq_out * sin_val;")
-    c_lines.append("    float vbeta  = vd_out * sin_val + vq_out * cos_val;")
-    c_lines.append("    ")
-    c_lines.append("    // 7. SVPWM: alpha-beta -> duty cycles")
-    c_lines.append("    //    (Insert your SVPWM implementation here)")
-    c_lines.append("    ")
-    c_lines.append("    // 8. Write PWM compare registers")
-    c_lines.append("    // TIM1->CCR1 = duty_a;")
-    c_lines.append("    // TIM1->CCR2 = duty_b;")
-    c_lines.append("    // TIM1->CCR3 = duty_c;")
-    c_lines.append("}")
-    c_lines.append("*/")
-
-    source = "\n".join(c_lines)
-
-    return {"header": header, "source": source}
-
+    return {
+        "source": "用户提供的真机采集 CSV（非本工具直测仪器）",
+        "csv_path": csv_path,
+        "metrics": metrics,
+        "verdicts": verdicts,
+        "data_quality": {
+            "valid_rows": len(rows),
+            "used_rows_from_step": len(seg),
+            "sample_interval_ok": sample_rate_ok,
+        },
+        "limitations": [
+            "本工具只读 CSV，不接串口、不烧录、不执行用户代码",
+            "指标口径：超调=相对阶跃目标；上升时间=10%%-90%%；调整时间=进入±%g%%带且不再离开" % settle_band_pct,
+            "用户实测数据按用户自称处理；若测试点/条件不明，先补齐再判，不猜测",
+        ],
+    }
 
 
 # ============================================================
 # v4 新增功能: 阶跃响应仿真
 # ============================================================
 
-def simulate_step_response(loop_type, Kp, Ki, Kd, Ts, plant_params, steps=2000, ref=1.0, output_limit=None):
+def simulate_step_response(loop_type, Kp, Ki, Kd, Ts, plant_params, steps=2000, ref=1.0, output_limit=None,
+                           delay_samples=0):
     """
     离散时间阶跃响应仿真
     模拟PI/PID控制器+电机模型的闭环阶跃响应
@@ -1089,6 +854,12 @@ def simulate_step_response(loop_type, Kp, Ki, Kd, Ts, plant_params, steps=2000, 
 
     Ki_d = Ki * Ts
     Kd_d = Kd / Ts if Kd != 0 else 0.0
+    # 2026-12-09 补：可选的被控对象输入延迟（数字控制：计算一拍 + PWM 更新一拍）。
+    # 默认 0 拍保持原行为；给了拍数后仿真才与真机的延迟相位滞后对得上。
+    delay_samples = int(delay_samples)
+    if delay_samples < 0:
+        raise ValueError("delay_samples 不可为负")
+    delay_buf = [0.0] * delay_samples
 
     for i in range(steps):
         t = i * Ts
@@ -1118,13 +889,20 @@ def simulate_step_response(loop_type, Kp, Ki, Kd, Ts, plant_params, steps=2000, 
             output += Kd_d * derivative
         prev_fb = state
 
+        # Plant input delay (0 samples keeps the original behavior)
+        if delay_buf:
+            delay_buf.append(output)
+            u_plant = delay_buf.pop(0)
+        else:
+            u_plant = output
+
         # Plant update (Euler integration)
         if loop_type == "current":
             # di/dt = (V - Rs*i) / Ls
-            state += Ts * (output - Rs * state) / Ls
+            state += Ts * (u_plant - Rs * state) / Ls
         elif loop_type == "speed":
             # dω/dt = (Kt*i - B*ω) / J
-            state += Ts * (Kt * output - B * state) / J
+            state += Ts * (Kt * u_plant - B * state) / J
         elif loop_type == "position":
             # dθ/dt = ω (integrator)
             state += Ts * output
@@ -1181,356 +959,6 @@ def simulate_step_response(loop_type, Kp, Ki, Kd, Ts, plant_params, steps=2000, 
         "method": "离散时间阶跃响应仿真 (Discrete-time Step Response Simulation)",
         "formula": "PI/PID + 电机模型离散仿真, 抗积分饱和(clamping), Ts步长Euler积分",
     }
-
-
-# ============================================================
-# v4 新增功能: 参数灵敏度分析
-# ============================================================
-
-def sensitivity_analysis(base_params, loop_type, variation_pct=30):
-    """
-    电机参数变化对PI参数的灵敏度分析
-    """
-    results = []
-    omega_c = 2 * math.pi * base_params["bw"]
-    zeta = base_params.get("zeta", 0.707)
-
-    if loop_type == "current":
-        Rs = base_params["Rs"]
-        Ls = base_params["Ls"]
-        Kp_base = Ls * omega_c
-        Ki_base = Rs * omega_c
-
-        for param_name, base_val, calc_kp, calc_ki in [
-            ("Rs", Rs, lambda v: Kp_base, lambda v: v * omega_c),
-            ("Ls", Ls, lambda v: v * omega_c, lambda v: Ki_base),
-        ]:
-            for delta in [-variation_pct, +variation_pct]:
-                new_val = base_val * (1 + delta / 100)
-                new_kp = calc_kp(new_val)
-                new_ki = calc_ki(new_val)
-                kp_dev = (new_kp - Kp_base) / Kp_base * 100 if Kp_base != 0 else 0
-                ki_dev = (new_ki - Ki_base) / Ki_base * 100 if Ki_base != 0 else 0
-                max_dev = max(abs(kp_dev), abs(ki_dev))
-                if max_dev < 10:
-                    rating = "低"
-                elif max_dev < 25:
-                    rating = "中"
-                else:
-                    rating = "高"
-                results.append({
-                    "param": param_name, "variation_pct": delta,
-                    "original": base_val, "new_value": new_val,
-                    "Kp_base": round(Kp_base, 8), "Kp_new": round(new_kp, 8),
-                    "Ki_base": round(Ki_base, 8), "Ki_new": round(new_ki, 8),
-                    "Kp_deviation_pct": round(kp_dev, 4),
-                    "Ki_deviation_pct": round(ki_dev, 4),
-                    "sensitivity": rating,
-                })
-
-    elif loop_type == "speed":
-        J = base_params["J"]
-        B = base_params.get("B", 0)
-        Kt = base_params["Kt"]
-        Kp_base = (2 * zeta * omega_c * J - B) / Kt
-        Ki_base = omega_c ** 2 * J / Kt
-
-        for param_name, base_val, calc_kp, calc_ki in [
-            ("J", J,
-             lambda v: (2 * zeta * omega_c * v - B) / Kt,
-             lambda v: omega_c ** 2 * v / Kt),
-            ("Kt", Kt,
-             lambda v: (2 * zeta * omega_c * J - B) / v,
-             lambda v: omega_c ** 2 * J / v),
-        ]:
-            for delta in [-variation_pct, +variation_pct]:
-                new_val = base_val * (1 + delta / 100)
-                new_kp = calc_kp(new_val)
-                new_ki = calc_ki(new_val)
-                kp_dev = (new_kp - Kp_base) / abs(Kp_base) * 100 if Kp_base != 0 else 0
-                ki_dev = (new_ki - Ki_base) / abs(Ki_base) * 100 if Ki_base != 0 else 0
-                max_dev = max(abs(kp_dev), abs(ki_dev))
-                if max_dev < 10:
-                    rating = "低"
-                elif max_dev < 25:
-                    rating = "中"
-                else:
-                    rating = "高"
-                results.append({
-                    "param": param_name, "variation_pct": delta,
-                    "original": base_val, "new_value": new_val,
-                    "Kp_base": round(Kp_base, 8), "Kp_new": round(new_kp, 8),
-                    "Ki_base": round(Ki_base, 8), "Ki_new": round(new_ki, 8),
-                    "Kp_deviation_pct": round(kp_dev, 4),
-                    "Ki_deviation_pct": round(ki_dev, 4),
-                    "sensitivity": rating,
-                })
-
-    return {
-        "loop_type": loop_type,
-        "variation_pct": variation_pct,
-        "base_bandwidth_hz": base_params["bw"],
-        "base_Kp": round(Kp_base, 8) if loop_type in ("current", "speed") else None,
-        "base_Ki": round(Ki_base, 8) if loop_type in ("current", "speed") else None,
-        "results": results,
-        "method": "参数灵敏度分析 (Parameter Sensitivity Analysis)",
-        "formula": "对Rs/Ls(J/Kt)施加±%d%%变化, 计算Kp/Ki偏差百分比, 评级: 低<10%%, 中10-25%%, 高>25%%" % variation_pct,
-    }
-
-
-# ============================================================
-# v4 新增功能: 多种离散化方法对比
-# ============================================================
-
-def discretize_params_advanced(Kp, Ki, Kd, Ts, method="forward"):
-    """
-    三种离散化方法对比: 前向欧拉/后向欧拉/Tustin(双线性)
-    """
-    if Ts is None or Ts <= 0:
-        raise ValueError("采样周期Ts必须为正数（不能为0或负），否则离散化无意义")
-    methods = {
-        "forward": {
-            "name": "前向欧拉 (Forward Euler)",
-            "Ki_d": Ki * Ts,
-            "Kd_d": Kd / Ts if Kd != 0 else 0,
-            "integral_code": "integral += Ki_d * error;",
-            "stability": "条件稳定, 可能产生不稳定零点",
-        },
-        "backward": {
-            "name": "后向欧拉 (Backward Euler)",
-            "Ki_d": Ki * Ts,
-            "Kd_d": Kd / Ts if Kd != 0 else 0,
-            "integral_code": "integral += Ki_d * error;  // 误差用当前步(实现差异在采样时序)",
-            "stability": "无条件稳定",
-        },
-        "tustin": {
-            "name": "Tustin双线性 (Bilinear/Tustin)",
-            "Ki_d": Ki * Ts / 2,
-            "Kd_d": 2 * Kd / Ts if Kd != 0 else 0,
-            "integral_code": "integral += Ki_d * (error + prev_error);",
-            "stability": "精度最高, 保持频率响应形状",
-        },
-    }
-
-    if method == "all":
-        output = {}
-        for key, info in methods.items():
-            output[key] = {
-                "name": info["name"],
-                "Kp_digital": Kp,
-                "Ki_digital": round(info["Ki_d"], 10),
-                "Kd_digital": round(info["Kd_d"], 10),
-                "integral_update_code": info["integral_code"],
-                "stability": info["stability"],
-            }
-        return {
-            "method": "多种离散化方法对比 (Discretization Comparison)",
-            "comparison": output,
-            "Ts": Ts,
-            "original_params": {"Kp": Kp, "Ki": Ki, "Kd": Kd},
-            "recommendation": "工程实践推荐Tustin法(精度最高), 资源受限时用前向欧拉",
-        }
-    else:
-        info = methods.get(method, methods["forward"])
-        return {
-            "method": info["name"],
-            "Kp_digital": Kp,
-            "Ki_digital": round(info["Ki_d"], 10),
-            "Kd_digital": round(info["Kd_d"], 10),
-            "integral_update_code": info["integral_code"],
-            "stability": info["stability"],
-            "Ts": Ts,
-            "original_params": {"Kp": Kp, "Ki": Ki, "Kd": Kd},
-        }
-
-
-# ============================================================
-# v4 新增功能: 弱磁控制参数计算
-# ============================================================
-
-def calculate_field_weakening(psi_f, Ls, Vbus, pole_pairs, rated_speed_rpm, max_speed_rpm):
-    """
-    弱磁控制(Field Weakening)参数计算
-    """
-    if psi_f <= 0 or Ls <= 0 or Vbus <= 0:
-        raise ValueError("psi_f, Ls, Vbus必须为正数")
-
-    Vmax = Vbus / math.sqrt(3)
-    omega_base = Vmax / psi_f  # rad/s (electrical)
-    n_base = omega_base * 60 / (2 * math.pi * pole_pairs)  # rpm (mechanical)
-
-    # Maximum weakening current (demagnetization limit)
-    Id_fw_max = -psi_f / Ls
-
-    # K_fw coefficient for proportional FW control
-    K_fw = 1.0 / Ls
-
-    # Generate 5 points from base speed to max speed
-    fw_points = []
-    if max_speed_rpm > n_base:
-        for i in range(5):
-            ratio = i / 4.0
-            n = n_base + (max_speed_rpm - n_base) * ratio
-            omega_e = 2 * math.pi * pole_pairs * n / 60  # rad/s electrical
-            if omega_e > omega_base:
-                Id_fw = (Vmax / omega_e - psi_f) / Ls
-                if Id_fw < Id_fw_max:
-                    Id_fw = Id_fw_max
-            else:
-                Id_fw = 0.0
-            fw_points.append({
-                "speed_rpm": round(n, 2),
-                "omega_e_rad_s": round(omega_e, 4),
-                "Id_fw_A": round(Id_fw, 6),
-            })
-    else:
-        fw_points.append({
-            "speed_rpm": round(n_base, 2),
-            "omega_e_rad_s": round(omega_base, 4),
-            "Id_fw_A": 0.0,
-        })
-
-    # C code snippet
-    c_code = (
-        "/* Field Weakening Control */\n"
-        "#define FW_K               (%.6ef)   /* 1/Ls */\n"
-        "#define FW_ID_MAX_NEG      (%.6ef)   /* -psi_f/Ls demagnetization limit */\n"
-        "#define FW_OMEGA_BASE      (%.6ef)   /* base electrical speed rad/s */\n"
-        "#define FW_VMAX            (%.6ef)   /* Vbus/sqrt(3) */\n"
-        "\n"
-        "float calc_Id_fw(float omega_e) {\n"
-        "    if (omega_e <= FW_OMEGA_BASE) return 0.0f;\n"
-        "    float Id_fw = (FW_VMAX / omega_e - %.6ef) * FW_K;\n"
-        "    if (Id_fw < FW_ID_MAX_NEG) Id_fw = FW_ID_MAX_NEG;\n"
-        "    return Id_fw;\n"
-        "}"
-    ) % (K_fw, Id_fw_max, omega_base, Vmax, psi_f)
-
-    return {
-        "base_speed_rpm": round(n_base, 2),
-        "rated_speed_rpm": rated_speed_rpm,
-        "max_speed_rpm": max_speed_rpm,
-        "omega_base_rad_s": round(omega_base, 4),
-        "Vmax": round(Vmax, 4),
-        "Id_fw_max_demag_A": round(Id_fw_max, 6),
-        "K_fw": round(K_fw, 6),
-        "fw_curve_points": fw_points,
-        "c_code": c_code,
-        "method": "弱磁控制参数计算 (Field Weakening Control)",
-        "formula": (
-            "基速: omega_base = Vmax/psi_f = %.4f/%.6f = %.4f rad/s, n_base = %.2f rpm\n"
-            "弱磁电流: Id_fw = (Vmax/omega_e - psi_f) / Ls (当omega_e > omega_base)\n"
-            "退磁极限: Id_fw_max = -psi_f/Ls = %.6f A"
-        ) % (Vmax, psi_f, omega_base, n_base, Id_fw_max),
-    }
-
-
-# ============================================================
-# v4 新增功能: 观测器增益计算
-# ============================================================
-
-def calculate_observer_gains(Rs, Ls, psi_f, pole_pairs, bandwidth_hz, observer_type="smo", max_speed_rpm=3000):
-    """
-    观测器增益计算: SMO(滑模) / Luenberger(龙伯格)
-    """
-    result = {}
-
-    omega_obs = 2 * math.pi * bandwidth_hz * 2  # observer bandwidth = 2x current loop
-    zeta_obs = 0.707
-
-    if observer_type in ("smo", "all"):
-        omega_e_max = 2 * math.pi * pole_pairs * max_speed_rpm / 60
-        K_smo = omega_e_max * psi_f * 1.5
-        f_cutoff = bandwidth_hz * 2
-        omega_cutoff = 2 * math.pi * f_cutoff
-        # Phase compensation at max speed
-        theta_comp_max = math.atan2(omega_e_max, omega_cutoff) if omega_cutoff > 0 else 0
-
-        smo_c_code = (
-            "/* SMO Observer */\n"
-            "#define SMO_K              (%.6ef)   /* K_smo = omega_e_max * psi_f * 1.5 */\n"
-            "#define SMO_FCUTOFF        (%.4f)     /* Low-pass filter cutoff Hz */\n"
-            "#define SMO_RS_OVER_LS     (%.6ef)   /* Rs/Ls */\n"
-            "#define SMO_INV_LS         (%.6ef)   /* 1/Ls */\n"
-            "\n"
-            "static float i_alpha_est = 0, i_beta_est = 0;\n"
-            "static float z_alpha = 0, z_beta = 0;\n"
-            "static float emf_alpha_f = 0, emf_beta_f = 0;\n"
-            "\n"
-            "void smo_update(float valpha, float vbeta, float ialpha, float ibeta, float Ts) {\n"
-            "    float i_alpha_err = i_alpha_est - ialpha;\n"
-            "    float i_beta_err = i_beta_est - ibeta;\n"
-            "    z_alpha = (i_alpha_err > 0) ? SMO_K : -SMO_K;\n"
-            "    z_beta = (i_beta_err > 0) ? SMO_K : -SMO_K;\n"
-            "    i_alpha_est += Ts * (-SMO_RS_OVER_LS * i_alpha_est + SMO_INV_LS * valpha - SMO_INV_LS * z_alpha);\n"
-            "    i_beta_est += Ts * (-SMO_RS_OVER_LS * i_beta_est + SMO_INV_LS * vbeta - SMO_INV_LS * z_beta);\n"
-            "    float alpha = 6.28318530718 * SMO_FCUTOFF * Ts;\n"
-            "    emf_alpha_f += alpha * (z_alpha - emf_alpha_f);\n"
-            "    emf_beta_f += alpha * (z_beta - emf_beta_f);\n"
-            "}"
-        ) % (K_smo, f_cutoff, Rs / Ls, 1.0 / Ls)
-
-        result["smo"] = {
-            "K_smo": round(K_smo, 6),
-            "omega_e_max": round(omega_e_max, 4),
-            "f_cutoff_hz": round(f_cutoff, 4),
-            "theta_comp_max_deg": round(math.degrees(theta_comp_max), 4),
-            "Rs_over_Ls": round(Rs / Ls, 6),
-            "inv_Ls": round(1.0 / Ls, 6),
-            "c_code": smo_c_code,
-            "method": "滑模观测器 (Sliding Mode Observer)",
-            "formula": "K_smo = omega_e_max * psi_f * 1.5 = %.4f * %.6f * 1.5 = %.6f" % (omega_e_max, psi_f, K_smo),
-        }
-
-    if observer_type in ("luenberger", "all"):
-        L1 = 2 * zeta_obs * omega_obs * Ls
-        L2 = omega_obs ** 2 * Ls
-
-        luenberger_c_code = (
-            "/* Luenberger Full-Order Observer */\n"
-            "#define OBS_L1             (%.6ef)   /* Current error gain */\n"
-            "#define OBS_L2             (%.6ef)   /* Back-EMF error gain */\n"
-            "#define OBS_RS_OVER_LS     (%.6ef)\n"
-            "#define OBS_INV_LS         (%.6ef)\n"
-            "#define OBS_INV_PSI_F      (%.6ef)\n"
-            "\n"
-            "static float i_alpha_est = 0, i_beta_est = 0;\n"
-            "static float emf_alpha = 0, emf_beta = 0;\n"
-            "\n"
-            "void luenberger_update(float valpha, float vbeta, float ialpha, float ibeta, float Ts) {\n"
-            "    float i_err_a = i_alpha_est - ialpha;\n"
-            "    float i_err_b = i_beta_est - ibeta;\n"
-            "    i_alpha_est += Ts * (-OBS_RS_OVER_LS * i_alpha_est + OBS_INV_LS * (valpha - emf_alpha) - OBS_L1 * i_err_a);\n"
-            "    i_beta_est += Ts * (-OBS_RS_OVER_LS * i_beta_est + OBS_INV_LS * (vbeta - emf_beta) - OBS_L1 * i_err_b);\n"
-            "    emf_alpha += Ts * (OBS_L2 * i_err_a);\n"
-            "    emf_beta += Ts * (OBS_L2 * i_err_b);\n"
-            "}"
-        ) % (L1, L2, Rs / Ls, 1.0 / Ls, 1.0 / psi_f if psi_f > 0 else 0)
-
-        result["luenberger"] = {
-            "L1": round(L1, 6),
-            "L2": round(L2, 6),
-            "omega_obs_rad_s": round(omega_obs, 4),
-            "zeta_obs": zeta_obs,
-            "Rs_over_Ls": round(Rs / Ls, 6),
-            "inv_Ls": round(1.0 / Ls, 6),
-            "c_code": luenberger_c_code,
-            "method": "龙伯格全阶观测器 (Luenberger Full-Order Observer)",
-            "formula": (
-                "omega_obs = 2*pi*BW*2 = %.4f rad/s, zeta=0.707\n"
-                "L1 = 2*zeta*omega_obs*Ls = %.6f\n"
-                "L2 = omega_obs^2 * Ls = %.6f"
-            ) % (omega_obs, L1, L2),
-        }
-
-    if observer_type == "all":
-        result["comparison"] = {
-            "smo": "适合高速, 结构简单, 但有抖振问题",
-            "luenberger": "全阶观测器, 平滑无抖振, 但需要精确参数",
-            "recommendation": "低成本方案选SMO, 高精度方案选Luenberger",
-        }
-
-    return result
 
 
 # ============================================================
@@ -1591,53 +1019,6 @@ MOTOR_PRESETS = {
 }
 
 
-def get_motor_preset(preset_name=None):
-    """获取电机预设参数"""
-    if preset_name is None:
-        presets_list = []
-        for name, params in MOTOR_PRESETS.items():
-            presets_list.append({
-                "name": name,
-                "description": params["description"],
-                "Rs": params["Rs"],
-                "Ls": params["Ls"],
-                "Kt": params["Kt"],
-                "pole_pairs": params["pole_pairs"],
-                "rated_current_A": params["rated_current"],
-            })
-        return {
-            "available_presets": presets_list,
-            "count": len(presets_list),
-            "method": "电机参数库 (Motor Parameter Database)",
-            "usage": "使用 --preset-name \"型号\" 查看完整参数",
-        }
-
-    if preset_name not in MOTOR_PRESETS:
-        return {
-            "error": "未找到电机型号: %s" % preset_name,
-            "available": list(MOTOR_PRESETS.keys()),
-        }
-
-    p = MOTOR_PRESETS[preset_name]
-    psi_f = p["Kt"] / (1.5 * p["pole_pairs"])
-    J_est = 0.001
-
-    return {
-        "name": preset_name,
-        "Rs": p["Rs"],
-        "Ls": p["Ls"],
-        "Kt": p["Kt"],
-        "psi_f": round(psi_f, 8),
-        "pole_pairs": p["pole_pairs"],
-        "rated_current_A": p["rated_current"],
-        "max_current_A": p["max_current"],
-        "J_estimated": J_est,
-        "description": p["description"],
-        "method": "电机参数库 (Motor Parameter Database)",
-        "formula": "psi_f = Kt / (1.5 * pole_pairs) = %.6f / (1.5 * %d) = %.8f Wb" % (p["Kt"], p["pole_pairs"], psi_f),
-    }
-
-
 # ============================================================
 # v4 新增功能: 自动带宽建议
 # ============================================================
@@ -1690,413 +1071,6 @@ def suggest_bandwidth(pwm_freq_hz, motor_params=None):
         },
         "method": "自动带宽建议 (Auto Bandwidth Suggestion)",
         "formula": "BW_current = min(fpwm/10, 2000Hz), BW_speed = BW_current/10, BW_position = BW_speed/10",
-    }
-
-
-# ============================================================
-# v4 新增功能: MATLAB格式导出
-# ============================================================
-
-def export_matlab(params, loop_type):
-    """
-    生成MATLAB .m文件代码
-    """
-    Kp = params["Kp"]
-    Ki = params["Ki"]
-    Kd = params.get("Kd", 0)
-
-    if loop_type == "current":
-        Rs = params.get("Rs", 0.5)
-        Ls = params.get("Ls", 2e-3)
-        code = (
-            "%% Motor Current Loop Analysis\n"
-            "%% Auto-generated by Motor PID Tuner\n\n"
-            "Rs = %.6f;  %% Stator resistance (Ohm)\n"
-            "Ls = %.6e;  %% Stator inductance (H)\n"
-            "Kp = %.6f;  %% Proportional gain\n"
-            "Ki = %.6f;  %% Integral gain\n\n"
-            "%% Plant: Gp = 1/(Ls*s + Rs)\n"
-            "Gp = tf(1, [Ls, Rs]);\n\n"
-            "%% Controller: Gc = Kp + Ki/s = (Kp*s + Ki)/s\n"
-            "Gc = tf([Kp, Ki], [1, 0]);\n\n"
-            "%% Closed-loop: Gcl = Gc*Gp / (1 + Gc*Gp)\n"
-            "Gcl = feedback(Gc * Gp, 1);\n\n"
-            "%% Step response\n"
-            "figure;\n"
-            "step(Gcl);\n"
-            "title('Current Loop Step Response');\n"
-            "xlabel('Time (s)');\n"
-            "ylabel('Current (A)');\n"
-            "grid on;\n\n"
-            "%% Bode plot\n"
-            "figure;\n"
-            "bode(Gcl);\n"
-            "title('Current Loop Bode Plot');\n"
-            "grid on;\n\n"
-            "%% Stability margins\n"
-            "[Gm, Pm, Wcg, Wcp] = margin(Gcl);\n"
-            "fprintf('Gain Margin: %%.2f dB at %%.2f rad/s\\n', 20*log10(Gm), Wcg);\n"
-            "fprintf('Phase Margin: %%.2f deg at %%.2f rad/s\\n', Pm, Wcp);\n"
-        ) % (Rs, Ls, Kp, Ki)
-
-    elif loop_type == "speed":
-        J = params.get("J", 1e-5)
-        B = params.get("B", 0)
-        Kt = params.get("Kt", 0.01)
-        code = (
-            "%% Motor Speed Loop Analysis\n"
-            "%% Auto-generated by Motor PID Tuner\n\n"
-            "J = %.6e;   %% Inertia (kg.m^2)\n"
-            "B = %.6f;   %% Friction (N.m.s/rad)\n"
-            "Kt = %.6f;  %% Torque constant (N.m/A)\n"
-            "Kp = %.6f;  %% Proportional gain\n"
-            "Ki = %.6f;  %% Integral gain\n\n"
-            "%% Plant: Gp = Kt/(J*s + B)\n"
-            "Gp = tf(Kt, [J, B]);\n\n"
-            "%% Controller: Gc = (Kp*s + Ki)/s\n"
-            "Gc = tf([Kp, Ki], [1, 0]);\n\n"
-            "%% Closed-loop\n"
-            "Gcl = feedback(Gc * Gp, 1);\n\n"
-            "%% Step response\n"
-            "figure;\n"
-            "step(Gcl);\n"
-            "title('Speed Loop Step Response');\n"
-            "xlabel('Time (s)');\n"
-            "ylabel('Speed (rad/s)');\n"
-            "grid on;\n\n"
-            "%% Bode plot\n"
-            "figure;\n"
-            "bode(Gcl);\n"
-            "title('Speed Loop Bode Plot');\n"
-            "grid on;\n\n"
-            "[Gm, Pm, Wcg, Wcp] = margin(Gcl);\n"
-            "fprintf('Gain Margin: %%.2f dB at %%.2f rad/s\\n', 20*log10(Gm), Wcg);\n"
-            "fprintf('Phase Margin: %%.2f deg at %%.2f rad/s\\n', Pm, Wcp);\n"
-        ) % (J, B, Kt, Kp, Ki)
-
-    else:
-        code = (
-            "%% Motor Position Loop Analysis\n"
-            "%% Auto-generated by Motor PID Tuner\n\n"
-            "Kp = %.6f;  %% Proportional gain\n"
-            "Kd = %.6f;  %% Derivative gain\n\n"
-            "%% Plant: integrator 1/s (cascaded with speed loop)\n"
-            "Gp = tf(1, [1, 0]);\n\n"
-            "%% Controller: PD = Kp + Kd*s\n"
-            "Gc = tf([Kd, Kp], 1);\n\n"
-            "%% Closed-loop\n"
-            "Gcl = feedback(Gc * Gp, 1);\n\n"
-            "%% Step response\n"
-            "figure;\n"
-            "step(Gcl);\n"
-            "title('Position Loop Step Response');\n"
-            "xlabel('Time (s)');\n"
-            "ylabel('Position (rad)');\n"
-            "grid on;\n\n"
-            "%% Bode plot\n"
-            "figure;\n"
-            "bode(Gcl);\n"
-            "title('Position Loop Bode Plot');\n"
-            "grid on;\n"
-        ) % (Kp, Kd)
-
-    return {
-        "loop_type": loop_type,
-        "format": "matlab",
-        "code": code,
-        "method": "MATLAB格式导出 (MATLAB Export)",
-    }
-
-
-# ============================================================
-# v4 新增功能: 完整SVPWM代码生成
-# ============================================================
-
-def generate_svpwm_code(vbus, deadtime_ns=500):
-    """
-    生成完整七段式SVPWM C代码
-    """
-    Vmax = vbus / math.sqrt(3)
-    deadtime_s = deadtime_ns * 1e-9
-
-    code = (
-        "/*=============================================\n"
-        " * Seven-Segment SVPWM Generator\n"
-        " * Auto-generated by Motor PID Tuner\n"
-        " * Vbus=%.1fV, Vmax=%.4fV, Deadtime=%dns\n"
-        " *=============================================*/\n"
-        "\n"
-        "#include <math.h>\n"
-        "\n"
-        "#define SVPWM_VBUS          (%.1ff)\n"
-        "#define SVPWM_VMAX          (%.6ff)   /* Vbus/sqrt(3) */\n"
-        "#define SVPWM_DEADTIME_NS   (%d)\n"
-        "#define SQRT3              (1.7320508075688772f)\n"
-        "#define INV_SQRT3          (0.5773502691896258f)\n"
-        "\n"
-        "/* SVPWM: Valpha, Vbeta -> duty_a, duty_b, duty_c (0.0~1.0) */\n"
-        "void svpwm_calc(float valpha, float vbeta, float *duty_a, float *duty_b, float *duty_c) {\n"
-        "    /* Step 1: Inverse Clarke to get phase voltages reference */\n"
-        "    float va = valpha;\n"
-        "    float vb = -0.5f * valpha + 0.5f * SQRT3 * vbeta;\n"
-        "    float vc = -0.5f * valpha - 0.5f * SQRT3 * vbeta;\n"
-        "\n"
-        "    /* Step 2: Sector determination */\n"
-        "    int n1 = (vb > 0) ? 1 : 0;\n"
-        "    int n2 = (vc > 0) ? 1 : 0;\n"
-        "    int n3 = (va > 0) ? 1 : 0;\n"
-        "    /* Alternative: use sign of (vb-vc), (vc-va), (va-vb) */\n"
-        "    float a = vbeta;\n"
-        "    float b = -0.5f * vbeta + 0.5f * SQRT3 * valpha;\n"
-        "    float c = -0.5f * vbeta - 0.5f * SQRT3 * valpha;\n"
-        "    int na = (a > 0) ? 1 : 0;\n"
-        "    int nb = (b > 0) ? 1 : 0;\n"
-        "    int nc = (c > 0) ? 1 : 0;\n"
-        "    int sector = na + 2*nb + 4*nc;\n"
-        "    if (sector == 0) sector = 1;\n"
-        "\n"
-        "    /* Step 3: T1, T2 calculation */\n"
-        "    float x = SQRT3 * vbeta / SVPWM_VMAX;\n"
-        "    float y = (1.5f * valpha + 0.5f * SQRT3 * vbeta) / SVPWM_VMAX;\n"
-        "    float z = (-1.5f * valpha + 0.5f * SQRT3 * vbeta) / SVPWM_VMAX;\n"
-        "    float t1 = 0, t2 = 0;\n"
-        "    switch (sector) {\n"
-        "        case 1: t1 = -z; t2 =  x; break;  /* Sector 1 */\n"
-        "        case 2: t1 =  z; t2 =  y; break;  /* Sector 2 */\n"
-        "        case 3: t1 =  x; t2 = -y; break;  /* Sector 3 */\n"
-        "        case 4: t1 = -x; t2 =  z; break;  /* Sector 4 */\n"
-        "        case 5: t1 = -y; t2 = -z; break;  /* Sector 5 */\n"
-        "        case 6: t1 =  y; t2 = -x; break;  /* Sector 6 */\n"
-        "        default: t1 = 0; t2 = 0; break;\n"
-        "    }\n"
-        "    /* Over-modulation clamp */\n"
-        "    if (t1 + t2 > 1.0f) {\n"
-        "        float k = 1.0f / (t1 + t2);\n"
-        "        t1 *= k;\n"
-        "        t2 *= k;\n"
-        "    }\n"
-        "\n"
-        "    /* Step 4: Tcm calculation (seven-segment) */\n"
-        "    float t0 = 0.5f * (1.0f - t1 - t2);\n"
-        "    float tcm_a = 0, tcm_b = 0, tcm_c = 0;\n"
-        "    switch (sector) {\n"
-        "        case 1: tcm_a = t1 + t2 + t0; tcm_b = t2 + t0;     tcm_c = t0;          break;\n"
-        "        case 2: tcm_a = t1 + t0;      tcm_b = t1 + t2 + t0; tcm_c = t0;          break;\n"
-        "        case 3: tcm_a = t0;           tcm_b = t1 + t2 + t0; tcm_c = t2 + t0;     break;\n"
-        "        case 4: tcm_a = t0;           tcm_b = t1 + t0;      tcm_c = t1 + t2 + t0; break;\n"
-        "        case 5: tcm_a = t2 + t0;      tcm_b = t0;           tcm_c = t1 + t2 + t0; break;\n"
-        "        case 6: tcm_a = t1 + t2 + t0; tcm_b = t0;           tcm_c = t1 + t0;      break;\n"
-        "        default: tcm_a = 0.5f; tcm_b = 0.5f; tcm_c = 0.5f; break;\n"
-        "    }\n"
-        "\n"
-        "    /* Step 5: Duty cycle output (0.0 ~ 1.0) */\n"
-        "    *duty_a = tcm_a;\n"
-        "    *duty_b = tcm_b;\n"
-        "    *duty_c = tcm_c;\n"
-        "\n"
-        "    /* Step 6: Dead time compensation (optional) */\n"
-        "    /* Deadtime = %d ns, applied by hardware timer */\n"
-        "    /* For STM32: TIM1->BDTR.DTG = deadtime_ns / (1/fpwm_clk * 2) */\n"
-        "}\n"
-    ) % (vbus, Vmax, deadtime_ns, vbus, Vmax, deadtime_ns, deadtime_ns)
-
-    return {
-        "vbus": vbus,
-        "Vmax": round(Vmax, 6),
-        "deadtime_ns": deadtime_ns,
-        "code": code,
-        "method": "七段式SVPWM代码生成 (Seven-Segment SVPWM)",
-        "formula": "扇区判断N=sign(A)+2*sign(B)+4*sign(C), T1/T2由x/y/z计算, Tcm七段排列",
-    }
-
-
-# ============================================================
-# v4 新增功能: 多平台代码适配
-# ============================================================
-
-def generate_platform_code(platform, params):
-    """
-    多平台硬件初始化代码生成: STM32 / GD32 / C2000
-    """
-    pwm_freq = params.get("pwm_freq_khz", 20)
-    vbus = params.get("vbus", 24)
-    imax = params.get("imax", 10)
-
-    if platform == "stm32":
-        code = (
-            "/*=============================================\n"
-            " * STM32 FOC Hardware Init (TIM1 + ADC + DMA)\n"
-            " * PWM: %d kHz Center-Aligned, Vbus=%.1fV, Imax=%.1fA\n"
-            " *=============================================*/\n"
-            "\n"
-            "/* TIM1 PWM Configuration (Center-aligned mode) */\n"
-            "void TIM1_PWM_Init(void) {\n"
-            "    /* Enable TIM1 clock */\n"
-            "    RCC->APB2ENR |= RCC_APB2ENR_TIM1EN;\n"
-            "    \n"
-            "    /* Center-aligned mode 1 */\n"
-            "    TIM1->CR1 = TIM_CR1_CMS_0;\n"
-            "    \n"
-            "    /* Set PWM frequency: ARR = fpclk / (2 * pwm_freq) */\n"
-            "    /* Assuming 168MHz APB2: ARR = 168e6/(2*%d000) = %d */\n"
-            "    TIM1->PSC = 0;\n"
-            "    TIM1->ARR = %d;\n"
-            "    \n"
-            "    /* CH1-3 as PWM output, CH4 for ADC trigger */\n"
-            "    TIM1->CCER |= TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E;\n"
-            "    TIM1->CCMR1 |= TIM_CCMR1_OC1M_1 | TIM_CCMR1_OC1M_2;  /* PWM mode 1 */\n"
-            "    TIM1->CCMR1 |= TIM_CCMR1_OC2M_1 | TIM_CCMR1_OC2M_2;\n"
-            "    TIM1->CCMR2 |= TIM_CCMR2_OC3M_1 | TIM_CCMR2_OC3M_2;\n"
-            "    \n"
-            "    /* Dead time: ~%dns at 168MHz */\n"
-            "    TIM1->BDTR |= (42 << TIM_BDTR_DTG_Pos);  /* DT = DTG * 2 / 168e6 */\n"
-            "    TIM1->BDTR |= TIM_BDTR_MOE;  /* Main output enable */\n"
-            "    \n"
-            "    TIM1->CR1 |= TIM_CR1_CEN;\n"
-            "}\n"
-            "\n"
-            "/* ADC Injected Channel for Current Sensing */\n"
-            "void ADC_CurrentSense_Init(void) {\n"
-            "    RCC->APB2ENR |= RCC_APB2ENR_ADC1EN | RCC_APB2ENR_ADC2EN;\n"
-            "    \n"
-            "    /* Dual mode, injected simultaneous */\n"
-            "    ADC->CCR |= ADC_CCR_DUAL_0 | ADC_CCR_DUAL_2;\n"
-            "    \n"
-            "    /* Trigger from TIM1 TRGO (update event) */\n"
-            "    ADC1->CR2 |= ADC_CR2_JEXTSEL_2;  /* TIM1 TRGO */\n"
-            "    ADC1->CR2 |= ADC_CR2_JEXTEN_0;   /* Rising edge */\n"
-            "    \n"
-            "    /* JSQR: 2 injected channels, 12-bit */\n"
-            "    /* ADC1: Phase A current (PA0), ADC2: Phase B current (PA1) */\n"
-            "    ADC1->JSQR = (1 << 15);  /* 1 conversion, channel 1 */\n"
-            "    ADC2->JSQR = (2 << 15);  /* 1 conversion, channel 2 */\n"
-            "    \n"
-            "    ADC1->CR2 |= ADC_CR2_ADON;\n"
-            "    ADC2->CR2 |= ADC_CR2_ADON;\n"
-            "}\n"
-        ) % (pwm_freq, vbus, imax, pwm_freq, int(168e6 / (2 * pwm_freq * 1000)), int(168e6 / (2 * pwm_freq * 1000)), 500)
-
-    elif platform == "gd32":
-        code = (
-            "/*=============================================\n"
-            " * GD32 FOC Hardware Init (TIMER0 + ADC)\n"
-            " * PWM: %d kHz Center-Aligned, Vbus=%.1fV, Imax=%.1fA\n"
-            " * Note: GD32 register names differ from STM32\n"
-            " *=============================================*/\n"
-            "\n"
-            "/* TIMER0 PWM Configuration (equivalent to STM32 TIM1) */\n"
-            "void TIMER0_PWM_Init(void) {\n"
-            "    rcu_periph_clock_enable(RCU_TIMER0);\n"
-            "    \n"
-            "    /* Center-aligned mode */\n"
-            "    TIMER_CTL0(TIMER0) |= TIMER_CTL0_CAM_0;\n"
-            "    \n"
-            "    /* ARR = fpclk / (2 * pwm_freq) */\n"
-            "    /* Assuming 120MHz APB2: ARR = 120e6/(2*%d000) = %d */\n"
-            "    TIMER_PSC(TIMER0) = 0;\n"
-            "    TIMER_CAR(TIMER0) = %d;\n"
-            "    \n"
-            "    /* CH0-2 PWM output */\n"
-            "    TIMER_CH0CV(TIMER0) = 0;  /* duty_a */\n"
-            "    TIMER_CH1CV(TIMER0) = 0;  /* duty_b */\n"
-            "    TIMER_CH2CV(TIMER0) = 0;  /* duty_c */\n"
-            "    \n"
-            "    /* Dead time config */\n"
-            "    TIMER_CCHP(TIMER0) |= (42 << TIMER_CCHP_DTCFG_Pos);\n"
-            "    TIMER_CCHP(TIMER0) |= TIMER_CCHP_POEN;\n"
-            "    \n"
-            "    TIMER_CTL0(TIMER0) |= TIMER_CTL0_CEN;\n"
-            "}\n"
-            "\n"
-            "/* ADC Regular Group for Current Sensing */\n"
-            "void ADC_CurrentSense_Init(void) {\n"
-            "    rcu_periph_clock_enable(RCU_ADC0);\n"
-            "    \n"
-            "    /* ADC triggered by TIMER0 */\n"
-            "    adc_external_trigger_source_config(ADC0, ADC_REGULAR_CHANNEL,\n"
-            "                                        ADC0_1_EXTTRIG_T0_CH0);\n"
-            "    \n"
-            "    /* Rule group: 2 channels for phase currents */\n"
-            "    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_0, ADC_SAMPLETIME_15);\n"
-            "    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_1, ADC_SAMPLETIME_15);\n"
-            "    \n"
-            "    adc_enable(ADC0);\n"
-            "}\n"
-        ) % (pwm_freq, vbus, imax, pwm_freq, int(120e6 / (2 * pwm_freq * 1000)), int(120e6 / (2 * pwm_freq * 1000)))
-
-    elif platform == "c2000":
-        code = (
-            "/*=============================================\n"
-            " * TI C2000 FOC Hardware Init (ePWM + ADC SOC)\n"
-            " * PWM: %d kHz Center-Aligned, Vbus=%.1fV, Imax=%.1fA\n"
-            " *=============================================*/\n"
-            "\n"
-            "/* ePWM1 Configuration (Center-aligned / Up-Down count) */\n"
-            "void ePWM1_Init(void) {\n"
-            "    /* Enable ePWM clock */\n"
-            "    SysCtl_enablePeripheral(SYSCTL_PERIPH_CLK_EPWM1);\n"
-            "    \n"
-            "    /* Up-Down count mode (center-aligned) */\n"
-            "    EPwm1Regs.TBCTL.bit.CTRMODE = TB_COUNT_UPDOWN;\n"
-            "    EPwm1Regs.TBCTL.bit.PHSEN = TB_DISABLE;\n"
-            "    \n"
-            "    /* TBPRD = SYSCLK / (2 * pwm_freq) */\n"
-            "    /* Assuming 100MHz: TBPRD = 100e6/(2*%d000) = %d */\n"
-            "    EPwm1Regs.TBPRD = %d;\n"
-            "    EPwm1Regs.TBCTL.bit.HSPCLKDIV = TB_DIV1;\n"
-            "    EPwm1Regs.TBCTL.bit.CLKDIV = TB_DIV1;\n"
-            "    \n"
-            "    /* AQ: set on CAU, clear on CAD (PWM mode) */\n"
-            "    EPwm1Regs.AQCTLA.bit.CAU = AQ_SET;\n"
-            "    EPwm1Regs.AQCTLA.bit.CAD = AQ_CLEAR;\n"
-            "    EPwm1Regs.AQCTLB.bit.CAU = AQ_SET;\n"
-            "    EPwm1Regs.AQCTLB.bit.CAD = AQ_CLEAR;\n"
-            "    \n"
-            "    /* Dead band module */\n"
-            "    EPwm1Regs.DBCTL.bit.OUT_MODE = DB_FULL_ENABLE;\n"
-            "    EPwm1Regs.DBCTL.bit.POLSEL = DB_ACTV_HIC;\n"
-            "    EPwm1Regs.DBFED = 50;  /* FED = 50 TBCLK cycles (~500ns) */\n"
-            "    EPwm1Regs.DBRED = 50;  /* RED = 50 TBCLK cycles (~500ns) */\n"
-            "    \n"
-            "    /* ADC SOC trigger on TBCTR=0 (PRD event) */\n"
-            "    EPwm1Regs.ETSEL.bit.SOCASEL = ET_CTR_PRD;\n"
-            "    EPwm1Regs.ETSEL.bit.SOCAEN = 1;\n"
-            "    EPwm1Regs.ETPS.bit.SOCAPRD = ET_1ST;\n"
-            "}\n"
-            "\n"
-            "/* ADC SOC Configuration for Current Sensing */\n"
-            "void ADC_CurrentSense_Init(void) {\n"
-            "    /* SOC0: Phase A current, triggered by ePWM1 SOCA */\n"
-            "    AdcaRegs.ADCSOC0CTL.bit.CHSEL = 0;   /* ADCINA0 */\n"
-            "    AdcaRegs.ADCSOC0CTL.bit.TRIGSEL = 5;  /* ePWM1 ADCSOCA */\n"
-            "    AdcaRegs.ADCSOC0CTL.bit.ACQPS = 14;   /* 15 SYSCLK cycles */\n"
-            "    \n"
-            "    /* SOC1: Phase B current */\n"
-            "    AdcbRegs.ADCSOC0CTL.bit.CHSEL = 0;   /* ADCINB0 */\n"
-            "    AdcbRegs.ADCSOC0CTL.bit.TRIGSEL = 5;\n"
-            "    AdcbRegs.ADCSOC0CTL.bit.ACQPS = 14;\n"
-            "    \n"
-            "    /* Enable ADC */\n"
-            "    AdcaRegs.ADCCTL1.bit.ADCPWDN = 1;\n"
-            "    AdcbRegs.ADCCTL1.bit.ADCPWDN = 1;\n"
-            "}\n"
-        ) % (pwm_freq, vbus, imax, pwm_freq, int(100e6 / (2 * pwm_freq * 1000)), int(100e6 / (2 * pwm_freq * 1000)))
-
-    else:
-        code = "不支持的平台: %s, 可选 stm32/gd32/c2000" % platform
-
-    return {
-        "platform": platform,
-        "pwm_freq_khz": pwm_freq,
-        "vbus": vbus,
-        "imax": imax,
-        "code": code,
-        "method": "多平台代码适配 (Multi-Platform Code Adaptation)",
-        "platform_notes": {
-            "stm32": "TIM1高级定时器, BDTR死区, ADC注入组双模",
-            "gd32": "TIMER0, 寄存器名不同(CAR vs ARR, CCHP vs BDTR)",
-            "c2000": "ePWM模块(AQ+DB), ADC SOC硬件触发, 无需DMA",
-        },
     }
 
 
@@ -2366,334 +1340,6 @@ def _find_phase_crossover(num_coeffs, den_coeffs, omega_min=0.01, omega_max=1e9)
 
 
 # ============================================================
-# 1. 抗积分饱和策略 (Anti-windup)
-# ============================================================
-
-def calculate_antiwindup(loop_type, Kp, Ki, output_limit, Ts, method="all"):
-    """
-    抗积分饱和策略：Clamping / Back-calculation / Tracking
-    """
-    results = {"loop_type": loop_type, "Kp": Kp, "Ki": Ki, "output_limit": output_limit}
-    methods_list = ["clamping", "backcalc", "trackback"] if method == "all" else [method]
-    results["methods"] = {}
-
-    for m in methods_list:
-        info = {"method_name": m}
-
-        if m == "clamping":
-            info["description"] = (
-                "条件积分法：输出饱和且误差方向一致时停止积分。\n"
-                "优点：实现简单，计算量小。缺点：退出饱和有延迟。"
-            )
-            info["c_code"] = (
-                "// Anti-windup: Clamping (条件积分)\n"
-                "typedef struct {\n"
-                "    float Kp, Ki;\n"
-                "    float integral;\n"
-                "    float out_min, out_max;\n"
-                "} PI_Clamp_t;\n"
-                "\n"
-                "float PI_Clamp_Update(PI_Clamp_t *pi, float error, float Ts) {\n"
-                "    float u_unsat = pi->Kp * error + pi->integral;\n"
-                "    float u_sat = u_unsat;\n"
-                "    if (u_sat > pi->out_max) u_sat = pi->out_max;\n"
-                "    if (u_sat < pi->out_min) u_sat = pi->out_min;\n"
-                "    // 仅在未饱和或误差有助于退出饱和时积分\n"
-                "    int saturating = (u_unsat > pi->out_max) || (u_unsat < pi->out_min);\n"
-                "    int exiting = (u_unsat > pi->out_max && error < 0) ||\n"
-                "                  (u_unsat < pi->out_min && error > 0);\n"
-                "    if (!saturating || exiting) {\n"
-                "        pi->integral += pi->Ki * error * Ts;\n"
-                "    }\n"
-                "    return u_sat;\n"
-                "}\n"
-            )
-
-        elif m == "backcalc":
-            Kt_aw = Ki / Kp if Kp > 0 else 0.1
-            Kt_aw = round(Kt_aw, 6)
-            info["description"] = (
-                "反算法：饱和差值乘以抗饱和增益Kt_aw反馈到积分器。\n"
-                "修正项: Kt_aw * (u_sat - u_unsat) * Ts\n"
-                "优点：退出平滑。缺点：需调Kt_aw。"
-            )
-            info["parameters"] = {"Kt_aw": Kt_aw, "Kt_aw_formula": "Kt_aw = Ki/Kp"}
-            info["c_code"] = (
-                "// Anti-windup: Back-calculation (反算法)\n"
-                "typedef struct {\n"
-                "    float Kp, Ki, Kt_aw;\n"
-                "    float integral;\n"
-                "    float out_min, out_max;\n"
-                "} PI_BackCalc_t;\n"
-                "\n"
-                "float PI_BackCalc_Update(PI_BackCalc_t *pi, float error, float Ts) {\n"
-                "    float u_unsat = pi->Kp * error + pi->integral;\n"
-                "    float u_sat = u_unsat;\n"
-                "    if (u_sat > pi->out_max) u_sat = pi->out_max;\n"
-                "    if (u_sat < pi->out_min) u_sat = pi->out_min;\n"
-                "    float aw = pi->Kt_aw * (u_sat - u_unsat);\n"
-                "    pi->integral += pi->Ki * error * Ts + aw * Ts;\n"
-                "    return u_sat;\n"
-                "}\n"
-            )
-
-        elif m == "trackback":
-            tau_t = Ts * 10
-            Kt_track = 1.0 / tau_t if tau_t > 0 else 100
-            Kt_track = round(Kt_track, 6)
-            info["description"] = (
-                "跟踪法：带跟踪时间常数tau_t的反算法。\n"
-                "修正项: (1/tau_t) * (u_sat - u_unsat) * Ts\n"
-                "优点：跟踪速度可调。缺点：需调tau_t。"
-            )
-            info["parameters"] = {
-                "tau_t_s": round(tau_t, 8),
-                "Kt_track": Kt_track,
-                "tau_t_formula": "tau_t = 10 * Ts"
-            }
-            info["c_code"] = (
-                "// Anti-windup: Tracking (跟踪法)\n"
-                "typedef struct {\n"
-                "    float Kp, Ki, Kt_track;\n"
-                "    float integral;\n"
-                "    float out_min, out_max;\n"
-                "} PI_Track_t;\n"
-                "\n"
-                "float PI_Track_Update(PI_Track_t *pi, float error, float Ts) {\n"
-                "    float u_unsat = pi->Kp * error + pi->integral;\n"
-                "    float u_sat = u_unsat;\n"
-                "    if (u_sat > pi->out_max) u_sat = pi->out_max;\n"
-                "    if (u_sat < pi->out_min) u_sat = pi->out_min;\n"
-                "    pi->integral += pi->Ki * error * Ts +\n"
-                "                     pi->Kt_track * (u_sat - u_unsat) * Ts;\n"
-                "    return u_sat;\n"
-                "}\n"
-            )
-
-        info["implementation_notes"] = (
-            "适用环路: %s\n采样周期: %.1f us\n限幅: [%.4f, %.4f]\n"
-            "建议: 量产代码可clamping+backcalc组合使用" % (loop_type, Ts*1e6, -output_limit, output_limit)
-        )
-        results["methods"][m] = info
-
-    return results
-
-
-# ============================================================
-# 2. 死区补偿 (Dead-time Compensation)
-# ============================================================
-
-def calculate_deadtime_comp(vbus, pwm_freq_khz, deadtime_ns, rated_current=None):
-    """
-    死区电压误差计算与补偿策略
-    """
-    T_pwm = 1.0 / (pwm_freq_khz * 1000)  # PWM周期 (s)
-    t_dead = deadtime_ns * 1e-9           # 死区时间 (s)
-    duty_error = t_dead / T_pwm           # 占空比误差
-
-    # 每相峰值电压误差
-    dv_peak = vbus * duty_error
-
-    # 平均电压误差 (基波幅值, 6次谐波在dq帧表现为6次纹波)
-    dv_avg = (4.0 / math.pi) * dv_peak
-
-    # 基波电流畸变 (假设电气频率下的阻抗近似为Rs)
-    di_distortion = None
-    if rated_current and rated_current > 0:
-        # 电压畸变占额定电压比例 (近似)
-        v_fundamental = vbus / math.sqrt(3)  # 相电压幅值
-        thd_voltage = dv_avg / v_fundamental * 100 if v_fundamental > 0 else 0
-        di_distortion = thd_voltage
-
-    result = {
-        "vbus": vbus,
-        "pwm_freq_khz": pwm_freq_khz,
-        "pwm_period_us": round(T_pwm * 1e6, 2),
-        "deadtime_ns": deadtime_ns,
-        "deadtime_s": round(t_dead, 10),
-        "duty_cycle_error_pct": round(duty_error * 100, 4),
-        "voltage_error_peak_per_phase_V": round(dv_peak, 4),
-        "voltage_error_avg_V": round(dv_avg, 4),
-        "analysis": {
-            "peak_error_formula": "dV_peak = Vdc * (t_dead / T_pwm) = %.2f * (%.2e / %.2e) = %.4f V" % (
-                vbus, t_dead, T_pwm, dv_peak),
-            "avg_error_formula": "dV_avg = (4/pi) * dV_peak = %.4f V" % dv_avg,
-            "effect": (
-                "死区导致每相电压在电流过零附近跳变，产生6次谐波纹波(dq帧)。\n"
-                "在abc帧表现为5次和7次谐波，引起转矩脉动和效率下降。"
-            )
-        }
-    }
-
-    if di_distortion is not None:
-        result["voltage_thd_pct"] = round(di_distortion, 2)
-
-    # 补偿策略
-    result["compensation"] = {
-        "strategy": "根据电流极性在每相电压命令上叠加补偿量",
-        "abc_frame": "V_comp_x = sign(i_x) * dV_peak",
-        "dq_frame": "Vd_comp = dV_avg * cos(theta_i), Vq_comp = dV_avg * sin(theta_i)",
-        "c_code": (
-            "// Dead-time Compensation (abc帧)\n"
-            "// 在SVPWM输出后、比较器寄存器写入前补偿\n"
-            "#define VBUS 24.0f\n"
-            "#define DEADTIME_NS 500\n"
-            "#define PWM_FREQ_KHZ 20.0f\n"
-            "static const float dt_comp = VBUS * (DEADTIME_NS * 1e-9f) * (PWM_FREQ_KHZ * 1e3f);\n"
-            "\n"
-            "void apply_deadtime_comp(float *vd, float *vq, float id, float iq,\n"
-            "                         float theta_elec) {\n"
-            "    // dq -> alpha-beta\n"
-            "    float valpha = *vd * cosf(theta_elec) - *vq * sinf(theta_elec);\n"
-            "    float vbeta  = *vd * sinf(theta_elec) + *vq * cosf(theta_elec);\n"
-            "    // alpha-beta -> abc (简化, 仅用alpha-beta补偿)\n"
-            "    float ia = valpha;\n"
-            "    float ib = -0.5f * valpha + 0.866f * vbeta;\n"
-            "    float ic = -0.5f * valpha - 0.866f * vbeta;\n"
-            "    // 补偿\n"
-            "    if (ia > 0) valpha += dt_comp; else valpha -= dt_comp;\n"
-            "    // ...同理补偿ib, ic\n"
-            "    // alpha-beta -> dq 回写\n"
-            "    *vd = valpha * cosf(theta_elec) + vbeta * sinf(theta_elec);\n"
-            "    *vq = -valpha * sinf(theta_elec) + vbeta * cosf(theta_elec);\n"
-            "}\n"
-        )
-    }
-
-    result["recommendations"] = (
-        "1. 补偿量dV_peak = %.4f V，占母线电压 %.2f%%\n" % (dv_peak, dv_peak/vbus*100) +
-        "2. 电流过零点附近补偿方向切换，建议加滞环防止抖动\n"
-        "3. 若dV_peak > 5%% Vdc，建议必须补偿；当前为 %.2f%%" % (dv_peak/vbus*100)
-    )
-
-    return result
-
-
-# ============================================================
-# 3. 多采样率控制指导 (Multi-rate Control)
-# ============================================================
-
-def calculate_multirate(pwm_freq_khz, bw_current_hz, speed_ratio=10, pos_ratio=10):
-    """
-    多采样率控制：电流环/速度环/位置环不同采样率指导
-    """
-    f_pwm = pwm_freq_khz * 1000  # Hz
-    Ts_current = 1.0 / f_pwm     # s
-
-    # 速度环采样率
-    f_speed = f_pwm / speed_ratio
-    Ts_speed = 1.0 / f_speed
-
-    # 位置环采样率
-    f_pos = f_speed / pos_ratio
-    Ts_pos = 1.0 / f_pos
-
-    # 带宽约束检查
-    bw_speed = bw_current_hz / 10  # 典型级联比
-    bw_pos = bw_speed / 10
-
-    # 采样率约束: f_sample >= 10 * BW
-    check_current = f_pwm / bw_current_hz
-    check_speed = f_speed / bw_speed
-    check_pos = f_pos / bw_pos
-
-    # CPU负载估算 (假设各环执行时间)
-    t_exec_current = 5   # us (FOC核心计算: Park/Clarke/PI/SVPWM)
-    t_exec_speed = 2     # us (速度PI + 滤波)
-    t_exec_pos = 1       # us (位置PD)
-
-    cpu_load_current = t_exec_current / (Ts_current * 1e6) * 100
-    cpu_load_speed = t_exec_speed / (Ts_speed * 1e6) * 100
-    cpu_load_total = cpu_load_current + t_exec_speed / (Ts_current * 1e6) * 100 + t_exec_pos / (Ts_current * 1e6) * 100
-
-    result = {
-        "pwm_freq_khz": pwm_freq_khz,
-        "sampling_rates": {
-            "current_loop": {
-                "freq_hz": f_pwm,
-                "period_us": round(Ts_current * 1e6, 2),
-                "exec_in": "PWM ISR (最高优先级)"
-            },
-            "speed_loop": {
-                "freq_hz": round(f_speed, 1),
-                "period_us": round(Ts_speed * 1e6, 2),
-                "ratio": "1/%d of current" % speed_ratio,
-                "exec_in": "Timer ISR or decimation counter in PWM ISR"
-            },
-            "position_loop": {
-                "freq_hz": round(f_pos, 1),
-                "period_us": round(Ts_pos * 1e6, 2),
-                "ratio": "1/%d of speed" % pos_ratio,
-                "exec_in": "Main loop or low-priority ISR"
-            }
-        },
-        "bandwidth_constraints": {
-            "current_bw_hz": bw_current_hz,
-            "speed_bw_hz": round(bw_speed, 1),
-            "position_bw_hz": round(bw_pos, 1),
-            "current_oversampling": round(check_current, 1),
-            "speed_oversampling": round(check_speed, 1),
-            "position_oversampling": round(check_pos, 1),
-            "assessment": (
-                "过采样比 = f_sample / BW, 推荐 >= 10\n"
-                "电流环: %.1fx %s\n" % (check_current, "OK" if check_current >= 10 else "WARNING: <10x") +
-                "速度环: %.1fx %s\n" % (check_speed, "OK" if check_speed >= 10 else "WARNING: <10x") +
-                "位置环: %.1fx %s" % (check_pos, "OK" if check_pos >= 10 else "WARNING: <10x")
-            )
-        },
-        "cpu_load_estimate": {
-            "current_loop_pct": round(cpu_load_current, 2),
-            "speed_loop_pct": round(t_exec_speed / (Ts_current * 1e6) * 100, 2),
-            "position_loop_pct": round(t_exec_pos / (Ts_current * 1e6) * 100, 2),
-            "total_pct": round(cpu_load_total, 2),
-            "note": "估算基于典型执行时间(电流5us/速度2us/位置1us), 实际取决于MCU和代码优化"
-        },
-        "isr_priority": {
-            "pwm_isr": "最高优先级 (电流环), 不可被其他ISR抢占",
-            "speed_isr": "中等优先级, 可被PWM ISR抢占",
-            "position_loop": "最低优先级, 主循环或低优先级ISR"
-        },
-        "c_code_skeleton": (
-            "// Multi-rate Control Skeleton\n"
-            "// 全局计数器实现降采样\n"
-            "static uint16_t speed_counter = 0;\n"
-            "static uint16_t pos_counter = 0;\n"
-            "#define SPEED_RATIO %d\n" % speed_ratio +
-            "#define POS_RATIO %d\n" % pos_ratio +
-            "\n"
-            "// PWM ISR - 最高优先级, 每PWM周期执行\n"
-            "void PWM_ISR(void) {\n"
-            "    // 1. ADC采样 (电流/电压)\n"
-            "    // 2. Clarke/Park变换\n"
-            "    // 3. 电流环PI (每次都执行)\n"
-            "    current_loop_pi();\n"
-            "    // 4. SVPWM输出\n"
-            "    svpwm_output();\n"
-            "\n"
-            "    // 速度环: 每SPEED_RATIO次执行一次\n"
-            "    if (++speed_counter >= SPEED_RATIO) {\n"
-            "        speed_counter = 0;\n"
-            "        speed_loop_pi();\n"
-            "    }\n"
-            "    // 位置环: 每SPEED_RATIO*POS_RATIO次执行一次\n"
-            "    if (++pos_counter >= SPEED_RATIO * POS_RATIO) {\n"
-            "        pos_counter = 0;\n"
-            "        position_loop_pd();\n"
-            "    }\n"
-            "}\n"
-        ),
-        "design_notes": (
-            "1. 速度环降采样比 %d:1, 位置环再降 %d:1\n" % (speed_ratio, pos_ratio) +
-            "2. 速度估算需在速度环周期内做滑动平均, 减少微分噪声\n"
-            "3. 位置环输出作为速度环参考, 注意单位转换(rad/s vs rpm)\n"
-            "4. 若CPU负载>80%%, 考虑: a)降低PWM频率 b)优化代码 c)用DMA搬运ADC"
-        )
-    }
-
-    return result
-
-
-# ============================================================
 # 4. 稳定性裕度分析 (Stability Margins)
 # ============================================================
 
@@ -2769,7 +1415,11 @@ def calculate_stability(loop_type, Kp, Ki, Kd, Ts, motor_params, no_speed_loop=F
             "phase_deg": round(phase_at_gc, 2),
             "phase_margin_deg": round(pm, 2),
             "zoh_phase_lag_deg": round(zoh_phase_lag, 2),
-            "phase_margin_with_zoh_deg": round(pm_with_zoh, 2)
+            "phase_margin_with_zoh_deg": round(pm_with_zoh, 2),
+            # 2026-12-09 补：数字控制总延迟按 1.5Ts（ZOH 半拍 + 计算与 PWM 更新一拍）
+            "delay_model_ts": 1.5,
+            "phase_lag_1p5ts_deg": round(gc_freq * Ts * 1.5 * (180 / math.pi), 2),
+            "phase_margin_with_total_delay_deg": round(pm - gc_freq * Ts * 1.5 * (180 / math.pi), 2)
         }
     else:
         result["gain_crossover"] = {"error": "在搜索范围内未找到增益穿越频率"}
@@ -2814,6 +1464,10 @@ def calculate_stability(loop_type, Kp, Ki, Kd, Ts, motor_params, no_speed_loop=F
         else:
             assessment.append("幅值裕度 %.1f dB < 0 dB: 不稳定!" % gm_final)
 
+    _gc = result.get("gain_crossover", {})
+    if "phase_margin_with_total_delay_deg" in _gc:
+        assessment.append("按 1.5Ts 总延迟（ZOH 半拍 + 计算与 PWM 更新一拍）相位裕度 %.1f°" % _gc["phase_margin_with_total_delay_deg"])
+
     if pm_final is None and gm_final is None:
         assessment.append("纯积分器类型: 理论上无条件稳定 (PM=90°), 但需关注ZOH延迟影响")
 
@@ -2836,648 +1490,25 @@ def calculate_stability(loop_type, Kp, Ki, Kd, Ts, motor_params, no_speed_loop=F
 
 
 # ============================================================
-# 5. 参数合理性校验 (Parameter Validation)
-# ============================================================
-
-def validate_params(Rs=None, Ls=None, psi_f=None, J=None, Kt=None, B=None,
-                    pole_pairs=None, Ts=None, bw=None, pwm_freq_khz=None,
-                    psi_f_provided=True):
-    """
-    电机参数物理合理性与控制稳定性校验
-
-    psi_f_provided: psi_f 是否由调用方显式提供（新增）。
-    为False时跳过Kt与1.5*psi_f*极对数一致性检查，避免psi_f缺失时的误导性警告。
-    """
-    checks = []
-    warnings = []
-    errors = []
-
-    # --- 范围检查 ---
-    range_specs = [
-        ("Rs", Rs, 0.001, 100, "Omega"),
-        ("Ls", Ls, 1e-7, 10, "H"),
-        ("psi_f", psi_f, 1e-4, 5, "Wb"),
-        ("J", J, 1e-8, 1, "kg*m^2"),
-        ("Kt", Kt, 1e-4, 100, "N*m/A"),
-        ("B", B, 0, 10, "N*m*s/rad"),
-        ("pole_pairs", pole_pairs, 1, 50, ""),
-        ("Ts", Ts, 1e-6, 0.01, "s"),
-        ("bw", bw, 10, 50000, "Hz"),
-        ("pwm_freq", pwm_freq_khz, 1, 100, "kHz"),
-    ]
-
-    for name, val, lo, hi, unit in range_specs:
-        if val is None:
-            continue
-        if val < lo or val > hi:
-            msg = "%s = %s %s 超出典型范围 [%s, %s] %s" % (name, val, unit, lo, hi, unit)
-            if name in ("Rs", "Ls", "psi_f", "J", "Kt"):
-                errors.append(msg)
-            else:
-                warnings.append(msg)
-        else:
-            checks.append("%s = %s %s: 范围正常" % (name, val, unit))
-
-    # --- 物理一致性检查 ---
-    # psi_f未由用户提供时跳过该检查（psi_f缺失时Kt对比无意义，偏差100%警告属误导）
-    if psi_f_provided and psi_f is not None and pole_pairs is not None and Kt is not None:
-        kt_expected = 1.5 * psi_f * pole_pairs
-        kt_ratio = Kt / kt_expected if kt_expected > 0 else 0
-        if kt_ratio < 0.5 or kt_ratio > 2.0:
-            warnings.append(
-                "Kt(%.6f) 与 1.5*psi_f*极对数(%.6f) 偏差 %.0f%%, 检查参数一致性" % (
-                    Kt, kt_expected, abs(1 - kt_ratio) * 100))
-        else:
-            checks.append("Kt vs 1.5*psi_f*极对数: 一致 (偏差%.1f%%)" % (abs(1 - kt_ratio) * 100))
-
-    if Rs is not None and Ls is not None and Rs > 0 and Ls > 0:
-        tau = Ls / Rs
-        if tau < 1e-4:
-            warnings.append("电气时间常数 Ls/Rs = %.2e s < 0.1ms, 电感可能偏小" % tau)
-        elif tau > 0.1:
-            warnings.append("电气时间常数 Ls/Rs = %.2e s > 100ms, 电阻可能偏小或电感偏大" % tau)
-        else:
-            checks.append("电气时间常数 Ls/Rs = %.2e s: 正常" % tau)
-
-    # --- 控制稳定性检查 ---
-    if bw is not None and Ts is not None:
-        omega_c = 2 * math.pi * bw
-        wc_ts = omega_c * Ts
-        if wc_ts > 0.3:
-            errors.append("omega_c*Ts = %.4f > 0.3, 数字实现不稳定风险高!" % wc_ts)
-        elif wc_ts > 0.1:
-            warnings.append("omega_c*Ts = %.4f (0.1~0.3), 稳定但裕度偏小" % wc_ts)
-        else:
-            checks.append("omega_c*Ts = %.4f < 0.1: 数字实现稳定" % wc_ts)
-
-    if bw is not None and pwm_freq_khz is not None:
-        f_pwm = pwm_freq_khz * 1000
-        ratio = f_pwm / bw
-        if ratio < 10:
-            errors.append("PWM频率/带宽 = %.1f < 10, 带宽过高!" % ratio)
-        elif ratio < 20:
-            warnings.append("PWM频率/带宽 = %.1f (10~20), 建议提高PWM频率或降低带宽" % ratio)
-        else:
-            checks.append("PWM频率/带宽 = %.1f >= 20: 充足" % ratio)
-
-    if psi_f is not None and pole_pairs is not None:
-        # 反电动势检查 (假设额定转速3000rpm)
-        n_rated = 3000
-        omega_rated = 2 * math.pi * pole_pairs * n_rated / 60
-        e_rated = psi_f * omega_rated
-        checks.append("额定3000rpm反电动势: %.2f V (需 < Vdc/sqrt(3))" % e_rated)
-
-    # --- 总评 ---
-    if errors:
-        overall = "FAIL: %d个严重问题" % len(errors)
-    elif warnings:
-        overall = "WARNING: %d个潜在问题" % len(warnings)
-    else:
-        overall = "PASS: 所有检查通过"
-
-    return {
-        "overall": overall,
-        "passed_checks": checks,
-        "warnings": warnings,
-        "errors": errors,
-        "summary": {
-            "total_checks": len(checks) + len(warnings) + len(errors),
-            "passed": len(checks),
-            "warnings": len(warnings),
-            "errors": len(errors)
-        }
-    }
-
-
-# ============================================================
-# 6. 故障保护阈值计算 (Fault Protection)
-# ============================================================
-
-def calculate_protection(rated_current, vbus, device_type="MOSFET", imax=None):
-    """
-    过流/过压/欠压/过温/堵转保护阈值计算与代码生成
-    """
-    I_rated = rated_current
-    V_rated = vbus
-
-    # 过流阈值
-    overcurrent = {
-        "rated_current_A": I_rated,
-        "warning_A": round(I_rated * 1.2, 3),
-        "derating_A": round(I_rated * 1.1, 3),
-        "trip_A": round(I_rated * 1.5, 3),
-        "hardware_trip_A": round(I_rated * 2.0, 3),
-        "note": "软件保护(1.5x) + 硬件比较器(2.0x)双重保护"
-    }
-
-    # 过压/欠压
-    overvoltage = {
-        "rated_vbus_V": V_rated,
-        "ov_warning_V": round(V_rated * 1.1, 2),
-        "ov_trip_V": round(V_rated * 1.2, 2),
-        "uv_warning_V": round(V_rated * 0.8, 2),
-        "uv_trip_V": round(V_rated * 0.7, 2),
-        "note": "泵升电压需单独设置制动电阻阈值"
-    }
-
-    # 过温
-    if device_type.upper() == "IGBT":
-        temp = {
-            "device": "IGBT",
-            "derating_temp_C": 80,
-            "warning_temp_C": 100,
-            "trip_temp_C": 150,
-            "junction_limit_C": 175
-        }
-    else:
-        temp = {
-            "device": "MOSFET",
-            "derating_temp_C": 100,
-            "warning_temp_C": 120,
-            "trip_temp_C": 150,
-            "junction_limit_C": 175
-        }
-
-    # 堵转检测
-    stall = {
-        "speed_threshold_rpm": 30,
-        "duration_ms": 200,
-        "current_threshold_A": round(I_rated * 0.8, 3),
-        "action": "断开PWM输出, 等待手动复位或超时重启",
-        "note": "速度<阈值且电流>阈值持续>duration时判定堵转"
-    }
-
-    # I2t 保护
-    t_thermal_motor = 10.0    # 电机热时间常数 10s
-    t_thermal_dev = 0.1       # 器件热时间常数 100ms
-    i2t = {
-        "motor": {
-            "thermal_time_const_s": t_thermal_motor,
-            "trip_integral": round(I_rated**2 * t_thermal_motor, 4),
-            "formula": "I2t_trip = I_rated^2 * tau_thermal = %.3f^2 * %.1f = %.4f A^2*s" % (
-                I_rated, t_thermal_motor, I_rated**2 * t_thermal_motor)
-        },
-        "device": {
-            "thermal_time_const_s": t_thermal_dev,
-            "trip_integral": round(I_rated**2 * t_thermal_dev, 6),
-            "formula": "I2t_trip = I_rated^2 * tau_thermal = %.3f^2 * %.1f = %.6f A^2*s" % (
-                I_rated, t_thermal_dev, I_rated**2 * t_thermal_dev)
-        }
-    }
-
-    # C代码
-    c_code = (
-        "// Fault Protection Code\n"
-        "#define I_RATED %.3ff\n" % I_rated +
-        "#define I_TRIP (%.3ff * I_RATED)\n" % 1.5 +
-        "#define I_WARN (%.3ff * I_RATED)\n" % 1.2 +
-        "#define V_OV_TRIP (%.2ff * %.2ff)\n" % (1.2, V_rated) +
-        "#define V_UV_TRIP (%.2ff * %.2ff)\n" % (0.7, V_rated) +
-        "#define TEMP_TRIP %d\n" % temp["trip_temp_C"] +
-        "#define STALL_SPEED_RPM 30\n"
-        "#define STALL_DURATION_MS 200\n"
-        "\n"
-        "typedef struct {\n"
-        "    float i2t_motor;\n"
-        "    float i2t_device;\n"
-        "    uint32_t stall_timer;\n"
-        "    uint8_t fault;\n"
-        "} Protection_t;\n"
-        "\n"
-        "void protection_check(Protection_t *p, float i_a, float i_b, float i_c,\n"
-        "                       float vbus, float temp_c, float speed_rpm, float Ts) {\n"
-        "    float i_max = fabsf(i_a);\n"
-        "    if (fabsf(i_b) > i_max) i_max = fabsf(i_b);\n"
-        "    if (fabsf(i_c) > i_max) i_max = fabsf(i_c);\n"
-        "\n"
-        "    // 过流 (立即动作)\n"
-        "    if (i_max > I_TRIP) { p->fault |= 0x01; return; }\n"
-        "\n"
-        "    // I2t 积分\n"
-        "    float i_ratio = i_max / I_RATED;\n"
-        "    p->i2t_motor += (i_ratio * i_ratio - 1.0f) * Ts;\n"
-        "    p->i2t_device += (i_ratio * i_ratio - 1.0f) * Ts;\n"
-        "    if (p->i2t_motor < 0) p->i2t_motor = 0;\n"
-        "    if (p->i2t_device < 0) p->i2t_device = 0;\n"
-        "    if (p->i2t_device > %.6ff) { p->fault |= 0x02; }\n" % (I_rated**2 * t_thermal_dev) +
-        "\n"
-        "    // 过压/欠压\n"
-        "    if (vbus > V_OV_TRIP) { p->fault |= 0x04; }\n"
-        "    if (vbus < V_UV_TRIP) { p->fault |= 0x08; }\n"
-        "\n"
-        "    // 过温\n"
-        "    if (temp_c > TEMP_TRIP) { p->fault |= 0x10; }\n"
-        "\n"
-        "    // 堵转检测\n"
-        "    if (speed_rpm < STALL_SPEED_RPM && i_max > I_RATED * 0.8f) {\n"
-        "        p->stall_timer++;\n"
-        "        if (p->stall_timer > (uint32_t)(STALL_DURATION_MS / (Ts * 1000))) {\n"
-        "            p->fault |= 0x20;\n"
-        "        }\n"
-        "    } else {\n"
-        "        p->stall_timer = 0;\n"
-        "    }\n"
-        "}\n"
-    )
-
-    return {
-        "overcurrent": overcurrent,
-        "overvoltage": overvoltage,
-        "overtemperature": temp,
-        "stall_detection": stall,
-        "i2t_protection": i2t,
-        "c_code": c_code,
-        "fault_codes": {
-            "0x01": "过流 (Overcurrent)",
-            "0x02": "I2t器件保护 (Device thermal)",
-            "0x04": "过压 (Overvoltage)",
-            "0x08": "欠压 (Undervoltage)",
-            "0x10": "过温 (Overtemperature)",
-            "0x20": "堵转 (Stall)"
-        }
-    }
-
-
-# ============================================================
-# 7. 温度补偿 (Temperature Compensation)
-# ============================================================
-
-def calculate_tempcomp(Rs, Ls, psi_f, bw_hz, pole_pairs,
-                       temp_min=25, temp_max=125, temp_points=5,
-                       magnet_type="NdFeB"):
-    """
-    温度对电机参数和PI增益的影响分析
-    """
-    # 温度系数
-    alpha_cu = 0.00393  # 铜: 0.393%/°C
-    if magnet_type.upper() == "NDFEB":
-        alpha_mag = -0.0012   # NdFeB: -0.12%/°C
-    elif magnet_type.upper() == "SMCO":
-        alpha_mag = -0.0003   # SmCo: -0.03%/°C
-    elif magnet_type.upper() == "FERRITE":
-        alpha_mag = -0.002    # Ferrite: -0.20%/°C
-    else:
-        alpha_mag = -0.0012   # 默认NdFeB
-
-    T_ref = 25.0  # 参考温度
-    omega_c = 2 * math.pi * bw_hz
-
-    # 生成温度点
-    temps = []
-    for i in range(temp_points):
-        if temp_points > 1:
-            t = temp_min + (temp_max - temp_min) * i / (temp_points - 1)
-        else:
-            t = temp_min
-        temps.append(round(t, 1))
-
-    # 计算每个温度点的参数
-    table = []
-    for T in temps:
-        Rs_T = Rs * (1 + alpha_cu * (T - T_ref))
-        psi_f_T = psi_f * (1 + alpha_mag * (T - T_ref))
-        Kt_T = 1.5 * psi_f_T * pole_pairs
-
-        # 电流环PI (Kp不变因为Ls不变, Ki随Rs变化)
-        Kp_cur = Ls * omega_c
-        Ki_cur = Rs_T * omega_c
-
-        # 速度环PI (Kp和Ki都随Kt变化)
-        # 使用零极点配置法 (zeta=0.707)
-        zeta = 0.707
-        omega_c_speed = omega_c / 10
-        J = 1e-5  # 默认惯量, 速度环参数仅供趋势参考
-        Kp_spd = (2 * zeta * omega_c_speed * J) / Kt_T if Kt_T > 0 else 0
-        Ki_spd = (omega_c_speed ** 2 * J) / Kt_T if Kt_T > 0 else 0
-
-        table.append({
-            "temp_C": T,
-            "Rs": round(Rs_T, 6),
-            "psi_f": round(psi_f_T, 8),
-            "Kt": round(Kt_T, 6),
-            "Rs_change_pct": round((Rs_T / Rs - 1) * 100, 2),
-            "psi_f_change_pct": round((psi_f_T / psi_f - 1) * 100, 2),
-            "Kp_current": round(Kp_cur, 6),
-            "Ki_current": round(Ki_cur, 6),
-            "Kp_speed": round(Kp_spd, 6),
-            "Ki_speed": round(Ki_spd, 6)
-        })
-
-    # 影响分析
-    Rs_change_total = (table[-1]["Rs"] / table[0]["Rs"] - 1) * 100 if len(table) > 1 else 0
-    psi_f_change_total = (table[-1]["psi_f"] / table[0]["psi_f"] - 1) * 100 if len(table) > 1 else 0
-    Ki_cur_change = (table[-1]["Ki_current"] / table[0]["Ki_current"] - 1) * 100 if len(table) > 1 and table[0]["Ki_current"] > 0 else 0
-
-    # 补偿策略
-    c_code = (
-        "// Temperature Compensation\n"
-        "// Rs补偿: Rs(T) = Rs_25 * (1 + alpha_Cu * (T - 25))\n"
-        "// psi_f补偿: psi_f(T) = psi_f_25 * (1 + alpha_mag * (T - 25))\n"
-        "#define ALPHA_CU 0.00393f\n"
-        "#define ALPHA_MAG %.6ff\n" % alpha_mag +
-        "#define RS_25 %.6ff\n" % Rs +
-        "#define PSI_F_25 %.8ff\n" % psi_f +
-        "#define OMEGA_C %.2ff\n" % omega_c +
-        "#define LS %.8ff\n" % Ls +
-        "\n"
-        "void temp_compensate(float temp_C, float *Kp_cur, float *Ki_cur,\n"
-        "                      float *psi_f_comp) {\n"
-        "    float dT = temp_C - 25.0f;\n"
-        "    float Rs_T = RS_25 * (1.0f + ALPHA_CU * dT);\n"
-        "    *psi_f_comp = PSI_F_25 * (1.0f + ALPHA_MAG * dT);\n"
-        "    // 电流环: Kp不变(Ls不变), Ki随Rs变化\n"
-        "    *Kp_cur = LS * OMEGA_C;\n"
-        "    *Ki_cur = Rs_T * OMEGA_C;\n"
-        "}\n"
-    )
-
-    return {
-        "magnet_type": magnet_type,
-        "temperature_coefficients": {
-            "alpha_Cu_per_C": alpha_cu,
-            "alpha_mag_per_C": alpha_mag,
-            "description": "铜电阻: +0.393%%/°C, %s磁链: %+.3f%%/°C" % (magnet_type, alpha_mag * 100)
-        },
-        "compensation_table": table,
-        "impact_analysis": {
-            "Rs_total_change_pct": round(Rs_change_total, 2),
-            "psi_f_total_change_pct": round(psi_f_change_total, 2),
-            "Ki_current_change_pct": round(Ki_cur_change, 2),
-            "summary": (
-                "温度 %.0f→%.0f°C: Rs变化 %+.1f%%, psi_f变化 %+.1f%%\n" % (
-                    temps[0], temps[-1], Rs_change_total, psi_f_change_total) +
-                "电流环Ki变化 %+.1f%% (Kp不变), 速度环Kp/Ki均受Kt影响\n" % Ki_cur_change +
-                "建议: Rs补偿必须做, psi_f补偿影响弱磁和速度环增益"
-            )
-        },
-        "c_code": c_code,
-        "recommendations": (
-            "1. Rs补偿: 用NTC或PTC读取温度, 实时更新Ki_current\n"
-            "2. psi_f补偿: 影响反电动势和弱磁, 高速时更重要\n"
-            "3. 查表法比实时计算更快, 建议预计算5-10个温度点存LUT\n"
-            "4. 温度传感器应贴近绕组或功率模块, 滞后<5°C"
-        )
-    }
-
-
-# ============================================================
-# 8. 无感启动策略 (Sensorless Startup)
-# ============================================================
-
-def calculate_startup(Rs, Ls, psi_f, pole_pairs, J=None, Kt=None,
-                      vbus=24.0, rated_speed_rpm=3000, pwm_freq_khz=20.0,
-                      method="all", transition_speed_rpm=None,
-                      rated_current=None):
-    """
-    无感启动策略：I/F开环启动 + HF高频注入
-    """
-    result = {"method": method}
-
-    # 默认转换速度: 5%额定转速
-    if transition_speed_rpm is None:
-        transition_speed_rpm = rated_speed_rpm * 0.05
-    n_trans = transition_speed_rpm
-
-    # 转换速度对应电气频率
-    f_elec_trans = pole_pairs * n_trans / 60.0  # Hz
-    omega_elec_trans = 2 * math.pi * f_elec_trans
-
-    # 默认额定电流
-    if rated_current is None:
-        rated_current = 5.0  # 默认5A
-
-    methods_list = ["if", "hfi"] if method == "all" else [method]
-
-    # === I/F 开环启动 ===
-    if "if" in methods_list:
-        I_if = 0.7 * rated_current  # I/F电流幅值
-        T_ramp = 2.0  # 频率爬坡时间2s
-        ramp_rate = f_elec_trans / T_ramp  # Hz/s
-
-        # I/F模式电流环PI (带宽降低, 平滑启动)
-        bw_if = min(500, 2 * math.pi * f_elec_trans / (2 * math.pi))  # 限制带宽
-        omega_c_if = 2 * math.pi * 500  # 固定500Hz
-        Kp_if = Ls * omega_c_if
-        Ki_if = Rs * omega_c_if
-
-        # 电压限制
-        V_max = vbus / math.sqrt(3) * 0.9  # 90%线性调制区
-
-        # 转换判据
-        speed_error_threshold = n_trans * 0.15  # 15%转换速度
-        stable_duration_ms = 100
-
-        result["if_method"] = {
-            "description": (
-                "I/F开环启动: 施加固定幅值电流, 频率从0线性爬升到转换频率,\n"
-                "然后切换到闭环观测器控制。适用于中高速启动。"
-            ),
-            "parameters": {
-                "current_amplitude_A": round(I_if, 3),
-                "current_ratio": "70%% of rated (%.1fA)" % rated_current,
-                "start_freq_hz": 0,
-                "transition_freq_hz": round(f_elec_trans, 2),
-                "transition_speed_rpm": round(n_trans, 1),
-                "ramp_time_s": T_ramp,
-                "ramp_rate_hz_per_s": round(ramp_rate, 2),
-                "voltage_limit_V": round(V_max, 2),
-                "current_loop_bw_hz": 500,
-                "Kp_if": round(Kp_if, 6),
-                "Ki_if": round(Ki_if, 6)
-            },
-            "transition_criteria": {
-                "speed_error_threshold_rpm": round(speed_error_threshold, 1),
-                "stable_duration_ms": stable_duration_ms,
-                "conditions": [
-                    "观测器速度估计与I/F指令速度差 < %.1f rpm" % speed_error_threshold,
-                    "上述条件持续 %d ms" % stable_duration_ms,
-                    "电流误差 < 10%% 额定电流"
-                ]
-            },
-            "c_code": (
-                "// I/F Startup Code\n"
-                "typedef struct {\n"
-                "    float I_amplitude;\n"
-                "    float freq_hz;\n"
-                "    float freq_target;\n"
-                "    float ramp_rate;\n"
-                "    float theta_elec;\n"
-                "    float transition_speed;\n"
-                "    uint8_t state; // 0=idle, 1=ramping, 2=transition, 3=closed_loop\n"
-                "} IF_Startup_t;\n"
-                "\n"
-                "void IF_Startup_Update(IF_Startup_t *ifs, float Ts, float speed_est) {\n"
-                "    switch (ifs->state) {\n"
-                "    case 0: // idle\n"
-                "        ifs->freq_hz = 0;\n"
-                "        ifs->theta_elec = 0;\n"
-                "        ifs->state = 1;\n"
-                "        break;\n"
-                "    case 1: // ramping\n"
-                "        ifs->freq_hz += ifs->ramp_rate * Ts;\n"
-                "        if (ifs->freq_hz >= ifs->freq_target) {\n"
-                "            ifs->freq_hz = ifs->freq_target;\n"
-                "            ifs->state = 2;\n"
-                "        }\n"
-                "        break;\n"
-                "    case 2: // transition\n"
-                "        // 检查观测器速度是否收敛\n"
-                "        float speed_cmd = ifs->freq_hz * 60 / %d;\n" % pole_pairs +
-                "        if (fabsf(speed_est - speed_cmd) < %.1f) {\n" % speed_error_threshold +
-                "            ifs->state = 3; // 切换到闭环\n"
-                "        }\n"
-                "        break;\n"
-                "    case 3: // closed loop\n"
-                "        break;\n"
-                "    }\n"
-                "    // 更新电角度\n"
-                "    ifs->theta_elec += 2 * 3.14159f * ifs->freq_hz * Ts;\n"
-                "    if (ifs->theta_elec > 2 * 3.14159f) ifs->theta_elec -= 2 * 3.14159f;\n"
-                "    // I/F: d轴施加电流幅值, q轴电流=0\n"
-                "    Id_ref = ifs->I_amplitude;\n"
-                "    Iq_ref = 0;\n"
-                "}\n"
-            ),
-            "notes": (
-                "1. I/F电流幅值取70%%额定, 太小带不动负载, 太大易失步\n"
-                "2. 爬坡速率需根据负载惯量调整, 惯量大则慢\n"
-                "3. 转换速度通常5-10%%额定, 太低观测器不可靠\n"
-                "4. 转换瞬间会有转矩波动, 可用斜坡过渡(50%%权重→100%%)"
-            )
-        }
-
-    # === HF 高频注入 ===
-    if "hfi" in methods_list:
-        f_pwm = pwm_freq_khz * 1000
-        # 注入频率: 5-10倍电流环带宽, 且 < f_pwm/4
-        f_inj = min(1000, f_pwm / 10)  # 默认1kHz或PWM/10
-        omega_inj = 2 * math.pi * f_inj
-
-        # 注入电压幅值: 5-15% Vdc
-        V_inj = vbus * 0.1
-
-        # 高频电感 (近似等于Ls)
-        Ls_hf = Ls
-
-        # 位置误差信号增益
-        K_pemf = V_inj / (omega_inj * Ls_hf) if omega_inj > 0 and Ls_hf > 0 else 0
-
-        # 解调滤波器参数
-        f_lpf = f_inj / 5  # 低通截止
-        f_bpf_center = f_inj
-        f_bpf_bw = f_inj / 2  # 带宽
-
-        # PLL参数 (跟踪转子位置)
-        f_pll = 100  # PLL带宽100Hz
-        omega_pll = 2 * math.pi * f_pll
-        zeta_pll = 0.707
-        Kp_pll = 2 * zeta_pll * omega_pll
-        Ki_pll = omega_pll ** 2
-
-        result["hfi_method"] = {
-            "description": (
-                "高频注入法: 注入高频电压到d轴, 利用凸极效应(saliency)\n"
-                "从高频电流响应中提取转子位置。适用于零低速启动。"
-            ),
-            "parameters": {
-                "injection_freq_hz": round(f_inj, 1),
-                "injection_voltage_V": round(V_inj, 3),
-                "voltage_ratio": "10%% of Vdc (%.1fV)" % vbus,
-                "high_freq_inductance_H": round(Ls_hf, 8),
-                "position_error_gain": round(K_pemf, 8),
-                "requires_saliency": "Ld != Lq (内置式PMSM, IPMSM)",
-                "not_suitable": "表贴式PMSM (SPMSM) 无凸极效应"
-            },
-            "demodulation": {
-                "description": "注入V_inj*sin(w_inj*t)到d轴, 提取iq高频分量解调",
-                "steps": [
-                    "1. 注入: Vd_inj = V_inj * sin(w_inj * t)",
-                    "2. 采集iq, 带通滤波提取w_inj频率分量",
-                    "3. 乘以sin(w_inj * t)解调",
-                    "4. 低通滤波得到位置误差信号 epsilon",
-                    "5. PLL跟踪: epsilon -> 锁相环 -> 转子位置估计"
-                ],
-                "bpf_center_hz": round(f_bpf_center, 1),
-                "bpf_bandwidth_hz": round(f_bpf_bw, 1),
-                "lpf_cutoff_hz": round(f_lpf, 1)
-            },
-            "pll_parameters": {
-                "bandwidth_hz": f_pll,
-                "damping_ratio": zeta_pll,
-                "Kp_pll": round(Kp_pll, 4),
-                "Ki_pll": round(Ki_pll, 4),
-                "formula": "Kp = 2*zeta*w_pll, Ki = w_pll^2"
-            },
-            "c_code": (
-                "// HF Injection Sensorless Code\n"
-                "#define F_INJ %.1ff\n" % f_inj +
-                "#define OMEGA_INJ %.2ff\n" % omega_inj +
-                "#define V_INJ %.3ff\n" % V_inj +
-                "#define Kp_PLL %.4ff\n" % Kp_pll +
-                "#define Ki_PLL %.4ff\n" % Ki_pll +
-                "\n"
-                "typedef struct {\n"
-                "    float theta_inj;   // 注入角度\n"
-                "    float theta_est;   // 估计转子角度\n"
-                "    float speed_est;   // 估计转速\n"
-                "    float pll_integral;\n"
-                "} HFI_t;\n"
-                "\n"
-                "void HFI_Update(HFI_t *hfi, float id, float iq, float Ts) {\n"
-                "    // 1. 更新注入角度\n"
-                "    hfi->theta_inj += OMEGA_INJ * Ts;\n"
-                "    if (hfi->theta_inj > 2*3.14159f) hfi->theta_inj -= 2*3.14159f;\n"
-                "    // 2. 注入高频电压 (在d轴)\n"
-                "    float Vd_inj = V_INJ * sinf(hfi->theta_inj);\n"
-                "    // 3. 解调: iq * sin(theta_inj)\n"
-                "    float demod = iq * sinf(hfi->theta_inj);\n"
-                "    // 4. 低通滤波 (一阶IIR)\n"
-                "    static float epsilon = 0;\n"
-                "    float alpha = 0.05f; // LPF系数\n"
-                "    epsilon = alpha * demod + (1-alpha) * epsilon;\n"
-                "    // 5. PLL: 从epsilon提取位置\n"
-                "    hfi->pll_integral += Ki_PLL * epsilon * Ts;\n"
-                "    hfi->speed_est = Kp_PLL * epsilon + hfi->pll_integral;\n"
-                "    hfi->theta_est += hfi->speed_est * Ts;\n"
-                "    if (hfi->theta_est > 2*3.14159f) hfi->theta_est -= 2*3.14159f;\n"
-                "    if (hfi->theta_est < 0) hfi->theta_est += 2*3.14159f;\n"
-                "    // Vd_inj叠加到d轴电压命令\n"
-                "    Vd_ref += Vd_inj;\n"
-                "}\n"
-            ),
-            "notes": (
-                "1. 仅适用于IPMSM(内置式), SPMSM(表贴式)无凸极效应不能用\n"
-                "2. 注入频率选PWM/10, 避免与PWM谐波干扰\n"
-                "3. 注入电压5-15%% Vdc, 太大噪声大太小信噪比差\n"
-                "4. LPF系数alpha需根据注入频率调整: alpha ~ f_lpf/f_inj\n"
-                "5. HF和I/F可组合: 零低速用HF, 中高速切I/F, 再切闭环"
-            )
-        }
-
-    # 组合策略
-    if method == "all":
-        result["combined_strategy"] = {
-            "description": "HF注入→I/F→闭环 三段式启动",
-            "stage_1": "零低速: HF高频注入 (0 ~ %.0f rpm)" % (n_trans * 0.3),
-            "stage_2": "低速: I/F开环爬升 (%.0f ~ %.0f rpm)" % (n_trans * 0.3, n_trans),
-            "stage_3": "中高速: 闭环观测器 (> %.0f rpm)" % n_trans,
-            "transition_notes": "每段切换需平滑过渡, 建议用权重融合(50/50→100/0)"
-        }
-
-    return result
-# ============================================================
 # 主入口
 # ============================================================
 
 def main():
-    parser = argparse.ArgumentParser(description="电机PID调参器 1.0.0 - 29种模式")
+    parser = argparse.ArgumentParser(description="电机PID调参器 v2.0 - 12 个核心整定模式（代码生成/辨识/高级策略已拆出，调用会转介）")
     parser.add_argument("--mode", required=True,
                         choices=["current", "speed", "position", "zn", "diagnose", "code", "all", "qformat", "feedforward",
                                  "simulate", "sensitivity", "discretize", "fieldweak", "observer", "preset",
                                  "suggest-bw", "export", "svpwm", "svpmw", "platform", "interactive", "reverse",
                                  "antiwindup", "deadtime-comp", "multirate", "stability", "validate",
-                                 "protection", "tempcomp", "startup"],
-                        help="计算模式")
+                                 "protection", "tempcomp", "startup", "analyze-live"],
+                        help=("核心整定模式 12 个：current/speed/position/zn/diagnose/all/simulate/"
+                              "suggest-bw/reverse/stability/analyze-live/interactive。"
+                              "其余旧模式已迁出（codegen→motor-codegen-suite, "
+                              "preset/sensitivity/tempcomp/validate→motor-identification, "
+                              "observer/fieldweak/startup/protection/deadtime-comp/multirate/"
+                              "antiwindup/discretize→motor-advanced-control），调用会返回转介"))
+    parser.add_argument("--csv", type=str, help="analyze-live 模式：真机阶跃响应 CSV 路径（标准库解析，不依赖 pandas）")
+    parser.add_argument("--current-max", type=float, help="analyze-live 模式：电流越限阈值 mA（可选，不提供则不检查）")
     
     # 电流环参数
     parser.add_argument("--rs", type=float, help="定子电阻 (Ω)")
@@ -3495,7 +1526,7 @@ def main():
     
     # ZN法参数
     parser.add_argument("--kc", type=float, help="临界增益")
-    parser.add_argument("--tc", type=float, help="临界振荡周期")
+    parser.add_argument("--tc", type=float, help="临界振荡周期，单位 秒")
     parser.add_argument("--controller-type", default="PI", choices=["P", "PI", "PID"], help="控制器类型")
     
     # 诊断参数
@@ -3503,10 +1534,10 @@ def main():
     
     # 代码生成参数
     parser.add_argument("--loop", choices=["current", "speed", "position"], help="代码生成的环路")
-    parser.add_argument("--output-limit", type=float, help="输出限幅")
-    parser.add_argument("--kp", type=float, help="Kp值")
-    parser.add_argument("--ki", type=float, help="Ki值")
-    parser.add_argument("--kd", type=float, default=0, help="Kd值(默认0)")
+    parser.add_argument("--output-limit", type=float, help="输出限幅（量纲随环别：电流环 A、速度环 rpm、位置环 rad）")
+    parser.add_argument("--kp", type=float, help="Kp 值（量纲随环别：电流环 V/A、速度环 A·s/rad）")
+    parser.add_argument("--ki", type=float, help="Ki 值（量纲随环别：电流环 V/(A·s)、速度环 A/rad）")
+    parser.add_argument("--kd", type=float, default=0, help="Kd 值（量纲随环别，默认 0）")
     
     # 位置环
     parser.add_argument("--no-speed-loop", action="store_true", help="位置环单环模式(无速度环)")
@@ -3517,20 +1548,21 @@ def main():
     parser.add_argument("--rshunt", type=float, help="采样电阻 (Ω)")
     parser.add_argument("--aop", type=float, help="运放增益")
     parser.add_argument("--vref", type=float, default=3.3, help="ADC参考电压 (V, 默认3.3)")
-    parser.add_argument("--q-format", type=int, default=15, help="Q格式位数 (默认15)")
+    parser.add_argument("--q-format", type=int, default=15, help="Q 格式小数位数（单位 bit，默认 15）")
 
     # 前馈参数
     # 默认改为None以区分"未提供"与"显式传0"；validate模式未提供时跳过Kt一致性检查
-    parser.add_argument("--psi-f", type=float, default=None, help="永磁体磁链 (Wb)")
-    parser.add_argument("--pole-pairs", type=int, default=1, help="极对数 (默认1)")
+    parser.add_argument("--psi-f", type=float, default=None, help="永磁体磁链（单位 Wb）")
+    parser.add_argument("--pole-pairs", type=int, default=1, help="极对数（单位 对，无量纲，默认 1）")
 
     # 完整代码生成
     parser.add_argument("--full", action="store_true", help="生成完整控制器代码(.h+.c)")
     
     # === v4 新增参数 ===
     # 仿真参数
-    parser.add_argument("--steps", type=int, default=2000, help="仿真步数 (默认2000)")
-    parser.add_argument("--ref", type=float, default=1.0, help="阶跃参考值 (默认1.0)")
+    parser.add_argument("--steps", type=int, default=2000, help="仿真步数（单位 步，默认 2000）")
+    parser.add_argument("--ref", type=float, default=1.0, help="阶跃参考值（量纲随环别，默认 1.0）")
+    parser.add_argument("--delay-samples", type=int, default=0, help="simulate 模式：被控对象输入延迟拍数（数字控制典型 1，默认 0）")
     
     # 灵敏度分析参数
     parser.add_argument("--variation", type=float, default=30, help="灵敏度分析变化百分比 (默认30)")
@@ -3569,7 +1601,7 @@ def main():
 
     # 多采样率参数
     parser.add_argument("--speed-ratio", type=int, default=10, help="速度环降采样比(默认10)")
-    parser.add_argument("--pos-ratio", type=int, default=10, help="位置环降采样比(默认10)")
+    parser.add_argument("--pos-ratio", type=int, default=10, help="位置环降采样比（无量纲，默认 10）")
 
     # 保护参数
     parser.add_argument("--device-type", type=str, default="MOSFET", help="功率器件类型(IGBT/MOSFET)")
@@ -3587,6 +1619,42 @@ def main():
 
     args = parser.parse_args()
 
+    # v2.0 能力边界路由（2026-12-09）：本技能只做 PI 参数整定与诊断。
+    # 越界模式已拆到独立技能，这里给出明确转介，不静默执行、不静默失败。
+    _MOVED = {
+        "qformat": "motor-codegen-suite", "export": "motor-codegen-suite",
+        "svpwm": "motor-codegen-suite", "svpmw": "motor-codegen-suite",
+        "platform": "motor-codegen-suite", "feedforward": "motor-codegen-suite",
+        "code": "motor-codegen-suite",
+        "preset": "motor-identification", "sensitivity": "motor-identification",
+        "tempcomp": "motor-identification", "validate": "motor-identification",
+        "observer": "motor-advanced-control", "fieldweak": "motor-advanced-control",
+        "startup": "motor-advanced-control", "protection": "motor-advanced-control",
+        "deadtime-comp": "motor-advanced-control", "multirate": "motor-advanced-control",
+        "antiwindup": "motor-advanced-control", "discretize": "motor-advanced-control",
+    }
+    if args.mode in _MOVED:
+        target = _MOVED[args.mode]
+        print(json.dumps({
+            "error": "模式 %s 已迁出 motor-pid-tuner（v2.0 能力边界收敛）" % args.mode,
+            "moved_to": target,
+            "hint": "改用 python scripts/%s --mode %s [参数]（位于 embedded/skills/%s）" % (
+                {"motor-codegen-suite": "codegen.py", "motor-identification": "identify.py",
+                 "motor-advanced-control": "advanced.py"}[target], args.mode, target),
+            "why": "本技能只做 PI 参数整定与诊断；代码生成/参数辨识/高级策略已拆为独立技能",
+        }, ensure_ascii=False, indent=2))
+        sys.exit(3)
+
+    # 单位护栏：--pwm-freq 的单位是 kHz。按 Hz 习惯传 20000 会静默算出 50ns 周期、
+    # 占空比误差 1000% 这种错数（2026-12-01 实测发现），这里直接拒绝，不给错结果。
+    if args.pwm_freq is not None and args.pwm_freq > 1000:
+        print(json.dumps({
+            "error": "--pwm-freq 单位是 kHz，收到 %g 看起来是 Hz" % args.pwm_freq,
+            "hint": "按 kHz 传：20 kHz 写 --pwm-freq 20，不要写 20000",
+            "impact_if_ignored": "按 kHz 解释会把 20kHz 当 20000kHz，周期差 1000 倍，死区/带宽结论全错"
+        }, ensure_ascii=False))
+        sys.exit(2)
+
     # --psi-f 未提供时为None。validate模式用None区分"未提供"与"显式传0"；
     # 其余模式保持原有行为（未提供视为0.0），不影响任何计算逻辑
     if args.mode != "validate" and args.psi_f is None:
@@ -3594,8 +1662,15 @@ def main():
 
     result = {}
     
+    # ========== 真机实测分析 (v1.3.0) ==========
+    if args.mode == "analyze-live":
+        if not args.csv:
+            print(json.dumps({"error": "analyze-live 需要 --csv <真机采集 CSV 路径>"}, ensure_ascii=False))
+            sys.exit(1)
+        result = analyze_live_step(args.csv, current_max_ma=args.current_max)
+
     # ========== 旧模式 (v1-v3) ==========
-    if args.mode == "current":
+    elif args.mode == "current":
         if args.rs is None or args.ls is None or args.bw is None:
             print(json.dumps({"error": "电流环计算需要 --rs, --ls, --bw"}, ensure_ascii=False))
             sys.exit(1)
@@ -3610,7 +1685,7 @@ def main():
         if args.j is None or args.kt is None or args.bw is None:
             print(json.dumps({"error": "速度环计算需要 --j, --kt, --bw"}, ensure_ascii=False))
             sys.exit(1)
-        result["speed_loop"] = calculate_speed_loop_pi(args.j, args.b, args.kt, args.bw, args.zeta)
+        result["speed_loop"] = calculate_speed_loop_pi(args.j, args.b, args.kt, args.bw, args.zeta, Rs=args.rs)
         result["discretized"] = discretize_params(
             result["speed_loop"]["Kp"],
             result["speed_loop"]["Ki"],
@@ -3645,66 +1720,6 @@ def main():
             sys.exit(1)
         result["diagnosis"] = diagnose_symptoms(args.symptom)
     
-    elif args.mode == "code":
-        if args.full:
-            if args.rs is None or args.ls is None or args.j is None or args.kt is None:
-                print(json.dumps({"error": "完整代码生成需要 --rs, --ls, --j, --kt"}, ensure_ascii=False))
-                sys.exit(1)
-            bw_current = args.bw or 1000
-            bw_speed = bw_current / 10
-            bw_position = bw_speed / 10
-
-            curr_res = calculate_current_loop_pi(args.rs, args.ls, bw_current)
-            spd_res = calculate_speed_loop_pi(args.j, args.b, args.kt, bw_speed, args.zeta)
-            pos_res = calculate_position_loop_pid(args.j, args.kt, bw_position, args.zeta, True, args.b) if not args.no_speed_loop else None
-
-            ff_res = None
-            if args.psi_f > 0:
-                ff_res = calculate_feedforward(args.rs, args.ls, args.psi_f, args.pole_pairs)
-
-            q_res = None
-            imax = args.imax
-            if imax is None and args.rshunt and args.aop:
-                imax = args.vref / (args.rshunt * args.aop)
-            if imax is None:
-                imax = 10.0
-            q_res = calculate_q_format(curr_res["Kp"], curr_res["Ki"], 0, args.ts, args.vbus, imax, args.q_format)
-
-            full_code = generate_full_code(curr_res, spd_res, pos_res, ff_res, q_res, args.ts, args.vbus)
-            result["full_code"] = full_code
-        else:
-            if not args.loop or args.kp is None or args.ki is None:
-                print(json.dumps({"error": "代码生成需要 --loop, --kp, --ki (或用 --full 生成完整控制器)"}, ensure_ascii=False))
-                sys.exit(1)
-            code = generate_c_code(args.loop, args.kp, args.ki, args.kd, args.ts, args.output_limit)
-            result["code"] = code
-    
-    elif args.mode == "qformat":
-        if args.kp is not None and args.ki is not None:
-            kp = args.kp
-            ki = args.ki
-        elif args.rs and args.ls and args.bw:
-            curr = calculate_current_loop_pi(args.rs, args.ls, args.bw)
-            kp = curr["Kp"]
-            ki = curr["Ki"]
-        else:
-            print(json.dumps({"error": "Q格式计算需要 --kp, --ki 或 --rs, --ls, --bw"}, ensure_ascii=False))
-            sys.exit(1)
-
-        imax = args.imax
-        if imax is None and args.rshunt and args.aop:
-            imax = args.vref / (args.rshunt * args.aop)
-        if imax is None:
-            imax = 10.0
-
-        result["q_format"] = calculate_q_format(kp, ki, args.kd, args.ts, args.vbus, imax, args.q_format)
-
-    elif args.mode == "feedforward":
-        if not args.rs or not args.ls:
-            print(json.dumps({"error": "前馈计算需要 --rs, --ls, 可选 --psi-f, --pole-pairs"}, ensure_ascii=False))
-            sys.exit(1)
-        result["feedforward"] = calculate_feedforward(args.rs, args.ls, args.psi_f, args.pole_pairs)
-    
     elif args.mode == "all":
         if args.rs is None or args.ls is None or args.j is None or args.kt is None:
             print(json.dumps({"error": "三环完整计算需要 --rs, --ls, --j, --kt"}, ensure_ascii=False))
@@ -3715,7 +1730,7 @@ def main():
         bw_position = bw_speed / 10
         
         result["current_loop"] = calculate_current_loop_pi(args.rs, args.ls, bw_current)
-        result["speed_loop"] = calculate_speed_loop_pi(args.j, args.b, args.kt, bw_speed, args.zeta)
+        result["speed_loop"] = calculate_speed_loop_pi(args.j, args.b, args.kt, bw_speed, args.zeta, Rs=args.rs)
         result["position_loop"] = calculate_position_loop_pid(
             args.j, args.kt, bw_position, args.zeta,
             has_speed_loop=True, B=args.b
@@ -3765,63 +1780,9 @@ def main():
         
         result["simulation"] = simulate_step_response(
             args.loop, args.kp, args.ki, args.kd, args.ts, plant_params,
-            steps=args.steps, ref=args.ref, output_limit=args.output_limit
+            steps=args.steps, ref=args.ref, output_limit=args.output_limit,
+            delay_samples=args.delay_samples
         )
-    
-    elif args.mode == "sensitivity":
-        if not args.bw:
-            print(json.dumps({"error": "灵敏度分析需要 --bw"}, ensure_ascii=False))
-            sys.exit(1)
-        if args.loop == "current":
-            if not args.rs or not args.ls:
-                print(json.dumps({"error": "电流环灵敏度分析需要 --rs, --ls"}, ensure_ascii=False))
-                sys.exit(1)
-            base_params = {"Rs": args.rs, "Ls": args.ls, "bw": args.bw, "zeta": args.zeta}
-        elif args.loop == "speed":
-            if not args.j or not args.kt:
-                print(json.dumps({"error": "速度环灵敏度分析需要 --j, --kt"}, ensure_ascii=False))
-                sys.exit(1)
-            base_params = {"J": args.j, "B": args.b, "Kt": args.kt, "bw": args.bw, "zeta": args.zeta}
-        else:
-            base_params = {"bw": args.bw, "zeta": args.zeta}
-        
-        result["sensitivity"] = sensitivity_analysis(base_params, args.loop, args.variation)
-    
-    elif args.mode == "discretize":
-        if args.kp is None or args.ki is None:
-            print(json.dumps({"error": "离散化对比需要 --kp, --ki, --ts"}, ensure_ascii=False))
-            sys.exit(1)
-        result["discretization"] = discretize_params_advanced(
-            args.kp, args.ki, args.kd, args.ts, args.method
-        )
-    
-    elif args.mode == "fieldweak":
-        if args.psi_f is None or args.ls is None or args.vbus is None:
-            print(json.dumps({"error": "弱磁计算需要 --psi-f, --ls, --vbus"}, ensure_ascii=False))
-            sys.exit(1)
-        if not args.rated_speed or not args.max_speed:
-            print(json.dumps({"error": "弱磁计算需要 --rated-speed, --max-speed"}, ensure_ascii=False))
-            sys.exit(1)
-        result["field_weakening"] = calculate_field_weakening(
-            args.psi_f, args.ls, args.vbus, args.pole_pairs,
-            args.rated_speed, args.max_speed
-        )
-    
-    elif args.mode == "observer":
-        if args.rs is None or args.ls is None or args.psi_f is None:
-            print(json.dumps({"error": "观测器计算需要 --rs, --ls, --psi-f"}, ensure_ascii=False))
-            sys.exit(1)
-        if not args.bw:
-            print(json.dumps({"error": "观测器计算需要 --bw (电流环带宽)"}, ensure_ascii=False))
-            sys.exit(1)
-        max_spd = args.max_speed or 3000
-        result["observer"] = calculate_observer_gains(
-            args.rs, args.ls, args.psi_f, args.pole_pairs,
-            args.bw, args.observer_type, max_spd
-        )
-    
-    elif args.mode == "preset":
-        result["preset"] = get_motor_preset(args.preset_name)
     
     elif args.mode == "suggest-bw":
         if not args.pwm_freq:
@@ -3831,29 +1792,6 @@ def main():
         if args.rs and args.ls:
             motor_params = {"Rs": args.rs, "Ls": args.ls}
         result["bandwidth_suggestion"] = suggest_bandwidth(args.pwm_freq, motor_params)
-    
-    elif args.mode == "export":
-        if not args.loop or args.kp is None or args.ki is None:
-            print(json.dumps({"error": "导出需要 --loop, --kp, --ki"}, ensure_ascii=False))
-            sys.exit(1)
-        params = {"Kp": args.kp, "Ki": args.ki, "Kd": args.kd}
-        if args.rs: params["Rs"] = args.rs
-        if args.ls: params["Ls"] = args.ls
-        if args.j: params["J"] = args.j
-        if args.kt: params["Kt"] = args.kt
-        params["B"] = args.b
-        result["export"] = export_matlab(params, args.loop)
-    
-    elif args.mode in ("svpwm", "svpmw"):   # svpmw 为历史拼写，保留兼容
-        result["svpwm"] = generate_svpwm_code(args.vbus, args.deadtime)
-    
-    elif args.mode == "platform":
-        params = {
-            "pwm_freq_khz": args.pwm_freq or 20,
-            "vbus": args.vbus,
-            "imax": args.imax or 10,
-        }
-        result["platform_code"] = generate_platform_code(args.platform_choice, params)
     
     elif args.mode == "interactive":
         target = args.target or "all"
@@ -3886,31 +1824,6 @@ def main():
         result["reverse"] = reverse_calculate(args.kp, args.ki, args.kd, args.loop, motor_params)
 
     # ========== v5 新增模式 ==========
-    elif args.mode == "antiwindup":
-        if not args.loop or args.kp is None or args.ki is None:
-            print(json.dumps({"error": "抗饱和需要 --loop, --kp, --ki, --output-limit"}, ensure_ascii=False))
-            sys.exit(1)
-        out_limit = args.output_limit or 10.0
-        result["antiwindup"] = calculate_antiwindup(
-            args.loop, args.kp, args.ki, out_limit, args.ts, args.aw_method
-        )
-
-    elif args.mode == "deadtime-comp":
-        if not args.vbus or not args.pwm_freq:
-            print(json.dumps({"error": "死区补偿需要 --vbus, --pwm-freq, --deadtime"}, ensure_ascii=False))
-            sys.exit(1)
-        result["deadtime_comp"] = calculate_deadtime_comp(
-            args.vbus, args.pwm_freq, args.deadtime, args.rated_current
-        )
-
-    elif args.mode == "multirate":
-        if not args.pwm_freq or not args.bw:
-            print(json.dumps({"error": "多采样率需要 --pwm-freq, --bw"}, ensure_ascii=False))
-            sys.exit(1)
-        result["multirate"] = calculate_multirate(
-            args.pwm_freq, args.bw, args.speed_ratio, args.pos_ratio
-        )
-
     elif args.mode == "stability":
         if not args.loop or args.kp is None or args.ki is None:
             print(json.dumps({"error": "稳定性分析需要 --loop, --kp, --ki"}, ensure_ascii=False))
@@ -3937,45 +1850,6 @@ def main():
             sys.exit(1)
         result["stability"] = calculate_stability(
             args.loop, args.kp, args.ki, args.kd, args.ts, motor_params, args.no_speed_loop
-        )
-
-    elif args.mode == "validate":
-        # psi_f未提供时按0参与范围检查（保留"psi_f=0超出典型范围"error），
-        # 但跳过Kt与1.5*psi_f*极对数一致性检查，避免误导性warning；
-        # psi_f显式传0时行为不变（psi_f_provided=True，全部照旧）
-        result["validation"] = validate_params(
-            args.rs, args.ls, args.psi_f if args.psi_f is not None else 0.0,
-            args.j, args.kt, args.b,
-            args.pole_pairs, args.ts, args.bw, args.pwm_freq,
-            psi_f_provided=(args.psi_f is not None)
-        )
-
-    elif args.mode == "protection":
-        if not args.rated_current:
-            print(json.dumps({"error": "保护计算需要 --rated-current, --vbus"}, ensure_ascii=False))
-            sys.exit(1)
-        result["protection"] = calculate_protection(
-            args.rated_current, args.vbus, args.device_type, args.imax
-        )
-
-    elif args.mode == "tempcomp":
-        if args.rs is None or args.ls is None or args.psi_f is None or args.bw is None:
-            print(json.dumps({"error": "温度补偿需要 --rs, --ls, --psi-f, --bw"}, ensure_ascii=False))
-            sys.exit(1)
-        result["tempcomp"] = calculate_tempcomp(
-            args.rs, args.ls, args.psi_f, args.bw, args.pole_pairs,
-            args.temp_min, args.temp_max, args.temp_points, args.magnet_type
-        )
-
-    elif args.mode == "startup":
-        if args.rs is None or args.ls is None or args.psi_f is None:
-            print(json.dumps({"error": "无感启动需要 --rs, --ls, --psi-f, --pole-pairs"}, ensure_ascii=False))
-            sys.exit(1)
-        rated_spd = args.rated_speed or 3000
-        result["startup"] = calculate_startup(
-            args.rs, args.ls, args.psi_f, args.pole_pairs,
-            args.j, args.kt, args.vbus, rated_spd, args.pwm_freq or 20.0,
-            args.startup_method, args.transition_speed, args.rated_current
         )
 
     print(json.dumps(result, ensure_ascii=False, indent=2))

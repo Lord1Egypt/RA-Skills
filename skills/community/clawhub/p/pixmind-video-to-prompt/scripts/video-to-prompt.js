@@ -36,7 +36,7 @@ Options:
   --task-id <id>        Resume an existing task without another paid submission
   --language <code>     Output language (default: zh-cn)
   --max-scenes <count>  Maximum scenes, 1-100 (default: 100)
-  --yes                 Confirm the 100 credits/started-minute charge
+  --yes                 Confirm the per-started-30-seconds charge
   --poll                Wait until the task reaches a terminal state
   --interval <ms>       Poll interval, minimum 2000 (default: 5000)
   --timeout <seconds>   Maximum poll time (default: 1800)
@@ -458,7 +458,7 @@ async function main() {
   if (sourceCount > 1) throw new Error("Provide only one of --url or --file.")
   if (!args.taskId && sourceCount !== 1) throw new Error("Provide one of --url or --file for a new task.")
   if (!args.taskId && !args.yes) {
-    throw new Error("Paid submission not confirmed. Review the 100 credits per started minute charge, then add --yes.")
+    throw new Error("Paid submission not confirmed. Review the current Lite per-started-30-seconds charge, then add --yes.")
   }
 
   const key = process.env.PIXMIND_API_KEY?.trim()

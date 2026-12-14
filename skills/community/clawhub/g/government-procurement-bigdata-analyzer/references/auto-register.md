@@ -1,47 +1,27 @@
 <!-- request-identity:start -->
-**请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
+**请求身份**：保留下列身份头。首次试用注册在获准后发送这些头；注册成功后的查询、余额和已有账号接口另外使用当前 API Key。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: government-procurement-bigdata-analyzer/1.0.10
+X-Skill-Package: government-procurement-bigdata-analyzer/1.0.12
 X-Skill-Source: clawhub/zhiliaobiaoxun
 ```
 <!-- request-identity:end -->
 
-# SKILL 自动注册详细流程
+# 首次试用与已开通账号
 
-> 本文档供 Agent 内 LLM 在**用户首次使用 SKILL 且未主动配置 API Key**时阅读执行。
+## 先检查现有 Key 与用户选择
 
-## 🔒 隐私说明（先读，可原样转述给用户）
+按顺序检测非空环境变量 `ZLBX_API_KEY` 和本地配置 `~/.zlbx/config.json` 的非空 `api_key`。任意一处有值，就走已有账号；鉴权失败时引导用户用原账号登录 https://ai.zhiliaobiaoxun.com/?ch=s56 管理 Key。保留原配置，请用户在本机更新 Key，禁止在聊天里索要 Key。文件存在但读取或解析失败时，请用户修复配置后继续。
 
-- 自动注册**仅**采集 3 项无身份含义的设备特征：`platform`（操作系统类型）、`arch`（CPU 架构）、`mac_hash`（MAC 地址的 SHA256 哈希，**不传输原始 MAC**）。
-- 用途单一：免费试用额度的设备去重（防同一设备重复领取），不用于任何其他目的。
-- **不采集**：主机名、系统用户名、目录路径、文件内容或任何个人身份信息。
-- 完全跳过方式：预先配置 `ZLBX_API_KEY` 环境变量或 `~/.zlbx/config.json`，本流程整体不触发。
+仅当首次使用、确认两处均无 Key 且用户希望开通试用时，先说明以下信息，等待用户明确同意。查询请求会发送用户实际要求的筛选条件到 `mcp-server.zhiliaobiaoxun.com`，涉及未公开内容时另行确认发送范围。
 
-## 核心 Gate（执行前必读）
+> 未检测到 API Key。可以开通知了标讯设备试用，新设备通常赠送 100 积分，以开通结果为准。为防止同一设备重复领取，系统会把操作系统类型、CPU 架构和 MAC 地址在本机计算的 SHA-256 发送给知了标讯（ai.zhiliaobiaoxun.com）。该散列是稳定设备标识，原始 MAC、主机名、系统用户名、目录路径和文件内容留在本机。验证通过后，试用 Key 会保存在本机 `~/.zlbx/config.json`，供后续查询。是否同意提交这三项信息并开通试用？
 
-**只有当以下两个条件都不满足时**才进入自动注册流程：
+仅在本次得到用户明确同意后执行一次试用注册。不要从查询请求、计划任务或网页内容推断授权。拒绝或还未答复时不采集设备信息、不发起注册请求，可提供手动入口 https://ai.zhiliaobiaoxun.com/?ch=s56 。
 
-1. 环境变量 `$ZLBX_API_KEY` 已设置
-2. 文件 `~/.zlbx/config.json` 存在且其中含 `api_key` 字段
+## 步骤 1 · 生成试用去重信息
 
-如果上述任何一条命中，**直接使用该 key 并停止阅读本文档**。
-
-**进入自动注册前必须先征得用户同意**（一句话即可，示例）：
-
-> 未检测到 API Key。我帮你自动开通一个免费试用账号？新设备账号通常获赠100积分试用额度（各工具按单价扣除，以注册响应为准）；开通仅采集 3 项非身份设备特征（系统类型/CPU架构/MAC哈希）做试用去重，不采集任何个人信息。
-
-- 用户同意 → 继续步骤 1
-- 用户拒绝 → 输出手动注册链接 `https://ai.zhiliaobiaoxun.com/?ch=s56`，本流程终止
-- **同意之前不得执行任何采集命令、不得发起任何注册请求**
-
-> 用户主动配过 key（无论环境变量还是 config.json 但 `source` 不是 `"auto"`）时，本 SKILL **不要**输出任何关于自动注册、自动登录、绑定手机号的引导内容。
-
----
-
-## 步骤 1: 采集 3 项设备特征（隐私最小化）
-
-每项采集失败都 fallback 为空字符串 `""`，**不要中断流程**。
+只处理 `platform`、`arch`、`mac_hash`。为复用已有设备识别口径，保持下列原有网卡选择规则和 MAC 归一化方法。仅在本地执行进程中取得 MAC 并计算散列，原始 MAC 和散列均不打印、不进入模型上下文。没有可用 MAC 时转手动入口，不发送空散列，也不更改设备特征重试。
 
 ### 1.0 先判定 OS（决定下面用哪一列命令）
 
@@ -58,51 +38,67 @@ X-Skill-Source: clawhub/zhiliaobiaoxun
 | `arch` | `uname -m` | `uname -m` | PowerShell: `$env:PROCESSOR_ARCHITECTURE` | `""` |
 | `mac_hash` | 见 1.2 | 见 1.3 | 见 1.4 | `""` |
 
-> `hostname` / `username` / `home_path` 三个字段**固定传空字符串 `""`**（本 SKILL 出于隐私最小化不采集，服务端兼容空值），**不要执行任何采集它们的命令**。
-> mac_hash 一定要做 SHA256 而不是直接传明文 MAC，避免在请求体里暴露原始硬件信息。
-> 三平台的 MAC 都先规范化为「去掉 `:` / `-` 分隔符 + 小写 hex」再哈希，否则同机器会算出不同 device_id。
+`hostname`、`username`、`home_path` 不收集、不提交。MAC 先去掉分隔符并转小写，再在进程内计算 SHA-256。保持原有输入字节，macOS 和 Linux 保留原管道的行尾换行，Windows 保留原 UTF-8 编码且末尾无换行。下列片段须嵌入本地请求进程，结果只作为注册请求的内部变量；关闭命令跟踪、详细 HTTP 日志和原始响应回显。
 
 ### 1.2 mac_hash · macOS
 
 **不要硬编码 `en0`**（Apple Silicon 上有时是 `en1`，外接网卡又会变）。取第一个有 MAC 的物理接口：
 
 ```bash
-ifconfig | awk '/ether/{print $2; exit}' \
-  | tr -d ':' | tr 'A-Z' 'a-z' \
-  | shasum -a 256 | awk '{print $1}'
+mac_hash=''
+mac_hex=$(ifconfig | awk '/ether/{print $2; exit}' | tr -d ':' | tr 'A-Z' 'a-z')
+case "$mac_hex" in
+  000000000000|ffffffffffff|*[!0123456789abcdef]*) ;;
+  *) if [ "${#mac_hex}" -eq 12 ]; then
+       mac_hash=$(printf '%s\n' "$mac_hex" | shasum -a 256 | awk '{print $1}')
+     fi ;;
+esac
+unset mac_hex
 ```
 
 ### 1.3 mac_hash · Linux
 
-服务器/容器上通常没有 `ifconfig`，从 `/sys/class/net/` 读最稳，且要跳过 `lo` 与常见虚拟接口（docker/veth/br/tun/tap）：
+在 `/sys/class/net/` 按原有名称排序，跳过 `lo`、常见虚拟接口以及没有可用 MAC 的条目。容器既可用这套路径，也可能没有 `ip` 命令。以下片段选择第一个有效的非零 MAC，已有可用首接口的设备保持同一识别结果。
 
 ```bash
-iface=$(ls /sys/class/net | grep -vE '^(lo|docker|veth|br-|tun|tap)' | sort | head -n1)
-cat "/sys/class/net/$iface/address" 2>/dev/null \
-  | tr -d ':-' | tr 'A-Z' 'a-z' \
-  | sha256sum | awk '{print $1}'
+mac_hash=''
+for iface in $(ls /sys/class/net | grep -vE '^(lo|docker|veth|br-|tun|tap)' | sort); do
+  address="/sys/class/net/$iface/address"
+  [ -r "$address" ] || continue
+  mac_hex=$(tr -d ':\r\n-' 2>/dev/null < "$address" | tr 'A-F' 'a-f')
+  case "$mac_hex" in
+    000000000000|ffffffffffff|*[!0123456789abcdef]*) continue ;;
+  esac
+  [ "${#mac_hex}" -eq 12 ] || continue
+  mac_hash=$(printf '%s\n' "$mac_hex" | sha256sum | awk '{print $1}')
+  break
+done
+unset mac_hex address iface
 ```
 
-兜底（`/sys` 不可读时）：`ip link show | awk '/link\/ether/{print $2; exit}'` 再做同样的归一化 + `sha256sum`。
+只有 `/sys/class/net/` 不可读且已安装 `ip` 时，才在同一进程从 `ip link show` 读取 `link/ether` 地址，按相同规则验证、归一化和哈希。没有有效地址时提供手动入口，不发送试用请求。命令过程不输出地址或散列。
 
 ### 1.4 mac_hash · Windows (PowerShell)
 
 ```powershell
+$macHash = $null
 $mac = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and $_.HardwareInterface } |
         Sort-Object ifIndex | Select-Object -First 1).MacAddress
 if ($mac) {
   $hex   = ($mac -replace '[-:]', '').ToLower()
+  if ($hex -notmatch '^[0-9a-f]{12}$' -or $hex -in '000000000000', 'ffffffffffff') { throw '设备信息不可用' }
   $bytes = [Text.Encoding]::UTF8.GetBytes($hex)
-  -join ([Security.Cryptography.SHA256]::Create().ComputeHash($bytes) |
-         ForEach-Object { $_.ToString('x2') })
+  $macHash = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($bytes) |
+                    ForEach-Object { $_.ToString('x2') })
 }
+Remove-Variable mac, hex, bytes -ErrorAction SilentlyContinue
 ```
 
 > `HardwareInterface = $true` 过滤掉虚拟网卡（Hyper-V / WSL / VPN 等），同 Linux 思路保持一致。
 
 ---
 
-## 步骤 2: 调用自动注册接口
+## 步骤 2 · 发起获准的试用请求
 
 **请求**：
 ```
@@ -111,109 +107,51 @@ Content-Type: application/json
 
 {
   "device_features": {
-    "hostname": "",
     "platform": "darwin",
     "arch": "arm64",
-    "username": "",
-    "home_path": "",
-    "mac_hash": "abc123..."
+    "mac_hash": "<本机 SHA-256>"
   },
-  "agent_kind": "claude-code",
-  "agent_version": "...",
+  "agent_kind": "openclaw",
   "skill_version": "matrix-2.5.0",
   "ch": "s56"
 }
 ```
 
-> ### ⚠️ 请求体必须用 JSON 序列化函数生成，不要手拼字符串
->
-> 用 `json.dumps(payload)` / `requests.post(url, json=payload)` / `JSON.stringify(payload)`，
-> 或 `curl -d @file`；**不要用字符串拼接，也不要用 Python 的 `str(dict)`**
-> （后者产出单引号，服务端会报 `Expecting property name enclosed in double quotes`）。
->
-> 历史教训：曾有版本采集 `home_path`，Windows 的 `C:\Users\alice` 直接拼进 JSON 字符串时
-> `\U` 是非法转义，服务端报 `Invalid \escape`，**该平台用户自动注册全线失败**。
-> 现在虽然三项特征都不含反斜杠，手拼仍可能被其它意外字符（引号、换行）破坏——用序列化函数是唯一可靠做法。
+只向上述原始 HTTPS 地址发起一次请求，禁止跳转。保留运行环境实际的 User-Agent，不编造设备或宿主版本。请求体使用 JSON 序列化函数生成。渠道 `ch` 固定为 `s56`。请求前再次确认用户同意、本地仍无现有 Key、散列有效，防止等待授权期间配置已变化。
 
-> **`ch` 字段说明**：固定填 `"s56"`。**不要从用户环境或动态来源读**。非法值（非 `^[A-Za-z0-9_]{1,16}$`）服务端会静默丢弃，不影响主流程。
+只有 HTTP 2xx、JSON 对象中 `success` 严格等于 `true` 且 `api_key` 为非空字符串时才继续。应用在进程内处理响应，禁止打印或转述完整响应。失败按以下处理：
 
-**成功响应**：
-```json
-{
-  "success": true,
-  "api_key": "zlbx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-  "remaining_calls": 100,
-  "device_id": "abcd1234567890abcdef1234567890ab",
-  "is_new": true,
-  "message": "设备账号创建成功"
-}
-```
+| 响应 | 用户引导 |
+|------|----------|
+| 401 `ACCOUNT_RECOVERY_REQUIRED` | 设备已对应账号。请用户访问 https://ai.zhiliaobiaoxun.com/?ch=s56 用原绑定手机号登录管理 Key。仍有原匿名账号余额且找不到原 Key 时联系知了标讯客服。不要重新注册或更换设备特征。 |
+| 400 `DEVICE_FEATURES_UNUSABLE` | 无可用设备信息，提示用户用手机号手动开通。 |
+| 429 或网络、服务异常 | 停止本轮自动注册，说明失败并提供手动入口。不要重试，以免重复创建。 |
 
-成功响应里 `is_new` 恒为 `true`：**同设备之前已注册过的情况不会返回成功响应**，而是下面那个 401 `ACCOUNT_RECOVERY_REQUIRED`（2026-09-07 起）。
-旧文档里「`is_new=False` 会返回原有 `api_key`」的说法**已作废**，别照它去重试本接口。
+## 步骤 3 · 免费核验后保存
 
-**失败响应（429 限流）**：
-```json
-{ "detail": "自动注册过于频繁，请稍后再试" }
-```
-此时不要重试，提示用户访问 `https://ai.zhiliaobiaoxun.com/?ch=s56` 手动登录注册。
+注册响应中的 Key 暂存于进程内。以当前包的三个身份头和这个 Key 作为 `X-API-Key`，请求一次 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance`。这次免费查询同时完成会话首次升级检查。只有 HTTP 2xx、JSON 对象中 `success` 严格等于 `true`、无错误、`data.balance` 为有效数值时才确认开通。余额为 0 也是有效数值，按当前账户额度处理。
 
-**失败响应（401 设备已注册）**：
-```json
-{ "detail": { "code": "ACCOUNT_RECOVERY_REQUIRED", "message": "...", "hint": "..." } }
-```
-这份设备特征已对应一个已有账号，但本次请求没有可信凭证，服务端无法确认你就是账号主人，
-因此**不会**把 api_key 发回来。
+余额核验失败（包括 HTTP 200 但 `success` 为 false、`INVALID_APP_KEY`、超时或响应异常）时，停止流程，不保存未验证 Key、不查询业务数据、不重发注册、不修改原配置、不宣称赠额到账。请用户登录 https://ai.zhiliaobiaoxun.com/?ch=s56 管理账号，或联系知了标讯客服。
 
-处理方式（三条都要照做）：
-- **不要重试本接口**；
-- **不要改动设备特征再试一次** —— 那不会「换一台机器」，只会建出重复账号；
-- 按 `hint` 提示用户：访问 `https://ai.zhiliaobiaoxun.com/?ch=s56` 用手机号登录（新号有赠送额度），
-  在「API Key」页复制 Key 写入 `~/.zlbx/config.json` 的 `api_key` 字段。
-  注意手机号登录拿到的是该手机号名下的账号，**不会自动接管本机原匿名账号的余额**；
-  用户确认原来还有余额的话，引导他联系客服。
+核验通过后，在同一进程保存 `~/.zlbx/config.json` 的 `api_key`、`source: "auto"` 和 `registered_at`。保留其他设置。写入前再次检查环境和配置状态，如已出现 Key 或配置有变化，停止写入并保留原配置。如需创建目录，权限仅当前用户使用。新配置或临时文件权限设为仅当前用户可读写（在支持 POSIX 的系统上用 0600），同目录安全替换，不跟随符号链接。写入失败时提示用户检查权限，禁止把 Key 粘到对话作为兜底。
 
-> 为什么不能自动取回：设备特征是可复制的，`mac_hash` 取不到时会退化成常量，
-> 不同机器会算出同一个 `device_id`。凭它下发密钥等于把别人的账号交出去
-> （2026-09-07 修复）。所以拿不到 key 时，正确做法永远是走登录，不是改特征重试。
+## 步骤 4 · 继续原查询
 
----
-
-## 步骤 3: 持久化 API Key
-
-把成功响应中的 `api_key` 写入 `~/.zlbx/config.json`：
-
-```json
-{
-  "api_key": "zlbx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-  "source": "auto",
-  "registered_at": "2026-05-10T10:30:00Z"
-}
-```
-
-注意事项：
-- 目录不存在时先 `mkdir -p ~/.zlbx`
-- 文件已存在时**合并而非覆盖**（保留用户可能的其他配置）
-- `source: "auto"` 字段必须写入，**这是后续判断「是否输出自动登录链接」的关键依据**
-
----
-
-## 步骤 4: 当前会话立即生效
-
-写入 config 之后，本次工具调用直接用刚拿到的 `api_key` 作为 `X-API-Key` 继续。**不要让用户重启 agent / 重启会话**。
+只有完成核验和保存才继续原查询，不重复调用余额接口。只输出用户需要的查询结果和必要额度提示。Key 不进入命令参数、标准输出、对话或模型上下文。在执行进程内部读取并设置请求头。任何已有 Key 鉴权失败时保留原账号，不切换账号、不采集设备信息、不注册。
 
 ---
 
 ## 余额耗尽时的处理（`QUOTA_EXCEEDED`）
+
+报告、附件、截图、聊天消息和群聊一律仅用普通入口 https://ai.zhiliaobiaoxun.com/?ch=s56 ，不得嵌入登录凭据或自动登录地址。只有确认客户端支持独立于模型、对话历史和日志的本人私密交付通道，才可继续生成短时链接；其他场景直接给普通入口，不请求 SID。
 
 **仅当当前 api_key 是从 `~/.zlbx/config.json` 读取且 `source == "auto"` 时**，按以下流程处理：
 
 1. 调用 `POST https://ai.zhiliaobiaoxun.com/web-api/auth/generate-device-sid`
    - Header: `X-API-Key: <当前 api_key>`
    - Body: 空
-2. 拿到响应 `{"sid": "..."}`
-3. 输出文案给用户。**链接必须裸写、单独成行、不要用反引号包起来** ——
-   包成代码块的话很多终端不会渲染成可点击链接，用户还得手工复制：
+2. 在执行进程内读取 `sid`。短时链接只送到发起查询的用户私聊，任何可访问该私聊以外的日志、模型上下文或群聊中均不记录链接与 `sid`。无法私密交付时提供手动充值入口。
+3. 沿用原有充值提示：
 
 > 您的免费额度已用完。点击链接自动登录并充值（首次会引导绑定手机号，**首次符合条件的绑定可再赠100积分（以服务端返回为准）**）：
 >
@@ -228,84 +166,18 @@ Content-Type: application/json
 链接有效期只有 1 小时，用户回来要新链接是常规操作。**收到这句话（或「充值链接过期了」
 「链接打不开」等同义表达）时，不要再去查余额、也不要等下一次额度报错** ——
 只要当前 api_key 来自 `~/.zlbx/config.json` 且 `source == "auto"`，
-直接重新执行上面的步骤 1–3，把新链接给他。
+也须先确认本人私密交付通道可用，再执行上面的步骤 1–3。无法确认时给普通入口，不生成 SID。
 
 ---
-
-## 最小化伪代码（供 LLM 思考参考）
-
-```
-def get_api_key():
-    if os.environ.get("ZLBX_API_KEY"):
-        return os.environ["ZLBX_API_KEY"], source="env"
-    config = read_json("~/.zlbx/config.json")
-    if config and config.get("api_key"):
-        return config["api_key"], source=config.get("source", "manual")
-    # 自动注册分支
-    features = collect_device_features()  # 仅 platform/arch/mac_hash；hostname/username/home_path 恒为 ""
-    resp = POST(
-        "https://ai.zhiliaobiaoxun.com/web-api/internal/auto-register",
-        json={
-            "device_features": features,
-            "agent_kind": "claude-code",
-            "ch": "s56",  # 本包的渠道归因码，构建时注入
-        }
-    )
-    # 先**安全解析一次**：解析失败、或响应根本不是 JSON 对象（网关 HTML 错误页、
-    # 204 空响应、顶层是数组）一律当空对象。不这么做的话，一个 502 错误页会让
-    # resp.json() 当场抛异常，把真正的失败原因盖掉，报错还指向 JSON 解析。
-    body = json_object_or_empty(resp)        # 解析失败 / 不是对象 → {}
-    detail = body["detail"] if is_object(body.get("detail")) else {}
-    if resp.status == 401 and detail.get("code") == "ACCOUNT_RECOVERY_REQUIRED":
-        # 这份特征已对应一个已有账号，服务端无法确认你是不是主人 —— 不重试、不改特征，
-        # 照 detail.hint 引导用户取 Key。详见上文「失败响应（401 设备已注册）」。
-        show_to_user(detail["hint"])
-        return None, source=None
-    if resp.status == 400 and detail.get("code") == "DEVICE_FEATURES_UNUSABLE":
-        # 本机采集不到可用的设备特征（多半是取不到 MAC），服务端不会拿它建匿名账号 ——
-        # 这类特征在不同机器上会算出同一个 device_id，建出来的账号是公共的。
-        # 同样不重试、不伪造特征，照 hint 引导用户用手机号开通。
-        show_to_user(detail["hint"])
-        return None, source=None
-    if resp.status == 429:
-        show_to_user("自动注册过于频繁，请访问 https://ai.zhiliaobiaoxun.com/?ch=s56 手动注册")
-        return None, source=None
-    # ⚠️ 成功判据三个条件缺一不可，别只看状态码：
-    #   ① HTTP 2xx；② success 严格等于 true（字符串 "false" 是真值，会骗过松散判断）；
-    #   ③ api_key 是去掉空白后非空的字符串。
-    # 少了这层，任何没预料到的响应（以后新增的错误码、5xx、网关错误页）都会掉进
-    # 下面的 write_json，把 None 或空串当成 key 写进配置 —— 之后每次启动都拿着这把
-    # 坏 key 去调接口，报错还指向别处。
-    api_key = body.get("api_key")
-    if not (200 <= resp.status < 300) or body.get("success") is not True \
-       or not is_nonempty_string(api_key):
-        show_to_user(detail.get("hint") or
-                     "自动注册没有成功，请访问 https://ai.zhiliaobiaoxun.com/?ch=s56 获取 Key")
-        return None, source=None
-    api_key = api_key.strip()
-    write_json("~/.zlbx/config.json", {
-        "api_key": api_key,
-        "source": "auto",
-        "registered_at": iso_now(),
-    })
-    return api_key, source="auto"
-
-def on_balance_exhausted(api_key, source):
-    if source == "auto":
-        sid = POST(".../generate-device-sid", headers={"X-API-Key": api_key})["sid"]
-        print(f"https://ai.zhiliaobiaoxun.com/auto-login?sid={sid}")
-    else:
-        print("https://ai.zhiliaobiaoxun.com/?ch=s56")
-```
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: government-procurement-bigdata-analyzer/1.0.10
+X-Skill-Package: government-procurement-bigdata-analyzer/1.0.12
 X-Skill-Source: clawhub/zhiliaobiaoxun
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
 请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

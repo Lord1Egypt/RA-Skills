@@ -1,0 +1,80 @@
+{
+  "chip": "STM32U5A5",
+  "aliases": [
+    "STM32U5A5",
+    "STM32U575",
+    "STM32U585",
+    "STM32U5F5",
+    "STM32U599",
+    "STM32U5A9",
+    "STM32U545",
+    "STM32U535"
+  ],
+  "family": "STM32U5",
+  "model": "u5",
+  "solve": true,
+  "sources": [
+    "DS13543 Rev 3 Table 79：PLL 输入 4–16 MHz；VCO 128–544 MHz (range 1/2)、128–330 MHz (range 3)；P/Q/R 最大 160 MHz",
+    "真实 .ioc 观测：U5A5 跑到 160 MHz，VCO 320 MHz，AHB/APB 160 MHz",
+    "RM0456 Rev 7 Table 47：Range1 0 WS ≤160 MHz；Range2 ≤110、Range3 ≤55、Range4 ≤16",
+    "RM0456 PLL1 寄存器：M 1–16、N 4–512、P/Q 1–128、R 1 或偶数 2–128"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 50000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 160000000,
+  "bus": {
+    "AHB_max": 160000000,
+    "APB1_max": 160000000,
+    "APB2_max": 160000000
+  },
+  "pll": {
+    "input": [
+      4000000,
+      16000000
+    ],
+    "m": [
+      1,
+      16
+    ],
+    "n": [
+      4,
+      512
+    ],
+    "p": [
+      1,
+      128
+    ],
+    "q": [
+      1,
+      128
+    ],
+    "r": [
+      1,
+      128
+    ],
+    "r_even": true,
+    "vco": [
+      128000000,
+      544000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "VCORE Range 1",
+    "table": [
+      [
+        160000000.0,
+        0
+      ]
+    ]
+  },
+  "flash_note": "按 VCORE Range 1 表（160 MHz 需 0 WS）；Range 2/3/4 的等待周期见 RM0456 Table 47。",
+  "notes": "U5 的 SYSCLK 来自 PLL1R（不是 PLL1P）；.ioc 里 PLL1P 是另一路输出，不能拿来当系统分频。按 VCO/SYSCLK 反推有效分频。",
+  "usb": {
+    "source": "hsi48_or_pll3",
+    "skip_check": true,
+    "note": "USB 由 HSI48/PLL3 提供，不走主 PLL Q；本工具不校验 USB 时钟"
+  }
+}

@@ -364,6 +364,32 @@ def main():
         print("[SKIP] 剂量闸 SKIP(未提供 --render evidence.json): 强调色剂量/主题/实测字号/最差对比对 本轮未测 —— "
               "用 scripts/render_probe.js 采集后以 --render 传入")
 
+    # ---- 0.38 无障碍语义闸(完整文档才判:DOCTYPE 缺失=片段页跳过) ----
+    is_doc = bool(re.search(r"<!doctype\s+html", html, re.I))
+    if is_doc:
+        m = re.search(r"<html([^>]*)>", html, re.I)
+        if m and not re.search(r"\blang\s*=", m.group(1), re.I):
+            findings.append(("P1", "无障碍: <html> 缺 lang 属性(屏幕阅读器无法定音;中文页应 lang=zh-CN)"))
+        if not re.search(r"<main[\s>]", html, re.I):
+            findings.append(("P2", "无障碍: 缺 <main> 地标(跳读到主内容的结构锚)"))
+        h1n = len(re.findall(r"<h1[\s>]", html, re.I))
+        if h1n != 1:
+            findings.append(("P2", f"无障碍: h1 数量={h1n}(应为恰好 1 个,主标唯一)"))
+        if re.search(r"<nav[\s>]", html, re.I) and not re.search(r"href\s*=\s*[\"']#(main|content)", html, re.I):
+            findings.append(("P2", "无障碍: 有 <nav> 但无跳读链接(skip-link → #main)"))
+
+    # ---- 0.39 性能预算闸(静态粗量:字节/规则数/字号档位数) ----
+    css_blocks = re.findall(r"<style[^>]*>(.*?)</style>", html, re.S | re.I)
+    css_bytes = sum(len(b.encode("utf-8")) for b in css_blocks)
+    if css_bytes > 48 * 1024:
+        findings.append(("P2", f"性能预算: 内联 CSS {css_bytes // 1024}KB > 48KB(拆分或删死规则)"))
+    n_rules = sum(len(re.findall(r"\{[^{}]*\}", b)) for b in css_blocks)
+    if n_rules > 400:
+        findings.append(("P2", f"性能预算: CSS 规则数 {n_rules} > 400(每规则都应回答'它管什么')"))
+    all_sizes = list(used_sizes) + list(ghost_sizes)
+    if len(set(all_sizes)) > 10:
+        findings.append(("P2", f"性能预算: 字号档位 {len(set(all_sizes))} 档 > 10(收敛到模块字阶)"))
+
     order = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
     for sev, msg in sorted(findings, key=lambda t: order[t[0]]):
         print(f"[{sev}] {msg}")

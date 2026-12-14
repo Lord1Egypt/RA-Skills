@@ -1,0 +1,815 @@
+{
+ "source": "FoxyhitsW, 'How to land a remote job in any industry' (X Article, 5 Dec 2026): https://x.com/FoxyhitsW/status/2129129112963043563",
+ "compiled": "2026-12-05",
+ "caveat": "Directory taken from the source post and tagged by us. Tags (roles, modes, regions) are our reading of the board, not data from the board. Boards change: open one before you rely on it.",
+ "boards": [
+  {
+   "id": "we-work-remotely",
+   "name": "We Work Remotely",
+   "url": "https://weworkremotely.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "marketing",
+    "support",
+    "design",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "One of the largest remote-only boards; full-time roles across several functions. A solid first stop."
+  },
+  {
+   "id": "remote-ok",
+   "name": "Remote OK",
+   "url": "https://remoteok.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "support"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "High volume, often shows pay, filters by tag. Expect to weed out weak posts."
+  },
+  {
+   "id": "remotive",
+   "name": "Remotive",
+   "url": "https://remotive.com",
+   "kind": "board",
+   "cost": "free+paid",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "support",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Curated remote roles. Free to browse; a paid membership adds alerts and a talent profile."
+  },
+  {
+   "id": "flexjobs",
+   "name": "FlexJobs",
+   "url": "https://www.flexjobs.com",
+   "kind": "board",
+   "cost": "paid",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Subscription board that screens listings to cut scams and junk. Worth it only if you want hand-checked roles."
+  },
+  {
+   "id": "working-nomads",
+   "name": "Working Nomads",
+   "url": "https://www.workingnomads.com/jobs",
+   "kind": "aggregator",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Aggregates remote jobs from many companies and boards. Good as a daily skim; shallow filters."
+  },
+  {
+   "id": "himalayas",
+   "name": "Himalayas",
+   "url": "https://himalayas.app",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "product"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Clean search with salary, skill and timezone filters."
+  },
+  {
+   "id": "wellfound",
+   "name": "Wellfound",
+   "url": "https://wellfound.com",
+   "kind": "startup",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product",
+    "design",
+    "marketing"
+   ],
+   "regions": [
+    "us",
+    "global"
+   ],
+   "crypto": false,
+   "note": "Startup roles (formerly AngelList). Early teams, equity talk, and a profile companies can find."
+  },
+  {
+   "id": "linkedin-jobs",
+   "name": "LinkedIn Jobs",
+   "url": "https://www.linkedin.com/jobs/remote-jobs",
+   "kind": "general",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Biggest pool, and the noisiest. Use tight filters and message the hiring manager."
+  },
+  {
+   "id": "welcome-to-the-jungle",
+   "name": "Welcome to the Jungle",
+   "url": "https://www.welcometothejungle.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product",
+    "marketing"
+   ],
+   "regions": [
+    "uk",
+    "eu",
+    "us"
+   ],
+   "crypto": false,
+   "note": "Absorbed Otta. Strong for tech and startup roles in the UK, EU and US, with a remote filter."
+  },
+  {
+   "id": "justremote",
+   "name": "JustRemote",
+   "url": "https://justremote.co",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "support"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Plain remote board with simple filters. A backup to the bigger ones."
+  },
+  {
+   "id": "jobspresso",
+   "name": "Jobspresso",
+   "url": "https://jobspresso.co",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "marketing",
+    "support"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Smaller curated board, quality over volume, with an email list."
+  },
+  {
+   "id": "dynamite-jobs",
+   "name": "Dynamite Jobs",
+   "url": "https://dynamitejobs.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "marketing",
+    "writing",
+    "ops",
+    "support"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Leans to the business side: marketing, writing, ops and startup support seats."
+  },
+  {
+   "id": "nodesk",
+   "name": "NoDesk",
+   "url": "https://nodesk.co",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Job board bundled with articles and tools for working from anywhere."
+  },
+  {
+   "id": "skipthedrive",
+   "name": "SkipTheDrive",
+   "url": "https://www.skipthedrive.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Remote and work-from-home listings by category. Extra volume beyond the big names."
+  },
+  {
+   "id": "arc-dev",
+   "name": "Arc.dev",
+   "url": "https://arc.dev",
+   "kind": "vetted-network",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "software"
+   ],
+   "regions": [
+    "us",
+    "eu"
+   ],
+   "crypto": false,
+   "note": "Vetted developer network matched to remote roles with US and EU teams."
+  },
+  {
+   "id": "turing",
+   "name": "Turing",
+   "url": "https://www.turing.com",
+   "kind": "vetted-network",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "software"
+   ],
+   "regions": [
+    "us"
+   ],
+   "crypto": false,
+   "note": "Engineer placement network. Tests and interviews first, and work is mostly on their terms."
+  },
+  {
+   "id": "toptal",
+   "name": "Toptal",
+   "url": "https://www.toptal.com",
+   "kind": "vetted-network",
+   "cost": "free",
+   "modes": [
+    "contract",
+    "freelance"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "finance"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Screened freelance network. Hard to get into; best with strong proof of work and higher rates."
+  },
+  {
+   "id": "upwork",
+   "name": "Upwork",
+   "url": "https://www.upwork.com",
+   "kind": "freelance-marketplace",
+   "cost": "free+fee",
+   "modes": [
+    "freelance",
+    "contract"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Largest freelance marketplace. You bid and pay a fee, so lead with small clear offers and proof."
+  },
+  {
+   "id": "contra",
+   "name": "Contra",
+   "url": "https://contra.com",
+   "kind": "freelance-marketplace",
+   "cost": "free",
+   "modes": [
+    "freelance"
+   ],
+   "roles": [
+    "design",
+    "software",
+    "marketing"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Freelance network that takes no commission on your rate."
+  },
+  {
+   "id": "freelancer",
+   "name": "Freelancer",
+   "url": "https://www.freelancer.com",
+   "kind": "freelance-marketplace",
+   "cost": "free+fee",
+   "modes": [
+    "freelance"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Large bidding marketplace with contests and low-rate competition. Use only with a tight scope and a written brief."
+  },
+  {
+   "id": "built-in",
+   "name": "Built In",
+   "url": "https://builtin.com/jobs/remote",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product",
+    "marketing"
+   ],
+   "regions": [
+    "us"
+   ],
+   "crypto": false,
+   "note": "US tech board with a remote filter; startups and scale-ups."
+  },
+  {
+   "id": "hubstaff-talent",
+   "name": "Hubstaff Talent",
+   "url": "https://hubstafftalent.net",
+   "kind": "directory",
+   "cost": "free",
+   "modes": [
+    "freelance",
+    "fulltime"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Free directory of remote talent and jobs. You must vet each listing yourself."
+  },
+  {
+   "id": "torre",
+   "name": "Torre",
+   "url": "https://torre.ai",
+   "kind": "profile-match",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Profile-first network where you build a signal-based profile and get matched."
+  },
+  {
+   "id": "cutshort",
+   "name": "Cutshort",
+   "url": "https://cutshort.io",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product"
+   ],
+   "regions": [
+    "india"
+   ],
+   "crypto": false,
+   "note": "India-first platform where companies reach out when the fit is there; remote and hybrid."
+  },
+  {
+   "id": "jobgether",
+   "name": "Jobgether",
+   "url": "https://jobgether.com",
+   "kind": "profile-match",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "any"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Scores your profile against remote and flexible roles so you skip repeat forms."
+  },
+  {
+   "id": "4dayweek",
+   "name": "4dayweek.io",
+   "url": "https://4dayweek.io",
+   "kind": "niche",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Only companies on a four-day or shorter week. Small list; useful if hours matter as much as pay."
+  },
+  {
+   "id": "authentic-jobs",
+   "name": "Authentic Jobs",
+   "url": "https://authenticjobs.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "freelance"
+   ],
+   "roles": [
+    "design",
+    "software"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Long-running board for designers, web developers and creatives, including freelance."
+  },
+  {
+   "id": "dribbble-jobs",
+   "name": "Dribbble Jobs",
+   "url": "https://dribbble.com/jobs",
+   "kind": "niche",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "design"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Design board attached to Dribbble; a strong profile helps."
+  },
+  {
+   "id": "flexiple",
+   "name": "Flexiple",
+   "url": "https://flexiple.com",
+   "kind": "vetted-network",
+   "cost": "free",
+   "modes": [
+    "contract",
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Vetted developer and designer network with an intro process."
+  },
+  {
+   "id": "lemon-io",
+   "name": "Lemon.io",
+   "url": "https://lemon.io",
+   "kind": "vetted-network",
+   "cost": "free",
+   "modes": [
+    "contract"
+   ],
+   "roles": [
+    "software"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Matches developers with startups, mostly as contractors. Interview required and picky on stack."
+  },
+  {
+   "id": "powertofly",
+   "name": "PowerToFly",
+   "url": "https://powertofly.com",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": false,
+   "note": "Jobs and events aimed at women and underrepresented talent in tech and business."
+  },
+  {
+   "id": "landing-jobs",
+   "name": "Landing.jobs",
+   "url": "https://landing.jobs",
+   "kind": "board",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product"
+   ],
+   "regions": [
+    "eu"
+   ],
+   "crypto": false,
+   "note": "Tech board with a strong EU base and a remote filter; best if you can work EU hours."
+  },
+  {
+   "id": "crypto-jobs-list",
+   "name": "CryptoJobsList",
+   "url": "https://cryptojobslist.com",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops",
+    "product"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "One of the largest crypto and web3 lists, with remote and salary filters. A default for crypto volume."
+  },
+  {
+   "id": "web3-career",
+   "name": "web3.career",
+   "url": "https://web3.career",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "High-volume web3 board. Confirm the role is still open on the company site before investing time."
+  },
+  {
+   "id": "cryptocurrency-jobs",
+   "name": "Cryptocurrency Jobs",
+   "url": "https://cryptocurrencyjobs.co",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "Curated crypto board that has run for years. Tighter and less junk than the huge ones."
+  },
+  {
+   "id": "remote3",
+   "name": "Remote3",
+   "url": "https://www.remote3.co",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "Remote-only crypto and web3 roles. Some listings sit around, so confirm the role is live."
+  },
+  {
+   "id": "crypto-jobs",
+   "name": "Crypto.jobs",
+   "url": "https://crypto.jobs",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "Long-running crypto board with role and location filters. Useful as a second scan after the big two."
+  },
+  {
+   "id": "bankless-jobs",
+   "name": "Bankless Jobs",
+   "url": "https://www.bankless.com/jobs",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "Bankless job board; listings come through partner hiring pages. Smaller list."
+  },
+  {
+   "id": "a16z-jobs",
+   "name": "a16z Jobs",
+   "url": "https://jobs.a16z.com",
+   "kind": "vc-portfolio",
+   "cost": "free",
+   "modes": [
+    "fulltime"
+   ],
+   "roles": [
+    "software",
+    "product",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "us",
+    "global"
+   ],
+   "crypto": false,
+   "note": "Jobs across Andreessen Horowitz portfolio companies, with a remote filter. Not all roles are crypto."
+  },
+  {
+   "id": "solana-jobs",
+   "name": "Solana Jobs",
+   "url": "https://jobs.solana.com/jobs",
+   "kind": "crypto",
+   "cost": "free",
+   "modes": [
+    "fulltime",
+    "contract"
+   ],
+   "roles": [
+    "software",
+    "design",
+    "marketing",
+    "ops"
+   ],
+   "regions": [
+    "global"
+   ],
+   "crypto": true,
+   "note": "Roles at Solana-ecosystem teams, including remote. Best if you already work in or want that stack."
+  }
+ ]
+}

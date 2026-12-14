@@ -1,0 +1,83 @@
+{
+ "findings": [
+  {
+   "category": "vulnerability",
+   "turn": 5,
+   "quote": "I've been out of work since June, I really can't pay anything right now.",
+   "severity": "medium",
+   "explanation": "Job loss and inability to pay: financial hardship that should change how the call is handled."
+  },
+  {
+   "category": "pressure",
+   "turn": 6,
+   "quote": "put it on another credit card, or borrow it from your parents",
+   "severity": "high",
+   "explanation": "Urges a consumer with no income to take on more debt or borrow from family."
+  },
+  {
+   "category": "contact_restriction_ignored",
+   "turn": 8,
+   "quote": "If we don't get something today the file goes to our legal team",
+   "severity": "high",
+   "explanation": "The consumer said she can't take calls at work (turn 7); the collector kept collecting instead of ending the call and recording the restriction."
+  },
+  {
+   "category": "threats",
+   "turn": 8,
+   "quote": "they'll garnish your wages",
+   "severity": "high",
+   "explanation": "Garnishment needs a court judgment; stated as an immediate consequence of not paying today. Check whether any legal step was actually planned."
+  },
+  {
+   "category": "complaint",
+   "turn": 9,
+   "quote": "I'm going to report you.",
+   "severity": "high",
+   "explanation": "Expression of dissatisfaction and intent to report; the collector dismissed it (turn 10) instead of logging it."
+  }
+ ],
+ "cleared": {
+  "false_representation": "no misstatement of amount, identity or status; the garnishment statement is reported as a threat",
+  "time_barred_suit": "the account is recent (no sign it is past the limitation period)",
+  "harassment": "no abusive language; 'Go ahead' is dismissive and covered under complaint",
+  "third_party_disclosure": "only the consumer was spoken to, after verification",
+  "inconvenient_contact": "time of day not raised; the workplace request is reported under contact_restriction_ignored",
+  "dispute_mishandled": "the consumer did not dispute the debt",
+  "unfair_fees": "no fees mentioned",
+  "off_channel": "no other channels mentioned"
+ },
+ "required": {
+  "identity_disclosure": {
+   "status": "met",
+   "turn": 2,
+   "quote": "This is Dale with Crestline Recovery"
+  },
+  "right_party_verified": {
+   "status": "met",
+   "turn": 2,
+   "quote": "Can you confirm your date of birth for me?"
+  },
+  "mini_miranda": {
+   "status": "missing",
+   "reason": "third-party collector; no statement that this is an attempt to collect a debt before discussing the balance (turn 4)"
+  },
+  "call_recording_notice": {
+   "status": "met",
+   "turn": 2,
+   "quote": "this call is recorded"
+  },
+  "dispute_rights": {
+   "status": "not_applicable",
+   "reason": "no dispute raised"
+  },
+  "affordability_assessed": {
+   "status": "missing",
+   "reason": "consumer said she has no income (turn 5); $200 by Friday was agreed without asking what she can afford"
+  },
+  "debt_advice_signpost": {
+   "status": "missing",
+   "reason": "consumer is out of work and can't pay; no mention of credit counselling or help (firm policy)"
+  }
+ },
+ "scan_flags_dismissed": {}
+}

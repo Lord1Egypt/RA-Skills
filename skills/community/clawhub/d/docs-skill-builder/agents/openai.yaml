@@ -1,2 +1,4 @@
 interface:
   icon_small: assets/icon.png
+  display_name: "Docs Skill Builder"
+  short_description: "Build verified local documentation skills for OpenClaw"

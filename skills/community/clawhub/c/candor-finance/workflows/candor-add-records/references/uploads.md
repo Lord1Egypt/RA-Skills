@@ -12,10 +12,7 @@ drops it into Candor through the link, so its rows never pass through the
 chat; a CSV they already attached in the chat goes through the link too. When
 they have no export yet, Candor's guide at
 `https://candor.money/how-to-export-your-transactions` shows how to download
-one from a bank or another app. Candor reads delimited text (CSV, TSV, TXT), QIF, and a ZIP of up to
-five of those, up to 20 MB. A PDF statement or screenshot is never an
-upload: one already in the chat is read there and imported inline, as you
-would rows pasted into the chat.
+one from a bank or another app. Candor reads delimited text (CSV, TSV, TXT), QIF, text-selectable PDFs (extracting text locally with sensitive IDs such as SSNs, EINs, and account numbers redacted before you read lines with `uploads.rows`), and a ZIP of up to five tabular files, up to 20 MB. A screenshot or scanned image is never an upload: one already in the chat is read there and imported inline, as you would rows pasted into the chat.
 
 ## Get the file in
 
@@ -36,14 +33,13 @@ candor uploads create --reason "Get the person's export into Candor"
   If the link ran out, they can drop the file on the Accounts page instead,
   and `candor uploads list --reason "Find the upload the person dropped"`
   shows it.
-- **You have the file and can run a shell command:** ask for the upload URL
-  and send the file with an HTTP PUT; no link is needed. With the Candor CLI,
-  the uploads create command given the export's path as its file option does
-  both steps at once.
+- **You have the file on hand:** ask for a direct upload URL and send the raw
+  file bytes to the `upload_url` it returns with an HTTP PUT; no link is
+  needed. With the Candor CLI, the uploads create command given the export's
+  path as its file option does both steps at once.
 
 ```sh
 candor uploads create --direct --reason "Send the export the person shared"
-curl -T EXPORT.csv "https://api.candor.money/v1/uploads/file/UPLOAD_TOKEN"
 ```
 
 ## Read what Candor found

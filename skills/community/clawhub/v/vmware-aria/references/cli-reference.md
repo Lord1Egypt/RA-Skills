@@ -8,6 +8,15 @@ All commands accept:
 - `--target / -t <name>` — Target name from config (uses default if omitted)
 - `--config / -c <path>` — Custom config file path
 
+## Confirmation
+
+The commands that require a confirmation — `alert acknowledge`, `alert cancel`, `alert note-add`,
+`report delete`, `maintenance start` and `maintenance end` — ask at the terminal before they
+write. There is no
+`--yes`/`-y` flag that skips the prompt. If standard input is not a TTY the command exits 2
+without connecting or writing: a pipe or EOF cannot answer for a person. Where a command offers
+`--dry-run`, that prints the request and writes nothing, so it still runs without a terminal.
+
 ---
 
 ## `vmware-aria doctor`
@@ -305,13 +314,13 @@ vmware-aria alert get <alert-id> [OPTIONS]
 
 ### `vmware-aria alert acknowledge`
 
-Acknowledge an alert (marks as seen, does not close it).
+Acknowledge an alert (marks as seen, does not close it). **Asks once**; there is no flag that
+skips the prompt, and a non-TTY stdin is refused (exit 2).
 
 ```
 vmware-aria alert acknowledge <alert-id> [OPTIONS]
 
 Options:
-  --yes -y          Skip confirmation prompt
   --target -t TEXT  Target name
 ```
 
@@ -319,13 +328,13 @@ Options:
 
 ### `vmware-aria alert cancel`
 
-Cancel (dismiss) an alert. **Asks twice** unless `--yes` is given.
+Cancel (dismiss) an alert. **Asks twice**; no flag skips the prompts, and a non-TTY stdin is
+refused (exit 2).
 
 ```
 vmware-aria alert cancel <alert-id> [OPTIONS]
 
 Options:
-  --yes -y          Skip both confirmation prompts
   --target -t TEXT  Target name
 ```
 
@@ -364,7 +373,7 @@ Options:
 
 ### `vmware-aria alert note-add`
 
-Add a note to an alert. It does not change the alert's status or ownership — use `alert acknowledge` for that. **Asks once** unless `--yes` is given.
+Add a note to an alert. It does not change the alert's status or ownership — use `alert acknowledge` for that. **Asks once**; no flag skips the prompt, and a non-TTY stdin is refused (exit 2).
 
 ```
 vmware-aria alert note-add <alert-id> <text> [OPTIONS]
@@ -372,7 +381,6 @@ vmware-aria alert note-add <alert-id> "Taking this: rebooting esx-03" --dry-run
 
 Options:
   --dry-run         Print the API call without executing it
-  --yes -y          Skip the confirmation prompt
   --target -t TEXT  Target name
   --config -c PATH  Config file path
 ```
@@ -630,13 +638,12 @@ vmware-aria report get <report-id> [OPTIONS]
 ### `vmware-aria report delete`
 
 Delete a generated report (the definition and schedules remain intact).
-**Irreversible — asks twice** unless `--yes` is given.
+**Irreversible — asks twice**; no flag skips the prompts, and a non-TTY stdin is refused (exit 2).
 
 ```
 vmware-aria report delete <report-id> [OPTIONS]
 
 Options:
-  --yes -y          Skip both confirmation prompts
   --target -t TEXT  Target name
 ```
 
@@ -646,7 +653,7 @@ Options:
 
 ## Maintenance Commands
 
-Maintenance stops Aria alerting on a resource and collecting its data. `start` and `end` **ask once** unless `--yes` is given; `--dry-run` prints the API call and makes none — no connection, no request. Both are audited with the state before and after, and governed by vmware-policy under the MCP tool names `start_resource_maintenance` / `end_resource_maintenance` (risk medium).
+Maintenance stops Aria alerting on a resource and collecting its data. `start` and `end` **ask once** at an interactive terminal; no flag skips the prompt, and a non-TTY stdin is refused (exit 2). `--dry-run` prints the API call and makes none — no connection, no request. Both are audited with the state before and after, and governed by vmware-policy under the MCP tool names `start_resource_maintenance` / `end_resource_maintenance` (risk medium).
 
 ### `vmware-aria maintenance start`
 
@@ -665,7 +672,6 @@ Options:
   --duration INT    Window length in minutes
   --end INT         Window end, epoch milliseconds
   --dry-run         Print the API call without executing it
-  --yes -y          Skip the confirmation prompt
   --target -t TEXT  Target name
   --config -c PATH  Config file path
 ```
@@ -685,7 +691,6 @@ vmware-aria maintenance end <resource-id> [OPTIONS]
 
 Options:
   --dry-run         Print the API call without executing it
-  --yes -y          Skip the confirmation prompt
   --target -t TEXT  Target name
   --config -c PATH  Config file path
 ```

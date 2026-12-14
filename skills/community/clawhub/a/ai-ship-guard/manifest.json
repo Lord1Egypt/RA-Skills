@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "id": "ai-ship-guard",
+  "slug": "ai-ship-guard",
+  "name": "AI 编程上线安全排雷器（防漏Key/防删测试）",
+  "name_en": "AI Ship Guard — Offline Code & Git-Diff Safety Scanner",
+  "version": "1.0.0",
+  "author": {
+    "name": "CharisMao",
+    "handle": "@cnmyxs"
+  },
+  "license": "MIT-0",
+  "category": "developer-tools",
+  "tags": [
+    "ai-security",
+    "vibe-coding",
+    "git-diff-audit",
+    "secret-scanner",
+    "pre-launch",
+    "offline-tool"
+  ],
+  "description": "100% 离线扫源码与 Git Diff，30 秒揪出 AI 埋雷行号并生成一键修复指令：专治 AI 假绿删测试、前端漏 Key、无确认删库与裸奔管理接口。",
+  "description_en": "100% offline deterministic source code and git-diff safety scanner that catches leaked keys, AI fake-green test deletions, destructive commands, and unauthenticated admin routes with copy-paste fix prompts.",
+  "entry": "SKILL.md",
+  "skill_file": "SKILL.md",
+  "compatibility": [
+    "workbuddy",
+    "skillhub",
+    "red-skill",
+    "clawhub",
+    "agent-skills-v1"
+  ],
+  "triggers": [
+    "AI 编程上线安全排雷",
+    "扫描 AI 埋雷",
+    "查 AI 有没有删测试",
+    "查前端漏 Key",
+    "git diff 安全审计",
+    "ai ship guard",
+    "scan repo before launch"
+  ],
+  "runtime": {
+    "language": "python",
+    "min_version": "3.10",
+    "dependencies": [],
+    "offline_only": true
+  },
+  "scripts": [
+    {
+      "id": "ship_guard_scan",
+      "path": "scripts/ship_guard_scan.py",
+      "command": "python3 scripts/ship_guard_scan.py --repo <project_dir> --git-diff --format markdown",
+      "deterministic": true,
+      "description": "零外部依赖 Python 3.10+ 确定性静态代码与 Git Diff 安全排雷 CLI"
+    }
+  ],
+  "rules": [
+    "rules/safety_rules_v1.json"
+  ],
+  "templates": [
+    "templates/pre_commit_hook.sh"
+  ],
+  "examples": [
+    "examples/demo_vulnerable_app",
+    "examples/sample_ai_fake_green.patch.txt",
+    "examples/sample_scan_report.md"
+  ],
+  "permissions": {
+    "network": false,
+    "external_api_keys": false,
+    "telemetry": false,
+    "offline_only": true,
+    "filesystem": "read_target_repo_and_optional_report_output",
+    "shell_exec": "local_python_and_readonly_git_diff_only",
+    "privacy_note": "100% 纯本地静态扫描，不发起任何外部网络请求、不读取系统环境变量明文值、不执行待测代码、不上传任何一行源码；扫描输出自动对疑似密钥中段打码。"
+  }
+}

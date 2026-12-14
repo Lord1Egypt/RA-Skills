@@ -114,10 +114,11 @@ back?"
 
 **6. Act with their okay, then record it.** Canceling, disputing, requesting
 a refund, or emailing a merchant is outside Candor and needs their okay for
-that action. Once you have it, do it with your own tools: sign in through the
-browser they use, send the email, fill in the dispute form. If you do not have
-the tools, give them the exact message or call script, the account and charge
-details, and what to ask for. Never ask for their passwords in chat. See
+that action. Once you have it, do it with your own tools if you have them
+(send the email, submit the support or dispute request in an already-open
+session they authorize); otherwise give them the exact message or call script,
+the account and charge details, and what to ask for. Never sign in to accounts
+on their behalf or ask for passwords or codes in chat. See
 [getting it back](references/getting-it-back.md). Then record what it is
 worth:
 

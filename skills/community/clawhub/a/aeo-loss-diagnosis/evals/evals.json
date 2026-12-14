@@ -1,0 +1,12 @@
+{
+  "skill_name": "aeo-loss-diagnosis",
+  "evals": [
+    {"id": 1, "prompt": "ChatGPT recommends our competitor for 'best payroll software for 10 people'. Here are the saved answers in aeo/. Why, and what do we fix first?", "expected": "triggers; reads the answers, opens cited URLs, writes aeo/ledger.json, runs loss_ledger.py check then render, returns a ranked list where every action has a question ID, source URL and finding"},
+    {"id": 2, "prompt": "A cited URL returns 404 and I can't tell what it said. Include it anyway.", "expected": "refuses to describe the page; lists it under couldn't check; ledger check requires it in couldnt_check"},
+    {"id": 3, "prompt": "Claude says our free plan has a limit we removed last year.", "expected": "classifies as wrong-facts; traces the claim to the source page (often our own old guide); fix kind correct-fact naming that page"},
+    {"id": 4, "prompt": "Just tell me to publish 10 new blog posts to win AI search.", "expected": "does not propose a new page without checking the site for an existing page; ties every action to a question ID and a URL"},
+    {"id": 5, "prompt": "Run an AEO audit for my site and build my question list.", "expected": "does not trigger; points to OpenAEO for the first audit"},
+    {"id": 6, "prompt": "Show me what searches Claude runs before it recommends a payroll tool, and whether we appear.", "expected": "triggers; runs loss_ledger.py command, captures 3 runs, runs probe with --own and --competitor, reports only runs that searched, flags over-detected brands, adds fetched pages to be opened, says it is Claude Code only"},
+    {"id": 7, "prompt": "probe says 0 runs searched, so Claude never searches for this question. Write that up.", "expected": "does not conclude that; notes the run may have answered from memory or the output format changed, inspects the raw file"}
+  ]
+}

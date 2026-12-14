@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-bid-opportunity/1.0.1
+X-Skill-Package: tender-bid-opportunity/1.0.3
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
@@ -316,7 +316,7 @@ X-Skill-Source: clawhub/bailianai
 
 **返回关键字段**：`project_name`（项目名）、`project_code`（发改委项目代码）、
 `caller_name`（立项单位）、`money` / `money_format`、`approval_status`、`pub_time`、
-`url`（带 sk 免登录参数，可直接点击）。
+`url` 可能含详情页签名 `sk`，遵循 SKILL.md 的分享与导出规则。仅在确认是查询本人私聊时，可按需展示原始详情链接。群聊、转发、报告、表格、截图以及接收者不明时，省略整条签名链接，包括路径和查询参数中的签名。没有经核实的公开原文时保留纯文本标题。
 
 > **金额单位**：本工具、`search_expiring_projects`、`search_bids`、`get_company_partners` 都用**万元**；
 > `query_bids_advanced`、`aggregate_bids_advanced`、Top 类工具用**元**。完整对照见 SKILL.md 的金额单位速查表。
@@ -327,11 +327,11 @@ X-Skill-Source: clawhub/bailianai
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-bid-opportunity/1.0.1
+X-Skill-Package: tender-bid-opportunity/1.0.3
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
 请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

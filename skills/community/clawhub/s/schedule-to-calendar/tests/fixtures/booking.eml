@@ -1,0 +1,57 @@
+Subject: Your trip to Chicago - booking ref QX7Z2P
+From: Example Travel <bookings@travel.example>
+To: sam@example.com
+Date: Mon, 01 Feb 2027 12:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============3027546936429583856=="
+
+--===============3027546936429583856==
+Content-Type: multipart/alternative;
+ boundary="===============7160413800683301599=="
+
+--===============7160413800683301599==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Your trip to Chicago
+
+Flight EX123 London Heathrow (LHR) to Chicago O'Hare (ORD)
+Thursday 3 June 2027
+Departs 09:40 (London time), arrives 12:25 (Chicago time)
+
+Return flight EX124 ORD to LHR
+Sunday 6 June 2027
+Departs 17:55 (Chicago time), arrives 07:50 on Monday 7 June (London time)
+
+Hotel details are attached.
+
+--===============7160413800683301599==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h2>Your trip to Chicago</h2><table><tr><th>Flight</th><th>Date</=
+th><th>Departs</th><th>Arrives</th></tr><tr><td>EX123 LHR to ORD</td><td>Thu =
+3 Jun 2027</td><td>09:40 London</td><td>12:25 Chicago</td></tr><tr><td>EX124 =
+ORD to LHR</td><td>Sun 6 Jun 2027</td><td>17:55 Chicago</td><td>07:50 London,=
+ Mon 7 Jun</td></tr></table><p>Hotel details are attached.</p></body></html>
+
+--===============7160413800683301599==--
+
+--===============3027546936429583856==
+Content-Type: text/calendar
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="hotel.ics"
+MIME-Version: 1.0
+
+QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL0xha2V2aWV3IElubiBib29r
+aW5nLy9FTg0KQkVHSU46VlRJTUVaT05FDQpUWklEOkFtZXJpY2EvQ2hpY2Fnbw0KQkVHSU46REFZ
+TElHSFQNCkRUU1RBUlQ6MjAyNzAzMTRUMDIwMDAwDQpUWk9GRlNFVEZST006LTA2MDANClRaT0ZG
+U0VUVE86LTA1MDANClRaTkFNRTpDRFQNCkVORDpEQVlMSUdIVA0KRU5EOlZUSU1FWk9ORQ0KQkVH
+SU46VkVWRU5UDQpVSUQ6TFYtODgyMTNAbGFrZXZpZXcuZXhhbXBsZQ0KRFRTVEFNUDoyMDI3MDIw
+MVQxMjAwMDBaDQpEVFNUQVJUO1ZBTFVFPURBVEU6MjAyNzA2MDMNCkRURU5EO1ZBTFVFPURBVEU6
+MjAyNzA2MDYNClNVTU1BUlk6TGFrZXZpZXcgSW5uXCwgQ2hpY2FnbyAoMyBuaWdodHMpDQpMT0NB
+VElPTjpMYWtldmlldyBJbm5cLCAxMDAgRXhhbXBsZSBEcml2ZVwsIENoaWNhZ28NCkVORDpWRVZF
+TlQNCkVORDpWQ0FMRU5EQVINCg==
+
+--===============3027546936429583856==--

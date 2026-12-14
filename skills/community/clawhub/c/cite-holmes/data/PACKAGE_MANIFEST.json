@@ -9,16 +9,16 @@
    "sha256": "6bbe1ab060045a0ff1e71c978eab4d6827e96a2b0ebf68a268e1868721996105"
   },
   "README.md": {
-   "bytes": 45532,
-   "sha256": "c4b02f7def82053c7c7e4c5a5991f1c89910583484507d9c2bd8b9e98516197e"
+   "bytes": 45900,
+   "sha256": "18c3edbd762e3cacfdea462d4e4a5b0d79d0caaeb1b42186bab7d2e0ac660cfb"
   },
   "SKILL.md": {
-   "bytes": 15723,
-   "sha256": "d6977bc3f18e0d0b3ae19a55010b9396415c0ee77592589226309e849ef88676"
+   "bytes": 15880,
+   "sha256": "49207fe3cbff5d2c87e259b4c15221dc6e6ce74c7546b7e3331752f8443279b7"
   },
   "_meta.json": {
    "bytes": 130,
-   "sha256": "5683c3b7acca2834f298d46251d1e09f1037538e1fbc84891c20fbef047b2219"
+   "sha256": "61bf9b89e58a12042e373db79cf803719bc993f2b1a618cf675a0a987b03e4ba"
   },
   "agents/openai.yaml": {
    "bytes": 110,
@@ -157,8 +157,8 @@
    "sha256": "ca43b7f737b43eb552b51f4a7168d112c51ac0b46e657d35b427e9b278722f05"
   },
   "mcp/ch_cli.py": {
-   "bytes": 49639,
-   "sha256": "ff785bf00bfb46d4f974fd29162fe48a34d4913a7a7b6fbda9fac750a05a2eab"
+   "bytes": 50630,
+   "sha256": "cc363bb37e6e00860f29770c5bc6b360df667b6c6cfda5bd0dcbb1c0684b10f0"
   },
   "mcp/ch_netio.py": {
    "bytes": 19420,
@@ -169,8 +169,8 @@
    "sha256": "af071e9b1c3b9c5c8b1601174a406be428dbc3048cd4ad60ae5250f1c5b7ead2"
   },
   "mcp/ch_reports.py": {
-   "bytes": 95384,
-   "sha256": "d004ca71297b672eb5dc52f8ad56d62aa5132414766cbbca4320eb5ad4b40d42"
+   "bytes": 102194,
+   "sha256": "eb29e03fb5b6e3daf46beb2820853539fe2d3c3a629a3fd4ffd6bf5585073279"
   },
   "mcp/ch_semantic.py": {
    "bytes": 22172,
@@ -178,7 +178,7 @@
   },
   "mcp/ch_text.py": {
    "bytes": 46065,
-   "sha256": "c10273cb06e4a26eb0a68a439a0943327111995b49ab9758fa8c22ccc99b7012"
+   "sha256": "053916fd7677f056d277b740522b6c0a34c1dbbd01552414aa2840f77b230962"
   },
   "mcp/ch_verify.py": {
    "bytes": 54392,
@@ -189,8 +189,8 @@
    "sha256": "9ab89252cdc8cfca8d3e0b996d41c7884f191cb08d655cdb56b66be9bd499392"
   },
   "mcp/server.py": {
-   "bytes": 17065,
-   "sha256": "71d5a237df461cea016349a4d9e8e40498ee8fd5a530655e4d0eb93561b5644d"
+   "bytes": 18754,
+   "sha256": "97fb3f54ec3ba116bede21d962d7a3969e6ca2c711a0a1d9f20fae68a38cfd0f"
   },
   "mcp/sync_engine.sh": {
    "bytes": 2775,
@@ -213,8 +213,8 @@
    "sha256": "2ba13ead02294163ae4ee91dc24286e79a8b3465c3de521de2690f57916d8e44"
   },
   "references/faq.md": {
-   "bytes": 16613,
-   "sha256": "6448621c0d30fef723c7e00184098236b411444232b5e59c5f9bf8a38cd17960"
+   "bytes": 17092,
+   "sha256": "cedc09a853ba241bc5a4672d16f6b335d28e9df2b05ca6ecf8b9344114549e82"
   },
   "references/medical-mode.md": {
    "bytes": 3827,
@@ -241,8 +241,8 @@
    "sha256": "00a6572369ed64e0121701e2373ab42481c4a19eaa146444eb1f653a49355ade"
   },
   "scripts/ch_cli.py": {
-   "bytes": 49639,
-   "sha256": "ff785bf00bfb46d4f974fd29162fe48a34d4913a7a7b6fbda9fac750a05a2eab"
+   "bytes": 50630,
+   "sha256": "cc363bb37e6e00860f29770c5bc6b360df667b6c6cfda5bd0dcbb1c0684b10f0"
   },
   "scripts/ch_netio.py": {
    "bytes": 19420,
@@ -253,8 +253,8 @@
    "sha256": "af071e9b1c3b9c5c8b1601174a406be428dbc3048cd4ad60ae5250f1c5b7ead2"
   },
   "scripts/ch_reports.py": {
-   "bytes": 95384,
-   "sha256": "d004ca71297b672eb5dc52f8ad56d62aa5132414766cbbca4320eb5ad4b40d42"
+   "bytes": 102194,
+   "sha256": "eb29e03fb5b6e3daf46beb2820853539fe2d3c3a629a3fd4ffd6bf5585073279"
   },
   "scripts/ch_semantic.py": {
    "bytes": 22172,
@@ -262,7 +262,7 @@
   },
   "scripts/ch_text.py": {
    "bytes": 46065,
-   "sha256": "c10273cb06e4a26eb0a68a439a0943327111995b49ab9758fa8c22ccc99b7012"
+   "sha256": "053916fd7677f056d277b740522b6c0a34c1dbbd01552414aa2840f77b230962"
   },
   "scripts/ch_verify.py": {
    "bytes": 54392,
@@ -282,15 +282,15 @@
   },
   "tests/test_v120.py": {
    "bytes": 11982,
-   "sha256": "a6bef488dcd2cec8a0bcd12c0d5236e5df631bb95152a26153012b0a31f1620d"
+   "sha256": "825ddb2c0293a17dec3c890dea19859b0f553d7bc877745588f03b5184a88398"
   },
   "tests/test_v60000.py": {
    "bytes": 5641,
    "sha256": "50fcb549f42ddc2e7691bfa524104ec485b6c17d5e2de2a6682791e05e1595ee"
   },
   "tests/test_v60100.py": {
-   "bytes": 9293,
-   "sha256": "59bc4df976b5303d22bb4ee84ac436f039a63dd8fb5da74698a36c10dac968d5"
+   "bytes": 9369,
+   "sha256": "fe98adb87b7d5398f068019de8f36967b6bf7e5f071683016afc03da043e18d2"
   },
   "tests/test_v60200.py": {
    "bytes": 5120,
@@ -318,7 +318,7 @@
   },
   "tests/test_verify_refs.py": {
    "bytes": 86868,
-   "sha256": "f1158355cc7b1364af337928284a5fc2df771c64f5971e12bd9c705b36bca608"
+   "sha256": "9300b8313aa9e1437341eb80fdb2875c1301db0f442811e3b6e2fa634adbd563"
   },
   "tools/agentskills_check.py": {
    "bytes": 4904,

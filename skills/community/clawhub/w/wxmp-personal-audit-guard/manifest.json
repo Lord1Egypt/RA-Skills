@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "id": "wxmp-personal-audit-guard",
+  "slug": "wxmp-personal-audit-guard",
+  "name": "个人主体微信小程序过审安检器（2026版）",
+  "name_en": "WeChat Personal Mini-Program Pre-Flight Audit Guard",
+  "version": "1.0.0",
+  "author": {
+    "name": "CharisMao",
+    "handle": "@cnmyxs"
+  },
+  "license": "MIT-0",
+  "category": "developer-tools",
+  "tags": [
+    "wechat-miniprogram",
+    "personal-dev",
+    "audit-checklist",
+    "privacy-guide",
+    "indie-dev",
+    "offline-tool"
+  ],
+  "description": "提审前离线扫全仓，自动避开个人主体类目/AI深度合成敏感词雷区、工程打包隐患，并精准反推《小程序用户隐私保护指引》后台逐项勾选单。",
+  "description_en": "100% offline pre-flight audit scanner for WeChat personal mini-programs: detects AI/deep-synthesis trigger words, packaging traps, forced-login antipatterns, and reverse-maps wx.* APIs into an exact Privacy Guide checklist.",
+  "entry": "SKILL.md",
+  "skill_file": "SKILL.md",
+  "compatibility": [
+    "workbuddy",
+    "skillhub",
+    "red-skill",
+    "clawhub",
+    "agent-skills-v1"
+  ],
+  "triggers": [
+    "微信小程序过审安检",
+    "个人主体小程序提审自查",
+    "小程序隐私指引反推",
+    "小程序AI敏感词去敏",
+    "wxmp audit guard",
+    "wechat miniprogram preflight"
+  ],
+  "runtime": {
+    "language": "python",
+    "min_version": "3.10",
+    "dependencies": [],
+    "offline_only": true
+  },
+  "scripts": [
+    {
+      "id": "wxmp_audit_guard",
+      "path": "scripts/wxmp_audit_guard.py",
+      "command": "python3 scripts/wxmp_audit_guard.py --project <miniprogram_dir> --format markdown",
+      "deterministic": true,
+      "description": "零外部依赖 Python 3.10+ 微信小程序工程静态安检与《用户隐私保护指引》反推 CLI"
+    }
+  ],
+  "rules": [
+    "rules/personal_categories_2026.json",
+    "rules/sensitive_words_replace.json",
+    "rules/wx_privacy_api_map.json"
+  ],
+  "templates": [
+    "templates/submit_notes_template.md",
+    "templates/rejection_fix_checklist.md"
+  ],
+  "examples": [
+    "examples/demo_risky_miniprogram",
+    "examples/sample_audit_report.md"
+  ],
+  "permissions": {
+    "network": false,
+    "external_api_keys": false,
+    "telemetry": false,
+    "offline_only": true,
+    "filesystem": "read_miniprogram_project_and_optional_report_output",
+    "shell_exec": "local_python_script_only",
+    "privacy_note": "100% 本地只读静态分析小程序工程源码，不联网、不读取微信后台登录态、不上传任何源码与 AppID。"
+  }
+}

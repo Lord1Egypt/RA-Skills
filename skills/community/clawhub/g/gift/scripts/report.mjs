@@ -1,0 +1,373 @@
+// Offline only. Keep the report independent of application code and third-party packages.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { extname, join } from "node:path";
+import { parseArgs } from "node:util";
+
+const metrics = ["people","submitted","positive","shipping","pickup","pending","total","additional"];
+const quantities = metrics.slice(3);
+const reportNames = {locked:"锁量清单 · 供核对",shipping:"邮寄进度",pickup:"自提进度"};
+const orderLabels = new Map(Object.entries({
+  submitted:"待安排", batched:"已交接", label_created:"已制单", in_transit:"运输中", out_for_delivery:"派送中",
+  delivered:"已签收", pickup_ready:"待领取", picked_up:"已领取", awaiting_stock:"待库存", exception:"异常",
+  returned:"已退回", intercepting:"拦截中", intercepted:"已拦截"
+}));
+function orderStatus(row) {
+  const entries = Object.entries(row.statuses || {});
+  check(entries.every(([,count])=>Number.isSafeInteger(count) && count>0)
+    && entries.reduce((sum,[,count])=>sum+count,0)===row.total,"履约状态与份数不平。");
+  return entries.map(([state,count])=>(orderLabels.get(state) || clean(state))+" "+count).join(" · ");
+}
+function statusTotals(groups) {
+  const counts = {};
+  for (const group of groups) {
+    for (const [state, count] of Object.entries(group.statuses || {})) {
+      counts[state] = (counts[state] || 0) + count;
+    }
+  }
+  return counts;
+}
+function statusColor(state) {
+  if (state === "delivered" || state === "picked_up") return "pick";
+  if (state === "submitted" || state === "awaiting_stock") return "wait";
+  if (["exception", "returned", "intercepting", "intercepted"].includes(state)) return "warn";
+  return "ship";
+}
+const stageLabels = new Map(Object.entries({
+  proposal:"筹备", voting:"投票", intent:"数量征集", contracting:"签约",
+  final_collection:"收件信息收集", fulfillment:"发放", settlement:"结算", archived:"归档"
+}));
+function check(condition, message = "报表字段不完整，请重新查询并使用完整快照。") {
+  if (!condition) throw new Error(message);
+}
+function clean(s) {
+  check(typeof s === "string" && s.trim());
+  return s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim();
+}
+function verify(row, member = false) {
+  check(row && (member ? quantities : metrics).every(k => Number.isSafeInteger(row[k]) && row[k] >= 0));
+  check(row.total === row.shipping + row.pickup + row.pending, "份数不平，请重新取数。");
+  if (!member) check(row.positive <= row.people && row.submitted <= row.people);
+}
+function reconcile(rows, summary) {
+  for (const key of metrics) {
+    check(rows.reduce((n, r) => n + r[key], 0) === summary[key], "人数或份数与汇总不符，请重新取数。");
+  }
+}
+function status(row) {
+  if (row.pending) return "待补信息";
+  if (row.total) return "明细已齐";
+  if (row.additional) return "仅有待处理增补";
+  return row.submitted ? "有记录，当前 0 份" : "未见记录";
+}
+function snapshot(input, includePeople, showUnreported) {
+  check(!showUnreported || includePeople, "内部未报核对名单须同时指定 --people 和 --include-unreported。");
+  const { project, asOf, scope, teams, totals, members } = input;
+  check(project && scope && Array.isArray(teams));
+  verify(totals);
+  const names = new Map();
+  const grouped = new Map();
+  for (const team of teams) {
+    verify(team);
+    check(typeof team.code === "string" && !grouped.has(team.code), "团队编号缺失或重复。");
+    grouped.set(team.code, []);
+    names.set(team.name, (names.get(team.name) || 0) + 1);
+  }
+  reconcile(teams, totals);
+  if (includePeople) {
+    check(Array.isArray(members), "请用有逐人权限的 get_submission_breakdown 查询后再生成个人明细。");
+    const seen = new Set();
+    for (const member of members) {
+      verify(member, true);
+      check(typeof member.id === "string" && member.id && !seen.has(member.id), "组员编号缺失或重复。");
+      check(typeof member.submitted === "boolean" && grouped.has(member.departmentCode));
+      seen.add(member.id);
+      grouped.get(member.departmentCode).push({
+        ...member, name:clean(member.name), people:1, submitted:Number(member.submitted), positive:Number(member.total > 0)
+      });
+    }
+  }
+  const groups = teams.map(row => {
+    const people = grouped.get(row.code);
+    if (includePeople) reconcile(people, row);
+    return {
+      ...row, name:clean(row.name) + (names.get(row.name) > 1 ? " · " + clean(row.code) : ""),
+      list:people.filter(p => showUnreported || p.submitted || p.total || p.additional).sort((a,b) => b.total - a.total || a.name.localeCompare(b.name, "zh-CN"))
+    };
+  }).sort((a,b) => b.total - a.total || a.name.localeCompare(b.name, "zh-CN"));
+  check(typeof asOf === "string" && /(?:Z|[+-]\d{2}:\d{2})$/i.test(asOf) && Number.isFinite(Date.parse(asOf)));
+  const timestamp = new Intl.DateTimeFormat("sv-SE", {
+    timeZone:"Asia/Shanghai", year:"numeric", month:"2-digit", day:"2-digit",
+    hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
+  }).format(new Date(asOf)) + " 上海时间";
+  const mode = input.reportType || "current";
+  check(mode==="current" || Object.hasOwn(reportNames,mode));
+  if (mode!=="current") {
+    for (const row of [...teams,...(includePeople ? members : [])]) {
+      check(row.additional===0,"专项报表不得混入未落单增补。");
+      if (mode!=="locked") check(row.total===row[mode],"履约方式不符。");
+    }
+  }
+  const stage = stageLabels.get(project.stage) || clean(project.stage);
+  const title = (input.demo ? "模拟数据 · " : "") + clean(project.name);
+  const range = [scope.managerName && clean(scope.managerName) + "负责范围",scope.departmentName && clean(scope.departmentName),
+    scope.departmentCode && "部门 " + clean(scope.departmentCode)].filter(Boolean).join(" · ") || "项目授权范围";
+  const missing = groups.filter(t => t.people && !t.submitted && !t.total && !t.additional);
+  const todo = missing.length ? "请核对 " + missing.length + " 个未见记录的团队是否有需求。" :
+    groups.length ? "暂未发现整组无记录的团队。" : "当前范围没有在册团队，请核对筛选条件。";
+  const notes = [
+    "按当前组织的直属团队统计，正数人数只计当前需求大于零的员工。有记录且当前为零的员工不计入正数人数。",
+    "邮寄、自提和待补合计为当前需求。待处理增补 " + totals.additional + " 份单列。未见记录不代表无需求。",
+    showUnreported ? "含未见记录员工，仅限内部核对。未见记录不等于必须提交，请先确认是否有需求。" :
+    includePeople ? "含个人明细，仅限对应授权人核对。仅列有记录、有需求或有待处理增补的员工。" : "仅含团队汇总。"
+  ];
+  const unreported = showUnreported ? groups.flatMap(g => g.list
+    .filter(p=>!p.submitted && !p.total && !p.additional).map(p=>g.name + " · " + p.name)) : [];
+  if (mode!=="current") {
+    check(!showUnreported,"只有实时在册进度含未报人员。");
+    const locked = mode==="locked";
+    if (locked) check(Number.isFinite(Date.parse(project.quantityLockedAt)),"缺少锁量时间。");
+    const time = locked ? new Date(project.quantityLockedAt).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false}) : "";
+    const guide = locked ? "请核对锁量时的份数。如有差异请反馈运营，本表不代替审批或最新履约清单。"
+      : "仅统计有效明细，状态按份数列示。此表不用于仓配交接、领取核销或发信。";
+    const caption = locked ? "锁量时间 "+time+"（上海时间） · 不含公共预留和锁量后的变动。" : "按当前费用部门统计，不含取消记录。";
+    return {title, range, stage:reportNames[mode], timestamp, mode, t:totals, groups, todo:guide, caption,
+      missing:[], unreported:[], includePeople, notes:[caption,"一人涉及多个部门按提单人次统计。仅供对应授权范围核对，不得跨部门转发。"]};
+  }
+  return { title, range, stage, timestamp, t:totals, groups, todo, missing, notes, includePeople, unreported };
+}
+
+const h = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md = value => h(value).replace(/[\\`*_{}[\]()#+.!|~\-]/g, "\\$&");
+function tableData(model, people) {
+  const rows = [];
+  if (model.mode) {
+    const locked = model.mode==="locked";
+    for (const group of model.groups) {
+      for (const item of people ? group.list : [group]) {
+        rows.push([group.name,people ? item.name : item.positive,item.total,
+          ...(locked ? [item.shipping,item.pickup,item.pending] : [orderStatus(item)])]);
+      }
+    }
+    return [["部门",people?"提单人":"提单人次","合计",...(locked?["邮寄","自提","待补"]:["状态 · 份数"])],...rows];
+  }
+  for (const group of model.groups) {
+    if (people) {
+      for (const p of group.list) rows.push([group.name, p.name, p.total, p.shipping, p.pickup, p.pending, p.additional, status(p)]);
+    } else rows.push([group.name, group.positive, group.total, group.shipping, group.pickup, group.pending, group.additional, status(group)]);
+  }
+  return [["直属团队", people ? "姓名" : "正数人数", "合计", "邮寄", "自提", "待补", "增补另计", "进度"], ...rows];
+}
+function markdown(model) {
+  const { title, range, stage, timestamp, t, todo, missing, notes } = model;
+  const breakdown = model.mode && model.mode !== "locked"
+    ? "状态分布：" + (orderStatus({ statuses: statusTotals(model.groups), total: t.total }) || "暂无明细")
+    : "邮寄 " + t.shipping + " 份 / 自提 " + t.pickup + " 份 / 待补 " + t.pending + " 份";
+  const lines = ["# " + md(title), "", [range,stage,timestamp].map(md).join(" · "), "",
+    model.mode ? "**合计 "+t.total+" 份** · "+t.positive+" 提单人次" :
+      "**当前 " + t.total + " 份** · " + t.positive + " 人有需求 · " + t.submitted + " 人有记录",
+    "", breakdown, "", todo, ...(missing.length ? [missing.map(g => md(g.name)).join("、")] : [])];
+  if (model.unreported.length) lines.push("", "**内部核对 · 未见记录 " + model.unreported.length + " 人**", model.unreported.map(md).join("、"));
+  for (const personal of (model.includePeople ? [false,true] : [false])) {
+    const [head,...rows] = tableData(model,personal);
+    lines.push("", personal ? "## 个人明细" : "## 团队进度", "",
+      "| " + head.join(" | ") + " |", "| " + head.map((label,index)=>index<2?"---":"---:").join(" | ") + " |",
+      ...rows.map(row => "| " + row.map(md).join(" | ") + " |"));
+  }
+  return [...lines,"",...notes,""].join("\n");
+}
+function csvCell(value) {
+  if (typeof value === "number") return String(value);
+  // Treat formula markers following whitespace or invisible format characters as text.
+  const text = /^[\s\p{Cf}]*[=+@\-＝＋＠－]/u.test(value) ? "'" + value : value;
+  return '"' + text.replaceAll('"','""') + '"';
+}
+function csv(model) {
+  const {title, range, stage, timestamp} = model;
+  const [head,...rows] = tableData(model,model.includePeople);
+  return "\ufeff" + [["项目","范围","阶段","取数时点",...head],...rows.map(row =>
+    [title,range,stage,timestamp,...row])].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+const styles = `
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f8;color:#173042;font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:850px;margin:32px auto;background:#fff;border-radius:20px;box-shadow:0 12px 50px #122e4712}
+header{background:#102e47;color:#fff;padding:30px 36px 26px;border-radius:20px 20px 0 0}
+.flex{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;justify-content:space-between}
+.small,footer{font-size:13px;color:#516779}header .small{color:#c6d9e7}header .kicker{color:#88ead0;letter-spacing:2px;font-weight:600}
+h1{font-size:25px;line-height:1.35;letter-spacing:.5px;margin:17px 0 4px}h2{font-size:18px;margin:26px 0 10px}
+.hero{font-size:46px;color:white;font-weight:700;letter-spacing:-1px;line-height:1.25}
+.key{margin:22px 0 4px}.key>span{display:inline-block}
+section{padding:22px 36px 24px}p{margin:4px 0}
+.graph{height:9px;display:flex;border-radius:8px;overflow:hidden;background:#e6edf2}
+.ship{background:#286ccb}.pick{background:#009b82}.wait{background:#e5a041}.warn{background:#d45252}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:10px 0 20px}
+.legend i{display:inline-block;border-radius:50%;width:9px;height:9px;margin-right:5px}
+aside{background:#eff6fc;color:#255581;padding:12px 16px;border-radius:10px}
+aside strong{display:block;color:#193e60}
+article{border-top:1px solid #e1e9ee;padding:12px 0;break-inside:avoid}
+.unit{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}
+.unit b{font-size:16px}.amount{font-weight:700;font-size:18px;margin-left:auto}
+.badge{font-size:12px;border-radius:6px;padding:2px 8px;background:#def6ee;color:#006953}
+.amber{color:#8e5013;background:#fff1d9}.neutral{color:#445669;background:#edf2f6}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e1e9ee;text-align:right;padding:8px 4px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-size:13px;color:#50697c;font-weight:600}
+.overview td:nth-child(3){font-weight:700;color:#125899}
+.overview td:nth-child(1){width:34%}
+.overview tr:nth-child(even){background:#f5f8fb}
+.mini{height:5px;border-radius:4px;background:#dfeafa;margin:4px 0}
+.mini i{display:block;height:100%;border-radius:4px;background:#2875c9}
+.overview th{background:#e8f0f7;color:#234661}
+.overview tfoot td{background:#eaf2fa;font-weight:700;color:#12395a;border-top:2px solid #bfd3e6}
+.share{font-size:11px;color:#516779;margin-left:6px;font-weight:500}
+.overview thead{display:table-header-group}
+footer{padding-top:16px;border-top:1px solid #dde7ef;margin-top:18px}
+@media(max-width:620px){
+body{font-size:14px}main{margin:0;border-radius:0}header,section{padding:19px 16px;border-radius:0}
+.overview thead{display:none}.overview td:nth-child(1){width:auto}
+h1{font-size:22px}.hero{font-size:40px}.legend{gap:4px 10px;font-size:13px}
+table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid #dfe8ef;padding:8px 0;break-inside:avoid}
+td{padding:2px 1px;text-align:left;border:0}td:nth-child(1){grid-column:span 2;color:#50697c}td:nth-child(2){grid-column:span 3;font-weight:650}
+td:nth-child(n+3)::before{display:block;color:#536879;font-size:11px;content:attr(data-label)}
+td:last-child{grid-column:1/-1;color:#586c7a;font-size:12px}td:last-child::before{display:none}
+}
+@media print{
+@page{size:A4;margin:13mm}body{background:white;font-size:12px}main{margin:0;box-shadow:none;max-width:none}
+.overview{print-color-adjust:exact}thead{display:table-header-group}
+header{background:white;color:#16344b;padding:0 0 10px}header .small,header .kicker,.hero{color:#14354e}
+section{padding:0}.hero{font-size:30px}h1{font-size:20px;margin-top:8px}.key{margin-top:8px}
+h2{break-after:avoid;font-size:15px;margin:12px 0 6px}aside,tr,footer{break-inside:avoid}
+article{padding:6px 0}.unit b,.amount{font-size:14px}.small,footer,th,td{font-size:11px}
+th,td{padding:5px 3px}.legend{margin:6px 0 10px}.graph,.legend{break-after:avoid}
+aside{padding:7px 10px}footer{margin-top:10px;padding-top:6px}.graph,.legend i{print-color-adjust:exact}
+}`;
+function distributionTables(model) {
+  const max = model.groups[0]?.total || 1;
+  const locked = model.mode === "locked";
+  return [false,...(model.includePeople?[true]:[])].map(personal=>{
+    const [head,...rows] = tableData(model,personal);
+    const body = rows.map(row=>{
+      const share = !personal && locked && model.t.total ? '<span class="share">'+(Math.round(row[2]*1000/model.t.total)/10)+'%</span>' : "";
+      const bar = personal ? "" : '<div class="mini"><i style="width:'+Math.round(100*row[2]/max)+'%"></i></div>';
+      return "<tr>"+row.map((value,index)=>'<td data-label="'+head[index]+'">'+h(value)+(index===0?share+bar:"")+"</td>").join("")+"</tr>";
+    }).join("");
+    const footCells = !personal && rows.length
+      ? ["合计", model.t.positive, model.t.total,
+          ...(locked ? [model.t.shipping, model.t.pickup, model.t.pending]
+            : [orderStatus({ statuses: statusTotals(model.groups), total: model.t.total }) || "—"])]
+      : null;
+    const foot = footCells ? '<tfoot><tr>'+footCells.map((value,index)=>'<td data-label="'+head[index]+'">'+h(value)+'</td>').join("")+'</tr></tfoot>' : "";
+    return '<h2>'+(personal?"提单明细":"部门总表 · "+rows.length+" 个部门")+'</h2><table class="overview"><thead><tr>'+
+      head.map(label=>"<th>"+label+"</th>").join("")+"</tr></thead><tbody>"+body+"</tbody>"+foot+"</table>";
+  }).join("");
+}
+function html(model) {
+  const { title,range,stage,timestamp,t,groups,missing,todo,notes } = model;
+  const reminder = model.unreported.length ? "<p><strong>内部核对 · 未见记录 " + model.unreported.length + " 人</strong>"
+    + model.unreported.map(h).join("、") + "。请先核实是否有需求。</p>" : "";
+  const bars = model.mode && model.mode !== "locked"
+    ? Object.entries(statusTotals(groups)).map(([state, count]) => [statusColor(state), orderLabels.get(state) || clean(state), count])
+    : [["ship","邮寄",t.shipping],["pick","自提",t.pickup],["wait","待补",t.pending]];
+  const [head,...rows] = model.includePeople && !model.mode ? tableData(model,true) : [[]];
+  const table = rows.length ? `<h2>个人明细</h2><table><thead><tr>${head.map(c=>"<th>"+c+"</th>").join("")}</tr></thead>
+  <tbody>${rows.map(row=>"<tr>"+row.map((v,i)=>'<td data-label="'+head[i]+'">'+h(v)+"</td>").join("")+"</tr>").join("")}</tbody></table>` : "";
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>${h(title)} · 团队进度</title><style>${styles}</style></head>
+<body><main><header><div class="flex small"><span class="kicker">${model.mode?h(stage):"礼品需求进度"}</span><span>${h(timestamp)}</span></div>
+<h1>${h(title)}</h1><div class="small">${h(range)}　/　${model.mode ? (groups.length>1 ? "运营内部 · 请按部门分发" : "仅供本部门核对") : h(stage)}</div>
+${model.caption ? '<p class="small">'+h(model.caption)+'</p>' : ""}
+<div class="flex key"><span><span class="hero">${t.total}</span> 份</span><span>${model.mode?t.positive+" 提单人次":t.positive+" 人有需求　"+t.submitted+" 人有记录"}</span></div>
+</header><section><div class="graph" aria-hidden="true">${bars.map(([cls,,n])=>'<i class="'+cls+'" style="width:'+(t.total ? n*100/t.total : 0)+'%"></i>').join("")}</div>
+<div class="legend">${bars.map(([cls,label,n])=>'<span><i class="'+cls+'"></i>'+label+" <b>"+n+"</b> 份</span>").join("")}</div>
+<aside><strong>${h(todo)}</strong>${missing.map(g=>h(g.name)).join("、")}${!model.mode && t.pending ? "<p>"+t.total+" 份中有 "+t.pending+" 份待补收件信息或选择自提。</p>" : ""}${reminder}</aside>
+${model.mode?distributionTables(model):`
+<div class="flex"><h2>团队进度</h2><span class="small">${groups.length} 个直属团队 · ${t.people} 人在册</span></div>
+${groups.map(g=>`<article><div class="unit"><b>${h(g.name)}</b><span class="badge ${g.pending || g.additional || !g.submitted && !g.total ? "amber" : !g.total ? "neutral" : ""}">${status(g)}</span><span class="amount">${g.total} 份</span></div>
+<div class="flex small"><span>${g.people} 人在册 · ${g.positive} 人有需求 · ${g.submitted} 人有记录</span><span>邮寄 ${g.shipping}　自提 ${g.pickup}　待补 ${g.pending}${g.additional ? "　增补另计 "+g.additional : ""}</span></div></article>`).join("")}
+${table}`}<footer>${notes.filter(note=>note!==model.caption).map(note=>"<p>"+h(note)+"</p>").join("")}</footer></section></main></body></html>\n`;
+}
+
+export function wecomSummary(data) {
+  const model = snapshot(data, false, false);
+  const { title, range, timestamp, mode, t, missing, groups } = model;
+  if (mode === "locked") {
+    return `【锁量清单核对】${title}（${range}）已锁量，本次共 ${t.total} 份（邮寄 ${t.shipping} / 自提 ${t.pickup} / 待补 ${t.pending}），详见附件大表。请核对，有差异请及时反馈运营。`;
+  }
+  if (mode === "shipping" || mode === "pickup") {
+    const label = mode === "shipping" ? "邮寄" : "自提";
+    const statusText = orderStatus({ statuses: statusTotals(groups), total: t.total }) || "暂无明细";
+    return `【${label}进度同步】${title}（${range}，截至 ${timestamp}）当前有效${label}共 ${t.total} 份（${statusText}），详见附件进度表。`;
+  }
+  const missingPart = missing.length ? ` 未见记录团队：${missing.map(g => g.name).join("、")}，请帮忙核对是否有需求。` : "";
+  const pendingPart = t.pending ? ` 其中 ${t.pending} 份待补收件信息，请对应团队跟进。` : "";
+  return `【礼品数量进度】${title}（${range}，截至 ${timestamp}）当前共提报 ${t.total} 份（邮寄 ${t.shipping} / 自提 ${t.pickup} / 待补 ${t.pending}），${t.positive} 人有需求。${missingPart}${pendingPart} 详见附件，谢谢！`;
+}
+
+export function renderReport(data, format = "html", includePeople = false, showUnreported = false) {
+  const render = new Map([["html", html], ["md", markdown], ["csv", csv]]).get(format);
+  check(render, "输出文件扩展名只能为 .html、.md 或 .csv。");
+  return render(snapshot(data, includePeople, showUnreported));
+}
+
+async function openBrowser() {
+  const { chromium } = await import("playwright").catch(() => {
+    throw new Error("图片或 PDF 需要本机 Playwright 和 Google Chrome。也可改为输出 .html。");
+  });
+  return chromium.launch({channel:"chrome",headless:true});
+}
+
+export async function exportReports(data, values) {
+  const format = extname(values.out).slice(1).toLowerCase();
+  const print = format==="png" || format==="pdf";
+  const render = report=>renderReport(report,print?"html":format,Boolean(values.people),Boolean(values["include-unreported"]));
+  const main = render(data);
+  check(!values.split || !values["include-unreported"],"内部未报名单不可批量分发。");
+  const browser = print ? await openBrowser() : null;
+  try {
+    const page = await browser?.newPage({offline:true,javaScriptEnabled:false,viewport:{width:850,height:800},deviceScaleFactor:1.5});
+    async function save(path,content) {
+      let output = content;
+      if (page) {
+        await page.setContent(content);
+        if (format==="pdf") output = await page.pdf({format:"A4",preferCSSPageSize:true,printBackground:true,
+          displayHeaderFooter:true,headerTemplate:"<div></div>",
+          footerTemplate:'<div style="width:100%;text-align:center;font-size:9px;color:#657586"><span class="pageNumber"></span> / <span class="totalPages"></span></div>'});
+        else {
+          const height = (await page.locator("main").boundingBox()).height;
+          check(height < 15000,"报告过长，请按团队拆分或改用 PDF。");
+          output = await page.screenshot({fullPage:true,type:"png"});
+        }
+      }
+      writeFileSync(path,output,{flag:"wx",mode:0o600});
+    }
+    if (values.split) mkdirSync(values.split,{mode:0o700});
+    await save(values.out,main);
+    if (values.split) {
+      for (const [index,team] of data.teams.entries()) {
+        const scope = {departmentCode:team.code,departmentName:team.name};
+        const part = {...data,scope,teams:[team],totals:team,members:data.members?.filter(row=>row.departmentCode===team.code)};
+        const label = clean(team.name).replace(/[^\p{L}\p{N}_-]/gu,"_").slice(0,40);
+        const filename = String(index+1).padStart(3,"0")+"-"+label+"."+format;
+        await save(join(values.split,filename),render(part));
+      }
+    }
+  } finally { await browser?.close(); }
+}
+
+if (import.meta.main) {
+  try {
+    const { values } = parseArgs({options: {input:{type:"string"},out:{type:"string"},split:{type:"string"},people:{type:"boolean"},"include-unreported":{type:"boolean"}}});
+    check(values.input && values.out, "用法：node report.mjs --input 文件或- --out 进度.html [--people]");
+    const data = JSON.parse(readFileSync(values.input === "-" ? 0 : values.input,"utf8"));
+    await exportReports(data,values);
+  } catch (error) {
+    console.error(error instanceof SyntaxError ? "无法解析 JSON 快照。" :
+      error.code === "EEXIST" ? "输出文件已存在，请换一个新文件名。" :
+      error.code || error instanceof TypeError ? "报表参数、输入或输出异常。" : error.message);
+    process.exitCode = 1;
+  }
+}

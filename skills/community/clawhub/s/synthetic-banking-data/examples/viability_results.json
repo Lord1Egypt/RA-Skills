@@ -1,0 +1,61 @@
+{
+ "usefulness": {
+  "bank_A_rows": 468630,
+  "bank_B_rows": 464589,
+  "gen_seconds": [
+   14.8,
+   14.4
+  ],
+  "fraud_rows_B": 456,
+  "fraud_cases_B": 60,
+  "base_rate_B": 0.00098,
+  "average_precision": 0.659,
+  "precision_at_threshold": 0.804,
+  "recall_at_threshold": 0.748,
+  "case_detection_rate": 0.933,
+  "recall_by_typology": {
+   "account_takeover": 0.62,
+   "atm_cashout": 0.745,
+   "bust_out": 0.028,
+   "card_not_present": 0.577,
+   "card_testing": 1.0,
+   "money_mule": 0.879
+  }
+ },
+ "calibration": {
+  "calibrated": {
+   "verdict": "PASS",
+   "sections": {
+    "schema": "pass",
+    "univariate": "pass",
+    "coverage": "pass",
+    "missingness": "pass",
+    "associations": "pass",
+    "detectability": "pass",
+    "privacy": "pass"
+   },
+   "category_tvd": 0.0083,
+   "amount_ks_d": 0.0032,
+   "hour_tvd": 0.0015,
+   "channel_tvd": 0.0068,
+   "detectability_auc": 0.5048
+  },
+  "default": {
+   "verdict": "WARN",
+   "sections": {
+    "schema": "pass",
+    "univariate": "warn",
+    "coverage": "pass",
+    "missingness": "pass",
+    "associations": "pass",
+    "detectability": "warn",
+    "privacy": "pass"
+   },
+   "category_tvd": 0.1307,
+   "amount_ks_d": 0.1011,
+   "hour_tvd": 0.0474,
+   "channel_tvd": 0.126,
+   "detectability_auc": 0.6509
+  }
+ }
+}

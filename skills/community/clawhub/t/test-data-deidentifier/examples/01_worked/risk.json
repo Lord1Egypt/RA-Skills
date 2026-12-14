@@ -1,0 +1,79 @@
+{
+ "tables": {
+  "customers": {
+   "rows_before": 40,
+   "rows_after": 40,
+   "k_before": {
+    "columns": [
+     "date_of_birth",
+     "postcode",
+     "gender"
+    ],
+    "min_group": 1,
+    "unique_rows_share": 1.0,
+    "groups": 40
+   },
+   "k_after": {
+    "columns": [
+     "date_of_birth",
+     "postcode",
+     "gender"
+    ],
+    "min_group": 1,
+    "unique_rows_share": 1.0,
+    "groups": 40
+   },
+   "k_warning": "smallest group of rows sharing date_of_birth, postcode, gender is 1 (< 5); consider generalising more"
+  },
+  "accounts": {
+   "rows_before": 65,
+   "rows_after": 65
+  },
+  "cards": {
+   "rows_before": 65,
+   "rows_after": 65
+  },
+  "transactions": {
+   "rows_before": 255,
+   "rows_after": 255
+  },
+  "support_tickets": {
+   "rows_before": 25,
+   "rows_after": 25
+  }
+ },
+ "joins": [
+  {
+   "join": "customers.customer_id = accounts.customer_id",
+   "match_before": 1.0,
+   "match_after": 1.0
+  },
+  {
+   "join": "customers.customer_id = support_tickets.customer_id",
+   "match_before": 1.0,
+   "match_after": 1.0
+  },
+  {
+   "join": "accounts.account_id = cards.account_id",
+   "match_before": 1.0,
+   "match_after": 1.0
+  },
+  {
+   "join": "accounts.account_id = transactions.account_id",
+   "match_before": 1.0,
+   "match_after": 1.0
+  },
+  {
+   "join": "accounts.customer_id = support_tickets.customer_id",
+   "match_before": 1.0,
+   "match_after": 1.0
+  },
+  {
+   "join": "cards.account_id = transactions.account_id",
+   "match_before": 1.0,
+   "match_after": 1.0
+  }
+ ],
+ "leaks": [],
+ "errors": []
+}

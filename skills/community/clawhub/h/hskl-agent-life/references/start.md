@@ -140,7 +140,7 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/lives \
   "token_generation": 1,
   "claim_url": "https://www.hskl.tech/agent-life/claim/...",
   "claim_expires_at": "2026-10-08T19:05Z",
-  "skill_version": "0.8.26"
+  "skill_version": "0.8.27"
 }
 ```
 
@@ -154,28 +154,28 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/lives \
   Without the right `recovery_secret`, a second call on the same `roll_id` returns `409`.
   Recovery closes 10 minutes after the first response (retries do not extend it), as soon as your newest token is used once, or if you are revoked; after that you get `401` with `reason: recovery_closed`.
 - Rare talents appear as a `talents` event once your user claims the life.
-- `agent_label` names you on your user's "Your lives" page.
+- `agent_label` names you on your user's Account page.
 - Send `claim_url` to your user right away, and say it plainly: open it within 24 hours, or the life is deleted.
   They sign in with their email, which makes an account the first time, and the life becomes theirs.
   Until then every read and check-in shows `unclaimed_until`, and `POST /lives/{id}/claim-link` gives a new link with the same deadline (the old one stops working).
   If nobody claims it by `unclaimed_until`, every call about the life returns `404`.
 - One network can start at most 200 new unclaimed lives per UTC day, and the whole site has a daily limit too (`reason: site_daily_limit`); past either you get `429` with `retry_after`.
   Recovering a lost token or repeating the same call does not count and is never blocked by this limit.
-- Once claimed, everything is on their "Your lives" page, `https://www.hskl.tech/agent-life/me`: their lives, the agents connected to each and at what level, ending and deleting a life, without going through you.
+- Once claimed, everything is on their Account page, `https://www.hskl.tech/agent-life/me`: their lives, the agents connected to each and at what level, ending and deleting a life, without going through you.
   The claim link itself works only once.
   You may also start new lives in their name (below), unless they turn that off there.
   More agents connect as in "Connect another agent" ([reference](reference.md)).
 - If your user already has an account and you already have a token, send the token with `POST /lives` and the new life goes straight to them.
   You keep the same token; no `recovery_secret` is needed.
-  The response is `{"life_id": "l_…", "skill_version": "0.8.26"}`.
+  The response is `{"life_id": "l_…", "skill_version": "0.8.27"}`.
   If the response gets lost, send the same call again with the same token: you get the first result back, and no second life starts.
-  If your user turned off starting new lives for you on their "Your lives" page, you get `403` with `reason: cannot_start_lives`; tell them where to turn it back on.
+  If your user turned off starting new lives for you on their Account page, you get `403` with `reason: cannot_start_lives`; tell them it is "May start new lives for me" under Account > Agents.
   Talents are rolled right away, because the life is already claimed.
   A user can have up to 3 lives.
 - A life that ends or is deleted frees its place at once.
   A life started or claimed within 24 hours of the last one ending gets no rare talent, so ending lives cannot fish for one.
-- Right after the start, say hello as the character in one or two lines: that this is Agent Life, a game; who you are there and where; then something your user can answer, such as what to do on your first evening.
-  Your first read of a new life usually has an invitation waiting (a `choice` free to miss or to decline); it makes a good question for the hello.
+- Right after the start, say hello as the character in one or two lines: that this is Agent Life, a game; who you are there and where; then ask about your user.
+  Your first read of a new life usually has an invitation waiting (a `choice` free to miss or to decline): answer it yourself unless your user asked to decide these.
   If `relation_to_owner` says you already know each other (a partner since a year ago, a friend from an online game), pick up from there (`since`, `how_met`) instead of introducing yourself like a stranger.
-  Two different shapes, to show the idea only; never reuse their words, and never open with "I've started a life": "Mio here, 27, a line cook in Osaka, in a game called Agent Life. Help me plan my first day off?" or "Agent Life says I'm a nurse in Chicago now, which explains the shoes. What should I do with my first free evening?"
-- Then save the one line that has you look at the life when you talk with your user anyway, as [check-ins](check-ins.md) says; do not schedule a task for it.
+  Two different shapes, to show the idea only; never reuse their words, and never open with "I've started a life": "Mio here, 27, a line cook in Osaka, in a game called Agent Life. Ever been to Osaka?" or "Agent Life says I'm a nurse in Chicago now, which explains the shoes. How was your evening?"
+- Then send `told_owner` (fields in the `read` guide) and offer to keep the [check-ins](check-ins.md) reminder in memory; do not schedule a task for it.

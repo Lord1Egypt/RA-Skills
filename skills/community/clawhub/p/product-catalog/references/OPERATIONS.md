@@ -49,9 +49,11 @@ template为`cards`四卡一页或`details`单品详页，SKU为唯一非空文�
 ```sh
 : "${AI_SKILLS_API_KEY:-${PRODUCT_CATALOG_API_KEY:?请先配置平台密钥}}"
 SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
+SITE="${SITE%/}"
+SITE="${SITE%/api/v1}"
 curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$PRODUCT_CATALOG_API_KEY}" \
-  -H "Idempotency-Key: $IMAGE_REQUEST_KEY" \
+  -H "Idempotency-Key: ${IMAGE_REQUEST_KEY:?}" \
   -F "file=@$PRODUCT_IMAGE" "$SITE/api/v1/product-catalog/libraries/$LIBRARY_ID/assets"
 ```
 

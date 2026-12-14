@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).with_name("list-active-items.py")
+SCRIPT = Path(__file__).with_name("gitlab_queue") / "active_items.py"
 
 
 def issue(iid):

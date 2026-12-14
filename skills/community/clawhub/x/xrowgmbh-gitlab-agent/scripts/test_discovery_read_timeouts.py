@@ -14,7 +14,7 @@ DIRECTORY = Path(__file__).resolve().parent
 
 
 def load():
-    spec = importlib.util.spec_from_file_location("read_timeouts", DIRECTORY / "list-active-items.py")
+    spec = importlib.util.spec_from_file_location("read_timeouts", DIRECTORY / "gitlab_queue" / "active_items.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -48,6 +48,29 @@ class DiscoveryReadTimeoutTests(unittest.TestCase):
         self.sleep.assert_called_once_with(1)
         self.assertEqual(self.stderr.getvalue(), "")
         self.assertEqual(self.active.PROBLEMS[0]["code"], "read-retried")
+
+    def cli_timeout(self, method="Get"):
+        return subprocess.CalledProcessError(
+            1, ["glab", "api"], stderr=f'  ERROR  \n  {method} "https://gitlab.example/api/v4/user": '
+            'dial tcp: lookup        \n  gitlab.example: i/o timeout.\n',
+        )
+
+    def test_cli_dns_timeout_retries_the_identical_rest_read(self):
+        with patch.object(self.active.subprocess, "run", side_effect=[self.cli_timeout(), response({"id": 99})]) as run:
+            self.assertEqual(self.active.api_json("user"), {"id": 99})
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+        self.sleep.assert_called_once_with(1)
+        self.assertEqual([p["code"] for p in self.active.PROBLEMS], ["read-retried"])
+
+    def test_cli_dns_timeout_in_graphql_never_retries_more_than_once(self):
+        problem = self.cli_timeout("Post")
+        with patch.object(self.active.subprocess, "run", side_effect=problem) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.active.graphql_json("query{currentUser{id}}", {})
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+        self.sleep.assert_called_once_with(1)
+        self.assertNotIn("gitlab.example", json.dumps(self.active.PROBLEMS))
 
     def test_pagination_retries_same_page_without_skipping_or_duplicating(self):
         self.active.PER_PAGE = 2
@@ -127,8 +150,10 @@ class DiscoveryReadTimeoutTests(unittest.TestCase):
                 patch.object(self.active, "unassigned_incidents", side_effect=incidents), \
                 patch.object(self.active.subprocess, "run", side_effect=[response({"id": 99, "username": "robot"}), self.timeout(), self.timeout()]) as run, \
                 redirect_stdout(output):
-            self.assertEqual(self.active.main(), 69)
-        self.assertEqual(json.loads(output.getvalue()), [])
+            with self.assertRaises(RuntimeError):
+                self.active.discover_items()
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("discovery-failed", [p["code"] for p in self.active.PROBLEMS])
         self.assertEqual(run.call_count, 3)
 
 

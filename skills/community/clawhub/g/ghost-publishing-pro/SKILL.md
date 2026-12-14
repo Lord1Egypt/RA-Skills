@@ -1,7 +1,7 @@
 ---
 name: ghost-publishing-pro
-version: 2.6.1
-description: "Headless Ghost publishing. Write, audit, and automate your entire Ghost operation from your AI workflow — 18 workflows covering article publishing, newsletter sends (including already-published posts), batch imports, site health audits, email performance, bulk excerpt push, and GSC indexing repair. Admin API only. No browser, no dashboard, no context switching."
+version: 2.6.2
+description: "Headless Ghost publishing. Write, audit, and automate your entire Ghost operation from your AI workflow — 18 workflows covering article publishing, newsletter sends (including already-published posts), batch imports, site health audits, email performance, bulk excerpt push, and GSC indexing repair. Admin API only. No browser automation. Deletes and newsletter sends require explicit user confirmation."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/ghost-publishing-pro
 credentials:
@@ -12,8 +12,12 @@ binaries:
   - node
   - curl
   - python3
-license: MIT
-metadata: ~
+license: MIT-0
+metadata:
+  openclaw:
+    requires:
+      bins: [node, curl, python3]
+      config: ["~/.openclaw/credentials/ghost-admin.json"]
 ---
 
 # Ghost Publishing Pro
@@ -49,6 +53,27 @@ metadata: ~
     <question>Is the video a native Lexical `embed` card, not a raw iframe inside an HTML card?</question>
     <pass_action>Proceed.</pass_action>
     <fail_action>Stop. Email clients strip iframes but keep their wrapper, leaving a blank 16:9 gap and NO link to the video (production failure 2026-10-13, repeated 2026-10-15). Replace with a Lexical embed node: {"type":"embed","version":1,"url":"https://www.youtube.com/watch?v={VIDEO_ID}","embedType":"video","html":<YouTube oEmbed html>,"metadata":<oEmbed JSON>,"caption":""}. Get html/metadata from https://www.youtube.com/oembed?url=...&amp;format=json. Ghost renders it responsive on web and as a linked thumbnail with play button in email. Never use the padding-top wrapper.</fail_action>
+  </gate>
+
+  <gate id="newsletter_send_confirmation" priority="3" severity="hard" scope="pre_publish">
+    <condition>About to make any call that sends a newsletter email (publish with `newsletter`/`email_segment`, or Workflow 18)</condition>
+    <question>Have I told the user which newsletter, which segment, and the approximate recipient count, and received an explicit yes for this specific send?</question>
+    <pass_action>Proceed.</pass_action>
+    <fail_action>Stop. State the post title, newsletter slug, segment, and approximate recipient count (from the members count for that segment), then wait for an explicit yes. A send cannot be recalled.</fail_action>
+  </gate>
+
+  <gate id="delete_confirmation" priority="3" severity="hard" scope="pre_delete">
+    <condition>About to delete a post, page, or tag</condition>
+    <question>Has the user confirmed the exact ID and title (or tag name) and explicitly approved deletion?</question>
+    <pass_action>Proceed.</pass_action>
+    <fail_action>Stop. Show the ID and title, offer unpublishing (set status to draft) as the reversible alternative, and wait for an explicit yes. Deletion cannot be undone.</fail_action>
+  </gate>
+
+  <gate id="automation_opt_in" priority="4" severity="hard" scope="pre_automation">
+    <condition>About to create a cron job, scheduled task, or webhook (Workflows 9 and 11)</condition>
+    <question>Did the user explicitly ask for this automation and approve its schedule, target, and what it will do?</question>
+    <pass_action>Proceed.</pass_action>
+    <fail_action>Stop. Automations are opt-in. Describe exactly what would be created and wait for approval. Never create one on your own initiative.</fail_action>
   </gate>
 
   <gate id="bulk_write_approval" priority="4" severity="hard" scope="pre_bulk">
@@ -125,7 +150,7 @@ This skill uses Ghost's Admin API. Here's exactly what it does with your credent
 
 **Recommended setup:** Create a dedicated integration key (Settings > Integrations > Add custom integration > Admin API Key). This covers the full publishing workflow with minimal scope.
 
-The skill never stores credentials beyond the file you configure. Tokens are captured to shell variables and never logged or printed to stdout. No external calls outside your Ghost instance.
+The skill never stores credentials beyond the file you configure. Tokens are captured to shell variables and never logged or printed to stdout. Core calls go only to your Ghost instance (see Network calls below).
 
 ### Security Model
 
@@ -135,7 +160,7 @@ This skill is designed around minimal-scope credential use. Here's exactly how c
 
 **The credentials file is read-only at runtime.** The skill reads `~/.openclaw/credentials/ghost-admin.json` to generate a short-lived JWT (5-minute expiry). Nothing is written back to the file. Tokens are captured to shell variables, never logged or persisted.
 
-**No external calls outside your Ghost instance.** Every API call targets your Ghost domain only. No third-party services, no telemetry, no data leaves your site.
+**Network calls.** Core publishing calls go only to your Ghost domain. One optional exception: when you embed a YouTube video, the skill fetches public embed data from YouTube's oEmbed endpoint (no credentials sent). Analytics tools (Plausible, Fathom, GA4) and Google Search Console are used only if you set them up yourself with your own keys. No telemetry.
 
 **Revocation is instant.** If you need to cut access, delete the integration in Ghost Admin → Settings → Integrations. All tokens derived from that key immediately stop working.
 
@@ -299,7 +324,7 @@ See `references/api.md` for complete endpoint documentation, error codes, and to
 - `tags` in `fields` param causes `400 BadRequestError` — use `&include=tags` instead
 - External script tag in code injection pointing to a local/LAN hostname will silently fail on the live HTTPS site — mixed content + Private Network Access policy blocks it. All search/widget JS must be inline in the code injection block.
 - `PUT /admin/settings/` always returns `403` with integration tokens — site settings are outside this skill's scope
-- `GET /admin/integrations/` also returns `403` — get Content API key from site HTML source instead (`data-key=` attribute on portal/search script tags)
+- `GET /admin/integrations/` also returns `403` — copy the Content API key yourself from Ghost Admin > Settings > Integrations
 - **Custom theme: `{{content}}` must be triple-braced** — in any custom `.hbs` template, always use `{{{content}}}` (three braces). Double-braced `{{content}}` escapes the HTML and renders `undefined` instead of the post body.
 - **Custom excerpts drive search** — Ghost's Content API `fields=excerpt` returns the custom excerpt, not body text. If a post needs to surface in client-side search for a keyword, that keyword must appear in the custom excerpt.
 - **Links inside HTML cards in Lexical are double-escaped** — regex on `"url":"..."` fields won't find them. Use `json.dumps(lexical)` → string replace → `json.loads()` to safely find and replace any URL pattern inside embedded HTML.
@@ -310,7 +335,7 @@ See `references/api.md` for complete endpoint documentation, error codes, and to
 
 ### Tag Management
 
-Ghost's Admin API supports full tag CRUD. These endpoints require an **Admin-level token** (owner or staff with Admin role). Integration tokens return `403` — if that happens, see the safe-mode note below.
+Ghost's Admin API supports full tag CRUD. Tag writes (create, update, delete, bulk assign) run only when the user explicitly asks; deletes also pass the `delete_confirmation` gate. These endpoints require an **Admin-level token** (owner or staff with Admin role). Integration tokens return `403` — if that happens, see the safe-mode note below.
 
 **List all tags**
 
@@ -389,13 +414,16 @@ for post in posts:
 > **Safe-mode note:** All tag write endpoints (`POST`, `PUT`, `DELETE`) require owner-level Admin API credentials. If you get a `403`, either switch to an owner token or manage tags manually in Ghost Admin → Settings → Tags. The list endpoint (`GET`) works with standard integration tokens.
 
 ### Changelog
+- **2.6.2** (2026-12-13): Security review fixes. Added hard gates `newsletter_send_confirmation`, `delete_confirmation`, `automation_opt_in`. Removed the browser code-injection pattern and the Content-key-from-HTML tip. Network disclosure now lists optional YouTube oEmbed and user-configured analytics. Declared requirements in standard metadata.
 - **2.6.1** (2026-10-15): Added hard gate `youtube_native_embed`. Video embeds must be native Lexical embed cards; raw iframes (the old documented pattern) left a blank gap and no video link in newsletters. Replaced all iframe examples. Added no-flexbox-in-email rule.
 - **2.6.0** (2026-10-13; ClawHub numbering — previous ClawHub release was 2.5.3): Newsletter fixes from production. Added Workflow 18 (send a newsletter for an already-published post via revert-and-republish; no staff session needed). Corrected the `publish_email_atomic` gate, which wrongly said a post-publish send was impossible via API. Moved `newsletter`/`email_segment` to query-string params in all examples. Documented the 403 on `/emails/` for integration keys and why recipient counts run below subscriber counts.
 
 ### License
 
-MIT. Copyright (c) 2026 @highnoonoffice. Retain this notice in any distributed version.
+MIT-0. Copyright (c) 2026 @highnoonoffice.
 
 ---
 
 Built by Joseph Voelbel / High Noon Office. Questions or want to build on this? josephvoelbel.com/contact
+
+More from High Noon Office: [Crew Handoff](https://clawhub.ai/highnoonoffice/skills/crew-handoff), a free, structured handoff format for running a crew of AI agents.

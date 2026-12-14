@@ -72,7 +72,7 @@ switch (result) {
 }
 ```
 
-Typed factories (type `Wiro.` in the IDE): images `flux2Pro`, `gptImage2`, `nanoBananaPro`, `seedreamV4`, `grokImagineImage`; video `runwayGen45`, `seedance20`, `klingV3`, `veo31`, `hailuo23Fast`, `grokImagineVideo`; music `lyria3`.
+Typed factories (type `Wiro.` in the IDE): images `flux2Pro`, `gptImage26Sunburst`, `nanoBananaPro`, `seedreamV4`, `grokImagineImage`; video `runwayGen45`, `seedance20`, `klingV3`, `veo31`, `hailuo23Fast`, `grokImagineVideo`; music `lyria3`.
 
 Any other catalog model runs through `Wiro.model` with a parameter map. Validate the map against the model's schema first, so mistakes fail locally before a paid run:
 
@@ -113,7 +113,7 @@ final task = await client.waitForTask(taskToken); // then check task.isSuccessfu
 
 ```dart
 final result = await client.subscribeRequest(
-  Wiro.model('wiroai/flux-upscaler', parameters: {
+  Wiro.model('kandinskylab/kandinsky-imagesr-2-0', parameters: {
     'inputImage': [WiroFileInput.bytes(await image.readAsBytes(), fileName: 'photo.jpg')],
   }),
 );

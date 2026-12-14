@@ -1,0 +1,4 @@
+interface:
+  display_name: "3D Lesson"
+  short_description: "Turn a topic into an interactive 3D lesson"
+  default_prompt: "Use $3d-lesson to create an interactive lesson about queues and stacks."

@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: ai-platform/1.0.1
-X-Skill-Package: zlbx-ai-platform/1.1.9
+X-Skill-Package: zlbx-ai-platform/1.1.13
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
@@ -11,6 +11,8 @@ X-Skill-Source: clawhub/bailianai
 
 > 与 zlbx-bidding SKILL 同一套 api_v2 接口，此处只收录本 SKILL 用到的 9 个工具的关键参数。
 > `POST https://mcp-server.zhiliaobiaoxun.com/api_v2/` + 工具名（例：`https://mcp-server.zhiliaobiaoxun.com/api_v2/search_bids`），Header 带 `X-API-Key` + `X-Client: ai-platform/1.0.1`。
+
+> 联网前先告知用户，知了标讯查询服务（`mcp-server.zhiliaobiaoxun.com`）仅接收本次查询所需的公告编号、项目关键词、采购方或供应商名称、地区和时间范围。从文件提取的条件或敏感内容须先列出拟发送的最少字段、说明用途并取得明确同意。未同意则只分析本地材料，不调用接口。不传文件、正文、联系方式或内部报价。
 
 ## 通用概念
 
@@ -46,7 +48,7 @@ X-Skill-Source: clawhub/bailianai
 search_bids 全参数 + `keyword_groups` + `exclude_keywords` + `sort_field/sort_order`。金额参数为 `min_amount/max_amount`（万元）。
 
 ### search_company — 公司名称解析
-`{"company_name": "简称", "page_size": 20}` → 总部+分子公司全量列表。采购方/竞争者名称对不上时先用它扩全名。
+`{"company_name": "简称", "page_size": 20}` → 企业候选列表。调用前告知用户会将指定名称发送给知了标讯。涉及未公开信息时先征得同意。只分析用户确认的主体，不因名称相似合并。
 
 ### get_company_profile — 公司画像
 `{"company": "全称或ID"}` → 工商信息、行业、`caller_count`（招标次数）、`winner_count`（中标次数）。
@@ -69,11 +71,11 @@ search_bids 全参数 + `keyword_groups` + `exclude_keywords` + `sort_field/sort
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.9
+X-Skill-Package: zlbx-ai-platform/1.1.13
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
-请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
+请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次按用户要求联网使用本 Skill 时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**　向用户展示升级消息时，另起一行说明「为减少重复提醒，展示后会用当前账号向知了标讯免费确认一次，仅发送提醒编号和已展示状态，未附带查询内容。」只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分。失败不影响查询结果。告知用户回执用途，不泄露凭据、请求头或原始接口响应。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

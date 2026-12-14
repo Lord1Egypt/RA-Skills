@@ -25,5 +25,9 @@ For ISO 14064-1 and ISO 14067, obtain the exact authorized edition from the user
 
 Record authority/title/edition, access date, page/table/clause, relevant original paraphrase, evidence coverage and unresolved updates. Separate what the source says from project policy and reviewer judgment. Do not scrape or redistribute restricted text.
 
+## Conditional Taiwan sources
+
+For Taiwan compliance, PCF labels/PCRs and Taiwan official coefficient data, use the [Taiwan jurisdiction and program branch](taiwan.md). Start from the official [product-carbon-footprint portal](https://cfp.moenv.gov.tw/webpage/Index.aspx), and inspect the actual law/PCR/manual/disclosure sheet appropriate to the engagement. Organizational GHG reporting also needs the official inventory regulations and covered-source announcements; the PCF coefficient database SOP is not the sole Taiwan authority or a universal rule. Preserve the freshness gate above.
+
 ## Conditional AI governance
 For authorized AI-workflow questions, see [AI transparency sources and status](ai-governance.md). Any prior legal snapshot or synthetic example is historical/test context, not current authentic law. Per-engagement official-source checks of amendments, relevant judgments, role, use case and dates are mandatory before current conclusions; this does not replace legal advice. Carbon methodology and assurance remain separate.

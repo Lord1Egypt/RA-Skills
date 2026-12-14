@@ -1,0 +1,142 @@
+{
+  "title": "The Last Hairpin (Solo Piano)",
+  "album": "The Last Hairpin — Solo Piano",
+  "sources": {
+    "still": {
+      "file": "still.flac"
+    },
+    "glass": {
+      "file": "glass.flac"
+    }
+  },
+  "target_seconds": 30,
+  "lufs": -16,
+  "peak": -1.5,
+  "fade_out": 1.26,
+  "clips": [
+    {
+      "name": "First light",
+      "src": "still",
+      "start": 0,
+      "end": 10,
+      "curve": [
+        [
+          0,
+          1.5
+        ],
+        [
+          0.165,
+          1.5
+        ],
+        [
+          0.196,
+          -2
+        ],
+        [
+          0.4,
+          -1
+        ],
+        [
+          0.7,
+          0
+        ],
+        [
+          1,
+          0.25
+        ]
+      ]
+    },
+    {
+      "name": "The turn",
+      "src": "still",
+      "start": 10,
+      "end": 15,
+      "xfade_ms": 0,
+      "curve": [
+        [
+          0,
+          0.25
+        ],
+        [
+          0.38,
+          -1.7
+        ],
+        [
+          0.78,
+          -1.4
+        ],
+        [
+          1,
+          -3.3
+        ]
+      ]
+    },
+    {
+      "name": "Ridge reveal",
+      "src": "glass",
+      "start": 0.565,
+      "end": 7.965,
+      "xfade_ms": 185,
+      "curve": [
+        [
+          0,
+          2.1
+        ],
+        [
+          0.44,
+          1.9
+        ],
+        [
+          1,
+          0.75
+        ]
+      ]
+    },
+    {
+      "name": "Descent",
+      "src": "glass",
+      "start": 10.58,
+      "end": 13.18,
+      "xfade_ms": 138,
+      "curve": [
+        [
+          0,
+          0.75
+        ],
+        [
+          0.56,
+          0.5
+        ],
+        [
+          1,
+          -1.3
+        ]
+      ]
+    },
+    {
+      "name": "Last light",
+      "src": "still",
+      "start": 29.56,
+      "end": 34.56,
+      "xfade_ms": 150,
+      "curve": [
+        [
+          0,
+          -1.3
+        ],
+        [
+          0.3,
+          0.25
+        ],
+        [
+          0.55,
+          0.65
+        ],
+        [
+          1,
+          -4
+        ]
+      ]
+    }
+  ]
+}

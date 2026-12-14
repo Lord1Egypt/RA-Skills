@@ -154,11 +154,12 @@ def rule_table():
 
 
 class Verifier:
-    def __init__(self, device, extra_defines=None, clock_check=True, limit=200):
+    def __init__(self, device, extra_defines=None, clock_check=True, limit=200, extra_enables=None):
         self.device = device
         self.extra_defines = dict(extra_defines or {})
         self.clock_check = clock_check
         self.limit = limit
+        self.extra_enables = set(extra_enables or {})
         self.peripherals = {p.name.upper(): p for p in device.peripherals}
         self._addr_map = None
         self._reg_by_name = None
@@ -227,18 +228,22 @@ class Verifier:
     _PERIPH_PTR_MACRO_RE = re.compile(
         r"^\(\s*\(\s*(?:volatile\s+|const\s+)*[\w\s]*\*\s*\)\s*(.+?)\s*\)$")
 
-    def _periph_from_macro(self, name):
+    def _periph_from_macro(self, name, depth=0):
         """外设名是"指针宏"时按地址解析（FSP 的 R_GPT0/R_TSN_CTRL 这类跨家族命名）。
 
+        支持别名链：nRF 的 NRF_GPIO -> NRF_P0 -> ((NRF_GPIO_Type*) NRF_P0_BASE)。
         依赖 --headers 提供设备头里的宏定义；解析不了返回 None（照常走未判定/报错）。
         """
         defines = getattr(self, "defines", None)
-        if not defines:
+        if not defines or depth > 6:
             return None
         expr = defines.get(name)
         if not isinstance(expr, str):
             return None
-        m = self._PERIPH_PTR_MACRO_RE.match(expr.strip())
+        s = expr.strip()
+        if re.fullmatch(r"[A-Za-z_]\w*", s):
+            return self._periph_from_macro(s, depth + 1)
+        m = self._PERIPH_PTR_MACRO_RE.match(s)
         if not m:
             return None
         addr = cscan.eval_int(m.group(1), defines)
@@ -438,6 +443,10 @@ class Verifier:
         else:
             reg = periph.register(reg_name)
         if reg is None:
+            # 寄存器名本身是宏别名（nRF 的 PSELSCL -> PSEL.SCL）：实际是位域写法，标未判定
+            alias = (getattr(self, "defines", {}) or {}).get(reg_name)
+            if isinstance(alias, str) and re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*", alias.strip()):
+                return periph, None, {"macro_reg": "%s -> %s" % (reg_name, alias.strip())}
             if periph.name.upper() in CORE_PERIPHERALS:
                 return None, None, {"core_reg": "%s.%s" % (periph.name, reg_name)}
             prefix = reg_name.upper() + "."
@@ -623,7 +632,7 @@ class Verifier:
         periph_first = {}
         # EN 字段名 -> 首次使能行号（E07 要求使能早于该外设的首次访问）
         rcc_enabled = {}
-        hal_enables = set(parsed["enables"])
+        hal_enables = set(parsed["enables"]) | self.extra_enables
         write_buckets = []
         write_lines = []
 
@@ -863,6 +872,8 @@ class Verifier:
                                 periph=problem["unknown"],
                                 lookup=_lookup_hint("search", keyword=problem["unknown"],
                                                     reason="按名字搜索相近外设"))
+            elif "macro_reg" in problem:
+                add_undet(write, "寄存器名是宏别名（%s），实际是位域写法，无法按整寄存器核验" % problem["macro_reg"])
             elif "cluster_reg" in problem:
                 add_undet(write, "%s 是簇寄存器（SVD 中命名为 %s.x），未检查" % (
                     problem["cluster_reg"], problem["cluster_reg"]))

@@ -1,26 +1,26 @@
 ---
-name: xiaohongshu-prohibited-words
-description: 小红书违禁词离线检测（单一真相源）。纯本地词库 + 扫描脚本，不依赖付费 API，覆盖免费课程/证书等场景实测限流词 + 通用违禁词。发布前必跑，退出码 0 才可发布。词库带入库/出库维护机制，持续养护不过时。
-version: 1.0.6
+name: prohibited-words
+description: 中文内容平台违禁词离线检测（单一真相源）。纯本地词库 + 扫描脚本，不依赖付费 API，覆盖小红书/公众号/抖音等平台的实测限流词 + 通用违禁词 + 广告法红线。发布前必跑，退出码 0 才可发布。词库带入库/出库维护机制，持续养护不过时。
+version: 1.1.0
 metadata:
-  short-description: 小红书违禁词离线检测与词库维护
+  short-description: 中文平台违禁词离线检测与词库维护
 ---
 
-# 小红书违禁词离线检测
+# 违禁词离线检测（小红书 / 公众号 / 抖音统一）
 
-小红书内容发布前的违禁词闸门。**这是违禁词库的单一真相源**——其他 skill（free-course-share、xiaohongshu-content-workflow 等）需要违禁词检查时，都引用本 skill，不要各自维护一份。
+内容发布前的违禁词闸门。**这是违禁词库的单一真相源**——其他 skill（free-course-share、xiaohongshu-content-workflow 等）需要违禁词检查时，都引用本 skill，不要各自维护一份。
 
 ## Trigger
 
-- 任何小红书笔记发布前，需要做违禁词/敏感词检查
+- 任何内容（小红书笔记 / 公众号文章 / 抖音文案）发布前，需要做违禁词/敏感词检查
 - 需要判断某文案是否会触发限流、下架或驳回
 - 需要维护违禁词库（新增实测雷、降级误杀词、过期删除）
 
 ## 为什么用离线库而不是付费 API
 
-- `multi-wordcheck` 依赖 REDFOX API（付费，积分耗尽时无法运行）
-- 本 skill 纯本地、零依赖、随时可跑，作为发布前**强制兜底**
-- REDFOX 充值后可补跑 API 做双保险，但离线扫描是底线
+- 纯本地、零依赖、随时可跑，作为发布前**强制兜底**
+- 不依赖任何付费 API，积分耗尽、断网都能跑
+- （历史：曾与付费 API skill `multi-wordcheck` 并存，现已弃用，统一走本库）
 
 ## 使用
 
@@ -106,7 +106,3 @@ skill 目录载入，不各自复制一份。
 - 被 `free-course-share` 引用（免费课程/证书笔记发布前）
 - 被 `xiaohongshu-content-workflow` 引用（内容生产流程第 7 步）
 - 被 `xiaohongshu-preflight-check` 引用（发布前闸门：词库 + 解析都从这里载入）
-
-## 相关 skill / Related skills
-
-- 表情包出图文案、课程卡文案定稿后，直接丢进来跑一遍（`emoji-sticker-cn` / `free-course-share` 的产出都适用）。发布前过一遍本 skill，是把「被限流/被拒」的成本前移的最便宜动作。

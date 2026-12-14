@@ -4,7 +4,7 @@ description: "使用场景: 用户要求通过平台创建、修改或导出报�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.5.0",
+        "packageVersion": "1.6.0",
         "openclaw": {
             "emoji": "🧾",
             "homepage": "https://ai-skills.open-idea.net",
@@ -39,6 +39,14 @@ metadata:
 
 业务单据 Skill 用于根据用户提供的交易事实创建、读取、修改和导出报价单、收款收据与送货单，并生成结构化结果和私有 PDF。
 
+## 任务示例
+
+> 给甲方开报价单 Q-17，两次服务，每次 300 元，税率 6%，请核对合计。
+
+确认开具方、收件方、日期、币种及折扣口径，只提交开单所需资料。`document.create` 使用 `quote`，数量填 `2`、单价填 `300.00`、税率填 `6`。每单最多 100 项。
+
+核对回执中的编号、版本、税额与总计。创建已生成 PDF，勿为领取同一份文件再付费导出。超过 10 项时核对完整 PDF，不能用预览覆盖明细。
+
 ## 平台入口与注册
 
 1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，新用户可进入 [注册页面](https://ai-skills.open-idea.net/register)，已有账号进入 [登录页面](https://ai-skills.open-idea.net/login)。
@@ -46,7 +54,7 @@ metadata:
 
 ## Skill 安装与配置
 
-当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换时先撤销旧 Key。下列产品选择说明适用于旧版控制台。
+当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
 1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
@@ -57,10 +65,9 @@ openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"
 openclaw gateway restart
 ```
 
-推荐创建账号通用 Key，以上全局变量只需配置一次即可供各 Skill 使用；仍需在产品管理中开通目标产品。原有产品专用 Key 仅能调用对应产品。
+通用 Key 只需配置一次，可用于当前账号已开通的产品。旧产品专用 Key 仅能调用对应产品。
 
 兼容旧配置：仅配置 `openclaw config set env.BUSINESS_DOCUMENTS_API_KEY "你的平台APIKey"` 的用户仍可使用，然后重启 Gateway。调用时优先读取 `AI_SKILLS_API_KEY`，为空时读取 `BUSINESS_DOCUMENTS_API_KEY`；两者均缺失时停止调用并引导创建密钥。两者同时存在且值不同时，提示已采用通用变量，仅显示变量名，不显示密钥。401 时停止自动重试，不自动换 Key；迁移与排查按参考资料中的 API 密钥配置执行。不要输出、记录或要求用户在对话中粘贴完整密钥。
-
 
 ## Skill 使用
 

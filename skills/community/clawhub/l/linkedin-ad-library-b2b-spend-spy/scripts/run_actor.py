@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/linkedin-ad-library-api".replace("/", "~")
-DEFAULT_PAYLOAD = {"advertisers": ["Stripe"], "countries": ["US"], "dateOption": "last-30-days", "maxAdsPerQuery": 20, "includeAdDetails": true}
+DEFAULT_PAYLOAD = {"advertisers": ["Stripe"], "countries": ["US"], "dateOption": "last-30-days", "maxAdsPerQuery": 20, "includeAdDetails": True}
 
 
 def run_actor(payload: dict) -> list:

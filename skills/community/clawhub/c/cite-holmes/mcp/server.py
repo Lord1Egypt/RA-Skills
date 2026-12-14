@@ -118,6 +118,27 @@ def verify_references_impl(claims: list, timeout: float = 15.0,
     return out
 
 
+def repair_references_impl(claims: list, timeout: float = 15.0) -> dict:
+    """v7.1.0 F81：核验 + 字段级修复建议（两级置信：registry-exact/锚候选）。"""
+    vr._net_reset()
+    results = []
+    for i, ref in enumerate(claims, 1):
+        if not isinstance(ref, dict):
+            results.append({"index": i, "title": str(ref)[:48],
+                            "verdict": "invalid", "note": "条目不是对象",
+                            "needs_human_check": True})
+            continue
+        try:
+            results.append(vr.verify_one(ref, i, False, float(timeout), False))
+        except Exception:
+            results.append({"index": i, "title": str(ref.get("title") or "")[:48],
+                            "verdict": "unverified", "note": "处理异常——非判定结果",
+                            "needs_human_check": True})
+    vr.mark_duplicates(results)
+    repairs = vr.build_repair_suggestions(results, float(timeout))
+    return {"version": vr.VERSION, "results": results, "repairs": repairs}
+
+
 def explain_verdict_impl(result: dict) -> dict:
     """五态判定语义解释器:verdict+checks → 中文判定依据 + 建议动作。
 
@@ -233,6 +254,17 @@ if _MCP_OK:
         was reached (evidence steps), what it means, and the suggested next action.
         Zero network calls — static explanation layer."""
         return json.dumps(explain_verdict_impl(result), ensure_ascii=False, indent=1)
+
+    @mcp.tool
+    def repair_references(claims: list, timeout: float = 15.0) -> str:
+        """Verify references AND return field-level repair suggestions for
+        partial/invalid entries. Two confidence tiers: registry-exact
+        (correction sourced verbatim from the DOI registry metadata) and
+        anchor-candidate (a candidate DOI found by title search — human
+        confirmation REQUIRED before adoption). Never modifies the caller's
+        files; returns a machine-readable sidecar payload."""
+        return json.dumps(repair_references_impl(claims, float(timeout)),
+                          ensure_ascii=False, indent=1)
 
     @mcp.tool
     def discover_references(topic: str, limit: int = 8, timeout: float = 20.0,

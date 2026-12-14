@@ -6,12 +6,13 @@
 - Organizational/product boundary, consolidation/method, included and excluded sources:
 - Inputs actually inspected; inaccessible pages/sheets; tools actually used:
 - Output destination and data-handling restrictions:
+- If Taiwan is in scope: organizational reporting / PCF-label / PCR / coefficient use / database admission; covered entity/product and applicability reason:
 
 ## 2. Authorities and evidence
 | ID | Source / edition | Locator | Observed fact | Coverage / uncertainty |
 |---|---|---|---|---|
 
-Separate source statements, reviewer inference and project policy. Do not invent clause numbers.
+Separate source statements, reviewer inference and project policy. Do not invent clause numbers. For Taiwan findings, identify source class (law/regulation, program procedure, PCR, manual or dataset), current edition/status, inspected provision and engagement-period applicability. Separate actual contradiction, missing local detail and scope-specific elaboration; source unavailability limits only the affected conclusion.
 
 ## 3. Findings
 | ID | Status | Check | Evidence IDs / locator | Reason / impact | Next action |

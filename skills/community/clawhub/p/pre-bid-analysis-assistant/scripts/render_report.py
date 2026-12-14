@@ -26,7 +26,7 @@
   "risks": ["风险1"],
   "actions": ["行动建议1"],
   "data_notes": {"source": "数据来源说明", "gaps": ["数据缺口"], "cost_units": 9},
-  "bid_url": "公告详情免登录链接（API 返回的 url，含 sk 参数）",
+  "bid_url": "已核实的公开公告原文，可缺省",
   "citations": {                       // 数据引用附录，整体可缺省，缺省则不渲染
     "source": "知了标讯全网招中标数据库",
     "query_note": "检索条件摘要（可缺省）",
@@ -35,13 +35,13 @@
     "data_as_of": "2026-07-17",
     "items": [{"title": "...", "type": "招标公告/中标结果/拟建项目/公司",
                "date": "2026-07-01", "use": "该条在报告中的用途，如'竞对履历依据'",
-               "url": "带sk链接，可缺省", "login_required": false}],
+               "url": "公开原文，可缺省", "login_required": false}],
     "more_note": "其余 136 条可在知了标讯主站检索查看（可缺省，缺省时按 total_hits-cited 自动生成）"
   }
 }
 
 citations.items 脚本内硬性截断至最多 20 条，超出部分并入 more_note 的数字；
-login_required 为 true 的条目标题后加「需登录主站」小标（通用能力，链接一般均带 sk 免登录，用不到时不传即可）；
+login_required 为 true 的条目标题后加「需登录主站」小标（通用能力，仅使用公开地址，没有时省略链接）；
 明细表默认收起（原生 details），打印/导出 PDF 时自动展开。
 
 报告头部固定展示知了标讯品牌标识（所有 skill 版本统一，与页脚的平台声明一致，不做马甲差异化）。
@@ -56,8 +56,62 @@ from datetime import datetime
 from xml.sax.saxutils import escape as _esc
 
 
+from html import unescape as _unescape
+from urllib.parse import unquote as _unquote, urlsplit as _split_url
+
+
+def _inspect_text(value):
+    # 只在识别时解码，保留公开来源的原始 URL。处理转义和嵌套查询参数。
+    for _ in range(4):
+        decoded = _unquote(_unescape(value))
+        if decoded == value:
+            break
+        value = decoded
+    return value.lower().replace("\\", "/").replace("\t", "").replace("\n", "").replace("\r", "")
+
+
+def _private(value):
+    return bool(re.search(
+        r"(?:^|[^\w])(?:sk|sid|token|signature|access_token|api[_-]?key|mac_hash|device_id)\s*[:=]"
+        r"|/auto-login\b|/generate-device-sid\b|/content/[^/?#\s]+/b\d+/[^/?#\s]+"
+        r"|/company/[^/?#\s]+/b\d+/[^/?#\s]+|\bzlbx_[a-z0-9_-]{12,}",
+        _inspect_text(value), re.I))
+
+
+def _public_url(value):
+    if not isinstance(value, str) or not value or _private(value):
+        return ""
+    if re.search(r"""[\x00-\x20\x7f<>"'\\]""", value):
+        return ""
+    try:
+        u = _split_url(value)
+        if u.scheme not in ("https", "http") or not u.hostname or u.username is not None:
+            return ""
+        if u.port is not None and not 0 < u.port <= 65535:
+            return ""
+    except ValueError:
+        return ""
+    return value
+
+
+def _for_report(value, field=""):
+    if field == "url" or field.endswith("_url"):
+        return _public_url(value)
+    if isinstance(value, dict):
+        return {key: _for_report(item, key) for key, item in value.items()
+                if key.lower() not in {"sk", "sid", "api_key", "token", "access_token",
+                                       "device_id", "mac_hash", "x-api-key", "authorization"}}
+    if isinstance(value, list):
+        return [_for_report(item) for item in value]
+    if isinstance(value, str) and _private(value):
+        # 先去掉整条链接，保留其余文字。无法安全拆分时隐藏该字段。
+        text = re.sub(r"""https?://[^\s'"<>）】。，、]+""", "[已省略链接]", value, flags=re.I)
+        return "[已省略私密内容]" if _private(text) else text
+    return value
+
+
 def esc(s) -> str:
-    return _esc(str(s if s is not None else ""))
+    return _esc(str(s if s is not None else ""), {'"': '&quot;', "'": '&#39;'})
 
 
 VERDICT_STYLE = {
@@ -136,7 +190,7 @@ def _section(title: str, inner: str) -> str:
 
 
 def _link(text, url):
-    return f'<a href="{esc(url)}" target="_blank">{esc(text)}</a>' if url else esc(text)
+    return f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(text)}</a>' if url else esc(text)
 
 
 def _citations_block(d: dict) -> str:
@@ -186,12 +240,13 @@ def _citations_block(d: dict) -> str:
     if more:
         more_html = esc(more).replace(
             "知了标讯",
-            '<a href="https://www.zhiliaobiaoxun.com" target="_blank">知了标讯</a>', 1)
+            '<a href="https://www.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了标讯</a>', 1)
         inner += f'<div class="cite-more">{more_html}</div>'
     return _section("附：数据引用", inner)
 
 
 def render(d: dict) -> str:
+    d = _for_report(d)
     name = d.get("project_name", "未命名项目")
     parts = []
 
@@ -201,7 +256,7 @@ def render(d: dict) -> str:
         f'src="data:image/png;base64,{_LOGO_B64}"/>'
         '<span class="brand-sub">全网招中标大数据 · zhiliaobiaoxun.com</span></div>'
     )
-    bid_link = f'<div class="meta"><a style="color:#d8f3ec" href="{esc(d["bid_url"])}" target="_blank">查看公告原文 ↗</a></div>' if d.get("bid_url") else ""
+    bid_link = f'<div class="meta"><a style="color:#d8f3ec" href="{esc(d["bid_url"])}" target="_blank" rel="noopener noreferrer">查看公告原文 ↗</a></div>' if d.get("bid_url") else ""
     parts.append(
         f'<div class="hero">{brand_html}<div class="tag">投标决策分析报告</div><h1>{esc(name)}</h1>'
         f'<div class="meta">生成时间：{esc(d.get("generated_at", datetime.now().strftime("%Y-%m-%d %H:%M")))}'
@@ -281,8 +336,8 @@ def render(d: dict) -> str:
     cost = f' · 本次分析消耗约 {n["cost_units"]} 积分' if n.get("cost_units") else ""
     parts.append(
         '<div class="footer">'
-        f'<div class="cta">📊 报告涉及企业的完整档案与更多商机，见 <a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
-        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯 AI 开放平台</a> 投标决策分析 Skill 生成</div>'
+        f'<div class="cta">📊 报告涉及企业的完整档案与更多商机，见 <a href="https://agent.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了商机大师</a>'
+        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank" rel="noopener noreferrer">知了标讯 AI 开放平台</a> 投标决策分析 Skill 生成</div>'
         f'<div>数据说明：{esc(n.get("source", "知了标讯全网招中标数据"))} · 数据缺口：{esc(gaps)}{cost}</div>'
         '<div class="disclaim">免责声明：本报告基于公开招中标数据自动生成，仅供一般性参考，不构成投标或商业决策建议，'
         '亦不构成对任何单位或个人行为的认定。数据可能存在不完整或滞后，请结合实际情况独立判断并自行承担决策结果。</div></div>'
@@ -352,21 +407,39 @@ window.addEventListener('afterprint',function(){
     )
 
 
+
+def _save_report(path, rendered):
+    stem, ext = os.path.splitext(path)
+    for i in range(1000):
+        candidate = path if not i else f"{stem}_{i}{ext}"
+        try:
+            with open(candidate, "x", encoding="utf-8",
+                      opener=lambda name, flags: os.open(name, flags, 0o600)) as f:
+                f.write(rendered)
+        except FileExistsError:
+            continue
+        return candidate
+    raise FileExistsError("同名报告过多，请另选保存目录")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="infile", required=True, help="决策结果 JSON 路径")
     ap.add_argument("-o", "--outdir", default=os.path.expanduser("~/zlbx-bid-decision-files"))
     args = ap.parse_args()
 
+    if os.path.islink(args.infile) or not os.path.isfile(args.infile):
+        ap.error("只接受指定的本地普通 JSON 文件")
+    if os.path.islink(os.path.abspath(args.outdir)):
+        ap.error("输出目录不能是符号链接")
     with open(args.infile, encoding="utf-8") as f:
-        data = json.load(f)
+        data = _for_report(json.load(f))
 
-    os.makedirs(args.outdir, exist_ok=True)
-    safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("project_name", "未命名项目"))[:60]
+    rendered = render(data)
+    os.makedirs(args.outdir, mode=0o700, exist_ok=True)
+    safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("project_name", "未命名项目"))[:50]
     out = os.path.join(args.outdir, f"{safe}_投标决策分析.html")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(render(data))
-    print(out)
+    print(_save_report(out, rendered))
 
 
 if __name__ == "__main__":

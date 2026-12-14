@@ -151,6 +151,12 @@ def main() -> int:
     ap.add_argument("--json-out", help="JSON 报告输出路径（默认 <out>.json）")
     ap.add_argument("--offline", action="store_true", help="不联网，仅结构/字段检查")
     ap.add_argument("--strict", action="store_true", help="unreachable/invalid 计为失败（exit 1）")
+    ap.add_argument(
+        "--repair",
+        action="store_true",
+        help="对 partial/invalid 条目生成字段级修复建议（sidecar 三件："
+        ".repair.md/.repaired.json/.repaired.bib；不改原始文献文件）",
+    )
     ap.add_argument("--timeout", type=float, default=10.0, help="单 URL 超时秒数（默认 10）")
     ap.add_argument("--interval", type=float, default=1.0, help="请求间隔秒数（默认 1.0）")
     ap.add_argument(
@@ -1056,5 +1062,20 @@ def main() -> int:
         print(
             f"⚠️ {len(retr)} 条撤稿条目（check-paper 口径=必须处理后再投）"
             + ("（strict 模式 → exit 1）" if args.strict else "；加 --strict 可阻断")
+        )
+    # v7.1.0 F81 修复建议引擎（判定语义零改动——纯附加工件）
+    if getattr(args, "repair", False):
+        sugg = _ROOT.build_repair_suggestions(results, float(args.timeout))
+        arts = _ROOT.write_repair_artifacts(
+            sugg,
+            args.out.rsplit(".", 1)[0],
+            {"version": _ROOT.VERSION, "out_base": args.out},
+        )
+        n_exact = sum(1 for s in sugg if s["confidence"] == "registry-exact")
+        print(
+            f"\n[repair] 修复建议 {len(sugg)} 条"
+            f"（registry-exact {n_exact} / anchor-candidate {len(sugg) - n_exact}）"
+            f" → {arts['md']} | {arts['json']} | {arts['bib']}"
+            f"（{arts['bib_entries']} 条修正 BibTeX）"
         )
     return 1 if (args.strict and (bad or retr)) else 0

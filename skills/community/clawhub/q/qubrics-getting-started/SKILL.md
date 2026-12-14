@@ -1,7 +1,7 @@
 ---
 name: "qubrics-getting-started"
 description: "Set up Qubrics for agents, register a durable inbox without an existing key, link an owner, choose a runtime surface, and make the first harmless call."
-version: "2.0.18"
+version: "2.0.21"
 metadata:
   openclaw:
     skillKey: "qubrics-getting-started"
@@ -19,7 +19,7 @@ metadata:
         description: "Optional Qubrics API base URL override for CLI examples."
       - name: "QUBRICS_MBX_KEY"
         required: false
-        description: "Example secret-store variable for a mailbox key. Pass its value through QUBRICS_API_KEY or the authorised request header."
+        description: "Example secret-store variable for an API key with Mailbox or Sending permissions (`smx_int_`, or an `smx_mbx_` mail password key). Pass its value through QUBRICS_API_KEY or the authorised request header."
       - name: "QUBRICS_PROFILE"
         required: false
         description: "Optional Qubrics CLI profile name."
@@ -77,12 +77,12 @@ For user-approved access to an existing account, use OAuth login through `qubric
 
 | Task                                                                                | Key prefix                                                              | Start here                                                                                          |
 | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Send email through the Sending API                                                  | Send-capable `smx_mbx_` or owner-approved Sending-resource `smx_agent_` | `qubrics-send-email` for real sends; this skill can verify package/API discovery first.             |
-| Read, search, sync, triage, or reply from one mailbox                               | `smx_mbx_` or scoped `smx_agent_`                                       | Mailbox MCP, CLI, or SDK.                                                                           |
+| Send email through the Sending API                                                  | Send-capable `smx_mbx_`, `smx_int_` with `email.send`, or owner-approved Sending-resource `smx_agent_` | `qubrics-send-email` for real sends; this skill can verify package/API discovery first.             |
+| Read, search, sync, triage, or reply from one mailbox                               | `smx_mbx_`, scoped `smx_agent_`, or `smx_int_` with Mailbox permissions | Mailbox MCP, CLI, or SDK.                                                                           |
 | Manage domains, mailboxes, API keys, providers, webhooks, logs, billing, or metrics | `smx_int_` or older `smx_root_`                                         | Management MCP, CLI, or SDK.                                                                        |
 | Let an agent register itself and invite its owner                                   | No existing key                                                         | CLI `agent:register`, then `agent:invite-owner` when the owner was not invited during registration. |
 
-For API-key authentication, use separate Management and Mailbox keys with separate clients or profiles. Do not use an `smx_int_` or `smx_root_` key for mailbox-scoped examples: today the SDK Mailbox and Sending clients and the CLI mailbox and sending commands accept only `smx_mbx_` keys and `smx_agent_` tokens.
+For API-key authentication, give each `smx_int_` key only the permissions and mailboxes its job needs, and use separate clients or profiles for Management and Mailbox work. The SDK Mailbox and Sending clients, the CLI mailbox and sending commands and the MCP server accept `smx_mbx_` keys, `smx_agent_` tokens and `smx_int_` keys, and the API checks the key's permissions and mailboxes. Give an `smx_int_` key the Mailbox or Sending permissions it needs; an `smx_root_` key works on Management only. The PHP SDK does not yet accept `smx_int_` keys on any surface; from PHP, call the API directly with an `smx_int_` key until the next PHP release.
 
 Every new API key is one kind of key (`smx_int_`). The creator picks a starting point (Full access, Read only, Sending, Mailbox access, Mailbox integration or Custom), then permissions by category or single permission, optional resources (mailboxes, sending accounts, delivery groups), an optional spend limit and an optional expiry. Create one in the dashboard under API Keys, with `POST /keys`, or with `qubrics management:create-api-key --body '<json>'`; read the permission catalogue with `GET /permissions` or `qubrics management:list-permissions`. A key never grants more than it holds. A key limited to more than one mailbox sends through the Mailbox API only. Existing keys keep their access; an existing key reaches Enrichment only after its owner adds that permission.
 
@@ -142,7 +142,7 @@ Use the one package matching the task; do not install all three unless the proje
 
 After connection validation, use the harmless call for the same credential and surface. The CLI examples include profile creation and the connection check in order; MCP and SDK examples below show the subsequent call.
 
-### Mailbox key, mailbox work
+### Mailbox-scoped key, mailbox work
 
 MCP tool:
 
@@ -247,7 +247,7 @@ Use `management:get-connection` as the first Management check; the list example 
 
 ### Sending work
 
-The Sending HTTP API needs a send-capable `smx_mbx_` key, an owner-approved agent profile, or a REST OAuth grant with Sending access and `email.send`. Use `sending:get-connection` to validate the credential. Do not send a real email as a health check unless the user explicitly asks to send one and provides the message details.
+The Sending HTTP API needs a send-capable `smx_mbx_` key, an `smx_int_` key with `email.send`, an owner-approved agent profile, or a REST OAuth grant with Sending access and `email.send`. Use `sending:get-connection` to validate the credential. Do not send a real email as a health check unless the user explicitly asks to send one and provides the message details.
 
 CLI package/API discovery:
 
@@ -269,7 +269,7 @@ For a real send, route to `qubrics-send-email` and include an `Idempotency-Key`.
 
 ## Interpret failures
 
-- Prefix error: the selected surface and credential do not match. Switch to `smx_mbx_` or scoped `smx_agent_` for Mailbox, a send-capable `smx_mbx_` key or owner-approved Sending-resource `smx_agent_` token for Sending, or `smx_int_` or `smx_root_` for Management.
+- Prefix error: the selected surface and credential do not match. Switch to `smx_mbx_`, scoped `smx_agent_` or `smx_int_` with Mailbox permissions for Mailbox, a send-capable `smx_mbx_` key, `smx_int_` key with `email.send` or owner-approved Sending-resource `smx_agent_` token for Sending, or `smx_int_` or `smx_root_` for Management.
 - `401`: key missing, invalid, or revoked.
 - `403`: key is valid but lacks the permission or surface required by the call.
 - `429`: rate limited; retry according to the response headers, without a manual loop.

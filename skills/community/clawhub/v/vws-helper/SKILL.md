@@ -1,10 +1,11 @@
 ---
 name: vws-helper
 description: >-
-  Manage explicitly requested vwsd multi-repository workspaces: inspect status,
+  Create and manage multi-repository workspaces with vwsd: inspect status,
   configure local and remote sources, prepare Git worktrees, sync, preview pushes,
-  diagnose problems, and plan cleanup. Use when the user names vwsd or asks for
-  this workspace workflow; not for generic coding or repository inspection.
+  diagnose problems, and plan cleanup. Use for virtual workspaces,
+  multi-repository development, and Git worktree setup; not for generic coding
+  or repository inspection.
 license: MIT-0
 metadata:
   openclaw:
@@ -18,6 +19,12 @@ metadata:
 # Virtual Workspace Manager
 
 Use an already installed, trusted `vwsd` executable. This skill contains instructions only: it does not bundle an installer, binary, background service, or auto-update hook.
+
+A typical request is:
+
+> Create a workspace named `product` from my local app repository and the remote shared-library repository, then show each source's actual path and Git status.
+
+When installation is explicitly requested, start with a [tagged release](https://github.com/nano-harness/virtual-workspace/releases) or the reviewed source-build instructions. The [source repository](https://github.com/nano-harness/virtual-workspace) contains configuration examples and safety details.
 
 ## Establish scope
 

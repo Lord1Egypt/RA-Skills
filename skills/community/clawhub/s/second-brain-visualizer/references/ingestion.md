@@ -148,7 +148,7 @@ You can write a simple pre-processing step that detects these prefixes and sets 
 
 ## Scheduling ingestion
 
-Once your ingestion script is working, wire it as an OpenClaw cron:
+Optional. Only if you want automatic ingestion: once your ingestion script is working, you can wire it as an OpenClaw cron. Nothing is scheduled unless you add it yourself.
 
 ```bash
 openclaw cron add \

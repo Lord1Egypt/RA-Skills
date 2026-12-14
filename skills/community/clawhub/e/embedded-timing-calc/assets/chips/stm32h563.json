@@ -1,0 +1,102 @@
+{
+  "chip": "STM32H563",
+  "aliases": [
+    "STM32H563",
+    "STM32H503",
+    "STM32H533",
+    "STM32H573",
+    "STM32H5E5",
+    "STM32H5F5",
+    "STM32H553",
+    "STM32H562",
+    "STM32H523"
+  ],
+  "family": "STM32H5",
+  "model": "h5",
+  "solve": true,
+  "sources": [
+    "DS14258 Rev 6 Table 48：wide VCO 128–560 MHz，PLL 输入 2–16 MHz，P/Q/R 最大 250 MHz (VOS0)",
+    "DS14258 Rev 6 Table 49：medium VCO 150–420 MHz，PLL 输入 1–2 MHz",
+    "真实 .ioc 观测：148 个 H563 / 96 个 H503 / 48 个 H533 / 49 个 H573 均跑到 250 MHz",
+    "RM0481 Rev 6 Table 48：VOS0 0–42/84/126/168/210/250 MHz → 0–5 WS",
+    "RM0481/RM0433 PLL 寄存器：M 1–63、N 4–512、P 2–128（偶数）、Q/R 1–128"
+  ],
+  "xtal": {
+    "min": 4000000,
+    "max": 50000000,
+    "unit": "Hz"
+  },
+  "sysclk_max": 250000000,
+  "bus": {
+    "AHB_max": 250000000,
+    "APB1_max": 250000000,
+    "APB2_max": 250000000
+  },
+  "pll": {
+    "input": [
+      2000000,
+      16000000
+    ],
+    "m": [
+      1,
+      63
+    ],
+    "n": [
+      4,
+      512
+    ],
+    "p": [
+      2,
+      128
+    ],
+    "q": [
+      1,
+      128
+    ],
+    "r": [
+      1,
+      128
+    ],
+    "p_even": true,
+    "vco": [
+      128000000,
+      560000000
+    ]
+  },
+  "flash_wait": {
+    "voltage": "VOS0 1.30-1.40V",
+    "table": [
+      [
+        42000000.0,
+        0
+      ],
+      [
+        84000000.0,
+        1
+      ],
+      [
+        126000000.0,
+        2
+      ],
+      [
+        168000000.0,
+        3
+      ],
+      [
+        210000000.0,
+        4
+      ],
+      [
+        250000000.0,
+        5
+      ]
+    ]
+  },
+  "flash_note": "按 VOS0（1.30–1.40V）表；VOS1/2/3 的等待周期更高，见 RM0481 Table 48。",
+  "notes": "H5 的 .ioc 用 PLLM/PLLN + VCOInput/VCOOutput；P 由 VCO/SYSCLK 反推。VCO 窗按 wide 128–560 校验；medium 的 P/Q/R 210 MHz 上限未细分。",
+  "usb": {
+    "source": "hsi48_or_pll3",
+    "skip_check": true,
+    "note": "USB 由 HSI48/PLL3 提供，不走主 PLL Q；本工具不校验 USB 时钟"
+  }
+}

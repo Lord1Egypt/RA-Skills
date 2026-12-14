@@ -55,7 +55,7 @@ VMware NSX networking management — 33 MCP tools for segments, gateways, NAT, r
 ## Quick Install
 
 ```bash
-uv tool install vmware-nsx-mgmt==1.15.4
+uv tool install vmware-nsx-mgmt==1.15.5
 vmware-nsx init      # guided setup: writes config + .env (chmod 600, password grep-safe), then verifies
 vmware-nsx doctor
 ```
@@ -177,9 +177,9 @@ All MCP tools accept an optional `target` parameter to select which NSX Manager 
 | NAT | `list_nat_rules` | Read | List NAT rules on a Tier-1 gateway |
 | | `create_nat_rule` | Write | Create SNAT/DNAT/reflexive NAT rule on a gateway |
 | | `delete_nat_rule` | Write | Delete a NAT rule |
-| Static Routes | `list_static_routes` | Read | List static routes on a Tier-1 gateway |
-| | `create_static_route` | Write | Add a static route with network and next-hop |
-| | `delete_static_route` | Write | Remove a static route |
+| Static Routes | `list_static_routes` | Read | List static routes on a Tier-0 or Tier-1 gateway |
+| | `create_static_route` | Write | Add a static route with network and next-hop (Tier-0 or Tier-1) |
+| | `delete_static_route` | Write | Remove a static route (Tier-0 or Tier-1) |
 | IP Pools | `list_ip_pools` | Read | List IP pools with usage summary |
 | | `get_ip_pool_usage` | Read | Show allocation usage for a pool |
 | | `create_ip_pool` | Write | Create a new IP address pool with allocation ranges |
@@ -306,7 +306,7 @@ The password environment variable is missing. Variable names follow the pattern 
 ## Setup
 
 ```bash
-uv tool install vmware-nsx-mgmt==1.15.4
+uv tool install vmware-nsx-mgmt==1.15.5
 vmware-nsx init      # writes ~/.vmware-nsx/config.yaml + .env (chmod 600), then verifies
 vmware-nsx doctor
 ```

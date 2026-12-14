@@ -49,9 +49,11 @@ POST `/projects/{id}/materials`：`expected_version`、`material_id`、`material
 ```sh
 : "${AI_SKILLS_API_KEY:-${BID_DOCUMENT_CHECKER_API_KEY:?请先配置平台密钥}}"
 SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
+SITE="${SITE%/}"
+SITE="${SITE%/api/v1}"
 curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$BID_DOCUMENT_CHECKER_API_KEY}" \
-  -H "Idempotency-Key: $UPLOAD_REQUEST_KEY" \
+  -H "Idempotency-Key: ${UPLOAD_REQUEST_KEY:?}" \
   -F "expected_version=$PROJECT_VERSION" -F 'role=tender' \
   -F "file=@$TENDER_FILE" "$SITE/api/v1/bid-document-checker/projects/$PROJECT_ID/files"
 ```
@@ -62,7 +64,7 @@ curl --fail-with-body --silent --show-error \
 {"project_id":"REPLACE_PROJECT_ID","expected_version":3}
 ```
 
-轮询预检任务。读取 `result.revision_id`、`result.project_version` 及覆盖问题，再核对 GET 项目的当前版本。分析 `POST /bid.analyze`，只有用户授权了模型传输及当时最高费用才设置 accepted 字段：
+轮询预检任务。读取 `result.revision_id`、`result.project_version` 及覆盖问题，再核对 GET 项目的当前版本。分析 `POST /bid.analyze`，只有用户授权了模型传输及当时最高费用才设置 `acknowledged_model_transfer` 字段：
 
 ```json
 {"project_id":"REPLACE_PROJECT_ID","expected_version":3,"inspect_revision_id":"REPLACE_INSPECT_REVISION_ID","acknowledged_model_transfer":true}

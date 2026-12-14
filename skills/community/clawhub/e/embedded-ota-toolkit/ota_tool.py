@@ -396,7 +396,7 @@ def _print_json(obj: dict) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="ota_tool.py",
-        description="嵌入式 OTA/Bootloader 升级工具集 1.0.0——镜像头、CRC、分区表、打包校验",
+        description="嵌入式 OTA/Bootloader 升级工具集 1.2.0——镜像头、CRC、分区表、打包校验",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""示例：
   python ota_tool.py crc firmware.bin
@@ -405,6 +405,7 @@ def main(argv=None) -> int:
   python ota_tool.py verify app.pkg --hw-id 0x0001 --addr 0x08008000
 """,
     )
+    parser.add_argument("--version", action="version", version="embedded-ota-toolkit 1.2.1")
     sub = parser.add_subparsers(dest="cmd")
 
     p_crc = sub.add_parser("crc", help="计算 CRC32/CRC16/MD5/SHA256")

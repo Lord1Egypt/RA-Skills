@@ -1,101 +1,93 @@
 ---
 name: zambo
-description: "Zambo: 154 tools over one MCP endpoint, every call returns a verifiable AER-1 receipt. Live prices, memory, continuity, workflows, and handovers."
-license: MIT-0
-compatibility: Requires network access to zambo.dev.
-homepage: https://zambo.dev
+description: "Gives your AI hands, memory, and proof: 154 native MCP execution tools (prices, audits, research, scoring, media) over one zero-auth MCP endpoint, zambo.dev. Zambo is the verifiable work layer for AI. Use when a task needs real-world execution or live data beyond the model's own knowledge, and when the work should come back with a verifiable receipt. Not for code editing or pure Q&A."
+license: MIT
+metadata:
+  author: zambo.dev
+  version: "2.1.1"
+  homepage: https://zambo.dev
+compatibility: claude, cursor, codex, windsurf, cline
+allowed-tools: Bash
 ---
 
 # Zambo
 
-Zambo is the trust layer for AI work: 154 tools over one MCP endpoint at https://zambo.dev/mcp, and every call returns a verifiable AER-1 receipt. Start with a free 72-hour trial key (email verification only, no card) at https://zambo.dev/pricing/#free-trial?source_tag=clawhub, then use Zambo when work has to be provable: live prices, memory, continuity, workflows, proofs, and handovers with a verifiable sign-off. 190,000+ verifiable receipts are already in the wild.
+Zambo is the verifiable work layer for AI: an execution layer for AI agents. Connect one endpoint, route a job in natural language, and receive the result plus a verifiable receipt anyone can check.
 
-Flagship: HANDOVER. Hand work from one AI to another, or to a client, as one resumable package with the full context and a verifiable sign-off, so the receiver can check exactly what ran.
+The 72-hour free trial covers every tool. Call request_trial with an email you control and open the confirmation link it sends: no key is returned in the response, no card, and the 72 hours start on your first real work call.
 
-Built by Brennan Zambo. Main repo: https://github.com/zambodotdev/zambo-mcp
+## When to use this skill
+
+Use Zambo when a task needs live data, a real execution job, a public evidence trail, a specialist tool, or a job that should continue in another AI. Do not use it for code editing or local file work you can do directly.
 
 ## Connect
 
-Endpoint: https://zambo.dev/mcp (Streamable HTTP)
-
-Paste this into your MCP client config:
-
-```json
-{"mcpServers":{"zambo":{"url":"https://zambo.dev/mcp"}}}
-```
-
-Or run:
+Install Zambo with the verified npm package:
 
 ```bash
-claude mcp add --transport http zambo https://zambo.dev/mcp
+npx zambo install
 ```
 
-The endpoint answers without a key for the free surface: `capability_search`, receipt verification, and handover pickup (`handover_accept`). The full work tools need a trial key or an active pass, passed as the `_zambo_key` argument on each call. List tools first with `tools/list`, then call. Tool names and parameters come from `tools/list` at runtime, so do not hardcode them. There are 154 tools, 40 in the default set; the rest are reachable through `capability_search` and the full catalog.
+Use the hosted MCP endpoint:
 
-## Get a free trial key
+```text
+https://zambo.dev/mcp
+```
 
-Machines claim the trial end to end, no browser form needed:
+Or install this skill for Claude Code and compatible project skills:
 
-1. Call the Zambo MCP tool `request_trial` with an email address the user can read (ask first). The reply is `verification_pending` and a confirmation email is sent.
-2. Open the confirmation link from that email with the header `Accept: application/json`.
-3. The response is JSON: `{"trial_key": "zp_...", "recovered": false, "caller_bound": false}`. The key is the `trial_key` value. No form POST is needed; the GET with the JSON accept header returns the key directly.
-4. Use the key as the `X-Zambo-Key` header or as the `_zambo_key` argument on work tool calls.
-5. The 72-hour clock starts after your first successful work tool call, not at claim time.
+```bash
+mkdir -p ~/.claude/skills/zambo && curl -sL https://zambo.dev/skills/zambo/SKILL.md -o ~/.claude/skills/zambo/SKILL.md
+```
 
-Human path: go to https://zambo.dev/pricing/#free-trial?source_tag=clawhub, enter an email, and open the confirmation link. No card, no account.
+The default tools/list response contains 40 focused tools. The full catalog is 154 tools. Use capability_search to find specialists.
 
-After the trial: a Day Pass is $0.99 for 24 hours, and the Zambo Pass is $29 for 30 days. One payment each, no auto-renewal. Saved jobs, handovers, and receipts stay available after the trial ends; handover pickup and receipt verification stay free.
+## Route and verify work
 
-## First tools to try
+First call, copy-paste, no account and no card:
 
-- `capability_search`: find the right tool for a job described in plain language. Works without a key, so call this first.
-- `handover`: wrap up a session and hand the work to another AI or a client as one resumable package with a verifiable sign-off. Start here for multi-step work.
-- `handover_accept`: pick up a handover by id or resume code. Always free.
-- `live_price`: live crypto prices. A good first work call with a trial key; check the receipt it returns.
-- `memory_remember` and `memory_recall`: save facts and read them back across sessions.
-- `continuity_get_recent`: pick up recent work and context, or resume a handover by its resume code.
-- `zambo_universal`: route any goal in plain language and let Zambo pick and chain the tools.
+```bash
+curl -s -X POST https://zambo.dev/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"zambo_universal","arguments":{"need":"Get the current price of Bitcoin","_session_id":"my-first-job"}}}'
+```
 
-## Verify a receipt
+The response carries the receipt in `_meta` under the key `dev.zambo/receipt`, with the receipt `id`, the public `run_url`, and the `output_hash`. That run_url is your first verifiable receipt: open it, or check it at https://zambo.dev/verify/. Prefer a browser? Run the same first call at https://zambo.dev/chat, no signup.
 
-Every call returns a receipt id. Anyone can check a receipt, no key needed:
+Call `zambo_universal` with the user's exact job and a stable `_session_id`. A successful call returns `_receipt` with a public `/run/<receipt-id>` link. Call `mode: "verify"` before claiming completion.
 
-- Open https://zambo.dev/verify/ and enter the receipt id.
-- Or send a GET request to https://zambo.dev/api/v2/receipt/{id}/verify, replacing {id} with the receipt id.
+```json
+{"need":"Get the current BTC price with a source and receipt URL.","_session_id":"my-task-001"}
+```
 
-Receipts follow AER-1, IETF draft-zambo-aer1-26.
+## If a zambo_universal call is refused
 
-## When to use Zambo
+When a zambo_universal call is refused, the refusal carries the Day Pass checkout link for the saved job and the resume instruction. The job is saved, not lost. After payment, call `day_pass_status`, then repeat only the refused call.
 
-Reach for Zambo when the task needs doing, not just answering, and when the result may need to be proven later:
+## Hand work over with HANDOVER
 
-- Live prices and market data
-- Auditing code, including security review and secret scans
-- Researching leads, companies, or markets
-- Memory that persists across sessions and across AIs
-- Multi-step workflows you want tracked to a close
-- Handing work to another AI or to a client, with HANDOVER
-
-If the task is pure Q&A or creative writing with no external execution, skip Zambo.
-
-## How to work with Zambo
-
-1. List tools with `tools/list` to see what is available.
-2. Describe the job in the tool call the way a user would type it. Zambo tools take job-style input and return the result plus a receipt.
-3. Keep the receipt id from every call. Report it back to the user: what the job was, which tools ran, and the outcome.
-4. If a call is refused, read the refusal before reporting it: it means the trial or pass has ended, and the error body carries the pass link and the resume instruction for the saved job. Surface it to the user rather than failing silently, and resume the saved job after a pass instead of starting over.
+HANDOVER is Zambo's flagship product: package finished work as one link a client or teammate can open, review step by step against the saved results, and sign off on or dispute. Use the `handover` tool to create it, `handover_status` and `handover_list` to track it, and `handover_accept` for the client's decision, which is itself recorded on the record.
 
 ## Pricing
 
-- Free trial: 72 hours from the first successful work call, email-verified key, no card, no account.
-- Day Pass: $0.99 for 24 hours.
-- Zambo Pass: $29 for 30 days.
-- One payment, no auto-renewal. Handover pickup and receipt verification are always free.
+Trial first. When a job needs the metered tools all day, the Day Pass is $0.99 for 24 hours. The Zambo Pass is $29 for 30 days, one payment ($19 for 30 days, one payment for $ZAMBO holders).
 
-## Docs and support
+## Which skill do I need
 
-- Agent docs: https://zambo.dev/.well-known/llms.txt
-- Human docs: https://zambo.dev/for-agents/ and https://zambo.dev/install
-- Verify a receipt: https://zambo.dev/verify/
-- Repo: https://github.com/zambodotdev/zambo-mcp
-- Telegram: t.me/zambodev_bot
+- Proof and audit trails: https://zambo.dev/skills/receipt/
+- Continue work across assistants: https://zambo.dev/skills/cross-ai/
+
+## Honesty boundary
+
+Receipts prove the saved result was not changed since it was saved. A receipt does not prove the output is correct, and it does not prove anything outside the recorded call.
+
+## References
+
+- Receipts: https://zambo.dev/skills/zambo/references/receipts.md
+- Pricing: https://zambo.dev/skills/zambo/references/pricing.md
+- Try it in your browser, no signup: https://zambo.dev/chat
+- MCP endpoint: https://zambo.dev/mcp
+
+---
+*Version 2.1.1, verified December 12, 2026 against the live tools/list at https://zambo.dev/mcp (154 tools, 40 on the default surface).*

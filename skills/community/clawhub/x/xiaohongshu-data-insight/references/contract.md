@@ -12,9 +12,9 @@ stdout 只有一份统一信封（成功 / 空结果 / 错误结构相同）：
   "error_code": "OK | NO_MATCH | INVALID_KEYWORD | INVALID_URL | INVALID_ARGS | AUTH_REQUIRED | AUTH_ERROR | PLAN_LIMIT | INSUFFICIENT_BALANCE | RATE_LIMITED | DAILY_LIMIT | TIMEOUT | NETWORK_ERROR | API_ERROR | HTTP_404 | HTTP_410 | HTTP_5xx | HTTP_* | ...",
   "message": "给人读的说明",
   "timestamp": "2026/10/22 15:16:11",
-  "request": { "command": "search", "keyword": "露营装备", "limit": 20 },
+  "request": { "command": "search", "keyword": "露营装备", "limit": 16 },
   "metadata": {
-    "skill_version": "1.2.5",
+    "skill_version": "1.2.6",
     "runtime_version": "22.x",
     "execution_time": 34210
   },

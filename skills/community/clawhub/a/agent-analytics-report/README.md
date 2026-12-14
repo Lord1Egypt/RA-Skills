@@ -1,7 +1,7 @@
 # agent-analytics-report
 
 > 生成 Agent 用量分析报告：Token 消耗趋势、缓存命中占比、各模型成本对比、异常自动预警。支持日 / 周 / 月 / 年。
-> **数据源可切换：WorkBuddy（默认）+ Claude Code + Codex CLI + 千问办公。**
+> **数据源可切换：`auto`（默认，宿主感知）+ WorkBuddy + Claude Code + Codex CLI + 千问办公 + 百度搭子 + generic。**
 
 ---
 
@@ -11,12 +11,18 @@
 
 | 数据源 | `--source` | 状态 | 读取位置 |
 |---|---|---|---|
-| WorkBuddy | `workbuddy`（默认） | ✅ | `~/.workbuddy/`（traces + `workbuddy.db` + `usage-log.json` + 会话目录） |
+| WorkBuddy | `workbuddy`（`auto` 命中 WorkBuddy 时） | ✅ | `~/.workbuddy/`（traces + `workbuddy.db` + `usage-log.json` + 会话目录） |
 | Claude Code | `claude-code` | ✅ | `~/.claude/projects/**/*.jsonl` |
 | OpenAI Codex CLI | `codex` | ✅ | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` |
 | 千问办公 QwenWork | `qwenwork` | ✅（⚠️ token 为本地估算，**不可对账**） | `~/.qwenworkcn/projects/**/*.jsonl` + `logs/runs/` + `agents.db` |
-| 百度搭子 DuMate | `dumate` | ⚠️ 通用入口（数据归属未证实） | `~/.workbuddy/`（按 WorkBuddy 布局读取），支持 `DUMATE_HOME` / `DUMATE_OUTPUTS_DIR` 覆盖 |
+| 百度搭子 DuMate | `dumate` | ✅ 专用 reader（仅本地会话，零金额） | `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`（OpenCode schema + SQLite），`DUMATE_DB_PATH` 覆盖 |
+| 通用入口 | `generic` | ✅（零金额、tokens-only，auto 兜底） | 显式根目录（JSONL / SQLite 多 schema profile），`GENERIC_HOME` 等环境变量指定 |
 | Trae 等 | — | ⬜ 未实现 | — |
+
+**自动探测**（`--source auto`，宿主驱动）：识别当前宿主（skill 安装路径为主信号、env 标记为辅信号），
+命中宿主对应适配器就用它；宿主标志未命中或宿主识别失败一律回退 `generic`（零金额、tokens-only），
+不用固定优先级跨宿主猜测（杜绝在百度搭子里误采 WorkBuddy 数据）。各源只判标志存在性、不打开库不读内容。
+显式 `--source` 完全绕过探测。
 
 **对账源**（叠加在 WorkBuddy 之上，把成本从估算升级为真值）：
 
@@ -33,21 +39,22 @@
   金额、花费速览、省钱杠杆等章节整章缺席，补价后自动恢复）。
   ⚠️ **千问办公服务端不回传 token，报告中的 token 为字符估算；估算值不可用于对账或账单核对**，真实消耗请以千问办公官方账单为准。详见
   [ADAPTERS.md](docs/ADAPTERS.md) §四、§4.6。
-- **百度搭子 DuMate**：`--source dumate` 是**读取 WorkBuddy 布局目录的通用
-  入口**——任何把数据写进 `~/.workbuddy/` 布局的第三方客户端都能用它采集
-  （token、成本、技能调用、自动化运行、会话、产出文件、记忆日志，维度同
-  WorkBuddy）；报告标题显示「百度搭子使用情况报告」，并支持 `DUMATE_HOME`
-  （覆盖数据目录）、`DUMATE_OUTPUTS_DIR`（单独覆盖产出 / 记忆目录）两个环境变量
-  （多账号 / 未来布局变更的隔离点）。
-  ⚠️**数据归属未证实，请勿当作「百度搭子用量」引用**：实测
-  `workbuddy.db` 217 个会话里百度搭子相关命中 0 行、1165 个 trace 无任何归属
-  字段（跑出的 16 会话 / 161 trace 100% 是 WorkBuddy 的），该客户端自有数据在
-  `~/.qianfan/` 下且为 yml 流转格式、不在本技能 trace schema 内。
-  详见 [ADAPTERS.md](docs/ADAPTERS.md) §6.1 / **§6.4（归因红线）**。
+- **百度搭子 DuMate**：`--source dumate` 是**专用 OpenCode SQLite reader**，读取
+  客户端在本机生成的 `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`
+  （OpenCode schema 的 session / message 表，非 JSONL、非 WorkBuddy 布局）；
+  支持 `DUMATE_DB_PATH` 显式覆盖（多账号 / 迁移场景）。全链路 `mode=ro` 只读，
+  仅访问 session / message 白名单表，不联网、不上传。
+  ⚠️**本应用只录入本地会话数据**：报告标题为「百度搭子使用情况报告（仅本地会话数据）」，
+  并强制带「本应用只录入本地会话数据」标注；`SUPPORTS_COST=False`，报告为
+  tokens-only，**零金额**（底层模型标识无可核对刊例价，不做金额推断）。
+  缓存占比用 OpenCode 口径 `cache.read / total`（非其他源的 cached/input）。
+  详见 [ADAPTERS.md](docs/ADAPTERS.md) §六。
 - **官方用量导出**：本地 trace 的成本是**估算**（静态价表无法表达服务端时段减免，且漏记图像模型 / minimax-m3 约 8.7%）。
   导入官方导出后成本取「积分」字段，升为 **L1 真值**，报告新增 §3.5 双源对账。详见
   [ADAPTERS.md](docs/ADAPTERS.md) §二 / §五。
-- 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.3 / GLM-5.3-Flash / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
+- 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.4 / GLM-5.3 / GLM-5.3-Flash / MiniMax-M4 / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
+- **计费口径归属（平台活动 vs 标准价）**：`models` 段只放按模型 API 文档定义的标准价，自定义模型（`custom-local:*`）可直接复用同名配置。限时免费、已下架标记、GLM-5.2 夜猫子折扣是 **WorkBuddy 官方通道专属**的平台规则，判定集中在 `adapters/workbuddy.py`，仅对 `gateway / tier / router` 生效——自定义端点与其它数据源不会继承平台限免或"下架"标记（下架模型的历史价仍可全通道复用）。时段规则（峰谷双档 / 限期促销）属官方 API 计费，仍全通道生效。已下架模型的历史价存于独立的 `delisted` 段，不再并入 `models`；
+- **Claude Code 双计费口径**：`total_cost` 保持 list-price 未折扣估算（缓存读取按原价、cache_creation 未计价，历史数值不动）；`billing_equivalent_cost` 按官方倍率另算（cache_read 0.1×、cache_creation 1.25×；本地 JSONL 无 TTL 细分，统一按 5m 假设并显式标注）。两种金额都是本地估算，订阅用户不用于账单对账；
 - 升级机制依赖 `skillhub upgrade`。
 
 新增数据源的扩展方式见 [ADAPTERS.md](docs/ADAPTERS.md)。
@@ -86,7 +93,7 @@ git clone <your-repo-url> ~/.qwenworkcn/skills/agent-analytics-report
 # 或在 SkillHub 安装后，把技能目录拷到 ~/.qwenworkcn/skills/ 下
 ```
 
-装好后在千问办公里直接说「生成我用量报告 / 周报」，或用命令行：
+装好后在千问办公里直接说「生成我的 Agent 用量报告 / Agent 周报」（须是 Agent 用量 / Token / 成本语境；通用周报请先澄清数据源），或用命令行：
 
 ```bash
 cd ~/.qwenworkcn/skills/agent-analytics-report
@@ -94,7 +101,7 @@ python scripts/collect_usage_data.py --source qwenwork --period week -o data.jso
 python scripts/generate_report.py data.json --output report.html --format html
 ```
 
-> ⚠️ 记得带 `--source qwenwork`：默认源是 WorkBuddy，本机没有 `~/.workbuddy/` 时会采不到数据。
+> ⚠️ 在千问办公里生成报告时建议带 `--source qwenwork`：不指定时走 `auto` 宿主感知，识别不出宿主会回退 `generic`（零金额），可能采不到目标数据。
 
 ---
 
@@ -125,6 +132,8 @@ python scripts/collect_usage_data.py --source codex --period week --output data.
 python scripts/collect_usage_data.py --source qwenwork --period week --output data.json
 QWENWORK_HOME=/path/to/.qwenworkcn QWENWORK_DB=/path/to/agents.db \
   python scripts/collect_usage_data.py --source qwenwork --period week --output data.json
+# 转录有坏行时默认跳过并在报告顶部披露条数；--strict 改为直接报错（qwenwork / claude-code / codex 源）
+python scripts/collect_usage_data.py --source qwenwork --period week --strict
 
 python scripts/generate_report.py data.json --output report.html --format html
 ```
@@ -132,7 +141,7 @@ python scripts/generate_report.py data.json --output report.html --format html
 ### 计价模式（无单价的数据源）
 
 ```bash
-# 默认 auto：本期一个单价都没命中时自动切 tokens_only（千问办公就是这种）
+# 默认 auto：本期一个单价都没命中时自动切 tokens_only（如 generic 全零金额场景）
 python scripts/collect_usage_data.py --source qwenwork --period week -o data.json
 # 显式强制
 python scripts/collect_usage_data.py --source qwenwork --cost-mode tokens-only -o data.json

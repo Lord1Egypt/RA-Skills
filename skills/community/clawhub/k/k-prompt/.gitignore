@@ -1,0 +1,5 @@
+# keep build artifacts out
+kprompt-skill-*.zip
+__pycache__/
+*.pyc
+.DS_Store

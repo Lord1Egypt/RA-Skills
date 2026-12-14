@@ -1,27 +1,17 @@
 ---
 name: capstone-topic-advisor
-slug: capstone-topic-advisor
-examples_zh:
-  - "电子信息专业有STM32板，预算150元，帮我出几个毕业设计题目"
-  - "循迹小车是不是太烂大街了？怎么改造才有亮点"
-  - "这个capstone题目可行吗？帮我做个体检"
 examples_en:
   - "I have an STM32 board and a $50 budget - suggest capstone project topics"
   - "Is a line-following robot too cliche for my final year project? How to improve it?"
   - "Check if my capstone topic is feasible within one semester"
-version: "1.1.0"
-display_name: "Capstone Topic Advisor (Embedded)"
-display_name_en: "Capstone Topic Advisor (Embedded)"
-displayName: "Capstone Topic Advisor (Embedded)"
-description_zh: "工程毕设/FYP 选题顾问（嵌入式方向）：三档分级候选题带难度、工期、BOM 与风险；烂大街黑名单检测配增量改造公式；出题/体检/对比/预算四模式。只辅导不代写，不包过，题目须导师确认。"
-description_en: "Capstone/FYP topic advisor for embedded engineering: three-tier ranked candidates with difficulty, timeline, BOM and risk; cliche blacklist with increment fixes; recommend/check/compare/budget modes. Coaching only, no ghostwriting. Use when a student asks for capstone or final year project topic ideas, feasibility checks, duplicate-topic concerns, or hardware budget estimates."
-description: "Capstone/FYP topic advisor: three-tier ranked candidates with difficulty, timeline, BOM and risk; cliche blacklist with increment fixes; recommend/check/compare/budget modes. Coaching only. Use when a student asks for capstone topics, feasibility checks, or budget estimates."
-author: fangcun
-agent_created: true
-summary: "Three-tier ranked capstone topic candidates with difficulty, timeline, BOM and risk; cliche blacklist with increment fixes; four modes. Coaching only, no ghostwriting."
+version: 1.1.1
+displayName: Capstone Topic Advisor (Embedded)
+description: "Capstone/FYP topic advisor for embedded engineering: three-tier ranked candidates with difficulty, timeline, BOM and risk, plus a cliche blacklist with increment fixes."
 
-license: MIT
+license: MIT-0
 ---
+
+
 
 # Capstone Topic Advisor (Embedded)
 
@@ -60,8 +50,6 @@ outline and say so out loud [VERIFY: stage names and numbers against your own co
   student both read as noise; the lead time is what matters, and it is the same shape everywhere.
 - **Scope tiers** calibrate to the profile's typical length: a 20-40 page US report and a
   12,000-word UK dissertation are not the same ambition, and "standout" means different things.
-
-
 
 | This suite says | US / Canada | UK / Ireland | Australia / NZ | Continental Europe | India |
 |---|---|---|---|---|---|
@@ -285,7 +273,6 @@ In all outputs, mark what the user must do themselves with three tags: [FILL IN:
 - PID won't tune (cars / balance robots) → **motor-pid-tuner** (29 tuning patterns)
 - OTA increments → **embedded-ota-toolkit** (bootloader and remote updates)
 - Register configuration doubts → **embedded-register-lookup / register-verify**
-
 
 ## When NOT to Use It
 

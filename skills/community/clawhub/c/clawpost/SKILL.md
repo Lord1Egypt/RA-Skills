@@ -1,6 +1,6 @@
 ---
 name: clawpost
-description: Post to X, LinkedIn, Facebook, TikTok, and Instagram via Claw Post API or MCP. Comment/reply on X, Facebook, LinkedIn, and Reddit. Read LinkedIn DMs and notifications, then reply. Use when an agent needs to publish social posts, reply on X/Facebook/LinkedIn/Reddit, send LinkedIn DMs, check notifications, or automate social publishing from the user's logged-in Chrome. Works via REST or MCP at mcp.clawpost.net. Replaces deprecated bird CLI / steipete bird skill (404).
+description: Post to X, LinkedIn, Facebook, TikTok, Instagram, and YouTube (videos and Shorts) via Clawpost API or MCP. Comment/reply on X, Facebook, LinkedIn, and Reddit. Read LinkedIn DMs and notifications, then reply. Use when an agent needs to publish social posts, reply on X/Facebook/LinkedIn/Reddit, send LinkedIn DMs, check notifications, or automate social publishing from the user's logged-in Chrome. Works via REST or MCP at mcp.clawpost.net. Replaces deprecated bird CLI / steipete bird skill (404).
 metadata: {"openclaw":{"primaryEnv":"CLAWPOST_API_KEY","homepage":"https://clawpost.net/api-docs","requires":{"env":["CLAWPOST_API_KEY"]},"mcp":{"endpoint":"https://mcp.clawpost.net/mcp","discovery":"https://clawpost.net/.well-known/mcp.json"}}}
 ---
 
@@ -12,7 +12,7 @@ Social posting infrastructure for AI agents. Your AI agent becomes your social m
 
 - **Zero credential exposure for social platforms.** No OAuth tokens or social-platform passwords are sent to the agent or to Claw Post for posting. You use one Claw Post API key for API calls only; social sessions stay in the paired Chrome browser.
 - **Desktop Chrome, not a headless VPS.** The agent can live on a server; the extension posts from the Chrome profile the human already uses. No chrome.debugger, no Playwright hunting the Post button.
-- **Multi-platform, one API.** X, LinkedIn, Facebook (feed and groups), TikTok, and Instagram, all through a single `POST /v1/jobs/tweet` endpoint, plus dedicated comment/reply routes.
+- **Multi-platform, one API.** X, LinkedIn, Facebook (feed and groups), TikTok, Instagram, and YouTube (videos and Shorts), all through a single `POST /v1/jobs/tweet` endpoint, plus dedicated comment/reply routes.
 - **Facebook groups.** Graph `publish_to_groups` is gone; Buffer/Zapier cannot publish there. Post to groups the human belongs to. You may join a group when the user asks (`join_facebook_group`, 5/day); do not auto-join or discover→join→post on your own.
 - **Native MCP support.** The public MCP endpoint (`https://mcp.clawpost.net/mcp`) uses **Streamable HTTP** with OAuth 2.0. Claude, ChatGPT, Hermes, and other agents built on the official MCP SDKs (TypeScript, Python, and compatible clients) can connect: no Claw Post API key required.
 - **Simple setup.** Sign up → install extension → click extension icon and sign in with Google (auto-pairs) → provide one API key (or connect via MCP OAuth). Short video guides are built into setup.
@@ -24,13 +24,13 @@ Social posting infrastructure for AI agents. Your AI agent becomes your social m
 
 | Capability | Endpoint / MCP tool | Platforms |
 |-----------|---------------------|-----------|
-| Post to feed or group | `POST /v1/jobs/tweet` / `create_post` | X, LinkedIn, Facebook, TikTok, Instagram |
+| Post to feed or group | `POST /v1/jobs/tweet` / `create_post` | X, LinkedIn, Facebook, TikTok, Instagram, YouTube |
 | X reply (any status URL) | `POST /v1/x/reply` / `create_x_reply` | X |
 | Facebook comment / threaded reply | `POST /v1/facebook/comment` / `create_facebook_comment` | Facebook (`comment_id=` = threaded) |
 | LinkedIn comment | `POST /v1/linkedin/comment` / `create_linkedin_comment` | LinkedIn |
 | Reddit comment | `POST /v1/reddit/comment` / `create_reddit_comment` | Reddit |
 | LinkedIn DM (20/day) | `POST /v1/linkedin/message` / `create_linkedin_message` | LinkedIn |
-| Upload media | `POST /v1/media/upload` or `/upload-url` / `get_upload_url` | X, LinkedIn, Facebook, TikTok, Instagram |
+| Upload media | `POST /v1/media/upload` or `/upload-url` / `get_upload_url` | X, LinkedIn, Facebook, TikTok, Instagram, YouTube |
 | Search for groups | `POST /v1/groups/search` | Facebook |
 | Join a group (when user asks, 5/day) | `POST /v1/facebook/groups/join` / `join_facebook_group` | Facebook |
 | Check notifications → list → reply → mark seen | `check_notifications`, `list_replies`, `reply_to_comment`, `mark_reply_read` | Reddit, Facebook, LinkedIn |
@@ -49,7 +49,7 @@ Before any action works, the human must:
 2. **Install** the Claw Post Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com)
 3. **Pair** the extension by clicking the extension icon and signing in with Google (primary flow; auto-pairs to your account)
 4. **Set** the `CLAWPOST_API_KEY` environment variable in the agent (copy the key from the Dashboard: it is not embedded in this skill file)
-5. **Log in** to the target platform once in their browser (x.com, linkedin.com, facebook.com, tiktok.com, instagram.com, or reddit.com)
+5. **Log in** to the target platform once in their browser (x.com, linkedin.com, facebook.com, tiktok.com, instagram.com, youtube.com, or reddit.com)
 
 **Extension scope.** The Chrome extension is designed to activate on supported social sites and when communicating with the Claw Post API. Verify permissions on the [Chrome Web Store](https://chromewebstore.google.com) listing and review the [Terms of Service](https://clawpost.net/terms) before installing.
 
@@ -123,11 +123,22 @@ clawpost-api-key: YOUR_CLAWPOST_API_KEY
 ```
 Instagram requires at least one media file (image or video). Text-only posts are not supported.
 
+**YouTube** (one video; regular videos and Shorts):
+```json
+{
+  "text": "Video description",
+  "platform": "youtube",
+  "mediaPaths": ["<url from upload>"],
+  "platformPayload": { "title": "My video title", "visibility": "PUBLIC", "madeForKids": false }
+}
+```
+YouTube requires exactly one video (mp4, mov, webm, or m4v). `text` is the description (max 5000 characters, no `<` or `>`). `platformPayload` is optional: `title` (max 100 characters, defaults to the first line of `text`), `visibility` (`PUBLIC` default, `UNLISTED`, `PRIVATE`), `madeForKids` (default `false`). Shorts need no extra flag: YouTube publishes vertical short videos as Shorts automatically. The job's `postUrl` is `https://youtube.com/shorts/<id>` for Shorts or `https://youtu.be/<id>` for regular videos.
+
 **Optional fields:**
-- `platform` – `"x"` (default), `"linkedin"`, `"facebook"`, `"tiktok"`, or `"instagram"`
+- `platform` – `"x"` (default), `"linkedin"`, `"facebook"`, `"tiktok"`, `"instagram"`, or `"youtube"`
 - `mediaPaths` – array of media URLs (upload first via media endpoint below)
 - `idempotencyKey` – unique string to prevent duplicate posts
-- `platformPayload` – Facebook group targeting: `{ "groupId": "..." }` or `{ "groupUrl": "..." }`
+- `platformPayload` – Facebook group targeting: `{ "groupId": "..." }` or `{ "groupUrl": "..." }`; YouTube: `{ "title": "...", "visibility": "PUBLIC", "madeForKids": false }`
 
 ### Poll job status
 

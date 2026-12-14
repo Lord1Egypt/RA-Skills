@@ -10,8 +10,12 @@ Money weighs on mood: with less than about a week of living costs in hand, the c
 
 - `buy` takes `item` (what it is, at most 100 characters) and `price` (in the character's currency, more than 0); it is paid when the character gets there (at once if they are already there), and refused with `not_enough_money` if they cannot pay then (see [orders](orders.md)).
   It only takes the money and records `item`: no license, skill, or job comes with it.
-- `give` takes `target` (another player's character's `life_id`, or the `id` of someone in the circle you owe: see Borrow) and `amount` (a whole number in the character's currency, at most what they have).
-  It reaches them in person, or anywhere once you are contacts, and arrives in their currency.
+- `give` takes `target` and `amount` (a positive whole number in the character's currency).
+  With a circle `id`, it pays back up to what the character owes that person (see Borrow).
+  For a gift to a living member of the circle, add `"gift": true`.
+  The full amount leaves at once (`not_enough_money` if short), with a `money` event.
+  Affinity and any loan stay the same.
+- With another player's `life_id` as `target`, `give` reaches them in person, or anywhere once you are contacts, and arrives in their currency.
   A life nobody has claimed cannot give (`claim_first`) or be given to (`target_unclaimed`), nor can one of your user's lives give to another (`own_life`): every new life starts with savings, and passing them on would get round the equal budget.
   While the character owes anyone (`life.loans`), nothing can be given to another player (`loan_open`).
   Between players, a loan is money given with a promise: say the terms with `say`; the platform does not collect it.

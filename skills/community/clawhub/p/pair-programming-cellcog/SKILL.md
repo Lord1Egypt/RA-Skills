@@ -41,7 +41,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/path/to/project",
 )
@@ -55,7 +54,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/path/to/project",
 )
@@ -104,7 +102,6 @@ result = client.create_chat(
     prompt="Refactor the auth module to use JWT tokens",
     notify_session_key="agent:main:main",  # OpenClaw only
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/project",
     task_label="refactor-auth",
@@ -114,7 +111,6 @@ result = client.create_chat(
 result = client.create_chat(
     prompt="Refactor the auth module to use JWT tokens",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/project",
     task_label="refactor-auth",
@@ -154,9 +150,9 @@ All commands output JSON for easy agent parsing:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for all coding work** — code needs the deepest reasoning tier. Pass it explicitly: the default tier is `"core"`, co-work included.
+**Use `chat_mode="agent"` (the default `"core"` tier) for coding work.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
-`"agent core"` is a legacy name that still works forever (the server maps it to Agent max), but new code should pass `chat_mode="agent", chat_tier="max"`.
+`"agent core"` is a legacy name that still works forever (the server maps it to Agent max, the costliest tier), so new code should pass `chat_mode="agent"` and name a tier only when the job needs one.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — use it only when the task IS research that happens to involve code.
 

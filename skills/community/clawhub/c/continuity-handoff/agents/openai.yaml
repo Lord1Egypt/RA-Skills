@@ -1,5 +1,5 @@
 interface:
   icon_small: assets/icon.png
   display_name: "Continuity Handoff"
-  short_description: "Durable cross-profile handoff with exact recall"
-  default_prompt: "Use $continuity-handoff to write a durable, versionable continuity packet for a fresh native task. Preserve portable identity, goal and usage lineage, decisions, proof, protected source state, and an exact bounded read-only recall handle without copying the transcript."
+  short_description: "Continue work across OpenClaw sessions with a verified handoff"
+  default_prompt: "Prepare a continuity packet from this session. Keep the original open and identify the first check for the receiving agent."

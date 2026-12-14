@@ -1,0 +1,7 @@
+customer_id,segment,age,monthly_income,credit_score,home_country,customer_since
+C000001,salaried,32,5102.03,667,US,2021-08-30
+C000002,retiree,78,4393.31,696,US,2021-11-06
+C000003,salaried,41,3569.7,606,US,2018-07-25
+C000004,student,18,1139.27,462,US,2016-01-16
+C000005,salaried,33,5668.78,639,US,2019-04-27
+C000006,self_employed,33,5195.79,702,US,2021-10-03

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# Create a Hindsight-docs-style documentation skill source folder.
+# Create a documentation skill source folder.
 # The generated source folder contains:
 #   scripts/generate-docs-skill.sh
 #   skills/<skill-name>/SKILL.md
@@ -121,7 +121,7 @@ PY
 
 README="# $TOOL_NAME Docs Skill Source
 
-Hindsight-docs-style source folder for generating \`$SKILL_NAME\` from:
+Use this source folder to generate \`$SKILL_NAME\` from:
 
 \`\`\`text
 $SOURCE_URL
@@ -130,16 +130,16 @@ $SOURCE_URL
 ## Generate / Update
 
 \`\`\`bash
-./scripts/generate-docs-skill.sh
+bash scripts/generate-docs-skill.sh
 \`\`\`
 
 ## Install in OpenClaw
 
 After generation, install the generated skill directory into the existing
-OpenClaw agent workspace. Set the path below to the generated directory:
+OpenClaw agent workspace. Run this from the source folder:
 
 \`\`\`bash
-SKILL_DIR=\"$OUTPUT_DIR/skills/$SKILL_NAME\"
+SKILL_DIR=\"./skills/$SKILL_NAME\"
 openclaw skills install \"\$SKILL_DIR\" --agent main
 openclaw skills list --agent main
 openclaw skills check --agent main
@@ -165,7 +165,7 @@ Codex home; a file copy alone does not prove the skill loaded.
 
 PLACEHOLDER="# $TOOL_NAME Documentation Skill
 
-Run \`./scripts/generate-docs-skill.sh\`.
+Run \`bash scripts/generate-docs-skill.sh\`.
 "
 
 write_file "$OUTPUT_DIR/README.md" "$README"

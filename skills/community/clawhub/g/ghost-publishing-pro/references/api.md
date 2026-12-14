@@ -112,6 +112,8 @@ Filter options: `status:draft`, `status:published`, `tag:name`
 ### Delete post
 `DELETE /posts/{id}/`
 
+Hard gate `delete_confirmation` applies: confirm the post ID and title with the user and get an explicit yes first. Offer unpublishing (set `status` to `draft`) as the reversible alternative. Deletion cannot be undone.
+
 ---
 
 ## Pages
@@ -227,48 +229,18 @@ Do NOT use the Admin key in client-side code.
 
 ## Permission walls — do not re-attempt via API
 
-These operations require owner-level access (browser only):
+These operations require owner-level access. The agent does not perform them; the site owner does them by hand in Ghost Admin:
 
 | Operation | Why blocked | Workaround |
 |-----------|------------|------------|
-| `PUT /admin/settings/` (code injection) | Integration tokens read-only on settings | Browser + CM6 dispatch pattern |
-| `GET /admin/integrations/` | Integration tokens cannot list integrations | Extract Content key from site HTML source |
-
----
-
-## Code injection via browser (CM6 pattern)
-
-> ⚠️ **OWNER-ONLY MANUAL STEP — do not run autonomously.**
-> This replaces site-wide JavaScript visible to all visitors. Before executing:
-> 1. Back up the existing code injection content.
-> 2. Review the exact script to be inserted.
-> 3. Execute manually — never let the agent run this without explicit owner approval.
-
-Ghost's code injection panel uses CodeMirror 6. Standard DOM input manipulation doesn't work.
-
-Navigate to: `https://your-site.ghost.io/ghost/#/settings/code-injection`
-Click the "Code injection" list item in the left nav, then click "Site footer" tab.
-
-```js
-// Read current value
-const view = document.querySelector('.cm-content').cmView.view;
-const current = view.state.doc.toString();
-
-// Replace entire content
-view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: newContent } });
-
-// Append to end
-const len = view.state.doc.length;
-view.dispatch({ changes: { from: len, insert: appendedContent } });
-```
-
-Then click the Save button.
+| `PUT /admin/settings/` (code injection) | Integration tokens read-only on settings | Owner edits it manually in Ghost Admin |
+| `GET /admin/integrations/` | Integration tokens cannot list integrations | Owner copies the Content API key from Ghost Admin > Settings > Integrations |
 
 ---
 
 ## Homepage search bar pattern
 
-For client-side search across all published posts — inject into Ghost Site footer:
+For client-side search across all published posts. The site owner pastes this into Ghost Admin > Settings > Code injection > Site footer by hand; the agent only drafts the snippet:
 
 ```html
 <script>
@@ -297,4 +269,4 @@ Key points:
 - `409` — `updated_at` mismatch on PUT (re-fetch and retry)
 - `422` — validation error (check required fields, HTML validity)
 - `429` — rate limited (add delays between calls)
-- `403 NoPermissionError` on settings write — integration token limitation, use browser fallback
+- `403 NoPermissionError` on settings write — integration token limitation; out of scope, the owner changes it manually in Ghost Admin

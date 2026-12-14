@@ -329,8 +329,8 @@ Ghost uses the post title as the email subject. Keep titles under 60 characters 
 
 How to wire Ghost into agent workflows so publishing becomes automatic.
 
-**Cron-based publishing schedule:**
-Create a cron job in OpenClaw that checks a drafts queue and publishes on a schedule:
+**Cron-based publishing schedule (opt-in):**
+Only if the user asks for it, and after they approve the schedule (gate `automation_opt_in`). Create a cron job in OpenClaw that checks a drafts queue and publishes on a schedule:
 ```
 # Check for scheduled posts every morning
 openclaw cron add "ghost-publish-check" "0 9 * * *" "Check Ghost drafts queue and publish any posts due today"
@@ -407,7 +407,7 @@ Poll `/members/?limit=1` on a schedule and log the total to a memory file. Simpl
 
 ## Workflow 11: Ghost Webhooks + Automation (Zapier / Make / n8n)
 
-Ghost fires outbound webhooks on key events. Wire these to automation platforms to trigger downstream workflows automatically.
+Ghost fires outbound webhooks on key events. Opt-in only: set these up only when the user asks, and confirm each webhook target first (gate `automation_opt_in`). The user creates webhooks in Ghost Admin.
 
 **Set up a webhook in Ghost:**
 Ghost Admin → Settings → Integrations → Add custom integration → Webhooks tab → Add webhook

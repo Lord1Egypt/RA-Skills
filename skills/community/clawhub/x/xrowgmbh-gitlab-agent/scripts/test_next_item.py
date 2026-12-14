@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import next_item_eligibility as eligibility
+from gitlab_queue import next_item_eligibility as eligibility
 
 spec = importlib.util.spec_from_file_location("next_item", Path(__file__).with_name("next-item.py"))
 queue = importlib.util.module_from_spec(spec)
@@ -88,8 +88,7 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(discover.call_count, 2)
 
     def test_failed_discovery_cannot_be_mistaken_for_an_empty_queue(self):
-        (self.home / "list-active-items.py").write_text('print("[]")\nraise SystemExit(69)\n')
-        with patch.object(queue, "SCRIPTS", self.home), self.assertRaises(subprocess.CalledProcessError):
+        with patch.object(queue.active_items.shutil, "which", return_value=None), self.assertRaisesRegex(RuntimeError, "glab"):
             queue.next_item(self.home)
         self.assertFalse(self.file.exists())
 

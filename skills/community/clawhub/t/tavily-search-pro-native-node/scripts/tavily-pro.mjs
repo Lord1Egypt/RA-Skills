@@ -65,12 +65,24 @@ function output(text) {
 }
 function validPayload(data, kind) {
   const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
-  if (!record(data) || !Array.isArray(data.results) || !data.results.every(record)) return false;
-  return kind !== "extract" || data.failed_results === undefined || (Array.isArray(data.failed_results) && data.failed_results.every(record));
+  const optionalString = value => value === undefined || value === null || typeof value === "string";
+  const optionalNumber = value => value === undefined || value === null || (typeof value === "number" && Number.isFinite(value));
+  const item = value => record(value) && typeof value.url === "string" && value.url.trim().length > 0 &&
+    ["title", "content", "raw_content", "published_date"].every(field => optionalString(value[field])) && optionalNumber(value.score);
+  if (!record(data) || !Array.isArray(data.results) || !data.results.every(item) ||
+      !optionalString(data.answer) || !optionalNumber(data.response_time)) return false;
+  return kind !== "extract" || data.failed_results === undefined || (Array.isArray(data.failed_results) && data.failed_results.every(value =>
+    record(value) && optionalString(value.url) && optionalString(value.error)));
 }
 function checkedPayload(data, kind, key) {
   if (!validPayload(data, kind)) die("invalid " + kind + " response shape");
   return redactValue(data, key);
+}
+
+// Fixed, input-independent refusal messages only: no key access or redaction.
+function refuseExtractUrl(msg) {
+  process.stderr.write(`error: ${msg}\n`);
+  process.exit(1);
 }
 
 function die(msg, code = 1) {
@@ -249,6 +261,7 @@ function assertContainedFileSafe(filePath, rootDir, expectedName, label) {
   catch (e) { if (e?.code !== "ENOENT") throw e; }
   if (st) {
     if (!st.isFile() || st.isSymbolicLink()) throw new Error(`refusing ${label}: target is not a normal file`);
+    if (st.nlink !== 1) throw new Error(`refusing ${label}: target is not a single-link file`);
     const rootReal = realpathSync(resolvedRoot);
     const fileReal = realpathSync(resolvedFile);
     if (!pathWithin(rootReal, fileReal)) throw new Error(`refusing ${label}: target resolves outside intended directory`);
@@ -268,7 +281,9 @@ function openRoutineWrite(filePath, label, append) {
     fd = openSync(filePath, baseFlags);
   }
   try {
-    if (!fstatSync(fd).isFile()) throw new Error(`refusing ${label}: opened target is not a normal file`);
+    const st = fstatSync(fd);
+    if (!st.isFile()) throw new Error(`refusing ${label}: opened target is not a normal file`);
+    if (st.nlink !== 1) throw new Error(`refusing ${label}: opened target is not a single-link file`);
     return fd;
   } catch (e) {
     closeSync(fd);
@@ -276,21 +291,23 @@ function openRoutineWrite(filePath, label, append) {
   }
 }
 
+const CACHE_MISS = Symbol("cache miss");
+
 function cacheRead(key, ttlSec) {
-  if (ttlSec === 0) return null;
+  if (ttlSec === 0) return CACHE_MISS;
   try {
-    if (!expectedCacheFileName(key + ".json")) return null;
+    if (!expectedCacheFileName(key + ".json")) return CACHE_MISS;
     assertCacheDirSafe();
     const p = cachePath(key);
     assertContainedFileSafe(p, CACHE_DIR, key + ".json", "cache read");
     const st = statSync(p);
     const ageMs = Date.now() - st.mtimeMs;
-    if (ageMs > ttlSec * 1000) return null;
+    if (ageMs < 0 || ageMs > ttlSec * 1000) return CACHE_MISS;
     return JSON.parse(readFileSync(p, "utf8"));
   } catch (e) {
-    if (e instanceof SyntaxError) warn(`cache read failed: ${e.message}`);
+    if (e instanceof SyntaxError) warn("cache read failed: invalid JSON");
     else if (e?.message?.startsWith?.("refusing ")) warn(e.message);
-    return null;
+    return CACHE_MISS;
   }
 }
 
@@ -343,6 +360,7 @@ function cacheClear() {
     const target = join(CACHE_DIR, ent.name);
     const st = lstatSync(target);
     if (!ent.isFile() || st.isSymbolicLink()) die(`refusing cache clear: unexpected cache entry type for ${ent.name}`);
+    if (st.nlink !== 1) die("refusing cache clear: target is not a single-link file");
     const targetReal = realpathSync(target);
     if (!pathWithin(cacheReal, targetReal)) die(`refusing cache clear: cache entry resolves outside cache directory: ${ent.name}`);
     deletions.push({ name: ent.name, target });
@@ -403,6 +421,18 @@ function logUsage(entry) {
   }
 }
 
+function validUsage(e) {
+  return e !== null && typeof e === "object" && !Array.isArray(e) &&
+    Number.isSafeInteger(e.ts) && e.ts > 0 && e.ts <= 8640000000000000 &&
+    ["search", "extract"].includes(e.kind) && typeof e.cached === "boolean" &&
+    typeof e.credits === "number" && Number.isFinite(e.credits) && e.credits >= 0 && e.credits <= Number.MAX_SAFE_INTEGER &&
+    (e.depth === undefined || ["basic", "advanced"].includes(e.depth)) &&
+    (e.topic === undefined || ["general", "news"].includes(e.topic)) &&
+    (e.query === undefined || typeof e.query === "string") &&
+    (e.urls === undefined || (Array.isArray(e.urls) && e.urls.every(url => typeof url === "string"))) &&
+    (e.error === undefined || (typeof e.error === "string" && e.error.length > 0) || (Number.isInteger(e.error) && e.error >= 100 && e.error <= 599));
+}
+
 function readUsage(sinceMs) {
   try {
     assertUsageLogDirSafe();
@@ -417,7 +447,7 @@ function readUsage(sinceMs) {
       if (!line.trim()) continue;
       try {
         const e = JSON.parse(line);
-        if (sinceMs && e.ts && e.ts < sinceMs) continue;
+        if (!validUsage(e) || (sinceMs && e.ts < sinceMs)) continue;
         out.push(e);
       } catch { /* skip bad lines */ }
     }
@@ -435,6 +465,7 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
   for (let i = 0; i < attempts; i++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let receivedStatus;
     try {
       const resp = await fetch(url, {
         method: "POST",
@@ -446,8 +477,16 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
         body: JSON.stringify(body),
         signal: controller.signal,
       });
+      receivedStatus = resp.status;
       if (resp.status >= 300 && resp.status < 400) return { ok: false, status: resp.status, detail: "redirect refused" };
-      const text = await resp.text();
+      // Capture retry metadata before consuming a body that may fail or time out.
+      const retryAfter = resp.headers.get("retry-after");
+      let text;
+      try { text = await resp.text(); }
+      catch (e) {
+        if (receivedStatus < 400) throw e;
+        text = "response body unavailable";
+      }
       clearTimeout(timer);
       if (resp.ok) {
         try { return { ok: true, data: JSON.parse(text), status: resp.status }; }
@@ -455,19 +494,23 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
       }
       // Non-OK. Check if retryable.
       if (resp.status === 429 && i < attempts - 1) {
-        const retryAfter = parseInt(resp.headers.get("retry-after") || "", 10);
-         const waitMs = Number.isSafeInteger(retryAfter) && retryAfter >= 0
-           ? Math.min(retryAfter * 1000, MAX_RETRY_WAIT_MS)
+        const retrySeconds = parseInt(retryAfter || "", 10);
+         const waitMs = Number.isSafeInteger(retrySeconds) && retrySeconds >= 0
+           ? Math.min(retrySeconds * 1000, MAX_RETRY_WAIT_MS)
            : RETRY_BASE_MS * Math.pow(2, i);
         await sleep(waitMs);
         continue;
       }
       let detail = text;
       try { const j = JSON.parse(text); detail = j.detail || j.error || text; } catch { /* plain text */ }
-      const retryAfter = resp.headers.get("retry-after");
       return { ok: false, status: resp.status, detail: safeDiagnostic(detail, apiKey, 500), retryAfter: retryAfter ? safeDiagnostic(retryAfter, apiKey, 80) : null };
     } catch (e) {
       clearTimeout(timer);
+      // A failed error-body read must not turn a known non-retryable HTTP
+      // response into a retryable transport failure or erase its status.
+      if (receivedStatus >= 400 && receivedStatus !== 429) {
+        return { ok: false, status: receivedStatus, detail: "response body unavailable" };
+      }
       lastErr = e;
       if (i < attempts - 1) {
         await sleep(RETRY_BASE_MS * Math.pow(2, i));
@@ -535,6 +578,12 @@ function rejectLeftovers(argv, context) {
 }
 
 function parseCommonSearchArgs(argv) {
+  if (argv.some(a => a === "-no-log" || a === "-no-cache")) {
+    // Fixed literal: no untrusted content or key-dependent redaction is needed.
+    process.stderr.write("error: malformed privacy flag: use --no-log and --no-cache\n");
+    process.exit(1);
+  }
+  if (argv.includes("-h") || argv.includes("--help")) die("search help flags are not supported; use the help subcommand");
   const out = {
     topic: "general",
     depth: "basic",
@@ -658,7 +707,7 @@ async function cmdSearch(argv) {
 
   if (!args.noCache) {
     const rawCached = cacheRead(key, ttl);
-    const cached = rawCached === null ? null : checkedPayload(rawCached, "search", apiKey);
+    const cached = rawCached === CACHE_MISS ? null : checkedPayload(rawCached, "search", apiKey);
     if (cached) {
       if (!args.noLog) {
         logUsage({ ts: Date.now(), kind: "search", query: args.query, depth: args.depth, topic: args.topic, cached: true, credits: 0 });
@@ -774,10 +823,10 @@ async function cmdExtract(argv) {
   for (const u of urls) {
     const parsedUrl = parseHttpUrlArg(u);
     if (!parsedUrl.ok) {
-      if (parsedUrl.reason === "userinfo") die("credential-bearing URLs are not allowed for Tavily extract");
-      die("invalid URL");
+      if (parsedUrl.reason === "userinfo") refuseExtractUrl("URL userinfo is not allowed for Tavily extract");
+      refuseExtractUrl("invalid URL");
     }
-    if (isLocalOrPrivateUrl(u)) die("refusing local/private URL for Tavily extract");
+    if (isLocalOrPrivateUrl(u)) refuseExtractUrl("refusing local/private URL for Tavily extract");
   }
 
   const apiKey = loadApiKey();
@@ -786,7 +835,7 @@ async function cmdExtract(argv) {
 
   if (!noCache) {
     const rawCached = cacheRead(key, ttl);
-    const cached = rawCached === null ? null : checkedPayload(rawCached, "extract", apiKey);
+    const cached = rawCached === CACHE_MISS ? null : checkedPayload(rawCached, "extract", apiKey);
     if (cached) {
       if (!noLog) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: true, credits: 0 });
       if (json) { output(JSON.stringify(cached, null, 2) + "\n"); return; }
@@ -957,7 +1006,6 @@ async function main() {
   }
   switch (sub) {
     case "search":
-      if (rest.includes("-h") || rest.includes("--help")) die("search help flags are not supported; use the help subcommand");
       await cmdSearch(rest); break;
     case "extract": await cmdExtract(rest); break;
     case "stats":   cmdStats(rest);         break;

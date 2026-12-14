@@ -1,0 +1,39 @@
+{
+ "calendar": {
+  "name": "Chicago trip",
+  "timezone": "Europe/London",
+  "default_reminders": [
+   180
+  ]
+ },
+ "events": [
+  {
+   "title": "Flight EX123 LHR to ORD",
+   "start": "2027-06-03T09:40",
+   "end": "2027-06-03T12:25",
+   "end_timezone": "America/Chicago",
+   "weekday_label": "Thursday",
+   "description": "Booking ref QX7Z2P",
+   "location": "London Heathrow (LHR)"
+  },
+  {
+   "title": "Lakeview Inn, Chicago (3 nights)",
+   "start": "2027-06-03",
+   "end": "2027-06-05",
+   "all_day": true,
+   "uid": "LV-88213@lakeview.example",
+   "location": "Lakeview Inn, 100 Example Drive, Chicago",
+   "reminders": []
+  },
+  {
+   "title": "Flight EX124 ORD to LHR",
+   "start": "2027-06-06T17:55",
+   "timezone": "America/Chicago",
+   "end": "2027-06-07T07:50",
+   "end_timezone": "Europe/London",
+   "weekday_label": "Sunday",
+   "description": "Booking ref QX7Z2P",
+   "location": "Chicago O'Hare (ORD)"
+  }
+ ]
+}

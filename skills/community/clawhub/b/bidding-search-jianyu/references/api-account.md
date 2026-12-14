@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: bidding-search-jianyu/2.0.8
+X-Skill-Package: bidding-search-jianyu/2.0.10
 X-Skill-Source: clawhub/liu-jiapeng
 ```
 <!-- request-identity:end -->
@@ -43,7 +43,7 @@ X-API-Key: $ZLBX_API_KEY
 
 - 余额查询本身免费、不扣额度，可以直接查询后回答。
 - 只展示余额、累计充值、累计消费等账户状态；不要展示 API Key。
-- 如果返回认证失败，提示用户检查 `ZLBX_API_KEY` 或 Agent 配置，不要让用户把密钥发到对话里。
+- 如果返回认证失败，检查请求是否使用已有 Key。仍失败时，引导用户用原账号登录管理 Key，保留现有配置并结束本次调用，不进入试用流程。请用户在本机配置 Key，禁止把密钥发到对话里。
 - 如果用户询问充值入口，统一引导到 `https://ai.zhiliaobiaoxun.com/?ch=s23` 手机号登录后充值。
 
 ---
@@ -90,11 +90,11 @@ GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/daily_consumption
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: bidding-search-jianyu/2.0.8
+X-Skill-Package: bidding-search-jianyu/2.0.10
 X-Skill-Source: clawhub/liu-jiapeng
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
 请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

@@ -145,7 +145,7 @@ CellCog News Cog is designed with agent workflows in mind. The output is:
 | Daily briefings, topic summaries | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | Deep trend analysis across many sources | `chat_mode="team"` — that is research |
 
-**The core tier is the default and handles most news briefings well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most news briefings well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for news briefings.
 

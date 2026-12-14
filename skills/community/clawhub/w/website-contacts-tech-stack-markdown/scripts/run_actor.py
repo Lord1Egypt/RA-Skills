@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 
 ACTOR_ID = "clearstream/website-contact-tech-markdown-api".replace("/", "~")
-DEFAULT_PAYLOAD = {"urls": ["https://apify.com", "https://basecamp.com"], "maxPagesPerDomain": 3, "includeMarkdown": true, "extractEmails": true, "detectTechStack": true}
+DEFAULT_PAYLOAD = {"urls": ["https://apify.com", "https://basecamp.com"], "maxPagesPerDomain": 3, "includeMarkdown": True, "extractEmails": True, "detectTechStack": True}
 
 
 def run_actor(payload: dict) -> list:

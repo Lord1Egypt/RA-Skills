@@ -1,0 +1,2 @@
+mlx-audio==0.5.3
+misaki[en]==0.9.4

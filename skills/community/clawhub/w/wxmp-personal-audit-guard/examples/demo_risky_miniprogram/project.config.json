@@ -1,0 +1,8 @@
+{
+  "appid": "touristappid",
+  "projectname": "demo-risky-miniprogram",
+  "compileType": "miniprogram",
+  "packOptions": {
+    "ignore": []
+  }
+}

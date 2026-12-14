@@ -56,6 +56,20 @@ static inline int hc05_uart_write(const char *buf, int len) { (void)buf; return 
 static inline int hc05_uart_read(char *buf, int size)       { (void)buf; (void)size; return 0; }
 static inline uint32_t hc05_millis(void)                    { return 0; }
 
+
+/* at24c02_port.h 桩（不接总线：读写恒成功，用于验证分页切分与地址换算） */
+static inline int  at24c02_i2c_write(uint8_t dev, const uint8_t *buf, uint16_t len)
+{ (void)dev; (void)buf; (void)len; return 0; }
+static inline int  at24c02_i2c_read(uint8_t dev, uint8_t *buf, uint16_t len)
+{ (void)dev; (void)buf; (void)len; return 0; }
+static inline void at24c02_delay_ms(uint32_t ms) { (void)ms; }
+
+/* ds3231_port.h 桩（不接总线：只测 BCD 编解码与 12/24 制换算） */
+static inline int ds3231_i2c_write(uint8_t dev, const uint8_t *buf, uint16_t len)
+{ (void)dev; (void)buf; (void)len; return 0; }
+static inline int ds3231_i2c_read(uint8_t dev, uint8_t *buf, uint16_t len)
+{ (void)dev; (void)buf; (void)len; return 0; }
+
 /* 让驱动的 #include "xxx_port.h" 落到本桩 */
 #define DHT11_PORT_STUB_via 1
 #define HCSR04_PORT_STUB_via 1
@@ -65,5 +79,7 @@ static inline uint32_t hc05_millis(void)                    { return 0; }
 #define SERVO_SG90_PORT_STUB_via 1
 #define STEPPER_28BYJ48_PORT_STUB_via 1
 #define HC05_PORT_STUB_via 1
+#define AT24C02_PORT_STUB_via 1
+#define DS3231_PORT_STUB_via 1
 
 #endif /* PORT_STUB_H */

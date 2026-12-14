@@ -174,12 +174,13 @@ class F53_McpToolEnumSync(unittest.TestCase):
         # 工具名与 server.py 实际公开面（2 impl+3 handler）完全一致
         server_src = open(os.path.join(SK, "mcp", "server.py"),
                           encoding="utf-8").read()
-        impls = [n for n in ("verify_references_impl", "explain_verdict_impl")
+        impls = [n for n in ("verify_references_impl", "explain_verdict_impl",
+                             "repair_references_impl")
                  if f"def {n}" in server_src]
         handlers = [n for n in ("check_document", "discover_references",
                                 "build_review_kit")
                     if f"def {n}(" in server_src]
-        self.assertEqual(len(impls) + len(handlers), 5,
+        self.assertEqual(len(impls) + len(handlers), 6,
                          f"server.py 公开面变化（{len(impls)}+{len(handlers)}）"
                          "——同步更新 SKILL 枚举与本锁")
         # v6.5.0 F57 包态自足：随包子集会进发布包，而包内无 SKILL_ZH.md
@@ -190,7 +191,7 @@ class F53_McpToolEnumSync(unittest.TestCase):
         skill_zh = (open(zh_path, encoding="utf-8").read()
                     if os.path.isfile(zh_path) else skill_en)
         for n in ("verify_references", "discover_references", "check_document",
-                  "build_review_kit", "explain_verdict"):
+                  "build_review_kit", "explain_verdict", "repair_references"):
             self.assertIn(f"`{n}`", skill_zh, n)
             self.assertIn(f"`{n}`", skill_en, n)
 

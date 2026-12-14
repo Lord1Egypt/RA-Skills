@@ -1,0 +1,28 @@
+X:1
+T:The Last Hairpin
+M:4/4
+L:1/32
+Q:1/4=96
+V: Vocal clef=treble name="Vocal Melody" snm="Vocal"
+V: Ins clef=treble name="Ins Melody" snm="Inst."
+K:Dm
+% intro
+V: Vocal
+"Dm"z32|"Bbmaj7"z32|"F/A"z32|"Cadd9"z32|
+V: Ins
+z8A12F4E8|D16z8D4E4|F12A4c8A8|G16z8E4F4|
+% verse
+V: Vocal
+"Gm9"z32|"Bbmaj7"z32|"Csus4"z16"C"z16|
+V: Ins
+G8A8B12A4|F12D4E8F8|G12F4E8z8|
+% chorus
+V: Vocal
+"Fmaj7"z32|"C/E"z32|"Dm9"z32|"Bbmaj7"z32|
+V: Ins
+a12f4e8c8|g8e12d4c8|d12A4F8E8|D16z8E4F4|
+% outro
+V: Vocal
+"Gm7"z16"Am7"z16|"Dm"z32|"Dm"z32|
+V: Ins
+G8F8E12C4|D32-|D16z16|]

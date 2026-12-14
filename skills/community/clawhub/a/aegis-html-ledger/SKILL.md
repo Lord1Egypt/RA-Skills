@@ -1,6 +1,7 @@
 ---
 name: aegis-html-ledger
-description: 'Use when project execution needs a durable, current local HTML record that another agent can resume from, with optional authorized cloud copies.'
+description: "Use when an OpenClaw project needs a durable local HTML checkpoint. Capture decisions, evidence and the exact next action for another session, with optional authorized cloud copies."
+user-invocable: true
 disable-model-invocation: true
 ---
 
@@ -8,6 +9,22 @@ disable-model-invocation: true
 
 Maintain a current execution record so another agent can resume the work if the
 active session fails or becomes unavailable.
+
+## Start in OpenClaw
+
+Use `/skill aegis-html-ledger Keep a local checkpoint for this project and show me where another session can resume.`
+
+Identify the workspace visible to the agent doing the writing. A path on the
+Gateway can differ from a path on the user's device. Check the project's
+existing ledger before choosing a new file. If the session has no authorized
+writer, provide the checkpoint in chat and mark the file as unsaved.
+Do not start a web server or publish a dashboard just to display a local file.
+
+Keep the HTML self-contained. Escape project text, filenames and tool output.
+Use a short status line, current work, evidence and next action. Reopen the
+file after a write and check the visible result when a viewer is available.
+Report the path on the actual host, whether the change persisted and whether
+the next agent can reach it. A readback on one machine proves only that copy.
 
 ## Location and ownership
 
@@ -45,10 +62,13 @@ Use the current ledger as an input to the selected handoff skill. Reference
 existing artifacts rather than duplicating their contents. Keep that skill's
 output location, disclosure rules, delivery, and acceptance checks:
 
-- `handoff` (Matt): the compact handoff document stays in the OS temporary directory; the project ledger remains durable in the project.
-- `openclaw-handoff`: retain portable context and its path restrictions; include filesystem paths only when that skill's operator-requested exception applies.
-- `continuity-handoff`: reference the ledger in the continuity packet and preserve its identity, acknowledgement, Recall, Project Binding, and acceptance requirements. A current ledger alone does not satisfy those gates.
-- When `openclaw-team-handoff` is selected, local files are not assumed reachable from the Gateway; use its authorized transport and handoff contract.
+- For `continuity-handoff`, include the latest verified checkpoint and next
+  action. Confirm that the receiving session can read them and has acknowledged
+  the work before reporting a successful transfer.
+- For a team handoff or a remote Gateway, share only the authorized summary
+  through the selected route. Check the recipient's access separately.
+- If another handoff skill requires a temporary packet or restricts paths, keep
+  that packet separate from the durable project file.
 
 ## Completion criteria
 
@@ -66,8 +86,6 @@ destination, content scope, and known copy freshness.
 
 ## Boundary
 
-Use this for ongoing project execution, not standalone ceremony for a tiny
-one-shot answer. This skill maintains execution state. It does not define CoS organization or
-require `aegis-communication-discipline`; the ledger stays current whether or
-not that optional communication skill is in use. Selected handoff skills keep
-their own invocation and authorization boundaries.
+The project record remains current even when the user requests fewer messages.
+A ledger tracks execution. It changes neither project ownership nor the next
+agent's access.

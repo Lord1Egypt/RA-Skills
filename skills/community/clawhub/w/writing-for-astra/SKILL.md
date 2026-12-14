@@ -1,6 +1,6 @@
 ---
 name: writing-for-astra
-description: Use when authoring or revising skills, AGENTS.md, or task instructions for GPT-6 Astra.
+description: "Use when authoring or revising skills, project instructions or AGENTS.md for GPT-6 Astra. Preserve the intended behavior and check how OpenClaw discovers and invokes the skill."
 ---
 
 # Writing for Astra
@@ -91,6 +91,8 @@ stale material and repeated meaning. Whether guidance changes behavior depends
 on the target model and harness, so verify that claim when it matters instead
 of treating a sentence as a no-op by intuition.
 
+For an OpenClaw skill, use [OpenClaw skill mechanics](references/openclaw-skill-mechanics.md)
+to choose the trigger, locate bundled files and check discovery in the target agent.
 For a task that targets Codex packaging or invocation, read
 [Codex skill mechanics](references/codex-skill-mechanics.md).
 For this variant's origin and changes, see [provenance](PROVENANCE.md).

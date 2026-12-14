@@ -4,7 +4,7 @@ slug: statsoft-cli
 invocable: true
 displayName: Statsoft-CLI / 统计软件接入助手
 cn_name: 统计软件接入助手
-version: "2.9.2"
+version: "2.9.3"
 summary: "跨平台统计软件 CLI 集成，面向 AI Agent；覆盖 40 款软件（R/Stata/SAS/SPSS/Python/贝叶斯/ML等）。核心价值：让所有统计软件都可进入AI Agent的自动调用范畴，激活历史代码资产，直接用于 AI 工作流自动化。"
 license: MIT
 description: "Cross-platform statistical software CLI integration for AI Agent; 40 packages (R/Stata/SAS/SPSS/Python/Bayesian/ML, etc.). Core value: bringing every statistical software tool into the AI Agent's automatic invocation scope, activating historical code assets, and plugging them directly into AI workflow automation. / 跨平台统计软件 CLI 集成，面向 AI Agent；覆盖 40 款软件（R/Stata/SAS/SPSS/Python/贝叶斯/ML等）。核心价值：让所有统计软件都可进入AI Agent的自动调用范畴，激活历史代码资产，直接用于 AI 工作流自动化。"
@@ -27,6 +27,8 @@ permissions:
   filesystem: "read-only to its own files; writes only config.json under skill root with explicit opt-in"
   data: "no external data transmission"
 ---
+<!-- AUTO_UPGRADE_INDEX_POINTER -->
+> **自动升级资产索引**：`references/INDEX.md` 登记了本技能由每日情报→自动改进流水线落盘的本地资产（方法学参考、核查清单、竞品基准）。处理相关任务时，**先按 INDEX.md 的「触发场景」列匹配并按需加载对应资产**；不要把索引当装饰性目录。索引由 `ct-update/scripts/asset_index.py sync` 自动维护；本指针一次性写入，不随落盘改动。
 
 ## Language
 
@@ -62,7 +64,8 @@ When gate 0 classifies a request as **Simple** (clear tool + action), route stra
 - `scripts/statsoft-r.ps1` — R CLI wrapper / data conversion (Windows)
 - `scripts/cp-R-setup_r.sh` — R (cross-platform)
 - `scripts/cp-Stata-setup_stata.sh` — Stata (cross-platform)
-- `scripts/statsoft-sas.ps1` — SAS (Windows)
+- `scripts/statsoft-sas.ps1` — SAS (Windows, PowerShell 静默 wrapper)
+- `scripts/sas_silent.py` — SAS (Windows, Python 静默入口；GUI 子系统 sas.exe 必须用 `STARTUPINFO+SW_HIDE`，禁止裸 `subprocess.run` 或 `CREATE_NO_WINDOW`)
 - `scripts/cp-SAS-setup_sas.sh` — SAS (cross-platform)
 
 SAS discovery is shared through `scripts/_sas_discover.py` (read-only engine, no binary execution) with a PowerShell wrapper `scripts/wo-SAS-discover.ps1`. It resolves SAS installations from explicit paths, `config.json`, environment variables, the Windows registry, a version-agnostic filesystem scan, and `PATH` (in that priority order), reporting all side-by-side versions plus a `best` pick. The wrappers call the engine rather than hard-coding a single install path.

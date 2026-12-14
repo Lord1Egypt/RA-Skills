@@ -6,13 +6,13 @@ All install methods fetch from the same source: [github.com/vmware-skills/VMware
 
 ```bash
 # Via PyPI (recommended for version pinning)
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.7.0
 
 # Via Skills.sh (fetches from GitHub)
-npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.5
+npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.7.0
 
 # Via ClawHub (fetches from ClawHub registry snapshot of GitHub)
-clawhub install @zw008/vmware-monitor --version 2.6.5
+clawhub install @zw008/vmware-monitor --version 2.7.0
 ```
 
 The installer is pinned to `skills@1.7.6` (Node.js >=22.20.0); the repository tag separately selects the skill revision. Review the installer and its dependencies before running it. Pinning the top-level package does not lock its dependency graph. Alternative: use the release-tagged manual copy below.
@@ -59,7 +59,9 @@ It does write to the local machine — by default under your home directory:
 Outbound traffic beyond vCenter/ESXi: the daemon posts to your Slack/Discord
 webhook, only if you configured one and a scan finds an issue it sends — any
 critical issue, or an alarm/event warning (host-log warnings and `info` rows
-are never sent).
+are never sent). If you configure `hyperarmor_consoles`, the optional HyperArmor
+summary tool makes one HTTPS request to that Console's fixed
+`/api/v1/deployment/summary` route; it never contacts vCenter or ESXi.
 
 ## Configuration
 
@@ -67,7 +69,7 @@ Start with one vCenter and a dedicated service account with the built-in **Read-
 
 ```bash
 # 1. Install the published package; no repository checkout is needed.
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.7.0
 
 # 2. Generate local config.yaml and .env through guided prompts.
 vmware-monitor init
@@ -129,10 +131,48 @@ configured returns an error listing the configured names instead. A
 falling back to the first entry is how a standalone ESXi host once answered a
 question about vCenter.
 
+### Optional HyperArmor Console (read-only)
+
+`get_hyperarmor_deployment_summary` reads a stored deployment summary from one
+explicitly named HyperArmor Console. It is independent of the vSphere targets:
+it does not log in to vCenter or ESXi, and it accepts only one fixed route,
+`GET /api/v1/deployment/summary`.
+
+```yaml
+hyperarmor_consoles:
+  lab-console:                        # the --target / MCP target value
+    url: https://hyperarmor.example    # https only; no path, query, fragment or credentials
+    ca_file: /path/to/hyperarmor-ca.pem
+    token_env: HYPERARMOR_LAB_TOKEN    # env var holding the bearer token
+    environment: lab                   # policy environment for this alias
+```
+
+- The alias must not match a `targets:` name (case-insensitive). A collision is
+  rejected before any request, so a console alias can never answer as a vCenter.
+- `ca_file` must be an existing PEM file. TLS verification stays enabled, and the
+  client ignores ambient proxy settings (`trust_env=False`) and refuses redirects.
+- The bearer token is read at call time from the named environment variable. An
+  empty value, or one containing CR/LF, is rejected. Keep the token out of
+  `config.yaml`; use a 0600 `.env` or your secret manager.
+- `environment` is the policy label for this alias. The alias is bound for the
+  duration of the call, so policy and the config resolver agree even if
+  `config.yaml` changes mid-call.
+- Results are counts only. Per-console row names (`rows`) are dropped; the
+  response is `{source, observedAt, summaryAgeSeconds, summaryFreshness: "unknown",
+  summary}`.
+- Errors are fixed codes, never upstream text: `AUTHORIZATION_DENIED`,
+  `SERVICE_ERROR`, `INVALID_RESPONSE`, `RESPONSE_TOO_LARGE`, `TIMEOUT`, and
+  `INVALID_CONFIGURATION` for a bad alias or config.
+- The response body is capped at 1 MiB.
+- **Verification limit**: this adapter has not been run against a real HyperArmor
+  Console. Linux hosts, the stdio MCP transport, a real CA chain, and real
+  Console responses are untested; treat a result as a local integration check,
+  not production validation.
+
 ## Development Install
 
 ```bash
-git clone --branch v2.6.5 https://github.com/vmware-skills/VMware-Monitor.git
+git clone --branch v2.7.0 https://github.com/vmware-skills/VMware-Monitor.git
 cd VMware-Monitor
 uv venv && source .venv/bin/activate
 uv pip install -e .
@@ -174,11 +214,11 @@ For Claude Code / Cursor users who prefer structured tool calls, add to `~/.clau
 ```
 
 > v1.5.15+ recommends the single-command form `vmware-monitor mcp`. Pre-1.5.15 used
-> `uvx --from vmware-monitor==2.6.5 vmware-monitor-mcp`, which still works but re-resolves from
+> `uvx --from vmware-monitor==2.7.0 vmware-monitor-mcp`, which still works but re-resolves from
 > PyPI on each launch and breaks behind corporate TLS proxies. The legacy
 > `vmware-monitor-mcp` entry point is also kept for backward compatibility.
 
-MCP exposes 33 read-only tools:
+MCP exposes 36 read-only tools:
 
 | Group | Tools |
 |---|---|
@@ -190,14 +230,22 @@ MCP exposes 33 read-only tools:
 | Investigation bundles | `investigate_vm`, `investigate_host`, `investigate_datastore` |
 | Patching & vSphere 9 | `get_cluster_patch_compliance`, `get_cluster_last_apply_result`, `get_host_memory_tiering`, `get_vcenter_deployment_size` |
 | Backups | `get_vm_backup_snapshot_history` |
+| Migration assessment | `get_migration_assessment`, `list_migration_candidates` |
 | Account access | `get_access_info` |
+| HyperArmor (optional) | `get_hyperarmor_deployment_summary` |
 
 All accept an optional `target` parameter except `get_cross_vcenter_attention`, which
-sweeps every configured target by design.
+sweeps every configured target by design, and `get_hyperarmor_deployment_summary`,
+which requires an explicit `hyperarmor_consoles` alias.
 
 List-style tools take `limit` (default 50) to keep large inventories from flooding
 context; `list_virtual_machines` additionally supports `sort_by`, `power_state`,
 `fields`, and `folder_filter`.
+
+Migration assessment reads only vSphere configuration and executes nothing. Its
+`destination` option writes an offline HTML/CSV report; over a network MCP transport
+that directory must be inside `VMWARE_MCP_FILE_ROOT`, and configuration/token
+directories are always refused. Details: [`migration-assessment.md`](migration-assessment.md).
 
 ### Password obfuscation at rest
 
@@ -316,7 +364,7 @@ nothing in the skill can stop the same credentials being used another way.
 
 ### MCP Server — Local Agent Compatibility
 
-The MCP server works with any MCP-compatible agent via stdio transport. All 33 tools are **read-only** toward vSphere. Config templates in `examples/mcp-configs/`:
+The MCP server works with any MCP-compatible agent via stdio transport. All 36 tools are **read-only**: 35 are vSphere reads, and one reads a fixed HyperArmor Console route without contacting vSphere. Config templates in `examples/mcp-configs/`:
 
 | Agent | Local Models | Config Template |
 |-------|:----------:|-----------------|

@@ -1,7 +1,7 @@
 interface:
   icon_small: assets/icon.png
-  display_name: "Native Routing Policy Builder"
-  short_description: "Customize the native routing policy on request"
-  default_prompt: "Use $model-routing-preset-builder for the requested native model-routing decision, respecting the selected main model and current channel availability."
+  display_name: "Model Routing Preset Builder"
+  short_description: "Draft an OpenClaw model policy and compare it with the current settings"
+  default_prompt: "Use $model-routing-preset-builder to propose a policy for this agent. Show the difference before changing anything."
 policy:
   allow_implicit_invocation: false

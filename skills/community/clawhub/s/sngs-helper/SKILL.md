@@ -21,7 +21,19 @@ metadata:
 
 `sngs` builds a sparse n-gram inverted index for fast literal and regex search without rescanning every file. Use it for symbols, strings, configuration values, error messages, and repeated searches in a repository.
 
+For a one-off search, `rg` is a good default. Prefer `sngs` when the same repository will be searched repeatedly, when a Git-aware incremental index is useful, or when an agent needs JSON results.
+
 If `sngs` cannot find content that should exist, use `rg` as a fallback and report the discrepancy rather than assuming the content is absent.
+
+## First Search
+
+Install a [prebuilt release](https://github.com/nano-harness/sparse-ngram-search/releases) or build from source below, then run:
+
+```bash
+sngs search --auto-init --json "ConnectionPool"
+```
+
+The [source repository](https://github.com/nano-harness/sparse-ngram-search) contains CLI benchmarks, tests, and implementation details.
 
 ## Install from source
 

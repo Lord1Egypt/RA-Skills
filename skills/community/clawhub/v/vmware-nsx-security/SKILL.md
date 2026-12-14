@@ -49,7 +49,7 @@ VMware NSX DFW microsegmentation and security — 22 MCP tools for distributed f
 ## Quick Install
 
 ```bash
-uv tool install vmware-nsx-security==1.17.4
+uv tool install vmware-nsx-security==1.18.0
 vmware-nsx-security init      # guided setup: writes config + .env (chmod 600, password grep-safe), then verifies
 vmware-nsx-security doctor
 ```
@@ -203,7 +203,7 @@ Errors return
 | Security Groups | `list_groups` | Read | List all security groups with expression count |
 | | `get_group` | Read | Get group details: expression criteria + up to 50 effective VM members |
 | | `create_group` | Write | Create group with tag/IP/segment membership criteria (tag matched as "scope\|tag"; multiple criteria ORed) |
-| | `delete_group` | Write | Delete group — previews unless `confirm=True`; refuses if referenced by rules/scopes or a parent group, or if the scan fails |
+| | `delete_group` | Write | Delete group — previews unless `confirm=True`; refuses if referenced by DFW/gateway/IDPS/redirection rules or scopes, a parent group, the DFW exclusion list, the service-insertion exclude list or service-profile/instance group associations, or an LB virtual-server access list, or if the scan fails; `reference_scan` names the classes checked and any not read and carries `coverage_note` (default domain only; an empty list is not proof) |
 | VM Tags | `list_vm_tags` | Read | List NSX tags on a VM by display name |
 | | `apply_vm_tag` | Write | Apply a scope/value tag to a VM (additive, preserves existing tags) |
 | | `remove_vm_tag` | Write | Remove a scope/value tag from a VM (other tags preserved; may change dynamic group membership) |
@@ -255,9 +255,9 @@ vmware-nsx-security doctor [--skip-auth]
 
 `delete_dfw_policy` checks for active rules before deleting. Use `vmware-nsx-security rule list <policy-id>` to see which rules need to be removed first. Then delete each rule individually before retrying the policy deletion.
 
-### "Cannot delete group — referenced by DFW rules"
+### "Cannot delete group — referenced by rules or a parent group"
 
-`delete_group` scans DFW and gateway policies for the group in rule source_groups, destination_groups and applied-to scope, plus policy-level scope, and checks parent groups. Remove the group from those references first (via `update_dfw_rule` replacing the group path with 'ANY' or another group), then retry. If the error says the reference scan itself failed, deletion was aborted as a precaution — verify NSX connectivity with `vmware-nsx-security doctor` and retry.
+`delete_group` scans parent groups (NSX `group-associations`), the DFW exclusion list, walks DFW, gateway-firewall, IDPS and redirection policies for the group in rule sources, destinations, applied-to and policy scope, reads the service-insertion security exclude list plus service-profile/service-instance group associations, and load-balancer virtual-server access lists, and refuses when any names the group. Remove the group from those references first (via `update_dfw_rule` for a DFW rule, or the matching NSX policy editor), then retry. `reference_scan` in the response names the classes checked and any **not read**, and `coverage_note` states the scan covers the default domain only and that an empty list is not proof the group is unused: a reference can be added after the scan, and NSX can still refuse the delete with 409. If the error says the reference scan itself failed, deletion was aborted as a precaution — verify NSX connectivity with `vmware-nsx-security doctor` and retry.
 
 ### "No virtual machine named ... exists in the NSX fabric inventory"
 
@@ -308,7 +308,7 @@ single-command form `vmware-nsx-security mcp` (no PyPI re-resolve), or
 ## Setup
 
 ```bash
-uv tool install vmware-nsx-security==1.17.4
+uv tool install vmware-nsx-security==1.18.0
 mkdir -p ~/.vmware-nsx-security
 cp config.example.yaml ~/.vmware-nsx-security/config.yaml
 # Edit config.yaml with your NSX Manager targets

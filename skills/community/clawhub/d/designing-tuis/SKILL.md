@@ -13,6 +13,12 @@ Use this skill to turn conversation, screenshots, or existing `.tui` files into 
 
 Trigger for welcome screens, dashboards, wizards, CLI launch screens, tool panels, lazygit/k9s/btop-style layouts, pane descriptions, or terminal UI visuals even when the user does not say “TUI”.
 
+## Example Request and Deliverables
+
+> Replicate this terminal dashboard screenshot in Bubble Tea. Use a 30% sidebar, keep the status bar fixed, and validate the result at 80×24 and 120×40.
+
+Deliver runnable BubbleTea, Ink, Textual, or Ratatui code together with the layout proportions, responsive behavior, and preview status. Use the optional `.tui` route when the user needs a versioned design asset or multiple framework outputs. This skill provides the design and generation workflow; it does not bundle a renderer or exporter.
+
 ## Architecture: Dual-Route Design
 
 ```

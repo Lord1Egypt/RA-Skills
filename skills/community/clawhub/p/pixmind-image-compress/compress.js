@@ -1,254 +1,163 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'fs';
-import { join, basename, extname, resolve } from 'path';
-import { homedir } from 'os';
-import { compressImage } from './pixmind-client.js';
+import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
+import { join, basename, extname, resolve, dirname, relative } from "node:path";
+import { parseArgs } from "node:util";
+import { homedir } from "node:os";
+import { compressImage } from "./pixmind-client.js";
 
-// Presets
-const PRESETS = {
-  web: { quality: 75, format: 'webp' },
-  wechat: { quality: 65, format: 'jpg' },
-  email: { quality: 55, format: 'jpg' },
+const presets = {
+  web: { quality: 75, format: "webp" },
+  wechat: { quality: 65, format: "jpg" },
+  email: { quality: 55, format: "jpg" },
   quality: { quality: 95 },
-  thumbnail: { quality: 60, format: 'webp' },
+  thumbnail: { quality: 60, format: "webp" },
 };
+const formats = ["webp", "jpg", "png", "avif", "heif", "tpg"];
+const inputs = [...formats, "jpeg", "gif", "bmp", "heic"];
+const extension = (file) => extname(file).slice(1).toLowerCase();
 
-const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.heic', '.heif', '.avif', '.tpg']);
+async function collect(dir, recursive, output) {
+  const files = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory() && recursive && path !== output)
+      files.push(...(await collect(path, true, output)));
+    else if (entry.isFile() && inputs.includes(extension(path))) files.push(path);
+  }
+  return files;
+}
 
-// Parse CLI args
-function parseArgs(args) {
-  const opts = {};
-  for (let i = 0; i < args.length; i++) {
-    if (args[i].startsWith('--')) {
-      const key = args[i].slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-      if (i + 1 < args.length && !args[i + 1].startsWith('--')) {
-        opts[key] = args[++i];
-      } else {
-        opts[key] = true;
-      }
+async function save(dir, name, format, bytes) {
+  if (!bytes.length) throw Error("Empty image response");
+  await mkdir(dir, { recursive: true });
+  const stem = basename(name, extname(name)) || "image";
+  // 独占创建避免同名文件在检查与写入之间被另一任务覆盖。
+  for (let i = 0; ; i++) {
+    const suffix = i ? "_" + String(i).padStart(3, "0") : "";
+    const target = join(dir, stem + suffix + "." + format);
+    try {
+      await writeFile(target, bytes, { flag: "wx" });
+      return target;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
     }
   }
-  return opts;
 }
 
-function printHelp() {
-  console.log(`
-Usage: node compress.js <options>
-
-Input (one of):
-  --url <url>            Image URL to compress
-  --file <path>          Local image file path
-  --dir <path>           Directory for batch processing
-
-Options:
-  --format <fmt>         Output format: webp, jpg, png, avif, heif, tpg
-  --quality <1-100>      Compression quality (default: 75)
-  --width <px>           Target width (maintain aspect ratio)
-  --height <px>          Target height (maintain aspect ratio)
-  --preset <name>        Preset: web, wechat, email, quality, thumbnail
-  --output <dir>         Output directory (default: ~/Downloads/compressed-images/<date>)
-  --recursive            Process subdirectories
-  --mode <type>          Response type: url or base64 (default: url)
-
-Presets:
-  web        quality=75, format=webp    — Web display
-  wechat     quality=65, format=jpg     — WeChat/social media
-  email      quality=55, format=jpg     — Email attachments
-  quality    quality=95                 — High-quality archiving
-  thumbnail  quality=60, format=webp    — Thumbnails/previews
-
-Examples:
-  node compress.js --file photo.png --preset web
-  node compress.js --url https://example.com/img.jpg --quality 80 --format webp
-  node compress.js --file photo.jpg --width 1920 --quality 75
-  node compress.js --dir ~/Pictures/ --preset web --recursive
-`);
-}
-
-function fileToBase64(filePath) {
-  const ext = extname(filePath).toLowerCase().replace('.jpeg', '.jpg').slice(1);
-  const mimeMap = { jpg: 'jpeg', png: 'png', webp: 'webp', gif: 'gif', bmp: 'bmp', heic: 'heic', heif: 'heif', avif: 'avif', tpg: 'tpg' };
-  const mime = `image/${mimeMap[ext] || 'jpeg'}`;
-  const data = readFileSync(filePath);
-  return `data:${mime};base64,${data.toString('base64')}`;
-}
-
-function getOutputDir(customDir) {
-  if (customDir) return resolve(customDir);
-  const date = new Date().toISOString().slice(0, 10);
-  return join(homedir(), 'Downloads', 'compressed-images', date);
-}
-
-function getOutputPath(outputDir, originalName, format) {
-  const base = basename(originalName, extname(originalName));
-  const ext = format ? `.${format}` : extname(originalName);
-  let candidate = join(outputDir, `${base}${ext}`);
-  let i = 1;
-  while (existsSync(candidate)) {
-    candidate = join(outputDir, `${base}_${String(i).padStart(3, '0')}${ext}`);
-    i++;
+async function processOne(input, remote, settings, dir) {
+  const name = remote ? basename(new URL(input).pathname) : basename(input);
+  const ext = extension(name);
+  const body = { ...settings };
+  if (remote) body.imageUrl = input;
+  else {
+    if (!inputs.includes(ext)) throw Error("Unsupported image extension");
+    const info = await stat(input);
+    if (!info.isFile() || !info.size || info.size > 20 * 1024 * 1024)
+      throw Error("Use a nonempty image up to 20 MiB");
+    body.imageBase64 =
+      "data:image/" +
+      (ext === "jpg" ? "jpeg" : ext) +
+      ";base64," +
+      (await readFile(input, "base64"));
   }
-  return candidate;
-}
-
-function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-async function processOne(input, opts, outputDir) {
-  // Build request body
-  const body = {};
-
-  // Input source
-  if (input.startsWith('http://') || input.startsWith('https://')) {
-    body.imageUrl = input;
-  } else {
-    body.imageBase64 = fileToBase64(input);
-  }
-
-  // Apply preset
-  if (opts.preset && PRESETS[opts.preset]) {
-    const preset = PRESETS[opts.preset];
-    body.quality = preset.quality;
-    if (preset.format) body.format = preset.format;
-  }
-
-  // Override with explicit params
-  if (opts.quality) body.quality = parseInt(opts.quality);
-  if (opts.format) body.format = opts.format;
-  if (opts.width) body.width = parseInt(opts.width);
-  if (opts.height) body.height = parseInt(opts.height);
-  if (opts.mode) body.mode = opts.mode;
-
   const result = await compressImage(body);
-
-  // Determine output
-  const originalName = input.startsWith('http') ? basename(new URL(input).pathname) : basename(input);
-  const outputFormat = body.format || extname(originalName).slice(1) || 'jpg';
-  const outputPath = getOutputPath(outputDir, originalName, outputFormat);
-
-  // Save result
-  if (result.compressedUrl && !result.base64) {
-    // Download from URL
-    const imgRes = await fetch(result.compressedUrl);
-    const buffer = Buffer.from(await imgRes.arrayBuffer());
-    writeFileSync(outputPath, buffer);
-  } else if (result.base64) {
-    const base64Data = result.base64.replace(/^data:image\/\w+;base64,/, '');
-    writeFileSync(outputPath, Buffer.from(base64Data, 'base64'));
-  }
-
-  // Print result
-  const savings = result.originalSize && result.compressedSize
-    ? ((1 - result.compressedSize / result.originalSize) * 100).toFixed(1)
-    : '?';
-  const formatInfo = outputFormat !== extname(originalName).slice(1) ? ` → ${outputFormat}` : '';
-  console.log(`  ${originalName}${formatInfo}: ${formatBytes(result.originalSize)} → ${formatBytes(result.compressedSize)} (-${savings}%)`);
-  console.log(`  Saved to: ${outputPath}`);
-
-  return { originalName, outputPath, originalSize: result.originalSize, compressedSize: result.compressedSize };
-}
-
-function collectImages(dir, recursive) {
-  const images = [];
-  const entries = readdirSync(dir);
-  for (const entry of entries) {
-    const full = join(dir, entry);
-    const stat = statSync(full);
-    if (stat.isDirectory() && recursive) {
-      images.push(...collectImages(full, recursive));
-    } else if (stat.isFile() && IMAGE_EXTS.has(extname(entry).toLowerCase())) {
-      images.push(full);
-    }
-  }
-  return images;
+  let bytes;
+  if (result.base64) {
+    const data = result.base64.replace(/^data:image\/[\w.+-]+;base64,/, "");
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw Error("Invalid image data");
+    bytes = Buffer.from(data, "base64");
+  } else if (result.compressedUrl) {
+    const url = new URL(result.compressedUrl);
+    if (url.protocol !== "https:" || url.username || url.password)
+      throw Error("Invalid download URL");
+    // 下载链路不附加 API 凭据，失败页不能当成图片写盘。
+    const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
+    if (
+      !response.ok ||
+      /^(text\/|application\/json)/i.test(response.headers.get("content-type") || "")
+    )
+      throw Error("Image download failed: HTTP " + response.status);
+    bytes = Buffer.from(await response.arrayBuffer());
+  } else throw Error("No compressed image returned");
+  const format =
+    body.format ||
+    (inputs.includes(result.format) ? result.format : inputs.includes(ext) ? ext : "jpg");
+  const path = await save(dir, name, format, bytes);
+  const original = Number(result.originalSize);
+  console.log(
+    JSON.stringify({
+      path,
+      originalSize: original,
+      compressedSize: bytes.length,
+      savingsPercent:
+        original > 0 ? Number(((1 - bytes.length / original) * 100).toFixed(1)) : null,
+    }),
+  );
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
-    printHelp();
-    process.exit(0);
-  }
-
-  const opts = parseArgs(args);
-
-  // Validate input
-  if (!opts.url && !opts.file && !opts.dir) {
-    console.error('Error: specify --url, --file, or --dir');
-    process.exit(1);
-  }
-
-  const outputDir = getOutputDir(opts.output);
-  mkdirSync(outputDir, { recursive: true });
-
-  // Single image via URL
-  if (opts.url) {
-    console.log('Compressing image from URL...\n');
-    await processOne(opts.url, opts, outputDir);
+  const str = (short) => (short ? { type: "string", short } : { type: "string" });
+  const { values: a } = parseArgs({
+    options: {
+      url: str("u"),
+      file: str("f"),
+      dir: str("d"),
+      format: str(),
+      quality: str("q"),
+      width: str("w"),
+      height: str(),
+      preset: str("p"),
+      output: str("o"),
+      mode: str(),
+      recursive: { type: "boolean", short: "r" },
+      help: { type: "boolean", short: "h" },
+    },
+  });
+  if (a.help || process.argv.length === 2) {
+    console.log(
+      "node compress.js (--file <path> | --dir <path> | --url <url>) [--preset web|wechat|email|quality|thumbnail] [--format webp|jpg|png|avif|heif|tpg] [--quality 1-100] [--width px] [--height px] [--output dir] [--recursive] [--mode url|base64]",
+    );
     return;
   }
-
-  // Single local file
-  if (opts.file) {
-    const filePath = resolve(opts.file);
-    if (!existsSync(filePath)) {
-      console.error(`Error: file not found: ${filePath}`);
-      process.exit(1);
-    }
-    console.log('Compressing image...\n');
-    await processOne(filePath, opts, outputDir);
-    return;
+  if ([a.url, a.file, a.dir].filter(Boolean).length !== 1)
+    throw Error("Choose exactly one image source");
+  if (a.url && !/^https?:\/\//i.test(a.url)) throw Error("Expected HTTP(S) URL");
+  if (a.preset !== undefined && !Object.hasOwn(presets, a.preset)) throw Error("Unknown preset");
+  if (a.format !== undefined && !formats.includes(a.format)) throw Error("Invalid output format");
+  if (a.mode !== undefined && !["base64", "url"].includes(a.mode)) throw Error("Invalid mode");
+  const settings = { ...presets[a.preset], mode: a.mode };
+  if (a.format) settings.format = a.format;
+  for (const name of ["quality", "width", "height"]) {
+    if (a[name] === undefined) continue;
+    const n = Number(a[name]);
+    if (!Number.isSafeInteger(n) || n < 1 || (name === "quality" && n > 100))
+      throw Error("Invalid " + name);
+    settings[name] = n;
   }
-
-  // Batch directory
-  if (opts.dir) {
-    const dirPath = resolve(opts.dir);
-    if (!existsSync(dirPath)) {
-      console.error(`Error: directory not found: ${dirPath}`);
-      process.exit(1);
+  const output = resolve(
+    a.output ||
+      join(homedir(), "Downloads", "compressed-images", new Date().toISOString().slice(0, 10)),
+  );
+  const files = a.dir
+    ? await collect(resolve(a.dir), a.recursive, output)
+    : [a.url || resolve(a.file)];
+  if (!files.length) throw Error("No supported images");
+  let failed = 0;
+  for (const input of files) {
+    try {
+      const dir = a.dir ? join(output, relative(resolve(a.dir), dirname(input))) : output;
+      await processOne(input, Boolean(a.url), settings, dir);
+    } catch (error) {
+      failed++;
+      console.error(a.url ? "Remote image" : basename(input), error.message);
+      if ([401, 402, 403, 429].includes(error.status)) break;
     }
-
-    const images = collectImages(dirPath, opts.recursive);
-    if (images.length === 0) {
-      console.error('No images found in directory');
-      process.exit(1);
-    }
-
-    console.log(`Found ${images.length} image(s) to compress\n`);
-
-    let totalOriginal = 0;
-    let totalCompressed = 0;
-    let errors = 0;
-
-    for (let i = 0; i < images.length; i++) {
-      const img = images[i];
-      console.log(`[${i + 1}/${images.length}] ${basename(img)}`);
-      try {
-        const result = await processOne(img, opts, outputDir);
-        totalOriginal += result.originalSize || 0;
-        totalCompressed += result.compressedSize || 0;
-      } catch (err) {
-        console.error(`  Error: ${err.message}`);
-        errors++;
-      }
-      console.log('');
-    }
-
-    // Summary
-    console.log('--- Summary ---');
-    console.log(`Processed: ${images.length - errors}/${images.length}`);
-    if (totalOriginal > 0) {
-      const saved = ((1 - totalCompressed / totalOriginal) * 100).toFixed(1);
-      console.log(`Total: ${formatBytes(totalOriginal)} → ${formatBytes(totalCompressed)} (-${saved}%)`);
-    }
-    if (errors > 0) console.log(`Failed: ${errors}`);
-    console.log(`Output: ${outputDir}`);
   }
+  if (failed)
+    throw Error(
+      "Batch incomplete. Failed inputs: " + failed + ". Check saved results before retrying.",
+    );
 }
-
-main().catch(err => {
-  console.error('Fatal error:', err.message);
-  process.exit(1);
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
 });

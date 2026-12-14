@@ -39,7 +39,24 @@ CJK_IDEOGRAPHS = re.compile(
 )
 
 
-_MD_TABLE_SEP_LINE_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
+def _is_md_table_sep(line: str) -> bool:
+    s = line.strip()
+    if "|" not in s:
+        return False
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells = s.split("|")
+    return len(cells) >= 2 and all(
+        (c := cell.strip().strip(":")) != "" and set(c) == {"-"} for cell in cells
+    )
+
+
+def _strip_pipe_row_syntax(line: str) -> str:
+    """Strip Markdown pipe column borders while preserving escaped literal pipes (`\\|` -> `|`)."""
+    placeholder = "\x00PIPE\x00"
+    return line.replace("\\|", placeholder).replace("|", "").replace(placeholder, "|")
 
 
 def _strip_md_table_syntax(text: str) -> str:
@@ -49,11 +66,11 @@ def _strip_md_table_syntax(text: str) -> str:
     idx = 0
     total = len(lines)
     while idx < total:
-        if idx + 1 < total and "|" in lines[idx] and _MD_TABLE_SEP_LINE_RE.match(lines[idx + 1]):
-            out.append(lines[idx].replace("\\|", " ").replace("|", ""))
+        if idx + 1 < total and "|" in lines[idx] and _is_md_table_sep(lines[idx + 1]):
+            out.append(_strip_pipe_row_syntax(lines[idx]))
             idx += 2
-            while idx < total and "|" in lines[idx] and not _MD_TABLE_SEP_LINE_RE.match(lines[idx]):
-                out.append(lines[idx].replace("\\|", " ").replace("|", ""))
+            while idx < total and "|" in lines[idx] and not _is_md_table_sep(lines[idx]):
+                out.append(_strip_pipe_row_syntax(lines[idx]))
                 idx += 1
             continue
         out.append(lines[idx])
@@ -91,9 +108,34 @@ def outline_entries(text: str, mode: str) -> list[dict]:
             if "\n" not in block:
                 expanded.append((offset, block))
                 continue
-            for line_match in re.finditer(r"[^\r\n]+", block):
-                if line_match.group(0).strip():
-                    expanded.append((offset + line_match.start(), line_match.group(0)))
+            line_matches = list(re.finditer(r"[^\r\n]+", block))
+            lm_idx = 0
+            while lm_idx < len(line_matches):
+                cur_m = line_matches[lm_idx]
+                cur_txt = cur_m.group(0)
+                if not cur_txt.strip():
+                    lm_idx += 1
+                    continue
+                # Keep Markdown pipe tables grouped as a single block so count_length strips borders/separators consistently
+                if (
+                    lm_idx + 1 < len(line_matches)
+                    and "|" in cur_txt
+                    and _is_md_table_sep(line_matches[lm_idx + 1].group(0))
+                ):
+                    tbl_end = lm_idx + 2
+                    while (
+                        tbl_end < len(line_matches)
+                        and "|" in line_matches[tbl_end].group(0)
+                        and not _is_md_table_sep(line_matches[tbl_end].group(0))
+                    ):
+                        tbl_end += 1
+                    tbl_start_off = cur_m.start()
+                    tbl_end_off = line_matches[tbl_end - 1].end()
+                    expanded.append((offset + tbl_start_off, block[tbl_start_off:tbl_end_off]))
+                    lm_idx = tbl_end
+                    continue
+                expanded.append((offset + cur_m.start(), cur_txt))
+                lm_idx += 1
         blocks = expanded
     total = count_length(stripped, mode)
     entries: list[dict] = []

@@ -1,173 +1,34 @@
 ---
-name: "smyx-cutting-rooting-status-detection-analysis"
-description: "AI-powered non-invasive rooting-stage detection for plant cuttings in transparent containers. From smart propagation boxes or transparent cutting containers, periodically captures images of the cutting base (water roots or substrate roots visible through the transparent wall), uses AI vision to detect white root primordia (tiny white callus dots) and count/locate them, and outputs the rooting stage (No Roots / Few Primordia / Many Primordia / Well-Developed Roots). Helps propagators monitor cutting-rooting progress without disturbing the cutting and choose the optimal transplant time. Scenarios: smart propagation boxes, home cutting propagation, tissue-culture rooms, agricultural research. | 通过智能育苗箱或透明扦插容器的固定摄像头，定期拍摄枝条基部的水生根或土培根系（通过透明壁观察），利用AI视觉分析技术识别枝条基部是否出现白色凸起根点（根原基发育形成的白色小点）以及根点的数量和分布，输出生根阶段（无生根/少量根点/大量根点/根系发达）。该技能帮助育苗者在不干扰枝条的情况下，无创监测扦插生根进度，判断移栽时机。应用场景：智能育苗箱、家庭扦插繁殖、植物组培室、农业科研。"
-version: "1.0.18"
-license: "MIT-0"
+name: smyx-cutting-rooting-status-detection-analysis
+version: 1.0.27
+license: MIT-0
+displayName: "Cutting Root Visibility Review | 插条可见根系观察"
+description: "Check the lower part of a selected cutting for visible roots. | 复核插条近照中下部可见的根系。"
+metadata:
+  processing-mode: local-file
+  retention-policy: default-discard-one-month-max
 ---
 
-# 🌿 Cutting Rooting Status Detection (Transparent Container) | 扦插枝条生根状态（透明容器）
-> **智能分析中枢** · 图片/视频智能分析 · 结构化报告 · 历史报告云端查询
+# Cutting Root Visibility Review | 插条可见根系观察
 
----
+Check the lower part of a selected cutting for visible roots. 复核插条近照中下部可见的根系。
 
-## 🧭 技能概览 | Overview
+## Local use | 本机使用
 
-| 模块 | 内容 |
-|---|---|
-| 🏷️ 技能名称 | **扦插枝条生根状态（透明容器）** |
-| 🎯 核心目标 | 通过智能育苗箱或透明扦插容器的固定摄像头，定期拍摄枝条基部的水生根或土培根系（通过透明壁观察），利用AI视觉分析技术识别枝条基部是否出现白色凸起根点（根原基发育形成的白色小点）以及根点的数量和分布，输出生根阶段（无生根/少量根点/大量根点/根系发达）。该技能帮助育苗者在不干扰枝条的情况下，无创监测扦插生根进度，判断移栽时机。应用场景：智能育苗箱、家庭扦插繁殖、植物组培室、农业科研。 |
-| 🖼️ 输入类型 | 图片、视频、本地文件、网络 URL |
-| 📝 输出能力 | 结构化分析报告、识别/监测结果、建议与报告链接 |
-| 🧩 场景码 | `SMYX_CUTTING_ROOTING_STATUS_DETECTION_ANALYSIS` |
+Install Python 3.11 or newer on macOS or Linux. Choose a file you have permission to use and explicitly approve the current run. / 在 macOS 或 Linux 上使用 Python 3.11 或更新版本，仅处理本次明确授权的本机素材。
 
-AI-powered non-invasive rooting-stage detection for plant cuttings in transparent containers. From smart propagation boxes or transparent cutting containers, periodically captures images of the cutting base (water roots or substrate roots visible through the transparent wall), uses AI vision to detect white root primordia (tiny white callus dots) and count/locate them, and outputs the rooting stage (No Roots / Few Primordia / Many Primordia / Well-Developed Roots). Helps propagators monitor cutting-rooting progress without disturbing the cutting and choose the optimal transplant time. Scenarios: smart propagation boxes, home cutting propagation, tissue-culture rooms, agricultural research.
+The skill accepts local MP4, MOV, AVI and still JPEG, PNG or WebP files. / 支持本机 MP4、MOV、AVI 和静态 JPEG、PNG 或 WebP。 A video supplies one opening sample. / 视频使用开头一帧。
 
-通过智能育苗箱或透明扦插容器的固定摄像头，定期拍摄枝条基部的水生根或土培根系（通过透明壁观察），利用AI视觉分析技术识别枝条基部是否出现白色凸起根点（根原基发育形成的白色小点）以及根点的数量和分布，输出生根阶段（无生根/少量根点/大量根点/根系发达）。该技能帮助育苗者在不干扰枝条的情况下，无创监测扦插生根进度，判断移栽时机。应用场景：智能育苗箱、家庭扦插繁殖、植物组培室、农业科研。
+Install Ollama and download the model before selecting your media. / 先安装 Ollama 并下载本机模型。
 
-## 🤖 AI 角色 | AI Role
-| 角色要点 | 说明 |
-|---|---|
-| 说明 1 | **假设你是一个专业的植物繁殖 AI。你的任务是分析透明扦插容器（水培或土培）中枝条基部的图像/视频，检测白色根点（根原基或初生根）的数量和分布，输出生根阶段（无生根 / 少量根点 / 大量根点 / 根系发达）。不要提供具体的激素处理建议，仅输出基于视觉的生根评估。** |
-
-## 🎬 技能演示 | Skill Demo
-
-[▶️ 点击查看技能使用介绍](https://lifeemergence.com/sample.html)
-
----
-
-## 🎯 任务目标 | Goals
-### 1. 🧩 技能用途
-
-通过透明扦插容器拍摄的枝条基部图像/视频进行扦插生根进度监测，输出生根阶段、根点数量分布及移栽时机建议
-
-### 2. 🛠️ 能力范围
-
-| 序号 | 具体能力 |
-|---:|---|
-| 1 | 白色根点（根原基）识别与计数 |
-| 2 | 根点分布评估（基部集中 / 沿茎分布 / 不均） |
-| 3 | 初生根长度粗略估算 |
-| 4 | 生根阶段划分（无生根 / 少量根点 / 大量根点 / 根系发达） |
-| 5 | 移栽时机建议（继续观察 / 准备移栽 / 可立即移栽） |
-
-### 3. ⚡ 触发条件
-
-| 触发类型 | 触发规则 |
-|---|---|
-| ✅ 默认触发 | **默认触发**：当用户提供透明扦插容器（水培瓶 / 透明育苗杯 / 水插玻璃瓶）中枝条基部的图像或视频时，默认触发本技能 |
-| 🔎 明确分析意图 | 当用户明确需要生根状态评估时，提及扦插、生根、根原基、根点、水插、水培生根、扦插繁殖、月季扦插、绿萝水插、移栽时机等关键词，并且上传了图像或视频文件 |
-| 📚 历史报告查询 | 当用户提及以下关键词时，**自动触发历史报告查询功能**：查看历史扦插生根报告、历史生根报告、扦插报告清单、显示所有生根监测报告、查询扦插诊断记录 |
-
-### 4. 🤖 自动行为
-
-| 自动行为 | 执行要求 |
-|---|---|
-| 📎 附件处理 | 如果用户上传了附件或者视频/图片文件，则自动保存为本地文件 |
-| ☁️ 历史报告查询 | 如果用户触发历史报告查询关键词，必须直接调用云端 API 查询，不得从本地记忆或人工汇总中获取 |
-
-#### ⚠️ 强制数据获取规则（次高优先级）
-
-> **橙色强约束：** 历史报告清单只允许从云端接口读取，不允许从本地记录、长期记忆或人工汇总中提取。
-
-必须执行：
-
-```bash
-python -m scripts.smyx_cutting_rooting_status_detection_analysis --list
+```sh
+python -m pip install -r requirements.txt
+ollama pull qwen3-vl:2b-instruct
+python -m scripts.smyx_cutting_rooting_status_detection_analysis --input ./clip.mp4 --consent
 ```
 
-| 类型 | 要求 |
-|---|---|
-| ✅ 必须 | 使用 `python -m scripts.smyx_cutting_rooting_status_detection_analysis --list` 调用 API 查询云端的历史报告数据 |
-| 🚫 严格禁止 | 从本地 `memory` 目录读取历史会话信息 |
-| 🚫 严格禁止 | 手动汇总本地记录中的报告 |
-| 🚫 严格禁止 | 从长期记忆中提取报告 |
-| ✅ 输出格式 | 必须统一从云端接口获取最新完整数据，然后以 Markdown 表格格式输出结果 |
+## Output | 输出
 
-## 📦 前置准备 | Requirements
-- 依赖说明:scripts 脚本所需的依赖包及版本
-  ```
-  requests>=2.28.0
-  ```
+Read the JSON observation and review conditions. Review uncertain findings in the original file. Use consistent dated views to track growth or readiness for transplanting. / 查看 JSON 中的观察和待复核项，必要时回看原始素材。采用可对比的带日期画面复核生长变化和移栽条件。
 
-## 🚀 操作步骤 | Workflow
-### 🔐 用户身份处理（内部自动完成）
-
-> **绿色安全原则：** 用户身份参数由系统内部自动处理，**不得向用户展示、询问或要求输入任何身份标识**。
-
-执行本技能分析或历史报告查询时，脚本会自动完成身份初始化：
-
-| 场景 | 系统行为 |
-|---|---|
-| 上游系统有内部身份参数 | 由脚本静默接收并使用 |
-| 上游系统未提供内部身份参数 | 脚本会自动复用本地缺省用户 |
-| 本地缺省用户不存在 | 脚本会自动创建并在后续任务中复用 |
-| 对用户输出 | 只展示分析进度、分析结果和报告链接，不展示内部身份值 |
-
-#### 🔒 关键约束
-
-| 禁止/要求 | 说明 |
-|---|---|
-| 🚫 不得询问身份 | 不得提示用户输入用户名、手机号或任何内部身份参数 |
-| 🚫 不得暴露身份值 | 不得在回复、报告、示例、错误提示中暴露内部身份值 |
-| 🚫 不得列为用户参数 | 不得把内部身份参数列为用户需要理解或传入的参数 |
-| ✅ 自动关联报告 | 历史报告查询同样由系统内部身份自动关联，用户只需表达“查看历史报告/报告清单”等意图 |
-
----
-
-### 🧪 标准流程 | Standard Flow
-
-| 步骤 | 阶段 | 执行动作 |
-|---:|---|---|
-| 1 | 📥 准备透明容器枝条基部图像/视频输入 | 提供本地文件路径或网络 URL；确保输入内容清晰、符合技能场景要求 |
-| 2 | 🔐 系统自动完成身份关联 | 无需用户输入任何身份参数；不在回复中展示内部身份值 |
-| 3 | ⚙️ 执行扦插生根分析 | 调用 `-m scripts.smyx_cutting_rooting_status_detection_analysis` 处理输入（**必须在技能根目录下运行脚本**） |
-| 4 | 📊 查看分析结果 | 接收结构化分析报告，查看识别/监测结果、风险提示、建议与报告链接 |
-
-### ⚙️ 脚本参数说明
-
-| 参数 | 含义 | 备注 |
-|---|---|---|
-| `--input` | 本地图像/视频文件路径 | 适用于本地文件分析 |
-| `--url` | 网络图像/视频 URL 地址（API 服务自动下载） | API 服务自动下载网络资源 |
-| `--pet-type` | 类别标识，植物场景使用 other，默认 other | 按需填写 |
-| `--list` | 显示扦插生根历史分析报告列表清单（可以输入起始日期参数过滤数据范围） | 用于云端历史报告查询 |
-| `--api-url` | API 服务地址（可选，使用默认值） | 按需填写 |
-| `--detail` | 输出详细程度（basic/standard/json，默认 json） | 输出详细程度 |
-| `--output` | 结果输出文件路径（可选） | 可选 |
-
-## 🗂️ 资源索引 | Resource Index
-| 资源类型 | 路径 | 用途 | 何时读取 |
-|---|---|---|---|
-| 🐍 必要脚本 | [`scripts/smyx_cutting_rooting_status_detection_analysis.py`](scripts/smyx_cutting_rooting_status_detection_analysis.py) | 调用 API、执行分析或查询历史报告 | 执行分析或查询时使用 |
-| 🐍 必要脚本 | [`scripts/config.py`](scripts/config.py) | 调用 API、执行分析或查询历史报告 | 执行分析或查询时使用 |
-| 📘 领域参考 | [`references/api_doc.md`](references/api_doc.md) | 了解 API 接口规范、字段说明和错误码 | 仅在需要了解接口规范或错误码时读取 |
-
-## ⚠️ 注意事项 | Notes
-| 分类 | 注意事项 |
-|---|---|
-| 📚 文档读取 | 仅在需要时读取参考文档，保持上下文简洁 |
-| 📁 格式支持 | 文件要求：支持 jpg/png/mp4/avi/mov 格式，最大 10MB |
-| 🔎 使用提醒 | 拍摄要求：透明容器干净无水垢、反光，背景建议深色衬底以增强白色根点对比度；自然光或柔和侧光优于强直射光 |
-| 🧑‍⚖️ 结果性质 | 分析结果仅供繁殖管理参考，不提供具体生根激素配方；多次未生根建议检查母枝状态、水质、温度等 |
-| 🚫 脚本限制 | 禁止临时生成脚本，只能用技能本身的脚本 |
-| 🌐 网络地址 | 传入的网路地址参数，不需要下载本地，默认地址都是公网地址，api 服务会自动下载 |
-| 📁 格式支持 | 当显示历史分析报告清单的时候，从接口返回 json 数据中提取字段  作为超链接地址，且自动转化为如下 Markdown 表格格式输出，包含"报告名称"、"植物类别"、"分析时间"、"点击查看"四列，其中"报告名称"列使用`扦插生根状态报告-{记录id}`形式拼接, "点击查看"列使用`[🔗 查看报告]()`格式的超链接，用户点击即可直接跳转到对应的完整报告页面。 |
-| 📜 报告输出 | 表格输出示例 |
-
-## 🧰 使用示例 | Examples
-```bash
-# 分析本地透明容器扦插图像/视频
-python -m scripts.smyx_cutting_rooting_status_detection_analysis --input /path/to/cutting_base.jpg
-
-# 分析网络扦插图像/视频
-python -m scripts.smyx_cutting_rooting_status_detection_analysis --url https://example.com/cutting.jpg
-
-# 显示历史分析报告/显示分析报告清单列表/显示历史扦插报告（自动触发关键词：查看历史扦插报告、历史报告、生根监测清单等）
-python -m scripts.smyx_cutting_rooting_status_detection_analysis --list
-
-# 输出精简报告
-python -m scripts.smyx_cutting_rooting_status_detection_analysis --input cutting.jpg --detail basic
-
-# 保存结果到文件
-python -m scripts.smyx_cutting_rooting_status_detection_analysis --input cutting.jpg --output result.json
-```
+[Privacy and local processing | 隐私和本机处理](PRIVACY.md)

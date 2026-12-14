@@ -1,120 +1,169 @@
 ---
+displayName: 嵌入式代码生成器
 name: embedded-code-generator
-show_name: 嵌入式代码生成器
-description: 嵌入式C代码生成器，提供15类量产级C代码模板（PI控制器/RS485收发切换/低通滤波/CRC校验/环形缓冲区/SVPWM/软件I2C主机/SPI主机/ADC均值滤波/有限状态机框架/DMA环形接收缓冲/软件定时器/命令行shell/轻量断言框架/按键扫描消抖），含Doxygen注释、错误处理和使用示例，全部模板经自家审查器闭环扫描与18个gcc测试套件（518项断言）验证。当用户需要生成、编写、查找嵌入式常用模块代码、不想重复造轮子要现成标准写法、PI控制器代码、RS485方向控制、低通滤波器、CRC校验、环形缓冲区ring buffer、SVPWM空间矢量PWM、FOC电机控制代码、软件I2C模拟IIC、SPI主机、ADC采样均值滤波、状态机FSM、DMA循环模式接收、软件定时器、串口命令解析shell、断言与故障记录、按键扫描、按键消抖、长按短按、连按自动重复等嵌入式C模块时使用。
-show_description: 生成15类量产级嵌入式C代码：PI控制器、RS485收发切换、低通滤波、CRC校验、环形缓冲区、SVPWM、软件I2C主机、SPI主机、ADC均值滤波、有限状态机框架、DMA环形接收缓冲、软件定时器、命令行shell、轻量断言框架、按键扫描消抖
-display_name: 嵌入式代码生成器
-display_name_en: Embedded Code Generator
-description_zh: 说「给我一个256字节串口环形缓冲」，直接得到可编译的量产级.h+.c：15类嵌入式C模块（PI控制器、RS485、CRC、环形缓冲、SVPWM、软件I2C/SPI、FSM、DMA接收、shell、按键消抖等），含Doxygen注释与错误处理，518项gcc断言验证，未指定的参数按推荐默认值直接产出。
-description_en: 15 production-grade embedded C templates covering PI controller, RS485, CRC, ring buffer, SVPWM, soft I2C/SPI, FSM, DMA, debounced key scanning and more. Doxygen-documented with error handling, verified by 518 gcc test assertions.
-version: 1.1.0
-author: fangcun
+version: 1.1.3
+description: "Production-grade C template generator: 14 template families (PID, ring buffer, SPI, I2C, DMA, FSM) with gcc-verified assertions and reviewer-clean output."
+license: MIT-0
+examples_en:
+  - Give me a 256-byte UART ring buffer
+  - Write an RS485 transceiver module with DE control
+  - I need a bit-banged software I2C driver
 ---
 
 
-# Embedded C Code Generator
+# 嵌入式代码生成器
 
-> **Current version: 1.1.0** | **All 15 template families free to use, no gating**
+> **当前版本：1.1.0**（2026-09-28）｜**全部 15 类模板免费开放，无使用门槛**
 
-Never let an AI hand-write concurrency- or timing-sensitive modules on the fly — hand-rolled ring buffers leak edge cases, hand-rolled CRC gets polynomials wrong, hand-rolled PI hits integral windup, hand-rolled key debouncing misses bounce and wraparound. This skill ships **test-verified, production-grade templates**: 15 common module families as `.h` + `.c` file pairs, each with complete Doxygen comments, parameter validation, error handling and usage examples — all closed-loop scanned by the companion reviewer (0 critical, 0 major) and verified by gcc test suites (18 tests, 518 assertions).
+不要让 AI 现场手写并发/时序敏感的模块——手写环形缓冲容易漏边界、手写 CRC 容易错多项式、手写 PI 容易积分饱和、手写按键消抖容易漏弹跳和回绕。本技能给出**已经过测试验证**的量产级模板：15 类常用模块的 `.h` + `.c` 文件对，每个模板包含完整 Doxygen 注释、参数校验、错误处理和使用示例，且全部通过配套审查器闭环扫描（0 高危 0 中危）与 gcc 测试套件（18 个测试 518 项断言）验证。
 
-## When to Use It
+## 什么场景该用它
 
-- **Need a ring buffer / PI controller / CRC**: don't reinvent the wheel — especially not an untested one. Take the template, configure per the parameter table.
-- **AI-generated code you dare not ship**: every template here carries a 518-assertion test endorsement; algorithmic correctness is documented.
-- **High quality bar**: ISR safety (lock-free SPSC), C99 with no dynamic allocation, C++ compatible, fixed-point support, overflow protection — these pits are already walked through in the templates.
+- **要一个环形缓冲/PI 控制器/CRC**：不想自己造轮子，更不想造一个没测试的轮子——直接取模板，按参数表配置即可
+- **AI 生成的代码不敢直接用**：这里的每个模板都带 518 项断言的测试背书，算法正确性有据可查
+- **模块质量要求高**：ISR 安全（单生产者单消费者无锁）、C99 无动态内存、C++ 兼容、定点数支持、溢出保护——这些坑模板里已经踩过一遍
 
-## Workflow
+## 工作流程
 
-1. **Identify the module**: match user need to a module in the table below.
-2. **Read template files**: load the corresponding `.h` and `.c` from `templates/`.
-3. **Collect config parameters**: confirm configurable items per the parameter table (Kp/Ki, pin assignments, buffer sizes). **For unspecified items, use the recommended defaults below directly — do not stall with follow-up questions.** Only for platform-specific items (pin numbers, USART instances) output placeholder macros and note them in the usage notes.
-4. **Fill and output**: populate config macros and init code per user parameters; output complete compilable `.h` and `.c` contents. If the user gave an MCU platform (STM32F4, GD32E230), add platform adaptation notes in comments.
-5. **Usage notes**: briefly explain key cautions (ISR safety, timing requirements).
+1. **确认模块类型**：从用户需求中判断需要哪个模块（见下方模块表）。
+2. **读取模板文件**：从 `templates/` 目录读取对应的 `.h` 和 `.c` 文件。
+3. **收集配置参数**：根据模块参数表向用户确认可配置项（如 Kp/Ki、引脚定义、缓冲区大小等）。**用户未指定的项直接采用下方「推荐默认值」，不要反问拖延**；仅平台相关项（引脚号、USART 实例）在用户没给时用占位宏输出并在使用说明中标注需替换。
+4. **填充并输出**：根据用户参数填充配置宏和初始化代码，输出完整可编译的 `.h` 和 `.c` 文件内容。如果用户提供了 MCU 平台信息（如 STM32F4、GD32E230），在注释中补充平台适配说明。
+5. **使用说明**：输出后简要说明该模块的关键注意事项（ISR 安全、时序要求等）。
 
-## Module Catalog
+## 模块清单与参数
 
-| # | Module | Files | Key parameters | Trigger words |
-|---|--------|-------|----------------|---------------|
-| 1 | PI controller | `pi_controller.h/c` | Kp, Ki, Ts, out_min/max, i_min/max | PI, PID, anti-windup |
-| 2 | RS485 TX/RX switch | `rs485_tc.h/c` | DE/RE pins, USART instance | RS485, half-duplex, DE/RE, TC flag |
-| 3 | First-order low-pass | `lowpass_filter.h/c` | fc, Ts or alpha | low-pass, LPF, IIR, smoothing |
-| 4 | CRC | `crc_utils.h/c` | buffer, length; optional CRC_USE_TABLE | CRC8, CRC16, Modbus, CCITT |
-| 5 | Ring buffer | `ring_buffer.h/c` | size, element type, full policy | ring buffer, FIFO, lock-free, ISR queue |
-| 6 | SVPWM | `svpwm.h/c` | Vdc, pwm_period | SVPWM, space vector, FOC, PMSM, BLDC |
-| 7 | Software I2C master | `soft_i2c.h/c` | SCL/SDA macros, bit_delay, clock stretch | I2C, bit-bang, open-drain, WriteThenRead |
-| 8 | SPI master | `spi_master.h/c` | mode 0-3, msb_first, cs_active_low | SPI, CS, CPOL, CPHA, full duplex |
-| 9 | ADC mean filter | `adc_avg_filter.h/c` | ReadFn pointer, N, trimmed-mean switch | ADC, averaging, outlier rejection |
-| 10 | FSM framework | `fsm_framework.h/c` | transition table, guards, actions, on_entry/exit | state machine, table-driven, guard |
-| 11 | DMA ring RX buffer | `dma_ring.h/c` | buffer (DMA circular target), write-position recovery | DMA, circular, UART RX, idle interrupt, no packet loss |
-| 12 | Software timers | `soft_timer.h/c` | now tick, period, one-shot/periodic, callback | soft timer, polling, wraparound-safe |
-| 13 | Mini shell | `mini_shell.h/c` | command table, MAX_ARGS | shell, command parser, argv, serial CLI |
-| 14 | Lightweight assert | `lite_assert.h/c` | LA_MODE, MAX_RECORDS, reset hook | assert, fault log, production, no-halt |
-| 15 | Key scan debounce | `key_scan.h/c` | max keys, debounce/long-press/repeat ticks, active level | key scan, debounce, long press, auto-repeat |
+| # | 模块 | 模板文件 | 关键参数 | 触发关键词 |
+|---|------|---------|---------|-----------|
+| 1 | PI控制器 | `pi_controller.h/c` | Kp, Ki, Ts(采样时间), out_min/max, i_min/max | PI、PID、比例积分、控制器、anti-windup、抗积分饱和 |
+| 2 | RS485收发切换 | `rs485_tc.h/c` | DE端口/引脚, RE端口/引脚(可选), USART实例 | RS485、DE、RE、半双工、方向切换、TC标志、收发控制 |
+| 3 | 一阶低通滤波 | `lowpass_filter.h/c` | fc(截止频率), Ts(采样时间) 或 alpha | 低通、滤波、LPF、IIR、一阶滤波、平滑 |
+| 4 | CRC校验 | `crc_utils.h/c` | 数据缓冲区, 长度；可选CRC_USE_TABLE | CRC、校验、CRC8、CRC16、Modbus、CCITT、checksum |
+| 5 | 环形缓冲区 | `ring_buffer.h/c` | 缓冲区大小, 元素类型(RB_ELEM_TYPE), 满策略 | ring buffer、环形缓冲、FIFO、队列、ISR队列、无锁 |
+| 6 | SVPWM | `svpwm.h/c` | Vdc(母线电压), pwm_period | SVPWM、空间矢量、PWM、FOC、三相、PMSM、BLDC、占空比 |
+| 7 | 软件I2C主机 | `soft_i2c.h/c` | SCL/SDA引脚宏, bit_delay(决定速率), 支持时钟拉伸 | I2C、IIC、软件模拟、开漏GPIO、读寄存器、WriteThenRead |
+| 8 | SPI主机 | `spi_master.h/c` | mode(0~3), msb_first, cs_active_low | SPI、片选、全双工、CPOL、CPHA、四模式、Transfer |
+| 9 | ADC均值滤波 | `adc_avg_filter.h/c` | ReadFn采样函数指针, N(采样次数), 去极值开关 | ADC、均值滤波、采样、去极值、防溢出、电源纹波 |
+| 10 | 有限状态机框架 | `fsm_framework.h/c` | 转移表(源态/事件/目标态/守卫/动作), on_entry/on_exit | 状态机、FSM、表驱动、转移表、守卫条件 |
+| 11 | DMA环形接收缓冲 | `dma_ring.h/c` | 缓冲区(须为DMA循环模式目标), 硬件写位置换算 | DMA、循环模式、circular、UART接收、idle中断、不丢包、追新数据 |
+| 12 | 软件定时器 | `soft_timer.h/c` | now(时基), period, mode(单次/周期), 回调, user | 软件定时器、轮询、主循环、单次/周期、回调、回绕安全 |
+| 13 | 命令行shell | `mini_shell.h/c` | 命令表(name/help/handler), MAX_ARGS | shell、命令解析、串口命令、msh、argv、命令表、调试接口 |
+| 14 | 轻量断言框架 | `lite_assert.h/c` | LA_MODE(记录/停机/复位), MAX_RECORDS, 复位钩子 | 断言、assert、故障记录、量产、不停机、错误统计、防御 |
+| 15 | 按键扫描消抖 | `key_scan.h/c` | KS_MAX_KEYS, KS_DEBOUNCE_TICKS, KS_LONG_PRESS_TICKS, KS_REPEAT_TICKS, KS_ACTIVE_LEVEL | 按键、按键扫描、消抖、去抖、长按、短按、连按、自动重复、key scan、debounce |
 
-## Recommended Defaults (apply directly when user gives none)
+## 推荐默认值（用户未指定时直接用）
 
-Produce code with these defaults without asking; list actually-used defaults in the usage notes.
+用户没有给参数时**按本表取默认直接产出代码，不要反问**；输出后在「使用说明」里列出实际采用的默认值，提醒可替换。
 
-| # | Module | Defaults |
-|---|--------|----------|
-| 1 | PI | Ts=0.001s (1 kHz), out/i limits ±1.0 (normalized duty); Kp=0.5, Ki=10.0 placeholders pending tuning |
-| 2 | RS485 | DE/RE tied to one GPIO (placeholder `RS485_DE_Pin`), USART1; wait TC flag before dropping DE |
-| 3 | Low-pass | Ts=0.001s, fc=50 Hz (general speed-feedback smoothing) |
-| 4 | CRC | CRC16/MODBUS (init 0xFFFF), table-driven `CRC_USE_TABLE=1` |
-| 5 | Ring buffer | UART stream/log: 256 B, uint8_t, OVERWRITE on full; command parse: 128 B, REJECT |
-| 6 | SVPWM | Vdc=24 V, pwm_period=0.0001 s (10 kHz) |
-| 7 | Soft I2C | 100 kHz standard mode (half-bit 5 us); pins are platform placeholders |
-| 8 | SPI | mode 0, MSB first, CS active-low |
-| 9 | ADC filter | N=8, trimmed mean on (needs N>=3) |
-| 10 | FSM | guards/actions NULL when unspecified |
-| 11 | DMA ring | 256 B, uint8_t (sufficient for UART <=115200) |
-| 12 | Soft timer | 1 ms tick (SysTick), period per user |
-| 13 | Shell | MAX_ARGS=8, 128 B line buffer, case-sensitive |
-| 14 | Assert | LA_MODE=record (no production halt), MAX_RECORDS=8, reset hook `NVIC_SystemReset` |
-| 15 | Key scan | debounce 20 ms @1 ms scan, long-press 1 s, repeat 200 ms, 8 keys, active-low |
+| # | 模块 | 推荐默认值 |
+|---|------|-----------|
+| 1 | PI控制器 | Ts=0.001s（1kHz），out_min/max 与 i_min/max 均为 ±1.0（归一化占空比）；Kp/Ki 未给时先用 Kp=0.5、Ki=10.0 占位并注明需按实际对象整定 |
+| 2 | RS485收发切换 | DE/RE 并接同一 GPIO（占位宏 `RS485_DE_Pin`），USART1；发送完成后等 TC 标志再拉低 DE |
+| 3 | 一阶低通滤波 | Ts=0.001s，fc=50Hz（速度反馈/采样平滑通用档） |
+| 4 | CRC校验 | CRC16/MODBUS（初始值 0xFFFF），`CRC_USE_TABLE=1` 查表法 |
+| 5 | 环形缓冲区 | 串口数据流/日志：256 字节、`RB_ELEM_TYPE=uint8_t`、满策略 OVERWRITE；命令解析：128 字节、REJECT |
+| 6 | SVPWM | Vdc=24V，pwm_period=0.0001s（10kHz） |
+| 7 | 软件I2C主机 | 100kHz 标准模式（`SI2C_DelayHalfBit` 半位周期 5μs）；SCL/SDA 引脚为平台相关项，用户没给时用占位宏 |
+| 8 | SPI主机 | mode 0、MSB first、CS 低有效 |
+| 9 | ADC均值滤波 | N=8，开去极值（N≥3 才生效） |
+| 10 | 有限状态机框架 | 转移表按需求列；guard/action 未提时填 NULL（无守卫/无动作） |
+| 11 | DMA环形接收缓冲 | 256 字节、uint8_t（UART ≤115200 波特率下够用） |
+| 12 | 软件定时器 | 时基 1ms（SysTick），period 按用户需求 |
+| 13 | 命令行shell | MAX_ARGS=8，行缓冲 128 字节，命令表按用户列出的命令填充，大小写敏感 |
+| 14 | 轻量断言框架 | LA_MODE=记录模式（量产不停机），MAX_RECORDS=8，复位钩子为 `NVIC_SystemReset` |
+| 15 | 按键扫描消抖 | 消抖 20ms（按 1ms 扫描周期）、长按 1s、连按重复 200ms、8 键、低有效（上拉+按键接地；高有效改 `KS_ACTIVE_LEVEL=1u`）；电平作函数参数传入，GPIO API 无关 |
 
-## Code Quality Standards
+## 代码质量标准
 
-- **C99**: no external libraries, no dynamic allocation (no malloc/free)
-- **Doxygen**: every file, function and struct field documented (`@brief`/`@param`/`@return`)
-- **C++ compatible**: all headers carry `#ifdef __cplusplus extern "C"` guards
-- **Parameter validation**: public functions check NULL and invalid args, return error codes
-- **ISR safe**: ring buffer is lock-free SPSC with volatile and memory barriers
-- **Fixed-point**: PI and low-pass provide Q16.16 variants (conditional compile)
-- **Overflow protection**: 64-bit intermediates for fixed-point multiply; checked adds
-- **Configurable**: macros trim features (table CRC, fixed-point, asserts) to flash/RAM budget
-- **MISRA-C aware**: no implicit conversions, meaningful return codes, no VLAs
+所有生成的代码遵循以下标准：
 
-## Reading Templates
+- **C99 标准**：纯 C99，不依赖外部库，无需动态内存分配（不使用 malloc/free）
+- **Doxygen 注释**：每个文件、函数、结构体字段都有 `@brief`/`@param`/`@return` 注释
+- **C++ 兼容**：所有头文件包含 `#ifdef __cplusplus extern "C"` 保护
+- **参数校验**：所有公开函数检查 NULL 指针和非法参数，返回错误码或使用 assert
+- **ISR 安全**：环形缓冲区采用单生产者单消费者无锁设计，使用 volatile 和内存屏障
+- **定点数支持**：PI 控制器和低通滤波器提供 Q16.16 定点版本（条件编译）
+- **溢出保护**：定点数乘法使用 64 位中间变量，加法进行溢出检查
+- **配置裁剪**：通过宏定义控制功能（查表法、定点版、断言等），适应不同 Flash/RAM 预算
+- **MISRA-C 考虑**：避免隐式类型转换、使用有意义的返回码、不使用变长数组
 
-Read the matching `.h`/`.c` under `scripts/templates/`. Each file is complete and compilable: header comment (purpose, algorithm, usage, cautions), config macro section, type definitions, function declarations/implementation, usage examples in `@code`/`@endcode` blocks.
+## 读取模板的方法
 
-After reading, adjust per user parameters: config macro defaults (`RB_STRATEGY`, `CRC_USE_TABLE`), struct init values, platform-specific types and low-level access functions.
+读取 `templates/` 下对应的 `.h` 和 `.c` 文件。每个文件是一个完整的、可直接编译的模板，包含：
 
-## Self-Test Suite
+- 文件头注释（功能、算法说明、使用示例、注意事项）
+- 配置宏定义区
+- 类型定义
+- 函数声明/实现
+- 使用示例（在 `@code` / `@endcode` 块中）
 
-`tests/` carries 18 self-test programs, 518 assertions total, covering algorithm correctness of all 15 families. Run from the package root:
+读取模板后，根据用户参数修改：
+1. 配置宏的默认值（如 `RB_STRATEGY`、`CRC_USE_TABLE`）
+2. 结构体初始化中的参数值
+3. 平台相关的类型定义和底层访问函数
+
+## 自检测试
+
+包内 `tests/` 目录附带 18 个自检测试、共 518 项断言，覆盖全部 15 类模板的算法正确性（已补齐 PI 控制器 / 低通滤波 / RS485 / SVPWM 四类，随 DMA 环形缓冲 / 软件定时器 / shell / 断言框架 / 按键扫描五类新增，实现每类模板都有专属测试）。在包根目录执行：
 
 ```
 make test
 ```
 
-- **Environment**: gcc with C99; PI/low-pass/SVPWM tests link libm; no other dependencies.
-- **Coverage**: CRC-8/MAXIM + CRC-16/MODBUS + CRC-16/CCITT-FALSE (bitwise and table variants), Modbus RTU frames; ring buffer FIFO order, REJECT/OVERWRITE policies, boundary and validation; soft I2C bit-level slave simulator (START/address/read-write/ACK/NACK/WriteThenRead/clock stretch/bus release); SPI master edge-accurate slave (modes 0-3, MSB/LSB, full duplex, transactional CS); ADC mean (replay and fixed-level, trimmed mean, 255x65535 no-overflow); FSM table transitions, guard chains, entry/exit ordering, self-loops, illegal events; PI backward-Euler hand-checked response, anti-windup clamping, reset/re-tune; low-pass bilinear alpha, hand-computed steps, steady-state; RS485 DE timing via mock platform layer, BUSY re-entry guard; SVPWM zero-vector symmetry, per-sector mapping, overmodulation clamp; DMA ring wraparound, segmented read, overrun resync, drain mode; soft timers one-shot/periodic, wraparound (0xFFFFFF9C+100), multi-instance; shell argc/argv, CRLF, unknown commands; lite assert record/saturate/overwrite-oldest/reset hooks; key scan double-edge debounce, long press, repeat, wraparound, two-key independence, both polarities.
-- **Expected**: all 518 assertions `[PASS]`, final line `=== ALL TESTS PASSED ===`, zero compile warnings; any failure makes `make` return non-zero.
+- **环境要求**：gcc（支持 C99 即可），PI/低通/SVPWM 测试链接 libm，无其他依赖
+- **覆盖范围**：
+  - CRC-8/MAXIM、CRC-16/MODBUS、CRC-16/CCITT-FALSE（位翻转与查表 `CRC_USE_TABLE` 两种编译配置）、Modbus RTU 标准帧
+  - 环形缓冲区 FIFO 顺序、满缓冲 REJECT/OVERWRITE 两种策略（编译期宏分别构建）、空/满边界与参数校验
+  - 软件I2C：位级从机模拟器验证 START/地址帧/读写单字节/ACK/NACK/组合传输 WriteThenRead、时钟拉伸、总线释放
+  - SPI主机：边沿精确从机验证模式 0/1/2/3 四种 CPHA 采样时刻、MSB/LSB 序、全双工同时收发、事务级 CS 包裹
+  - ADC均值滤波：顺序回放与固定电平两种采样源、基本均值、去极值均值（255×65535 满量程累加不溢出、255 截断保护）
+  - FSM框架：表驱动转移、守卫链（首个通过者优先）、on_entry/on_exit 回调时序、自环转移、非法事件保持原态、Reset 语义
+  - PI控制器：后向欧拉离散响应手算校验、抗饱和钳位（饱和期间不积分手算验证无 windup 残留）、独立积分限幅状态语义、Reset/在线重整定
+  - 一阶低通：双线性变换 α 系数公式校验、阶跃响应手算（y1/y2/y3）、稳态收敛、α 强弱对比、未初始化透传保护
+  - RS485方向控制：mock 平台层记录 DE 引脚时序（初始化收态/发送拉高/TC 后拉低/超时强制拉低）、BUSY 防重入、假 USART 寄存器验证 DR 最后写入字节、零长度与 NULL 参数
+  - SVPWM：零矢量三相 0.5 对称、扇区角扫 30°~330° 逐扇区映射、扇区1 占空比手算、过调制限幅 [0,1]、母线电压加倍需求收缩
+  - DMA环形缓冲：顺序写读、跨尾回绕、分段读（读停尾部循环调用）、 overrun 追圈重同步（读位置跳到最新有效字节）、drain 模式（NULL 出参丢弃）、参数校验
+  - 软件定时器：单次到期自动失活、周期重复触发计数、Stop/Start 重装填、回调内 Stop 自身安全、uint32 回绕（0xFFFFFF9C+100 跨零精确触发）、多定时器独立计数、参数校验与池满
+  - 命令行shell：argc/argv 切分（多空格/tab 容忍）、CRLF/LF 剥离、空行忽略、大小写敏感、未知命令、handler 负值透传与钳位、reply 截断保护（NUL 收尾）、NULL 参数
+  - 轻量断言：通过不断言不记录、失败记录（file/line/expr）、计数饱和、池满覆盖最旧、Clear、复位钩子按 LA_MODE 编译分支行为正确
+  - 按键扫描：按下/释放双侧消抖确认（19 tick 不触发、20 tick 精确触发）、弹跳拒绝（按下与释放方向的毛刺均回退）、DOWN 边沿不重复、长按 1000 tick 单次触发、连按 200 tick 节奏、再次按压可重新长按、uint32 回绕（0xFFFFFFF8 按下跨零精确确认）、双键独立计时互不干扰、非法 id 防御无副作用、低有效/高有效两种极性各编译一套全套运行
+- **预期结果**：518 项断言全部 `[PASS]`，末尾打印 `=== ALL TESTS PASSED ===`，编译零警告；任一断言失败时 `make` 返回非 0
 
-## Output Format
+```
+=== 运行输出示例（节选）===
+[PASS] I2C: addr+W acked, reg byte written 0x5A
+[PASS] SPI mode3: master rx 0xC3 == slave tx echoed
+[PASS] Trimmed mean {100..170} == 135 (drop 1 low + 1 high)
+[PASS] FSM: guard chain first-match wins, short press 2 ticks
+Summary: 24 checks, 24 passed, 0 failed
+=== ALL TESTS PASSED ===
+```
 
-Output as Markdown code blocks labeled with `.h` / `.c` filenames.
+`make clean` 清理编译产物。
 
-## Cautions
+## 输出格式
 
-- Platform abstraction layers (RS485 GPIO/USART access, soft I2C/SPI pin hooks) use weak functions — override per your MCU.
-- PI controller must run at a fixed period Ts; sampling jitter degrades control. Prefer a hardware timer.
-- SVPWM outputs normalized duty (0.0-1.0); convert to compare-register values per your timer ARR.
-- On 8-bit MCUs (AVR), define `RB_ENTER_CRITICAL`/`RB_EXIT_CRITICAL` to guard 16-bit index access.
-- Soft I2C speed is set by `SI2C_DelayHalfBit`; slave clock stretching relies on `SI2C_WAIT_SCL` — do not remove.
-- SPI mode is set once via `SPI_Config_t.mode` (CPOL=bit1, CPHA=bit0); CS polarity handled in the user CS hook.
-- ADC mean accumulator is uint32_t; full-scale 16-bit samples are safe for N<=255. Trimmed mean needs N>=3, else degrades to plain mean.
-- FSM guard chains: first passing guard wins in table order; all-fail keeps state. Self-loop transitions still fire on_exit/on_entry — count side effects in actions, not entry hooks.
+输出时使用 Markdown 代码块，分别标注 `.h` 和 `.c` 文件名：
+
+```
+### 文件名: module_name.h
+```c
+// 完整头文件内容
+```
+
+### 文件名: module_name.c
+```c
+// 完整源文件内容
+```
+```
+
+## 注意事项
+
+- 模板中的平台抽象层（如 RS485 的 GPIO/USART 访问、软件I2C/SPI 的引脚读写钩子）使用 weak 函数，用户应根据具体 MCU 覆盖实现。
+- PI 控制器必须在固定周期 Ts 调用，采样抖动会影响控制性能，建议使用硬件定时器。
+- SVPWM 输出为归一化占空比 (0.0~1.0)，需根据具体定时器 ARR 值转换为比较寄存器值。
+- 环形缓冲区在 8 位 MCU（如 AVR）上使用时，需定义 `RB_ENTER_CRITICAL` / `RB_EXIT_CRITICAL` 宏保护 16 位索引访问。
+- 软件 I2C 速率由 `SI2C_DelayHalfBit` 决定，标准模式 100 kHz 时半位周期约 5 μs；从机时钟拉伸依赖 `SI2C_WAIT_SCL` 等待 SCL 实际变高，勿删。
+- SPI 主机模式由 `SPI_Config_t.mode`（CPOL=bit1, CPHA=bit0）一次性配置，事务中不可切换；片选极性在用户 CS 钩子内处理，模板传入语义值（1=选中）。
+- ADC 均值滤波累加器为 uint32_t，N≤255 时满量程 16 位采样不会溢出；去极值模式要求 N≥3，否则自动退化为普通均值。
+- FSM 转移表中同一「源态+事件」存在多条规则时构成守卫链，按表序首个 guard 通过者生效；全部 guard 失败保持原态。注意自环转移也会触发 on_exit/on_entry，副作用计数应放在动作函数而非 on_entry。

@@ -944,7 +944,7 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
                     _ex_c.append((_exx, _c, tuple(sorted((_lo2, _hi2))),
                                   tuple(sorted((_lo_, _hi_)))))
 
-    def _route_cost(pts):
+    def _route_cost(pts, axis_mix=0):
         """候选代价（越小越好）=（与已路由边交叉数, 节点同角相对而行数, 拐弯数,
         与未路由边的直线估计交叉数, 总长）。v8.1.0：旧版取「第一个合法」，把几何
         合法当成了好——LR 期刊模板 review→decide 因此横穿 accept 边并与它共用菱形
@@ -1089,7 +1089,7 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
         # 末段够长」的候选时让位；没有时仍可选（好过 lane 兜底）。
         _short_end = 2 if len(pts) >= 3 and (
             abs(pts[-1][0] - pts[-2][0]) + abs(pts[-1][1] - pts[-2][1])) < 0.225 else 0
-        return (overlap, near, tj, cross, conflict, off_track,
+        return (overlap, near, tj, cross, conflict, axis_mix, off_track,
                 len(pts) - 2 + _short_end, pend, round(length, 4))
 
     if not orthogonal:
@@ -1131,6 +1131,7 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
         # v8.1.0 候选评分制：收集全部合法候选，按 _route_cost 取最优。入池顺序
         # 保留旧版优先序，作代价完全相同时的并列裁决（旧选择不被无故改动）。
         _pool = []
+        _pool_mix = {}   # v8.3.6：候选→轴向混合标记（混合键候选代价+1）
 
         def _corners_ok(pts):
             """拐点不得落入非端点块（弯在框里=贴框/穿框；此前只有 lane 兜底查）。"""
@@ -1143,7 +1144,7 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
                         return False
             return True
 
-        def _add(pts):
+        def _add(pts, mix=0):
             _cl = []
             for _p in pts:      # 去零长段
                 if not _cl or abs(_p[0] - _cl[-1][0]) > 1e-9 \
@@ -1151,6 +1152,8 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
                     _cl.append(_p)
             if len(_cl) >= 2 and _corners_ok(_cl):
                 _pool.append(_cl)
+                _key_m = tuple(_cl)
+                _pool_mix[_key_m] = max(mix, _pool_mix.get(_key_m, 0))
 
         for _stag in (0, 1):
             _aoo, _aii = attach_out + _stag, attach_in + _stag
@@ -1343,7 +1346,7 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
                          _b_]
                 if all(not _blocked(_cand[k2], _cand[k2 + 1])
                        for k2 in range(len(_cand) - 1)):
-                    _add(_cand)
+                    _add(_cand, mix=1)  # 轴向混合候选：代价次选（避免侧出横段与汇流线等高）
         # v8.1.0 镜像入槽：分到中线一侧的入槽（attach_in ≥ 1）且候选池里有**贴着自己节点
         # 直边**的候选时，再试「入槽镜像到中线另一侧」的肘形候选——同一侧
         # 的第 2 条入线挤在先前那条的拐角旁，标准候选要么擦到它、要么贴边滑行
@@ -1404,7 +1407,8 @@ def route(src, dst, blocks, lane_level=0, side=None, orthogonal=False,
         global LAST_POOL, LAST_REJECT
         LAST_REJECT = list(_rej)
         if _pool:
-            _scored = [(_route_cost(_p), _p) for _p in _pool]
+            _scored = [(_route_cost(_p, _pool_mix.get(tuple(_p), 0)), _p)
+                       for _p in _pool]
             LAST_POOL = _scored
             return min(enumerate(_scored),
                        key=lambda _e: (_e[1][0], _e[0]))[1][1], side

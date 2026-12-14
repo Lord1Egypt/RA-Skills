@@ -10,12 +10,12 @@ Turn one video into a portable structured storyboard. The bundled script submits
 
 ## Required confirmation
 
-This API costs 100 credits per started minute, rounded up. It accepts one video per request and rejects videos longer than 10 minutes.
+This API costs credits per started 30 seconds at the current Lite (2 fps) rate. It accepts one video per request and rejects videos longer than 10 minutes.
 
 Before submitting:
 
 1. Identify the video URL or local file, output language, and requested scene limit.
-2. State the billing rule. If the duration is known, show the estimate: `ceil(seconds / 60) * 100` credits.
+2. Verify the current rate and state the billing rule. If the duration is known, show the estimate: `ceil(seconds / 30) * rate` credits.
 3. Ask for explicit approval to start the paid analysis.
 4. Do not run a submission command until the user approves. Polling an already-created task does not require a second approval.
 

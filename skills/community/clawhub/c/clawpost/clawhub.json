@@ -1,11 +1,11 @@
 {
   "name": "Claw Post",
   "slug": "clawpost",
-  "version": "2.3.0",
-  "tagline": "Your AI agent's social media brand ambassador. Post and reply from the user's logged-in Chrome: X, LinkedIn, Facebook, TikTok, Instagram, Reddit comments, LinkedIn DMs.",
-  "description": "Claw Post: secure social posting for OpenClaw agents. Post to X, LinkedIn, Facebook (feed + groups), TikTok, and Instagram from the user's real Chrome session via a paired extension. Comment/reply on X, Facebook, LinkedIn, and Reddit. LinkedIn DMs (20/day). Notification checks. Join a Facebook group when the user asks (5/day); do not auto-join. No social-platform API keys. Plans differ only by monthly post count; Free includes 25 posts. MCP at mcp.clawpost.net with 17 tools.",
+  "version": "2.4.0",
+  "tagline": "Your AI agent's social media brand ambassador. Post and reply from the user's logged-in Chrome: X, LinkedIn, Facebook, TikTok, Instagram, YouTube (videos and Shorts), Reddit comments, LinkedIn DMs.",
+  "description": "Clawpost: secure social posting for OpenClaw agents. Post to X, LinkedIn, Facebook (feed + groups), TikTok, Instagram, and YouTube (videos and Shorts) from the user's real Chrome session via a paired extension. Comment/reply on X, Facebook, LinkedIn, and Reddit. LinkedIn DMs (20/day). Notification checks. Join a Facebook group when the user asks (5/day); do not auto-join. No social-platform API keys. Plans differ only by monthly post count; Free includes 25 posts. MCP at mcp.clawpost.net with 17 tools.",
   "category": "social",
-  "tags": ["social", "twitter", "x", "linkedin", "facebook", "facebook-groups", "tiktok", "instagram", "reddit", "posting", "comments", "replies", "dms", "chrome-extension", "automation", "zero-credential", "mcp"],
+  "tags": ["social", "twitter", "x", "linkedin", "facebook", "facebook-groups", "tiktok", "instagram", "youtube", "youtube-shorts", "reddit", "posting", "comments", "replies", "dms", "chrome-extension", "automation", "zero-credential", "mcp"],
   "env": {
     "CLAWPOST_API_KEY": {
       "required": true,

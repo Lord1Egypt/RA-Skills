@@ -35,7 +35,9 @@ def skip(name, path):
     """输入资产不在场 ⟹ 记 SKIP（未测），不记 FAIL；在场则必须跑。"""
     RESULTS.append((name, None, "样例缺失，跳过: %s" % path))
 
-TESTDATA = os.path.normpath(os.path.join(HERE, "..", "..", "testdata"))
+# 2026-12-02 修：目录收拢后 scripts/ 的上一级就是技能根，原先 "..",".." 多退一级，
+# 指到了 skills/testdata（不存在），导致 9 个依赖真实图纸的用例全部 SKIP 而不是跑。
+TESTDATA = os.path.normpath(os.path.join(HERE, "..", "testdata"))
 PY = sys.executable
 
 RESULTS = []
@@ -85,19 +87,24 @@ def main():
     cadence = os.path.join(TESTDATA, "cadence_multio", "MULTIO.DSN")
 
     if not os.path.isdir(TESTDATA):
-        print(f"ERROR: 找不到 testdata: {TESTDATA}")
-        sys.exit(1)
+        # 样例数据不随仓库分发：没有样例也要能跑自包含的健壮性用例（坏文件矩阵等），
+        # 不能直接 exit 1 让人以为工具坏了（2026-12-01 改）。
+        print(f"提示：未找到样例目录 {TESTDATA}")
+        print("      依赖真实图纸的用例将记为 SKIP；自包含的坏文件/缺文件用例照常执行。\n")
 
     # ---- A. netlist_json 本地链路 ----
     nj = os.path.join(HERE, "netlist_json.py")
-    run("A1 netlist_json overview(PCA10056)", [PY, nj, "overview", nets_json],
-        must_contain=["器件总数: 344", "236"])
-    run("A2 netlist_json comp U1", [PY, nj, "comp", nets_json, "U1"],
-        must_contain=["U1"])
-    run("A3 netlist_json nc", [PY, nj, "nc", nets_json],
-        must_contain=["75"])
-    run("A4 netlist_json xnet", [PY, nj, "xnet", nets_json, "--pin", "U1.A8"],
-        expect_exit=0)
+    if os.path.exists(nets_json):
+        run("A1 netlist_json overview(PCA10056)", [PY, nj, "overview", nets_json],
+            must_contain=["器件总数: 344", "236"])
+        run("A2 netlist_json comp U1", [PY, nj, "comp", nets_json, "U1"],
+            must_contain=["U1"])
+        run("A3 netlist_json nc", [PY, nj, "nc", nets_json],
+            must_contain=["75"])
+        run("A4 netlist_json xnet", [PY, nj, "xnet", nets_json, "--pin", "U1.A8"],
+            expect_exit=0)
+    else:
+        RESULTS.append(("A1-A4 netlist_json 本地链路", None, "样例缺失，跳过: %s" % nets_json))
 
     # ---- E. 坏文件矩阵（免 MCP，先跑）----
     bad = tempfile.NamedTemporaryFile(suffix=".json", delete=False, mode="w")
@@ -235,10 +242,20 @@ def main():
                         "包内副本/未安装到 %s ⟹ 不适用，跳过" % INST))
     else:
         def md5(p):
-            # 归一化换行再比：安装副本与仓库副本天然差 CRLF/LF，
-            # 逐字节 md5 会把"只有行尾不同"判成内容不一致（假红）。
+            # 归一化换行；SKILL.md 只比 frontmatter 之后的正文。
+            # 理由：副本的 frontmatter 由发布流程整体重写（顶层 version/author、
+            # display_name* / description_* 等平台适配字段），与仓库写法天然不同；
+            # 正文（能力、命令、边界）才是必须一致的部分（2026-12-01 修）。
             with open(p, "rb") as f:
-                return hashlib.md5(f.read().replace(b"\r\n", b"\n")).hexdigest()
+                data = f.read().replace(b"\r\n", b"\n")
+            if os.path.basename(p) == "SKILL.md":
+                s = data.decode("utf-8", "replace")
+                if s.startswith("---"):
+                    end = s.find("\n---", 3)
+                    if end != -1:
+                        s = s[end + 4:]
+                data = s.encode("utf-8")
+            return hashlib.md5(data).hexdigest()
 
         for name, src, dst in files:
             src, dst = os.path.normpath(src), os.path.normpath(dst)

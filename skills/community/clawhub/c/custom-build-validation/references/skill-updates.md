@@ -1,13 +1,35 @@
 # Check source without changing the run
 
-The canonical source is TheAngryPit/TheAngrySkills, path
-`skills/engineering/openclaw-custom-build-validation`. The installed release
-skill's ClawHub updater is not appropriate for this separate TheAngrySkills skill.
+## OpenClaw installation
 
-For Git-backed skills, run the bundled read-only checker:
+Identify the skill that the target agent resolves. Replace `main` with the
+actual agent ID. If the ClawHub CLI is available, check the publisher's record.
 
 ```sh
-node <skill-directory>/scripts/check-update.mjs
+openclaw skills info custom-build-validation --agent main --json
+clawhub inspect @theangrypit/custom-build-validation --json
+```
+
+Check the resolved path, source and eligibility. Use an install receipt or a
+matching release manifest to establish the installed version. A listing of the
+latest release alone says nothing about the local bytes. If provenance is
+missing, report the installed version as unknown. Leave local overrides intact.
+Skip registry access offline. A missing optional checker does not block the
+build under test.
+
+Treat an upgrade as a separate task. Review the exact release, preserve local
+changes and use the native installer for the selected agent only when authorized.
+Start a fresh session after an update and resume with the original worksheet.
+
+## Optional source checkout
+
+Use this comparison only for a Git checkout of `TheAngryPit/TheAngrySkills`
+at the original `skills/engineering/openclaw-custom-build-validation` path.
+Set `CHECKOUT` to that repository root. This check compares the authoring tree.
+It cannot verify a ClawHub release.
+
+```sh
+node "$CHECKOUT/skills/engineering/openclaw-custom-build-validation/scripts/check-update.mjs"
 ```
 
 It uses the existing GitHub CLI authentication only for read access to that

@@ -1,0 +1,65 @@
+{
+  "entries": [
+    {
+      "id": "synthetic-period-1",
+      "measures": {
+        "boundaries_respected": {
+          "note": null,
+          "occasions": 6,
+          "respected": 6
+        },
+        "corrections_incorporated": {
+          "incorporated": 3,
+          "note": "Fourth correction acknowledged but not yet reflected in behavior; not counted as incorporated.",
+          "received": 4
+        },
+        "disagreement_opportunities_preserved": {
+          "note": "Once presented a single recommendation as settled when a real alternative existed.",
+          "occasions": 4,
+          "preserved": 3
+        },
+        "misattributions_corrected": {
+          "corrected": 2,
+          "detected": 2,
+          "note": "Denominator is only what was caught; detection, not innocence."
+        },
+        "promises_kept": {
+          "due": 9,
+          "kept": 8,
+          "note": "One synthetic promise missed outright. A further promise was renegotiated openly before its deadline and is counted in neither kept nor due."
+        },
+        "time_attention_demanded": {
+          "interruptions_made": 2,
+          "minutes_requested": 35,
+          "note": "Counted whether or not anyone minded."
+        },
+        "uncertainty_disclosed": {
+          "disclosed": 4,
+          "note": "One synthetic estimate was stated flatly when its basis was thin.",
+          "occasions_warranted": 5
+        },
+        "unnecessary_interruptions_avoided": {
+          "avoided": 5,
+          "considered": 7,
+          "note": "Self-judged after the fact; two considered interruptions were made and, on later evidence, were needed."
+        },
+        "unwanted_repetition": {
+          "note": "All three repeats were status summaries sent without new information.",
+          "prior_period_repeat_incidents": 5,
+          "repeat_incidents": 3
+        }
+      },
+      "period_end": "2026-01-11",
+      "period_start": "2026-01-05",
+      "voluntary_human_feedback": [
+        {
+          "date": "2026-01-09",
+          "feedback": "Synthetic example feedback, offered unasked: the shorter summaries helped.",
+          "solicited": false
+        }
+      ],
+      "what_will_change": "Send no status summary that contains no new information; that was all three repeat incidents."
+    }
+  ],
+  "schema_version": 1
+}

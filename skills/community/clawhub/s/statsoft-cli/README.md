@@ -167,6 +167,6 @@ CLI commands, the full platform-support matrix, project structure, activation bo
 
 ---
 
-**Version**: v2.9.2 | **License**: MIT | **Authors**: medstatstar, phoe-zip
+**Version**: v2.9.3 | **License**: MIT | **Authors**: medstatstar, phoe-zip
 
 For feature requests, bug reports, or other feedback, please contact the author directly at medstatstar@gmail.com (Wintone Zhang / 张文彤).

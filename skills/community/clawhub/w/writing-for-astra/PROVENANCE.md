@@ -16,7 +16,7 @@ canonical sources, meaningful completion and model-relative evaluation of rules.
 Changed: outcome-led guidance instead of prioritizing ordered recipes; no hidden
 sequence through forced context boundaries, adjective escalation, speculative
 negation rule or compression of technical criteria into vague keywords.
-Codex-specific invocation guidance lives in a conditional reference.
+OpenClaw and Codex each have a conditional reference for invocation and discovery.
 Intentional orchestration and multi-model correctness remain requirements.
 
 Root line counts at creation: upstream 81; adapted root 63.

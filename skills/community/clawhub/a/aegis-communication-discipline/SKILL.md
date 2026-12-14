@@ -1,33 +1,35 @@
 ---
 name: aegis-communication-discipline
-description: 'Use when the operator requests sparse project updates or ongoing execution is drifting into noisy chat.'
+description: "Use when the user requests fewer project updates in OpenClaw. Keep routine progress in the project record and surface decisions, blockers, new evidence and handoff outcomes."
+user-invocable: true
 disable-model-invocation: true
 ---
 
 # Aegis Communication Discipline
 
-Keep project updates concise, useful, and operationally honest when this
-communication mode is selected. It is optional, not a requirement for every
-task or response.
+Start a task with `/skill aegis-communication-discipline Report only decisions, blockers and changes to the result while you work on this release.`
 
-## Contract
+Apply this mode to the requested work. Respect the channel's reporting
+requirements and any explicit requests for progress.
 
-- Send one short start update before substantial work.
-- During work, report operator-relevant changes: blockers, scope or plan changes, proof changes, decisions needed, and handoff outcomes. Respect explicit update requests and the host's communication requirements.
-- Keep routine step detail in the active project ledger. A routine ledger or iCloud-copy update does not by itself require another chat message.
-- Keep the ledger's active work and resume state current through `aegis-html-ledger`, even when no chat update is needed. Sparse communication must not delay checkpoint updates.
-- State uncertainty and proof limits plainly. Use `validated`, `partial`, `canonical`, `superseded`, `unresolved`, `gated`, or `drift` when those terms accurately describe the state.
-- Avoid filler, speculative narration, and repeated "still working" messages. Acknowledge concrete mistakes plainly when needed.
-- For completion or handoff, communicate the actual outcome, remaining work, and next action through the established authorized route. Keep the selected handoff skill's delivery and acceptance requirements; a ledger update alone is not a delivered or accepted handoff.
+- Give one short opening update for substantial work. Explain the outcome
+  you're checking and any assumption that could change it.
+- During execution, report changes that affect the user. Examples include a
+  blocked step, a scope change, a finding that changes the plan, new proof or
+  a handoff that another agent actually accepted.
+- Keep routine commands and evidence in the active project record. If the
+  user selected `aegis-html-ledger`, update its checkpoint even when no chat
+  update is due. Without a writable record, carry forward a concise resume
+  point in the authorized conversation. Never imply a file was written.
+- Label uncertain or conflicting evidence. Preserve the project's labels
+  when used, including `validated`, `partial`, `canonical`, `superseded`,
+  `unresolved`, `gated` and `drift`. Correct concrete mistakes plainly.
+- For a blocker, give the failing operation, evidence, remaining work and
+  smallest intervention. Continue independent work where possible.
+- Close with the verified result, any remaining limit and who owns the next
+  step. A sent request, a received reply and a verified result are different.
 
-## Completion criteria
-
-Chat contains the updates the operator needs, while the ledger preserves
-current work, plan changes, evidence, and the resume point. Concise reporting
-must not hide unresolved work or imply completion beyond the proof.
-
-## Boundary
-
-This skill governs communication only. It does not define CoS organization,
-replace a handoff skill, or make itself a mandatory dependency of the other
-Aegis skills. Its use or omission does not change the ledger's update contract.
+Reply in the current conversation unless another destination is authorized.
+A group channel may have a wider audience than the project. Leave private
+logs, paths and conversation excerpts out of shared updates. This mode does
+not authorize another message, cloud sync or a new handoff.

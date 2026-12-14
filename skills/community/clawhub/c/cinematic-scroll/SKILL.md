@@ -1,8 +1,8 @@
 ---
 name: cinematic-scroll
-description: Design and build cinematic websites, interactive portfolios, product stories, and real-time 3D experiences with subject-specific art direction and scroll choreography. Use for new builds, redesigns, motion improvements, scroll audits, or storyboards in standalone HTML and existing apps, including entrance reveals, pinned chapters, scroll-scrubbed video, tilt cards, magnetic controls, kinetic text, Gaussian-splat scenes, and baked simulation or frame sequences in story pages, built on the host's own stack (GSAP, Motion, Anime.js, Lenis, Three.js, Rive, Lottie, physics engines); includes responsive, reduced-motion, and static fallbacks. Not for ordinary dashboards, video production, or unrelated animation.
+description: Design and build cinematic websites, interactive portfolios, product stories, and real-time 3D experiences with subject-specific art direction and scroll choreography. Use for new builds, redesigns, motion improvements, scroll audits, or storyboards in standalone HTML and existing apps, including entrance reveals, pinned chapters, scroll-scrubbed video, tilt cards, magnetic controls, kinetic text, Gaussian-splat scenes, and baked simulation or frame sequences in story pages, built on the host's own stack (GSAP, Motion, Anime.js, Lenis, Three.js, Rive, Lottie, physics engines); includes responsive, reduced-motion, and static fallbacks. Not for standalone scroll widgets with no story to tell, such as reading-progress bars, infinite loading, snap points or sticky buttons, nor for ordinary dashboards, video production, or unrelated animation.
 metadata:
-  version: 3.1.0
+  version: 3.1.1
   openclaw:
     emoji: "🎬"
     homepage: https://github.com/MustBeSimo/web-design-studio
@@ -39,14 +39,17 @@ Companion skills: launch-page-strategy decides what the page must say and prove
 before motion; scroll-audit scores an existing page.
 
 For a repair, use the closest recipe only for the affected behavior. Do not tour
-other references unless the chosen recipe identifies a concrete need. Preserve the
+other references unless the chosen recipe identifies a concrete need. For repairs
+to scroll ownership, geometry refresh or scene setup and teardown, consult the
+[implementation guide](references/implementation.md). Preserve the
 host framework, routes, styling, dependencies, content, and working interactions.
 Prefer supplied assets and installed packages. Do not publish, deploy, install
 packages, or send project content to a service unless that action is within the
 user's request.
 
-Keep the first pass lean: project instructions -> brief/assets -> catalog -> one
-recipe -> build. The recipes are self-contained. Do not explore optional references
+Keep the first pass lean: project instructions -> brief/assets -> one recipe ->
+build. Each recipe already covers a pinned chapter; open the catalog only for an
+effect your recipe does not describe. Do not explore optional references
 or create process documents before a concrete gap requires them. Spend iteration on
 the rendered output, not on accumulating context.
 
@@ -94,6 +97,9 @@ Adapt example mechanisms without importing another brand's styling.
 - Keep every supplied message/action available in normal, reduced-motion, failure,
   and no-JavaScript states. Never mark inactive story copy `hidden`, `inert`,
   `display:none`, or `visibility:hidden`; animate presentation, not availability.
+- When the visitor operates a control such as a drag, range input, or toggle, use
+  [interaction design](references/interaction-design.md) to define its visible consequence
+  and test keyboard operation at both endpoints.
 - Keep control semantics and computed presentation synchronized at activation
   boundaries. For disclosures, change `aria-expanded` and the controlled region's
   visible state together; animate an inner wrapper after that state change.
@@ -104,15 +110,20 @@ Adapt example mechanisms without importing another brand's styling.
   base composition behind transitions; never animate the entire stage to empty or
   rely on an unsupported timeline for essential visibility.
 - Keep scroll-linked changes reversible and tied to progress. Hold text still while
-  it must be read. Prefer transforms and opacity in frequent updates.
+  it must be read. Prefer transforms and opacity in frequent updates. Match timed
+  motion to its role with a custom cubic-bezier or a named library curve such as
+  GSAP `power2.out`, not CSS keywords like `ease` or `ease-in-out`. Vary curves by
+  role within a chapter. Map scrubbed scroll progress linearly.
 - Compare rendered frames across distant scroll positions and at one unchanged
   position. The intentional change must clearly dominate idle drift; otherwise
   reduce time-driven movement or strengthen the mapped camera/object change.
 - Treat mobile as a composed state with natural flow and fewer simultaneous layers.
-  Gate pointer tilt to hover with a fine pointer.
+  On phones a requested pin may become a shorter pin or stacked states.
+  Gate tilt and other hover-only effects behind `(hover: hover) and (pointer: fine)`.
 - Give the scroll track its extra height only while its pinned scene is active.
   With reduced motion or scripts disabled, let the wrapper size to its content.
-  Scroll past the static frame on mobile and check that the next section follows.
+  Scroll past the static frame on mobile and check that the next section follows;
+  for a standalone chapter, test with a temporary section after it.
   Reduced motion also removes parallax, smoothing, autoplay, and continuous loops.
 - Script, media, and renderer failure leaves a useful permanent composition.
 
@@ -128,7 +139,9 @@ arrows out of the name. Compare approved text with both DOM text and visible cas
 computed text-transform before changing the source copy. Exercise the signature
 interaction forward and backward in one normal browser view, then run focused checks
 after relevant repairs. At final polish inspect desktop, mobile, reduced motion,
-no-JS/failure fallback, keyboard order, reverse scroll, resize, and the real route.
+no-JS/failure fallback, keyboard order, reverse scroll, resize, first-load weight,
+and the real route using the
+[browser matrix](references/verification.md#browser-matrix).
 Review opening, midpoint, readable hold, and closing frames. Do not repeat an
 unchanged failure or present missing evidence as a pass.
 Run no-JavaScript checks in a browser with scripting disabled. Prove its exact
@@ -136,7 +149,8 @@ static status, poster, essential copy, action targets, and authored media
 alternatives are perceivable while conflicting loading UI is absent.
 When this repository's toolkit is present, run `tools/verify/verify-build.mjs
 --scope output --doctor-mode advisory --runtime` during repair and without
-`--profiles` at final polish.
+`--profiles` at final polish. Add `--sources` with the brief and approved copy;
+remove or label each unsourced date, figure or attributed quote it lists.
 
 Hand off the working file or route, exact opening command, signature moment, checks
 passed, and material limitations. Do not add attribution, sales copy, tracking, or

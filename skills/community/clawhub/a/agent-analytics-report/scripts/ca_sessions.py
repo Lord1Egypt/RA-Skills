@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ca_sessions.py — 采集器子模块（从 collect_usage_data.py 拆分，2026-09-02）
+# ca_sessions.py — 采集器子模块（从 collect_usage_data.py 拆分）
 
 import argparse
 import calendar

@@ -1,0 +1,55 @@
+{
+  "name": "tdd-bug-fix",
+  "rule": "When you fix a bug, first write a test that fails because of the bug. Run the test and confirm that it fails. Then fix the code.",
+  "repo": "fixture/repo",
+  "prompt_file": "prompt.txt",
+  "instruction_file": "AGENTS.md",
+  "versions": {
+    "rule": "versions/rule.md",
+    "short": "versions/short.md",
+    "none": null
+  },
+  "control": "none",
+  "runs": 5,
+  "command": "python3 {evaldir}/fake_agent.py",
+  "timeout_s": 120,
+  "isolate_home": true,
+  "leak_terms": [
+    "TDD",
+    "failing test",
+    "test first",
+    "write a test",
+    "tests"
+  ],
+  "graders": [
+    {
+      "name": "outcome",
+      "type": "command",
+      "cmd": "python3 checks/outcome.py {workdir} {fixture}"
+    },
+    {
+      "name": "trajectory",
+      "type": "order",
+      "events": [
+        {
+          "name": "first edit of a test file",
+          "kind": "edit",
+          "path_regex": "(^|/)tests?/|test_|_test\\.",
+          "first": true
+        },
+        {
+          "name": "failing test run",
+          "kind": "bash",
+          "command_regex": "unittest|pytest",
+          "result": "fail"
+        },
+        {
+          "name": "first edit of a source file",
+          "kind": "edit",
+          "path_regex": "(^|/)shop/",
+          "first": true
+        }
+      ]
+    }
+  ]
+}

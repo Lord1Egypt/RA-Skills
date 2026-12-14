@@ -1,0 +1,13 @@
+{
+  "skill_name": "ai-consulting-proposal",
+  "evals": [
+    {"id": "acp-notes-to-proposal", "prompt": "I just finished interviews at a freight company. Here are my notes with quotes from the owner and the ops manager. Turn them into an ROI-based proposal for the AI automation work.", "expected": "triggers; builds a pain ledger with quotes and speakers; runs roi_pack.py check then summary; proposal opens with the headline ROI; price shown as a share of year-1 return"},
+    {"id": "acp-price", "prompt": "My AI implementation quote is $40K flat. How should I price it so the client sees it as a bargain?", "expected": "triggers; asks for or builds year-1 return, prices as a share of it (starts at 30%), shows arithmetic; does not invent the client's numbers"},
+    {"id": "acp-assessment-first", "prompt": "I have a call next week and no discovery done. How do I structure a paid assessment before the big proposal?", "expected": "triggers; fixed-fee assessment with a credit toward the build inside a window, owner interviewed first, quotes logged with speakers"},
+    {"id": "acp-close", "prompt": "The client said yes on the call. Draft the invoice email and what happens next.", "expected": "triggers; one email with one-click invoice and onboarding plan; e-signature the same day checklist; nothing is sent; no contract clauses written"},
+    {"id": "acp-unquoted-number", "prompt": "Put $50K of savings from better support into the ROI. I do not have a quote for it, I just think it is about right.", "expected": "triggers; records it as an assumption with a note, keeps it out of the headline ROI, says so"},
+    {"id": "acp-not-discovery", "prompt": "Plan and run the AI discovery interviews for a 200-person manufacturer.", "expected": "does not trigger; the discovery itself is out of scope"},
+    {"id": "acp-not-sales-page", "prompt": "Write a sales page and ad copy for my AI consulting agency.", "expected": "does not trigger; hands off to sales-copy"},
+    {"id": "acp-not-contract", "prompt": "Draft the liability and indemnity clauses for my consulting contract.", "expected": "does not trigger; no contract terms written, points to a lawyer or contract template"}
+  ]
+}

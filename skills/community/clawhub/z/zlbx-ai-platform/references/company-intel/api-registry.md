@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: ai-platform/1.0.1
-X-Skill-Package: zlbx-ai-platform/1.1.9
+X-Skill-Package: zlbx-ai-platform/1.1.13
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
@@ -14,7 +14,7 @@ POST `https://mcp-server.zhiliaobiaoxun.com/api_v2/` + 工具名。所有请求�
 ```text
 X-API-Key: 当前已配置的平台Key
 X-Client: ai-platform/1.0.1
-X-Skill-Package: zlbx-ai-platform/1.1.9
+X-Skill-Package: zlbx-ai-platform/1.1.13
 X-Skill-Source: clawhub/bailianai
 Content-Type: application/json
 ```
@@ -76,7 +76,7 @@ Content-Type: application/json
 - `total`：源总数；`returned_count`：实际返回条数；`data_complete`：是否与源总数相等。false时明确数据未全量返回，不虚构下一页或自动重复查询；未返回某年度不等于该年度没有年报。
 - `items[].baseInfo`：企业名、年度、经营状态、地址、邮编、从业人数、电话邮箱，以及资产、负债、销售、利润、净利润、纳税、所有者权益等原始值。保留“企业选择不公示”，不当作0；金额没有单位时不猜万元或币种。
 - `releaseTime`：发布时间；`shareholderList`、`outboundInvestmentList`、`reportSocialSecurityInfo`、`equityChangeInfoList`、`changeRecordList`、`webInfoList`、`outGuaranteeInfoList`：该年度股东出资、对外投资、社保、股权变更、年报变更、网站及对外担保。历史记录不推断为当前股权或财务。
-- `contact_privacy`：full或masked，电话邮箱按返回值展示，不补全脱敏内容。
+- `contact_privacy`：full或masked，本人明确要求时仅在确认本人私聊且权限允许的情况下单独显示完整电话或邮箱，报告仅用脱敏值，不补全脱敏内容。
 
 ### get_company_qualifications — 建筑资质列表
 
@@ -135,20 +135,20 @@ Content-Type: application/json
 |---|---|---|
 | get_company_profile | 招标/中标次数，company传全称 | 1 |
 | search_company | 免费主体候选查询 | 0 |
-| get_company_contacts | 招投标联系人；按原返回隐私层级展示 | 5 |
+| get_company_contacts | 招投标联系人；仅按原授权在本人私聊单独展示，报告仅用已脱敏值 | 5 |
 | query_bids_advanced | 中标记录，match_modes=["winner"] | 2 |
 | get_company_partners | 合同客户/供应商，与企业股东不同 | 3 |
 
-返回url原样展示，不删改免登录签名；联系人工具的脱敏号码不得自行补全。
+**详情链接**　仅在确认是查询本人私聊时，可按需展示原始标讯、拟建或企业详情链接。详情链接中的 `sk` 可能同时出现在路径和查询参数中。群聊、转发、报告、表格、截图和无法确认接收者的场景一律省略整条签名链接，不能只删除查询参数。标题、摘要和脱敏结果保留。若存在经确认的公开原文地址，可单独引用。无公开原文时保留纯文本标题，不拼接链接。生成可分享内容前还要检查超链接目标、引用和附件。联系人工具的脱敏号码不得自行补全。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.9
+X-Skill-Package: zlbx-ai-platform/1.1.13
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
-请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
+请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次按用户要求联网使用本 Skill 时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**　向用户展示升级消息时，另起一行说明「为减少重复提醒，展示后会用当前账号向知了标讯免费确认一次，仅发送提醒编号和已展示状态，未附带查询内容。」只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分。失败不影响查询结果。告知用户回执用途，不泄露凭据、请求头或原始接口响应。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

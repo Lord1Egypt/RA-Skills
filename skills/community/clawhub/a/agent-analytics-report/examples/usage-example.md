@@ -2,15 +2,16 @@
 
 ## 示例 1：一句话生成周报（最常用）
 
-用户说：**「生成这周的使用报告」**
+用户说：**「生成这周的 Agent 使用报告」**
 
-技能自动执行：
+技能自动执行（默认渲染到终端/stdout，零写盘；只有用户明确要求留档时才加 `--output` 指向用户选择的路径，会覆盖同名文件）：
 
 ```bash
-# 采集最近 7 天数据
-python scripts/collect_usage_data.py --period week --output data.json
-# 生成 Markdown 报告
-python scripts/generate_report.py data.json --output 使用情况报告.md
+# 默认：报告直接渲染到终端/stdout，不产生任何文件
+python scripts/generate_report.py --period week
+
+# 仅当用户指定留存路径时：显式写报告文件
+python scripts/generate_report.py --period week --output 使用情况报告.md
 ```
 
 输出开头示意：
@@ -32,9 +33,13 @@ python scripts/generate_report.py data.json --output 使用情况报告.md
 
 ## 示例 2：指定月份出月报
 
-用户说：**「生成 7 月的使用报告」**
+用户说：**「生成 7 月的 Agent 使用报告」**
 
 ```bash
+# 只出报告，不写盘
+python scripts/generate_report.py --start 2026-07-01 --end 2026-07-31
+
+# 只有用户明确要留存时，才写到用户指定的路径
 python scripts/generate_report.py --start 2026-07-01 --end 2026-07-31 --output 七月报告.md
 ```
 

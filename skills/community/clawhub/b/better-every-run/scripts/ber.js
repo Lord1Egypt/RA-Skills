@@ -458,10 +458,11 @@ function parseFix(opts) {
   const raw = opts._.join(" ").trim();
 
   if ((!from || !to) && raw) {
-    const parts = raw.split(/\s*(?:->|=>| to )\s*/i);
-    if (parts.length >= 2) {
-      from = parts.shift().trim();
-      to = parts.join(" -> ").trim();
+    // Prefer the first explicit arrow. Either side can contain the word "to".
+    const separator = /->|=>/.exec(raw) || /\s+to\s+/i.exec(raw);
+    if (separator) {
+      from = raw.slice(0, separator.index).trim();
+      to = raw.slice(separator.index + separator[0].length).trim();
     }
   }
 

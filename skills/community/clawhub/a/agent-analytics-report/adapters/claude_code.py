@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""adapters/claude_code.py — Claude Code 数据源适配器 (P2-1 MVP)
+"""adapters/claude_code.py — Claude Code 数据源适配器 ( MVP)
 
 把 Claude Code 的会话历史（~/.claude/projects/ 下的 JSONL）映射到
 agent-analytics-report 的统一 trace / session schema，使其能复用同一套聚合与
@@ -29,9 +29,10 @@ Claude Code JSONL 行格式（每行一个事件，append-only）：
 关键约定：
   - 仅 assistant 消息带 usage（API 调用发生时才消耗 token）；user / system 行无 token 计数。
   - cwd 字段是权威项目路径；目录名（encoded-path）只是其无损编码，不作唯一来源。
-  - 成本口径与 collect_traces 完全一致：成本 = 输入×单价 + 输出×单价；计费等效 token
-    按 CACHE_DISCOUNT 折扣计入（见 effective_tokens_of）。Claude 缓存（cache_read /
-    cache_creation）按折扣计入「计费等效」，但成本不直接打折（与 WorkBuddy 现有口径一致）。
+  - 成本口径与 collect_traces 完全一致：total_cost = 输入×单价 + 输出×单价（list-price
+    未折扣估算，历史数值不动）；effective_cost 按 CACHE_DISCOUNT 折算 cache_read。
+  - 双口径并存：billing_equivalent_cost 另按 Claude 官方倍率估算（cache_read
+    0.1×、cache_creation 1.25× 按 5m 假设），用于解释缓存计费差异，不覆盖 total_cost。
 """
 
 import hashlib
@@ -49,6 +50,7 @@ if str(_SCRIPTS) not in sys.path:
 
 from ca_core import (
     CACHE_DISCOUNT,
+    CLAUDE_CACHE_MULTIPLIERS,
     call_time_of,
     effective_tokens_of,
     is_scheduled_free,
@@ -121,7 +123,7 @@ def _session_in_window(meta, file_traces, start_date, end_date):
 
     越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
     合并 collector（collect_claude_code）与分表 collector（collect_claude_code_sessions）
-    共用此判断，避免两者隐私口径漂移（SDI-4 修复点）。
+    共用此判断，避免两者隐私口径漂移。
     """
     cd = meta.get("created_date") or ""
     return (bool(cd) and start_date <= cd <= end_date) or bool(file_traces)
@@ -134,7 +136,7 @@ def _iter_jsonl_files(projects_root):
     （即 c-<cwd哈希> 这类工程目录），在其内找 *.jsonl；**不**递归整棵树，
     也**不**搜索任意层级的 'projects' 子目录。Desktop agent 模式若为独立根目录，
     应由 CLAUDE_PROJECTS_DIR / CLAUDE_CONFIG_DIR 显式指向，而非靠盲目递归发现
-    （SDI-1 修复点：移除原先的 rglob("projects") 二级递归）。
+    不递归搜索 projects 的二级子目录，避免越界枚举。
     """
     if not projects_root or not projects_root.exists():
         return
@@ -172,19 +174,32 @@ def _stable_pid(seed):
     return int(h[:8], 16)
 
 
-def _read_jsonl_lines(path):
-    """逐行读取 JSONL，容错跳过损坏行（与 collect_traces 的容错一致）。"""
+def _read_jsonl_lines(path, stats=None, strict=False):
+    """逐行读取 JSONL；无法读取的文件与坏行分别计数，strict 时硬失败。
+
+    stats 是采集层的完整性计数器：read_failures 记文件级读取失败，
+    parse_failures 记行级解析失败。两者都会向上透传到报告 meta，
+    避免损坏的转录被当成完整数据。
+    """
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
-    except (OSError, IOError):
+    except (OSError, IOError) as exc:
+        if stats is not None:
+            stats["read_failures"] = stats.get("read_failures", 0) + 1
+        if strict:
+            raise ValueError("%s 无法读取会话转录：%s" % (path, exc)) from exc
         return
-    for ln in text.splitlines():
+    for lineno, ln in enumerate(text.splitlines(), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
             yield json.loads(ln)
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError("%s:%d 无法解析的 JSONL 行" % (path, lineno))
             continue
 
 
@@ -206,7 +221,7 @@ def _ts_to_ms(iso_str):
         return 0
 
 
-def _parse_claude_file(path, start_date, end_date):
+def _parse_claude_file(path, start_date, end_date, stats=None, strict=False):
     """解析单个 Claude Code 会话 JSONL，产出 (traces, session_meta)。
 
     traces: 本文件内在日期范围内的 assistant 用量记录（统一 schema，未含成本后的完整字段）。
@@ -222,8 +237,12 @@ def _parse_claude_file(path, start_date, end_date):
     updated_ms = None
     dialogue_parts = []
 
-    for obj in _read_jsonl_lines(path):
+    for obj in _read_jsonl_lines(path, stats=stats, strict=strict):
         if not isinstance(obj, dict):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError("%s 存在非对象 JSONL 行" % path)
             continue
         typ = obj.get("type")
         ts = obj.get("timestamp", "")
@@ -268,17 +287,27 @@ def _parse_claude_file(path, start_date, end_date):
             bare = normalize_model(model)
             model_key = f"{CLAUDE_CHANNEL}:{bare}"
             pricing_model = resolve_model(bare)
-            # v1.7.1：传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
+            # 传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
             _when = call_time_of(ts, date)
             ip, op = price_of(pricing_model, **_when)
             if ip is not None and op is not None:
                 input_cost = (in_tok / 1_000_000) * ip
                 output_cost = (out_tok / 1_000_000) * op
+                # total_cost 保持 list-price 未折扣估算（历史数值不动）。
+                # 另按官方倍率算一份「计费等效」：cache_read 0.1×、cache_creation 1.25×。
+                # 本地 JSONL 只有合并的 cache_creation，无 5m/1h 细分 → 统一按 5m 估算。
                 cost = input_cost + output_cost
                 eff_in = max(in_tok - cached * (1 - CACHE_DISCOUNT), 0)
                 eff_cost = (eff_in / 1_000_000) * ip + (out_tok / 1_000_000) * op
+                billing_cost = (
+                    (in_tok
+                     + cache_creation * CLAUDE_CACHE_MULTIPLIERS["write_5m"]
+                     + cache_read * CLAUDE_CACHE_MULTIPLIERS["read"])
+                    / 1_000_000 * ip
+                    + (out_tok / 1_000_000) * op
+                )
             else:
-                input_cost = output_cost = cost = eff_cost = 0.0
+                input_cost = output_cost = cost = eff_cost = billing_cost = 0.0
             eff_tokens = effective_tokens_of(in_tok + out_tok, cached)
             is_free = is_timed_free(pricing_model, date) or is_scheduled_free(pricing_model, **_when)
             traces.append({
@@ -306,9 +335,12 @@ def _parse_claude_file(path, start_date, end_date):
                 "output_cost": round(output_cost, 4),
                 "effective_tokens": eff_tokens,
                 "effective_cost": round(eff_cost, 4),
+                # Claude 官方倍率口径（与 total_cost 并存，互不覆盖）
+                "billing_equivalent_cost": round(billing_cost, 4),
                 "is_free": is_free,
                 # 透明字段：保留原始缓存拆分，便于后续做更精细的 Claude 缓存计价
                 "_cache_creation_input_tokens": cache_creation,
+                "_billing_equivalent_ttl": "5m_assumed",
             })
 
     title = (first_user_text[:60].strip() if first_user_text
@@ -341,34 +373,54 @@ def _ts_to_ms_to_iso(ms):
         return ""
 
 
-def collect_claude_code_traces(start_date, end_date, projects_root=None):
+def collect_claude_code_traces(start_date, end_date, projects_root=None, strict=False,
+                               stats=None):
     """读取 Claude Code 会话历史，返回统一 schema 的 trace 列表（含成本字段）。
 
     参数：
       start_date / end_date: 'YYYY-MM-DD' 字符串，闭区间过滤。
       projects_root: 可选，覆盖默认 projects 根（测试用）；默认自动探测。
+      strict: 为真时遇到无法读取的文件或坏行直接报错，不产出残缺报告。
+      stats: 可选 dict，回写 parse_failures / read_failures，供调用方放进报告 meta；
+             不传时也在 stderr 告警，绝不静默丢弃完整性计数。
     返回：list[dict]，字段与 scripts/ca_sources.collect_traces 完全一致。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     traces = []
+    parse_stats = stats if stats is not None else {"parse_failures": 0, "read_failures": 0}
+    parse_stats.setdefault("parse_failures", 0)
+    parse_stats.setdefault("read_failures", 0)
     for f in _iter_jsonl_files(root):
-        file_traces, _ = _parse_claude_file(f, start_date, end_date)
+        file_traces, _ = _parse_claude_file(
+            f, start_date, end_date, stats=parse_stats, strict=strict
+        )
         traces.extend(file_traces)
     traces.sort(key=lambda x: x.get("started_at") or "")
+    if parse_stats["parse_failures"] or parse_stats["read_failures"]:
+        print(
+            "[WARN] Claude Code trace 采集数据不完整："
+            f"跳过 {parse_stats['parse_failures']} 条坏行、"
+            f"{parse_stats['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
     return traces
 
 
-def collect_claude_code_sessions(start_date, end_date, projects_root=None):
+def collect_claude_code_sessions(start_date, end_date, projects_root=None, strict=False):
     """读取 Claude Code 会话历史，返回合成 db_data（sessions 已预分类 task_type）。
 
-    返回：{"sessions": [...], "automation_runs": [], "session_credits": []}
+    返回：{"sessions": [...], "automation_runs": [], "session_credits": []}，
+    有坏行或读失败时额外带 `_meta`，供报告层显示数据完整性提示。
     sessions 字段与 WorkBuddy db_data["sessions"] 同源（含 task_type / title / model 等），
     供 aggregate_by_session / aggregate_task_token_stats / aggregate_top_tasks 直接使用。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     sessions = []
+    parse_stats = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root):
-        file_traces, meta = _parse_claude_file(f, start_date, end_date)
+        file_traces, meta = _parse_claude_file(
+            f, start_date, end_date, stats=parse_stats, strict=strict
+        )
         cd = meta.get("created_date") or ""
         # 契约：仅纳入「created_date 落在窗口内」或「窗口内有 trace」的会话；
         # 越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
@@ -380,25 +432,36 @@ def collect_claude_code_sessions(start_date, end_date, projects_root=None):
         # 移除内部辅助字段
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
-    return {
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    # 零漂移：无异常时不写 _meta；有异常才向上透传，由报告横幅显式披露。
+    completeness = {
+        k: v for k, v in parse_stats.items() if v
+    }
+    if completeness:
+        db_data["_meta"] = completeness
+    return db_data
 
 
-def collect_claude_code(start_date, end_date, projects_root=None):
+def collect_claude_code(start_date, end_date, projects_root=None, strict=False):
     """一次性返回 (traces, db_data)，供 collect_usage_data.py --source claude-code 直接使用。
 
     隐私边界与 collect_claude_code_sessions 完全一致：越窗会话（无窗内 trace 且
     created_date 不在窗口内）整体跳过，不进 traces 也不进 sessions 元数据
-    （SDI-1 / SDI-4 修复点：合并 collector 原先漏做窗口过滤）。
+    合并 collector 与分表 collector 必须同做窗口过滤，避免越窗会话进入报告。
+    strict 为真时遇到无法读取文件或坏行直接报错，避免产出看似完整的残缺报告。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     traces = []
     sessions = []
+    parse_stats = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root):
-        file_traces, meta = _parse_claude_file(f, start_date, end_date)
+        file_traces, meta = _parse_claude_file(
+            f, start_date, end_date, stats=parse_stats, strict=strict
+        )
         if not _session_in_window(meta, file_traces, start_date, end_date):
             continue
         traces.extend(file_traces)
@@ -407,8 +470,20 @@ def collect_claude_code(start_date, end_date, projects_root=None):
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
     traces.sort(key=lambda x: x.get("started_at") or "")
-    return traces, {
+    if parse_stats["parse_failures"] or parse_stats["read_failures"]:
+        print(
+            "[WARN] Claude Code 采集数据不完整："
+            f"跳过 {parse_stats['parse_failures']} 条坏行、"
+            f"{parse_stats['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    # 零漂移：无异常时不写 _meta；有异常才向上透传，由报告横幅显式披露。
+    completeness = {k: v for k, v in parse_stats.items() if v}
+    if completeness:
+        db_data["_meta"] = completeness
+    return traces, db_data

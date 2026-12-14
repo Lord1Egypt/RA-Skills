@@ -1,7 +1,7 @@
 # SkillHub 使用示例 · 配套答案
 
 > 本文是 [SkillHub 技能表单](https://open.lenovomm.com)「使用示例」4 个栏位的**配套答案演示**。
-> 每条示例包含：用户怎么说 → 技能实际执行什么 → 报告输出示意 → 一句话结论。
+> 每条示例包含：用户怎么说 → 技能实际执行什么 → 报告输出示意 → 一句话结论。示例话术均指向 Agent 用量 / 成本分析语境；通用数据分析或实时操控模型的请求不在本技能触发范围。
 >
 > ⚠️ **文中所有数字均为示例数据**（用于演示报告形态与洞察逻辑），非真实采集结果。
 > 4 条示例共用一套自洽时间线：本周 `08-24~08-30` ⊂ 本月/近30天 `08-01~08-31`，对比为 `8月 vs 7月`。
@@ -19,8 +19,11 @@
 **技能执行**
 
 ```bash
-python scripts/collect_usage_data.py --period week --output data.json
-python scripts/generate_report.py data.json --output 本周报告.md
+# 默认：报告直接输出到终端/stdout，不产生任何文件
+python scripts/generate_report.py --period week
+
+# 仅当用户指定留存路径时：显式写报告文件（路径由用户控制，会覆盖同名文件）
+python scripts/generate_report.py --period week --output 本周报告.md
 ```
 
 **输出示意**
@@ -63,8 +66,11 @@ python scripts/generate_report.py data.json --output 本周报告.md
 **技能执行**
 
 ```bash
-python scripts/collect_usage_data.py --period month --output data.json
-python scripts/generate_report.py data.json --output 本月成本分析.md
+# 默认：报告直接输出到终端/stdout，不产生任何中间文件或报告文件
+python scripts/generate_report.py --period month
+
+# 仅当用户指定留存路径时：显式写报告文件（路径由用户控制，会覆盖同名文件）
+python scripts/generate_report.py --period month --output 本月成本分析.md
 ```
 
 **输出示意**

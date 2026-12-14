@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* === 卡片覆盖变量：先锋国潮 === */
+:root {
+    --bg-page: #1A2233;  /* 玄青 */
+    --cinnabar: #C0392B; /* 朱砂 */
+    --gold: #C9A227;     /* 鎏金 */
+    --teal: #2E5E6E;     /* 青 */
+    --moon: #E8E3D5;     /* 月白 */
+}
+
+.card {
+    font-family: 'Noto Sans SC', sans-serif;
+    color: var(--moon);
+    padding: 0;
+    position: relative;
+    justify-content: space-between;
+}
+
+/* 顶部几何纹样带（甲骨文笔画解构） */
+.band {
+    height: 110px;
+    border-bottom: 2px solid var(--gold);
+    display: flex;
+    align-items: center;
+    padding: 0 40px;
+    gap: 14px;
+}
+.band svg { display: block; }
+
+/* 主标题区 */
+.head {
+    padding: 60px 64px 0;
+}
+h1.title {
+    font-size: 118px;
+    font-weight: 900;
+    color: var(--cinnabar);
+    letter-spacing: 0.06em;
+    line-height: 1.15;
+}
+.sub {
+    font-size: 30px;
+    font-weight: 300;
+    color: var(--moon);
+    letter-spacing: 0.14em;
+    margin-top: 20px;
+}
+
+/* 关键词标签 */
+.tags {
+    display: flex;
+    gap: 22px;
+    padding: 0 64px;
+    margin-top: 40px;
+}
+.tag {
+    font-size: 26px;
+    font-weight: 700;
+    padding: 14px 26px;
+    color: var(--bg-page);
+    background: var(--gold);
+    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+}
+.tag.t2 { background: var(--teal); }
+.tag.t3 { background: var(--cinnabar); }
+
+/* 中心几何图形：青铜饕餮纹解构 */
+.figure {
+    height: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 落款 */
+.sign {
+    padding: 0 64px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Space Grotesk', monospace;
+    font-size: 20px;
+    letter-spacing: 0.1em;
+    color: var(--moon);
+    opacity: 0.8;
+}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="band">
+    <svg height="60" viewBox="0 0 70 60" width="70"><path d="M10 50 L30 10 L38 30 L50 6 L58 50" fill="none" stroke="#C9A227" stroke-width="5"/></svg>
+    <svg height="60" viewBox="0 0 70 60" width="70"><path d="M8 8 L62 8 L62 52 L8 52 Z M20 20 L50 20 M20 34 L50 34" fill="none" stroke="#C0392B" stroke-width="4"/></svg>
+    <svg height="60" viewBox="0 0 70 60" width="70"><path d="M10 40 L30 20 L34 40 L50 24 L58 40" fill="none" stroke="#2E5E6E" stroke-width="5"/></svg>
+    <svg height="60" viewBox="0 0 70 60" width="70"><path d="M12 48 L35 12 L58 48" fill="none" stroke="#C9A227" stroke-width="4"/></svg>
+    <svg height="60" viewBox="0 0 70 60" width="70"><path d="M35 8 L62 30 L50 52 L20 52 L8 30 Z" fill="none" stroke="#C0392B" stroke-width="4"/></svg>
+    <svg height="60" viewBox="0 0 70 60" width="70"><path d="M10 10 H60 M10 30 H60 M10 50 H60" fill="none" stroke="#2E5E6E" stroke-width="4"/></svg>
+  </div>
+
+  <div class="head">
+    <h1 class="title">东方赛博</h1>
+    <div class="sub">把传统拆成几何，再拼成未来</div>
+  </div>
+
+  <div class="tags">
+    <div class="tag">甲骨文</div>
+    <div class="tag t2">青铜纹</div>
+    <div class="tag t3">新国潮</div>
+  </div>
+
+  <div class="figure">
+    <svg height="500" viewBox="0 0 420 420" width="500">
+      <!-- 青铜饕餮纹几何解构：对称 + 折线 -->
+      <g fill="none" stroke="#C9A227" stroke-width="6">
+        <rect height="300" width="300" x="60" y="60"/>
+        <rect height="240" opacity="0.6" width="240" x="90" y="90"/>
+      </g>
+      <g fill="none" stroke="#C0392B" stroke-width="8">
+        <!-- 饕餮眼/角抽象 -->
+        <path d="M150 140 L150 200 L190 200 L190 140 Z"/>
+        <path d="M270 140 L270 200 L230 200 L230 140 Z"/>
+        <path d="M150 220 L210 280 L270 220"/>
+        <path d="M120 300 L210 360 L300 300"/>
+      </g>
+      <g fill="none" stroke="#2E5E6E" stroke-width="6">
+        <path d="M120 120 L120 80 L160 120"/>
+        <path d="M300 120 L300 80 L260 120"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="sign">
+    <span>BZHEI · 先锋国潮</span>
+    <span>2026</span>
+  </div>
+
+</div>
+</body>
+</html>

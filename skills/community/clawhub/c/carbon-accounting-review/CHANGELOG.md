@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 — 2026-12-13
+
+- Add a conditional Taiwan authority/applicability branch: organizational GHG reporting, product-carbon-footprint labels, PCR approval and coefficient use/database admission are distinct. Link official PCF portal, law, inventory guidance, manuals and dataset entry points; retain per-engagement current-source checks.
+- Review the second-edition coefficient-database SOP across its 39 PDF pages and eight annexes. Add scoped boundary, DQR, evidence-route, disclosure, expert-review and maintenance checkpoints. Database 80% DQR coverage is not inventory cutoff; classification is not assistant-issued assurance; three-year update selection is not automatic expiry.
+- Add synthetic applicability/negative cases and static content/fixture regression guards. No new model benchmark, clause-complete ISO review, full legal-compliance validation or runtime-enforcement proof is claimed.
+- Set the registry display name to Carbon Accounting Review without embedding the release version; preserve slug and release history. Text-only package, original author, MIT-0 and safety boundaries remain unchanged.
+
 ## 1.1.1 — 2026-11-29
 
 - Require per-engagement inspection of current official law/standards status and relevant official court records (EUR-Lex/CURIA for EU); distinguish judgments, opinions, guidance, procedural status and historical applicability.

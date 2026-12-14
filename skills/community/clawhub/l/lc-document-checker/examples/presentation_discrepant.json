@@ -1,0 +1,162 @@
+{
+ "lc": {
+  "number": "FLB-LC-26-04417",
+  "issue_date": "2026-10-02",
+  "expiry_date": "2026-11-30",
+  "expiry_place": "Shenzhen, China",
+  "currency": "USD",
+  "amount": 184500.0,
+  "tolerance_plus_pct": 5,
+  "tolerance_minus_pct": 5,
+  "about": false,
+  "applicant": {
+   "name": "NORTHSTAR LIGHTING SUPPLY LLC"
+  },
+  "beneficiary": {
+   "name": "SHENZHEN BRIGHTWAY ELECTRONICS CO., LTD."
+  },
+  "partial_shipments": "prohibited",
+  "transhipment": "allowed",
+  "port_of_loading": "ANY CHINESE PORT",
+  "port_of_discharge": "LOS ANGELES, USA",
+  "latest_shipment_date": "2026-10-31",
+  "presentation_days": 21,
+  "goods_description": "LED PANEL LIGHT 600X600MM 40W 4000K",
+  "quantity": {
+   "value": 4100,
+   "unit": "PCS"
+  },
+  "unit_price": 45.0,
+  "incoterm": "CIF LOS ANGELES INCOTERMS 2020",
+  "documents_required": [
+   {
+    "type": "commercial_invoice",
+    "originals": 3,
+    "signed": true
+   },
+   {
+    "type": "bill_of_lading",
+    "originals": 3
+   },
+   {
+    "type": "packing_list",
+    "originals": 2
+   },
+   {
+    "type": "insurance_certificate",
+    "originals": 1
+   },
+   {
+    "type": "certificate_of_origin",
+    "originals": 1
+   },
+   {
+    "type": "draft",
+    "originals": 1
+   }
+  ],
+  "full_set_required": true,
+  "bl_consignee": "TO ORDER OF FIRST LAKESHORE BANK",
+  "insurance_min_pct": 110,
+  "insurance_risks": [
+   "Institute Cargo Clauses (A)",
+   "Institute War Clauses (Cargo)",
+   "Institute Strikes Clauses (Cargo)"
+  ],
+  "country_of_origin": "China",
+  "docs_must_show_lc_number": true,
+  "additional_conditions": [
+   "Third-party documents (except draft and invoice) are acceptable.",
+   "USD 75.00 discrepancy fee per discrepant presentation."
+  ]
+ },
+ "presentation": {
+  "date": "2026-11-27",
+  "documents": [
+   {
+    "type": "commercial_invoice",
+    "issuer": "SHENZHEN BRIGHTWAY ELECTRONICS CO., LTD.",
+    "buyer": "NORTHSTAR LIGHTING SUPLY LLC",
+    "date": "2026-10-20",
+    "lc_number": "FLB-LC-26-04417",
+    "currency": "USD",
+    "amount": 194750.0,
+    "quantity": {
+     "value": 4100,
+     "unit": "PCS"
+    },
+    "unit_price": 47.5,
+    "goods_description": "LED PANEL LIGHT 600X600MM",
+    "incoterm": "CIF LOS ANGELES INCOTERMS 2020",
+    "originals": 3,
+    "signed": true,
+    "vessel": "MAERSK EDINBURGH V.443E"
+   },
+   {
+    "type": "bill_of_lading",
+    "date": "2026-11-02",
+    "shipped_on_board_date": "2026-11-02",
+    "on_board_notation": true,
+    "port_of_loading": "YANTIAN, SHENZHEN, CHINA",
+    "port_of_discharge": "LONG BEACH, USA",
+    "consignee": "TO ORDER OF FIRST LAKESHORE BANK",
+    "vessel": "MAERSK EDINBURGH V.443E",
+    "container": "MSKU 7741290",
+    "marks": "NORTHSTAR / LA / C/NO. 1-410",
+    "packages": 410,
+    "gross_weight": 9430.0,
+    "freight": "FREIGHT PREPAID",
+    "clauses": [
+     "2 CARTONS TORN AND WET"
+    ],
+    "originals_issued": 3,
+    "originals_presented": 2,
+    "originals": 2,
+    "lc_number": "FLB-LC-26-04417"
+   },
+   {
+    "type": "packing_list",
+    "lc_number": "FLB-LC-26-04417",
+    "quantity": {
+     "value": 4100,
+     "unit": "PCS"
+    },
+    "packages": 410,
+    "net_weight": 8610.0,
+    "gross_weight": 9340.0,
+    "marks": "NORTHSTAR / LA / C/NO. 1-410",
+    "container": "MSKU 7741290",
+    "originals": 2
+   },
+   {
+    "type": "insurance_certificate",
+    "date": "2026-11-04",
+    "lc_number": "FLB-LC-26-04417",
+    "currency": "USD",
+    "insured_amount": 195000.0,
+    "risks_covered": [
+     "Institute Cargo Clauses (A)",
+     "Institute War Clauses (Cargo)",
+     "Institute Strikes Clauses (Cargo)"
+    ],
+    "port_of_discharge": "Los Angeles, USA",
+    "vessel": "MAERSK EDINBURGH V.443E",
+    "originals": 1
+   },
+   {
+    "type": "certificate_of_origin",
+    "date": "2026-10-22",
+    "country_of_origin": "CHINA",
+    "lc_number": null,
+    "originals": 1
+   },
+   {
+    "type": "draft",
+    "date": "2026-11-27",
+    "amount": 194750.0,
+    "drawee": "FIRST LAKESHORE BANK, CHICAGO IL",
+    "originals": 1
+   }
+  ]
+ }
+}

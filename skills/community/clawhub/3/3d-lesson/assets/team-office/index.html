@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Scheduled Pix · Nuvia Tech</title>
+    <!--style-->
+  </head>
+  <body>
+    <header>
+      <strong id="brand">Nuvia Tech</strong><span>MR-MPS-SW · 2023</span
+      ><button id="cast">Meet the team</button
+      ><button id="notes">Case notes</button>
+    </header>
+    <main>
+      <div class="heading">
+        <small>● Fictional case</small>
+        <h1>Scheduled Pix</h1>
+        <p>Ipê Bank hires Bruno’s software company, Nuvia Tech.</p>
+      </div>
+      <div class="viewport">
+        <canvas
+          aria-label="Nuvia Tech office with eight people. Drag to pan. Shift-drag to rotate."
+        ></canvas>
+        <div id="roles"></div>
+        <div id="tip" hidden></div>
+        <div id="reading" hidden>Reading mode · 3D unavailable</div>
+        <div class="rooms"><button id="home">⌂ &nbsp; Overview</button></div>
+        <div class="camera">
+          <button id="plus" aria-label="Zoom in">+</button
+          ><button id="minus" aria-label="Zoom out">−</button>
+          <button id="left" aria-label="Rotate left">↶</button
+          ><button id="right" aria-label="Rotate right">↷</button>
+        </div>
+        <button class="focus" id="follow">◎ &nbsp; Follow the action</button>
+        <div class="hint">Drag to pan &nbsp; · &nbsp; Click to explore</div>
+      </div>
+      <article id="bubble">
+        <div id="who"></div>
+        <p id="speech"></p>
+      </article>
+    </main>
+    <footer>
+      <div class="transport">
+        <button id="prev" aria-label="Previous scene">◀</button
+        ><button class="green" id="play" aria-label="Pause">Ⅱ</button
+        ><button id="next" aria-label="Next scene">▶</button>
+      </div>
+      <div class="track">
+        <div>
+          <label for="scene">Scene</label
+          ><select id="scene"></select
+          ><output id="clock"></output>
+        </div>
+        <input
+          id="timeline"
+          type="range"
+          min="0"
+          step=".01"
+          aria-label="Time in scene"
+        />
+      </div>
+      <div class="actions">
+        <button id="replay" aria-label="Replay scene">↺</button
+        ><button id="speed">1×</button><button id="mode">Auto</button
+        ><button id="quiz">Quiz</button>
+      </div>
+    </footer>
+    <dialog>
+      <button id="close" aria-label="Close">×</button>
+      <div id="content"></div>
+    </dialog>
+    <!--app-->
+  </body>
+</html>

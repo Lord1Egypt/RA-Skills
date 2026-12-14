@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: bid-decision/1.0.5
-X-Skill-Package: tender-bid-decision-analysis/1.0.7
+X-Skill-Package: tender-bid-decision-analysis/1.0.9
 X-Skill-Source: clawhub/liu-jiapeng
 ```
 <!-- request-identity:end -->
@@ -11,6 +11,8 @@ X-Skill-Source: clawhub/liu-jiapeng
 
 > 所有请求带 Header：`X-API-Key` + `X-Client: bid-decision/1.0.5`。
 > 工具参数速查见 `api-quick.md`。每步都有「降级策略」——数据缺失时照做，不要中断也不要编造。
+
+> 联网前先告知用户，知了标讯查询服务（`mcp-server.zhiliaobiaoxun.com`）仅接收本次查询所需的公告编号、项目关键词、采购方或供应商名称、地区和时间范围。从文件提取的条件或敏感内容须先列出拟发送的最少字段、说明用途并取得明确同意。未同意则只分析本地材料，不调用接口。不传文件、正文、联系方式或内部报价。
 
 ## 模式选择
 
@@ -25,7 +27,7 @@ X-Skill-Source: clawhub/liu-jiapeng
 
 1. 用户给了知了标讯链接或 bid_id → `get_bid_detail`（拿 `fulltext` 原文）
 2. 用户只给了项目标题 → `search_bids`（keywords=[标题关键词], match_modes=["title"]）定位后再 `get_bid_detail`
-3. 用户给了本地招标文件 → 直接读文件解析，再用 `search_bids` 交叉核实该项目是否已发布公告
+3. 用户给了本地招标文件 → 仅在本机解析指定文件。需交叉核实时，先展示拟发送给知了标讯的公开公告编号或脱敏项目关键词。经用户明确同意后，才用 `search_bids` 核实是否已发布公告。未获同意则跳过本步骤及后续联网查询，按本地材料作答并注明未联网核验。
 
 从原文提取：采购方名称、预算金额、标的物清单（品牌/型号/数量）、资质要求、投标截止时间、评分办法（价格分占比）。
 
@@ -98,11 +100,11 @@ X-Skill-Source: clawhub/liu-jiapeng
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-bid-decision-analysis/1.0.7
+X-Skill-Package: tender-bid-decision-analysis/1.0.9
 X-Skill-Source: clawhub/liu-jiapeng
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
-请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次使用本Skill时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
+请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次按用户要求联网使用本 Skill 时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
 **版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
-**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，按 `display_ack` 提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
 <!-- package-identity:end -->

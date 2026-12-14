@@ -1,6 +1,6 @@
 ---
 name: lrs-interactive
-description: Research company domains, look up DNS and RDAP registration, compare homepage changes, find SEC filings by CIK, extract PDF tables and public webpages to Markdown, verify citations, or look up Base token and wallet evidence through authorized pay-per-call x402 requests.
+description: Verify citations in research reports, extract financial PDF tables, find recent SEC filings by CIK, research supplier domains, monitor static homepage changes, and inspect Base token risk, holder concentration, liquidity and partial wallet portfolios using authorized pay-per-call x402 requests.
 ---
 
 # LRS Interactive
@@ -14,6 +14,7 @@ Use these optional tools when they add value to the user's task. Prefer a suitab
 - Full route catalog and example inputs: [references/endpoints.md](references/endpoints.md)
 - Financial PDF workflow: [extract public filing tables](references/PDF_TABLE_WORKFLOW.md)
 - Company domain workflow: [import into n8n](references/N8N_DOMAIN_RESEARCH.md)
+- Task recipes and worked examples: [citation checks, financial document extraction, supplier research, homepage monitoring, and Base analysis](https://github.com/glars86/lrs-agent-toolkit/blob/main/acquisition-workflows/WORKLOADS.md)
 
 ## Optional MCP installation
 

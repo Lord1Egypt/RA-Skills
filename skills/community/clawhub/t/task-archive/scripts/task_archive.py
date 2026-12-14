@@ -4,9 +4,9 @@ Checkpoint-first task archive CLI for multi-session AI agent workflows.
 
 Manages task folders, living specs with synced metadata headers, iteration
 logs, session indexes, self-contained verification evidence, cross-platform
-link health checks, workspace diagnostics (doctor), search, and root
-INDEX.md generation with built-in multilingual support (10 languages) and
-config-driven localization overrides.
+link and Markdown formatting health checks, workspace diagnostics (doctor),
+search, and root INDEX.md generation with built-in multilingual support
+(10 languages) and config-driven localization overrides.
 """
 
 from __future__ import annotations
@@ -27,6 +27,13 @@ import sys
 import tempfile
 from typing import Any
 from urllib.parse import quote, unquote
+
+# Resolve sibling markdown_lint.py module so skills/task-archive/ stays self-contained
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+import markdown_lint  # noqa: E402
 
 
 # region Constants and Data Models
@@ -170,6 +177,9 @@ FENCE_OPEN_PATTERN = re.compile(r"^\s*(?:(`{3,})[^`]*$|(~{3,}).*$)")
 # Regex detecting fenced code block closing delimiters (fence chars and optional whitespace only)
 FENCE_CLOSE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})\s*$")
 
+# Regex detecting an ATX level-1 heading with non-empty title text
+ATX_H1_PATTERN = re.compile(r"^#\s+\S")
+
 # Regex detecting standard UUID session IDs for Antigravity deep links
 UUID_PATTERN = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\Z"
@@ -199,6 +209,22 @@ WINDOWS_ABS_PATH_PATTERN = re.compile(
 UNIX_HOME_PATH_PATTERN = re.compile(
     r"(?:^|[\s(`\"'：:（【「『，、；;])(/(?:Users|home)/[^\s)`\"'>）】」』，、；;。]+)"
 )
+
+# Mapping from canonical markdownlint rule codes to localized warning catalog keys
+MD_RULE_LOCALE_KEYS: dict[str, str] = {
+    "MD001": "warn_md_heading_increment",
+    "MD010": "warn_md_hard_tab",
+    "MD022": "warn_md_heading_blanks",
+    "MD025": "warn_md_single_h1",
+    "MD028": "warn_md_blockquote_blanks",
+    "MD031": "warn_md_fence_blanks",
+    "MD032": "warn_md_list_blanks",
+    "MD040": "warn_md_fence_language",
+    "MD041": "warn_md_first_line_h1",
+    "MD047": "warn_md_trailing_newline",
+    "MD058": "warn_md_table_blanks",
+    "MD060": "warn_md_table_style",
+}
 
 # Built-in localization catalogs for generated Markdown documents and CLI messages
 LOCALES: dict[str, dict[str, Any]] = {
@@ -287,6 +313,18 @@ LOCALES: dict[str, dict[str, Any]] = {
         "warn_broken_rel": "Relative link target does not exist.",
         "warn_backslash_rel": "Relative link uses backslashes; use forward slashes (/) for cross-platform Markdown compatibility.",
         "warn_abs_path": "Local absolute path detected; collect durable reports or screenshots into evidence/ using relative links.",
+        "warn_md_heading_increment": "Heading level jumped from h{prev} to h{level}; increment heading levels one step at a time.",
+        "warn_md_hard_tab": "Replace hard tab (\\t) with spaces.",
+        "warn_md_heading_blanks": "Surround headings with blank lines.",
+        "warn_md_single_h1": "Keep only one top-level '#' heading per document.",
+        "warn_md_blockquote_blanks": "Avoid bare blank lines between adjacent blockquotes (merge with '>' or use list items '- >').",
+        "warn_md_fence_blanks": "Surround fenced code blocks with blank lines.",
+        "warn_md_list_blanks": "Surround lists with blank lines.",
+        "warn_md_fence_language": "Specify a language on fenced code blocks (for example ```text).",
+        "warn_md_first_line_h1": "First content line should be a top-level '# <Title>' heading.",
+        "warn_md_trailing_newline": "End the file with a single trailing newline.",
+        "warn_md_table_blanks": "Surround tables with blank lines.",
+        "warn_md_table_style": "Use consistent spaces around table pipes (for example '| col |' and '| --- |').",
         "search_filename_hit": "Filename match: {path}",
         "search_label_module": "Module",
         "search_label_updated": "Updated",
@@ -301,6 +339,7 @@ LOCALES: dict[str, dict[str, Any]] = {
         "doctor_invalid_session_date": "meta.json session #{index} has invalid or reversed dates (started_at={started_at}, updated_at={updated_at}).",
         "doctor_missing_task_doc": "Missing required {task_doc} file.",
         "doctor_missing_header_anchors": "{task_doc} is missing paired metadata header anchors.",
+        "doctor_missing_h1": "{task_doc} is missing a top-level `# <Title>` heading before the metadata header.",
         "doctor_invalid_task_dir": "Invalid task directory: {error}",
         "rules_line_1": "- Before debugging, refactoring, designing, or reviewing a module, check `{root}/INDEX.md` (or use the `task-archive` skill to search prior tasks) if `{root}/` exists, and verify notes against live code.",
         "rules_line_2": "- For multi-session, multi-stage, `/plan`, review-heavy work (including plans or walkthroughs written to client artifacts), or quick edits that snowball into multi-round changes, use the `task-archive` skill to save plans, decisions, and verification results to `{root}/` at each milestone.",
@@ -333,6 +372,25 @@ class LinkIssue:
     target: str
 
     # Localized guidance message for maintainers
+    message: str
+
+
+@dataclass(frozen=True)
+class MarkdownLintIssue:
+    """
+    Represents a single Markdown formatting violation found inside a task document.
+    """
+
+    # Document filename relative to the task directory
+    doc_name: str
+
+    # 1-based line number containing the violation
+    line_no: int
+
+    # Canonical markdownlint rule code (for example MD032 or MD040)
+    rule_code: str
+
+    # Localized remediation guidance for maintainers
     message: str
 
 
@@ -377,7 +435,7 @@ class DoctorFinding:
     Represents a single diagnostic finding emitted by the doctor subcommand.
     """
 
-    # Finding category (invalid_config / malformed_meta / malformed_doc / link_issue / stale_task / lingering_session)
+    # Finding category (invalid_config / malformed_meta / malformed_doc / link_issue / markdown_lint / stale_task / lingering_session)
     category: str
 
     # Task directory name or identifier
@@ -695,6 +753,26 @@ def resolve_effective_stale_days(archive_root: Path, cli_stale_days: int | None)
         return cfg_stale
 
     return DEFAULT_STALE_DAYS
+
+
+def resolve_effective_markdown_lint(archive_root: Path, cli_disabled: bool = False) -> bool:
+    """
+    Resolves whether archive Markdown formatting checks are enabled from CLI flags or config.json.
+
+    :param archive_root: Resolved archive root directory
+    :param cli_disabled: True when --no-check-markdown was explicitly passed on the CLI
+    :returns: True when Markdown formatting checks should run, False otherwise
+    """
+
+    if cli_disabled:
+        return False
+
+    config = load_archive_config(archive_root)
+    cfg_enabled = config.get("markdown_lint", True)
+    if isinstance(cfg_enabled, bool):
+        return cfg_enabled
+
+    return True
 
 
 def validate_locale_override_template(
@@ -1290,9 +1368,129 @@ def find_marker_span(
     return None
 
 
+def has_leading_h1_heading(text: str, before_offset: int | None = None) -> bool:
+    """
+    Checks whether the first non-blank, non-HTML-comment content line is an ATX H1 heading.
+
+    :param text: Full Markdown document text
+    :param before_offset: Optional exclusive character offset restricting the prefix to inspect
+    :returns: True when the first content line outside HTML comments and fences is an ATX H1
+    """
+
+    # Slice the target prefix to inspect
+    segment = text[:before_offset] if before_offset is not None else text
+    in_html_comment = False
+
+    # Scan lines sequentially, skipping blank lines and standalone HTML comment blocks
+    for raw_line in segment.splitlines():
+        stripped = raw_line.strip()
+        if in_html_comment:
+            end_idx = stripped.find("-->")
+            if end_idx == -1:
+                continue
+
+            in_html_comment = False
+            remainder = stripped[end_idx + 3 :].strip()
+            if not remainder:
+                continue
+
+            stripped = remainder
+
+        if not stripped:
+            continue
+
+        if stripped.startswith("<!--"):
+            end_idx = stripped.find("-->", 4)
+            if end_idx == -1:
+                in_html_comment = True
+                continue
+
+            remainder = stripped[end_idx + 3 :].strip()
+            if not remainder:
+                continue
+
+            stripped = remainder
+
+        if FENCE_OPEN_PATTERN.match(raw_line) is not None:
+            return False
+
+        return ATX_H1_PATTERN.match(raw_line) is not None
+
+    return False
+
+
+def has_h1_outside_fences(text: str, before_offset: int | None = None) -> bool:
+    """
+    Checks whether any line outside fenced code blocks and HTML comments is an ATX H1 heading.
+
+    :param text: Full Markdown document text
+    :param before_offset: Optional exclusive character offset restricting the prefix to inspect
+    :returns: True when at least one ATX H1 line exists outside fences and HTML comments
+    """
+
+    # Slice the target prefix to inspect
+    segment = text[:before_offset] if before_offset is not None else text
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    in_html_comment = False
+
+    # Walk lines while tracking fenced code blocks and HTML comments
+    for raw_line in segment.splitlines():
+        if not in_fence:
+            open_match = FENCE_OPEN_PATTERN.match(raw_line)
+            if open_match is not None and not in_html_comment:
+                marker = open_match.group(1) or open_match.group(2)
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                continue
+        else:
+            close_match = FENCE_CLOSE_PATTERN.match(raw_line)
+            if close_match is not None:
+                marker = close_match.group(1)
+                if marker[0] == fence_char and len(marker) >= fence_len:
+                    in_fence = False
+                    fence_char = ""
+                    fence_len = 0
+
+            continue
+
+        stripped = raw_line.strip()
+        if in_html_comment:
+            end_idx = stripped.find("-->")
+            if end_idx == -1:
+                continue
+
+            in_html_comment = False
+            remainder = stripped[end_idx + 3 :].strip()
+            if not remainder:
+                continue
+
+            stripped = remainder
+
+        if not stripped:
+            continue
+
+        if stripped.startswith("<!--"):
+            end_idx = stripped.find("-->", 4)
+            if end_idx == -1:
+                in_html_comment = True
+                continue
+
+            remainder = stripped[end_idx + 3 :].strip()
+            if not remainder:
+                continue
+
+        if ATX_H1_PATTERN.match(raw_line) is not None:
+            return True
+
+    return False
+
+
 def sync_task_header(task_dir: Path, meta: dict[str, Any], loc: dict[str, Any]) -> bool:
     """
-    Refreshes the anchored metadata header inside TASK.md without modifying body sections.
+    Refreshes the anchored metadata header inside TASK.md and restores a missing leading H1 title.
 
     :param task_dir: Task directory path
     :param meta: Latest task metadata dictionary
@@ -1300,6 +1498,7 @@ def sync_task_header(task_dir: Path, meta: dict[str, Any], loc: dict[str, Any]) 
     :returns: True if an anchored header block was updated, False otherwise
     """
 
+    # Load existing TASK.md and locate paired metadata header anchors
     task_md_path = task_dir / TASK_DOC_NAME
     if not task_md_path.is_file():
         return False
@@ -1316,9 +1515,19 @@ def sync_task_header(task_dir: Path, meta: dict[str, Any], loc: dict[str, Any]) 
     if start_span is None or end_span is None:
         return False
 
+    # Restore a top-level H1 title above the header block when none exists in the prefix
+    prefix = existing[: start_span[0]]
+    if not has_h1_outside_fences(existing, before_offset=start_span[0]):
+        title = collapse_single_line(str(meta["title"]))
+        if not prefix.strip():
+            prefix = f"# {title}\n\n"
+        else:
+            prefix = f"# {title}\n\n" + prefix.lstrip("\r\n")
+
+    # Rebuild the metadata block and persist only when content changed
     new_block = build_task_header_block(meta, loc)
     updated = (
-        existing[: start_span[0]]
+        prefix
         + new_block
         + existing[end_span[1] :]
     )
@@ -2363,6 +2572,90 @@ def scan_task_link_issues(task_dir: Path, loc: dict[str, Any]) -> list[LinkIssue
     return issues
 
 
+def lint_markdown_document(
+    doc_name: str,
+    text: str,
+    loc: dict[str, Any],
+    skip_md041: bool = False,
+) -> list[MarkdownLintIssue]:
+    """
+    Delegates Markdown formatting checks to markdown_lint and renders localized issue messages.
+
+    :param doc_name: Document filename relative to the task directory
+    :param text: Full UTF-8 document text
+    :param loc: Resolved localization string catalog
+    :param skip_md041: When True, skips MD041 to avoid duplicate reporting alongside doctor_missing_h1
+    :returns: Ordered list of localized MarkdownLintIssue records
+    """
+
+    # Run the shared static linter and deduplicate paired same-line rules (such as MD022 before/after)
+    raw_violations = markdown_lint.lint_markdown_text(text, skip_md041=skip_md041)
+    issues: list[MarkdownLintIssue] = []
+    seen_keys: set[tuple[int, str]] = set()
+    for item in raw_violations:
+        dedup_key = (item.line_no, item.rule_code)
+        if dedup_key in seen_keys:
+            continue
+
+        seen_keys.add(dedup_key)
+        locale_key = MD_RULE_LOCALE_KEYS.get(item.rule_code)
+        if locale_key is not None and locale_key in loc:
+            template = str(loc[locale_key])
+            message = template.format(**dict(item.params)) if item.params else template
+        else:
+            message = item.message
+
+        issues.append(
+            MarkdownLintIssue(
+                doc_name=doc_name,
+                line_no=item.line_no,
+                rule_code=item.rule_code,
+                message=message,
+            )
+        )
+
+    return issues
+
+
+def scan_task_markdown_issues(
+    task_dir: Path,
+    loc: dict[str, Any],
+    skip_task_md041: bool = False,
+) -> list[MarkdownLintIssue]:
+    """
+    Scans core task documents (TASK.md, CHANGELOG.md, SESSIONS.md) for Markdown formatting violations.
+
+    :param task_dir: Task directory path
+    :param loc: Resolved localization string catalog
+    :param skip_task_md041: When True, suppresses MD041 on TASK.md because doctor_missing_h1 already reports it
+    :returns: Ordered list of detected MarkdownLintIssue records
+    """
+
+    all_issues: list[MarkdownLintIssue] = []
+    docs_to_scan = (TASK_DOC_NAME, CHANGELOG_DOC_NAME, SESSIONS_DOC_NAME)
+
+    for doc_name in docs_to_scan:
+        doc_path = task_dir / doc_name
+        if doc_path.is_symlink() or not doc_path.is_file():
+            continue
+
+        try:
+            text = doc_path.read_text(encoding="utf-8-sig")
+        except (UnicodeDecodeError, OSError):
+            # Unreadable documents are already surfaced by scan_task_link_issues
+            continue
+
+        doc_issues = lint_markdown_document(
+            doc_name=doc_name,
+            text=text,
+            loc=loc,
+            skip_md041=(skip_task_md041 and doc_name == TASK_DOC_NAME),
+        )
+        all_issues.extend(doc_issues)
+
+    return all_issues
+
+
 def format_index_row(
     meta: dict[str, Any],
     today_date: date,
@@ -3183,6 +3476,15 @@ def cmd_set_status(args: argparse.Namespace) -> int:
                 f"({issue.target}) - {issue.message}"
             )
 
+    if resolve_effective_markdown_lint(archive_root, cli_disabled=args.no_check_markdown):
+        md_issues = scan_task_markdown_issues(task_dir, loc)
+        print(f"MARKDOWN_ISSUES={len(md_issues)}")
+        for md_issue in md_issues:
+            print(
+                f"WARNING [markdown:{md_issue.rule_code}] {md_issue.doc_name}:{md_issue.line_no} "
+                f"- {md_issue.message}"
+            )
+
     return 0
 
 
@@ -3381,6 +3683,15 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
             print(
                 f"WARNING [{issue.kind}] {issue.doc_name}:{issue.line_no} "
                 f"({issue.target}) - {issue.message}"
+            )
+
+    if resolve_effective_markdown_lint(archive_root, cli_disabled=args.no_check_markdown):
+        md_issues = scan_task_markdown_issues(task_dir, loc)
+        print(f"MARKDOWN_ISSUES={len(md_issues)}")
+        for md_issue in md_issues:
+            print(
+                f"WARNING [markdown:{md_issue.rule_code}] {md_issue.doc_name}:{md_issue.line_no} "
+                f"- {md_issue.message}"
             )
 
     return 0
@@ -3633,6 +3944,19 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                         )
                     )
 
+            if "markdown_lint" in raw_cfg:
+                cfg_md_lint = raw_cfg["markdown_lint"]
+                if not isinstance(cfg_md_lint, bool):
+                    findings.append(
+                        DoctorFinding(
+                            category="invalid_config",
+                            task_id=CONFIG_FILE_NAME,
+                            detail=loc["doctor_invalid_config"].format(
+                                error=f"markdown_lint must be a boolean, got {cfg_md_lint!r}"
+                            ),
+                        )
+                    )
+
             if "overrides" in raw_cfg:
                 raw_overrides = raw_cfg["overrides"]
                 if not isinstance(raw_overrides, dict):
@@ -3737,6 +4061,10 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                                     )
 
     effective_stale_days = resolve_effective_stale_days(archive_root, args.stale_days)
+    markdown_lint_enabled = resolve_effective_markdown_lint(
+        archive_root,
+        cli_disabled=args.no_check_markdown,
+    )
 
     if tasks_root.is_dir():
         resolved_tasks_root = tasks_root.resolve()
@@ -4037,6 +4365,16 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                             )
                         )
 
+                    before_hdr_offset = hdr_start[0] if hdr_start is not None else None
+                    if not has_leading_h1_heading(task_doc_text, before_offset=before_hdr_offset):
+                        findings.append(
+                            DoctorFinding(
+                                category="malformed_doc",
+                                task_id=dir_id,
+                                detail=loc["doctor_missing_h1"].format(task_doc=TASK_DOC_NAME),
+                            )
+                        )
+
             # 4. Scan documents for temp paths, absolute paths, and broken relative links
             for issue in scan_task_link_issues(child, loc):
                 findings.append(
@@ -4049,6 +4387,20 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                         ),
                     )
                 )
+
+            # 5. Scan core task documents for Markdown formatting issues (skip TASK.md MD041 already reported above)
+            if markdown_lint_enabled:
+                for md_issue in scan_task_markdown_issues(child, loc, skip_task_md041=True):
+                    findings.append(
+                        DoctorFinding(
+                            category="markdown_lint",
+                            task_id=dir_id,
+                            detail=(
+                                f"[{md_issue.rule_code}] {md_issue.doc_name}:{md_issue.line_no} "
+                                f"- {md_issue.message}"
+                            ),
+                        )
+                    )
 
     print(f"SCANNED_TASKS={scanned_tasks}")
     print(f"FINDINGS={len(findings)}")
@@ -4525,7 +4877,10 @@ def build_parser() -> argparse.ArgumentParser:
     collect_parser.set_defaults(handler=cmd_collect)
 
     # set-status subcommand
-    status_parser = subparsers.add_parser("set-status", help="Update task status and run link health checks")
+    status_parser = subparsers.add_parser(
+        "set-status",
+        help="Update task status and run link and Markdown formatting checks",
+    )
     status_parser.add_argument("--root", default=DEFAULT_ARCHIVE_ROOT, help="Archive root directory")
     status_parser.add_argument("--task", required=True, help="Task folder name")
     status_parser.add_argument(
@@ -4546,6 +4901,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-check-links",
         action="store_true",
         help="Skip link and temp-path health checks",
+    )
+    status_parser.add_argument(
+        "--no-check-markdown",
+        action="store_true",
+        help="Skip Markdown formatting checks on task documents",
     )
     status_parser.add_argument("--date", default=None, help="Override date YYYY-MM-DD (default: today)")
     status_parser.set_defaults(handler=cmd_set_status)
@@ -4600,6 +4960,11 @@ def build_parser() -> argparse.ArgumentParser:
     cp_parser.add_argument("--name", default=None, help="Custom destination filename (single --from source only)")
     cp_parser.add_argument("--overwrite", action="store_true", help="Overwrite differing evidence files")
     cp_parser.add_argument("--no-check-links", action="store_true", help="Skip link and temp-path health checks")
+    cp_parser.add_argument(
+        "--no-check-markdown",
+        action="store_true",
+        help="Skip Markdown formatting checks on task documents",
+    )
     cp_parser.add_argument("--lang", default=None, help="Optional language override")
     cp_parser.add_argument("--date", default=None, help="Override date YYYY-MM-DD (default: today)")
     cp_parser.set_defaults(handler=cmd_checkpoint)
@@ -4651,7 +5016,7 @@ def build_parser() -> argparse.ArgumentParser:
     # doctor subcommand
     doctor_parser = subparsers.add_parser(
         "doctor",
-        help="Audit the entire archive for invalid config, malformed metadata, link risks, stale tasks, and lingering sessions",
+        help="Audit the entire archive for invalid config, malformed metadata, link risks, Markdown formatting issues, stale tasks, and lingering sessions",
     )
     doctor_parser.add_argument("--root", default=DEFAULT_ARCHIVE_ROOT, help="Archive root directory")
     doctor_parser.add_argument(
@@ -4662,6 +5027,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     doctor_parser.add_argument("--today", default=None, help="Override reference date YYYY-MM-DD")
     doctor_parser.add_argument("--lang", default=None, help="Optional language override")
+    doctor_parser.add_argument(
+        "--no-check-markdown",
+        action="store_true",
+        help="Skip Markdown formatting checks on task documents",
+    )
     doctor_parser.add_argument(
         "--strict",
         action="store_true",

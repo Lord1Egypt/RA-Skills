@@ -35,6 +35,7 @@ career-planner-china 职业规划报告生成器（2026-10-26 ClawHub 复审加�
       # 只读自省：把该语言的报告打到 stdout，不写任何文件
 """
 import json
+import math
 import os
 import secrets
 import sys
@@ -412,7 +413,62 @@ def build_recs(recs, lang=DEFAULT_LANG):
     return '\n'.join(lines)
 
 
+MAX_REPORT_INPUT_CHARS = 128_000
+MAX_REPORT_TEXT_CHARS = 8_000
+MAX_RECOMMENDATIONS = 10
+
+
+def _validate_report_data(data):
+    """Validate the untrusted JSON report payload before formatting or writing files."""
+    if not isinstance(data, dict):
+        raise ValueError("--data 根节点必须是 JSON 对象")
+
+    def _text(value, field, *, required=False):
+        if value is None and not required:
+            return
+        if not isinstance(value, str):
+            raise ValueError(f"{field} 必须是字符串")
+        if len(value) > MAX_REPORT_TEXT_CHARS:
+            raise ValueError(f"{field} 超过 {MAX_REPORT_TEXT_CHARS} 字符限制")
+
+    if len(json.dumps(data, ensure_ascii=False)) > MAX_REPORT_INPUT_CHARS:
+        raise ValueError(f"--data 超过 {MAX_REPORT_INPUT_CHARS} 字符限制")
+
+    for field in ("nickname", "stage", "holland", "mbti", "anchor", "values", "city"):
+        _text(data.get(field), field)
+
+    ai = data.get("ai_guide", {})
+    actions = data.get("actions", {})
+    recommendations = data.get("recommendations", [])
+    if not isinstance(ai, dict):
+        raise ValueError("ai_guide 必须是对象")
+    if not isinstance(actions, dict):
+        raise ValueError("actions 必须是对象")
+    if not isinstance(recommendations, list):
+        raise ValueError("recommendations 必须是数组")
+    if len(recommendations) > MAX_RECOMMENDATIONS:
+        raise ValueError(f"recommendations 最多允许 {MAX_RECOMMENDATIONS} 条")
+
+    for field in ("skills", "tools", "cert"):
+        _text(ai.get(field), f"ai_guide.{field}")
+    for field in ("today", "1month", "3months", "1year"):
+        _text(actions.get(field), f"actions.{field}")
+
+    for index, recommendation in enumerate(recommendations):
+        prefix = f"recommendations[{index}]"
+        if not isinstance(recommendation, dict):
+            raise ValueError(f"{prefix} 必须是对象")
+        score = recommendation.get("score", 3)
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            raise ValueError(f"{prefix}.score 必须是 1-5 的数值")
+        if not math.isfinite(score) or not 1 <= score <= 5:
+            raise ValueError(f"{prefix}.score 必须在 1-5 之间")
+        for field in ("title", "reason", "ai_rating", "salary", "path", "expectation", "risk"):
+            _text(recommendation.get(field), f"{prefix}.{field}")
+
+
 def generate_report(data, lang=DEFAULT_LANG):
+    _validate_report_data(data)
     """生成完整 Markdown 报告；lang 缺省为中文（向后兼容）。
 
     lang 接受 'zh' / 'en'，并容忍 'zh-CN' / 'en-US' 等常见写法；
@@ -471,7 +527,10 @@ def generate_report(data, lang=DEFAULT_LANG):
         '',
         tpl["footer"],
     ]
-    return '\n'.join(md)
+    result = '\n'.join(md)
+    if len(result) > MAX_REPORT_INPUT_CHARS:
+        raise ValueError(f"生成后的报告超过 {MAX_REPORT_INPUT_CHARS} 字符限制")
+    return result
 
 
 def _generate_collision_resistant_name(date_str, lang=DEFAULT_LANG):
@@ -572,8 +631,9 @@ if __name__ == '__main__':
 
     try:
         data = json.loads(args.data)
-    except json.JSONDecodeError as e:
-        print(f"[ERROR] --data 不是合法 JSON: {e}", file=sys.stderr)
+        _validate_report_data(data)
+    except (json.JSONDecodeError, ValueError) as e:
+        print(f"[ERROR] --data 校验失败: {e}", file=sys.stderr)
         sys.exit(2)
 
     # 🆕 2026-11-25 SQP-3：只读自省参数 —— 打印指定语言的报告内容后退出。

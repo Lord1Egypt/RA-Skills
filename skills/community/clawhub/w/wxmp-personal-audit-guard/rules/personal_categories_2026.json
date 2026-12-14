@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset_name": "wxmp-personal-categories-2026",
+  "updated_note": "基于 2026 个人主体微信小程序公开类目开放情况与实操经验整理，具体类目准入请以微信公众平台后台实时展示为准。",
+  "best_practice_tip": "个人主体最多可配置 5 个类目；实操建议在提审前一次配齐 2–3 个免资质高频匹配类目（例如主营『工具 > 信息查询』+『工具 > 计算器』+『工具 > 办公』），避免因单一类目覆盖不全被驳回补类目。",
+  "recommended_free_categories": [
+    {
+      "primary": "工具",
+      "secondary": "计算器",
+      "qualification_required": false,
+      "fit_scenarios": ["成本估算", "账单核算", "汇率/房贷/时薪/盈亏计算", "参数换算工具"],
+      "audit_note": "纯本地算账与公式估算类工具首选类目，无需额外资质文件。"
+    },
+    {
+      "primary": "工具",
+      "secondary": "信息查询",
+      "qualification_required": false,
+      "fit_scenarios": ["离线速查表", "规则/清单查询", "参数对照卡", "本地检索工具"],
+      "audit_note": "适合作为静态查询、清单对照类工具的主营服务类目。"
+    },
+    {
+      "primary": "工具",
+      "secondary": "办公",
+      "qualification_required": false,
+      "fit_scenarios": ["效率清单", "上线/发版自检表", "工作台辅助计算", "文本排版处理"],
+      "audit_note": "覆盖效率自查、项目核对清单类页面，与计算器搭配覆盖面极广。"
+    },
+    {
+      "primary": "工具",
+      "secondary": "备忘录",
+      "qualification_required": false,
+      "fit_scenarios": ["本地待办记录", "离线笔记", "打卡清单"],
+      "audit_note": "仅限纯本机缓存记录，不得开放公开社区或他人可见动态。"
+    },
+    {
+      "primary": "工具",
+      "secondary": "效率",
+      "qualification_required": false,
+      "fit_scenarios": ["番茄钟", "时间规划", "习惯追踪", "本地提醒辅助"],
+      "audit_note": "适合纯本地交互式效率小工具。"
+    },
+    {
+      "primary": "工具",
+      "secondary": "报价/比价",
+      "qualification_required": false,
+      "fit_scenarios": ["多方案费用对比", "离线价格换算参考"],
+      "audit_note": "仅做静态比价与自填参数测算，不可涉及线上交易闭环。"
+    }
+  ],
+  "caution_categories": [
+    {
+      "primary": "工具",
+      "secondary": "图片处理",
+      "risk_note": "若涉及人像生成、换脸或云端滤镜易触发深度合成审查；纯本地 Canvas 卡片排版与分享图建议保留在办公/效率类目下并明确声明纯本地绘制。"
+    },
+    {
+      "primary": "生活服务",
+      "secondary": "综合生活服务",
+      "risk_note": "范围宽泛，若页面无对应生活服务场景可能被要求改选更精准的工具二级类目。"
+    }
+  ],
+  "blocked_for_personal_subject": [
+    {
+      "category": "深度合成 / AI 问答 / AIGC 对话",
+      "reason": "需企业主体及算法备案/深度合成服务相关资质，个人主体申请或页面出现 AI 对话语义极易直接驳回。"
+    },
+    {
+      "category": "社交 / 社区 / 论坛（UGC 公开评论发帖）",
+      "reason": "个人主体不支持开放公开用户内容发布与互动社区，易触发非个人主体开放类目驳回。"
+    },
+    {
+      "category": "电商平台 / 自营商城 / 虚拟支付",
+      "reason": "个人主体无法开通微信支付商户号或经营在线商品交易，页面出现付费购买/充值入口将被拒审。"
+    },
+    {
+      "category": "金融理财 / 证券荐股 / 医疗问诊",
+      "reason": "属于强监管特种资质类目，个人主体严禁涉足。"
+    }
+  ]
+}

@@ -9,10 +9,16 @@ import math
 import os
 import sys
 
-__version__ = "1.1.2"
+__version__ = "1.1.4"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TH = os.path.join(os.path.dirname(HERE), "assets", "thresholds.json")
+
+try:
+    import clock_solver
+except ImportError:  # 允许从技能根目录以包方式调用
+    sys.path.insert(0, HERE)
+    import clock_solver
 
 I2C_BUS = {
     # (tr_max ns, Cb_max pF, rate, Rp_max 系数 k, 来源)
@@ -42,29 +48,65 @@ def verdict(ok, why=""):
 
 
 def calc_uart(pclk, baud, osr=16):
+    """UART 波特率与 BRR。
+
+    2026-12-01 修：原实现把 STM32 的 BRR 当整数分频（round(PCLK/(osr×baud))），
+    72MHz/115200 算成 BRR=39、误差 0.16%；而 STM32 的 BRR 是定点寄存器
+    （DIV_Mantissa[11:0] + DIV_Fraction[3:0]，OVER8 时 Fraction 为 3 位），
+    正确值 BRR=625（USARTDIV=39.0625），误差 0。
+    现在两种口径都给：定点寄存器值（误差按它算）与整数分频（AVR UBRR 类设备用）。
+    """
     if pclk <= 0 or baud <= 0:
         raise CalcError("E_ARG", "pclk/baud 必须为正数")
     if osr not in (8, 16):
         raise CalcError("E_ARG", "--os 过采样只支持 8 或 16")
-    brr = round(pclk / (osr * baud))
-    if brr == 0:
-        raise CalcError("E_RANGE", "BRR=0：波特率太高或主频太低")
-    if brr > 65535:
-        raise CalcError("E_RANGE", "BRR=%d 超 16 位：波特率太低" % brr)
-    actual = pclk / (osr * brr)
+
+    usartdiv = pclk / (osr * baud)
+    frac_bits = 4 if osr == 16 else 3
+    scale = 1 << frac_bits
+    fixed = int(round(usartdiv * scale))       # 定点分频值（×16 或 ×8）
+    if fixed == 0:
+        raise CalcError("E_RANGE", "分频值为 0：波特率太高或主频太低")
+    mant, frac = fixed >> frac_bits, fixed & (scale - 1)
+
+    if osr == 16:
+        reg = fixed                            # BRR[15:4]=尾数, BRR[3:0]=小数
+        reg_desc = "BRR = %d = 0x%04X（尾数 %d，小数 %d/16）" % (fixed, reg, mant, frac)
+    else:
+        reg = (mant << 4) | frac               # OVER8：尾数在 [15:4]，小数 3 位在 [2:0]
+        reg_desc = ("OVER8：DIV_Mantissa=%d，DIV_Fraction=%d → BRR = 0x%04X"
+                    "（尾数在[15:4]，小数 3 位在[2:0]）" % (mant, frac, reg))
+    if reg > 0xFFFF:
+        raise CalcError("E_RANGE", "BRR=0x%X 超 16 位：波特率太低" % reg)
+
+    div_actual = fixed / scale
+    actual = pclk / (osr * div_actual)
     err = abs(actual - baud) / baud * 100
+
+    # 整数分频口径（AVR UBRR / 部分 MCU 的整数分频器），仅作对照，STM32 不适用
+    int_div = int(round(usartdiv))
+    actual_int = pclk / (osr * int_div) if int_div else 0.0
+    err_int = abs(actual_int - baud) / baud * 100 if actual_int else 100.0
+
     th = load_th()["uart-baud-error"]
     ok = err <= th["value"]
-    return ok, [
-        "BRR（分频值）= %d" % brr,
-        "实际波特率 = %.2f（期望 %d）" % (actual, baud),
-        "误差 = %.3f%%（上限 %.1f%%）" % (err, th["value"]),
-        "公式：BRR = round(PCLK/(%d×Baud))；Actual = PCLK/(%d×BRR)" % (osr, osr),
+    lines = [
+        "USARTDIV = %.4f（PCLK/(%d×Baud)）" % (usartdiv, osr),
+        reg_desc,
+        "实际波特率 = %.2f（期望 %d），误差 = %.3f%%（上限 %.1f%%）" % (actual, baud, err, th["value"]),
+    ]
+    if abs(err - err_int) > 1e-9:
+        lines.append("对照：整数分频器按 %d 算得 %.2f，误差 %.3f%%（STM32 为定点 BRR，不适用此口径）"
+                     % (int_div, actual_int, err_int))
+    lines += [
+        "公式：USARTDIV = PCLK/(osr×Baud)；BRR = round(USARTDIV×%d)；Actual = PCLK/(osr×(BRR/%d))"
+        % (scale, scale),
         "依据：%s（%s）" % (th["label"], th["source"]),
-        verdict(ok, "误差 %.3f%% %s 2%%——%s" % (
-            err, "<=" if ok else ">",
+        verdict(ok, "误差 %.3f%% %s %s%%——%s" % (
+            err, "<=" if ok else ">", th["value"],
             "可用" if ok else "会误码：换 HSE/晶振、降波特率或选可整除主频")),
     ]
+    return ok, lines
 
 
 def calc_timer(pclk, freq=None, psc=None, arr=None):
@@ -296,6 +338,8 @@ def calc_i2c_time(bus, nbytes):
 def calc_deadtime(fsw, dt):
     if fsw <= 0 or dt <= 0:
         raise CalcError("E_ARG", "fsw/dt 必须为正数")
+    if dt > 1e-3:
+        raise CalcError("E_UNIT", "--dt 单位是秒，收到 %g 看起来是 ns/µs；500ns 写 500e-9" % dt)
     period = 1 / fsw
     ratio = dt / period * 100
     th = load_th()["deadtime-ratio"]
@@ -303,7 +347,7 @@ def calc_deadtime(fsw, dt):
     return ok, [
         "开关周期 = %.2f µs，死区占比 = %.2f%%（提示级阈值 %.0f%%）" % (period * 1e6, ratio, th["value"]),
         "有效占空比压缩：每边损失 %.2f%%" % (ratio / 2),
-        "公式：ratio = dt/(1/fsw)×100%%",
+        "公式：ratio = dt/(1/fsw)×100%（--fsw 单位 Hz，--dt 单位 s）",
         "依据：%s" % th["source"],
         verdict(ok, "占比 %.2f%%" % ratio)
         + "；死区与 SVPWM/有效矢量时间的深水区配合 → 转电机控制专家",
@@ -378,15 +422,25 @@ def calc_fpga_pwm(clk, fpwm):
 
 
 def calc_wdg(clk, presc, reload):
-    """看门狗超时：Tout = (presc × reload) / clk（IWDG 口径）"""
+    """看门狗超时：Tout = (presc × reload) / clk（IWDG 口径）
+
+    2026-12-01 加合法性校验：IWDG 的 PR 只能是 4/8/16/…/256（2 的幂），
+    RLR 是 12 位（1–4095）。原实现照单全收，presc=100、reload=8000 都能算出个数，
+    但这两个值在 STM32 上根本写不进寄存器。
+    """
     if clk <= 0 or presc <= 0 or reload <= 0:
         raise CalcError("E_ARG", "clk/presc/reload 必须为正数")
+    if presc not in (4, 8, 16, 32, 64, 128, 256):
+        raise CalcError("E_RANGE", "presc=%g 非法：IWDG 预分频只能取 4/8/16/32/64/128/256" % presc)
+    if reload > 4095:
+        raise CalcError("E_RANGE", "reload=%g 超 12 位（RLR 最大 4095），需加大 presc" % reload)
     tout = presc * reload / clk
     lines = [
         "超时时间 = %.3f s（%.1f ms）" % (tout, tout * 1000),
         "公式：Tout = Presc × Reload / Clk = %g × %d / %g" % (presc, reload, clk),
         "提示：喂狗周期必须 < 超时的 60%%（留双倍裕量防任务抖动）；喂狗点放在主循环，别放定时器中断（中断卡死时看门狗救不了）",
         "提示：窗口看门狗（WWDG）还需计数窗口下限，避开喂太早复位",
+        "提示：LSI 实际 30–50kHz（datasheet 给 40kHz 标称），按 ±20%% 留裕量再核一遍",
         "依据：IWDG 通式（STM32 RM0090/RM0440，LSI 40kHz 口径）",
     ]
     return True, lines
@@ -956,6 +1010,306 @@ def calc_sensor_lsb(raw, fsr, nbits=16, unipolar=False):
     ]
 
 
+# ---------------- 2026-12-02 新增 6 个常用计算器 ----------------
+
+# 常见贴片电容标称值（pF），晶振负载电容推荐从这里取
+STD_CAP_PF = [1.0, 1.2, 1.5, 1.8, 2.0, 2.2, 2.7, 3.0, 3.3, 3.9, 4.7, 5.1, 5.6,
+              6.8, 8.2, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 39.0, 47.0]
+
+
+def calc_xtal_load(cl, cstray=5.0):
+    """晶振负载电容匹配。
+
+    晶振手册给的 CL 是"晶振看到的等效负载"，由两颗外接电容串联再并杂散电容决定：
+        CL = Cstray + CL1*CL2/(CL1+CL2)
+    对称设计时 CL1 = CL2 = 2*(CL - Cstray)。
+    配小了频率偏快、起振裕度不足；配大了起振慢甚至不振。
+    """
+    if cl <= 0:
+        raise CalcError("E_ARG", "cl（晶振负载电容 pF）必须为正数")
+    if cstray < 0:
+        raise CalcError("E_ARG", "cstray 不能为负")
+    if cl <= cstray:
+        raise CalcError("E_ARG",
+                        "CL=%gpF 不大于杂散 %gpF，无解——检查是否把 CL 与 CL1 混淆了" % (cl, cstray))
+    each = 2 * (cl - cstray)
+    near = min(STD_CAP_PF, key=lambda v: abs(v - each))
+    actual_cl = cstray + near / 2
+    err = (actual_cl - cl) / cl * 100
+    ok = abs(err) <= 10
+    return ok, [
+        "CL1 = CL2 = 2×(CL − Cstray) = 2×(%.1f − %.1f) = %.1f pF" % (cl, cstray, each),
+        "最接近的标准值：%.1f pF（两颗都用这个）" % near,
+        "代入后实际 CL = Cstray + C/2 = %.2f pF，相对标称偏差 %+.1f%%" % (actual_cl, err),
+        "公式：CL = Cstray + CL1×CL2/(CL1+CL2)；对称时 CL1=CL2=2×(CL−Cstray)",
+        "依据：晶振厂商负载电容定义（IEC 60122 等效电路），非芯片手册",
+        verdict(ok, "偏差 %.1f%% %s 10%% 工程容限" % (err, "在" if ok else "超出")),
+        "提示：Cstray 典型 3-5pF（走线+引脚），长走线要按实际估；配不准只能实测频率微调",
+    ]
+
+
+def calc_ldo_thermal(vin, vout, iout, ta=25.0, rthja=70.0):
+    """LDO 结温与散热判定。
+
+    P = (Vin − Vout) × Iout
+    Tj = Ta + P × θja
+    线性稳压的发热只跟压差×电流有关，跟芯片"标多少 A"无关。
+    """
+    if vin <= vout:
+        raise CalcError("E_ARG", "Vin(%gV) 必须大于 Vout(%gV)——LDO 是降压" % (vin, vout))
+    if iout <= 0:
+        raise CalcError("E_ARG", "iout 单位为 A，必须为正数（300mA 写 0.3）")
+    if iout > 5:
+        raise CalcError("E_UNIT", "iout=%g 看起来是 mA；单位是 A，300mA 写 0.3" % iout)
+    p = (vin - vout) * iout
+    dt = p * rthja
+    tj = ta + dt
+    ok = tj <= 105.0            # 125°C 上限留 20°C 余量
+    lines = [
+        "P = (%.1f − %.1f)V × %.3fA = %.2f W" % (vin, vout, iout, p),
+        "ΔT = P × θja = %.2f × %g = %.0f °C" % (p, rthja, dt),
+        "Tj = Ta + ΔT = %.1f + %.0f = %.0f °C" % (ta, dt, tj),
+        "公式：P=(Vin−Vout)×Iout；Tj=Ta+P×θja",
+        verdict(ok, "Tj=%.0f°C %s 105°C（125°C 上限留 20°C 余量）" % (tj, "<" if ok else "≥")),
+    ]
+    if not ok:
+        lines += [
+            "对策：① 前面加一级开关电源降 Vin ② 换 θja 更小的封装 ③ 加铺铜/散热片 ④ 降流",
+            "关键：压差×电流 > 1W 时，线性方案基本无解，换拓扑才是正解",
+        ]
+    return ok, lines
+
+
+def calc_adc_sample(ts, fadc, rsrc, nbits=12, cs=8.0, radc=0.0):
+    """ADC 采样时间是否够（源阻抗匹配）。
+
+    采样电容要在 ts 内充到 ½LSB 以内：
+        ts ≥ (Radc + Rsrc) × Cs × ln(2^(n+2))
+    n+2 位：n 位分辨率 + 1 位符号余量 + 1 位误差余量（工程常用口径）。
+    """
+    if ts <= 0 or fadc <= 0:
+        raise CalcError("E_ARG", "ts/fadc 必须为正数")
+    if rsrc < 0:
+        raise CalcError("E_ARG", "rsrc 不能为负")
+    import math
+    t_sample = ts / fadc
+    need = (radc + rsrc) * cs * 1e-12 * math.log(2 ** (nbits + 2))
+    ok = t_sample >= need
+    margin = (t_sample / need - 1) * 100 if need else float("inf")
+    return ok, [
+        "可用采样时间 t = ts/fadc = %g/%g = %.3f µs" % (ts, fadc, t_sample * 1e6),
+        "建立所需时间 = (Radc+Rsrc)×Cs×ln(2^(n+2)) = (%.0f+%.0f)×%gpF×%.2f = %.3f µs"
+        % (radc, rsrc, cs, math.log(2 ** (nbits + 2)), need * 1e6),
+        "公式：ts_min = (Radc+Rsrc)×Cs×ln(2^(n+2))，n=%d" % nbits,
+        verdict(ok, "余量 %+.0f%%" % margin if ok else "差 %.0f%%（读数会偏低且随通道串扰）" % (-margin)),
+        "提示：源阻抗高就加采样周期；加运放跟随器比加采样时间更有效（还能抗串扰）",
+    ]
+
+
+def calc_rs485_term(vcc, nodes=2, rterm=120.0, target_vab=0.2):
+    """RS485 终端与失效安全偏置。
+
+    两端各 120Ω → 总线上并联等效 60Ω。
+    空闲时靠偏置电阻把 A-B 拉开 ≥200mV，否则接收端输出随机态：
+        Vab = Vcc × Rterm_eq / (Rterm_eq + Rb_up + Rb_down)
+    反解：Rb_up + Rb_down ≤ Vcc × Rterm_eq / Vab − Rterm_eq
+    """
+    if vcc <= 0 or rterm <= 0:
+        raise CalcError("E_ARG", "vcc/rterm 必须为正数")
+    if nodes < 2:
+        raise CalcError("E_ARG", "nodes 至少 2（点对点）")
+    r_eq = rterm / 2.0
+    rb_total_max = vcc * r_eq / target_vab - r_eq
+    if rb_total_max <= 0:
+        raise CalcError("E_RANGE", "Vcc=%gV 太低，无法用偏置达到 %.2fV 压差" % (vcc, target_vab))
+    each_max = rb_total_max / 2.0
+    std = [330, 390, 470, 560, 680, 820, 1000, 1200, 1500, 2200]
+    pick = max([v for v in std if v <= each_max], default=0)
+    lines = [
+        "总线节点 %d 个：两端各 %.0fΩ 终端 → 等效 %.0fΩ" % (nodes, rterm, r_eq),
+        "偏置上限：Rb_up + Rb_down ≤ Vcc×Req/Vab − Req = %.1fΩ" % rb_total_max,
+        "每侧上限：%.0fΩ（上下各一颗）" % each_max,
+    ]
+    if pick:
+        vab = vcc * r_eq / (r_eq + 2 * pick)
+        lines.append("推荐标准值：%.0fΩ（A 上拉到 Vcc、B 下拉到 GND），实际 Vab = %.0f mV" % (pick, vab * 1000))
+    else:
+        lines.append("FAIL 标准阻值里没有合适的——检查终端数量或改用有源失效安全收发器")
+    lines += [
+        "公式：Vab = Vcc×Req/(Req+Rb_up+Rb_down)，Req = Rterm/2",
+        "依据：TIA/EIA-485-A 失效安全偏置（≥200mV 压差）",
+        "提示：中间节点不加终端；偏置只需一对，全总线都加会拉低压差",
+        "提示：长线/高干扰场景另加共模扼流圈与 TVS，偏置不能替代防护",
+    ]
+    return bool(pick), lines
+
+
+def calc_opamp_bw(gbw_mhz, gain):
+    """运放闭环带宽（增益带宽积）。
+
+    GBW = A_cl × f_cl  →  f_cl = GBW / A_cl
+    A_cl：同相 = 1 + Rf/Rg；反相 = |Rf/Rg|
+    """
+    if gbw_mhz <= 0:
+        raise CalcError("E_ARG", "gbw 单位为 MHz，必须为正数")
+    if gain <= 0:
+        raise CalcError("E_ARG", "gain 必须为正数（衰减用 0~1 之间，如 0.5）")
+    f_cl = gbw_mhz * 1e6 / gain
+    lines = [
+        "闭环带宽 f_cl = GBW/A_cl = %.1fMHz/%.2f = %.2f kHz" % (gbw_mhz, gain, f_cl / 1000),
+        "公式：GBW = A_cl × f_cl（增益带宽积为常数，增益越高带宽越窄）",
+        "依据：运放数据手册 GBW 参数定义",
+    ]
+    if f_cl < 1000:
+        lines.append("提示：带宽已低于 1kHz，检查是否把 GBW 与压摆率混淆")
+    if gain > 100:
+        lines.append("提示：单级增益 >100 建议拆两级，每级 √G——宽带与稳定性都更好")
+    return True, lines
+
+
+def calc_ota_time(size_kb, baud, page_kb=2.0, erase_ms=100.0, write_ms=1.0, chunk=256):
+    """OTA 升级耗时估算（传输 + 擦除 + 写入 + 校验）。
+
+    分项相加比"总大小除波特率"靠谱得多——擦除往往才是大头。
+    """
+    if size_kb <= 0 or baud <= 0 or page_kb <= 0 or chunk <= 0:
+        raise CalcError("E_ARG", "size_kb/baud/page_kb/chunk 必须为正数")
+    size_b = size_kb * 1024
+    t_xfer = size_b * 8 / baud
+    pages = size_b / (page_kb * 1024)
+    t_erase = pages * erase_ms / 1000.0
+    writes = size_b / chunk
+    t_write = writes * write_ms / 1000.0
+    total = t_xfer + t_erase + t_write
+    lines = [
+        "镜像 %gKB（%d 字节）" % (size_kb, size_b),
+        "  传输：%.1f KB×8/%.0f = %.2f s" % (size_kb, baud, t_xfer),
+        "  擦除：%.0f 页 × %gms = %.2f s" % (pages, erase_ms, t_erase),
+        "  写入：%.0f 块 × %gms = %.2f s" % (writes, write_ms, t_write),
+        "合计 ≈ %.2f s（未含校验与重启时间）" % total,
+        "公式：t = size×8/baud + 页数×擦除 + 块数×写入",
+    ]
+    ok = total <= 30.0
+    lines.append(verdict(ok, "总耗时 %.1fs %s 30s（看门狗/超时窗口的常见分界线）" % (total, "≤" if ok else ">")))
+    if not ok:
+        lines += [
+            "对策：① 提高传输波特率（擦写占比高时无效）② 加大擦除/写入块（减少命令开销）"
+            " ③ 双区升级 + 后台写入 ④ 升级期间喂狗或延长看门狗窗口",
+        ]
+    return ok, lines
+
+
+
+def _clock_demo(chip, xtal, target, usb=False):
+    try:
+        r = clock_solver.solve(chip, xtal, target, need_usb=usb)
+        return bool(r["solutions"]) and not r.get("warnings"), ["SYSCLK=%.3f MHz" % (r["solutions"][0]["sysclk"] / 1e6)]
+    except clock_solver.ClockError:
+        return False, []
+
+
+def _run_clock(args, parser):
+    """clock 子命令：求解 / .ioc 校验 / 代码生成。"""
+    try:
+        if args.ioc:
+            ioc = clock_solver.parse_ioc(args.ioc)
+            chip_name = args.chip or ioc.get("Mcu.Name") or ""
+            if not chip_name and not any(k.startswith("RCC.") for k in ioc):
+                msg = ("该文件不是 CubeMX .ioc（没有 Mcu.Name / RCC 段）；"
+                       "旧版 ST MCU 配置 XML 不能直接校验，请用 CubeMX 导出的 .ioc")
+                if args.json or args.format == "json":
+                    print(json.dumps({"tool": "embedded-timing-calc", "version": __version__,
+                                      "calc": "clock", "pass": False, "error": msg,
+                                      "code": "E_IOC"}, ensure_ascii=False, indent=2))
+                else:
+                    print("E_IOC：" + msg)
+                return 2
+            chip = clock_solver.load_chip(chip_name)
+            cfg = clock_solver.config_from_ioc(ioc)
+            if args.xtal:
+                cfg["xtal"] = args.xtal
+            ok, lines, data = clock_solver.validate_config(chip, cfg)
+            if args.target:
+                solved = clock_solver.solve(chip["chip"], cfg.get("xtal"), args.target,
+                                            need_usb=bool(args.usb))
+                s = solved["solutions"][0]
+                lines.append("")
+                lines.append("与目标 %.3f MHz 的求解对比：" % (args.target / 1e6))
+                if chip["model"] == "f1":
+                    same = (s.get("mul") == cfg.get("mul"))
+                    lines.append("  .ioc PLLMUL=%s；求解 PLLMUL=%s → %s"
+                                 % (cfg.get("mul"), s.get("mul"), "一致" if same else "不一致"))
+                else:
+                    pairs = [("PLLM", cfg.get("m"), s.get("m")), ("PLLN", cfg.get("n"), s.get("n")),
+                             ("PLLP", cfg.get("p"), s.get("p"))]
+                    if args.usb:
+                        pairs.append(("PLLQ", cfg.get("q"), s.get("q")))
+                    same = all(a == b for _, a, b in pairs)
+                    for name, a, b in pairs:
+                        lines.append("  .ioc %s=%s；求解 %s=%s → %s"
+                                     % (name, a, name, b, "一致" if a == b else "不一致"))
+                data["compare"] = {"match": same, "solved": s}
+            if args.codegen:
+                if data.get("ok"):
+                    with open(args.codegen, "w", encoding="utf-8") as f:
+                        f.write(clock_solver.generate_rcc(chip["chip"], data["solution"]))
+                    lines.append("已生成 RCC 代码：%s" % args.codegen)
+                else:
+                    lines.append("配置未通过校验，未生成代码")
+            if args.json or args.format == "json":
+                print(json.dumps({"tool": "embedded-timing-calc", "version": __version__,
+                                  "calc": "clock", "mode": "ioc", "pass": data["ok"],
+                                  **data}, ensure_ascii=False, indent=2, default=str))
+            else:
+                print("\n".join(lines))
+            return 0 if data["ok"] else 1
+
+        if not (args.xtal and args.target):
+            print(json.dumps({"error": "clock 需要 --xtal 与 --target，或给 --ioc 做校验",
+                              "hint": "例：timing.py clock --chip STM32F407 --xtal 8000000 --target 168000000"},
+                             ensure_ascii=False))
+            return 2
+        r = clock_solver.solve(args.chip, args.xtal, args.target,
+                               need_usb=bool(args.usb), top=max(1, args.top),
+                               vdd=getattr(args, "vdd", None))
+        if args.codegen:
+            with open(args.codegen, "w", encoding="utf-8") as f:
+                f.write(clock_solver.generate_rcc(args.chip, r["solutions"][0]))
+        if args.json or args.format == "json":
+            out = {"tool": "embedded-timing-calc", "version": __version__,
+                   "calc": "clock", "pass": not r.get("warnings", [])}
+            out.update(r)
+            if args.codegen:
+                out["codegen"] = args.codegen
+            print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
+        else:
+            for i, s in enumerate(r["solutions"], 1):
+                if i > 1:
+                    print("")
+                print("方案 %d%s" % (i, "（精确命中）" if abs(s["sysclk"] - args.target) < 1 else
+                                     "（偏差 %.3f%%）" % (abs(s["sysclk"] - args.target) / args.target * 100)))
+                for line in clock_solver.render_solution(args.chip, s):
+                    print("  " + line)
+            for n in r.get("notes", []):
+                print("\n注：" + n)
+            for w in r.get("warnings", []):
+                print("\n! " + w)
+            if args.codegen:
+                print("\n已生成 RCC 代码：%s" % args.codegen)
+        return 0 if not r.get("warnings") else 1
+    except clock_solver.ClockError as exc:
+        code = 3 if exc.code in ("E_CHIP_UNKNOWN", "E_MODEL", "E_SOLVE_UNSUPPORTED") else 1
+        if exc.code in ("E_ARG", "E_XTAL", "E_IOC"):
+            code = 2
+        payload = {"tool": "embedded-timing-calc", "version": __version__,
+                   "calc": "clock", "pass": False, "error": str(exc), "code": exc.code}
+        if getattr(args, "json", False) or getattr(args, "format", "") == "json":
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print("%s：%s" % (exc.code, exc))
+        return code
+
+
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -977,102 +1331,102 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="cmd")
 
     p = sub.add_parser("uart", help="UART 波特率/BRR")
-    p.add_argument("--pclk", type=float, required=True)
-    p.add_argument("--baud", type=float, required=True)
-    p.add_argument("--os", type=int, default=16, choices=(8, 16))
+    p.add_argument("--pclk", type=float, required=True, help="外设时钟，单位 Hz（72MHz 写 72000000）")
+    p.add_argument("--baud", type=float, required=True, help="波特率，单位 bit/s（115200 直接写）")
+    p.add_argument("--os", type=int, default=16, choices=(8, 16), help="过采样倍数（单位 无量纲，8 或 16）")
 
     p = sub.add_parser("timer", help="定时器 PWM")
-    p.add_argument("--pclk", type=float, required=True)
-    p.add_argument("--freq", type=float)
-    p.add_argument("--psc", type=int)
-    p.add_argument("--arr", type=int)
+    p.add_argument("--pclk", type=float, required=True, help="外设时钟，单位 Hz（72MHz 写 72000000）")
+    p.add_argument("--freq", type=float, help="频率，单位 Hz")
+    p.add_argument("--psc", type=int, help="预分频系数（单位 无量纲整数）")
+    p.add_argument("--arr", type=int, help="自动重装值（单位 计数（无量纲整数））")
 
     p = sub.add_parser("i2c-rp", help="I2C 上拉电阻")
     p.add_argument("--bus", required=True, choices=tuple(I2C_BUS))
     p.add_argument("--cb", type=float, required=True, help="总线电容 pF")
-    p.add_argument("--vdd", type=float, default=3.3)
+    p.add_argument("--vdd", type=float, default=3.3, help="电源电压（单位 V）")
 
     p = sub.add_parser("i2c-time", help="I2C 传输耗时")
     p.add_argument("--bus", required=True, choices=tuple(I2C_BUS))
-    p.add_argument("--bytes", type=int, required=True, dest="nbytes")
+    p.add_argument("--bytes", type=int, required=True, dest="nbytes", help="数据字节数（单位 字节）")
 
     p = sub.add_parser("can-bit", help="CAN 位时序")
-    p.add_argument("--clk", type=float, required=True)
-    p.add_argument("--baud", type=float, required=True)
-    p.add_argument("--sp", type=float, default=87.5)
+    p.add_argument("--clk", type=float, required=True, help="时钟频率，单位 Hz")
+    p.add_argument("--baud", type=float, required=True, help="波特率，单位 bit/s（115200 直接写）")
+    p.add_argument("--sp", type=float, default=87.5, help="采样点位置，单位 %%（如 87.5 表示 87.5%%）")
     p.add_argument("--family", choices=("bxcan", "fdcan"), default="bxcan",
                    help="芯片族：bxCAN（F1/F4 经典，25TQ 上限）或 FDCAN（G4/H7，385TQ）")
 
     p = sub.add_parser("adc-rad", help="ADC 最大源阻抗")
-    p.add_argument("--ts", type=float, required=True, help="采样周期数 cycles")
-    p.add_argument("--fadc", type=float, required=True)
-    p.add_argument("--nbits", type=int, default=12)
+    p.add_argument("--ts", type=float, required=True, help="采样周期数 cycles（单位 cycles（无量纲））")
+    p.add_argument("--fadc", type=float, required=True, help="ADC 时钟频率（单位 Hz）")
+    p.add_argument("--nbits", type=int, default=12, help="位数（单位 bit（无量纲））")
     p.add_argument("--cs", type=float, default=8.0, help="采样电容 pF")
     p.add_argument("--radc", type=float, default=0.0, help="片内 ADC 采样开关电阻 Ω（可选，从结果中扣减）")
 
     p = sub.add_parser("rc", help="RC 截止频率")
-    p.add_argument("--r", type=float)
-    p.add_argument("--c", type=float)
-    p.add_argument("--fc", type=float)
+    p.add_argument("--r", type=float, help="电阻（单位 Ω）")
+    p.add_argument("--c", type=float, help="电容（单位 F（10µF 写 10e-6））")
+    p.add_argument("--fc", type=float, help="截止频率（单位 Hz）")
 
     p = sub.add_parser("spi", help="SPI 分频")
-    p.add_argument("--fclk", type=float, required=True)
-    p.add_argument("--div", type=float, required=True)
+    p.add_argument("--fclk", type=float, required=True, help="时钟频率，单位 Hz")
+    p.add_argument("--div", type=float, required=True, help="分频系数（单位 无量纲整数）")
 
     p = sub.add_parser("nyquist", help="采样定理检查")
-    p.add_argument("--fs", type=float, required=True)
-    p.add_argument("--fbw", type=float, required=True)
+    p.add_argument("--fs", type=float, required=True, help="采样频率（单位 Hz）")
+    p.add_argument("--fbw", type=float, required=True, help="目标带宽（单位 Hz）")
 
     p = sub.add_parser("deadtime", help="死区占比")
-    p.add_argument("--fsw", type=float, required=True)
-    p.add_argument("--dt", type=float, required=True)
+    p.add_argument("--fsw", type=float, required=True, help="开关频率，单位 Hz")
+    p.add_argument("--dt", type=float, required=True, help="死区时间（单位 秒（500ns 写 500e-9））")
 
     p = sub.add_parser("fpga-uart", help="FPGA UART 整数分频")
-    p.add_argument("--clk", type=float, required=True)
-    p.add_argument("--baud", type=float, required=True)
+    p.add_argument("--clk", type=float, required=True, help="时钟频率，单位 Hz")
+    p.add_argument("--baud", type=float, required=True, help="波特率，单位 bit/s（115200 直接写）")
 
     p = sub.add_parser("fpga-slack", help="FPGA 静态时序 slack")
     p.add_argument("--tclk", type=float, required=True, help="时钟周期 ns")
-    p.add_argument("--tco", type=float, required=True)
-    p.add_argument("--tlogic", type=float, required=True)
-    p.add_argument("--troute", type=float, required=True)
-    p.add_argument("--tsu", type=float, required=True)
+    p.add_argument("--tco", type=float, required=True, help="时钟到输出延迟（单位 ns）")
+    p.add_argument("--tlogic", type=float, required=True, help="组合逻辑延迟（单位 ns）")
+    p.add_argument("--troute", type=float, required=True, help="布线延迟（单位 ns）")
+    p.add_argument("--tsu", type=float, required=True, help="建立时间（单位 ns）")
 
     p = sub.add_parser("fpga-pwm", help="FPGA PWM 位深")
-    p.add_argument("--clk", type=float, required=True)
-    p.add_argument("--fpwm", type=float, required=True)
+    p.add_argument("--clk", type=float, required=True, help="时钟频率，单位 Hz")
+    p.add_argument("--fpwm", type=float, required=True, help="PWM 频率（单位 Hz）")
 
     p = sub.add_parser("wdg", help="看门狗超时")
-    p.add_argument("--clk", type=float, required=True, help="看门狗时钟（如 LSI 40000）")
-    p.add_argument("--presc", type=float, required=True, help="预分频（4/8/16/.../256）")
-    p.add_argument("--reload", type=float, required=True, help="重装值")
+    p.add_argument("--clk", type=float, required=True, help="看门狗时钟（如 LSI 40000）（单位 Hz）")
+    p.add_argument("--presc", type=float, required=True, help="预分频（4/8/16/.../256）（单位 无量纲，4/8/16/…/256）")
+    p.add_argument("--reload", type=float, required=True, help="重装值（单位 计数（无量纲整数））")
 
-    p = sub.add_parser("pll", help="PLL 输出与 VCO 窗")
-    p.add_argument("--clkin", type=float, required=True)
-    p.add_argument("--m", type=int, required=True)
-    p.add_argument("--n", type=int, required=True)
-    p.add_argument("--p", type=int, required=True)
-    p.add_argument("--vcomin", type=float, default=100e6)
-    p.add_argument("--vcomax", type=float, default=200e6)
+    p = sub.add_parser("pll", help="PLL 输出与 VCO 窗（单点验算；整链配置用 clock）")
+    p.add_argument("--clkin", type=float, required=True, help="PLL 输入时钟（单位 Hz）")
+    p.add_argument("--m", type=int, required=True, help="PLL 预分频 M（单位 无量纲整数）")
+    p.add_argument("--n", type=int, required=True, help="PLL 倍频 N（单位 无量纲整数）")
+    p.add_argument("--p", type=int, required=True, help="PLL 分频 P（单位 无量纲整数）")
+    p.add_argument("--vcomin", type=float, default=100e6, help="VCO 最低频率（单位 Hz）")
+    p.add_argument("--vcomax", type=float, default=200e6, help="VCO 最高频率（单位 Hz）")
 
     p = sub.add_parser("divider", help="分压电阻")
-    p.add_argument("--vin", type=float, required=True)
-    p.add_argument("--vout", type=float, required=True)
+    p.add_argument("--vin", type=float, required=True, help="输入电压（单位 V）")
+    p.add_argument("--vout", type=float, required=True, help="输出电压（单位 V）")
     p.add_argument("--iua", type=float, dest="current_ua", help="分压电流 µA（可选；给定后 R_total/R1/R2 全由电流定）")
 
     p = sub.add_parser("ntc", help="NTC 阻值（Beta 公式）")
-    p.add_argument("--r25", type=float, required=True)
-    p.add_argument("--beta", type=float, required=True)
+    p.add_argument("--r25", type=float, required=True, help="25℃ 标称阻值（单位 Ω）")
+    p.add_argument("--beta", type=float, required=True, help="NTC B 常数（单位 K）")
     p.add_argument("--temp", type=float, required=True, help="目标温度 °C")
 
     p = sub.add_parser("rc-settle", help="RC 建立时间")
-    p.add_argument("--r", type=float, required=True)
-    p.add_argument("--c", type=float, required=True)
-    p.add_argument("--nbits", type=int, default=10)
+    p.add_argument("--r", type=float, required=True, help="电阻（单位 Ω）")
+    p.add_argument("--c", type=float, required=True, help="电容（单位 F（10µF 写 10e-6））")
+    p.add_argument("--nbits", type=int, default=10, help="位数（单位 bit（无量纲））")
 
     p = sub.add_parser("ppm", help="晶振 ppm 漂移")
     p.add_argument("--base", type=float, required=True, help="标称频率 Hz")
-    p.add_argument("--ppm", type=float, required=True)
+    p.add_argument("--ppm", type=float, required=True, help="频偏（单位 ppm）")
 
     p = sub.add_parser("esp32-clk", help="ESP32 外设时钟速查与分频")
     p.add_argument("--div", type=float, help="APB 80MHz 的分频（可选）")
@@ -1080,11 +1434,11 @@ def main(argv=None):
 
     p = sub.add_parser("rp2040-uart", help="RP2040 UART divider（IBRD 16 位 + FBRD 6 位）")
     p.add_argument("--clk-peri", type=float, required=True, help="clk_peri Hz")
-    p.add_argument("--baud", type=float, required=True)
+    p.add_argument("--baud", type=float, required=True, help="波特率，单位 bit/s（115200 直接写）")
 
     p = sub.add_parser("pwm-dim", help="PWM 调光分辨率检查")
-    p.add_argument("--clk", type=float, required=True)
-    p.add_argument("--fpwm", type=float, required=True)
+    p.add_argument("--clk", type=float, required=True, help="时钟频率，单位 Hz")
+    p.add_argument("--fpwm", type=float, required=True, help="PWM 频率（单位 Hz）")
 
     p = sub.add_parser("ws2812", help="WS2812 高/低电平脉宽检查")
     p.add_argument("--t0h", type=float, required=True, help="T0H 实测 ns")
@@ -1095,54 +1449,54 @@ def main(argv=None):
     p = sub.add_parser("servo", help="舵机脉宽↔角度")
     p.add_argument("--pulse-us", type=float, help="脉宽 µs（正向求角度）")
     p.add_argument("--angle", type=float, help="角度（反向求脉宽）")
-    p.add_argument("--range", type=float, default=180.0, help="行程角（默认 180）")
+    p.add_argument("--range", type=float, default=180.0, help="行程角（默认 180）（单位 度）")
 
     p = sub.add_parser("stepper", help="步进电机参数")
     p.add_argument("--pulse-us", type=float, help="STEP 脉宽 µs（检查）")
-    p.add_argument("--step-deg", type=float, default=1.8, help="步距角")
-    p.add_argument("--microstep", type=int, default=16)
-    p.add_argument("--rpm", type=float, help="目标转速")
-    p.add_argument("--pclk", type=float, help="定时器时钟（算 STEP 频率分频）")
+    p.add_argument("--step-deg", type=float, default=1.8, help="步距角（单位 度/步）")
+    p.add_argument("--microstep", type=int, default=16, help="细分倍数（单位 无量纲整数）")
+    p.add_argument("--rpm", type=float, help="目标转速（单位 rpm（转/分））")
+    p.add_argument("--pclk", type=float, help="定时器时钟（算 STEP 频率分频）（单位 Hz，如 72MHz 写 72000000）")
 
     p = sub.add_parser("serial-baud", help="常用模块默认波特率速查")
     p.add_argument("--module", help="gps/bluetooth/esp-at/debug（可省略=全表）")
 
     p = sub.add_parser("rtc-drift", help="RTC 晶振误差→日走时")
     p.add_argument("--ppm", type=float, required=True, help="晶振精度（带符号）")
-    p.add_argument("--days", type=float, default=1.0)
+    p.add_argument("--days", type=float, default=1.0, help="时长（单位 天）")
 
     p = sub.add_parser("usb-clk", help="USB 48MHz 推导链检查")
     p.add_argument("--fclk", type=float, required=True, help="待分频时钟 Hz")
 
     p = sub.add_parser("battery", help="电池续航估算")
-    p.add_argument("--mah", type=float, required=True)
+    p.add_argument("--mah", type=float, required=True, help="电池容量（单位 mAh）")
     p.add_argument("--i", type=float, required=True, dest="current_ma", help="平均电流 mA")
     p.add_argument("--no-derate", action="store_true", help="不打 8 折")
-    p.add_argument("--days", type=float, dest="days_per_charge", help="目标续航天数（校核）")
+    p.add_argument("--days", type=float, dest="days_per_charge", help="目标续航天数（校核），单位 天")
 
     p = sub.add_parser("modbus-silence", help="Modbus RTU 帧间隔")
-    p.add_argument("--baud", type=float, required=True)
+    p.add_argument("--baud", type=float, required=True, help="波特率，单位 bit/s（115200 直接写）")
 
     p = sub.add_parser("flash-wear", help="Flash 擦写寿命")
     p.add_argument("--page", type=float, help="页字节（可选；与 --record 同给时按页擦除核算）")
     p.add_argument("--record", type=float, dest="record_bytes", help="单条记录字节（可选；缺省按一次写入=一次擦除）")
-    p.add_argument("--freq", type=float, required=True, help="写入频率 次/小时")
-    p.add_argument("--cycles", type=float, default=10000.0, help="擦写寿命")
-    p.add_argument("--pages", type=int, default=1, help="轮换页数")
+    p.add_argument("--freq", type=float, required=True, help="写入频率 次/小时（单位 Hz）")
+    p.add_argument("--cycles", type=float, default=10000.0, help="擦写寿命，单位 次")
+    p.add_argument("--pages", type=int, default=1, help="轮换页数（单位 页）")
 
     p = sub.add_parser("spi-time", help="SPI 传输耗时")
-    p.add_argument("--bytes", type=int, required=True, dest="nbytes")
-    p.add_argument("--sck", type=float, required=True)
+    p.add_argument("--bytes", type=int, required=True, dest="nbytes", help="数据字节数（单位 字节）")
+    p.add_argument("--sck", type=float, required=True, help="SPI 时钟频率，单位 Hz")
 
     p = sub.add_parser("sensor-lsb", help="传感器分辨率换算")
-    p.add_argument("--raw", type=float, required=True)
+    p.add_argument("--raw", type=float, required=True, help="传感器原始码值，单位 LSB（无量纲整数）")
     p.add_argument("--fsr", type=float, required=True, help="满量程（如 accel ±2g 档=2）")
-    p.add_argument("--nbits", type=int, default=16)
+    p.add_argument("--nbits", type=int, default=16, help="位数（单位 bit（无量纲））")
     p.add_argument("--unipolar", action="store_true", help="单极性 0~FSR（默认双极性 ±FSR，跨度 2×FSR）")
 
     p = sub.add_parser("fpga-i2c", help="FPGA 行为级 I2C 分频")
     p.add_argument("--clk", type=float, required=True, help="FPGA 时钟 MHz")
-    p.add_argument("--clk-div", type=float, required=True, help="半位分频数")
+    p.add_argument("--clk-div", type=float, required=True, help="半位分频数，无量纲整数（SCL 半周期 = clk-div 个时钟）")
     p.add_argument("--rate", type=float, default=100e3, help="目标 SCL Hz")
 
     p = sub.add_parser("fpga-debounce", help="FPGA 消抖窗口")
@@ -1153,18 +1507,85 @@ def main(argv=None):
     sub.add_parser("fpga-cdc", help="跨时钟域（CDC）检查单")
 
     p = sub.add_parser("fpga-fifo", help="FPGA 异步 FIFO 溢出检查")
-    p.add_argument("--tx-bps", type=float, required=True, help="写入侧波特率（UART 口径）")
-    p.add_argument("--read-bps", type=float, required=True, help="读出侧波特率")
+    p.add_argument("--tx-bps", type=float, required=True, help="写入侧波特率（单位 bit/s，UART 口径）")
+    p.add_argument("--read-bps", type=float, required=True, help="读出侧波特率（单位 bit/s）")
     p.add_argument("--burst", type=int, required=True, help="突发字节数")
     p.add_argument("--depth", type=int, required=True, help="FIFO 深度")
 
+    p = sub.add_parser("xtal-load", help="晶振负载电容匹配")
+    p.add_argument("--cl", type=float, required=True, help="晶振标称负载电容 pF（手册 CL，常见 8/10/12/18/20）")
+    p.add_argument("--cstray", type=float, default=5.0, help="杂散电容 pF（走线+引脚，典型 3-5）")
+
+    p = sub.add_parser("ldo-thermal", help="LDO 结温与散热")
+    p.add_argument("--vin", type=float, required=True, help="输入电压 V")
+    p.add_argument("--vout", type=float, required=True, help="输出电压 V")
+    p.add_argument("--iout", type=float, required=True, help="负载电流 A（300mA 写 0.3）")
+    p.add_argument("--ta", type=float, default=25.0, help="环境温度 °C")
+    p.add_argument("--rthja", type=float, default=70.0, help="结到环境热阻 °C/W（SOT-223 约 60-80）")
+
+    p = sub.add_parser("adc-sample", help="ADC 采样时间与源阻抗")
+    p.add_argument("--ts", type=float, required=True, help="采样周期数 cycles")
+    p.add_argument("--fadc", type=float, required=True, help="ADC 时钟 Hz")
+    p.add_argument("--rsrc", type=float, required=True, help="信号源阻抗 Ω（分压电阻/传感器输出阻抗）")
+    p.add_argument("--nbits", type=int, default=12, help="分辨率 bit")
+    p.add_argument("--cs", type=float, default=8.0, help="采样保持电容 pF")
+    p.add_argument("--radc", type=float, default=0.0, help="片内采样开关电阻 Ω")
+
+    p = sub.add_parser("rs485-term", help="RS485 终端与失效安全偏置")
+    p.add_argument("--vcc", type=float, required=True, help="收发器供电 V（5 或 3.3）")
+    p.add_argument("--nodes", type=int, default=2, help="总线节点数")
+    p.add_argument("--rterm", type=float, default=120.0, help="终端电阻 Ω（默认 120）")
+    p.add_argument("--target-vab", type=float, default=0.2, help="失效安全压差目标 V（标准 ≥0.2）")
+
+    p = sub.add_parser("opamp-bw", help="运放闭环带宽（增益带宽积）")
+    p.add_argument("--gbw", type=float, required=True, dest="gbw_mhz", help="增益带宽积 MHz")
+    p.add_argument("--gain", type=float, required=True, help="闭环增益 A_cl（同相 1+Rf/Rg；反相 |Rf/Rg|）")
+
+    p = sub.add_parser("ota-time", help="OTA 升级耗时估算")
+    p.add_argument("--size", type=float, required=True, dest="size_kb", help="镜像大小 KB")
+    p.add_argument("--baud", type=float, required=True, help="传输波特率 bit/s")
+    p.add_argument("--page", type=float, default=2.0, dest="page_kb", help="Flash 页大小 KB")
+    p.add_argument("--erase-ms", type=float, default=100.0, help="单页擦除耗时 ms")
+    p.add_argument("--write-ms", type=float, default=1.0, help="单块写入耗时 ms")
+    p.add_argument("--chunk", type=int, default=256, help="写入块大小 字节")
+
     sub.add_parser("list", help="列出全部计算器")
     sub.add_parser("demo", help="自检：已知答案回归")
+
+    p = sub.add_parser("clock", help="时钟树整链：晶振+目标主频 → PLL/总线/Flash 等待")
+    p.add_argument("--chip", help="芯片型号（当前收录 STM32F103/F407/G431；给 --ioc 时可从 Mcu.Name 推断）")
+    p.add_argument("--xtal", type=float, help="HSE 晶振频率，单位 Hz（8MHz 写 8000000）")
+    p.add_argument("--target", type=float, help="目标 SYSCLK，单位 Hz（168MHz 写 168000000）")
+    p.add_argument("--usb", nargs="?", const=48000000.0, type=float,
+                   help="需要 USB 48MHz（可省略数值，默认 48e6）")
+    p.add_argument("--ioc", help="CubeMX .ioc 路径：校验现有配置（可与 --target 同用做对比）")
+    p.add_argument("--codegen", help="把 RCC 初始化代码写入该文件")
+    p.add_argument("--top", type=int, default=3, help="输出前 N 个方案（默认 3）")
+    p.add_argument("--vdd", type=float, help="内核供电 VDD，单位 V（用于选 Flash 等待电压档；省略则默认 2.7-3.6 V 并告警）")
+    p.add_argument("--json", action="store_true", help="输出 JSON（等价于顶层 --format json）")
 
     args = parser.parse_args(argv)
     if args.cmd is None:
         parser.print_help()
         return 0
+
+    # 单位护栏（2026-12-01 加）：频率类参数一律按 Hz 解释。按 kHz/MHz 习惯传
+    # （如 pclk=72 表示 72MHz）会让分频/波特率差 1e3~1e6 倍，且原实现不报错。
+    for _name in ("pclk", "fclk", "freq", "fsw", "clk", "hse", "xtal", "target"):
+        _v = getattr(args, _name, None)
+        if isinstance(_v, (int, float)) and 0 < _v < 1000:
+            print(json.dumps({
+                "error": "--%s 单位是 Hz，收到 %g 看起来是 kHz/MHz" % (_name, _v),
+                "hint": "72MHz 写 --%s 72000000，不要写 72 或 72000" % _name,
+            }, ensure_ascii=False))
+            return 2
+    _b = getattr(args, "baud", None)
+    if isinstance(_b, (int, float)) and _b and not (50 <= _b <= 20000000):
+        print(json.dumps({
+            "error": "--baud 单位是 bit/s，收到 %g 不在 50~20M 的合理范围" % _b,
+            "hint": "115200 直接写 115200",
+        }, ensure_ascii=False))
+        return 2
 
     try:
         if args.cmd == "list":
@@ -1173,7 +1594,9 @@ def main(argv=None):
                      "wdg", "pll", "divider", "ntc", "rc-settle", "ppm",
                      "fpga-i2c", "fpga-debounce", "fpga-cdc", "fpga-fifo",
                      "esp32-clk", "rp2040-uart", "pwm-dim", "ws2812", "servo", "stepper", "serial-baud",
-                     "rtc-drift", "usb-clk", "battery", "modbus-silence", "flash-wear", "sensor-lsb"]
+                     "rtc-drift", "usb-clk", "battery", "modbus-silence", "flash-wear", "sensor-lsb",
+                     "xtal-load", "ldo-thermal", "adc-sample", "rs485-term", "opamp-bw", "ota-time",
+                     "clock"]
             print("共 %d 个计算器：\n" % len(names))
             print("\n".join("- " + n for n in names))
             return 0
@@ -1218,6 +1641,16 @@ def main(argv=None):
                 ("flash-wear 5年", lambda: calc_flash_wear(64, 2, 10000, 16), True),
                 ("flash-wear 不足", lambda: calc_flash_wear(64, 1000, 10000, 1), False),
                 ("sensor-lsb accel 2g", lambda: calc_sensor_lsb(8192, 2.0, 16), True),
+                ("xtal-load 12p/5p", lambda: calc_xtal_load(12, 5), True),
+                ("ldo 12→3.3 300mA SOT223", lambda: calc_ldo_thermal(12, 3.3, 0.3), False),
+                ("adc 12cyc@30M Rsrc10k", lambda: calc_adc_sample(12, 30e6, 10000), False),
+                ("rs485 5V 2node", lambda: calc_rs485_term(5, 2), True),
+                ("opamp 1M GBW gain10", lambda: calc_opamp_bw(1, 10), True),
+                ("ota 256K@115200", lambda: calc_ota_time(256, 115200), False),
+                ("clock F407 8M@168M", lambda: _clock_demo("STM32F407", 8e6, 168e6), True),
+                ("clock F407 目标 200M 超上限", lambda: _clock_demo("STM32F407", 8e6, 200e6), False),
+                ("clock F103 8M@72M", lambda: _clock_demo("STM32F103", 8e6, 72e6), True),
+                ("clock G431 16M@170M", lambda: _clock_demo("STM32G431", 16e6, 170e6), True),
             ]
             failed = []
             for name, fn, expect in cases:
@@ -1231,6 +1664,9 @@ def main(argv=None):
                 return 1
             print("\n自检通过：%d 个已知答案全部命中。" % len(cases))
             return 0
+
+        if args.cmd == "clock":
+            return _run_clock(args, parser)
 
         funcs = {
             "uart": lambda: calc_uart(args.pclk, args.baud, args.os),
@@ -1297,6 +1733,16 @@ def main(argv=None):
             "sensor-lsb": lambda: calc_sensor_lsb(args.raw, args.fsr,
                                                   getattr(args, "nbits", 16),
                                                   getattr(args, "unipolar", False)),
+            "xtal-load": lambda: calc_xtal_load(args.cl, args.cstray),
+            "ldo-thermal": lambda: calc_ldo_thermal(args.vin, args.vout, args.iout, args.ta, args.rthja),
+            "adc-sample": lambda: calc_adc_sample(args.ts, args.fadc, args.rsrc,
+                                                  getattr(args, "nbits", 12), getattr(args, "cs", 8.0),
+                                                  getattr(args, "radc", 0.0)),
+            "rs485-term": lambda: calc_rs485_term(args.vcc, args.nodes, args.rterm,
+                                                  getattr(args, "target_vab", 0.2)),
+            "opamp-bw": lambda: calc_opamp_bw(args.gbw_mhz, args.gain),
+            "ota-time": lambda: calc_ota_time(args.size_kb, args.baud, args.page_kb,
+                                              args.erase_ms, args.write_ms, args.chunk),
         }
         if args.cmd not in funcs:
             parser.print_help()

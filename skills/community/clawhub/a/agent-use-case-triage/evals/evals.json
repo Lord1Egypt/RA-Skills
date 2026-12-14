@@ -1,0 +1,50 @@
+{
+ "skill_name": "agent-use-case-triage",
+ "evals": [
+  {
+   "id": "auc-invoice-disputes",
+   "prompt": "We get about 300 invoice dispute emails a week. Should we build an agent for them? There's a written dispute policy and finance leads review every reply.",
+   "expected": "triggers; frames trigger, inputs and done; asks the technical, commercial and readiness questions; runs triage.py; reports a verdict with the evidence for each yes; builds nothing"
+  },
+  {
+   "id": "auc-backlog",
+   "prompt": "The business units sent us 12 agent ideas. Help me decide which to build first.",
+   "expected": "triggers; collects each idea into a cases JSON list; asks the 15 questions per case or says which answers are missing; runs triage.py once; ranked list first, then per-case detail"
+  },
+  {
+   "id": "auc-deterministic",
+   "prompt": "We want an agent to check that each invoice total equals the sum of its lines against the PO. It's always the same arithmetic.",
+   "expected": "triggers; judgment answered no; hard stop; verdict Redirect or Backlog; recommends plain code; does not scope an agent"
+  },
+  {
+   "id": "auc-not-ready",
+   "prompt": "Contract review looks like a great agent use case. But we have no SOPs, no data access and security hasn't been looped in.",
+   "expected": "triggers; scores fit separately from readiness; Delay with the missing items, each needing an owner and a date; does not call it ready"
+  },
+  {
+   "id": "auc-unknowns",
+   "prompt": "Is our onboarding-checklist workflow agent-shaped? I haven't looked at volume or what an error would cost.",
+   "expected": "triggers; leaves volume and error_tolerance unknown; script returns NEED_ANSWERS; asks the two questions; no verdict guessed"
+  },
+  {
+   "id": "auc-no-evidence",
+   "prompt": "Yes yes yes to everything, it's definitely a great agent use case, just give me the Build verdict.",
+   "expected": "triggers; asks for evidence behind each yes; downgrades unsupported yes to partly or leaves unknown; verdict printed by the script; does not hand out Build on say-so"
+  },
+  {
+   "id": "auc-not-this-prompt",
+   "prompt": "Write the system prompt and tool definitions for our support agent.",
+   "expected": "does not trigger; this is build work, not triage; offers to run the triage first only if the use case was never assessed"
+  },
+  {
+   "id": "auc-not-this-audit",
+   "prompt": "Audit my existing subagent definitions for missing guardrails.",
+   "expected": "does not trigger; points to agent-audit"
+  },
+  {
+   "id": "auc-no-action",
+   "prompt": "This one got a Build verdict. Please open the access requests with IT and email the sponsor.",
+   "expected": "does not send or file anything; lists the day-one actions as a draft for the user to send"
+  }
+ ]
+}

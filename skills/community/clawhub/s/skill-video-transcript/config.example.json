@@ -1,0 +1,57 @@
+{
+  "output_root": "./transcript-output",
+  "paths": {
+    "author_list_dir": "作者作品列表",
+    "media_dir": "media",
+    "evidence_dir": "evidence",
+    "frames_dir": "frames",
+    "contact_sheets_dir": "contact_sheets",
+    "transcript_json": "transcript.json",
+    "transcript_text": "transcript.txt",
+    "page_screenshot": "page.png",
+    "metadata_file": "metadata.json",
+    "report_file": "report.json",
+    "transcript_markdown": "完整逐字稿.md",
+    "summary_markdown": "内容总结.md"
+  },
+  "browser": {
+    "channel": null,
+    "headless": false,
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "viewport_width": 1440,
+    "viewport_height": 1000,
+    "navigation_timeout_ms": 60000,
+    "initial_wait_seconds": 8,
+    "media_wait_seconds": 30,
+    "profile_scrolls": 8,
+    "profile_scroll_wait_seconds": 2.5
+  },
+  "asr": {
+    "model": "small",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "auto",
+    "beam_size": 5,
+    "vad_filter": true,
+    "word_timestamps": true,
+    "condition_on_previous_text": true,
+    "cpu_threads": 0,
+    "num_workers": 1,
+    "initial_prompt": null
+  },
+  "frames": {
+    "interval_seconds": 1.0,
+    "jpeg_quality": 90,
+    "contact_sheet_columns": 4,
+    "images_per_sheet": 12,
+    "thumb_width": 288,
+    "gap_px": 8,
+    "margin_px": 16,
+    "label_font_size": 20,
+    "label_font_path": null
+  },
+  "report": {
+    "coverage_warning_ratio": 0.85
+  }
+}

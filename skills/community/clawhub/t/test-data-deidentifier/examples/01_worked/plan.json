@@ -1,0 +1,575 @@
+{
+ "tables": {
+  "customers": {
+   "file": "customers.csv",
+   "rows_sampled": 40,
+   "columns": [
+    {
+     "column": "customer_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "100% unique values; name looks like an id",
+      "join key shared with another table"
+     ],
+     "non_empty": 40,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "xxxx-999999",
+      "xxxx-999999"
+     ],
+     "domain": "support_tickets.customer_id",
+     "entity": true
+    },
+    {
+     "column": "first_name",
+     "type": "first_name",
+     "action": "fake_first_name",
+     "quasi": false,
+     "evidence": [
+      "100% of sampled values look like first_name",
+      "column name suggests first_name"
+     ],
+     "non_empty": 40,
+     "unique_share": 0.475,
+     "examples_masked": [
+      "xxxx",
+      "xxxxx"
+     ],
+     "domain": "customers.first_name"
+    },
+    {
+     "column": "last_name",
+     "type": "last_name",
+     "action": "fake_last_name",
+     "quasi": false,
+     "evidence": [
+      "95% of sampled values look like last_name",
+      "column name suggests last_name"
+     ],
+     "non_empty": 40,
+     "unique_share": 0.475,
+     "examples_masked": [
+      "xxxxxx",
+      "xxxxx"
+     ],
+     "domain": "customers.last_name"
+    },
+    {
+     "column": "email",
+     "type": "email",
+     "action": "fake_email",
+     "quasi": false,
+     "evidence": [
+      "100% of sampled values look like email"
+     ],
+     "non_empty": 40,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "xxxx.xxxxxx99@xxxxxxx.xxx",
+      "xxxxx.xxxxx99@xxxxxxx.xxx"
+     ],
+     "domain": "customers.email"
+    },
+    {
+     "column": "phone",
+     "type": "phone",
+     "action": "fake_phone",
+     "quasi": false,
+     "evidence": [
+      "100% of sampled values look like phone"
+     ],
+     "non_empty": 40,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "(999) 999-9999",
+      "999 9999 9999"
+     ],
+     "domain": "customers.phone"
+    },
+    {
+     "column": "date_of_birth",
+     "type": "date_of_birth",
+     "action": "generalise_date",
+     "quasi": true,
+     "evidence": [
+      "column name suggests date_of_birth"
+     ],
+     "non_empty": 40,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "9999-99-99",
+      "9999-99-99"
+     ],
+     "domain": "customers.date_of_birth"
+    },
+    {
+     "column": "gov_id",
+     "type": "national_id",
+     "action": "fake_id_auto",
+     "quasi": false,
+     "evidence": [
+      "100% of sampled values look like national_id"
+     ],
+     "non_empty": 40,
+     "unique_share": 0.075,
+     "examples_masked": [
+      "999-99-9999",
+      "xx999999x"
+     ],
+     "domain": "customers.gov_id"
+    },
+    {
+     "column": "address_line1",
+     "type": "street_address",
+     "action": "fake_address",
+     "quasi": false,
+     "evidence": [
+      "100% of sampled values look like street_address"
+     ],
+     "non_empty": 40,
+     "unique_share": 0.95,
+     "examples_masked": [
+      "999 xxxx xxxx",
+      "999 xxx xxxxx"
+     ],
+     "domain": "customers.address_line1"
+    },
+    {
+     "column": "postcode",
+     "type": "postcode",
+     "action": "generalise_postcode",
+     "quasi": true,
+     "evidence": [
+      "100% of sampled values look like postcode"
+     ],
+     "non_empty": 40,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "99999",
+      "x9 9xx"
+     ],
+     "domain": "customers.postcode"
+    },
+    {
+     "column": "gender",
+     "type": "gender",
+     "action": "keep",
+     "quasi": true,
+     "evidence": [
+      "column name suggests gender"
+     ],
+     "non_empty": 40,
+     "unique_share": 0.05,
+     "examples_masked": [
+      "x",
+      "x"
+     ],
+     "domain": "customers.gender"
+    },
+    {
+     "column": "country",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 40,
+     "unique_share": 0.05,
+     "examples_masked": [
+      "xx",
+      "xx"
+     ],
+     "domain": "customers.country"
+    },
+    {
+     "column": "segment",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 40,
+     "unique_share": 0.075,
+     "examples_masked": [
+      "xxxxxxx",
+      "xxxxxxx"
+     ],
+     "domain": "customers.segment"
+    },
+    {
+     "column": "credit_score",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 40,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "999",
+      "999"
+     ],
+     "domain": "customers.credit_score"
+    }
+   ]
+  },
+  "accounts": {
+   "file": "accounts.csv",
+   "rows_sampled": 65,
+   "columns": [
+    {
+     "column": "account_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "100% unique values; name looks like an id",
+      "join key shared with another table"
+     ],
+     "non_empty": 65,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "xx99999999",
+      "xx99999999"
+     ],
+     "domain": "transactions.account_id"
+    },
+    {
+     "column": "customer_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "join key shared with another table"
+     ],
+     "non_empty": 65,
+     "unique_share": 0.615,
+     "examples_masked": [
+      "xxxx-999999",
+      "xxxx-999999"
+     ],
+     "domain": "support_tickets.customer_id"
+    },
+    {
+     "column": "account_number",
+     "type": "account_number",
+     "action": "fake_digits",
+     "quasi": false,
+     "evidence": [
+      "column name suggests account_number"
+     ],
+     "non_empty": 65,
+     "unique_share": 0.662,
+     "examples_masked": [
+      "9999999999",
+      "9999999999"
+     ],
+     "domain": "accounts.account_number"
+    },
+    {
+     "column": "opened",
+     "type": "date",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [
+      "date values"
+     ],
+     "non_empty": 65,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "9999-99-99",
+      "9999-99-99"
+     ],
+     "domain": "accounts.opened"
+    },
+    {
+     "column": "type",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 65,
+     "unique_share": 0.031,
+     "examples_masked": [
+      "xxxxxxx",
+      "xxxxxxx"
+     ],
+     "domain": "accounts.type"
+    },
+    {
+     "column": "balance",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 65,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "99999.99",
+      "99999.99"
+     ],
+     "domain": "accounts.balance"
+    }
+   ]
+  },
+  "cards": {
+   "file": "cards.csv",
+   "rows_sampled": 65,
+   "columns": [
+    {
+     "column": "card_number",
+     "type": "card_number",
+     "action": "fake_card",
+     "quasi": false,
+     "evidence": [
+      "100% of sampled values look like card_number"
+     ],
+     "non_empty": 65,
+     "unique_share": 0.062,
+     "examples_masked": [
+      "9999999999999999",
+      "9999999999999999"
+     ],
+     "domain": "cards.card_number"
+    },
+    {
+     "column": "account_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "100% unique values; name looks like an id",
+      "join key shared with another table"
+     ],
+     "non_empty": 65,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "xx99999999",
+      "xx99999999"
+     ],
+     "domain": "transactions.account_id"
+    },
+    {
+     "column": "expiry",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 65,
+     "unique_share": 0.646,
+     "examples_masked": [
+      "99/99",
+      "99/99"
+     ],
+     "domain": "cards.expiry"
+    }
+   ]
+  },
+  "transactions": {
+   "file": "transactions.csv",
+   "rows_sampled": 255,
+   "columns": [
+    {
+     "column": "txn_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "100% unique values; name looks like an id"
+     ],
+     "non_empty": 255,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "x9999999",
+      "x9999999"
+     ],
+     "domain": "transactions.txn_id"
+    },
+    {
+     "column": "account_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "join key shared with another table"
+     ],
+     "non_empty": 255,
+     "unique_share": 0.255,
+     "examples_masked": [
+      "xx99999999",
+      "xx99999999"
+     ],
+     "domain": "transactions.account_id"
+    },
+    {
+     "column": "date",
+     "type": "date",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [
+      "date values"
+     ],
+     "non_empty": 255,
+     "unique_share": 0.725,
+     "examples_masked": [
+      "9999-99-99",
+      "9999-99-99"
+     ],
+     "domain": "transactions.date"
+    },
+    {
+     "column": "amount",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 255,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "999.99",
+      "-99.99"
+     ],
+     "domain": "transactions.amount"
+    },
+    {
+     "column": "merchant",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 255,
+     "unique_share": 0.024,
+     "examples_masked": [
+      "xxxxxx",
+      "xxxx"
+     ],
+     "domain": "transactions.merchant"
+    }
+   ]
+  },
+  "support_tickets": {
+   "file": "support_tickets.csv",
+   "rows_sampled": 25,
+   "columns": [
+    {
+     "column": "ticket_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "100% unique values; name looks like an id"
+     ],
+     "non_empty": 25,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "xx99999",
+      "xx99999"
+     ],
+     "domain": "support_tickets.ticket_id"
+    },
+    {
+     "column": "customer_id",
+     "type": "identifier",
+     "action": "pseudonymise",
+     "quasi": false,
+     "evidence": [
+      "100% unique values; name looks like an id",
+      "join key shared with another table"
+     ],
+     "non_empty": 25,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "xxxx-999999",
+      "xxxx-999999"
+     ],
+     "domain": "support_tickets.customer_id"
+    },
+    {
+     "column": "created",
+     "type": "date",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [
+      "date values"
+     ],
+     "non_empty": 25,
+     "unique_share": 1.0,
+     "examples_masked": [
+      "9999-99-99",
+      "9999-99-99"
+     ],
+     "domain": "support_tickets.created"
+    },
+    {
+     "column": "category",
+     "type": "other",
+     "action": "keep",
+     "quasi": false,
+     "evidence": [],
+     "non_empty": 25,
+     "unique_share": 0.12,
+     "examples_masked": [
+      "xxxxxxx",
+      "xxxx"
+     ],
+     "domain": "support_tickets.category"
+    },
+    {
+     "column": "notes",
+     "type": "free_text",
+     "action": "scrub_text",
+     "quasi": false,
+     "evidence": [
+      "column name suggests free_text",
+      "text containing name (10), phone (6), card_number (5), email (5), street_address (3)"
+     ],
+     "non_empty": 25,
+     "unique_share": 0.8,
+     "examples_masked": [
+      "xxxxxxxx xxxxxxxxx xxxx xxxxxxxxxx, xx x",
+      "xxxx xxxxxxx xxxxxx xxxxx x xxxx xxxxxxx"
+     ],
+     "domain": "support_tickets.notes"
+    }
+   ]
+  }
+ },
+ "joins": [
+  {
+   "left": "customers.customer_id",
+   "right": "accounts.customer_id",
+   "overlap": 1.0
+  },
+  {
+   "left": "customers.customer_id",
+   "right": "support_tickets.customer_id",
+   "overlap": 1.0
+  },
+  {
+   "left": "accounts.account_id",
+   "right": "cards.account_id",
+   "overlap": 1.0
+  },
+  {
+   "left": "accounts.account_id",
+   "right": "transactions.account_id",
+   "overlap": 1.0
+  },
+  {
+   "left": "accounts.customer_id",
+   "right": "support_tickets.customer_id",
+   "overlap": 1.0
+  },
+  {
+   "left": "cards.account_id",
+   "right": "transactions.account_id",
+   "overlap": 1.0
+  }
+ ],
+ "sources": [
+  "../input/customers.csv",
+  "../input/accounts.csv",
+  "../input/cards.csv",
+  "../input/transactions.csv",
+  "../input/support_tickets.csv"
+ ]
+}

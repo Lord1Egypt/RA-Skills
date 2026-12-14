@@ -1,27 +1,17 @@
 ---
 name: capstone-proposal-coach
-slug: capstone-proposal-coach
-examples_zh:
-  - "题目是自动浇花系统，12月20日交开题，帮我搭框架"
-  - "文献综述怎么写？去哪找文献"
-  - "开题答辩老师会问什么？"
 examples_en:
   - "My capstone topic is an automatic plant-watering system, proposal due Dec 20 - help me build the framework"
   - "How do I structure the literature review section?"
   - "What will the panel ask in my proposal defense?"
-version: "1.1.0"
-display_name: "Capstone Proposal Coach (Embedded)"
-display_name_en: "Capstone Proposal Coach (Embedded)"
-displayName: "Capstone Proposal Coach"
-description_zh: "工程毕设/FYP 开题报告教练（嵌入式方向）：六章节逐节框架引导，系统框图与软硬件分工任务表，倒排里程碑每步带验收物，文献零编造只整理真实文献，含开题答辩预案与 AI 使用声明初稿。只出框架不代写。"
-description_en: "Capstone/FYP proposal coach for embedded engineering: section frameworks, system diagram and task split, milestones with acceptance artifacts, zero-fabrication references, defense prep, AI declaration draft. Coaching only. Use when a student writes a project proposal, literature review, technical route, project timeline, or prepares a proposal defense."
-description: "Capstone proposal coach: section frameworks, system diagram and task split, milestones with acceptance artifacts, zero-fabrication references, defense prep, AI declaration draft. Use when a student writes a project proposal, literature review, technical route, or timeline."
-author: fangcun
-agent_created: true
-summary: "Proposal frameworks, system diagram and task split, milestones with acceptance artifacts, zero-fabrication references, AI declaration draft. Coaching only."
+version: 1.1.1
+displayName: Capstone Proposal Coach (Embedded)
+description: "Capstone/FYP proposal coach for embedded engineering: section frameworks, system diagram and task split, milestones with acceptance artifacts, zero-fabrication references."
 
-license: MIT
+license: MIT-0
 ---
+
+
 
 # Capstone Proposal Coach (Embedded)
 
@@ -68,8 +58,6 @@ outline and say so out loud [VERIFY: stage names and numbers against your own co
 - **Length guidance** is given in the profile's unit, never in "chapters" alone.
 - **Whose sign-off decides** changes: course faculty (US/CA), supervisor or internal panel (EU),
   departmental ethics committee before any data collection (all profiles, if participants are involved).
-
-
 
 The six-section skeleton below is the common core; what differs is what the document is *for*:
 

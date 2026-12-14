@@ -4,6 +4,8 @@ Better Every Run is for small, factual learning moments that the user explicitly
 
 OpenClaw command name: `ber`.
 
+Run the examples from the active project. Replace `scripts/ber.js` with the full path to this skill’s bundled helper when installed elsewhere. A local `fix` or `remember` already has status `accepted`. That status alone gives no permission to edit another file.
+
 ## Normal Human Path
 
 Use one command for outcome corrections:
@@ -73,7 +75,7 @@ node scripts/ber.js card <lesson-id> --to skill --target SKILL.md
 node scripts/ber.js promote <lesson-id> --to skill --target SKILL.md
 ```
 
-Lesson cards record target hashes and scanner verdicts before promotion. Promotion appends a reviewable block only if the target has not changed since the card was written and the scanner verdict is clean.
+Show the user the card, including the target and proposed text. Wait for their approval before running `promote`. Lesson cards record target hashes and scanner verdicts before promotion. Promotion appends a reviewable block only if the target has not changed since the card was written and the scanner verdict is clean.
 
 ## Promote To Eval
 

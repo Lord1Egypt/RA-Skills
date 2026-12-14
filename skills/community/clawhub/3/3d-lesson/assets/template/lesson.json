@@ -1,0 +1,93 @@
+{
+  "title": "Queues and stacks",
+  "world": "office",
+  "stations": [
+    {
+      "name": "Lia",
+      "role": "Reception",
+      "info": "Lia logs each request as it arrives and issues a ticket."
+    },
+    {
+      "name": "Caio",
+      "role": "Sorting",
+      "info": "Caio arranges the tickets according to the rule you choose."
+    },
+    {
+      "name": "Bia",
+      "role": "Service desk",
+      "info": "Bia takes one ticket at a time and calls the next customer."
+    }
+  ],
+  "model": "In this fictional office, tickets arrive in order A, B, C. Nobody leaves early or gets priority. Each movement represents an operation. Animation times are illustrative.",
+  "sources": [
+    "NIST • Dictionary of Algorithms and Data Structures • Queue • https://xlinux.nist.gov/dads/HTML/queue.html",
+    "NIST • Dictionary of Algorithms and Data Structures • Stack • https://xlinux.nist.gov/dads/HTML/stack.html"
+  ],
+  "lessons": [
+    {
+      "title": "Who gets called first?",
+      "steps": [
+        {
+          "title": "Ticket C arrives",
+          "text": "Lia has already logged A and B. Watch where C lands on the counter. Which ticket do you think Bia will take first?",
+          "tip": "In the starting view, read the tickets from left to right. A has been waiting the longest.",
+          "speaker": 0,
+          "line": "One more request just came in. Where does C go?",
+          "from": 0,
+          "to": 3,
+          "token": "C",
+          "before": ["A", "B"],
+          "after": ["A", "B", "C"],
+          "event": "C joins the back of the queue",
+          "detail": "Adding an item to the back of a queue is called enqueueing. A and B keep their places when C arrives."
+        },
+        {
+          "title": "Bia calls ticket A",
+          "text": "Bia takes the ticket at the front of the queue. A arrived first, so it leaves first. This rule is called first in, first out (FIFO).",
+          "tip": "New tickets join at the back. The oldest ticket leaves from the front.",
+          "speaker": 2,
+          "line": "I’ll call A. Now B is at the front.",
+          "from": 3,
+          "to": 2,
+          "token": "A",
+          "before": ["A", "B", "C"],
+          "after": ["B", "C"],
+          "event": "A leaves the front of the queue",
+          "detail": "If D arrives after Bia takes A, it joins behind C. The queue is now B, C, D."
+        },
+        {
+          "title": "What if we change the rule?",
+          "text": "Start again with all three tickets. Keep the arrival order fixed and compare the first ticket Bia takes from a queue and a stack.",
+          "tip": "Switch between Queue and Stack. Which ticket reaches Bia each time?",
+          "speaker": 1,
+          "line": "With a queue, I put the oldest ticket first.",
+          "from": 3,
+          "to": 2,
+          "token": "A",
+          "before": ["A", "B", "C"],
+          "after": ["B", "C"],
+          "event": "Queue • A leaves first",
+          "detail": "After two removals, the queue holds C and the stack holds A. B leaves second in both cases.",
+          "choice": "Queue · FIFO",
+          "variant": {
+            "choice": "Stack · LIFO",
+            "layout": "stack",
+            "token": "C",
+            "after": ["A", "B"],
+            "line": "I put C on top, so Bia takes it first.",
+            "event": "Stack • C leaves first",
+            "text": "In a stack, the last ticket added is the first one out. This is last in, first out (LIFO). When Bia takes C, B becomes the new top ticket.",
+            "tip": "You add and remove tickets at the same end of a stack, the top."
+          }
+        }
+      ],
+      "quiz": {
+        "ask": "Lia adds D, E and F to an empty stack in that order. Which ticket will Bia take first?",
+        "options": ["D", "E", "F"],
+        "answer": 2,
+        "why": "F is on top because it arrived last. D would leave first in a FIFO queue.",
+        "review": 2
+      }
+    }
+  ]
+}

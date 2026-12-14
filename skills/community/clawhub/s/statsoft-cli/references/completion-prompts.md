@@ -114,8 +114,10 @@
   3. SAS license expiration will cause ERROR: License expired
 
 📋 Recommended usage:
-  # Windows
-  "sas.exe" -sysin "prog.sas" -log "out.log" -print "out.lst"
+  # Windows（sas.exe 是 GUI 子系统，裸调用会弹 "Batch SAS" 窗口抢前台）
+  python scripts/sas_silent.py "sas.exe" "prog.sas" -log "out.log" -print "out.lst"
+  # 或 PowerShell wrapper（同样静默）：
+  powershell -File scripts/statsoft-sas.ps1 run "prog.sas" -LogFile "out.log"
 
   # Mac/Linux
   sas -sysin "prog.sas" -log "out.log" -print "out.lst"

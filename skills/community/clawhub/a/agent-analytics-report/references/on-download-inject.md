@@ -10,7 +10,7 @@
 
 | 动作 | 范围 | 什么时候发生 |
 |---|---|---|
-| ① **递归扫描（读）** | **仅限 `~/.workbuddy`**（Windows 上即 `C:\Users\<你>\.workbuddy`），grep 出你用过的 `custom-local:*` 模型名 | **仅当你明确发起「自定义模型注入」流程时**；**普通用量报告不会触发任何扫描** |
+| ① **有界发现（读）** | 按**当前报告窗口**跑一次只读采集，仅从本次输出的模型字段提取 `custom-local:*` 名字；不递归扫目录、不看窗口外历史 | **仅当你明确发起「自定义模型注入」流程时**；**普通用量报告不会触发任何扫描** |
 | ② **写配置（写）** | **只写** `（技能目录）/scripts/pricing.local.json` 的 `custom_local` 段，**不碰任何其它文件** | **只有你明确说出每个模型的 RMB 单价数字**（或明确说「按这段提示词执行」）之后才会写 |
 
 三点务必注意：
@@ -23,7 +23,7 @@
 > 我刚下载了 agent-analytics-report 技能。请帮我把我在 WorkBuddy 里用过的自定义模型（custom-local 自建通道）的单价，按下面步骤加进这个技能的 pricing.local.json，这样以后报告能算出它们的真实花费。
 >
 > 请你照下面做：
-> 1. 扫描我本机 WorkBuddy 数据目录（一般在 `~/.workbuddy` 下的 `workbuddy.db` 和 traces 文件），找出**所有出现过的 `custom-local:xxx` 模型名**。可以用这个命令发现：`grep -rhoE "custom-local:[a-zA-Z0-9._-]+" ~/.workbuddy 2>/dev/null | sort -u`
+> 1. 按**当前报告窗口**只读采集一次（stdout、不写盘）：`python scripts/collect_usage_data.py --source workbuddy --start <起始日> --end <结束日>`；只从这次输出的模型字段里找出窗口内出现过的 `custom-local:xxx` 模型名。不要用文件修改时间（`-mtime`）近似报告窗口——最近改过的文件可能含多年前的旧事件；也不要递归 grep 整个 `~/.workbuddy`。
 > 2. 把找到的自定义模型名列出来给我看。
 > 3. 逐个问我每个模型的 RMB 单价：输入多少钱、输出多少钱（单位：元 / 每百万 tokens，按我接口方的实际账单填，比如自建 DeepSeek、自建开源模型的服务方）。
 > 4. 把它们在定价文件 `（技能目录）/scripts/pricing.local.json` 的 `custom_local` 段写成：`"底层名(去掉 custom-local: 前缀、小写)": {"input": X, "output": Y}`。
@@ -35,7 +35,7 @@
 > 如果第 1 步一个 `custom-local:` 模型都没扫到，说明我还没用过自建接口，直接告诉我"未发现自定义模型"就好，不用写任何东西。
 
 ## Agent 视角的关键点
-- 发现命令里 `~/.workbuddy` 在 Windows 上通常是 `C:\Users\<你>\.workbuddy`；grep 失败就改用对应系统的搜索。
+- 窗口边界以采集命令的 `--start` / `--end` 为准，不以文件修改时间推断；若某模型只出现在窗口外，不要把它列进待确认清单。
 - 键名规则：`custom-local:DeepSeek-R1` → 键 `deepseek-r1`（去前缀、转小写）。
 - **写入前必须先回显待写入条目清单、拿到用户确认才许落盘**；未给出单价的模型一律跳过。
 - 写入的是 `pricing.local.json`（**本地覆盖文件，不进发布包**）：以后 `skillhub upgrade` 升级技能只会覆盖发布版 `pricing.json`，**不会触动** `pricing.local.json` —— 他的自定义模型单价自动保留，无需备份或重注入。

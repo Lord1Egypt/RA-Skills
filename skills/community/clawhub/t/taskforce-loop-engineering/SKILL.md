@@ -26,26 +26,26 @@ Official distribution:
 - license: Apache-2.0
 - runtime requirement: Node.js 22 or newer
 
-Every install command below pins the exact package version this skill was released with, `0.16.24`, which is built from the `v0.16.24` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.24`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
+Every install command below pins the exact package version this skill was released with, `0.16.27`, which is built from the `v0.16.27` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.27`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
 
 Install the CLI globally from npm:
 
 ```bash
 node --version
-npm install -g taskforce-loop-engineering@0.16.24
+npm install -g taskforce-loop-engineering@0.16.27
 loop-engineering --help
 ```
 
 For a temporary read-only invocation without a global install:
 
 ```bash
-npx -p taskforce-loop-engineering@0.16.24 loop-engineering --help
+npx -p taskforce-loop-engineering@0.16.27 loop-engineering --help
 ```
 
 For source-based development, clone the official repository and install its dependencies:
 
 ```bash
-git clone --branch v0.16.24 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
+git clone --branch v0.16.27 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
 cd taskforce-loop-engineering
 npm install
 npm run check
@@ -218,6 +218,8 @@ For OpenClaw workers, follow `references/context-budget.md` before long-running 
 
 Checkpoints are written per deliverable batch, not per action. Before each dispatch the runner writes `current_state.json` in the task runtime directory (`LOOP_CURRENT_STATE_FILE`): the current plan and milestone, the open items of the latest (effective) acceptance reviews only, pending amendments, the newest checkpoint of each milestone and `max_sequence`, bounded in size however long the history is. Workers read it first and open older checkpoints or reviews only for a specific detail; findings it does not list are resolved and are not re-investigated. Within one run the worker keeps rewriting the one checkpoint assigned to it (`checkpoint_schema.checkpoint_id`; the checkpoint fence keeps in-run rewrites of that id) instead of writing a new checkpoint for each small fix or correction, and sets `ready_for_acceptance` only when the batch is complete, verified and acceptable (`in_progress` until then). The checkpoint schema and acceptance rules are unchanged. A dispatcher generated before this does not point the worker at `LOOP_CURRENT_STATE_FILE` (the runner still sets it); the platform doctor reports it as outdated. An `in_progress` checkpoint still records the verification done so far; then the task continues by itself, up to `retry.maxBatchContinuations` runs. Notification and continuation settings belong in `configs/loops/queues/<queue>.local.json`, which installers never rewrite. Resolve paths against the resume manifest's workspace root; preserve authority, amendments, and action receipts across session rotation. A handoff is incomplete work, not acceptance. Verify the installed dispatcher and queue policy before claiming these protections are active.
 
+The task's `checkpoints/` directory is reserved for reviewable checkpoint JSON. Put doctor output, project-item submission receipts, source pins, logs and other auxiliary evidence under a separate `evidence/` directory or as non-JSON evidence files; reference their exact paths and hashes from the checkpoint. Do not write `loop-doctor.json` or `project-item-submission.json` into `checkpoints/`: the reviewer will treat them as incomplete checkpoints. A narrow relay recovery may continue after those two historical mistakes only when an independent local project-item acceptance receipt and substantive accepted checkpoint are intact, every accepted evidence hash still matches, and no other review failed. It does not turn the development task into a pass, waive full-row review, or bypass human/external gates.
+
 ## Task vs Project Classification
 
 Classify scope before enqueueing. For scope inference, task-level gate reconciliation and effective acceptance reviews, follow [scope and task acceptance](references/scope-task-acceptance.md). Verify the generated contract against the original request; inference is heuristic, not authority.
@@ -240,6 +242,10 @@ For a project-level objective:
 6. Stop only when total project acceptance passes, or a genuine human authorization/product decision/external-state blocker prevents meaningful progress.
 
 For project continuations (explicit or inferred scope), preserve worker-authored plans and reread durable plans after dispatch. Progress means a committed milestone newly passes acceptance, including repairing an existing failed milestone; extra checkpoint files or re-emitting accepted milestones do not count. Accepted progress must match durable checkpoint/milestone identity even for a single planned milestone; changing only the plan ID cannot transfer old acceptance to new work. A no-progress continuation stops for revision instead of requeueing. Acceptance refresh re-evaluates changed plans and rebuilds legacy judgements missing coverage once.
+
+For an auto-relay project, bind each implementation task to one concrete backlog item (`projectId` and `backlogItemId`) before allowing a long continuation. Define that item's complete clauses, source-bound evidence and independent review; a queue task's `ready_to_apply` judgement alone does not accept the item or advance the project. Where relay can carry the project on (an in-progress acceptance ledger) and the task came from a full conversation source (channel, target, account and message id), the runner stops an unbound auto-relay project task on its fourth validated context handoff by default (`retry.maxUnboundProjectHandoffs: 3` permits three), with `handoff_scope_required`; do not requeue it or raise the limit to keep a broad task running. Preserve its checkpoints, split the remaining local work into bounded items, and resume through the ordinary item review and relay path. In such a project, route a user's "continue the project" (or "continue <item>") as is: the router starts the next startable item, or the named one, as a bound task, and replies with the reason when none can start; do not rephrase it into a broad new request. A bound task keeps the existing generic handoff cap and all human/external gates. See [context budget and recovery](references/context-budget.md).
+
+Diagnose apparent looping with the read-only `diagnostic-snapshot`: compare each task's `contextHandoffCount`, `contextHandoffLimit` and `handoffSignal` with its final judgement, accepted item reviews, authoritative backlog/ledger and source-pinned verification receipts. `unbound_project_handoffs` is a structural warning, not proof that no code changed; `approaching_handoff_limit` is a budget warning, not permission to promote. Do not count a running, duplicate or source-stale full-suite job as PASS. Use a registered native supervised-verification receipt for a finite wait; never invent one for an ad hoc process. Stop with the precise remaining clause when authentic evidence or an owner decision is needed.
 
 Never silently narrow a complete-project request into “first milestone” and call that the Loop complete. A single queue task or milestone may be complete while the project remains active.
 

@@ -1,0 +1,26 @@
+ticket_id,customer_id,created,category,notes
+TK00001,CUST-100001,2026-08-19,account,"Customer satisfied with resolution, no further action."
+TK00002,CUST-100002,2026-05-19,card,"Liam Johnson called about a card dispute, callback on 020 7946 0956."
+TK00003,CUST-100005,2026-06-03,complaint,"Customer satisfied with resolution, no further action."
+TK00004,CUST-100006,2026-06-15,account,Spoke to Chen. Says card ending 5100 was stolen; full number 5105105105105100.
+TK00005,CUST-100007,2026-05-08,complaint,Address change to 60 Station Road requested by Carlos Khan.
+TK00006,CUST-100009,2026-08-27,account,"Priya Johnson called about a card dispute, callback on 0161 496 0149."
+TK00007,CUST-100010,2026-01-18,account,"Customer satisfied with resolution, no further action."
+TK00008,CUST-100011,2026-07-31,complaint,Customer asked to update email to mwang@example.net; verified DOB.
+TK00009,CUST-100012,2026-04-02,complaint,Customer asked to update email to erossi@example.net; verified DOB.
+TK00010,CUST-100013,2026-03-05,complaint,Customer asked to update email to lhughes@example.net; verified DOB.
+TK00011,CUST-100015,2026-09-14,account,"Priya Patel called about a card dispute, callback on (692) 555-0164."
+TK00012,CUST-100018,2026-08-14,account,Customer asked to update email to otaylor@example.net; verified DOB.
+TK00013,CUST-100019,2026-09-18,card,"Customer satisfied with resolution, no further action."
+TK00014,CUST-100020,2026-07-06,complaint,Address change to 6 Church Lane requested by Chen Patel.
+TK00015,CUST-100021,2026-05-05,card,Address change to 11 Park Avenue requested by Grace Taylor.
+TK00016,CUST-100022,2026-10-06,account,"Emma Okafor called about a card dispute, callback on (422) 555-0179."
+TK00017,CUST-100023,2026-08-16,complaint,Spoke to Ivan. Says card ending 1881 was stolen; full number 4012888888881881.
+TK00018,CUST-100024,2026-09-23,account,Spoke to Elena. Says card ending 1881 was stolen; full number 4012888888881881.
+TK00019,CUST-100028,2026-11-18,account,"Customer satisfied with resolution, no further action."
+TK00020,CUST-100031,2026-02-07,complaint,"Priya Silva called about a card dispute, callback on (663) 555-0181."
+TK00021,CUST-100032,2026-05-27,account,Customer asked to update email to ltaylor@example.net; verified DOB.
+TK00022,CUST-100033,2026-11-01,card,Spoke to Priya. Says card ending 4444 was stolen; full number 5555555555554444.
+TK00023,CUST-100034,2026-11-17,account,Spoke to Maria. Says card ending 5100 was stolen; full number 5105105105105100.
+TK00024,CUST-100035,2026-07-03,account,"Customer satisfied with resolution, no further action."
+TK00025,CUST-100039,2026-05-28,card,"Maria Martinez called about a card dispute, callback on (372) 555-0190."

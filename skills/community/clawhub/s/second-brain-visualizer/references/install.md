@@ -77,7 +77,7 @@ const MODEL = process.env.SBV_MODEL || 'maple/gpt-oss-120b';
 Or set environment variables instead of editing the files:
 
 ```bash
-export OPENCLAW_VAULT="/Users/yourname/.openclaw/vault"
+export OPENCLAW_VAULT="$HOME/.openclaw/vault"
 export OPENCLAW_GATEWAY="http://127.0.0.1:18789"
 export SBV_MODEL="maple/gpt-oss-120b"
 ```

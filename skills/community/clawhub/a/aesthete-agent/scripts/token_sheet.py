@@ -308,14 +308,16 @@ def emit(hexes, name="", brand="", dark=False, out_base="tokens", contrast="stan
             hx = steps12.get(i, "CCCCCC")
             block += (f"  --step-{i:02d}-{role}-a12: color-mix(in oklab, #{hx} 12%, transparent);\n")
         block += "}\n"
-        # 0.32 暗色别名块:六核心面/墨变量随系统 scheme 自动换幕(文字/强调已双幕成对,不换)
+        # 0.37 双向别名:主幕之外,对侧幕随系统 scheme 换幕(light 主→dark 别名;dark 主→light 别名)
         try:
-            dt, _dr, _dp = build_tokens([h.lstrip("#").upper() for h in hexes],
-                                        name, brand, dark=True, need=need)
-            block += ("/* 暗色别名(0.32):跟随系统 scheme 换幕——六核心面/墨;night/paper 双幕对不换 */\n"
-                      "@media (prefers-color-scheme: dark){\n:root{\n")
+            alt_dark = not dark
+            vt, _vr, _vp = build_tokens([h.lstrip("#").upper() for h in hexes],
+                                        name, brand, dark=alt_dark, need=need)
+            scheme = "dark" if alt_dark else "light"
+            block += (f"/* {scheme} 别名(0.37 双向):跟随系统 scheme 换幕——六核心面/墨 */\n"
+                      f"@media (prefers-color-scheme: {scheme}){{\n:root{{\n")
             for k in ("bg", "bg_raised", "ink", "ink_muted", "line"):
-                block += f"  --{k.replace('_', '-')}:#{dt[k]};\n"
+                block += f"  --{k.replace('_', '-')}:#{vt[k]};\n"
             block += "}\n}\n"
         except Exception:
             pass

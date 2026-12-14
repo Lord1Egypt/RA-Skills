@@ -37,7 +37,7 @@ Full agent instructions: [`skills/vmware-harden/SKILL.md`](../../../skills/vmwar
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.20.1"
+uv tool install "vmware-harden[collectors]==1.22.0"
 vmware-harden --help
 ```
 
@@ -53,10 +53,10 @@ Target, credential and local data setup: [setup guide](../../../skills/vmware-ha
 # through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool
 # install` gives each tool its own environment — installing them separately
 # puts them where harden cannot import them from.
-uv tool install "vmware-harden[collectors]==1.20.1"
+uv tool install "vmware-harden[collectors]==1.22.0"
 
 # Reporting on an existing twin DB needs no collectors:
-#   uv tool install vmware-harden==1.20.1
+#   uv tool install vmware-harden==1.22.0
 
 # List built-in baselines
 vmware-harden baseline list
@@ -113,6 +113,39 @@ per-node case was, too. See RELEASE_NOTES.md.
 The two lists call for different work: the first is waiting on a collector, the
 second on that node's reachability and the scanning account's privileges.
 
+#### VM Tools evidence on violation rows
+
+Every reported VM violation row — JSON and text reports, the CSV
+`component_evidence` field, and MCP `list_violations` at all depths — carries
+`component_evidence`: the raw snapshot-local GuestInfo values
+`guest.toolsVersion`, `guest.toolsRunningStatus` and `guest.guestId`. The
+collector reads them in the same batched property pass that already gathers the
+other VM security attributes, so adding them costs no extra per-VM request.
+
+The projection deliberately stops at observation:
+
+| Field | Meaning |
+| --- | --- |
+| `source` | `"vSphere GuestInfo"` when the batched pass ran; `null` when it did not, so a failed pass is never dressed as an empty read. |
+| `target`, `node_id`, `snapshot_id` | Which snapshot and reported node this evidence belongs to. |
+| `raw_version` | The version string vSphere reported, with control/format characters stripped; `null` when absent or only whitespace. Sentinels such as `N/A` stay visible as what was reported. |
+| `running_status`, `guest_id` | Raw status and guest identifier; `null` when absent. |
+| `collection_completed_at` | When the scan finished — a scan time, not a guest observation time. |
+| `release_version`, `platform`, `architecture` | Always `null` — no verified mapping from a Tools build to a release, OS or architecture ships with this version. |
+| `source_observed_at`, `source_health` | Guest observation time is unavailable and source health is `unknown`. |
+| `current_verdict` | Always `unknown`: this is not a CVE verdict. |
+| `unknown_reasons` | Why the record is incomplete — disconnected VM, Tools not running, sentinel values (`0`, `N/A`, `unknown`), blank values, unverified mapping, missing observation time, or a second pass that did not run. |
+
+The row describes only the nodes that appear in an existing report; it is not a
+complete Tools inventory, and a missing second pass never drops the violation
+rows it already had. Evidence is read from the snapshot state, not the mutable
+inventory, so a later collection cannot rewrite what an old report said. A
+snapshot that predates the fields reports the evidence as uncollected
+(`unknown_reasons: ["Tools evidence not collected in this snapshot"]`). A
+missing node or snapshot row yields `null` in JSON and CSV; text output omits
+the `Component evidence:` line instead. Real collection and platform mapping
+remain NOT_TESTED.
+
 
 #### Offline / Air-Gapped Install (from source)
 
@@ -166,7 +199,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-harden": {
       "command": "uvx",
-      "args": ["--from", "vmware-harden[collectors]==1.20.1", "vmware-harden-mcp"],
+      "args": ["--from", "vmware-harden[collectors]==1.22.0", "vmware-harden-mcp"],
       "env": {
         "VMWARE_AIOPS_CONFIG": "~/.vmware-aiops/config.yaml"
       }
@@ -253,10 +286,12 @@ fixed or other-product CVEs do not contribute to that node's KEV flag. Each rule
 the advisory's severity. Verdicts describe build exposure; guest configuration and
 exploitability require separate evidence. Missing mappings remain unknown.
 
-The advisory coverage boundary remains **2026-10-19**. Shipped KEV flags were checked
-against CISA snapshot **2026.11.06** on 2026-11-08; their provenance is separate from a
-user's optional online refresh. Updating an entry does not imply that every newer
-advisory has been added.
+The advisory coverage boundary is **2026-12-12**. Two response matrices (VMSA-2020-0023
+and VMSA-2024-0013) were read on that date and their ESXi fixes added from the build
+printed in the matrix, confirmed on the matching release-notes build line; the Broadcom
+build-number KB was unreadable. Shipped KEV flags were rechecked against CISA snapshot
+**2026.12.11** on 2026-12-12; their provenance is separate from a user's optional online
+refresh. Updating these entries does not imply that every newer advisory has been added.
 
 **Optional refresh.** `vmware-harden advisories update` downloads the CISA KEV feed (and, with
 `--nvd`, NVD scores) into `~/.vmware-harden/advisories-cache.json`, which the catalog loader
@@ -441,9 +476,10 @@ names remain coverage gaps instead of absence findings; a measured empty DFW
 inventory can still establish absence. NSX positive live validation is pending.
 
 `posture_drift` remains an intentionally reserved, unit-tested baseline-evolution
-helper; it is not a CLI/MCP feature. `diff_snapshots` is the supported pairwise
-library comparison, including persistence and scan-scope tests; the CLI uses
-the current drift path. Their existence does not establish dead-code defects
-or justify deleting library entry points. 9.x-specific controls are not added
+helper; it is not a CLI/MCP feature. Drift has one engine: `diff_since_prior`
+compares a scan with the latest prior scan that collected each node type, and
+`persist_events` stores its result. The retired pairwise comparison
+(`diff_snapshots`) had drifted from production semantics and was removed rather
+than kept as an unused library entry point. 9.x-specific controls are not added
 without an authoritative control definition and evidence source; inherited
 baselines do not prove 9.x appliance validation.

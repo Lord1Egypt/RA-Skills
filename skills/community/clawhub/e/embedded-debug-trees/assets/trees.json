@@ -1,0 +1,2472 @@
+{
+  "schema": "etk-debug-trees/1.1",
+  "trees": [
+    {
+      "id": "hardfault",
+      "title": "代码跑飞 / HardFault",
+      "rootcauses": [
+        "中断服务函数里调用非重入/阻塞函数（printf/malloc/延时）",
+        "栈溢出（局部大数组/递归/RTOS 任务栈给小了）",
+        "外设时钟未开就访问寄存器（RCC 使能遗漏）",
+        "DMA 缓冲区被编译器优化/放错内存段（DTCM 里 DMA 到不了）",
+        "中断优先级超过 BASEPRI 屏蔽线却调用了 FreeRTOS API（FromISR 后缀没加）"
+      ],
+      "children": [
+        {
+          "id": "get-frame",
+          "title": "取 fault 栈帧",
+          "symptom": "HardFault 已触发，先定位现场",
+          "action": "判断用 PSP 还是 MSP（EXC_RETURN bit2），取 PC/LR；有 RTOS 先分清是哪个任务的栈",
+          "verdict": "拿到出错 PC 后进入 CFSR 解读分支",
+          "keywords": [
+            "hardfault",
+            "cfsr",
+            "栈帧",
+            "psp",
+            "msp",
+            "crash",
+            "死机",
+            "跑飞"
+          ],
+          "refs": [
+            "ARMv7-M Architecture Reference Manual (DDI 0403)"
+          ],
+          "children": [
+            {
+              "id": "iaccvio",
+              "title": "非法地址访问（IACCVIOL/MUNSTALL）",
+              "symptom": "CFSR.IACCVIOL 或 MemManage 置位",
+              "action": "查 PC 指向：0xE0000000 段=函数指针未初始化；随机地址=野指针",
+              "verdict": "野指针/函数指针问题",
+              "fixes": [
+                "dump 调用栈，找最近的数组/指针操作",
+                "检查函数指针表初始化顺序"
+              ],
+              "keywords": [
+                "iaccvio",
+                "野指针",
+                "函数指针",
+                "非法访问"
+              ],
+              "refs": [
+                "ARMv7-M Architecture Reference Manual (DDI 0403)"
+              ],
+              "evidence": [
+                {
+                  "step": 1,
+                  "artifact": "CFSR.IACCVIOL",
+                  "expect": "指令访问违例是否置位",
+                  "how": "读 CFSR bit0"
+                },
+                {
+                  "step": 2,
+                  "artifact": "MMFAR",
+                  "expect": "违例地址是否有效",
+                  "how": "读 MMFAR 并对照 MPU/XN 区"
+                }
+              ],
+              "decision": {
+                "if": "IACCVIOL=1",
+                "then": "判定为执行了不可执行/MPU 禁止区",
+                "else": "查其他 CFSR 位"
+              },
+              "tool": {
+                "skill": "mcu-hardfault-live-verify",
+                "command": "读 CFSR/MMFAR",
+                "when": "有探针时"
+              }
+            },
+            {
+              "id": "precise",
+              "title": "精确总线错误（PRECISERR）",
+              "symptom": "CFSR.PRECISERR 置位，出错指令可直接定位",
+              "action": "查该指令访问的地址——通常是外设没开时钟就访问",
+              "verdict": "RCC 使能遗漏（最高频）或地址越界",
+              "fixes": [
+                "核对 RCC->AHB1ENR/APB1ENR/APB2ENR 对应位",
+                "用 embedded-register-verify check 复查全部寄存器写入"
+              ],
+              "keywords": [
+                "preciserr",
+                "总线错误",
+                "时钟",
+                "rcc",
+                "使能"
+              ],
+              "refs": [
+                "ARMv7-M Architecture Reference Manual (DDI 0403)"
+              ],
+              "evidence": [
+                {
+                  "step": 1,
+                  "artifact": "CFSR.PRECISERR",
+                  "expect": "精确总线错误是否置位",
+                  "how": "读 CFSR bit1"
+                },
+                {
+                  "step": 2,
+                  "artifact": "BFAR",
+                  "expect": "出错地址是否有效",
+                  "how": "读 BFAR 并对照外设/内存映射"
+                }
+              ],
+              "decision": {
+                "if": "PRECISERR=1",
+                "then": "PC 可直接定位到出错指令",
+                "else": "转 IMPRECISERR"
+              },
+              "tool": {
+                "skill": "mcu-hardfault-live-verify",
+                "command": "读 CFSR/BFAR + 反汇编 PC",
+                "when": "有探针时"
+              }
+            },
+            {
+              "id": "imprecise",
+              "title": "非精确总线错误（IMPRECISERR）",
+              "symptom": "CFSR.IMPRECISERR 置位，写缓冲延迟导致 PC 不准",
+              "action": "开启 write-through 或查 DMA 目标地址合法性",
+              "verdict": "DMA 目标地址错误或写缓冲时序",
+              "fixes": [
+                "核对 DMA 的 M0AR/M1AR 目标地址",
+                "暂时关写缓冲（SCnB 位）复现定位"
+              ],
+              "keywords": [
+                "impreciserr",
+                "dma",
+                "写缓冲",
+                "write buffer"
+              ],
+              "refs": [
+                "ARMv7-M Architecture Reference Manual (DDI 0403)"
+              ],
+              "see": "dma/corrupt",
+              "evidence": [
+                {
+                  "step": 1,
+                  "artifact": "CFSR.IMPRECISERR",
+                  "expect": "非精确总线错误是否置位",
+                  "how": "读 CFSR bit10"
+                },
+                {
+                  "step": 2,
+                  "artifact": "写缓冲",
+                  "expect": "是否开着写缓冲/未 DSB",
+                  "how": "查 SCB->ACTLR 与关键路径的 DSB/ISB"
+                }
+              ],
+              "decision": {
+                "if": "IMPRECISERR=1",
+                "then": "PC 不可信，需缩小写操作范围或关写缓冲",
+                "else": "转 PRECISERR"
+              },
+              "tool": {
+                "skill": "mcu-hardfault-live-verify",
+                "command": "关写缓冲复现 + 读 CFSR",
+                "when": "有探针时"
+              }
+            },
+            {
+              "id": "undefinstr",
+              "title": "未定义指令（UNDEFINSTR）",
+              "symptom": "CFSR.UNDEFINSTR 置位",
+              "action": "查函数指针是否跳到数据区；查中断向量表位置与编译优化",
+              "verdict": "函数指针/向量表错位",
+              "fixes": [
+                "核对 VTOR 偏移（Bootloader 跳 App 必查）",
+                "检查链接脚本的向量表段"
+              ],
+              "keywords": [
+                "undefinstr",
+                "未定义指令",
+                "向量表",
+                "vtor"
+              ],
+              "refs": [
+                "ARMv7-M Architecture Reference Manual (DDI 0403)"
+              ],
+              "evidence": [
+                {
+                  "step": 1,
+                  "artifact": "CFSR.UNDEFINSTR",
+                  "expect": "未定义指令是否置位",
+                  "how": "读 CFSR bit16"
+                },
+                {
+                  "step": 2,
+                  "artifact": "指令/对齐/FPU",
+                  "expect": "是否跳飞、非对齐访问或未开 FPU",
+                  "how": "反汇编 PC，查 CPACR"
+                }
+              ],
+              "decision": {
+                "if": "UNDEFINSTR=1",
+                "then": "判定为非法指令/FPU 未使能",
+                "else": "转 NOCP 分支"
+              },
+              "tool": {
+                "skill": "mcu-hardfault-live-verify",
+                "command": "读 CFSR + 反汇编",
+                "when": "有探针时"
+              }
+            },
+            {
+              "id": "stkerr",
+              "title": "栈溢出（STKERR/MSTKERR）",
+              "symptom": "CFSR.STKERR 或 MSTKERR 置位",
+              "action": "填充栈为 0xA5 查水位；RTOS 用 uxTaskGetStackHighWaterMark",
+              "verdict": "栈溢出（高频！）",
+              "fixes": [
+                "加大任务栈/去局部大数组",
+                "开 FreeRTOS 的 configCHECK_FOR_STACK_OVERFLOW=2"
+              ],
+              "keywords": [
+                "stkerr",
+                "栈溢出",
+                "stack overflow",
+                "水位"
+              ],
+              "refs": [
+                "FreeRTOS 官方文档（uxTaskGetStackHighWaterMark / 栈溢出检查）"
+              ],
+              "evidence": [
+                {
+                  "step": 1,
+                  "artifact": "CFSR.STKERR/MSTKERR",
+                  "expect": "入栈/出栈错误是否置位",
+                  "how": "读 CFSR bit4/bit7"
+                },
+                {
+                  "step": 2,
+                  "artifact": "栈水位",
+                  "expect": "栈是否溢出到相邻内存",
+                  "how": "填充 0xA5 或跑 stack 估算"
+                }
+              ],
+              "decision": {
+                "if": "STKERR=1",
+                "then": "判定为栈溢出",
+                "else": "查其他 fault 位"
+              },
+              "tool": {
+                "skill": "embedded-firmware-size",
+                "command": "firmware_size.py stack --su build --ci build/fw.ci",
+                "when": "有 .su/.ci 时"
+              }
+            }
+          ],
+          "see": "boot/vtor",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "EXC_RETURN bit2",
+              "expect": "判断出错时用 PSP 还是 MSP",
+              "how": "读 EXC_RETURN，bit2=1 为 PSP"
+            },
+            {
+              "step": 2,
+              "artifact": "栈帧",
+              "expect": "取 PC/LR/xPSR/r0-r3",
+              "how": "按 MSP/PSP 定位 8 字栈帧"
+            },
+            {
+              "step": 3,
+              "artifact": "CFSR/HFSR/MMFAR/BFAR",
+              "expect": "定位 fault 类型与地址",
+              "how": "读 SCB 寄存器并逐位判读"
+            }
+          ],
+          "decision": {
+            "if": "CFSR 非 0",
+            "then": "按置位分支继续定位",
+            "else": "查 LOCKUP/软件触发/调试器状态"
+          },
+          "tool": {
+            "skill": "mcu-hardfault-live-verify",
+            "command": "hardfault 取证脚本",
+            "when": "有探针/J-Link 时"
+          }
+        },
+        {
+          "id": "snapshot",
+          "title": "复现策略",
+          "symptom": "故障偶发难抓",
+          "action": "加故障快照：fault 时把 CFSR/HFSR/栈帧 dump 到保留 RAM 或串口，复位后打印",
+          "verdict": "拿到偶发故障的现场证据",
+          "keywords": [
+            "偶发",
+            "复现",
+            "快照",
+            "snapshot",
+            "backup ram"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "复现条件",
+              "expect": "电压/温度/负载/时序是否相关",
+              "how": "记录故障前后日志与环境"
+            },
+            {
+              "step": 2,
+              "artifact": "现场快照",
+              "expect": "CFSR/栈帧/外设寄存器是否保存",
+              "how": "fault handler 落盘或 RTT 输出"
+            }
+          ],
+          "decision": {
+            "if": "可稳定复现",
+            "then": "用断点/单步缩小范围",
+            "else": "用 DWT/ITM/循环缓冲抓偶发"
+          },
+          "tool": {
+            "skill": "jlink",
+            "command": "RTT/断点/寄存器快照",
+            "when": "有 J-Link 时"
+          }
+        },
+        {
+          "id": "nocep-fpu",
+          "title": "UsageFault：NOCP（FPU 没使能就执行浮点指令）",
+          "symptom": "CFSR 的 NOCP 置位；一跑浮点运算或进入浮点中断就 fault",
+          "action": "读 CFSR 确认 NOCP；读 SCB->CPACR 看 CP10/CP11 是否使能；查工程的 FPU 选项（__FPU_PRESENT/__FPU_USED）",
+          "verdict": "FPU 未使能或编译选项与硬件不匹配",
+          "fixes": [
+            "SystemInit 里使能 CP10/CP11（或开编译器的硬件浮点选项让启动文件代做）",
+            "FreeRTOS 注意浮点上下文保存与懒压栈配置"
+          ],
+          "keywords": [
+            "nocp",
+            "fpu",
+            "usagefault",
+            "cpacr",
+            "浮点",
+            "协处理器",
+            "hardfault"
+          ],
+          "refs": [
+            "CMSIS Core (SCB->CPACR/FPU 使能)",
+            "ARMv7-M Architecture Reference Manual (DDI 0403)"
+          ],
+          "see": "rtos/nvic-map",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "CFSR.NOCP",
+              "expect": "协处理器未使能是否置位",
+              "how": "读 CFSR bit19"
+            },
+            {
+              "step": 2,
+              "artifact": "CPACR",
+              "expect": "CP10/CP11 是否使能",
+              "how": "读 SCB->CPACR"
+            }
+          ],
+          "decision": {
+            "if": "NOCP=1 且 CPACR 未开",
+            "then": "判定为 FPU 没使能就执行浮点",
+            "else": "查是否进了浮点中断但未保存上下文"
+          },
+          "tool": {
+            "skill": "mcu-hardfault-live-verify",
+            "command": "读 CFSR/CPACR",
+            "when": "有探针时"
+          }
+        },
+        {
+          "id": "lockup",
+          "title": "LOCKUP 状态（fault 处理器里又 fault）",
+          "symptom": "整机无响应且复位才恢复；调试器连上看到内核处于 LOCKUP",
+          "action": "查 HFSR（FORCED/VECTTBL）；配合故障快照看第一现场——是不是在 NMI/HardFault 处理器里又触发了 fault",
+          "verdict": "双重故障进入 LOCKUP",
+          "fixes": [
+            "fault 处理器里只做最安全的记录动作（别再碰外设、别再嵌套）",
+            "先解决被 FORCED 升级成 HardFault 的原始 fault"
+          ],
+          "keywords": [
+            "lockup",
+            "双重故障",
+            "hfsr",
+            "forced",
+            "nmi",
+            "hardfault"
+          ],
+          "refs": [
+            "ARMv7-M Architecture Reference Manual (DDI 0403)"
+          ],
+          "see": "boot/reset-source",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "DHCSR.S_LOCKUP",
+              "expect": "内核是否处于 LOCKUP",
+              "how": "调试器读 DHCSR"
+            },
+            {
+              "step": 2,
+              "artifact": "fault handler",
+              "expect": "fault handler 内是否再次 fault",
+              "how": "查 HardFault_Handler 是否调用了不安全函数"
+            }
+          ],
+          "decision": {
+            "if": "S_LOCKUP=1",
+            "then": "判定为 fault 处理器里又 fault",
+            "else": "转普通 HardFault 流程"
+          },
+          "tool": {
+            "skill": "mcu-hardfault-live-verify",
+            "command": "读 DHCSR + 检查 handler",
+            "when": "有探针时"
+          }
+        }
+      ]
+    },
+    {
+      "id": "comm",
+      "title": "通信链路不通（I2C/SPI/UART）",
+      "rootcauses": [
+        "GPIO 复用模式没配对（AF/开漏/上拉）",
+        "外设或 GPIO 时钟未使能",
+        "SPI 的 CPOL/CPHA 与从机手册不符",
+        "波特率/分频计算错误（误差>2%）",
+        "DMA 缓冲区不可达或 NDTR/标志位处理顺序错",
+        "跨设备互联的物理层问题（共地缺失/TX-RX 接反/电平不匹配，跨板串口或 485 时先查）",
+        "I2C 从机把 SDA 拉死（主控复位但从机没复位）",
+        "SPI 片选未真正生效（硬件 NSS 配成输入）或 MISO 悬空被上拉",
+        "UART 波特率误差 >2% 或用了未校准的 HSI"
+      ],
+      "children": [
+        {
+          "id": "layer1-config",
+          "title": "第一层：配置对不对（不用仪器）",
+          "symptom": "链路完全无响应/初始化后外设不工作",
+          "action": "读回寄存器验证：RCC 使能位、GPIO MODER/AFR、波特率 BRR",
+          "verdict": "回读值与预期不符=配置问题，本层解决",
+          "fixes": [
+            "跨板/跨模块先查物理层：共地、TXD/RXD 方向、电平匹配（TTL/RS232/RS485），再进配置层",
+            "按'时钟→GPIO→外设→中断→使能'顺序逐项回读",
+            "用 embedded-register-verify check 复查初始化代码"
+          ],
+          "keywords": [
+            "配置",
+            "时钟",
+            "gpio",
+            "af",
+            "复用",
+            "回读",
+            "i2c",
+            "spi",
+            "uart",
+            "不通",
+            "收不到"
+          ],
+          "see": "boot/clock-stuck",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "外设 CR1/CR2/BRR",
+              "expect": "使能位、波特率/时钟相位是否符合预期",
+              "how": "读寄存器并与手册对照"
+            },
+            {
+              "step": 2,
+              "artifact": "GPIO AF / RCC",
+              "expect": "复用功能与时钟是否开",
+              "how": "读 GPIOx_AFR 与 RCC 使能位"
+            }
+          ],
+          "decision": {
+            "if": "配置回读与预期不符",
+            "then": "先修配置，别急着上仪器",
+            "else": "进第二层时序"
+          },
+          "tool": {
+            "skill": "embedded-register-verify",
+            "command": "verify.py --dir .",
+            "when": "有源码时"
+          }
+        },
+        {
+          "id": "layer2-timing",
+          "title": "第二层：时序对不对（要仪器）",
+          "symptom": "配置回读全对但通信仍失败",
+          "action": "示波器/逻辑分析仪抓波形：I2C 看 ACK 卡在哪个字节；SPI 比对第一字节位序；UART 看波特率误差",
+          "verdict": "波形与协议不符=时序问题",
+          "fixes": [
+            "I2C：SDA 拉死→9 脉冲解救或复位外设电源",
+            "SPI：CPOL/CPHA 先读从机手册时序图，四组合试错不如读手册",
+            "UART：波特率误差<2%，HSI±1% 精度不够就换 HSE"
+          ],
+          "keywords": [
+            "时序",
+            "波形",
+            "ack",
+            "cpol",
+            "cpha",
+            "波特率",
+            "示波器",
+            "乱码",
+            "超时"
+          ],
+          "next": "embedded-timing-calc uart --pclk <PCLK_Hz> --baud <baud_bps>",
+          "see": "pwr/stop-clock",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "SCL/SCK 波形",
+              "expect": "频率、占空比、边沿是否合规",
+              "how": "逻辑分析仪/示波器抓波形"
+            },
+            {
+              "step": 2,
+              "artifact": "采样点",
+              "expect": "CPOL/CPHA 与从机是否一致",
+              "how": "对照从机手册的 SPI 模式"
+            }
+          ],
+          "decision": {
+            "if": "波形有但采样点/相位不对",
+            "then": "判定为时序问题",
+            "else": "进第三层数据流"
+          },
+          "tool": {
+            "skill": "embedded-waveform-decode",
+            "command": "waveform.py --protocol spi --cpol 0 --cpha 0",
+            "when": "有波形导出时"
+          }
+        },
+        {
+          "id": "layer3-dataflow",
+          "title": "第三层：数据流对不对",
+          "symptom": "物理层通了但数据不对",
+          "action": "查 DMA 配置（内存段/宽度/循环）、中断标志清除顺序、IDLE+DMA 不定长方案",
+          "verdict": "数据流配置问题",
+          "fixes": [
+            "I2C F1 系：先读 SR 再读 DR 的顺序陷阱",
+            "UART 空闲中断：先清 IDLE 再使能，用 NDTR 算长度",
+            "缓冲区放 DMA 可达内存段（H7 的 DTCM 到不了）"
+          ],
+          "keywords": [
+            "dma",
+            "数据流",
+            "idle",
+            "标志位",
+            "缓存",
+            "丢字节"
+          ],
+          "see": "dma/not-start",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "收发计数",
+              "expect": "发送/接收字节数是否匹配",
+              "how": "在收发路径打点或读 DMA NDTR"
+            },
+            {
+              "step": 2,
+              "artifact": "缓冲/队列",
+              "expect": "环形缓冲是否溢出、是否被覆盖",
+              "how": "查 head/tail 与溢出标志"
+            }
+          ],
+          "decision": {
+            "if": "物理层通但数据错位/丢失",
+            "then": "判定为数据流问题",
+            "else": "回第一层复查配置"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --dma",
+            "when": "有源码时"
+          }
+        },
+        {
+          "id": "half-duplex",
+          "title": "半双工链路（RS485 等）方向切换",
+          "symptom": "对端收得到我发的，我收不到回包；或报文最后一字节丢",
+          "action": "查 DE/RE 方向脚的切换时机与极性：是否等发送完成就切回接收",
+          "verdict": "方向控制时机/极性问题",
+          "fixes": [
+            "发送完等 TC（发送完成）标志再拉方向脚——TXE 只表示数据寄存器空，最后一个字节还在移位",
+            "或用 USART 自带的 RS485 方向控制（CR3 的 DEM/DEAT/DET）"
+          ],
+          "keywords": [
+            "rs485",
+            "半双工",
+            "方向",
+            "de",
+            "tc",
+            "丢字节",
+            "uart"
+          ],
+          "see": "can/can-phy",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "DE/RE 时序",
+              "expect": "方向切换是否早于最后一位",
+              "how": "逻辑分析仪同时抓 DE 与 TX"
+            },
+            {
+              "step": 2,
+              "artifact": "最后字节",
+              "expect": "末字节是否被截断",
+              "how": "对比发送缓冲与对端接收"
+            }
+          ],
+          "decision": {
+            "if": "DE 在最后一位前拉低",
+            "then": "判定为方向切换过早",
+            "else": "查从机回包窗口"
+          },
+          "tool": {
+            "skill": "embedded-waveform-decode",
+            "command": "waveform.py --protocol uart --channels DE,TX",
+            "when": "有波形导出时"
+          }
+        },
+        {
+          "id": "i2c-bus-stuck",
+          "title": "I2C 总线被拉死（SDA/SCL 恒低）",
+          "symptom": "所有 I2C 器件都读不到，SDA 或 SCL 静态测是 0V；断电重上电又能通信一会儿",
+          "action": "断电测 SDA/SCL 对 VCC 电阻（应各约 2-10k 上拉）；不断电量 SDA/SCL 静态电平，恒低即被某个从机拉死",
+          "verdict": "静态电平恒低=总线死锁，不是配置问题；先解救再看是谁拉的",
+          "fixes": [
+            "解救：把 SCL 当普通 GPIO 手动打 9 个时钟脉冲，再从机 NACK 后发 STOP，总线即可释放",
+            "复位源：给所有 I2C 从机断电重启一次（有些器件只有掉电才能退出异常态）",
+            "根治：上电时序里加总线自检（读 SDA 是否为高），异常就走 9 脉冲解救",
+            "易踩：主控复位而从机没复位时，从机可能停在输出低电平的半途，主控单方面复位救不回来"
+          ],
+          "keywords": [
+            "i2c",
+            "sda",
+            "scl",
+            "拉死",
+            "总线锁",
+            "9脉冲",
+            "恒低",
+            "无响应"
+          ],
+          "next": "embedded-register-verify check <初始化代码>",
+          "see": "comm/layer1-config",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "SDA/SCL 静态电平",
+              "expect": "是否被某器件恒拉低",
+              "how": "断电/逐个断开从机测电平"
+            },
+            {
+              "step": 2,
+              "artifact": "上拉与复位",
+              "expect": "上拉是否够、从机是否需复位",
+              "how": "查上拉电阻与从机复位脚"
+            }
+          ],
+          "decision": {
+            "if": "SCL 恒低且从机不放",
+            "then": "判定为总线死锁/时钟拉伸",
+            "else": "查上拉与总线电容"
+          },
+          "tool": {
+            "skill": "embedded-waveform-decode",
+            "command": "waveform.py --protocol i2c",
+            "when": "有波形导出时"
+          }
+        },
+        {
+          "id": "spi-read-ff",
+          "title": "SPI 读回全 0xFF 或全 0x00",
+          "symptom": "SPI 发命令有回读，但数据恒为 0xFF（或 0x00），换器件也一样",
+          "action": "先看 MISO：拆下从机测主控 MISO 是否有上拉；再抓 CS 波形确认选中窗口覆盖了时钟",
+          "verdict": "全 0xFF=MISO 被上拉且从机没驱动（没选中/没供电/模式错）；全 0x00=MISO 被下拉或从机输出 0",
+          "fixes": [
+            "全 0xFF 三查：CS 是否真的拉低（片选接错脚/被别的外设占用）、从机是否供电、CPOL/CPHA 是否让从机在错误边沿采样",
+            "全 0x00 二查：MISO 是否被外部下拉、从机是否处于复位态（RESET 脚悬空）",
+            "CS 时序：多数器件要求 CS 拉低后才接受时钟，且整个帧内保持低；用 GPIO 软件片选比硬件 NSS 好排查",
+            "易踩：硬件 NSS 模式下若配置成输入，片选永远不生效，波形上看着有 CLK 但器件根本没被选中"
+          ],
+          "keywords": [
+            "spi",
+            "0xff",
+            "0x00",
+            "miso",
+            "cs",
+            "片选",
+            "读不到",
+            "全f"
+          ],
+          "next": "embedded-peripheral-pitfalls show spi",
+          "see": "comm/layer2-timing",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "MISO 电平",
+              "expect": "空闲时是高还是浮空",
+              "how": "示波器/逻辑分析仪看 MISO"
+            },
+            {
+              "step": 2,
+              "artifact": "CS/供电",
+              "expect": "片选是否真正拉低、从机是否上电",
+              "how": "查 CS 波形与从机 VCC"
+            }
+          ],
+          "decision": {
+            "if": "MISO 恒高/浮空",
+            "then": "判定为从机未驱动或未上电",
+            "else": "查 CPOL/CPHA 与位宽"
+          },
+          "tool": {
+            "skill": "embedded-waveform-decode",
+            "command": "waveform.py --protocol spi",
+            "when": "有波形导出时"
+          }
+        },
+        {
+          "id": "uart-garble",
+          "title": "UART 乱码（收得到但全是乱字符）",
+          "symptom": "能收到字节但内容乱、偶尔对几个字符；或换个波特率就正常",
+          "action": "先确认双方波特率一致（用 timing-calc uart 算 BRR 与误差），再示波器量一位宽度反推实际波特率",
+          "verdict": "波特率误差>2% 或时钟源精度不够=乱码主因；误差正常则查电平与接线",
+          "fixes": [
+            "时钟源：HSI 常温 ±1% 且随温度漂，长帧必乱；要用 HSE 或校准后的 HSI48",
+            "计算：用 timing-calc uart 核对 BRR 定点值，F1/F4 的 oversampling 8/16 别混",
+            "电平：TTL 直连 3.3V↔5V 需确认耐受；RS232 电平接 TTL 口会烧且必然乱",
+            "接线：TX/RX 要交叉；共地缺失时能收到但误码率高，表现为「偶尔乱一下」",
+            "易踩：USB 转串口模块的波特率晶振本身偏差大，换一个模块就好了，别死磕代码"
+          ],
+          "keywords": [
+            "uart",
+            "乱码",
+            "串口",
+            "波特率",
+            "误差",
+            "收错",
+            "乱字符"
+          ],
+          "next": "embedded-timing-calc uart --pclk <PCLK_Hz> --baud <baud_bps>",
+          "see": "comm/layer2-timing",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "实测波特率",
+              "expect": "与配置值误差是否 >2%",
+              "how": "逻辑分析仪测位宽或用 timing-calc 反算"
+            },
+            {
+              "step": 2,
+              "artifact": "停止位/地线",
+              "expect": "停止位、校验、共地是否正确",
+              "how": "查波形与接线"
+            }
+          ],
+          "decision": {
+            "if": "波特率误差 >2%",
+            "then": "判定为时钟/分频问题",
+            "else": "查停止位、校验与共地"
+          },
+          "tool": {
+            "skill": "embedded-timing-calc",
+            "command": "timing.py uart --pclk ... --baud ...",
+            "when": "有主频/波特率时"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dma",
+      "title": "DMA 异常（丢数据/错位/不启动）",
+      "keywords": [
+        "dma",
+        "丢数据",
+        "丢帧",
+        "只收一次"
+      ],
+      "rootcauses": [
+        "非循环模式跑完即停（没有重启/改 circular）",
+        "Cache 一致性未处理（H7/F7）或缓冲区在 DMA 不可达内存段",
+        "PSIZE/MSIZE 与外设寄存器宽度不匹配",
+        "缓冲区被主程序与 DMA 同时读写（无 ping-pong）",
+        "请求源使能没开（如 USART 的 DMAR 位）"
+      ],
+      "children": [
+        {
+          "id": "once-only",
+          "title": "只收到第一次",
+          "symptom": "DMA 只传一轮，之后无数据",
+          "action": "查模式位：非循环跑完即停；查接收缓冲/NDTR 是否重装",
+          "verdict": "模式/重启问题",
+          "fixes": [
+            "改 circular 模式",
+            "每次传输前重启 DMA 并重装计数"
+          ],
+          "keywords": [
+            "dma",
+            "只收一次",
+            "一次",
+            "circular",
+            "循环",
+            "重启"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "DMA_SxCR",
+              "expect": "CIRC=0 时一轮结束即停",
+              "how": "读寄存器或用调试器看 SxCR.CIRC"
+            },
+            {
+              "step": 2,
+              "artifact": "DMA_SxNDTR",
+              "expect": "传输结束后 NDTR 是否为 0/是否重装",
+              "how": "读 NDTR 并在两次传输间对比"
+            }
+          ],
+          "decision": {
+            "if": "CIRC=0 且传完未重启",
+            "then": "判定为模式/重启问题",
+            "else": "转 DMA-CONFLICT：查流/通道是否被占用"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --dma",
+            "when": "有工程源码时先跑静态检查"
+          }
+        },
+        {
+          "id": "misaligned",
+          "title": "数据错位/宽度错",
+          "symptom": "数据错位、半字当字节",
+          "action": "查 PSIZE/MSIZE 与外设寄存器宽度匹配；查 DMA 请求映射表确认通道",
+          "verdict": "宽度/通道映射问题",
+          "fixes": [
+            "PSIZE=MSIZE=外设数据宽度",
+            "按参考手册的 DMA 请求映射表核对通道"
+          ],
+          "keywords": [
+            "dma",
+            "错位",
+            "宽度",
+            "psize",
+            "msize",
+            "通道",
+            "映射"
+          ],
+          "see": "hardfault/precise",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "DMA_SxCR",
+              "expect": "PSIZE 与 MSIZE 应与外设寄存器宽度一致",
+              "how": "读 SxCR.PSIZE/MSIZE"
+            },
+            {
+              "step": 2,
+              "artifact": "DMA 请求映射表",
+              "expect": "流/通道与外设请求号匹配",
+              "how": "查 RM 的 DMA request mapping 表"
+            }
+          ],
+          "decision": {
+            "if": "PSIZE != MSIZE 或宽度与外设不符",
+            "then": "判定为宽度/通道映射问题",
+            "else": "转 DMA-CONFLICT 查通道占用"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --dma",
+            "when": "有工程源码时"
+          }
+        },
+        {
+          "id": "corrupt",
+          "title": "数据偶发损坏",
+          "symptom": "大多数正确，偶发帧坏",
+          "action": "查主程序与 DMA 是否同时读写缓冲（无 ping-pong/双缓冲）；中断处理是否太慢被覆盖",
+          "verdict": "并发/时效问题",
+          "fixes": [
+            "做 ping-pong 双缓冲",
+            "缩短 ISR 或用半满/全满双中断"
+          ],
+          "keywords": [
+            "dma",
+            "偶发",
+            "损坏",
+            "双缓冲",
+            "ping-pong",
+            "覆盖",
+            "cache"
+          ],
+          "see": "hardfault/imprecise",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "缓冲区所有权",
+              "expect": "主程序与 DMA 是否同时读写同一缓冲",
+              "how": "查 ping-pong/双缓冲与 HT/TC 回调"
+            },
+            {
+              "step": 2,
+              "artifact": "ISR 执行时间",
+              "expect": "ISR 是否长于半个传输周期",
+              "how": "翻转 GPIO 或读 DWT->CYCCNT 测 ISR 时长"
+            }
+          ],
+          "decision": {
+            "if": "无 ping-pong 且 ISR 超过半传输周期",
+            "then": "判定为并发/时效问题",
+            "else": "转 DMA-CACHE 查一致性"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --nvic --dma",
+            "when": "有工程源码时"
+          }
+        },
+        {
+          "id": "cache",
+          "title": "Cache 一致性（H7/F7）",
+          "symptom": "DMA 收到的数据是旧数据/主核读到旧数据",
+          "action": "检查 D-Cache 使能状态；对缓冲区做 Invalidate/Clean；确认 32 字节对齐",
+          "verdict": "Cache 一致性问题",
+          "fixes": [
+            "收方向：SCB_InvalidateDCache_by_Addr",
+            "发方向：SCB_CleanDCache_by_Addr",
+            "或把缓冲放非 Cache 区并 32 字节对齐"
+          ],
+          "keywords": [
+            "dma",
+            "cache",
+            "一致性",
+            "invalidate",
+            "clean",
+            "h7",
+            "f7",
+            "旧数据"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0433，Cache 一致性）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "SCB->CCR.DC",
+              "expect": "D-Cache 是否使能",
+              "how": "上板读 CCR 或查 SCB_EnableDCache 调用"
+            },
+            {
+              "step": 2,
+              "artifact": "缓冲区地址/MPU",
+              "expect": "是否 32 字节对齐且在非 Cache 区",
+              "how": "查链接脚本、MPU 配置与缓冲地址"
+            }
+          ],
+          "decision": {
+            "if": "DC=1 且未见 Clean/Invalidate",
+            "then": "判定为 Cache 一致性问题",
+            "else": "转 DMA-ALIGN：先确认宽度"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --dma",
+            "when": "有工程源码时；结论标需实测"
+          }
+        },
+        {
+          "id": "not-start",
+          "title": "DMA 根本没启动",
+          "symptom": "配置全做了但没有传输",
+          "action": "查外设侧 DMA 请求使能（USART 的 DMAR/DMAT 位）+ DMA 控制器时钟",
+          "verdict": "请求链没打通",
+          "fixes": [
+            "开外设的 DMA 使能位",
+            "回读 DMA_CR 确认 EN 位已置"
+          ],
+          "keywords": [
+            "dma",
+            "没启动",
+            "dmr",
+            "dmar",
+            "请求",
+            "en"
+          ],
+          "see": "comm/layer3-dataflow",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "USARTx_CR3",
+              "expect": "DMAR/DMAT 请求位是否使能",
+              "how": "读 CR3 或用调试器看外设寄存器"
+            },
+            {
+              "step": 2,
+              "artifact": "RCC->AHB1ENR",
+              "expect": "DMA 控制器时钟是否使能",
+              "how": "读 RCC 使能位"
+            },
+            {
+              "step": 3,
+              "artifact": "DMA_SxCR.EN",
+              "expect": "流使能位是否置 1",
+              "how": "读 SxCR.EN"
+            }
+          ],
+          "decision": {
+            "if": "外设请求位=0 或 DMA 时钟未开",
+            "then": "判定为请求链没打通",
+            "else": "转 DMAMUX：查请求映射"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --dma",
+            "when": "有工程源码时"
+          }
+        },
+        {
+          "id": "dmamux",
+          "title": "DMAMUX 请求映射错（G4/H7/L4+ 等新系列）",
+          "symptom": "DMA 触发不了，或被不相干的请求误触发",
+          "action": "查 DMAMUX 通道的 DMAREQ_ID 选择；查是否多个通道映射到同一请求线",
+          "verdict": "请求映射/复用问题",
+          "fixes": [
+            "按参考手册的 DMAMUX 请求表核对 DMAREQ_ID",
+            "确认 MUX 通道与 DMA 通道的对应关系（不是每片都一样）"
+          ],
+          "keywords": [
+            "dmamux",
+            "请求",
+            "映射",
+            "dmareq",
+            "触发",
+            "g4",
+            "h7",
+            "dma"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，DMA 章节）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "DMAMUX_CxCR.DMAREQ_ID",
+              "expect": "请求号是否与外设匹配",
+              "how": "查 RM 的 DMAMUX 请求表并读寄存器"
+            },
+            {
+              "step": 2,
+              "artifact": "MUX 通道 ↔ DMA 通道",
+              "expect": "映射关系是否按本系列手册",
+              "how": "查 G4/H7/L4+ 的 DMAMUX 章节"
+            }
+          ],
+          "decision": {
+            "if": "DMAREQ_ID 与外设不符",
+            "then": "判定为请求映射/复用问题",
+            "else": "转 DMA-CONFLICT 查通道占用"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --dma --chip {chip}",
+            "when": "有工程源码时"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rtos",
+      "title": "RTOS 应用异常",
+      "rootcauses": [
+        "任务栈太小导致溢出踩 TCB",
+        "任务无阻塞点饿死低优先级（看门狗复位是典型症状）",
+        "中断里调用非 FromISR API",
+        "中断优先级数值与 configMAX_SYSCALL_INTERRUPT_PRIORITY 关系搞反",
+        "用二值信号量做资源保护导致优先级反转"
+      ],
+      "children": [
+        {
+          "id": "task-not-run",
+          "title": "任务不跑/跑一次就停",
+          "symptom": "某个任务没有周期执行",
+          "action": "查任务栈水位（uxTaskGetStackHighWaterMark）；查任务里有没有阻塞点；查优先级抢占配置",
+          "verdict": "栈溢出/饿死/优先级配置错",
+          "fixes": [
+            "加大任务栈",
+            "任务循环加 vTaskDelay/队列阻塞",
+            "理清抢占与时间片"
+          ],
+          "keywords": [
+            "rtos",
+            "任务",
+            "不跑",
+            "停止",
+            "栈",
+            "饿死",
+            "优先级",
+            "freeRTOS"
+          ],
+          "refs": [
+            "FreeRTOS 官方文档（uxTaskGetStackHighWaterMark / 栈溢出检查）"
+          ],
+          "see": "hardfault/stkerr",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "pxReadyTasksLists / uxCurrentNumberOfTasks",
+              "expect": "任务已创建且处于就绪或运行",
+              "how": "调试器看 uxTaskGetNumberOfTasks 与就绪队列，或打开 trace"
+            },
+            {
+              "step": 2,
+              "artifact": "vTaskStartScheduler",
+              "expect": "调度器已启动且未卡在启动失败路径",
+              "how": "确认 main 调用了 vTaskStartScheduler，并检查 configMINIMAL_STACK_SIZE 与堆"
+            }
+          ],
+          "decision": {
+            "if": "任务未创建，或调度器未启动，或任务创建后立即被挂起且无人恢复",
+            "then": "判定为任务未进入可运行集",
+            "else": "转 nvic-map / tick-dead：查优先级与 SysTick"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --nvic --freertos",
+            "when": "有工程源码时先静态核对 NVIC/SysTick 是否破坏调度"
+          }
+        },
+        {
+          "id": "deadlock",
+          "title": "偶发死锁",
+          "symptom": "系统跑一段时间卡死",
+          "action": "查互斥锁获取顺序是否全局一致；查中断里是否误用非 FromISR API",
+          "verdict": "锁排序/中断 API 误用",
+          "fixes": [
+            "所有任务按同一顺序拿锁",
+            "开 configASSERT 抓现场",
+            "中断一律用 xxxFromISR 后缀 API"
+          ],
+          "keywords": [
+            "rtos",
+            "死锁",
+            "deadlock",
+            "互斥",
+            "mutex",
+            "fromisr",
+            "卡死"
+          ],
+          "refs": [
+            "FreeRTOS 官方文档（FromISR API 语义）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "任务状态 / 持有的 mutex 与队列",
+              "expect": "不存在 A 等 B、B 等 A 的循环等待",
+              "how": "看 uxTaskGetSystemState 或 trace 里阻塞的队列/互斥量句柄"
+            },
+            {
+              "step": 2,
+              "artifact": "ISR 与任务对同一锁的拿法",
+              "expect": "ISR 只用 FromISR API，且不在 ISR 里拿普通 mutex",
+              "how": "查源码中 xSemaphoreTake 是否出现在 *_IRQHandler"
+            }
+          ],
+          "decision": {
+            "if": "两个以上任务/ISR 循环等待同一组锁或队列",
+            "then": "判定为死锁",
+            "else": "转 prio-invert：查是否低优先级长时间占锁"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --nvic --freertos",
+            "when": "先排除 ISR 里误用非 FromISR API / 优先级过高"
+          }
+        },
+        {
+          "id": "prio-invert",
+          "title": "优先级反转",
+          "symptom": "高优先级任务被低优先级任务长期阻塞",
+          "action": "查资源保护用的是互斥量（带优先级继承）还是二值信号量",
+          "verdict": "优先级反转",
+          "fixes": [
+            "改用 xSemaphoreCreateMutex（继承机制）",
+            "缩小临界区范围"
+          ],
+          "keywords": [
+            "rtos",
+            "优先级反转",
+            "互斥",
+            "信号量",
+            "mutex",
+            "优先级"
+          ],
+          "refs": [
+            "FreeRTOS 官方文档（互斥量优先级继承）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "mutex 类型与优先级继承",
+              "expect": "共享资源用带优先级继承的 mutex，而不是 binary semaphore",
+              "how": "查 xSemaphoreCreateMutex 对比 xSemaphoreCreateBinary"
+            },
+            {
+              "step": 2,
+              "artifact": "低优先级任务占锁时长",
+              "expect": "低优先级持锁时高优先级不应长时间就绪却不运行",
+              "how": "trace 看高优先级任务 Ready 但低优先级 Running 且持锁"
+            }
+          ],
+          "decision": {
+            "if": "高优先级任务等锁，而持锁的低优先级被中等优先级抢占且该锁无优先级继承",
+            "then": "判定为优先级反转",
+            "else": "转 deadlock 或 tick-dead"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --nvic --freertos",
+            "when": "同时核对中断优先级是否让内核临界区被打断，加重反转症状"
+          }
+        },
+        {
+          "id": "nvic-map",
+          "title": "中断优先级映射大坑",
+          "symptom": "中断里调 RTOS API 就挂死",
+          "action": "核对中断优先级数值与 configMAX_SYSCALL_INTERRUPT_PRIORITY；记住 Cortex-M 数值越大优先级越低（反直觉）",
+          "verdict": "优先级映射错误",
+          "fixes": [
+            "需要调 RTOS API 的中断：优先级数值必须 ≥ configMAX_SYSCALL...（即逻辑上不高于）",
+            "全工程统一 NVIC 分组并只初始化一次"
+          ],
+          "keywords": [
+            "rtos",
+            "中断",
+            "优先级",
+            "nvic",
+            "basepri",
+            "max_syscall",
+            "映射"
+          ],
+          "refs": [
+            "FreeRTOS 官方文档（configMAX_SYSCALL_INTERRUPT_PRIORITY / 中断安全 API）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "FreeRTOSConfig.h",
+              "expect": "能读到 configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY / configPRIO_BITS",
+              "how": "打开配置头文件，记录 library 口径的阈值"
+            },
+            {
+              "step": 2,
+              "artifact": "NVIC_SetPriority / HAL_NVIC_SetPriority",
+              "expect": "调用 FromISR 的 ISR 优先级数值 >= max syscall；SysTick/PendSV/SVC 为最低优先级",
+              "how": "跑 reviewer --nvic --freertos，或对照启动文件与端口层"
+            }
+          ],
+          "decision": {
+            "if": "FromISR 所在 ISR 优先级数值 < configLIBRARY_MAX_SYSCALL，或 SysTick/PendSV 不是最低优先级",
+            "then": "判定为优先级映射错误（Cortex-M 数值越大优先级越低）",
+            "else": "转 tick-dead：查时基是否在走"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --nvic --freertos",
+            "when": "有工程源码时必跑；命中 NVIC-RTOS-001/002 即本节点"
+          }
+        },
+        {
+          "id": "tick-dead",
+          "title": "任务卡在 vTaskDelay 不再继续",
+          "symptom": "任务跑到第一个延时/队列等待就永远停住",
+          "action": "查 SysTick 计数器是否在走；查 SysTick 优先级有没有被应用代码改掉；查有没有临界区把中断关了没恢复",
+          "verdict": "时基没跑或被屏蔽",
+          "fixes": [
+            "FreeRTOS 启动时自设 SysTick 优先级——应用别再动它",
+            "检查进/出临界区是否成对（PRIMASK/BASEPRI 恢复）"
+          ],
+          "keywords": [
+            "rtos",
+            "systick",
+            "tick",
+            "vtaskdelay",
+            "延时",
+            "卡住",
+            "时基"
+          ],
+          "refs": [
+            "ARMv7-M Architecture Reference Manual (DDI 0403)"
+          ],
+          "see": "pwr/stop-clock",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "SysTick / xTickCount",
+              "expect": "tick 计数持续增加",
+              "how": "调试器两次读取 xTickCount 或 SysTick VAL，确认时基在走"
+            },
+            {
+              "step": 2,
+              "artifact": "SysTick 优先级与临界区",
+              "expect": "应用没有把 SysTick 改到过高优先级，进出临界区成对",
+              "how": "查 HAL_NVIC_SetPriority(SysTick_IRQn) 与 taskENTER_CRITICAL 配对"
+            }
+          ],
+          "decision": {
+            "if": "xTickCount 不增加，或 SysTick 被改优先级/屏蔽导致 vTaskDelay 永不返回",
+            "then": "判定为时基没跑或被屏蔽",
+            "else": "转 nvic-map 或 pwr/stop-clock"
+          },
+          "tool": {
+            "skill": "embedded-code-reviewer",
+            "command": "reviewer.py --dir . --nvic --freertos",
+            "when": "源码里若应用重设了 SysTick 优先级，静态规则可先命中"
+          }
+        }
+      ]
+    },
+    {
+      "id": "boot",
+      "title": "启动失败",
+      "rootcauses": [
+        "HSE 起振失败（晶振焊接/负载电容）",
+        "向量表偏移 VTOR 没设（Bootloader 跳 App）",
+        "启动文件堆栈大小不足",
+        "BOOT0/BOOT1 引脚电平进了系统 Bootloader",
+        "看门狗复位循环（IWDG 没喂）"
+      ],
+      "children": [
+        {
+          "id": "clock-stuck",
+          "title": "卡在时钟初始化",
+          "symptom": "上电后卡死在 SystemInit/HSE 等待循环",
+          "action": "切 HSI 先跑起来；查晶振焊接与负载电容；查 PLL 倍频与 VOS 电压档位",
+          "verdict": "晶振/PLL 配置问题",
+          "fixes": [
+            "临时切 HSI 运行缩小范围",
+            "查 datasheet 的 VOS 档位与最高频率对应表"
+          ],
+          "keywords": [
+            "boot",
+            "时钟",
+            "hse",
+            "晶振",
+            "pll",
+            "起不来",
+            "卡死"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，时钟/复位控制 RCC 章节）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "SystemInit / HAL_RCC_OscConfig 等待循环",
+              "expect": "卡在 HSE 就绪或 PLL 锁定，而不是已在 main 业务里",
+              "how": "断点或 PC 采样，看是停在 HSE/PLL 标志等待还是后续代码"
+            },
+            {
+              "step": 2,
+              "artifact": "HSE 晶振与 PLL 倍频/VOS",
+              "expect": "晶振在手册允许范围，目标主频不超过该电压档上限",
+              "how": "核对晶振焊接与负载电容；用时钟求解器验 PLL 与 Flash 等待是否可解"
+            }
+          ],
+          "decision": {
+            "if": "切到 HSI 后能跑起来，或 HSE 就绪标志一直等不到",
+            "then": "判定为晶振/HSE 通路或 PLL/VOS 配置问题",
+            "else": "转 reset-source / vtor：排除复位循环与跳转后异常"
+          },
+          "tool": {
+            "skill": "embedded-timing-calc",
+            "command": "timing.py clock --chip STM32F407 --xtal 8000000 --target 168000000",
+            "when": "怀疑 PLL/分频/Flash 等待或 VOS 档位时，按实际芯片与晶振替换参数；F429 到 180 MHz 还要核对过驱"
+          }
+        },
+        {
+          "id": "vtor",
+          "title": "Bootloader 跳 App 后异常",
+          "symptom": "Bootloader 正常，跳转后 HardFault/不跑",
+          "action": "查 App 里是否设置 VTOR；查向量表与链接脚本；查栈顶值（SP 初始化）",
+          "verdict": "向量表/栈指针未重定位",
+          "fixes": [
+            "跳转前关中断，App 开头 SCB->VTOR = FLASH_BASE | offset",
+            "确认 App 向量表第一项是栈顶地址、第二项是 Reset_Handler"
+          ],
+          "keywords": [
+            "boot",
+            "bootloader",
+            "vtor",
+            "向量表",
+            "跳转",
+            "app",
+            "起不来"
+          ],
+          "refs": [
+            "ARMv7-M Architecture Reference Manual (DDI 0403)"
+          ],
+          "see": "hardfault/iaccvio",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "SCB->VTOR 与 App 向量表",
+              "expect": "跳转后 VTOR 指向 App 向量表，表首为栈顶、第二项为 Reset_Handler",
+              "how": "在 App 入口读 SCB->VTOR；对照链接脚本与向量表内容"
+            },
+            {
+              "step": 2,
+              "artifact": "跳转前的中断与 MSP",
+              "expect": "跳转前关中断，并加载 App 栈顶到 MSP",
+              "how": "核对 Bootloader 跳转代码是否 __set_MSP(app_sp) 后再跳 Reset_Handler"
+            }
+          ],
+          "decision": {
+            "if": "Bootloader 正常，跳入 App 后 HardFault 或不跑，且 VTOR/栈顶未重定位",
+            "then": "判定为向量表或栈指针未切到 App",
+            "else": "转 hardfault/get-frame 或 swd-locked"
+          },
+          "tool": {
+            "skill": "embedded-register-lookup",
+            "command": "lookup.py lookup SCB.VTOR --chip STM32F407",
+            "when": "需要核对该系列 VTOR 地址与复位值时；实际工程还要对照链接脚本"
+          }
+        },
+        {
+          "id": "reset-source",
+          "title": "复位原因判定",
+          "symptom": "设备周期性复位/复位原因不明",
+          "action": "读 RCC->CSR（或同系列复位标志寄存器）分清：IWDG/WWDG/软复位/上电/引脚复位",
+          "verdict": "看门狗循环或电源问题",
+          "fixes": [
+            "IWDG 复位→查喂狗路径（哪个任务喂、卡在哪没喂到）",
+            "引脚复位→查 NRST 电路与干扰"
+          ],
+          "keywords": [
+            "boot",
+            "复位",
+            "iwdg",
+            "看门狗",
+            "csr",
+            "复位源",
+            "循环重启"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，时钟/复位控制 RCC 章节）"
+          ],
+          "see": "pwr/wakeup-src",
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "RCC->CSR 复位标志",
+              "expect": "能分清 IWDG/WWDG/软复位/上电/引脚复位，读完再清 RMVF",
+              "how": "上电后尽早读 RCC_CSR 的 *RSTF 位，用 decode 对照位域，避免被启动代码清掉"
+            },
+            {
+              "step": 2,
+              "artifact": "喂狗路径或 NRST 波形",
+              "expect": "若是看门狗复位则能指出哪个任务没喂到；若是引脚复位则 NRST 有毛刺或被拉低",
+              "how": "IWDG/WWDG 查喂狗任务与卡住点；引脚复位用示波器看 NRST"
+            }
+          ],
+          "decision": {
+            "if": "CSR 显示独立/窗口看门狗复位，或 NRST 有异常低脉冲",
+            "then": "判定为看门狗循环或复位脚/电源问题",
+            "else": "转 clock-stuck / boot-pins"
+          },
+          "tool": {
+            "skill": "embedded-register-lookup",
+            "command": "lookup.py fields RCC.CSR --chip STM32F407",
+            "when": "先查该系列复位标志位域；读到具体值后再用 lookup.py decode RCC.CSR <value>"
+          }
+        },
+        {
+          "id": "boot-pins",
+          "title": "BOOT 引脚状态",
+          "symptom": "App 不跑但 SWD 能连",
+          "action": "查 BOOT0/BOOT1 电平；读 DBGMCU 确认 CPU 在哪个区执行",
+          "verdict": "从系统 Bootloader 启动了",
+          "fixes": [
+            "BOOT0 拉低（GND）后复位",
+            "检查 BOOT 引脚的外围电路"
+          ],
+          "keywords": [
+            "boot",
+            "boot0",
+            "boot1",
+            "系统bootloader",
+            "不跑"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "BOOT0/BOOT1 电平",
+              "expect": "从用户 Flash 启动时 BOOT0 为低（或该系列等价的启动配置）",
+              "how": "万用表量 BOOT0 在复位释放时的电平，并核对外围上拉/跳线"
+            },
+            {
+              "step": 2,
+              "artifact": "当前执行区（DBGMCU 或 PC）",
+              "expect": "CPU 在用户 Flash 而不是系统 Bootloader 区",
+              "how": "能连 SWD 时看 PC/映射区；结合芯片启动模式表判断"
+            }
+          ],
+          "decision": {
+            "if": "App 不跑但 SWD 能连，且 BOOT 脚使芯片走进系统存储器启动",
+            "then": "判定为启动模式脚配置错误",
+            "else": "转 swd-locked 或 vtor"
+          },
+          "tool": {
+            "skill": "embedded-wiring-diagnosis",
+            "command": "见 references/swd-jtag.md（本技能无独立 CLI，按该参考核对立项与启动脚）",
+            "when": "怀疑 BOOT 脚或启动模式外围电路时"
+          }
+        },
+        {
+          "id": "swd-locked",
+          "title": "SWD 连不上（看似起不来）",
+          "symptom": "以为程序没跑，但上电电流正常；SWD 偶尔能连",
+          "action": "查 PA13/PA14（SWDIO/SWCLK）是否被初始化代码配走；查是否进了低功耗（SWD 断连）；用 Connect under Reset 试",
+          "verdict": "调试口被软件抢走或低功耗断连",
+          "fixes": [
+            "初始化代码保留 SWD 引脚复用",
+            "Connect under Reset（拉低 NRST 时连接）",
+            "调试期低功耗要开 DBGMCU 的 DBG_STOP/DBG_STANDBY 保持调试连接"
+          ],
+          "keywords": [
+            "swd",
+            "调试",
+            "连不上",
+            "pa13",
+            "pa14",
+            "低功耗",
+            "boot"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，低功耗章节）"
+          ],
+          "evidence": [
+            {
+              "step": 1,
+              "artifact": "PA13/PA14（SWDIO/SWCLK）复用",
+              "expect": "初始化后仍保持 SWD 复用，而不是被改成普通 GPIO",
+              "how": "查 GPIO 初始化与 Cube 引脚图；对比复位后与运行中能否连接"
+            },
+            {
+              "step": 2,
+              "artifact": "低功耗调试保持与 Connect under Reset",
+              "expect": "STOP/STANDBY 下调试口未断，或用复位时连接能挂上",
+              "how": "试 Connect under Reset；查 DBGMCU 的 DBG_STOP/DBG_STANDBY"
+            }
+          ],
+          "decision": {
+            "if": "上电电流正常、SWD 偶尔能连或一跑初始化就掉线",
+            "then": "判定为调试口被软件改走或低功耗断连",
+            "else": "转 boot-pins / reset-source"
+          },
+          "tool": {
+            "skill": "embedded-wiring-diagnosis",
+            "command": "见 references/swd-jtag.md（本技能无独立 CLI，按该参考核对 SWD 引脚与复位连接）",
+            "when": "SWD 连不上或一进初始化就掉线时"
+          }
+        }
+      ]
+    },
+    {
+      "id": "can",
+      "title": "CAN / CAN-FD 通信不通",
+      "rootcauses": [
+        "物理层故障（终端电阻/收发器供电/显性电平不对，最多见）",
+        "位时序不匹配（波特率/采样点不一致，偶发不定时错帧）",
+        "GPIO 复用模式与 CAN 外设时钟未配对使能",
+        "CAN 过滤器配置错误（把帧全滤掉，收不到）",
+        "发送邮箱满/未清、发送失败后未复位邮箱导致发不出去"
+      ],
+      "keywords": [
+        "can",
+        "canfd",
+        "can-fd",
+        "通信不通",
+        "收不到",
+        "发送失败",
+        "busoff",
+        "bus-off",
+        "错误帧",
+        "终端电阻",
+        "滤波器",
+        "波特率",
+        "采样点",
+        "显性",
+        "stb"
+      ],
+      "children": [
+        {
+          "id": "can-phy",
+          "title": "物理层先量（示波器）",
+          "symptom": "CAN_H/CAN_L 差分电平异常或无波形，完全收不到也不发",
+          "action": "用示波器量显性/隐性电平下 CAN_H/CAN_L 差动电压；核对总线两端是否各有一个 120Ω 终端电阻；确认收发器供电与 STB/standby 待机脚电平",
+          "verdict": "物理层故障（电平/终端/收发器供电）",
+          "fixes": [
+            "在总线两端各接一个 120Ω 终端电阻（中间节点不加）",
+            "核对收发器供电与待机脚 STB 电平（STB 应为正常工作态）",
+            "排查收发器虚焊/接反/CAN_H 与 CAN_L 接错",
+            "用示波器确认显性差动电平约 2V"
+          ],
+          "keywords": [
+            "can",
+            "物理层",
+            "示波器",
+            "终端电阻",
+            "120",
+            "stb",
+            "收发器",
+            "隐性",
+            "显性",
+            "差动"
+          ],
+          "refs": [
+            "ISO 11898-1:2015",
+            "ISO 11898-2:2016"
+          ]
+        },
+        {
+          "id": "can-bit",
+          "title": "位时序与采样点",
+          "symptom": "低速偶发错误帧、越远越长线越出错，或两端速率不一致直接不通",
+          "action": "核对双方位速率（仲裁段/数据段）一致；回读位时序寄存器确认采样点；CAN-FD 需分别核对仲裁段与数据段采样点",
+          "verdict": "位时序不匹配（波特率/采样点）",
+          "fixes": [
+            "把仲裁段采样点配到 75%–87.5%",
+            "CAN-FD：数据段按更高速率单独配采样点，保证双方一致",
+            "两端用同一参考源（外部晶振）并核对 SJW 取 1–4"
+          ],
+          "keywords": [
+            "can",
+            "canfd",
+            "can-fd",
+            "位时序",
+            "采样点",
+            "波特率",
+            "仲裁段",
+            "数据段",
+            "sjw",
+            "75",
+            "87.5"
+          ],
+          "refs": [
+            "ISO 11898-1:2015",
+            "STM32 参考手册（如 RM0440/RM0090，FDCAN/ bxCAN 位时序寄存器章节）"
+          ],
+          "next": "embedded-timing-calc can-bit --clk <CAN_clk_Hz> --baud <baud_bps> --sp <sample_point> --family <bxcan|fdcan>"
+        },
+        {
+          "id": "can-filter",
+          "title": "过滤器从全收开始",
+          "symptom": "能发能收但就是收不到目标 ID 报文，HAL 收到满却匹配不上",
+          "action": "先把过滤器掩码配全 0（全收）验证链路通；确认过滤器初始化与信道初始化顺序一致；核对过滤的 mask/id 掩码位方向",
+          "verdict": "过滤器配置把目标帧滤掉了",
+          "fixes": [
+            "调试期用掩码全 0（接收所有 ID）先验证链路，再逐步收紧到目标 mask+id",
+            "核对过滤器初始化与信道初始化的先后顺序（不同库口径）",
+            "核对 RTR/扩展帧标准帧位与 mask 位数对应关系"
+          ],
+          "keywords": [
+            "can",
+            "canfd",
+            "过滤器",
+            "filter",
+            "掩码",
+            "mask",
+            "接收",
+            "扩展帧",
+            "标准帧"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440/RM0090，FDCAN/ bxCAN 过滤器章节）"
+          ]
+        },
+        {
+          "id": "can-tx",
+          "title": "发不出去",
+          "symptom": "应用调发送返回忙/超时，或只发一次就再也不发；对方始终收不到",
+          "action": "回读发送邮箱状态寄存器（该系列手册口径）确认邮箱满/空；发送失败后检查错误计数是否累积、邮箱是否仍占用；定位是否只发送了首帧",
+          "verdict": "发送邮箱满/未清或发送失败未复位",
+          "fixes": [
+            "等到有空邮箱（空闲位）再放新报文，失败后按手册清发送优先级/复位邮箱",
+            "避免只发一次就死：发送完成标志未清或邮箱优先级配置导致后续排队阻塞",
+            "确认发送完成中断或轮询等待逻辑无初始化漏洞"
+          ],
+          "keywords": [
+            "can",
+            "canfd",
+            "发送",
+            "邮箱",
+            "fifo",
+            "tx",
+            "发送失败",
+            "发送超时",
+            "发不出"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440/RM0090，FDCAN/ bxCAN 发送邮箱与发送优先级章节）"
+          ]
+        },
+        {
+          "id": "can-busoff",
+          "title": "错误帧与 bus-off",
+          "symptom": "一直插入错误帧，累计后进 bus-off 收也收不到，改错误计数又复现",
+          "action": "回读错误计数寄存器初步定位错误类型（该系列手册口径）；回读协议信号位区分位错误/位填充/形式错误；bus-off 后按手册确认自动还是手动重进入初始化",
+          "verdict": "错误计数器超阈值/bus-off",
+          "fixes": [
+            "读 TEC/REC 错误计数：TEC 高侧重发送侧错误，REC 高侧重接收干扰",
+            "bus-off 后按手册的自动恢复或触发重进入初始化的流程，不要跳过",
+            "排查总线短路/端子/星型拓扑与阻抗不匹配等诱因"
+          ],
+          "keywords": [
+            "can",
+            "canfd",
+            "错误帧",
+            "bus-off",
+            "busoff",
+            "错误计数",
+            "tec",
+            "rec",
+            "总线仲裁"
+          ],
+          "refs": [
+            "ISO 11898-1:2015",
+            "STM32 参考手册（如 RM0440/RM0090，FDCAN/ bxCAN 错误计数与中断状态章节）"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pwr",
+      "title": "低功耗与唤醒异常",
+      "keywords": [
+        "低功耗",
+        "停机",
+        "睡眠",
+        "唤醒",
+        "standby",
+        "功耗",
+        "电流"
+      ],
+      "rootcauses": [
+        "唤醒后系统时钟没重配（外设全乱了：乱码/定时不准）",
+        "唤醒源没配对或唤醒标志没清（睡死叫不醒）",
+        "有中断标志没清干净——刚进停机立刻被唤醒，量不到低电流",
+        "调试器连接改变低功耗行为（DBGMCU）",
+        "Standby 唤醒等同复位，IO 与外设全部回默认态",
+        "未用外设时钟未关 / GPIO 浮空 / 调试口与外部器件静态电流"
+      ],
+      "children": [
+        {
+          "id": "stop-clock",
+          "title": "唤醒后外设乱码/定时不准",
+          "symptom": "停机模式唤醒后 UART 乱码、定时器变慢",
+          "action": "读回 RCC 时钟状态寄存器：唤醒后系统时钟常回落到 HSI/MSI（PLL 已关）",
+          "verdict": "唤醒后时钟未重配",
+          "fixes": [
+            "唤醒后第一时间重跑时钟初始化（重启 PLL 并切换）",
+            "或外设时钟源改用唤醒后仍可用的源，并重算波特率/分频"
+          ],
+          "keywords": [
+            "低功耗",
+            "唤醒",
+            "时钟",
+            "hsi",
+            "msi",
+            "乱码",
+            "stop",
+            "pll"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，低功耗章节）"
+          ]
+        },
+        {
+          "id": "wakeup-src",
+          "title": "睡死叫不醒",
+          "symptom": "进入停机/待机后唤醒不了",
+          "action": "逐项核对唤醒源：EXTI 线与边沿、RTC 闹钟/唤醒定时器；查唤醒标志（WUF 等）是否在进睡前清掉",
+          "verdict": "唤醒源配置/标志未清",
+          "fixes": [
+            "进睡前先清唤醒标志，再使能唤醒源，最后进低功耗",
+            "待机模式的唤醒源只有少数特定引脚/RTC——查手册的唤醒源表，别按停机模式的经验配"
+          ],
+          "keywords": [
+            "低功耗",
+            "唤醒",
+            "唤醒源",
+            "exti",
+            "rtc",
+            "standby",
+            "睡死",
+            "wuf"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，低功耗章节）"
+          ]
+        },
+        {
+          "id": "sleep-not-enter",
+          "title": "进不了低功耗（电流降不下来）",
+          "symptom": "调了 WFI 但整板电流没变",
+          "action": "查未清的外设中断标志（一进停机立刻被唤醒）；查外设时钟是否全关、引脚是否悬空漏电",
+          "verdict": "标志未清/外设未关",
+          "fixes": [
+            "进睡前清干净全部外设标志、关闭不用的外设时钟",
+            "配 GPIO 为模拟输入防悬空漏电；量电流波形找唤醒瞬间"
+          ],
+          "keywords": [
+            "低功耗",
+            "进不了",
+            "wfi",
+            "电流",
+            "标志",
+            "漏电"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，低功耗章节）"
+          ],
+          "see": "rtos/tick-dead"
+        },
+        {
+          "id": "dbg-block",
+          "title": "调试器挂着正常，拔了就异常",
+          "symptom": "联调时低功耗/时序行为与脱机不一致",
+          "action": "查 DBGMCU 的 DBG_STOP/DBG_STANDBY（调试期冻结低功耗）；排查是否依赖了调试器在场的时序",
+          "verdict": "调试器改变时序/低功耗行为",
+          "fixes": [
+            "需要脱机复现时关掉调试冻结位，或改用故障快照/串口打印",
+            "时序敏感逻辑不依赖调试期时序"
+          ],
+          "keywords": [
+            "低功耗",
+            "调试",
+            "dbgmcu",
+            "stop",
+            "standby",
+            "脱机"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，低功耗章节）"
+          ],
+          "see": "boot/swd-locked"
+        },
+        {
+          "id": "wakeup-gpio",
+          "title": "唤醒后 IO 状态不对（外设误动作）",
+          "symptom": "休眠时继电器/电机自己动一下；唤醒后 GPIO 电平与睡前不一致",
+          "action": "确认进的是哪种低功耗：Stop 模式 GPIO 保持，Standby 模式全部复位为模拟态",
+          "verdict": "Standby 唤醒后 IO 回默认态=设计问题，不是 bug；需在唤醒后立即重配",
+          "fixes": [
+            "Standby 唤醒等同复位：所有 GPIO/外设都要重初始化，别假设还是睡前状态",
+            "休眠前把功率器件的控制脚拉到安全电平，并确认该电平在休眠期间被保持（外部下拉）",
+            "关键输出加硬件下拉/上拉，防止 MCU 处于复位或高阻时被外部干扰误触发",
+            "易踩：Stop 模式唤醒后 GPIO 保持，但复用功能可能失效，需重新配置 AF"
+          ],
+          "keywords": [
+            "低功耗",
+            "唤醒",
+            "gpio",
+            "standby",
+            "stop",
+            "误动作",
+            "继电器"
+          ],
+          "see": "pwr/wakeup-src"
+        },
+        {
+          "id": "current-high",
+          "title": "进了低功耗但电流降不下来",
+          "symptom": "代码已执行 WFI/停机，整板电流仍是 mA 级而非 µA 级",
+          "action": "先量整板电流，再逐个关外设时钟（RCC 对应位）看哪个掉了电流",
+          "verdict": "电流阶梯下降=有外设没关；完全不降=根本没进低功耗模式",
+          "fixes": [
+            "未用外设时钟全关：GPIO 全配模拟态（浮空输入会因外部电平来回翻转耗电）",
+            "调试口：SWD 引脚在低功耗下仍耗电，量电流时断开调试器或用 DBGMCU 关闭",
+            "外部器件才是大头：稳压器静态电流、上拉电阻、LED、传感器待机电流，逐个断开来量",
+            "易踩：LDO 自身静态电流就有几十 µA，用 µA 级目标时选低 Iq 型号",
+            "易踩：飞线/杜邦线漏电、板面助焊剂残留受潮，都会让 µA 目标测不出来"
+          ],
+          "keywords": [
+            "低功耗",
+            "电流",
+            "功耗",
+            "ua",
+            "待机",
+            "漏电",
+            "降不下来"
+          ],
+          "next": "embedded-timing-calc battery --mah <容量mAh> --i <平均电流mA>",
+          "see": "pwr/sleep-not-enter"
+        }
+      ]
+    },
+    {
+      "id": "usb",
+      "title": "USB 枚举失败 / CDC 不通",
+      "rootcauses": [
+        "48MHz 时钟未就绪或不精确（HSI48 未校准/CRS 未跑/PLL 分频错），枚举直接失败",
+        "DP 上拉使能/软断开位配置错，主机始终识别不到设备",
+        "端点 0 的 GET_DESCRIPTOR 响应错误（描述符长度/字符串/地址设置时序），枚举卡在某一步",
+        "PMA/端点缓冲大小与对齐错（double-buffer/对齐），传输错乱丢数据",
+        "CDC 在主机侧无驱动/INF 不对，设备管理器识别不出虚拟串口"
+      ],
+      "keywords": [
+        "usb",
+        "枚举",
+        "enumeration",
+        "cdc",
+        "虚拟串口",
+        "插上没反应",
+        "未知设备",
+        "错误43"
+      ],
+      "children": [
+        {
+          "id": "usb-clock",
+          "title": "先验证 48MHz 时钟",
+          "symptom": "枚举完全失败，主机不识别或不稳定",
+          "action": "读 USB 时钟源状态：确认 48MHz 就绪且精度达标；HSI48 要校准（CRS 对 USB SOF 校准）或用 PLL 精确分频；示波器看 D+/D- 有无活动确认时钟域在跑",
+          "verdict": "USB 时钟未就绪或不精确",
+          "fixes": [
+            "HSI48 开 CRS 校准（对 USB SOF 同步）",
+            "或用 PLL 精确倍分频出 48MHz",
+            "时钟错枚举必败，先排除时钟再查别的"
+          ],
+          "keywords": [
+            "usb",
+            "48mhz",
+            "hsi48",
+            "crs",
+            "时钟",
+            "pll",
+            "枚举"
+          ],
+          "refs": [
+            "USB 2.0 规范（枚举流程）",
+            "STM32 参考手册（如 RM0440，USB 章节）"
+          ]
+        },
+        {
+          "id": "usb-phy",
+          "title": "DP 上拉与软断开",
+          "symptom": "插上没反应，主机不弹设备也不识别；换线/换口都一样",
+          "action": "核对 DP 上拉使能位与软断开位：重枚举要先断开再连接；示波器量 D+/D- 静止电平确认上拉是否生效",
+          "verdict": "上拉/软断开没配对或断连序列错",
+          "fixes": [
+            "复位后等主机检测到上拉再响应后续传输",
+            "重枚举流程：先断开/去连接→延时→再连接，别在同一次枚举里反复切换"
+          ],
+          "keywords": [
+            "usb",
+            "dp",
+            "上拉",
+            "pullup",
+            "软断开",
+            "softdetach",
+            "重枚举",
+            "识别不到"
+          ],
+          "refs": [
+            "USB 2.0 规范（枚举流程）",
+            "STM32 参考手册（如 RM0440，USB 章节）"
+          ]
+        },
+        {
+          "id": "usb-enum",
+          "title": "端点 0 与描述符",
+          "symptom": "枚举卡在某一步（卡 SET_ADDRESS 或描述符请求后不继续）；设备管理器报错 43",
+          "action": "抓 USB 总线（USB 分析仪/逻辑分析仪）看 GET_DESCRIPTOR 包是否被正确应答；核对描述符长度、字符串索引、地址设置后的时序（SET_ADDRESS 后需延时再响应）",
+          "verdict": "端点 0 描述符/地址时序处理错",
+          "fixes": [
+            "设备描述符固定 18 字节；配置描述符核对 wTotalLength 与实际返回字节数一致（含接口/端点子描述符，长度不符主机会中止配置）",
+            "SET_ADDRESS 后延时约 2ms 再收下一个包（经验值；别在改地址前回带新地址的描述符请求）",
+            "字符串描述符索引与语言 ID 配对无误"
+          ],
+          "keywords": [
+            "usb",
+            "端点0",
+            "描述符",
+            "get_descriptor",
+            "set_address",
+            "枚举",
+            "错误43"
+          ],
+          "refs": [
+            "USB 2.0 规范（枚举流程）",
+            "STM32 参考手册（如 RM0440，USB 章节）"
+          ],
+          "see": "usb/usb-clock"
+        },
+        {
+          "id": "usb-buffer",
+          "title": "缓冲与对齐",
+          "symptom": "传输偶发错乱/丢字节；双缓冲时数据互相覆盖",
+          "action": "核对每个端点的缓冲描述符/PMA：偏移与大小、对齐（手册要求的对齐规则）是否一致；double-buffer 两段基址与大小是否配对且与描述符区不重叠",
+          "verdict": "端点缓冲大小/对齐/double-buffer 配置错",
+          "fixes": [
+            "按手册对齐规则给缓冲基址，避免缓冲与描述符区重叠",
+            "double-buffer 两段基址与大小逐一核对口径一致"
+          ],
+          "keywords": [
+            "usb",
+            "pma",
+            "缓冲",
+            "对齐",
+            "double-buffer",
+            "双缓冲",
+            "丢字节",
+            "覆盖"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，USB 章节）"
+          ]
+        },
+        {
+          "id": "usb-cdc",
+          "title": "CDC 驱动与主机识别",
+          "symptom": "枚举成功但设备管理器里没有虚拟串口，或不识别成 CDC",
+          "action": "设备管理器看枚举到哪一层：是'未知设备/错误 43'、虚拟串口在但打不开；核对 CDC 描述符组合（IAD/接口/端点），换主机与标准驱动复现排除驱动/INF 问题",
+          "verdict": "CDC 类描述符/主机驱动问题",
+          "fixes": [
+            "核对 CDC 描述符表：接口与端点方向/数量匹配",
+            "换主机或装标准 CDC 驱动复现，排除本地驱动与 INF 因素"
+          ],
+          "keywords": [
+            "usb",
+            "cdc",
+            "虚拟串口",
+            "inf",
+            "驱动",
+            "设备管理器",
+            "枚举成功"
+          ],
+          "refs": [
+            "USB 2.0 规范（枚举流程）",
+            "STM32 参考手册（如 RM0440，USB 章节）"
+          ],
+          "see": "comm/layer1-config"
+        }
+      ]
+    },
+    {
+      "id": "flash",
+      "title": "片内 Flash 编程/擦除异常",
+      "rootcauses": [
+        "解锁命令没做全（解锁密钥寄存器顺序错），编程/擦除操作位根本没进去",
+        "编程/擦除操作位顺序错或没设，写了不生效",
+        "忙标志没轮询就做下一步，Flash 还在忙（擦除毫秒级）",
+        "写粒度/对齐不符或 ECC 型读改写把相邻字节写坏",
+        "写 Flash 时中断向量取指 stall；或选项字节读保护开了连不上/读不出"
+      ],
+      "keywords": [
+        "flash",
+        "写入",
+        "擦除",
+        "不生效",
+        "写不进",
+        "读写保护",
+        "stall",
+        "卡死"
+      ],
+      "children": [
+        {
+          "id": "fl-unlock",
+          "title": "解锁与命令序列",
+          "symptom": "写/擦 Flash 没反应，状态寄存器报操作错，或写了重启后不生效",
+          "action": "回读状态寄存器：先核对解锁密钥寄存器是否已按顺序写入；再核对编程/页擦/扇区擦操作位在启动操作前是否按参考手册顺序设置",
+          "verdict": "解锁没做全或命令序列顺序错",
+          "fixes": [
+            "严格按参考手册顺序：先解锁密钥寄存器、置操作位、写数据/启动命令，最后才轮询等待",
+            "写了没生效：回读操作位确认命令已锁存，别跳过操作位直接写"
+          ],
+          "keywords": [
+            "flash",
+            "解锁",
+            "序列",
+            "不生效",
+            "写不进",
+            "状态寄存器"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，片内闪存章节）"
+          ]
+        },
+        {
+          "id": "fl-wait",
+          "title": "等待与超时",
+          "symptom": "写后立即读回旧数据或偶发写坏；在中断里做擦除长时间卡死/看门狗复位",
+          "action": "查忙标志是否在擦/写后轮询过（页擦除毫秒级、整片数秒级）；核对超时与看门狗窗口；检查 ISR 里是否做了擦除",
+          "verdict": "忙标志未轮询/超时不够/ISR 里做擦除",
+          "fixes": [
+            "擦/写完成后才读回校验，别抢时间",
+            "不要在 ISR 里做重擦除操作，移到主上下文或后台任务处理"
+          ],
+          "keywords": [
+            "flash",
+            "等待",
+            "超时",
+            "busy",
+            "轮询",
+            "擦除",
+            "isr",
+            "看门狗"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，片内闪存章节）"
+          ]
+        },
+        {
+          "id": "fl-align",
+          "title": "写粒度与对齐",
+          "symptom": "写小缓存（1 字节/奇数长度）报错或数据被覆盖；ECC 型 Flash 读改写把相邻字节写坏",
+          "action": "看参考手册的编程最小粒度（半字/双字等按手册口径）；回读编程长度/地址配置；ECC 型则检查目标地址对齐与整字重编程",
+          "verdict": "写粒度/对齐不符",
+          "fixes": [
+            "按手册对齐到最小编程单元再整单元写入",
+            "ECC 型 Flash 做读-改-写整字并保证地址对齐"
+          ],
+          "keywords": [
+            "flash",
+            "对齐",
+            "粒度",
+            "半字",
+            "双字",
+            "ecc",
+            "读改写",
+            "写坏"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，片内闪存章节）"
+          ]
+        },
+        {
+          "id": "fl-stall",
+          "title": "写 Flash 时程序卡死",
+          "symptom": "写/擦 Flash 期间中断响应明显变慢或程序看去卡死",
+          "action": "量度中断延迟：写 Flash 期间 CPU 从片内 Flash 取指会 stall；查中断向量与关键处理是否仍驻留 Flash",
+          "verdict": "Flash 忙时取指/中断被延迟",
+          "fixes": [
+            "把关键中断向量与处理搬到 RAM 执行（特定系列支持）",
+            "或把非紧急写擦推迟到低优先级，避免与高实时中断冲突"
+          ],
+          "keywords": [
+            "flash",
+            "stall",
+            "取指",
+            "中断延迟",
+            "卡死",
+            "ram"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，片内闪存章节）"
+          ]
+        },
+        {
+          "id": "fl-option",
+          "title": "选项字节与保护",
+          "symptom": "配了读保护后 SWD 连不上/读不出 Flash；改选项字节后不生效",
+          "action": "读选项字节寄存器核对读保护/写保护配置；改完后按手册重载选项字节并复位验证",
+          "verdict": "选项字节读保护开启或未重载",
+          "fixes": [
+            "开发期先不开读保护（用最低档），需要时再加回",
+            "改选项字节后按手册重载或复位才生效",
+            "确认写保护选项没有阻断烧写"
+          ],
+          "keywords": [
+            "flash",
+            "选项字节",
+            "读保护",
+            "写保护",
+            "swd",
+            "连不上",
+            "重载"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，片内闪存章节）"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rtc",
+      "title": "RTC 走不准 / 备份域丢配置",
+      "rootcauses": [
+        "备份域写保护链条没走完（备份域写使能位→写保护解锁→进入初始化模式），写入根本没生效",
+        "每次上电都重写时间/日期，没判备份域复位标志，把首次初始化当成了每次都要跑",
+        "LSE 起振慢/失败，时钟源质量差或退化导致走时误差",
+        "读日历前没做数据同步握手（RSF），读到半更新态错误值",
+        "唤醒定时器只写了低位/中断标志没清，周期与唤醒时机不对"
+      ],
+      "keywords": [
+        "rtc",
+        "走时不准",
+        "备份域",
+        "丢配置",
+        "掉电",
+        "时间重置",
+        "唤醒"
+      ],
+      "children": [
+        {
+          "id": "rtc-domain",
+          "title": "备份域与写保护链",
+          "symptom": "改 RTC 配置/备份寄存器明明执行了却不生效，掉电重来还是旧值",
+          "action": "核对是否先开备份域写使能位，再写对写保护位解锁序列，最后在进入 RTC 初始化模式后再写入；每步回读确认",
+          "verdict": "写保护/初始化模式链路没走完，写入无效",
+          "fixes": [
+            "先使备份域写使能位，再按手册写对写保护解锁口令，最后进入初始化模式后再改寄存器",
+            "每步写后回读验证，别依赖一次寄存器写入就成功"
+          ],
+          "keywords": [
+            "rtc",
+            "备份域",
+            "写保护",
+            "dbp",
+            "wpr",
+            "掉电",
+            "丢配置"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，RTC 章节）"
+          ]
+        },
+        {
+          "id": "rtc-first",
+          "title": "上电首次初始化",
+          "symptom": "每次上电时间都回到出厂值，或老被重置",
+          "action": "读备份域复位标志判定是首次上电还是热复位；首次才走完整初始化，否则直接读取保留已有时间",
+          "verdict": "没判首次上电标志，把初始化当每次都要跑",
+          "fixes": [
+            "用备份域复位标志判断是否需要初始化，首次才写时间/日期，热复位直接读取",
+            "初始化期间按序关闭再重新使能写保护，完成后回读校验"
+          ],
+          "keywords": [
+            "rtc",
+            "首次上电",
+            "复位标志",
+            "初始化",
+            "时间重置"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，RTC 章节）"
+          ]
+        },
+        {
+          "id": "rtc-lse",
+          "title": "LSE 起振与时钟兜底",
+          "symptom": "走时偏快/偏慢或时好时坏，低温/上电时尤其明显",
+          "action": "读 LSE 起振就绪标志，起振通常要几百毫秒到几秒；条件允许用示波器量 32.768k 引脚",
+          "verdict": "LSE 起振慢/失败，时钟源质量差或退化",
+          "fixes": [
+            "等 LSE 就绪标志置位后再配 RTC 时钟源，别直接切过去",
+            "起振失败时兜底切到 LSI 并置错误标记（精度会下降）",
+            "用 MCO/旁路输出验证外部晶振是否真在工作"
+          ],
+          "keywords": [
+            "rtc",
+            "lse",
+            "lsi",
+            "起振",
+            "晶振",
+            "走时不准",
+            "时钟源"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，RTC 章节）"
+          ],
+          "see": "boot/clock-stuck"
+        },
+        {
+          "id": "rtc-sync",
+          "title": "日历同步",
+          "symptom": "读时间有时对有时不对，或读数会跳变",
+          "action": "读日历前先等数据同步标志就绪或加同步锁；连续读两次校验一致性",
+          "verdict": "未做数据同步握手，读到半更新态数据",
+          "fixes": [
+            "读日历前查询数据同步标志就绪后再读",
+            "或二进制连续读两次一致才采用，避免寄存器半更新"
+          ],
+          "keywords": [
+            "rtc",
+            "rsf",
+            "日历",
+            "读时间",
+            "同步",
+            "读数不对"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，RTC 章节）"
+          ]
+        },
+        {
+          "id": "rtc-wake",
+          "title": "唤醒定时器",
+          "symptom": "RTC 唤醒没到点就醒或到点不醒，闹钟周期不对",
+          "action": "核对 16 位计数值加高位扩展位组成的完整周期；查唤醒中断标志是否在进唤醒前清掉",
+          "verdict": "唤醒定时器高低位口径/中断标志未清",
+          "fixes": [
+            "唤醒定时器按 16 位+扩展位拼成完整周期，别只写低位",
+            "进低功耗前清唤醒标志再使能，唤醒后再次确认标志已清"
+          ],
+          "keywords": [
+            "rtc",
+            "唤醒定时器",
+            "闹钟",
+            "wakeup",
+            "报警",
+            "周期"
+          ],
+          "refs": [
+            "STM32 参考手册（如 RM0440，RTC 章节）"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "title": "显示黑屏 / 花屏 / 触摸异常",
+      "rootcauses": [
+        "背光亮不等于屏在工作——全白说明初始化没进/没刷显存，全黑要先查背光",
+        "复位与上电序列不对（复位脉宽/延迟不足、SLEEP OUT 后没等就绪）",
+        "接口时序不匹配（8080 写时序/SPI 相位/RGB 的 DE-HSYNC-VSYNC 极性与像素时钟）",
+        "帧缓冲格式或字节序错导致花屏，刷新无 TE 同步/无双缓冲导致撕裂",
+        "触摸 I2C 地址/中断脚/坐标方向与分辨率换算未对上"
+      ],
+      "keywords": [
+        "显示",
+        "黑屏",
+        "花屏",
+        "撕裂",
+        "触摸",
+        "背光",
+        "无画面"
+      ],
+      "children": [
+        {
+          "id": "disp-backlight",
+          "title": "背光先确认",
+          "symptom": "屏幕全黑或全白没画面，先分清背光状态",
+          "action": "先看背光亮不亮；全白=面板在刷纯白而背光亮，说明初始化没进或没刷显存；全黑再查背光使能与 PWM",
+          "verdict": "全白=初始化没进；全黑先查背光",
+          "fixes": [
+            "先确认背光电源、使能脚与 PWM 占空比",
+            "全白时查控制器初始化码与 SLEEP OUT/显示开命令是否执行"
+          ],
+          "keywords": [
+            "背光",
+            "全黑",
+            "全白",
+            "backlight",
+            "blank",
+            "无画面"
+          ],
+          "refs": [
+            "LCD 控制器数据手册"
+          ]
+        },
+        {
+          "id": "disp-reset",
+          "title": "复位与上电序列",
+          "symptom": "上电后花屏/无响应，偶发不亮",
+          "action": "量复位脚脉宽与复位后到发指令的延时；逐条核对初始化码是否全部下发且无出错",
+          "verdict": "复位时序/初始化码未按数据手册走",
+          "fixes": [
+            "复位脚脉宽满足数据手册最小要求，复位后等足延迟再发命令",
+            "SLEEP OUT 后必须等待面板就绪延迟",
+            "逐条比对初始化码，错发一条屏就异常"
+          ],
+          "keywords": [
+            "复位",
+            "reset",
+            "sleep out",
+            "初始化码",
+            "上电序列",
+            "花屏"
+          ],
+          "refs": [
+            "对应显示控制器数据手册（初始化/时序章节）"
+          ]
+        },
+        {
+          "id": "disp-iface",
+          "title": "接口时序",
+          "symptom": "有信号但画面错乱/雪花/颜色发怪",
+          "action": "量 8080 写时序或 SPI 时钟相位；RGB 查 DE-HSYNC-VSYNC 极性与像素时钟频率是否在面板容差内",
+          "verdict": "接口时序/极性与像素时钟不匹配",
+          "fixes": [
+            "8080 波形检查建立/保持时间，SPI 核对相位与速率上限",
+            "RGB 接口按数据手册核对 DE/HSYNC/VSYNC 极性、行场消隐与像素时钟"
+          ],
+          "keywords": [
+            "8080",
+            "spi",
+            "rgb",
+            "hsync",
+            "vsync",
+            "de",
+            "像素时钟",
+            "时序",
+            "花屏"
+          ],
+          "refs": [
+            "对应显示控制器数据手册（初始化/时序章节）"
+          ],
+          "see": "comm/layer2-timing"
+        },
+        {
+          "id": "disp-tear",
+          "title": "花屏与撕裂",
+          "symptom": "画面局部错乱，或刷新时上下撕裂",
+          "action": "核对帧缓冲格式（RGB565/888、字节序）、行宽对齐与起始地址；有 TE 同步引脚则用 TE 握手+双缓冲",
+          "verdict": "帧缓冲格式/字节序错，或撕裂同步缺失",
+          "fixes": [
+            "帧数据格式与面板一致（RGB 顺序、字节序），行首地址按面板要求对齐",
+            "开 TE 同步或改用双缓冲，等 TE 后再刷新帧避免撕裂"
+          ],
+          "keywords": [
+            "花屏",
+            "撕裂",
+            "tear",
+            "te",
+            "帧缓冲",
+            "rgb565",
+            "双缓冲"
+          ],
+          "refs": [
+            "对应显示控制器数据手册（初始化/时序章节）"
+          ]
+        },
+        {
+          "id": "disp-touch",
+          "title": "触摸异常",
+          "symptom": "能显示但触摸没反应，或坐标反/偏、触点对不上位置",
+          "action": "核对 I2C 地址/中断引脚/复位配置，量中断是否有边沿；点几个角落量坐标，核对方向与分辨率换算",
+          "verdict": "触摸地址/中断/坐标映射未对上",
+          "fixes": [
+            "核对 I2C 地址与中断脚，量中断边沿确认数据上来了",
+            "按实际张贴方向做坐标旋转/镜像，再做分辨率线性换算"
+          ],
+          "keywords": [
+            "触摸",
+            "touch",
+            "i2c",
+            "坐标",
+            "中断",
+            "校准",
+            "触控"
+          ],
+          "refs": [
+            "对应显示控制器数据手册（初始化/时序章节）"
+          ],
+          "see": "comm/layer2-timing"
+        }
+      ]
+    }
+  ]
+}

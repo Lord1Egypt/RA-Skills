@@ -6,7 +6,7 @@ slug: use-cnb-release-changelog
 
 displayName: CNB Release 生成正文插件使用
 
-version: '1.1.6'
+version: '1.1.7'
 
 summary: "在 CNB 流水线中生成分组变更日志、Issue 正文或完整 Release 正文。"
 
@@ -84,6 +84,8 @@ CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。�
 `vYYYYMMDDHHmmss`（例如 `v20261202164234`）按正式版处理，并按 14 位时间戳数值参与基准 Tag 选择。
 
 预发布版优先选择同渠道的更早 Tag；找不到同渠道基准时，按渠道阶梯回退，依次尝试更低的预发布渠道，再兜底更早的 `nightly`，最后回退正式版（`rc` → `beta` → `alpha` → `nightly` → 正式版，`nightly` → `rc` → `beta` → `alpha` → 正式版），同级取版本最大。同核心 `nightly` 比同核心 `rc` / `beta` / `alpha` 更新，不能作为它们的基准。
+
+正式版优先与更早的正式版比较；仓库里没有更早的正式版时，依次回退到更早的 `nightly` → `rc` → `beta` → `alpha`，因此 `v1.0.0` 可以直接以 `v1.0.0-rc.2` 作为基准，不会因为「没有更早的正式版」而报错。
 
 ## 输出
 

@@ -20,14 +20,9 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-# 采集模块同目录（scripts/）。用受保护导入让 IDE/linter 视为静态依赖，
-# 避免「动态 import」被静态安全扫描器误判为工具投毒面（TP4 误报）。
-# 实际行为不变：仅当无 data_file（走实时采集分支）时才会用到它。
+# 与同目录 ca_* 模块共享导入路径：实时采集分支调用主采集链，
+# 不再单独持有 WorkBuddy 采集器引用。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-try:
-    import collect_usage_data as _collector  # noqa: 同目录静态导入，非动态执行
-except ImportError:  # pragma: no cover
-    _collector = None
 
 TZ = timezone(timedelta(hours=8))
 
@@ -187,7 +182,9 @@ def generate_token_report(data, output_path=None):
     # 缓存效率
     total_input = summary.get("total_input_tokens", 0)
     total_cached = summary.get("total_cached_tokens", 0)
-    cache_rate = (total_cached / total_input * 100) if total_input > 0 else 0
+    _src = str((data.get("meta") or {}).get("source") or "")
+    _denom = summary.get("total_tokens", 0) if _src == "dumate" else total_input
+    cache_rate = (total_cached / _denom * 100) if _denom > 0 else 0
     lines.append(f"**缓存效率**：{cache_rate:.1f}%（节省了 {format_number(total_cached)} 输入 token）")
     lines.append("")
 
@@ -294,25 +291,37 @@ def main():
     parser.add_argument("--days", type=int, help="自定义滚动天数，覆盖 --period")
     parser.add_argument("--start", type=str, help="绝对起始日期 YYYY-MM-DD（与 --end 搭配）")
     parser.add_argument("--end", type=str, help="绝对结束日期 YYYY-MM-DD（与 --start 搭配）")
+    parser.add_argument("--source", default="auto",
+                        help="实时采集的数据源（默认 auto，宿主感知；显式指定可绕过探测）")
     parser.add_argument("--output", "-o", type=str, help="输出 Markdown 文件路径")
     args = parser.parse_args()
 
     if args.data_file:
         data = json.loads(Path(args.data_file).read_text(encoding="utf-8"))
     else:
-        # 实时采集分支（未提供 data_file 时）：使用顶部已静态导入的采集模块
-        if _collector is None:
-            sys.exit("缺少 collect_usage_data 模块，无法实时采集；请改用 data_file 参数")
-        collector = _collector
-        start_date, end_date, period_key, period_label = collector.resolve_date_range(
-            period=args.period, days=args.days, start=args.start, end=args.end)
-        data = {
-            "meta": {"start_date": start_date, "end_date": end_date, "period": period_key,
-                     "period_label": period_label, "days": args.days if args.days is not None else collector.PERIOD_DAYS.get(period_key, 7)},
-            "traces": collector.collect_traces(start_date, end_date),
-            "sessions": collector.collect_db_data(start_date, end_date)["sessions"],
-            "summary": {},
-        }
+        # 实时采集分支：必须与主采集器走同一条宿主感知分发链，不能硬编码 WorkBuddy。
+        # 这样在别的宿主上不会误读残留的 ~/.workbuddy 数据。
+        from types import SimpleNamespace
+
+        from ca_analytics import build_result_skeleton
+        from ca_cli import resolve_period_window, validate_args
+        from ca_collect import collect_from_source
+
+        live_args = SimpleNamespace(
+            source=args.source,
+            import_official=None,
+            cost_mode="auto",
+            realtime=False,
+            period=args.period,
+            days=args.days,
+            start=args.start,
+            end=args.end,
+        )
+        validate_args(live_args)
+        window = resolve_period_window(live_args)
+        bundle = collect_from_source(live_args, window.start, window.end, None)
+        data = build_result_skeleton(live_args, window, bundle)
+        print(f"[INFO] 实时分析数据源：{live_args.source}", file=sys.stderr)
 
     report = generate_token_report(data, args.output)
     if not args.output:

@@ -36,5 +36,6 @@
   ]
  },
  "x_label": "施肥处理",
- "y_label": "产量 (lb/plot)"
+ "y_label": "产量 (lb/plot)",
+ "legend_outside": true
 }

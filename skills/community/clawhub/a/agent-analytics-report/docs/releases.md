@@ -6,6 +6,13 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 | 版本 | 日期 | 主题 | GitHub Release |
 |---|---|---|---|
+| **v2.0.6** | 2026-12-13 | 第七轮扫描收敛：token 完整性标记 + 示例写盘边界 + qwenwork 文档口径 | 待发布（未创建 tag） |
+| **v2.0.5** | 2026-12-13 | 第六轮复核：generate_report.py 实时模式统一宿主感知分发 | [tag/v2.0.5](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.5) |
+| **v2.0.4** | 2026-12-13 | 第五轮扫描收敛：会话 ID 路径边界 + generic 无隐式根 + 模型发现按报告窗口 | [tag/v2.0.4](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.4) |
+| **v2.0.3** | 2026-12-13 | 第四轮扫描收敛：权限覆盖 + 去除外传端点 + Codex 脏数据 + OpenCode 会话日期归属 | [tag/v2.0.3](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.3) |
+| **v2.0.2** | 2026-12-13 | 第三轮扫描收敛：权限声明 + Codex/OpenCode token 计数 + WorkBuddy 脏数据披露 + analyze_tokens 宿主感知 | [tag/v2.0.2](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.2) |
+| **v2.0.1** | 2026-12-13 | 安全扫描复核补丁：Claude/generic/官方导出数据完整性 + 声明—行为一致性 + 权限边界；2.0.0 平台不可覆盖故升补丁版 | [tag/v2.0.1](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.1) |
+| **v2.0.0** | 2026-12-08 | 计费口径归位（custom-local 不再继承平台限免，行为变更）+ 六源与宿主感知 auto + Claude 双计费口径 + Hy4 flash 限免延至 12-31；版本升 2.0.0 | [tag/v2.0.0](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.0) |
 | **v1.9.15** | 2026-10-26 | 消 ClawHub suspicious：B1 隐私措辞精确化（"不写文件"→"默认不写任何文件，除非显式 --output"）+ B2 注释误报收敛（去 thread_id/run- 字面量）；版本号五处同步 | [tag/v1.9.15](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.15) |
 | **v1.9.14** | 2026-10-21 | 文档清理：移除 CHANGELOG 内误写伪密钥字面量（消 skill-publish-gate PRIVACY redline），复跑 BLOCKED→NEEDS_FIX | [tag/v1.9.14](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.14) |
 | **v1.9.13** | 2026-10-21 | 发布门禁闭环：test_sdi4 伪密钥改为运行时拼接（消 skill-publish-gate CRITICAL 误报）+ SKILL.md 补 requires 声明；复跑 BLOCKED→NEEDS_FIX(critical=0) | [tag/v1.9.13](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.13) |
@@ -42,6 +49,59 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 ---
 
+## v2.0.6 — 2026-12-13
+
+2.0.5 复核 `fail / suspicious`：AIG 清零，SkillSpector 三条新锚点（token 完整性标记、示例违规写盘、qwenwork 文档口径过宽）。本版逐条修复：generic `_token_fields` 对齐既有缺测范式；示例二改 stdout 默认、写盘仅在用户指定路径后；qwenwork 文档收窄自动切换的字段来源。平台不允许覆盖 2.0.5，故以补丁版重发；计价与报告数值口径不变。
+
+## v2.0.5 — 2026-12-13
+
+2.0.4 复核仍为 `fail / suspicious`：AIG finding 已消、SkillSpector 风险分已归零但 issues 快照未刷新；平台摘要指出的真实新问题是实时报告入口硬读 WorkBuddy。本版把 `generate_report.py` 实时模式统一到宿主感知分发链（新增 `--source`，默认 auto），数值口径不变。
+
+## v2.0.4 — 2026-12-13
+
+2.0.3 的 ClawHub 复核为 `fail / suspicious`：AIG T09 一条（会话 ID 未校验可把 transcript 读取重定向出归档目录）+ SkillSpector 三条（generic 隐式默认根、两处模型发现命令无界或用文件修改时间近似报告窗口）。本版逐条修复：会话 ID 白名单与解析后边界校验；generic 只认显式 `GENERIC_HOME`；模型发现改为按 `--start/--end` 只读采集。计价与报告数值口径不变。
+
+## v2.0.3 — 2026-12-13
+
+ClawHub 对 2.0.2 的复核为 `fail / suspicious`（8 条发现）。本版逐条回源码核实后修复：
+
+- 权限声明补全 `env` / `network`；移除 config.json 的 `update_url` 与相关文档，发布包不再含固定外部 URL。
+- 千问办公计价口径、定价维护流程、快速上手覆盖提示、自定义模型有界扫描全部对齐声明。
+- Codex 坏行计数进入报告 meta；OpenCode 会话级 token 按会话创建日归属。
+- 平台不允许覆盖 2.0.2，故以补丁版重发；计价规则与报告格式无变更。
+
+## v2.0.2 — 2026-12-13
+
+ClawHub 对 2.0.1 的复核为 `fail / suspicious`（9 条发现）。本版逐条回源码核实后修复：
+
+- 新增 frontmatter `permissions` 最小能力清单，补全 `allowed-tools`，回应 LP1 权限覆盖。
+- Codex 缓存 token 不再重复计入 `total_tokens`；generic OpenCode 会话级 token 不再按消息数倍增。
+- WorkBuddy / Claude Code 的脏数据计数写入报告 meta 并在 stderr 显式告警。
+- `analyze_tokens.py` 实时模式改走宿主感知分发链，示例默认不写盘。
+- 平台不允许覆盖 2.0.1，故以补丁版重发；计价规则与报告格式无变更。
+
+## v2.0.1 — 2026-12-13
+
+ClawHub 对 2.0.0 的复核结果为 `fail / suspicious`（19 条 SkillSpector 发现）。本版逐条回源码核实后收敛：
+
+- Claude Code 坏行与读失败计数进入三种报告格式，并接入 `--strict`。
+- generic SQLite 缺测 token 不再伪装成 `reported` 的 0；OpenClaw 探测改为显式 opt-in。
+- 官方导出非法积分值带行号拒绝导入 L1；千问办公金额口径统一为低置信度 API 等价估值。
+- SKILL / metadata / _meta / README / ADAPTERS / FAQ 的 `auto` 默认源、写盘边界、能力声明与网络端点对齐。
+- 平台不允许覆盖 2.0.0，故以补丁版重发；数值口径与计费规则无变更。
+
+## v2.0.0 — 2026-12-08
+### 计费口径归位、六源支持与宿主感知 auto（含行为变更）
+
+**⚠️ 行为变更**：WorkBuddy 平台限免 / 下架 / 折扣规则仅对官方通道 `gateway / tier / router` 生效；`custom-local:*` 与其它数据源不再继承平台限免，按 API 标准价计价。历史版本中 `custom-local:hy4flash-free` 在限免期被误归零，本版起按 ¥0.5 / ¥2 计。依赖旧口径者请用本机 `pricing.local.json` 覆盖。
+
+- 六源支持（新增 generic、Dumate 专用 OpenCode SQLite reader）+ `--source auto` 宿主感知，识别失败走 generic。
+- Claude 双计费口径：`total_cost` 保持 list-price 未折扣估算不变，另加 `billing_equivalent_cost`（官方倍率，TTL 按 5m 假设并标注）。
+- 计费规则归适配器：`pricing.json.models` 仅 API 标准价，平台规则集中 `adapters/workbuddy.py` 并做通道门控；已下架历史价入 `delisted`；时段规则仍全通道。
+- token 异常统一 `effective_tokens`；Codex 枚举边界收窄；QwenWork 坏行计数 + `--strict`；`LOW_CONFIDENCE` 展示跟随模块绑定。
+- 模型清单新增 GLM-5.4 / MiniMax-M4 / Kimi-K3-Pro 归一；Hy4 flash 免费期延至 2026-12-31 23:59。
+- 文档与门禁：README / SKILL / ADAPTERS 同步，wiki 双门禁 PASS，P3-5 措辞补齐，五处版本号对齐 2.0.0。
+
 ## v1.9.15 — 2026-10-26
 ### 消 ClawHub suspicious：B1 隐私措辞精确化 + B2 注释误报收敛
 

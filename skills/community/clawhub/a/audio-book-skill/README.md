@@ -2,7 +2,9 @@
 
 Convert a text/Markdown manuscript into clean, long-form spoken narration
 (MP3, optional MP4) fully locally with **Kokoro-82M** via **MLX**. No cloud
-API, no per-character billing, no network at run time. Text-to-speech only.
+API, no per-character billing, no network while narrating. One-time setup
+downloads the packages below, and the first synthesis downloads the Kokoro
+model (about 330 MB) from Hugging Face. Text-to-speech only.
 
 See `SKILL.md` for the agent-facing workflow. This README covers install,
 verified versions, licenses, and hardware.
@@ -40,8 +42,7 @@ source .venv/bin/activate
 pip install --upgrade pip
 
 # 3) engine + English G2P frontend
-pip install mlx-audio          # pulls in the MLX Kokoro pipeline
-pip install "misaki[en]"       # English grapheme-to-phoneme frontend
+pip install -r requirements.txt   # mlx-audio==0.5.3, misaki[en]==0.9.4 (verified versions)
 
 # 4) ffmpeg (Homebrew)
 brew install ffmpeg

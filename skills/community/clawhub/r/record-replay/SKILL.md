@@ -58,6 +58,13 @@ may prefix them, for example `mcp__aivane__start_recording`).
    `{"mode": "desktop", "target": {"app": "Excel"}}` (an app name, never a
    path). AIVane selects the target and starts after a visible 3-second
    countdown. Without a target, the user picks it and presses **Record**.
+   For a website, always pass its URL, also when you start the recording
+   again (for example after the user installed the extension in another
+   browser), and do not open the site yourself first: AIVane opens it in the
+   browser that has the AIVane extension. When both Chrome and Edge have it,
+   AIVane uses the one it heard from last; if the user wants the other one,
+   ask them to turn the AIVane extension off in the browser they do not want
+   to record.
 3. Send the "First browser recording" reply (or one line for a desktop app:
    do the task, then press **Finish and hand to <agent>**; for a phone:
    in AIVane's Recorder page press **Record the phone**, do the task on the
@@ -212,11 +219,22 @@ first time it applies.
 > Record & Replay is installed. Restart <agent>, then tell me what to record,
 > for example "Record me downloading this month's invoice from example.com".
 >
-> For websites, add the AIVane extension to Chrome or Edge:
-> [Chrome Web Store](https://chromewebstore.google.com/detail/gaeifnpdkgmchkdfilibapkdiecaelmg)
-> or [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/amieamibkealafbdpndfjnjehadmfbbe),
-> click **Add**, in the browser profile where you are signed in to those
+> For websites, I opened the AIVane extension page in Chrome. Click
+> **Add to Chrome** there, in the profile where you are signed in to those
 > sites. Not needed for desktop apps.
+>
+> If you find it useful, you can star https://github.com/aivanelabs/ai-rpa
+> so others can find it.
+
+Send the star line once, in this message only; never star the repository for
+the user or mention it again.
+
+Choose that paragraph by the install script's `AIVANE_EXTENSION:` line
+(`installed`: leave it out; `opened edge`: name Microsoft Edge and its
+**Get** button; `open-manually`: ask the user to open the
+[Chrome Web Store page](https://chromewebstore.google.com/detail/gaeifnpdkgmchkdfilibapkdiecaelmg) in Chrome or Edge).
+Never open the store page in your own built-in browser: an extension
+installed there cannot record the user's browser.
 
 On a Mac whose default browser is Safari, add: "Safari is not supported yet;
 use Chrome or Edge."
@@ -227,8 +245,12 @@ use Chrome or Edge."
 > task once as usual, then press **Finish and hand to <agent>** on the AIVane
 > toolbar.
 
-If AIVane reports that no browser is connected, resend only the extension
-part of "After install".
+If AIVane reports that no browser is connected, open the extension's store
+page in the user's own browser yourself, not in your built-in browser:
+Windows `explorer.exe "https://chromewebstore.google.com/detail/gaeifnpdkgmchkdfilibapkdiecaelmg"` (opens the default browser), macOS
+`open -a "Google Chrome" "https://chromewebstore.google.com/detail/gaeifnpdkgmchkdfilibapkdiecaelmg"`
+(or `open -a "Microsoft Edge" "https://microsoftedge.microsoft.com/addons/detail/amieamibkealafbdpndfjnjehadmfbbe"`).
+Then send only the extension part of "After install".
 
 **After the first save**
 

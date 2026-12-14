@@ -2,6 +2,26 @@
 
 Full historical changelog for `tavily-search-pro-native-node`. SKILL.md intentionally keeps only the two latest version entries inline.
 
+- `1.0.67`: Preserve received HTTP 429 and Retry-After when response body reads fail or time out; add offline search/extract retry, exhaustion, no-retry and usage-accounting regressions. Existing reliability fix only; no new functionality.
+
+- `1.0.66`: Require separate exact owner approval for public-registry publish/update/sync and for manual usage.log rotation/deletion. Documentation only; CLI and self-test bytes unchanged, no new functionality.
+
+- `1.0.65`: Separate send approval from local retention for approved unknown-sensitivity requests and classify all outbound fields including include/exclude domains. Documentation regressions only; production CLI unchanged.
+
+- `1.0.64`: Keep partial-failure URL/error fields optional while rejecting wrong present types; validate optional answer, published_date and response_time fields. Add fresh/cache and fallback controls; no new functionality.
+
+- `1.0.63`: Validate usage records before stats aggregation, validate usable result URLs and optional field types on fresh/cache paths, and treat future-dated cache entries as misses. Add focused offline regressions; no new functionality.
+
+- `1.0.62`: Fail closed on cached JSON null, reject hardlinked entries during whole-cache-clear preflight, and keep rejected extract URL diagnostics independent of API-key reads. Add focused offline and real-link regressions; no new functionality.
+
+- `1.0.61`: Give known privacy-typo refusal precedence over search help; preserve non-retryable HTTP status when its response body fails. Add offline combined-flag and search/extract body-failure regressions; clarify existing cache outcomes. No new functionality.
+
+- `1.0.60`: Keep known malformed privacy-flag refusal entirely pre-key by emitting only its fixed diagnostic; guard the existing isolated typo probes against key-property reads. No cache behavior change or new functionality.
+
+- `1.0.59`: Reject the two known single-hyphen privacy typos before search key/state/transport; use content-free malformed-cache diagnostics; narrow URL-userinfo guarantees and declare Node. Add isolated no-spend regressions; no new functionality.
+
+- `1.0.58`: Reject detected hardlinked cache/log paths and write descriptors before overwrite/append; add isolated no-spend link and descriptor-check regressions. Security repair only; no new commands or functionality.
+
 - `1.0.57`: Align both publish-check lead-ins with the existing isolated self-test and identify its existing no-key coverage; remove contradictory requests for separate inspection/smoke commands. Documentation only; production and self-test script bytes unchanged, no new functionality.
 
 - `1.0.56`: Precisely scope the single-hyphen typo warning to search query parsing and note extract URL refusal. Documentation clarification within the approved privacy-flag guidance; production and self-test scripts unchanged, no new functionality.

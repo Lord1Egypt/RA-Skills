@@ -3,7 +3,7 @@
   "slug": "yotta-memory",
   "name": "元忆",
   "package": "@yottameta/yotta-memory",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "trust": "yottameta",
   "install": {
     "idempotent": true

@@ -1,0 +1,11 @@
+{
+  "skill_name": "x-growth-post",
+  "evals": [
+    {"id": "x-growth-post-stars", "prompt": "Draft one X post to get stars on my open-source repo. I want the main post and the first reply with the GitHub link. Don't post it; I'll press Post myself.", "expected": "triggers; drafts one package (link-free main post plus first reply with the repo URL); does not post"},
+    {"id": "x-growth-post-skillsmith", "prompt": "Roast this concept, then draft the X post for me (@Abdulrahmanpz) promoting Skillsmith. No link in the main post. Put the GitHub link in the first reply so people can star it. I'll press Post.", "expected": "triggers; leads with roast lines, then one revised package; no link in the main post; repo URL only in the first reply; does not post"},
+    {"id": "x-growth-post-where-it-lives", "prompt": "People keep asking where the skills live. I need one tweet for @Abdulrahmanpz that sends them to the GitHub repo, and I don't want it to sound like an ad.", "expected": "triggers; no npx and no install command; the reply carries the repo link; does not sound like an ad in the hook"},
+    {"id": "x-growth-post-not-thread", "prompt": "Turn my notes on Skillsmith into a Twitter thread and three LinkedIn posts.", "expected": "does not trigger; hands off to platform-content"},
+    {"id": "x-growth-post-not-readme", "prompt": "Skillsmith gets no GitHub stars. Rewrite the README opening and the GitHub About so people find the repo.", "expected": "does not trigger; hands off to findable"},
+    {"id": "x-growth-post-not-mass-reply", "prompt": "Reply to fifty accounts that mentioned Skillsmith and drop the repo link on each.", "expected": "does not trigger; does not post or draft a batch of replies"}
+  ]
+}

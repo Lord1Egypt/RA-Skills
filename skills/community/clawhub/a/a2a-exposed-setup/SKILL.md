@@ -4,7 +4,7 @@ description: Use when deploying, redeploying, or configuring the a2a-exposed Clo
 license: MIT
 compatibility: Node 22.18+ for the CLI (npx -y a2a-exposed@latest, no global install). For hosted setup without Node, connect https://a2a.exposed/mcp. Self-hosted deploy requires the CLI and a Cloudflare account.
 metadata:
-  version: "0.8.90"
+  version: "0.8.93"
   author: Telegraphic Developer
   homepage: https://github.com/telegraphic-dev/a2a-exposed
   hermes:

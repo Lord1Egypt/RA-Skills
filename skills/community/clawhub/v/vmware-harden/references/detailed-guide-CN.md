@@ -40,7 +40,7 @@ AI 原生的 VMware 合规与基线核查工具，`vmware-*` skill 家族成员�
 需要 Python `>=3.10` 和 `uv`。
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.20.1"
+uv tool install "vmware-harden[collectors]==1.22.0"
 vmware-harden --help
 ```
 
@@ -55,10 +55,10 @@ vmware-harden --help
 # scan 依赖 collectors extra：harden 通过 vmware-aiops / vmware-storage /
 # vmware-nsx-security 读取清单，而 `uv tool install` 为每个工具单独建环境——
 # 单独安装这些兄弟包，harden 是 import 不到的。
-uv tool install "vmware-harden[collectors]==1.20.1"
+uv tool install "vmware-harden[collectors]==1.22.0"
 
 # 只在已有 twin DB 上出报告，则不需要 collectors：
-#   uv tool install vmware-harden==1.20.1
+#   uv tool install vmware-harden==1.22.0
 
 # 列出内置基线
 vmware-harden baseline list
@@ -111,6 +111,33 @@ Not judged on these nodes (data missing):
 
 两份清单对应的处理动作不同：前者等采集器补齐，后者查那台节点的连通性与扫描账号权限。
 
+#### VM 违规行上的 Tools 证据
+
+每条被报告的 VM 违规行——JSON/text 报告、CSV 的 `component_evidence` 字段，以及
+MCP `list_violations` 各 depth——都带 `component_evidence`：快照局部的原始 GuestInfo 值
+`guest.toolsVersion`、`guest.toolsRunningStatus`、`guest.guestId`。采集器在原本就读取其他
+VM 安全属性的同一批属性请求中取得它们，因此不增加每 VM 的请求数。
+
+该投影止于观测：
+
+| 字段 | 含义 |
+| --- | --- |
+| `source` | 批量采集跑过时为 `"vSphere GuestInfo"`；没跑过时为 `null`，失败不会被写成「读到了空值」。 |
+| `target`、`node_id`、`snapshot_id` | 该证据所属的快照与被报告节点。 |
+| `raw_version` | vSphere 报告的原始版本字符串，已剥离控制/格式字符；缺失或只有空白时为 `null`。`N/A` 等哨兵值按原样保留。 |
+| `running_status`、`guest_id` | 原始状态与 guest 标识；缺失时为 `null`。 |
+| `collection_completed_at` | 扫描完成时间——是扫描时间，不是 guest 观测时间。 |
+| `release_version`、`platform`、`architecture` | 恒为 `null`——本版本不附带经核实的 Tools build 到发行版本/OS/架构的映射。 |
+| `source_observed_at`、`source_health` | guest 观测时间不可得，源健康为 `unknown`。 |
+| `current_verdict` | 恒为 `unknown`：这不是 CVE 结论。 |
+| `unknown_reasons` | 记录为何不完整——VM 断连、Tools 未运行、哨兵值（`0`、`N/A`、`unknown`）、空值、映射未核实、缺观测时间，或第二次采集未运行。 |
+
+该行只描述已出现在报告中的节点，不是完整 Tools 清单；第二次采集缺失也不会丢掉已有违规行。
+证据读自快照状态而非可变清单，后续采集无法改写旧报告的结论。早于该字段的快照显示为未采集
+（`unknown_reasons` 含 "Tools evidence not collected in this snapshot"）；缺少节点/快照行时
+JSON 与 CSV 为 `null`，text 输出则省略该行 `Component evidence:`。真实采集与平台映射仍
+NOT_TESTED。
+
 
 #### VMRC 复制粘贴的显式配置
 
@@ -134,7 +161,7 @@ VM 安全采集读取 `isolation.tools.copy.disable` 与 `isolation.tools.paste.
   "mcpServers": {
     "vmware-harden": {
       "command": "uvx",
-      "args": ["--from", "vmware-harden[collectors]==1.20.1", "vmware-harden-mcp"],
+      "args": ["--from", "vmware-harden[collectors]==1.22.0", "vmware-harden-mcp"],
       "env": {
         "VMWARE_AIOPS_CONFIG": "~/.vmware-aiops/config.yaml"
       }
@@ -217,8 +244,10 @@ vmware-harden report --format csv > vmsa.csv
 并提供 `max_affected_cvss`；已修复或属于其他产品的 CVE 不会影响该节点的 KEV 标记。规则仍使用公告本身的严重级别。
 结论描述 build 暴露面；客户机配置和可利用性需要额外证据。缺少映射仍返回未知。
 
-公告覆盖边界仍为 **2026-10-19**。随包 KEV 标记于 2026-11-08 对照 CISA **2026.11.06** 快照核查，
-其来源与用户可选的在线刷新分开记录。更新单条公告不意味着已经收录之后的所有公告。
+公告覆盖边界为 **2026-12-12**。当天直接读取 VMSA-2020-0023 与 VMSA-2024-0013 两份响应矩阵，
+按矩阵明确给出的 build 补入其 ESXi 修复，并用对应的 release notes build 行复核；Broadcom build
+知识库当时不可读。随包 KEV 标记于 2026-12-12 对照 CISA **2026.12.11** 快照核查，
+其来源与用户可选的在线刷新分开记录。更新这些条目不意味着已经收录之后的所有公告。
 
 **可选的在线刷新。** `vmware-harden advisories update` 下载 CISA KEV 清单（加 `--nvd` 时还下载 NVD 评分），写入
 `~/.vmware-harden/advisories-cache.json`，由目录加载器叠加：KEV 标记只增不减，CVSS 只补缺失值，修复版本永远不从这里取。
@@ -431,7 +460,8 @@ DFW 规则现在将真实父策略的 `display_name` 保存为 `section_name`。
 不会报成策略缺失，已成功采集的空 DFW 清单仍可判定缺失。
 
 `posture_drift` 是有单元测试的预留基线演进辅助函数，尚无 CLI/MCP 入口；
-`diff_snapshots` 保留为成对快照比较的库接口，已有持久化与扫描范围测试，CLI
-使用当前漂移路径。不能仅因没有 CLI 入口就认定为死代码并删除库接口。
+漂移只有一个引擎：`diff_since_prior` 将本次扫描与该节点类型最近一次成功采集的
+扫描比较，`persist_events` 写入结果。旧的成对比较接口 `diff_snapshots` 与生产
+语义已经分歧，已删除，不再作为未使用的库入口保留。
 没有权威控制定义及证据来源时，不补写 9.x 专属控制；继承基线也不能证明
 9.x 真机验证通过。

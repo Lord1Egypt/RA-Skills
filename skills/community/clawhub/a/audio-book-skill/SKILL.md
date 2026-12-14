@@ -3,12 +3,15 @@ name: audio-book-skill
 description: >
   Convert a text or Markdown manuscript into clean, long-form spoken
   narration (MP3, optional MP4) fully locally with Kokoro-82M via MLX.
-  Use when asked to narrate a document, make an audiobook, read a manuscript
-  aloud, or produce spoken-word audio/video from written text. Sentence-aware
+  Use when asked to narrate a document, make an audiobook, narrate a manuscript, or produce spoken-word audio/video from written text. Sentence-aware
   chunking, resumable jobs, configurable voices/languages, verifiable outputs.
   Text-to-speech only (not transcription).
-version: 1.0.0
-license: MIT
+version: 1.0.1
+license: MIT-0
+metadata:
+  openclaw:
+    requires:
+      bins: [python3, ffmpeg]
 ---
 
 # audio-book-skill
@@ -17,13 +20,15 @@ Turn a manuscript into long-form narration, locally and reproducibly.
 
 The proven engine is **Kokoro-82M** (an 82M-parameter open TTS model) run
 through the **`mlx-audio`** CLI on Apple Silicon (MLX). Synthesis costs no
-per-character fees and needs no network at run time. This skill wraps that
+per-character fees and needs no network while narrating. One-time setup
+downloads the Python packages, and the first synthesis downloads the
+Kokoro model and voices (about 330 MB) from Hugging Face. This skill wraps that
 engine with deterministic chunking, resume, lossless assembly, and a job
 manifest so any capable agent can reproduce a render.
 
 ## When to use
 
-Triggers: "narrate this," "turn this into an audiobook," "read this aloud,"
+Triggers: "narrate this," "turn this into an audiobook,"
 "make an audio/spoken version of X," "produce a narration MP3/MP4 from this
 document."
 

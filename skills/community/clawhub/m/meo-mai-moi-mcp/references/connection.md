@@ -35,14 +35,14 @@ Use when the user says “connect Meo Mai Moi,” “authorize Meo,” or “man
 pets:read pets:write health:read health:write habits:read habits:write microchips:read microchips:write
 ```
 
-Covers ordinary pet profiles, health records, care habits, and microchips. It does **not** authorize sharing, placement, helpers, messages, groups, finance, notifications, profile, or invitations.
+Covers ordinary pet profiles, health records, care habits, and microchips. It does **not** authorize sharing, placement, helpers, messages, groups, finance, notifications, or profile.
 
 ### Full management (explicit selection only)
 
-Offer only after the user asks for complete access or clearly chooses this preset. Before authorizing, state plainly that it permits sensitive reads and writes across finances, messages, sharing, placement, groups, profile, and invitations. Never select Full management by inference.
+Offer only after the user asks for complete access or clearly chooses this preset. Before authorizing, state plainly that it permits sensitive reads and writes across finances, messages, sharing, placement, groups, and profile. Never select Full management by inference.
 
 ```text
-pets:read health:read habits:read microchips:read pets:write health:write habits:write microchips:write sharing:read sharing:write placement:read placement:write helpers:read helpers:write messages:read messages:write groups:read groups:write finance:read finance:write notifications:read notifications:write profile:read profile:write invitations:read invitations:write
+pets:read health:read habits:read microchips:read pets:write health:write habits:write microchips:write sharing:read sharing:write placement:read placement:write helpers:read helpers:write messages:read messages:write groups:read groups:write finance:read finance:write notifications:read notifications:write profile:read profile:write
 ```
 
 ## Request scopes by task
@@ -64,7 +64,6 @@ When the user names a narrower task, request only that task's scopes—not a pre
 | Ledgers, expenses, receipts | `finance:read` or `finance:read,finance:write` |
 | Notifications | `notifications:read` or `notifications:read,notifications:write` |
 | Own profile, locale, owner-weight history | `profile:read` or `profile:read,profile:write` |
-| Account invitations | `invitations:read` or `invitations:read,invitations:write` |
 
 Write tools require their matching read scope. A tool may require multiple domain scopes; discover its schema before requesting extra consent.
 

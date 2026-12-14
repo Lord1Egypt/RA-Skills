@@ -1,7 +1,7 @@
 ---
 name: "qubrics-gateway"
 description: "Find and call Qubrics Gateway endpoints for email validation, discovery, execution, partner failover, supplier order, usage and prepaid-wallet errors. Do not use for Sending, Mailbox, Management or hosted MCP setup workflows."
-version: "2.0.18"
+version: "2.0.22"
 metadata:
   openclaw:
     skillKey: "qubrics-gateway"

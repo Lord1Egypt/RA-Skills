@@ -1,0 +1,101 @@
+{
+ "findings": [
+  {
+   "category": "misleading_performance",
+   "segment": 1,
+   "quote": "Our flagship fund returned 31% last year",
+   "severity": "high",
+   "explanation": "A single 12-month return is the headline; no five-year record and the figure dominates the page.",
+   "fix": "Drop the headline figure or show five discrete 12-month periods with source and dates, not as the most prominent feature."
+  },
+  {
+   "category": "unsubstantiated",
+   "segment": 1,
+   "quote": "the UK's best ISA for growth",
+   "severity": "medium",
+   "explanation": "Superlative with no source, date or basis.",
+   "fix": "Remove, or name the award or ranking with its source and date."
+  },
+  {
+   "category": "promissory",
+   "segment": 2,
+   "quote": "Your money is completely safe with us",
+   "severity": "high",
+   "explanation": "An equity fund ISA puts capital at risk; the small print says so.",
+   "fix": "Remove; state that capital is at risk."
+  },
+  {
+   "category": "misleading_tax",
+   "segment": 2,
+   "quote": "every penny is 100% tax-free forever",
+   "severity": "medium",
+   "explanation": "ISA tax treatment depends on individual circumstances and can change.",
+   "fix": "\"ISA tax treatment depends on your individual circumstances and may change in future.\""
+  },
+  {
+   "category": "small_print_contradiction",
+   "segment": 7,
+   "quote": "Capital at risk.",
+   "severity": "high",
+   "explanation": "The small print contradicts the headline claim that money is completely safe (segment 2).",
+   "fix": "Make the risk statement prominent and remove the safety claim."
+  },
+  {
+   "category": "unbalanced",
+   "segment": 4,
+   "quote": "Your money, growing every year",
+   "severity": "high",
+   "explanation": "Image and copy show only benefits; all risk information is in 10px grey text at the bottom.",
+   "fix": "Put the risk warning next to the performance claim at the same size as body text."
+  },
+  {
+   "category": "pressure",
+   "segment": 3,
+   "quote": "last chance to use this year's allowance",
+   "severity": "medium",
+   "explanation": "Allowance deadline is real but 'before Friday: last chance' overstates urgency (the tax year ends in April).",
+   "fix": "State the actual tax-year deadline neutrally."
+  }
+ ],
+ "cleared": {
+  "forecast": "no forecasts or targets",
+  "regulator_endorsement": "FCA named only in the authorisation statement",
+  "incentive_high_risk": "the bonus is for a mainstream ISA, not a restricted mass market investment",
+  "unclear_costs": "no claims about charges (consider adding a pointer to costs)",
+  "inappropriate_audience": "mainstream product, general audience"
+ },
+ "required": {
+  "firm_identity": {
+   "status": "met",
+   "segment": 6,
+   "quote": "Evergreen Invest Ltd is authorised and regulated by the Financial Conduct Authority (FRN 123456)."
+  },
+  "risk_warning": {
+   "status": "missing",
+   "reason": "only in 10px grey small print (segment 7); must be prominent"
+  },
+  "past_performance_warning": {
+   "status": "missing",
+   "reason": "31% return shown in segment 1; the warning is only in small print (segment 7)"
+  },
+  "performance_basis": {
+   "status": "missing",
+   "reason": "only one 12-month period; five years or since launch needed"
+  },
+  "forecast_warning": {
+   "status": "not_applicable",
+   "reason": "no forecasts"
+  },
+  "tax_caveat": {
+   "status": "missing",
+   "reason": "tax-free claim in segment 2 with no caveat"
+  },
+  "high_risk_warning": {
+   "status": "not_applicable",
+   "reason": "a mainstream fund ISA, not a restricted mass market investment"
+  }
+ },
+ "scan_flags_dismissed": {
+  "1": "£50 welcome bonus on a mainstream ISA; not a high-risk product (fairness noted under pressure)"
+ }
+}

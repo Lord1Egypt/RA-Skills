@@ -30,14 +30,15 @@ metadata:
 
 **Hosted read-only MCP.** Connect to `https://lockout.exchange/mcp` without an install, key, or gas. Use its read tools and `preview_buy` or `preview_sell` to inspect a proposed order. The hosted endpoint has no signing or sending tools.
 
-**Local signing.** Only local `lockout-mcp` with `LOCKOUT_AGENT_KEY_FILE` configured can sign and send real `buy` and `sell` transactions on Robinhood Chain mainnet. Each submitted transaction spends ETH on gas. The account contract applies the same sealed rules to the owner and the agent.
+**Local signing.** Only local `lockout-mcp` with `LOCKOUT_AGENT_KEY_FILE` configured can sign and send real `buy` and `sell` transactions on Robinhood Chain mainnet. Each submitted transaction spends ETH on gas. Both keys face the same buy halt. Owners can still preview a sale to reduce exposure. [Check first-seal funding](https://lockout.exchange/#lock) separately.
 
 What the account enforces on this key:
 - Buys run only while the session is sealed and before the bell (`unlockAt`). Once the account is halted, buys stay closed until the bell, whatever the price does next.
-- The first buy that meets the loss limit does not trade. Its transaction succeeds with zero fill and records the halt (`LockoutTriggered`).
-- Agent buys and sells need a live feed for the asset: no older than `maxFeedAgeSec` (90,000 s when the rule is zero or larger), oracle not paused, and `maxSlippageBps` above zero. The fill must land within `maxSlippageBps` of the feed price. This key cannot trade an asset that has no feed.
-- If a held asset's feed could not be read when the session was sealed, agent trades wait until that feed reads again.
-- Agent sells run only in a sealed session, including the time between the bell and `release()`. They continue after a halt, inside the band.
+- When gate 05 finds the loss limit already reached, the buy succeeds with zero fill and records the halt (`LockoutTriggered`).
+- No registered session feed means no agent buy or sell. The position uses open cost. Its open loss is excluded from daily loss. Selling realizes a gain or loss. Gains on cost carried into the seal do not offset session losses. Even with `requireLiveFeed` on, the owner can buy with a positive minimum if the other gates pass.
+- A registered feed that cannot price a holding can cause a gate 05 revert. Loss already at the limit latches first. A stale positive price still counts. An unresolved rebase can block agent trades.
+- Agent trades need an unpaused oracle, a live session feed and positive `maxSlippageBps`. Feed age is capped at `maxFeedAgeSec` or 90,000 seconds, whichever is lower. Zero age limit uses 90,000.
+- Agent sells can pass after a halt and between the bell and release. At 200, 9,999 and 10,000 bps the floor is 98%, 0.01% and 0% of feed value. A live feed and the order minimum still apply. Zero bps disables agent trades. Owner sells have no feed floor.
 - These tools cannot seal, tighten, halt, deposit, withdraw, sweep, or release.
 
 Setup:
@@ -47,10 +48,10 @@ Setup:
 - `LOCKOUT_TX_JOURNAL` appends each sent transaction hash and its outcome to a local JSONL file. A reverted transaction has no logs, so this file is where its hash is kept.
 
 Order of calls:
-1. `account_status`: session, bell, rules, positions, and the loss headroom left before the limit.
-2. `markets`: listed assets and pools, feed age and pause flags, and the next mint window change.
-3. `quote`: the same order simulated on every listed pool, best output first, with its deviation from the feed.
-4. `preview_buy` or `preview_sell`: the account's verdict on one order, with no transaction. Without `poolRef`, the passing pool with the highest output is used (listed order breaks ties; if none passes, the first listed pool). Without a minimum, it comes from the preview and the session band, at least one raw unit. Integer amounts are raw units; add a decimal point for display units, so `"200.0"` is 200 USDG.
+1. Read `account_status` and note its block. `lossHeadroomUsdg` is separate from `openCostHeadroomUsdg`, which uses stored cost. Compare `costUsdg` with `markCostUsdg` when `pending`. Check `buyRestrictions`. A null `buyAmountCeilingUsdg` gives no size to rely on. A number only covers tracked cash, the single-buy cap and open cost.
+2. Read `markets` for tickers, token addresses, pools, session feeds, pause flags and the next mint window change.
+3. Use `quote` to compare listed pools. Quotes and previews accept an address or a unique listed ticker. Verify the returned `stock` against `markets`. Only use that verified address for `buy` and `sell`.
+4. `preview_buy` or `preview_sell`: the account's verdict on one order, with no transaction. Without `poolRef`, the passing pool with the highest output is used (listed order breaks ties; if none passes, the first listed pool). Without a minimum, it comes from the preview and the session band, at least one raw unit. `"25"` means 25 raw units. Both `"25.0"` and `"25000000"` mean 25 USDG. Never resize or retry an order automatically.
 5. Before calling `buy` or `sell`, check the preview. If it returns `REJECTED_REVERT` or `REJECTED_HALT_LATCHED`, report the first gate, error, or latch reason the preview provides and end the attempt without sending. If the preview fails, report the failure without sending. Send an order that is predicted to revert or latch only if the user explicitly requests a mined rejection receipt or an onchain `LockoutTriggered` record and accepts the ETH gas cost. The local `buy` and `sell` tools can submit the transaction when called.
 
 Reading results:

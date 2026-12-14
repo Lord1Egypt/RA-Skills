@@ -1,7 +1,7 @@
 ---
 name: yotta-memory
 slug: yotta-memory
-version: 1.0.5
+version: 1.0.6
 displayName: 元忆 yotta-memory
 summary: The next-generation memory engine whose data never leaves your machine. File-based memory for AI agents: recall context at the start of work, remember important facts as you go, archive at wrap-up. Public FACT is shared; PREF / BOUND / COMMIT stay privately isolated and encrypted. Zero dependencies, plain Markdown you can read, diff and roll back.
 description: 'Yuanyi (yotta-memory) is the next-generation memory engine whose data never leaves your machine: no cloud, no account, no telemetry. It gives an AI agent memory that outlives a single conversation. File-based and zero-dependency: start work with `recall` to restore context, `remember` important facts as you go, and archive at wrap-up. Memories are Markdown files in your own directory - readable, editable, auditable and rollback-able. FACT is shared while PREF / BOUND / COMMIT are privately isolated per agent and AES-256-GCM encrypted, so who may read what is decided by mechanism rather than self-discipline. One memory store can be shared across agents, travels with the disk, and can be shared over LAN. 中文：元忆 / 智能体记忆库 / AI记忆系统 / 记忆引擎 / 长期记忆 / 永久记忆 / 跨会话上下文管理 / 语义检索 / 权限边界。'
@@ -90,7 +90,7 @@ homepage: https://github.com/YottaMeta/yotta-memory
 | `yotta-memory recall [关键词] [--type T] [--limit N] [--year <yyyy>] [--explain] [--semantic]` | 语义检索，效用分融合排序；`--explain` 显示命中理由与得分分项 |
 | `yotta-memory context [--limit N] [--budget N] [--focus <关键词>] [--explain]` | 生成开工上下文包；`--explain` 输出 included / dropped 选择 trace |
 | `yotta-memory profile [--owner <id>]` | 生成用户画像（聚合原文，引擎零推断） |
-| `yotta-memory forget <文件>` | 移入 `.trash/<时间>/` 回收区并写审计，不物理删除 |
+| `yotta-memory forget <文件> [--dry-run]` | 移入 `.trash/<时间>/` 回收区并写审计，不物理删除；`--dry-run` 只预览、不改库 |
 | `yotta-memory maintain [--dry-run\|--apply] [--dedup] [--capacity] [--rules]` | 自组织：统一效用分 + 归档 / 遗忘候选 / 去重；默认 dry-run |
 | `yotta-memory consolidate [--apply] [--undo <batch>] [--batches]` | 周期摘要压缩；默认提案，`--undo` 回滚 |
 | `yotta-memory doctor [--json] [--quick] [--runtime] [--baseline]` | 开工体检；`--quick` 只查版本 / 库位置 / 身份 / 密钥并输出单行结论；严重异常时锁定破坏性写入 |

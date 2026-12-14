@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset_name": "multiplatform-sanitize-patterns-v1",
+  "description": "公开发稿前 5 大敏感信息阻断正则规则库（100% 通用化，零私有主机名硬编码；支持通过 --custom-deny 叠加用户自定义敏感词）。",
+  "patterns": [
+    {
+      "id": "SAN-PATH-001",
+      "category": "local_user_path",
+      "severity": "blocker",
+      "title": "泄露本机系统用户目录绝对路径（macOS / Linux / Windows）",
+      "pattern": "(?:/Users/[A-Za-z0-9._-]+(?:/[^\\s`'\")\\]]*)?|/home/[A-Za-z0-9._-]+(?:/[^\\s`'\")\\]]*)?|[A-Za-z]:\\\\Users\\\\[A-Za-z0-9._-]+(?:\\\\[^\\s`'\")\\]]*)?)",
+      "mask_value": false,
+      "fix_hint": "将绝对路径替换为相对路径或占位符（如 ~/project/ 或 <workspace>/）。"
+    },
+    {
+      "id": "SAN-NET-001",
+      "category": "private_network",
+      "severity": "blocker",
+      "title": "泄露内网/私有局域网 IP 或本地域名（10.x / 172.16-31.x / 192.168.x / .local / .ts.net）",
+      "pattern": "(?:\\b(?:10\\.(?:\\d{1,3}\\.){2}\\d{1,3}|192\\.168\\.\\d{1,3}\\.\\d{1,3}|172\\.(?:1[6-9]|2\\d|3[0-1])\\.\\d{1,3}\\.\\d{1,3})(?::\\d{2,5})?\\b|\\b[a-zA-Z0-9-]+\\.(?:local|internal|lan|ts\\.net)\\b)",
+      "mask_value": false,
+      "fix_hint": "移除真实内网 IP 与私网域名，改为 example.invalid 或 <internal-host>。"
+    },
+    {
+      "id": "SAN-KEY-001",
+      "category": "secret_token",
+      "severity": "blocker",
+      "title": "泄露疑似 API Key / 访问令牌 / Bearer 凭证",
+      "pattern": "(?:\\bsk-(?:proj-|ant-|live-)?[A-Za-z0-9_-]{18,}\\b|\\bAIza[0-9A-Za-z_-]{35}\\b|\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b|\\b(?:ghp|gho|ghs)_[A-Za-z0-9]{20,}\\b|\\bBearer\\s+[A-Za-z0-9._-]{24,}\\b)",
+      "mask_value": true,
+      "fix_hint": "立即删除明文凭据并替换为 <YOUR_API_KEY>，若已对外发出请马上轮换作废。"
+    },
+    {
+      "id": "SAN-DB-001",
+      "category": "secret_token",
+      "severity": "blocker",
+      "title": "泄露含密码的数据库连接串或 Webhook Secret URL",
+      "pattern": "(?:\\b(?:postgres|postgresql|mysql|mongodb(?:\\+srv)?|redis)://[^:\\s'\"`]+:[^@\\s'\"`]{4,}@[^\\s'\"`]+|https://hooks\\.(?:slack\\.com|feishu\\.cn|dingtalk\\.com)/[^\\s'\"`]{16,})",
+      "mask_value": true,
+      "fix_hint": "用占位符遮蔽连接串密码与真实 Webhook Token。"
+    },
+    {
+      "id": "SAN-PII-001",
+      "category": "personal_sensitive",
+      "severity": "warning",
+      "title": "疑似泄露个人手机号、邮箱或银行卡/身份证号片段",
+      "pattern": "(?:(?<![0-9])1[3-9]\\d{9}(?![0-9])|\\b[A-Za-z0-9._%+-]+@(?!example\\.com|example\\.invalid)[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b)",
+      "mask_value": true,
+      "fix_hint": "确认是否为有意公开的商务联系邮箱；若属个人隐私联系方式，请立即打码或移除。"
+    }
+  ],
+  "placeholder_whitelist": [
+    "YOUR_[A-Z0-9_]+",
+    "REPLACE_ME",
+    "EXAMPLE[_-]?KEY",
+    "example\\.invalid",
+    "example\\.com",
+    "demo@example\\.invalid"
+  ]
+}

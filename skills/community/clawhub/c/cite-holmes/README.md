@@ -237,6 +237,8 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v7.1.0** — repair-suggestion engine: `--repair` produces field-level fix suggestions for partial/invalid references (registry-exact corrections from DOI metadata; OpenAlex anchor candidates for fabricated DOIs requiring human confirmation) with sidecar artifacts (.repair.md/.repaired.json/.repaired.bib, originals untouched); MCP sixth tool `repair_references`.
+
 **v7.0.0** — error-code registry upgraded with three-level severity across 13 codes (new year-drift code) aligned with the nine-category citation-error taxonomy; retraction contract unified (--strict blocks retracted; default warns explicitly); duplicate context warnings deduplicated; default report written next to the input file instead of CWD; reference-year extraction requires standalone tokens.
 
 **v6.9.1** — 引用解析鲁棒性修复

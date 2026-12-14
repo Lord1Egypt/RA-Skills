@@ -2,13 +2,13 @@
 name: wechat-file-organizer
 slug: wechat-file-organizer
 displayName: 微信文件自动归类
-version: 2.4.1
+version: 2.5.2
 category: office-efficiency
 subCategories: [office-automation, office-doc]
 license: MIT
 platforms: [WorkBuddy, Claude Code, Codex]
 allowed-tools: Bash Read Write env
-description: 微信文件自动归类——扫描微信接收文件目录，按类型/月份归类、去重、生成报告；支持 JSON 规则归类与单文件 HTML 可视化报告（内嵌 CSS+SVG）。零依赖、默认只读（dry-run）；仅 --apply 才复制。清理源文件走系统回收站语义且采用 fail-closed：仅当卷能保证回收站恢复时才删除，网络盘/可移动盘一律保留，脚本不调用任何永久删除接口但不保证所有环境可恢复。v2.4.1 自带零依赖本地 Web 管理器（双页签管理已整理/待归类文件、搜索筛选、排序分页、多选批量打开/定位/复制/删除、扫描归类、归类目录自动迁移）。zh/en 中英双语，与 GUI 应用 wechat-file-organizer-gui 共用语言包和扫描逻辑。当用户想「点一点用图形界面管理微信文件」「本地网页管理微信文档」时也加载本 skill。
+description: 微信文件自动归类——扫描微信接收文件目录，按类型/月份归类、去重、生成报告；支持 JSON 规则归类与单文件 HTML 可视化报告（内嵌 CSS+SVG）。零依赖、默认只读（dry-run）；仅 --apply 才复制。清理源文件走系统回收站语义且采用 fail-closed：仅当卷能保证回收站恢复时才删除，网络盘/可移动盘一律保留，脚本不调用任何永久删除接口但不保证所有环境可恢复。v2.5.0 自带零依赖本地 Web 管理器（双页签管理已整理/待归类文件、搜索筛选、排序分页、多选批量打开/定位/复制/删除、扫描归类、归类目录自动迁移，新增**手动选择性备份**与**自动归档规则**）。zh/en 中英双语，与 GUI 应用 wechat-file-organizer-gui 共用语言包和扫描逻辑。当用户想「点一点用图形界面管理微信文件」「本地网页管理微信文档」时也加载本 skill。
 type: skill
 ---
 
@@ -47,10 +47,23 @@ type: skill
   内嵌 CSS + 内联 SVG 柱状图，含 6 数字带、类型分布、扩展名排行、月份趋势、重复明细、规则命中、Top N；
   无 CDN、无外部 JS/字体，断网可开。
 - **本地 Web 管理器（v2.4.0+）**：`scripts/wechat_manager.py` 是零依赖单文件本地 Web 应用（仅绑定 `127.0.0.1:8765`），
-  双击 `scripts/启动微信文档管理器.bat` 即用浏览器打开。已整理文件与待归类新文件双页签管理，
+  双击 `scripts/启动微信文档管理器.bat`（首次运行 `py -3 scripts/make_launcher.py` 生成，GBK/CRLF 规范）即用浏览器打开。已整理文件与待归类新文件双页签管理，
+  服务只绑回环，写操作要求同源 CSRF 令牌（跨站请求与 DNS rebinding 一律 403）；首页带 CSP 与 `X-Frame-Options: DENY`，
+  预览文件一律 `CSP: sandbox` + `nosniff`，收到的 HTML/SVG 不会在本服务源下执行脚本。
   支持搜索/分类筛选、列排序、分页（默认 30 条）、跨页多选批量打开/定位/复制/删除、扫描归类、
   自定义归类目录（改路径自动迁移文件，sha256 去重 + 失败回滚）。与无头脚本/GUI 共用同一套
   zh/en 语言包与 `~/.wechat_file_organizer_config.json` 配置，语言切换三端互通。归类为复制、删除走系统回收站。
+- **手动选择性备份（v2.5.0+）**：在 Web 管理器里勾选任意已整理文件 →「备份选中」，复制到指定或默认备份目录
+  （默认 `~/.wechat_file_organizer/backups`），支持命名模板（`[日期]`/`[发送人]`/`[原名]` 等）与保留原目录结构。
+  每次备份生成 `manifest.json`（记录 sha256、原路径、相对路径），可**从清单恢复原位**、查看详情、整任务删除（走回收站）。
+  自定义备份目录登记在 `backup_dirs.json`，历史列表跨目录可见。备份是复制，不动源文件。
+- **自动归档规则（v2.5.0+）**：条件为发送人/群名包含、文件名关键词、文件类型、月份区间、最近 N 天（AND 组合），
+  动作是复制到归档目录下的指定子目录，可套命名模板并自动打标签；支持命中预览、单条/全部立即执行、
+  按 sha256 去重（重复执行不重复复制）、启停开关，以及「扫描后自动执行」——扫描发现新文件即套用。规则存 `rules.json`。
+- **自带测试套件（v2.5.0+）**：源仓库 `web-manager/tests/` 共 260 个 `unittest` 用例（零第三方依赖），
+  覆盖单元、持久化、错误注入、HTTP 接口、安全边界（路径穿越/越权预览）、并发、端到端与前端双语检查；
+  沙箱把配置/回收站/报告/备份/规则/标签/埋点全部重定向到临时目录，不读写真实用户数据。
+  运行：`py -3 tests/run_all.py`（在 `web-manager/` 下），或双击 `运行全部测试.bat`。
 
 ## 如何运行
 
@@ -81,7 +94,8 @@ python scripts/organize.py --apply --rules rules.example.json
 # 生成单文件 HTML 可视化报告（可与任意模式组合，不改动源文件）
 python scripts/organize.py --html report.html
 
-# 启动本地 Web 管理器（浏览器打开 http://127.0.0.1:8765/，Windows 可双击 bat）
+# 启动本地 Web 管理器（浏览器打开 http://127.0.0.1:8765/）
+# Windows 双击：先 py -3 scripts/make_launcher.py 生成启动 bat，再双击它
 python scripts/wechat_manager.py
 python scripts/organize.py --apply --rules rules.example.json --html report.html
 ```
@@ -225,6 +239,8 @@ WFO_LANG=en python scripts/organize.py # 或用环境变量
 | 自定义规则归类（glob/正则/路径） | ✅ `--rules`（v2.2.0+） | ❌（无头版独有） |
 | HTML 可视化报告 | ✅ `--html`（v2.2.0+） | ❌（无头版独有） |
 | 已整理/待归类双页签管理、搜索筛选、排序分页、多选批量、目录迁移 | ✅ `wechat_manager.py`（v2.4.0+） | ✅ 管理页（v1.18.0+） |
+| 手动选择性备份（清单 manifest + 恢复原位） | ✅ `wechat_manager.py`（v2.5.0+） | ❌ |
+| 自动归档规则（发送人/关键词/类型/月份 + 预览执行 + 扫描后自动） | ✅ `wechat_manager.py`（v2.5.0+） | ❌ |
 | 图片缩略图预览 / 向导式界面 / 检查更新 | ❌ | ✅（GUI 独有） |
 | 微信加密文件备份（收藏/附件） | ❌ | ✅（GUI 独有） |
 

@@ -102,7 +102,18 @@
 import re
 import os
 import json
+import sys
 from typing import Optional
+
+try:
+    import project_scan
+    import etk_evidence
+except ImportError:  # 允许从任意 cwd 调用
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import project_scan
+    import etk_evidence
+
+__version__ = "1.2.0"
 
 
 # 阻塞函数列表（不应在ISR中调用）
@@ -2271,7 +2282,11 @@ def generate_html_report(result: dict) -> str:
     def esc(s) -> str:
         return _html.escape(str(s), quote=True)
 
+    def rid_label(rid):
+        return ("R%s" % rid) if isinstance(rid, int) else str(rid)
+
     issues_by_file = []
+    scan_desc = "审查结果"
     if result.get("success") and result.get("mode") == "directory":
         for f in result.get("files", []):
             if f.get("success") and f.get("issues"):
@@ -2280,6 +2295,10 @@ def generate_html_report(result: dict) -> str:
     elif result.get("success"):
         issues_by_file.append({"file": result.get("file", ""), "issues": result.get("issues", [])})
         scan_desc = f"审查文件 {result.get('file', '')}"
+    else:
+        # 审查未完成（文件不存在、语法错误等）：仍渲染一份报告说明失败原因，
+        # 但必须给 scan_desc 兜底，否则下面拼接时 UnboundLocalError。
+        scan_desc = "审查未完成：%s" % result.get("error", "未知错误")
 
     summary = result.get("summary", {})
     sev_cnt = {"high": summary.get("high", 0),
@@ -2296,10 +2315,10 @@ def generate_html_report(result: dict) -> str:
             rule_counts[it.get("rule_id", 0)] = rule_counts.get(it.get("rule_id", 0), 0) + 1
     max_cnt = max(rule_counts.values()) if rule_counts else 1
     bars = "".join(
-        f'<div class="bar-row"><div class="bar-label" title="R{esc(rid)}">{esc(rid)}号规则</div>'
+        f'<div class="bar-row"><div class="bar-label" title="{esc(rid_label(rid))}">{esc(rid_label(rid))}</div>'
         f'<div class="bar-track"><div class="bar-fill" style="width:{c / max_cnt * 100:.0f}%"></div></div>'
         f'<div class="bar-count">{c}</div></div>'
-        for rid, c in sorted(rule_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        for rid, c in sorted(rule_counts.items(), key=lambda kv: (-kv[1], str(kv[0])))
     )
 
     sev_label = {"high": "高危", "medium": "中危", "low": "低危"}
@@ -2313,7 +2332,7 @@ def generate_html_report(result: dict) -> str:
             rows.append(
                 f'<div class="issue {esc(sev)}">'
                 f'<div class="issue-head"><span class="sev {esc(sev)}">{sev_label.get(sev, sev)}</span>'
-                f'R{esc(it.get("rule_id", "?"))} {esc(it.get("title", ""))}{misra_html}</div>'
+                f'{esc(rid_label(it.get("rule_id", "?")))} {esc(it.get("title", ""))}{misra_html}</div>'
                 f'<div class="issue-meta">第 {esc(it.get("line", "?"))} 行</div>'
                 f'<div class="issue-desc">{esc(it.get("description", ""))}</div>'
                 f'<div class="issue-fix">✔ {esc(it.get("suggestion", ""))}</div>'
@@ -2398,6 +2417,80 @@ footer{{margin-top:30px;color:var(--muted);font-size:12px;border-top:1px solid v
 </html>"""
 
 
+def _flatten_issues(result):
+    """把单文件/目录两种结构摊平成 issue 列表（带 file）。"""
+    out = []
+    if result.get("mode") == "directory":
+        for f in result.get("files", []):
+            for it in f.get("issues", []):
+                it = dict(it)
+                it.setdefault("file", f.get("file"))
+                out.append(it)
+    else:
+        for it in result.get("issues", []):
+            it = dict(it)
+            it.setdefault("file", result.get("file"))
+            out.append(it)
+    return out
+
+
+def _merge_project_issues(result, project_issues, unknowns):
+    """把项目级 issue 并入 reviewer 结果，并更新汇总。"""
+    if not project_issues and not unknowns:
+        return result
+    if result.get("mode") == "directory":
+        result.setdefault("files", []).append({
+            "file": "<project-scan>",
+            "success": True,
+            "mode": "project",
+            "issues": project_issues,
+            "summary": {
+                "high": sum(1 for i in project_issues if i["severity"] == "high"),
+                "medium": sum(1 for i in project_issues if i["severity"] == "medium"),
+                "low": sum(1 for i in project_issues if i["severity"] == "low"),
+                "total": len(project_issues),
+            },
+        })
+        s = result.setdefault("summary", {})
+        for sev in ("high", "medium", "low"):
+            s[sev] = s.get(sev, 0) + sum(1 for i in project_issues if i["severity"] == sev)
+        s["total_issues"] = s.get("total_issues", 0) + len(project_issues)
+    else:
+        result.setdefault("issues", []).extend(project_issues)
+        s = result.setdefault("summary", {})
+        for sev in ("high", "medium", "low"):
+            s[sev] = s.get(sev, 0) + sum(1 for i in project_issues if i["severity"] == sev)
+        s["total"] = s.get("total", 0) + len(project_issues)
+        s["total_issues"] = s.get("total_issues", 0) + len(project_issues)
+    result["project_unknowns"] = unknowns
+    return result
+
+
+def build_evidence_report(result, target_path):
+    """把 reviewer 结果转成统一证据报告（etk-report/1.0）。"""
+    rep = etk_evidence.Report(
+        "embedded-code-reviewer", __version__,
+        {"kind": "project" if result.get("mode") == "directory" else "file",
+         "path": target_path})
+    for it in _flatten_issues(result):
+        conf = it.get("confidence") or "verified"
+        if conf not in etk_evidence.CONFIDENCES:
+            conf = "inferred"
+        ev = it.get("evidence")
+        if not ev:
+            ev = [etk_evidence.evidence("rule", "R%s" % it.get("rule_id", "?"),
+                                        (it.get("description") or "")[:160])]
+        rep.add(etk_evidence.finding(
+            it.get("rule_id", "R?"), it.get("severity", "low"), conf,
+            it.get("title", ""), it.get("description", ""),
+            file=it.get("file"), line=it.get("line"),
+            evidence=ev, next_action=it.get("suggestion", ""),
+            tags=["code-review"]))
+    for u in result.get("project_unknowns", []):
+        rep.add_unknown(u["item"], u["reason"], u["how_to_verify"])
+    return rep
+
+
 if __name__ == "__main__":
     # exit code 约定（CI集成友好）：
     #   0 = 扫描成功且未发现问题
@@ -2405,15 +2498,52 @@ if __name__ == "__main__":
     #   2 = 内部错误或用法错误（参数缺失/互斥冲突/异常，扫描未正常完成）
     import sys
     argv = sys.argv[1:]
+
+    def take_value(flag):
+        """从 argv 取出 `--flag value`，返回 value；缺失则报错退出。"""
+        if flag not in argv:
+            return None
+        i = argv.index(flag)
+        if i + 1 >= len(argv):
+            print(json.dumps({"success": False, "error": "%s 需要参数值" % flag}, ensure_ascii=False))
+            sys.exit(2)
+        v = argv[i + 1]
+        del argv[i:i + 2]
+        return v
+
+    def take_bool(flag):
+        if flag in argv:
+            argv.remove(flag)
+            return True
+        return False
+
+    do_nvic = take_bool("--nvic")
+    do_dma = take_bool("--dma")
+    do_freertos = take_bool("--freertos")
+    strict = take_bool("--strict")
+    quiet = take_bool("--quiet")
+    as_json = take_bool("--json")
+    chip = take_value("--chip")
+    report_json = take_value("--report-json")
+    sarif_path = take_value("--sarif")
+
     if not argv or argv[0] in ("--help", "-h"):
         print("""用法: python reviewer.py <file.c> [rules] [--html 报告.html]
-      python reviewer.py --dir <目录路径> [rules] [--html 报告.html]
+      python reviewer.py --dir <目录路径> [rules] [--nvic] [--dma] [--freertos]
 
 参数:
   file.c      C源代码文件路径（单文件模式）
   --dir 目录  递归扫描目录下所有 .c/.h 文件（批量模式，与单文件模式互斥）
   rules       all|high|medium|low，默认all
   --html 路径  额外生成单文件HTML报告（中文界面，可截图分享/存档）
+  --nvic      跨文件检查中断优先级（分组/FreeRTOS 约束/未实现 handler）
+  --dma       跨文件检查 DMA（流/通道冲突、宽度、循环回调、Cache）
+  --freertos  按 FreeRTOS 规则检查 SysTick/PendSV/FromISR 约束
+  --chip 型号  DMA 检查用（当前只用于标注；未收录型号不猜）
+  --report-json 路径  写统一证据报告（etk-report/1.0）
+  --sarif 路径       写 SARIF 2.1.0（CI/代码扫描平台）
+  --strict    低危也算失败
+  --json      只输出 JSON（默认就是 JSON，保留兼容）
 
 文件类型: C (.c/.h) 全规则；C++ (.cpp/.cc/.cxx/.hpp/.hh) 轻量支持——
   C 风格 C++ 直接复用全部规则，另检裸 new（规则23），不做模板/重载语义分析
@@ -2422,21 +2552,13 @@ exit code: 0=无问题；1=发现问题；2=用法/内部错误
 
 示例:
   python reviewer.py main.c
-  python reviewer.py main.cpp
-  python reviewer.py main.c high
-  python reviewer.py --dir ./src
-  python reviewer.py --dir ./src high --html report.html""")
+  python reviewer.py --dir ./src high --html report.html
+  python reviewer.py --dir ./Core --nvic --freertos
+  python reviewer.py --dir ./Core --dma --chip STM32F407
+  python reviewer.py --dir ./Core --nvic --dma --report-json report.json""")
         sys.exit(0 if argv else 2)
 
-    # 可选 --html <输出路径>，从 argv 摘除后不影响原有解析
-    html_path = None
-    if "--html" in argv:
-        hi = argv.index("--html")
-        if hi + 1 >= len(argv):
-            print(json.dumps({"success": False, "error": "--html 需要输出文件路径参数"}, ensure_ascii=False))
-            sys.exit(2)
-        html_path = argv[hi + 1]
-        argv = argv[:hi] + argv[hi + 2:]
+    html_path = take_value("--html")
 
     # 互斥校验：--dir 与单文件模式不能混用（用法错误）
     if "--dir" in argv and argv[0] != "--dir":
@@ -2465,6 +2587,37 @@ exit code: 0=无问题；1=发现问题；2=用法/内部错误
             result = review_code(file_path=fp, rules=r)
         except Exception as e:
             result = {"success": False, "error": f"审查失败: {e}"}
+
+    # 项目级检查（NVIC/DMA）：跨文件看优先级表与流/通道占用
+    target_path = dir_arg if argv and argv[0] == "--dir" else (fp if argv else "")
+    scan_root = target_path if os.path.isdir(target_path) else (os.path.dirname(target_path) or ".")
+    if result.get("success") and (do_nvic or do_dma):
+        try:
+            p_issues, p_unknowns = project_scan.scan_project(
+                scan_root, nvic=do_nvic, dma=do_dma, freertos=do_freertos, chip=chip)
+        except Exception as e:
+            p_issues, p_unknowns = [], [{
+                "item": "项目级扫描",
+                "reason": "扫描失败: %s" % e,
+                "how_to_verify": "检查目录权限与源码编码",
+            }]
+        result = _merge_project_issues(result, p_issues, p_unknowns)
+
+    # 统一证据报告（etk-report/1.0）与 SARIF
+    if (report_json or sarif_path) and result.get("success"):
+        try:
+            rep = build_evidence_report(result, scan_root)
+            if report_json:
+                with open(report_json, "w", encoding="utf-8") as f:
+                    json.dump(rep.to_dict(), f, ensure_ascii=False, indent=2)
+                result["report_json"] = report_json
+            if sarif_path:
+                with open(sarif_path, "w", encoding="utf-8") as f:
+                    json.dump(etk_evidence.render_sarif(rep), f, ensure_ascii=False, indent=2)
+                result["sarif"] = sarif_path
+        except OSError as e:
+            result["report_error"] = "证据报告写入失败: %s" % e
+
     # 生成 HTML 报告（JSON 输出中带 html_report 字段指向报告文件）
     if html_path:
         try:

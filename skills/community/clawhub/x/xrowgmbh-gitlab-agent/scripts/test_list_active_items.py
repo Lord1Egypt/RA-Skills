@@ -4,17 +4,15 @@
 from __future__ import annotations
 
 import importlib.util
-import io
 import json
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("list_active_items", SCRIPT_DIR / "list-active-items.py")
+spec = importlib.util.spec_from_file_location("list_active_items", SCRIPT_DIR / "gitlab_queue" / "active_items.py")
 assert spec and spec.loader
 active = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(active)
@@ -145,7 +143,7 @@ class DiscoveryTests(unittest.TestCase):
         self.addCleanup(graphql.stop)
 
     @patch.object(active.shutil, "which", return_value="/usr/bin/glab")
-    def test_main_gates_before_root_cause_lookup_and_emits_only_allowed(self, _which):
+    def test_discovery_gates_before_root_cause_lookup_and_returns_only_allowed(self, _which):
         allowed, denied = item(7), item(8)
         calls = []
 
@@ -179,10 +177,8 @@ class DiscoveryTests(unittest.TestCase):
         ), patch.object(
             active, "configured_accept_entries", return_value=[]
         ):
-            output = io.StringIO()
-            with redirect_stdout(output):
-                self.assertEqual(active.main(), 0)
-        self.assertEqual([row["iid"] for row in json.loads(output.getvalue())], [7])
+            rows = active.discover_items()
+        self.assertEqual([row["iid"] for row in rows], [7])
         self.assertNotIn("projects/11721554/issues/8/links", calls)
         self.assertEqual([variables["i0"] for variables in self.graphql_variables], ["7"])
 

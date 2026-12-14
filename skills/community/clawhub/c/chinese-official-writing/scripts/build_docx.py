@@ -21,7 +21,7 @@ import zipfile
 # Resolve sibling prose_lint for post-build verification
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import math
-from prose_lint import read_docx, scan  # noqa: E402
+from prose_lint import external_note_heading, read_docx, scan  # noqa: E402
 
 PROFILES = ("ordinary", "formal-preprinted", "formal-digital", "minutes")
 SEAL_MODES = ("stamped", "unstamped")
@@ -75,7 +75,7 @@ JOINT_ORG_SUFFIX_RE = re.compile(
     r"公司|集团|厂|矿|银行|分行|支行|大学|学院|学校|中学|小学|医院|研究院|研究所|中心|协会|学会|研究会|联合会|工会|妇联|团委|"
     r"[委局厅部司处科股室院所站队馆校镇乡署]|街道)$"
 )
-_XML_ILLEGAL_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_XML_ILLEGAL_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffe\uffff]")
 
 
 def _sanitize_xml_text(text: str) -> str:
@@ -86,11 +86,26 @@ POSTSCRIPT_LINE_RE = re.compile(
     r"此件(?:公开|主动公开|依申请公开|不予公开|删减|部分公开|发至|仅发至)[^）)\n]{0,40})\s*[）)]?$"
 )
 TRIAL_NOTICE_EXACT = "文后提示：本稿为拟生成稿件。"
-TRAILING_NOTE_LINE_RE = re.compile(r"^(?:文后提示|提示|待核提示|核对提示)[：:].+")
+# Only strip explicit AI/draft meta postscripts, never citizen/business "提示：代办须出示..." body notices!
+TRAILING_NOTE_LINE_RE = re.compile(
+    r"^(?:(?:文后提示|补充提醒|待核提示|核对提示)[：:].+"
+    r"|提示[：:][^\n]*(?:拟生成|文中[^\n]{0,12}(?:请按实际|待补|待核|请核实|请核对)|【待补|请按实际补齐|供参考试写))"
+)
 COMPOSITE_NOTICE_TITLE_RE = re.compile(r"(?:印发|转发|批转).{1,80}(?:的通知|的函)$")
 APPENDED_LABEL_RE = re.compile(r"^附件(?:\s*\d+)?$")
 JOINT_ATT_DOC_SUFFIX_RE = re.compile(r"(?:清单|台账|明细|汇总表|方案|办法|规定|细则|目录|模板|指南|指引|说明|报告|通知)$")
-MD_TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-{1,}:?\s*\|)+\s*:?-{1,}:?\s*\|?\s*$")
+def _is_md_table_sep(line: str) -> bool:
+    s = line.strip()
+    if "|" not in s:
+        return False
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells = s.split("|")
+    return len(cells) >= 2 and all(
+        (c := cell.strip().strip(":")) != "" and set(c) == {"-"} for cell in cells
+    )
 MD_BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 TABLE_CAPTION_RE = re.compile(r"^(?:附?表\s*[\d一二三四五六七八九十]+|表[：:])")
 TABLE_UNIT_LINE_RE = re.compile(r"^单位[：:]\s*\S.{0,24}$")
@@ -409,6 +424,7 @@ def parse_document(
     *,
     profile: str = "ordinary",
     org: str | None = None,
+    strip_trailing_notes: bool = True,
 ) -> dict:
     """Parse plain-text Chinese official document into structured elements while preserving blank-line boundaries."""
     normalized_text = (
@@ -491,19 +507,23 @@ def parse_document(
                 title = title + non_empty[idx]
                 idx += 1
 
-    # Peel optional trailing trial / external note lines first so they never break sign-off parsing or print onto formal DOCX paper
+    # Peel optional trailing AI meta/trial note lines ONLY in drafting mode (never strip user text in --format-only)
     end = len(non_empty)
     trial_notice: str | None = None
     stripped_notes: list[str] = []
-    while end > idx and (non_empty[end - 1].strip() == TRIAL_NOTICE_EXACT or TRAILING_NOTE_LINE_RE.match(non_empty[end - 1].strip())):
-        note_line = non_empty[end - 1].strip()
-        if note_line == TRIAL_NOTICE_EXACT:
-            trial_notice = TRIAL_NOTICE_EXACT
-        stripped_notes.append(note_line)
-        end -= 1
+    if strip_trailing_notes:
+        while end > idx and (
+            non_empty[end - 1].strip() == TRIAL_NOTICE_EXACT
+            or external_note_heading(non_empty[end - 1].strip()) is not None
+        ):
+            note_line = non_empty[end - 1].strip()
+            if note_line == TRIAL_NOTICE_EXACT:
+                trial_notice = TRIAL_NOTICE_EXACT
+            stripped_notes.append(note_line)
+            end -= 1
     stripped_notes.reverse()
     if stripped_notes:
-        warnings.append("已自动剥离文末提示行（不排入正式公文打印页）")
+        warnings.append("已自动剥离文末助手/拟生成提示行（不排入正式公文打印页）")
 
     # Peel optional trailing contact / public-release postscript line(s) so they never mask sign-off unit & date
     postscript: list[str] = []
@@ -529,13 +549,13 @@ def parse_document(
                 not in_att
                 and cur + 1 < limit
                 and "|" in ln
-                and MD_TABLE_SEP_RE.match(lines_slice[cur + 1])
+                and _is_md_table_sep(lines_slice[cur + 1])
             ):
                 headers = _split_md_table_row(ln)
                 aligns = _parse_md_table_aligns(lines_slice[cur + 1])
                 cur += 2
                 rows: list[list[str]] = []
-                while cur < limit and "|" in lines_slice[cur] and not MD_TABLE_SEP_RE.match(lines_slice[cur]):
+                while cur < limit and "|" in lines_slice[cur] and not _is_md_table_sep(lines_slice[cur]):
                     row_cells = _split_md_table_row(lines_slice[cur])
                     if len(row_cells) < len(headers):
                         row_cells.extend([""] * (len(headers) - len(row_cells)))
@@ -887,13 +907,22 @@ def _render_markdown_table(tbl_data: dict, *, table_style: str = "grid", keep_wi
             col_widths = [max(180, int(w * scale)) for w in raw_widths]
         else:
             col_widths = raw_widths
-    # Reconcile rounding safely across widest columns so grid sums exactly to CONTENT_W with every col > 0
+    # Reconcile rounding safely across widest columns without violating min width 180 dxa
     diff = CONTENT_W - sum(col_widths)
     if diff != 0:
         step = 1 if diff > 0 else -1
         order = sorted(range(ncols), key=lambda c_i: col_widths[c_i], reverse=(diff < 0))
-        for k in range(abs(diff)):
-            col_widths[order[k % ncols]] += step
+        remaining = abs(diff)
+        if step > 0:
+            for k in range(remaining):
+                col_widths[order[k % ncols]] += 1
+        else:
+            for _ in range(remaining):
+                reducible = [idx for idx in order if col_widths[idx] > 180]
+                if not reducible:
+                    break
+                best = max(reducible, key=lambda idx: col_widths[idx])
+                col_widths[best] -= 1
 
     # Resolve column alignments: explicit Markdown colons > semantic auto-inference (seq center, numeric right, short/date center, prose left)
     first_col_is_seq = bool(
@@ -1324,10 +1353,18 @@ def build_docx(
         raise ValueError(f"unsupported page_numbers: {page_numbers}")
     if table_style not in TABLE_STYLES:
         raise ValueError(f"unsupported table_style: {table_style}")
+    if not isinstance(letterhead_reserve_mm, (int, float)) or not math.isfinite(letterhead_reserve_mm) or not (0.0 <= float(letterhead_reserve_mm) <= 200.0):
+        raise ValueError(f"letterhead_reserve_mm 必须为 0–200 之间的有限数值: {letterhead_reserve_mm!r}")
     if output_path.exists() and not overwrite:
         raise FileExistsError(f"目标文件已存在（如需覆盖请显式传 --overwrite）: {output_path}")
 
-    parsed = parse_document(raw_text, explicit_title=title, profile=profile, org=org)
+    parsed = parse_document(
+        raw_text,
+        explicit_title=title,
+        profile=profile,
+        org=org,
+        strip_trailing_notes=not format_only,
+    )
     warnings: list[str] = list(parsed["warnings"])
     effective_doc_no = (doc_no or parsed.get("inline_doc_no") or "").strip() or None
 
@@ -1768,8 +1805,10 @@ def build_docx(
     # 7. Optional Colophon (版记，四号仿宋，156mm 定宽表格保障 Word/WPS/QuickLook 一致渲染)
     need_empty_footer = False
     if cc or print_org or print_date:
-        p_org = print_org or org or sign_unit or ""
-        p_date = print_date or sign_date or ""
+        p_org = (print_org or "").strip()
+        p_date = (print_date or "").strip()
+        if cc and not p_org and not p_date:
+            warnings.append("仅提供了抄送机关，未提供印发机关与印发日期，版记未自动补填印发栏（如需完整版记请显式传入 --print-org 与 --print-date）")
         if colophon_separate_page:
             # GB/T 9704 §7.4: separate colophon page carries no page number footer;
             # use minimal 1pt carrier spacing so a full 22-line page never spills an extra blank page before the colophon
@@ -2048,6 +2087,27 @@ def verify_docx(docx_path: Path, *, profile: str | None = None, page_numbers: st
     def _w(tag: str) -> str:
         return f"{{{w_ns}}}{tag}"
 
+    def _safe_read_xml_text(zf: zipfile.ZipFile, name: str, total_budget: list[int]) -> str:
+        info = zf.getinfo(name)
+        if info.file_size > 20 * 1024 * 1024:
+            raise ValueError(f"DOCX 部件过大: {name}")
+        if info.compress_size > 0 and (info.file_size / info.compress_size) > 100:
+            raise ValueError(f"DOCX 部件压缩比异常: {name}")
+        total_budget[0] += info.file_size
+        if total_budget[0] > 60 * 1024 * 1024:
+            raise ValueError("DOCX 累计解压体积超过安全上限")
+        raw = zf.read(name)
+        if len(raw) > 20 * 1024 * 1024:
+            raise ValueError(f"DOCX 部件实际大小超过限制: {name}")
+        head = raw[:8192].lower()
+        if b"<!doctype" in head or b"<!entity" in head:
+            raise ValueError(f"DOCX XML 含不安全 DTD 声明: {name}")
+        if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            decoded = raw[:16384].decode("utf-16", errors="ignore").lower()
+            if "<!doctype" in decoded or "<!entity" in decoded:
+                raise ValueError(f"DOCX XML 含不安全 DTD 声明: {name}")
+        return raw.decode("utf-8", errors="replace")
+
     checks: list[tuple[str, bool, str]] = []
     try:
         with zipfile.ZipFile(docx_path, "r") as zf:
@@ -2057,15 +2117,19 @@ def verify_docx(docx_path: Path, *, profile: str | None = None, page_numbers: st
             names = set(zf.namelist())
             if "word/document.xml" not in names:
                 return {"ok": False, "zip_ok": False, "error": f"无效 DOCX（缺少 word/document.xml）: {docx_path}", "passed": 0, "total": 1, "failed_items": ["document-xml"]}
-            doc_xml = zf.read("word/document.xml").decode("utf-8", errors="replace")
-            sty_xml = zf.read("word/styles.xml").decode("utf-8", errors="replace") if "word/styles.xml" in names else ""
-            set_xml = zf.read("word/settings.xml").decode("utf-8", errors="replace") if "word/settings.xml" in names else ""
-            footer_xmls = [zf.read(n).decode("utf-8", errors="replace") for n in names if "footer" in n.lower()]
+            total_budget = [0]
+            doc_xml = _safe_read_xml_text(zf, "word/document.xml", total_budget)
+            sty_xml = _safe_read_xml_text(zf, "word/styles.xml", total_budget) if "word/styles.xml" in names else ""
+            set_xml = _safe_read_xml_text(zf, "word/settings.xml", total_budget) if "word/settings.xml" in names else ""
+            footer_names = sorted(n for n in names if re.fullmatch(r"word/footer[^/]*\.xml", n))
+            if len(footer_names) > 50:
+                raise ValueError("DOCX 页脚部件数量超过安全上限")
+            footer_xmls = [_safe_read_xml_text(zf, n, total_budget) for n in footer_names]
             footer_all = "\n".join(footer_xmls)
 
             doc_root = ET.fromstring(doc_xml)
             sty_root = ET.fromstring(sty_xml) if sty_xml.strip() else None
-    except (zipfile.BadZipFile, ET.ParseError, OSError) as exc:
+    except (zipfile.BadZipFile, ET.ParseError, OSError, ValueError) as exc:
         return {"ok": False, "zip_ok": False, "error": f"无效或已损坏的 DOCX 文件: {exc}", "passed": 0, "total": 1, "failed_items": ["zip-valid"]}
 
     def _rfonts_matches(root: ET.Element | None, tokens: tuple[str, ...]) -> bool:
@@ -2231,12 +2295,13 @@ def _colophon_table(*, cc: str | None, print_org: str, print_date: str) -> str:
             cc_clean += "。"
         # GB/T 9704 §7.4.2: 左右各空一字，回行时与冒号后的首字对齐 (left=4字, hanging=3字 => 首行缩进1字，回行对齐抄送：后首字)
         cc_p = _p(_run(f"抄送：{cc_clean}", FONT_BODY, 28), jc="both", line_twips=440, left_chars=400, right_chars=100, hanging_chars=300, char_twips=2.8)
+        cc_bottom_sz = "6" if (print_org or date_label) else "12"
         rows.append(
             "<w:tr><w:tc><w:tcPr>"
             f'<w:tcW w:w="{CONTENT_W}" w:type="dxa"/><w:gridSpan w:val="2"/>'
             "<w:tcBorders>"
             '<w:top w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
-            '<w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+            f'<w:bottom w:val="single" w:sz="{cc_bottom_sz}" w:space="0" w:color="000000"/>'
             '<w:left w:val="none"/><w:right w:val="none"/>'
             "</w:tcBorders></w:tcPr>"
             f"{cc_p}</w:tc></w:tr>"

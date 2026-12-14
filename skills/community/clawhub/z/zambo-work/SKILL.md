@@ -1,6 +1,6 @@
 ---
 name: zambo-work
-description: Run a real job through Zambo's tools and hand back the result with its verifiable receipt and a clean handover. Use when a task needs doing, not just answering: live prices and market data, web research, site and code audits, lead and wallet intelligence, multi-step jobs, or any work another AI or a client will continue or check later. Triggers: "run this job", "get me a price / audit / research with proof", "do the work and show me the receipt", "hand this work over to another AI".
+description: "Run a real job through Zambo's tools and hand back the result with its verifiable receipt and a clean handover. Use when a task needs doing, not just answering: live prices and market data, web research, site and code audits, lead and wallet intelligence, multi-step jobs, or any work another AI or a client will continue or check later. Triggers: \"run this job\", \"get me a price / audit / research with proof\", \"do the work and show me the receipt\", \"hand this work over to another AI\"."
 license: MIT
 metadata:
   author: zambo.dev
@@ -11,7 +11,7 @@ compatibility: claude, cursor, codex, windsurf, cline, gemini
 
 # Run work through Zambo
 
-Zambo is the verifiable work layer for AI: 153 tools behind one remote MCP endpoint at https://zambo.dev/mcp. You send a job, the tools do the work, and every call returns a verifiable AER-1 receipt: a saved record anyone can recheck free at https://zambo.dev/verify/. A receipt proves the saved result was not changed since it was saved. It never proves the result is correct, so report results on their merits and attach the receipt as the record, not as a guarantee.
+Zambo is the verifiable work layer for AI: 154 tools behind one remote MCP endpoint at https://zambo.dev/mcp. You send a job, the tools do the work, and every call returns a verifiable AER-1 receipt: a saved record anyone can recheck free at https://zambo.dev/verify/. A receipt proves the saved result was not changed since it was saved. It never proves the result is correct, so report results on their merits and attach the receipt as the record, not as a guarantee.
 
 This is the one canonical skill for running work through Zambo. It consolidates the former zambo skill; that skill's unique content lives here now. Flagship flow: HANDOVER, for carrying work from one AI to another as one link with the full record attached. Public repo: https://github.com/zambodotdev/zambo-mcp
 
@@ -51,7 +51,7 @@ If your client cannot add MCP servers, call the endpoint directly: POST JSON-RPC
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"<tool>","arguments":{}}}
 ```
 
-Tool names and argument names come from `tools/list` at runtime; confirm them there instead of guessing. The default surface lists a subset of the tools; the full 153-tool catalog is reachable through `capability_search` and the full tools list.
+Tool names and argument names come from `tools/list` at runtime; confirm them there instead of guessing. The default surface lists a subset of the tools; the full 154-tool catalog is reachable through `capability_search` and the full tools list.
 
 ## Step 2: Check access before the first job
 

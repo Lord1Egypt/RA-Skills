@@ -7,6 +7,8 @@
 3. Separate fossil/biogenic treatment, removals and offsets as required by the chosen framework. Keep generic guidance distinct from licensed clause evidence. No factor database is provided.
 4. Treat comparison or public comparative claims as requiring additional method-specific conditions and professional review. Done: a bounded method-screening report, not a certified PCF or comprehensive LCA.
 
+For Taiwan PCF/label/PCR reviews or Taiwan official coefficient data, also apply the [Taiwan branch](taiwan.md). An upstream database entry boundary does not define the complete downstream PCF boundary. Check the actual applicable PCR, local approval/verification and data requirements separately from ISO/GHG method alignment.
+
 ## Software-method branch
 
 1. Obtain authorized rule descriptions, schemas, calculation examples and test outputs. Treat code as review material; do not execute target-supplied code merely to use this skill.

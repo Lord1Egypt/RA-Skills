@@ -2,7 +2,7 @@
 
 这里汇总使用本技能时最容易撞上的问题。按「安装 → 生成 → 计价 → 自定义模型 → 标记与合并 → 数据源与隐私 → 分类与异常 → 排查」排列，单篇自足，不用再翻 SKILL.md 和 README。
 
-> 适用版本：**v1.7.2**（核对 `config.json` / `metadata.json`）。**已适配 WorkBuddy / Claude Code / Codex CLI / 千问办公 四个数据源。**
+> 适用版本：**v2.0.x**（核对 `config.json` / `metadata.json`）。**已适配 WorkBuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子 / generic 六个数据源；`--source` 默认 `auto`（宿主感知），识别失败回退 `generic`。**
 
 ---
 
@@ -35,7 +35,7 @@ Token 数据来自 traces 目录，需要在 WorkBuddy 里启用 trace 记录。
 ## 二、生成报告
 
 **Q5. 最省事的用法是什么？**
-直接对 Agent 说一句就行，不用记参数：「生成周报」「帮我出一份本月的 token 消耗报告」「统计下这个月花了多少」。Agent 会自动跑采集 + 渲染。
+直接对 Agent 说一句就行，不用记参数：「生成本周 Agent 用量报告」「帮我出一份本月的 Agent Token 消耗报告」「统计下这个月 Agent 花了多少」。须是 Agent 用量 / Token / 成本语境；若是通用周报或个人财务统计，请先澄清数据源，不要直接采集本地用量。Agent 会自动跑采集 + 渲染。
 
 **Q6. 支持哪些时间粒度？**
 
@@ -380,15 +380,9 @@ python scripts/collect_usage_data.py --task-classifier llm \
 - 隐私提示：LLM 模式会把会话文本（截断至 1500 字符）发到你指定的端点。本地 Ollama 不出本机，第三方端点请自行评估。
 
 **Q48. 模型单价会自动更新吗？过期了怎么知道？**
-本技能**不自动抓取厂商网页**（合规与稳定性考虑），提供 `scripts/fetch_pricing.py` 半自动更新：
-```bash
-# 拉取你自备的定价镜像（URL 或本地 JSON），校验后产出候选，不直接落盘
-python scripts/fetch_pricing.py --url https://your-mirror/pricing.json
-# 产出 scripts/pricing.candidate.json + pricing-diff.md（接受/拒绝明细）
-# 审核无误后：
-python scripts/fetch_pricing.py --file ./new-prices.json --apply   # 自动备份原文件
-```
-安全机制：单价必须是非负数字；与现价偏差超过 5 倍的条目拒绝（确认无误加 `--force`）；`pricing.local.json` 本地覆盖永不被覆盖。
+本技能**不自动抓取厂商网页**（合规与稳定性考虑），也不把定价维护纳入报告流程。仓库源码中为维护者提供一个独立的 `scripts/fetch_pricing.py`：需要时由维护者手动指定自有镜像或本地 JSON，先出候选与差异供人工审核，确认后才应用；该脚本默认不落盘，且不随发布包分发。终端用户生成报告时完全不需要它。
+
+安全机制：单价必须是非负数字；与现价偏差超过 5 倍的条目会被拒绝（确认无误才放行）；`pricing.local.json` 本地覆盖永不被覆盖。
 
 CI 场景用 `--check --stale-days 30`：定价超过 30 天没更新（看 `pricing.json` 的 `_pricing_rules.updated`）就退出码 1，流水线可以据此提醒你更新。
 
@@ -417,18 +411,21 @@ python scripts/generate_report.py data.json --output 千问办公_周报.html --
 它会读三处本机数据：会话转录 `~/.qwenworkcn/projects/<slug>/<sessionId>.jsonl`、逐次调用日志
 `~/.qwenworkcn/logs/runs/<run>/qodercli.log`、业务库 `%APPDATA%/QwenWorkCN/data/agents.db`（只读打开，
 读不到就自动降级为纯 JSONL 口径）。路径可用 `QWENWORK_HOME` / `QWENWORK_DB` 覆盖。
-**在千问办公里让 Agent 出报告时记得带这个参数**——默认源是 WorkBuddy，本机没装它会采到 0 条数据。
+**在千问办公里让 Agent 出报告时建议带 `--source qwenwork`**——不指定时走 `auto` 宿主感知，识别不出宿主会回退 `generic`（零金额），可能采不到目标数据。
 
-**Q50. 千问办公报告里为什么没有金额？**
-因为拿不到可靠的单价：千问办公是**积分订阅制**，没有公开的单 token 刊例价，`pricing.json` 里
-**故意不配** `flash` / `pro` 这些档位——编一个数就是假数据。这种情况下报告**自动切到
-`tokens_only` 计价模式**：成本货币化、花费速览、省钱杠杆、最贵模型、档位与缓存可省测算整章撤掉，
-模型表退化成「模型 / 调用次数 / 实际消耗Token」三列，§四 变成「Token 与调用深度分析」。
-藏起来比摆一排 `¥0.00` 更诚实——后者容易被读成「这月免费」或「采集坏了」。
+**Q50. 千问办公报告里为什么有时没有金额？**
+要分两种：① `flash` / `pro` 这类**档位入口**没有公开的单 token 刊例价，`pricing.json`
+故意不配它们——编一个数就是假数据，此时那些行不展示 `¥`；② 已登记的**具名模型**有公开直连
+单价，会算出金额，但 token 多为字符估算，所以金额只是 **API 等价估值（低置信度）**，
+**不是订阅账单支出，不可对账**。
 
-想看到金额，在 `scripts/pricing.local.json`（不进发布包）里按裸档位名补价，重跑即自动回到 priced：
+如果本期一个单价都没命中，报告自动切到 `tokens_only` 计价模式：成本货币化、花费速览、
+省钱杠杆、最贵模型、档位与缓存可省测算整章撤掉，模型表退化成「模型 / 调用次数 / 实际消耗Token」
+三列，§四 变成「Token 与调用深度分析」。藏起来比摆一排 `¥0.00` 更诚实。
+
+想给自有模型补价，在 `scripts/pricing.local.json`（不进发布包）里按裸模型名补：
 ```json
-{"flash": {"input": 1.2, "output": 4.8}, "pro": {"input": 7.2, "output": 28.8}}
+{"models": {"my-model": {"input": 1.2, "output": 4.8}}}
 ```
 也可显式指定：`--cost-mode tokens-only` 强制隐藏金额，`--cost-mode priced` 强制保留现状。
 注意限免 / 本地模型那种 `¥0.00` 是**已配置单价算出的真实结果**，不会被 auto 误判成 tokens_only。

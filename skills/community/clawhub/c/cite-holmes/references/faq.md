@@ -98,6 +98,12 @@ not_in_source / contradicted / unclear）。`not_in_source` 与 `contradicted`
 会被机械验证器封顶为 `partial` 并转入人工复核区——来源存在不等于来源认同。
 旧的字符串写法仍接受（仅注记）。
 
+## Q: 判定 partial/invalid 后，能帮我修好参考文献吗？（v7.1.0）
+`--repair` 生成字段级修复建议：registry-exact 条目的修正直接来自 DOI 注册库
+权威元数据（逐字可信）；编造 DOI 另给锚候选（OpenAlex 索引，**必须人工确认**）。
+产出 sidecar 三件（.repair.md 人读表/.repaired.json 机读/.repaired.bib 修正
+BibTeX），**绝不改你的原始文献文件**。MCP 侧 `repair_references` 工具同能力。
+
 ## Q: 退出码契约是什么？（v6.9.1 澄清——评测 F1 观察）
 `--refs` 常规跑批**默认宽松**：出现 invalid/unreachable 也 rc=0（判定看报告
 五态列，rc 只反映运行是否完成）；`--strict` 才把 invalid/unreachable 映射为

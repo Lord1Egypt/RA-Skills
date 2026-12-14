@@ -1,6 +1,7 @@
 ---
 name: pixmind-wechat-creator
-description: Create, review, illustrate, and format WeChat Official Account articles through Pixmind's private content engine, then copy the rich article into the WeChat editor. Use for 公众号选题、大纲、正文、文章审核、配图规划、公众号排版、一键复制到公众号编辑器, or when a user asks to draft or improve a WeChat Official Account post. Keep proprietary prompts on Pixmind servers.
+description: "Draft, review, illustrate and format WeChat Official Account articles with Pixmind. Restyle saved articles without regenerating the text or images."
+metadata: {"openclaw":{"requires":{"env":["PIXMIND_API_KEY"],"bins":["node"]},"primaryEnv":"PIXMIND_API_KEY"}}
 ---
 
 # Pixmind WeChat Creator
@@ -96,6 +97,14 @@ The user may switch theme or layout after rendering. Call `content_render_wechat
 ## External-host fallback
 
 Only hosts without `pixmind_api_request` may run `{baseDir}/scripts/wechat-creator.js`. That CLI requires `PIXMIND_API_KEY` in the host process environment and must never receive the key as a command argument or chat content. See its `--help` output for options.
+
+For a style change, use Node.js 22.13+ and the existing project ID. Resolve {baseDir} to the installed skill directory.
+
+```sh
+node "{baseDir}/scripts/wechat-creator.js" --project-id PROJECT_ID --render-only --theme ink --layout airy
+```
+
+This path reads the existing article and renders with its current revision. It preserves cover, inline images, source and comment settings unless overridden. No --yes or generation step is required. Keep the request ID for recovery. A different style request needs a new ID.
 
 ## Security
 

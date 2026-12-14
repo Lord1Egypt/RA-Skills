@@ -1,0 +1,6 @@
+<view class="container">
+  <view class="title">GPT 智能问答与 Agent 费用助手</view>
+  <button bindtap="onCopySummary">复制结果</button>
+  <button bindtap="onSavePoster">保存相册海报</button>
+  <button open-type="getPhoneNumber">授权手机号立即购买 VIP 充值</button>
+</view>

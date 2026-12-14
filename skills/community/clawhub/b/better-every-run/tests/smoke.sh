@@ -7,6 +7,20 @@ trap 'rm -rf "$TMP"' EXIT
 
 cd "$TMP"
 
+# Keep these corrections separate from the lifecycle tests below.
+(
+  mkdir parsing && cd parsing
+  for sep in '->' '=>'; do
+    node "$ROOT/scripts/ber.js" fix "agent forgets to run tests $sep show how to reproduce" >result
+    grep -Fxq -- "- From: agent forgets to run tests" result
+    grep -Fxq -- "- To: show how to reproduce" result
+  done
+  node "$ROOT/scripts/ber.js" fix 'vague status to steps to reproduce' >result
+  grep -Fxq -- "- To: steps to reproduce" result
+  node "$ROOT/scripts/ber.js" fix 'old->keep x -> y' >result
+  grep -Fxq -- "- To: keep x -> y" result
+)
+
 node "$ROOT/scripts/ber.js" init >/tmp/ber-init.out
 node "$ROOT/scripts/ber.js" capture --type correction --note "Use a durable session manager for long jobs." --scope workspace --expires never --tags remote,ops >/tmp/ber-capture.out
 node "$ROOT/scripts/ber.js" list --today >/tmp/ber-list.out

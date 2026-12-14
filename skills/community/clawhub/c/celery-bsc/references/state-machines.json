@@ -8,7 +8,7 @@
       "prepared"
     ],
     "actionable": "Only dependency-free step with simulation.status=passed. Official preflight/user confirmation still apply in production; local execution requires separately authorized test signer.",
-    "dependencies": "Gateway gameplay uses a reusable unlimited CELERY approval; other ERC20 reset/exact approvals are sequential. Verify first receipt and rerun with reprepareInput, even when calldata for later steps is shown. Listing and accepting an offer do not need separate NFT approvals.",
+    "dependencies": "Gateway gameplay and other ERC20 payments use sequential reset/exact approvals when needed; existing sufficient allowances are reused. Verify first receipt and rerun with reprepareInput, even when calldata for later steps is shown. Listing and accepting an offer do not need separate NFT approvals.",
     "frozen": [
       "asset/price/expiry",
       "mint expectedDay/expectedRoundVersion/expectedWorkNonce/challenge/proofNonce/maxFeeWei/valueWei",
@@ -141,7 +141,7 @@
         "queue records entropy and triggers finishSpin for the original player"
       ]
     ],
-    "approval": "When needed, request unlimited CELERY approval to Celery Gateway, with wallet confirmation; it can be revoked.",
+    "approval": "When needed, request payment-sized CELERY approval to Celery Gateway, with wallet confirmation; existing sufficient approvals remain until spent or revoked.",
     "settlement": "payout=min(stake*m*phi, gamma*pool), phi=min(1,pool/targetPool). Payout is CEL. The initial stake fee is 5% to Treasury and no burn.",
     "feePolicy": "Single spins and batches must carry the wheel configuration and Celery Gateway source-5 policy versions the user confirmed; the contract rejects a change before inclusion and saves those versions at submission. Initial source-5 split of the fee is 0% burn / 0% wheel retention / 100% Treasury. The stake fee and split can be adjusted independently for new requests; actual burn uses the saved Gateway fee policy. A retained share stays in Wheel and does not create a Gateway reserve; other contributions are processed separately.",
     "pauses": "spin and spinBatch share the wheel contract pause; queue settlement does not.",

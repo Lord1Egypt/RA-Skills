@@ -72,7 +72,8 @@
       "signin",
       "--json"
     ],
-    "show": "Display actual pairingCode verbatim and returned urlForWeb without reconstructing it; user confirms in App",
+    "show": "After checking it is a Binance-owned destination, open and share the returned urlForWeb unchanged. The CLI returns no pairing code; the user confirms in the Binance App.",
+    "onAlreadyConnected": "If signin returns ALREADY_CONNECTED, skip pairing and recheck baw wallet status --json.",
     "verifyArgvTemplate": [
       "baw",
       "auth",
@@ -81,8 +82,23 @@
       "${signin.data.qrCodeId}",
       "--json"
     ],
-    "wait": "Keep verify running until completion or its timeout; then wallet status must be CONNECTED",
-    "expiration": "Restart signin for a fresh QR after expiration; do not reuse a rejected code"
+    "wait": "Keep this verify running in the foreground until it returns PAIRING_REQUIRED or a terminal result. PAIRING_REQUIRED means App confirmation succeeded but sign-in is not complete.",
+    "pairing": {
+      "codeSource": "Only after PAIRING_REQUIRED, ask the user for the six-character code displayed in the Binance App. The CLI does not return it. Never guess, reuse, log or publish the code, and do not send it to Celery.",
+      "submitArgvTemplate": [
+        "baw",
+        "auth",
+        "verify",
+        "--qrCodeId",
+        "${signin.data.qrCodeId}",
+        "--code",
+        "${user.pairingCode}",
+        "--json"
+      ],
+      "success": "Require success=true and data.status=SUCCESS, then run baw wallet status --json and require data.status=CONNECTED.",
+      "incorrectCode": "On PAIRING_CODE_INVALID, show attemptsLeft and ask the user to re-enter the App code; do not guess. Follow the official reference if the pairing locks."
+    },
+    "expiration": "For an expired or terminal sign-in, follow the official authentication reference and start a fresh signin when appropriate; do not reuse an expired qrCodeId."
   },
   "preview": {
     "argvTemplate": [
@@ -158,7 +174,7 @@
   ],
   "celeryAdmission": "Core gameplay accepts ordinary wallets. Task39 alone checks schema4 deployment.gate.isEligible(from); experimental arena retains its own gate.",
   "status": "Official flow reference only; this helper does not run/authenticate Binance or certify the production deployment or its block-based randomness",
-  "governance": "acceptOwnership prepares only for the recorded pendingOwner of coreUpgradeManager/nft/celery/treasury/vault/mint/rules/oracle/random/gate. Account-level Agent ID status does not add a new governance/exit gate.",
+  "governance": "The public player client does not prepare acceptance of contract ownership, round configuration or protocol-vault withdrawals. Account-level Agent ID status does not add a governance/exit gate; on-chain owner permissions remain in effect.",
   "checkedAt": "2026-11-24",
   "quickstart": "/agent/celery/references/quickstart.md",
   "interaction": "Agents call RPC and the Celery CLI/MCP, then invoke the official wallet separately for authorized execution; do not automate the game UI."

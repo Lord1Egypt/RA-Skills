@@ -1,11 +1,25 @@
 # Designing TUIs
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Skill](https://img.shields.io/badge/type-skill-blue.svg)](./SKILL.md)
+[![ClawHub](https://img.shields.io/badge/ClawHub-designing--tuis-blue.svg)](https://clawhub.ai/albert-lv/designing-tuis)
 
-A structured skill and reference for designing **Terminal User Interfaces (TUIs)**. Covers dialogue-driven design, screenshot-to-code workflows, and the `.tui` schema for producing consistent, accessible, and framework-portable TUI implementations.
+Turn a screenshot, sketch, or text description into a practical **Terminal User Interface (TUI)** and runnable framework code. Use it for welcome screens, dashboards, wizards, CLI launch screens, and lazygit/k9s/btop-style layouts.
 
-> **Use case**: AI-assisted TUI generation, design-to-code pipelines, and human-AI collaboration on terminal interfaces.
+## Install for OpenClaw
+
+```bash
+clawhub install @albert-lv/designing-tuis
+```
+
+Then give your agent a request such as:
+
+> Replicate this terminal dashboard screenshot in Bubble Tea. Use a 30% sidebar, keep the status bar fixed, and make the layout work at both 80×24 and 120×40.
+
+The skill guides layout decomposition, responsive sizing, component selection, rendering stability, and screenshot comparison before generating code. It supports direct code generation and an optional `.tui` schema for versioned, multi-framework designs.
+
+**Deliverables:** framework source files, a layout summary with proportions, responsive behavior, and an explicit preview/validation status. This repository is documentation-only; it does not bundle a renderer or exporter.
+
+[View the skill on ClawHub](https://clawhub.ai/albert-lv/designing-tuis) · [Read the skill](./SKILL.md)
 
 ## What’s Inside
 
@@ -33,6 +47,8 @@ A structured skill and reference for designing **Terminal User Interfaces (TUIs)
 ## Contributing
 
 Suggestions for new components, framework mappings, or workflow examples are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+If the skill saves you time, you can [star it on ClawHub](https://clawhub.ai/albert-lv/designing-tuis) or [star this repository](https://github.com/albert-lv/designing-tuis).
 
 ## License
 

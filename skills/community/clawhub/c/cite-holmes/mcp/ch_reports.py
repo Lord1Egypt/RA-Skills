@@ -1769,6 +1769,142 @@ def grill_report(results: list) -> list:
     return out
 
 
+# ═══ v7.1.0 F81 修复建议引擎（citecheck MCP 的 repair 能力对标）═══
+def build_repair_suggestions(results: list, timeout: float = 12.0,
+                             live: bool = True) -> list:
+    """v7.1.0 F81 修复建议构建（对 partial/invalid 条目给出字段级修正建议）。
+
+    两级建议：
+      registry-exact——DOI 元数据已核验一致（csl 在 checks 里），声称字段与
+        登记元数据的字段级 diff 即修正建议（title/source/year/volume/issue/
+        page/authors）；置信=注册库逐字。
+      anchor-candidate——DOI 404（编造/错引）且声称题名经 OpenAlex 找锚命中
+        （≥0.82 且年份相容）→ 给出候选 DOI；置信=锚候选，必须人工确认
+        （OpenAlex 只当索引——ADR-0003 既有语义）。
+
+    只产建议不改用户文件（修复写入 sidecar，由人工裁决后采用）。
+    返回 [{index, verdict, claimed, suggested, diffs, confidence}]。"""
+    out = []
+    for r in results:
+        if r.get("verdict") not in ("partial", "invalid"):
+            continue
+        csl = ((r.get("checks") or {}).get("doi_metadata") or {}).get("csl") or {}
+        claimed = {
+            "title": str(r.get("title") or ""),
+            "source": str(r.get("source") or ""),
+            "year": r.get("year"),
+            "doi": str(r.get("doi") or ""),
+        }
+        if csl and csl.get("title"):
+            suggested = {
+                "title": str(csl.get("title") or ""),
+                "source": str(csl.get("container") or ""),
+                "year": csl.get("year"),
+                "doi": str(r.get("doi") or ""),
+                "volume": str(csl.get("volume") or ""),
+                "issue": str(csl.get("issue") or ""),
+                "page": str(csl.get("page") or ""),
+                "authors": csl.get("authors") or [],
+            }
+            diffs = []
+            for f, cv, sv in (
+                ("title", claimed["title"], suggested["title"]),
+                ("source", claimed["source"], suggested["source"]),
+                ("year", claimed["year"], suggested["year"]),
+            ):
+                if str(cv or "").strip() != str(sv or "").strip() and sv:
+                    diffs.append({"field": f, "claimed": cv, "suggested": sv})
+            for f in ("volume", "issue", "page"):
+                if suggested.get(f) and not claimed.get(f):
+                    diffs.append({"field": f, "claimed": "",
+                                  "suggested": suggested[f]})
+            if claimed.get("doi") and not csl.get("authors"):
+                pass  # 作者缺登记不产建议
+            if diffs:
+                out.append({"index": r.get("index"), "verdict": r.get("verdict"),
+                            "claimed": claimed, "suggested": suggested,
+                            "diffs": diffs, "confidence": "registry-exact"})
+            continue
+        note = str(r.get("note") or "")
+        if (r.get("verdict") == "invalid" and "DOI 在 DOI.org 不存在" in note
+                and claimed["title"] and live):
+            note2, confirmed, doi_cand = _ROOT.openalex_works_lookup(
+                claimed["title"], r.get("year"), timeout)
+            if confirmed and doi_cand:
+                out.append({
+                    "index": r.get("index"), "verdict": r.get("verdict"),
+                    "claimed": claimed,
+                    "suggested": {"doi": doi_cand},
+                    "diffs": [{"field": "doi", "claimed": claimed["doi"],
+                               "suggested": doi_cand}],
+                    "confidence": "anchor-candidate",
+                    "advice": "OpenAlex 锚候选——必须人工确认后再采用（聚合库只当索引）",
+                })
+    return out
+
+
+def render_repair_md(suggestions: list, meta: dict) -> str:
+    """v7.1.0 F81 修复建议渲染（md 人读表）。meta 含 version/out_base。"""
+    n_exact = sum(1 for s in suggestions if s["confidence"] == "registry-exact")
+    n_anchor = len(suggestions) - n_exact
+    lines = [
+        "# 修复建议（cite-holmes 修复建议引擎）", "",
+        f"- 引擎 v{meta.get('version', '?')} · 建议 {len(suggestions)} 条"
+        f"（registry-exact {n_exact} · anchor-candidate {n_anchor}）",
+        "- 修复建议由注册库权威元数据/锚候选生成；**采纳前人工确认**——"
+        "本工具不改你的原始文献文件", "",
+    ]
+    for s in suggestions:
+        lines.append(f"## #{s['index']}（{s['verdict']} · {s['confidence']}）")
+        for d in s["diffs"]:
+            lines.append(f"- `{d['field']}`：{str(d['claimed'])[:80] or '（空）'}"
+                         f" → **{str(d['suggested'])[:80]}**")
+        if s.get("advice"):
+            lines.append(f"- ⚠️ {s['advice']}")
+        lines.append("")
+    if not suggestions:
+        lines.append("（无需修复建议——全部条目元数据一致或无可修正字段）")
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def write_repair_artifacts(suggestions: list, out_base: str, meta: dict) -> dict:
+    """v7.1.0 F81 修复工件落盘（sidecar 三件：md 人读/repaired.json 机读/
+    repaired.bib 仅 registry-exact 条目）。返回 {md, json, bib}。"""
+    md_path = out_base + ".repair.md"
+    js_path = out_base + ".repaired.json"
+    bib_path = out_base + ".repaired.bib"
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write(render_repair_md(suggestions, meta))
+    payload = {"version": meta.get("version"), "generated": meta.get("out_base"),
+               "suggestions": suggestions}
+    with open(js_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=1)
+    n_bib = 0
+    with open(bib_path, "w", encoding="utf-8") as f:
+        for s in suggestions:
+            if s["confidence"] != "registry-exact":
+                continue
+            sg = s["suggested"]
+            authors = sg.get("authors") or []
+            author_field = " and ".join(authors[:8]) if authors else "Unknown"
+            key = f"repair{s['index']}"
+            f.write(
+                f"@article{{{key},\n"
+                f"  title = {{{sg.get('title', '')}}},\n"
+                f"  author = {{{author_field}}},\n"
+                f"  journal = {{{sg.get('source', '')}}},\n"
+                f"  year = {{{sg.get('year') or ''}}},\n"
+                f"  volume = {{{sg.get('volume', '')}}},\n"
+                f"  number = {{{sg.get('issue', '')}}},\n"
+                f"  pages = {{{sg.get('page', '')}}},\n"
+                f"  doi = {{{sg.get('doi', '')}}},\n"
+                f"}}\n\n"
+            )
+            n_bib += 1
+    return {"md": md_path, "json": js_path, "bib": bib_path, "bib_entries": n_bib}
+
+
 def render_grill_md(items: list, meta: dict) -> str:
     """v3.14 对抗审查问题单渲染（md）。meta 含 score/grade。"""
     n_q = sum(len(x["questions"]) for x in items)

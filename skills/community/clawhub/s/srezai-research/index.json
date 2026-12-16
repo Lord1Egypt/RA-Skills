@@ -1,0 +1,26 @@
+{
+  "skill": "srezai-research",
+  "version": "0.12.0",
+  "about": "Карта справок навыка: ключевые слова задачи -> файл.",
+  "topics": [
+    {
+      "title": "широкая тема",
+      "file": "references/orchestrator.md",
+      "keywords": [
+        "оркестратор",
+        "треки",
+        "план",
+        "бюджет"
+      ]
+    },
+    {
+      "title": "контракт исследования",
+      "file": "references/research-workflow.md",
+      "keywords": [
+        "пять шагов",
+        "стоп-правило",
+        "цитаты"
+      ]
+    }
+  ]
+}

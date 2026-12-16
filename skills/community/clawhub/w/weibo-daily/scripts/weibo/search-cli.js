@@ -13,6 +13,7 @@ const {
   finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -45,6 +46,12 @@ const SCHEMA = {
       default: false,
       desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
     },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
+    },
   },
   positionalKey: "keyword",
 };
@@ -68,6 +75,7 @@ function printHelp() {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "search")) return;
   if (args.length === 0) {
     printHelp();
     emitError("search", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -131,6 +139,26 @@ async function main() {
     return;
   }
   utils.printInfo(`类型: ${searchType}, 数量: ${limit}`);
+
+  if (parsed.dry_run === true) {
+    const dryRequest = { command: "search" };
+    for (const [k, v] of Object.entries(parsed)) {
+      if (k.startsWith("_") || k === "dry_run" || k === "save") continue;
+      dryRequest[k] = v;
+    }
+    if (typeof keyword !== "undefined") dryRequest.keyword = keyword;
+    if (typeof url !== "undefined") dryRequest.url = url;
+    if (typeof limit !== "undefined") dryRequest.limit = limit;
+    if (typeof category !== "undefined") dryRequest.category = category;
+    if (typeof type !== "undefined") dryRequest.type = type;
+    if (typeof sort !== "undefined") dryRequest.sort = sort;
+    if (typeof time !== "undefined") dryRequest.time = time;
+    if (typeof duration !== "undefined") dryRequest.duration = duration;
+    if (typeof content !== "undefined") dryRequest.content = content;
+    if (typeof publishTime !== "undefined") dryRequest.publishTime = publishTime;
+    emitDryRun("search", dryRequest, startTime);
+    return;
+  }
 
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {

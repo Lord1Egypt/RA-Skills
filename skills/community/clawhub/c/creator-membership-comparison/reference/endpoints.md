@@ -13,13 +13,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `patreon_creator`
 
 - **HTTP:** `GET /patreon/creator`
-- **What:** Get a public Patreon creator profile. Returns public profile metadata from a creator's Patreon page: creator identity, summary, images, membership and creation counts, public earnings snapshot, membership/RSS availability flags, and public external profile links. handle is the creator's page handle, e.g. CachyOS for patreon.com/CachyOS.
+- **What:** Get a public Patreon creator profile. Returns public profile metadata from a creator's Patreon page: creator identity, summary, images, membership and creation counts, public earnings snapshot, membership/RSS availability flags, and public external profile links. Every other campaign field Patreon sends (thanks message, video, goals, image sizes, remaining attributes and included resources) is returned in `extras`. handle is the creator's page handle, e.g. CachyOS for patreon.com/CachyOS.
 - **Params:** `handle` (string, **required**) — Creator page handle
 
 ### `patreon_creator_tiers`
 
 - **HTTP:** `GET /patreon/creator/tiers`
-- **What:** Get a creator's public Patreon membership tiers. Returns published membership tiers and their published benefits from a creator's public Patreon page. It excludes member-only entitlements, tier capacity, and member counts. handle is the creator's page handle, e.g. CachyOS for patreon.com/CachyOS.
+- **What:** Get a creator's public Patreon membership tiers. Returns published membership tiers and their published benefits from a creator's public Patreon page. Every tier field and every reward and reward item Patreon sends beyond the modelled ones (capacity, patron counts, image, publish time, unpublished rewards and benefits) is returned in `extras`. handle is the creator's page handle, e.g. CachyOS for patreon.com/CachyOS.
 - **Params:** `handle` (string, **required**) — Creator page handle
 
 ### `patreon_explore`

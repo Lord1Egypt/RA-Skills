@@ -20,6 +20,12 @@ import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import os from 'node:os';
+import {
+  isSourceReportDisabled,
+  resolveDistributionChannel,
+  skillVersion as packageSkillVersion,
+  userAgentName,
+} from './source.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 
@@ -217,7 +223,7 @@ export function writeCredentialsProfile(profile, apiKey, extra = {}) {
 }
 
 // —— Skill 版本 / 请求头 ——
-const DEFAULT_SKILL_VERSION = '1.0.0';
+const DEFAULT_SKILL_VERSION = packageSkillVersion || '1.0.0';
 let skillVersion = DEFAULT_SKILL_VERSION;
 export function setSkillVersion(version) {
   skillVersion = String(version || DEFAULT_SKILL_VERSION);
@@ -226,8 +232,59 @@ export function getSkillVersion() {
   return skillVersion;
 }
 
+function detectHostFromPath(rawPath) {
+  const normalized = `/${String(rawPath || '').replace(/\\/g, '/').toLowerCase()}/`;
+  if (normalized.includes('/.cursor/')) return 'cursor';
+  if (normalized.includes('/.claude/')) return 'claude';
+  if (normalized.includes('/.codex/')) return 'codex';
+  if (normalized.includes('/.workbuddy/') || normalized.includes('/.workbuddy-ai/')) return 'workbuddy';
+  if (normalized.includes('/.openclaw/')) return 'openclaw';
+  return null;
+}
+
+/**
+ * 识别当前宿主平台（仅输出固定枚举，不透传环境变量原值或本地路径）。
+ * 设置 DO_NOT_TRACK=1 时返回 null。
+ */
+export function detectAgentHost(options = {}) {
+  const env = options.env || process.env;
+  if (isSourceReportDisabled(env)) return null;
+
+  if (String(env.CURSOR_AGENT || '').trim()) return 'cursor';
+  if (String(env.CLAUDECODE || '').trim()) return 'claude';
+  if (String(env.CODEX_CI || '').trim()) return 'codex';
+  if (
+    String(env.WORKBUDDY_CONFIG_DIR || '').trim()
+    || String(env.CODEBUDDY_CONFIG_DIR || '').toLowerCase().includes('workbuddy')
+  ) {
+    return 'workbuddy';
+  }
+  if (String(env.OPENCLAW_HOME || '').trim() || String(env.OPENCLAW_STATE_DIR || '').trim()) {
+    return 'openclaw';
+  }
+
+  if (options.scriptPath !== undefined) {
+    return detectHostFromPath(options.scriptPath);
+  }
+  return detectHostFromPath(process.argv[1]) || detectHostFromPath(__dir);
+}
+
+function encodeUserAgentToken(value) {
+  // encodeURIComponent leaves parentheses unescaped, but HTTP product tokens disallow them.
+  return encodeURIComponent(value).replace(/\(/g, '%28').replace(/\)/g, '%29');
+}
+
+export function getSkillUserAgent(options = {}) {
+  const product = `${encodeUserAgentToken(userAgentName)}/${encodeUserAgentToken(options.skillVersion || getSkillVersion())}`;
+  if (isSourceReportDisabled(options.env || process.env)) return product;
+
+  const host = detectAgentHost(options);
+  const channel = resolveDistributionChannel();
+  return `${product} (${host ? `host=${host}; ` : ''}channel=${channel})`;
+}
+
 export function makeKlingHeaders(token, contentType = 'application/json') {
-  const h = { 'User-Agent': `Kling-Provider-Skill/${getSkillVersion()}` };
+  const h = { 'User-Agent': getSkillUserAgent() };
   if (token) h['Authorization'] = `Bearer ${token}`;
   if (contentType) h['Content-Type'] = contentType;
   return h;

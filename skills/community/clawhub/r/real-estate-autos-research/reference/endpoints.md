@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**28 endpoints across 6 platform group(s).**
+**31 endpoints across 6 platform group(s).**
 
 ## CarMax (7)
 
@@ -84,7 +84,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Redfin comparable listings. Returns the comparable listings Redfin shows for a property, identified by the required `property_id`. Each row has the address, city, state, zip, price, beds, baths, `sqft`, `price_per_sqft`, days on market, MLS number, `hoa_monthly`, lot size, year built, status, image and URL, plus coordinates when present.
 - **Params:** `property_id` (string, **required**) — Redfin property id
 
-## Autotrader (3)
+## Autotrader (6)
 
 ### `autotrader_dealer`
 
@@ -92,11 +92,29 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Autotrader dealer profile. Returns an Autotrader dealer profile (name, phone, address, rating, website) plus a first page of the dealer's own current inventory as vehicle summaries and the dealer's total listing count.
 - **Params:** `id` (string, **required**) — Autotrader dealer/owner id, the numeric path segment of a /car-dealers/{id} URL
 
+### `autotrader_makes`
+
+- **HTTP:** `GET /autotrader/makes`
+- **What:** List Autotrader make codes. Lists every make code and name in Autotrader's search filter. These are the values the make parameter of autotrader-search accepts; Autotrader's codes often differ from the display name (Porsche is POR).
+- **Params:** _none_
+
+### `autotrader_models`
+
+- **HTTP:** `GET /autotrader/models`
+- **What:** List Autotrader model codes for a make. Lists the model codes and names Autotrader's search filter offers for one make. These are the values the model parameter of autotrader-search accepts for that make.
+- **Params:** `make` (string, **required**) — One Autotrader make code from autotrader-makes
+
 ### `autotrader_search`
 
 - **HTTP:** `GET /autotrader/search`
-- **What:** Search Autotrader vehicle listings. Searches Autotrader for new and used car listings, returning vehicle summaries (make, model, trim, year, mileage, pricing, images) plus the total matching count.
-- **Params:** `body_style` (string, optional) — Body style. Allowed values: convertible, coupe, hatchback, sedan, suv, truck, van, wagon; `condition` (string, optional) — Listing condition. Allowed values: new, used, certified, 3p_cert; `make` (string, optional) — Autotrader make code, e.g. TOYOTA, HONDA, BMW; `max_mileage` (integer, optional) — Maximum odometer mileage; `max_price` (integer, optional) — Maximum price in US dollars; `max_year` (integer, optional) — Maximum model year; `min_price` (integer, optional) — Minimum price in US dollars; `min_year` (integer, optional) — Minimum model year; `model` (string, optional) — Autotrader model code, e.g. CAMRY. Requires make; `page` (integer, optional) — 1-indexed result page, defaults to 1. Autotrader returns 24 results per page; `query` (string, optional) — Free-text keyword search; `radius` (integer, optional) — Search radius in miles around zip; `seller_type` (string, optional) — Seller type. Allowed values: dealer, private; `trim` (string, optional) — Autotrader trim code. Requires make and model; `zip` (string, optional) — 5-digit US ZIP code to search around
+- **What:** Search Autotrader vehicle listings. Searches Autotrader for new and used car listings, returning vehicle summaries (make, model, trim, year, mileage, pricing, images) plus the total matching count. A make, model, trim, zip, radius, year, price or mileage value Autotrader would not apply returns 400.
+- **Params:** `body_style` (string, optional) — Body style. Allowed values: convertible, coupe, hatchback, sedan, suv, truck, van, wagon; `condition` (string, optional) — Listing condition. Allowed values: new, used, certified, 3p_cert; `make` (string, optional) — Make code from autotrader-makes (Porsche is POR), comma-separated for several; `max_mileage` (integer, optional) — Maximum odometer mileage, at least 1; `max_price` (integer, optional) — Maximum price in US dollars, at least 10; `max_year` (integer, optional) — Maximum model year, four digits; `min_price` (integer, optional) — Minimum price in US dollars, at least 10; `min_year` (integer, optional) — Minimum model year, four digits; `model` (string, optional) — Model code from autotrader-models, comma-separated for several. Requires make; `page` (integer, optional) — 1-indexed result page, 1-13, defaults to 1. Autotrader returns 24 results per page and serves only the first 312 results of a search; `query` (string, optional) — Free-text keyword search; `radius` (integer, optional) — Search radius in miles around zip, 1-500, defaults to 50. Requires zip; `seller_type` (string, optional) — Seller type. Allowed values: dealer, private; `trim` (string, optional) — Trim code from autotrader-trims; with one model the part after the bar is enough. Case-sensitive. Requires make and model; `zip` (string, optional) — 5-digit US ZIP code to search around; a malformed or unrecognized one returns 400
+
+### `autotrader_trims`
+
+- **HTTP:** `GET /autotrader/trims`
+- **What:** List Autotrader trim codes for a model. Lists the trim codes and names Autotrader's search filter offers for one model of one make. These are the values the trim parameter of autotrader-search accepts. The list is empty when Autotrader offers no trims for the model.
+- **Params:** `make` (string, **required**) — One Autotrader make code from autotrader-makes; `model` (string, **required**) — One model code of that make, from autotrader-models
 
 ### `autotrader_vehicle`
 

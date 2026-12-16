@@ -1,6 +1,6 @@
 {
   "name": "shulan-mcp",
-  "version": "0.2.0",
+  "version": "0.3.2",
   "type": "module",
   "description": "数懒 ShuLan MCP Server — 把 AI 数据中台 REST API 包装为 MCP 工具，供 Claude Code / Cursor / ChatGPT Actions 调用。",
   "bin": {
@@ -35,6 +35,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
-    "zod": "^3.24.1"
+    "zod": "catalog:"
   }
 }

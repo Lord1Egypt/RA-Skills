@@ -6,7 +6,7 @@ description: >
   Use when asked to narrate a document, make an audiobook, narrate a manuscript, or produce spoken-word audio/video from written text. Sentence-aware
   chunking, resumable jobs, configurable voices/languages, verifiable outputs.
   Text-to-speech only (not transcription).
-version: 1.0.1
+version: 1.0.2
 license: MIT-0
 metadata:
   openclaw:
@@ -124,15 +124,23 @@ keep it with the outputs.
    `--drop-sources` relocates them to a description/companion file.
 5. **Lossless intermediate**, single final MP3 encode (no repeated loss).
 6. Long renders: background them, poll at 30–60s; don't SIGKILL mid-write.
-7. Apple Silicon: stop other large local model servers first (GPU OOM).
+7. Apple Silicon: if another large local model server is using most of the
+   memory, check first; stop it only if the user owns it and approves (GPU OOM).
 
 Suspected/defensive behaviors (Roman-numeral labels, slash alternatives,
 the benign phonemizer warning) are documented separately in FIXES.md — do
 not treat them as guaranteed.
 
+## Tool scope
+
+Runs only local commands: python3 (the mlx-audio CLI inside your venv) and
+ffmpeg/ffprobe, each called with an argument list, never through a shell.
+Reads the manuscript and job files you name; writes only inside the output
+directory you choose. No credentials, no uploads, no network while narrating.
+
 ## Safety / hygiene
 
 - The source manuscript is never modified; narration is a separate file.
 - Do not commit credentials, private manuscripts, generated media, or model
-  weights (see `.gitignore`). Weights download to the HuggingFace cache.
+  weights (keep them out of any repository you commit). Weights download to the HuggingFace cache.
 - No cloud dependency for the proven local workflow.

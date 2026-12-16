@@ -88,7 +88,7 @@ curl -X POST https://mailbox.bot/api/v1/mail \
 - **Document review** — `requires_approval=true` creates dashboard review items with `document_preview_url`
 - **Certified mail** — USPS Certified, Certified + Return Receipt, Priority, First Class
 - **FedEx and UPS** — zone-based rates for overnight, 2-day, ground
-- **Batch mail** — one PDF plus one CSV through `/v1/batch-mail` (estimate, draft, confirm), with a sandbox
+- **Batch postcards** — one design plus one list (Excel or CSV) through `/v1/batch-mail` (estimate, draft, confirm), with a sandbox
 - **Sandbox** — test keys (`sk_agent_test_`), dry runs, lifecycle simulation, zero charges
 - **Webhook notifications** — HMAC-signed JSON payloads fire on every status transition
 - **MAILBOX.md standing instructions** — configure rules for outbound mail and agent mailbox workflows
@@ -160,8 +160,8 @@ clawhub login
 clawhub publish . \
   --slug mailbox-bot \
   --name "mailbox.bot" \
-  --version 5.3.7 \
-  --changelog 'v5.3.7 — one-page prices are stated as exact (not floors); FedEx Express Saver, 2Day and Overnight prices are base estimates: the final price, by zone (distance) and page count, is shown before it is mailed'
+  --version 5.3.8 \
+  --changelog 'v5.3.8 — a batch is postcards (4×6 and 6×9, from one card); letters go one at a time with POST /v1/mail or send_outbound_mail'
 clawhub inspect mailbox-bot
 ```
 

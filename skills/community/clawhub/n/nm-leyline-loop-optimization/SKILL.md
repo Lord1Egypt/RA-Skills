@@ -2,7 +2,7 @@
 name: loop-optimization
 description: |
   Decides hand-vs-compiler for loop transforms (unrolling, SIMD, fusion, branchless)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - performance
   - loops
@@ -37,9 +37,9 @@ benchmark).
 
 - The loop is not proven hot by a profiler. Optimize nothing first.
 - Architecture-level performance (caching layers, sharding): use
-  `Skill(pensive:architecture-review)`.
+  `Skill(pensive:architecture-review-playbook)`.
 - Detecting complexity hotspots (O(n^2) shapes):
-  `Skill(pensive:performance-review)`.
+  `Skill(pensive:performance-review-playbook)`.
 
 ## The decision rule
 

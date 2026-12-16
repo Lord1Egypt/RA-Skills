@@ -1,10 +1,10 @@
 ---
 name: bid-decompose-selfcheck
 display_name: 标书拆解自查
-display_name_en: Bid Decompose Self Check
+display_name_en: "Bid Decompose Self Check"
 version: 1.0.0
 license: MIT
-description: "给一份海外客户标书目录，快速自查：这本标书能拆成几段、哪几段风险高、3 条常见废标雷点。面向做外贸投标的国内供应商，只给自查诊断，完整分段方案与逐条体检请用付费版。"
+description: "Self-check a tender: how many segments, which are risky, three common rejection traps."
 description_zh: "整本标书自助拆解自查：能拆几段、高风险段、3 条废标雷点。"
 description_en: "Self-check a tender: how many segments, which are risky, three common rejection traps."
 summary: "标书能拆几段＋高风险段＋废标雷点自查。"

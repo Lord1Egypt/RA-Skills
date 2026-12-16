@@ -1,0 +1,10 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+edb63ac3ab4544488895044a0b902112,3xtwyrn5647vev6,克拉斯8700玉米收割作业中…… #跨区收割机,11,32,,4406,向上人生路,1,4,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xtwyrn5647vev6,1184164646946,,柴油味的青春✊.,3xhg53uzawteyei,,一个信号[龇牙][龇牙],0,2026-10-06 23:13:03
+3xtwyrn5647vev6,1184061489979,,郭舂生806👃谢谢关注,3xfhuqd9rk8ibzy,,[赞][赞][赞],0,2026-10-06 19:58:39
+3xtwyrn5647vev6,1184050689906,,和，光，同，尘,3x2u9s36j7cu4xy,,这地是真带劲，[赞][赞][赞],0,2026-10-06 19:38:53
+3xtwyrn5647vev6,1184029016246,,🌿决定永遠🌿,3xkeefbqtvsutzu,,你在哪啊,0,2026-10-06 18:57:34

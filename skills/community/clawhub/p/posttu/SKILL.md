@@ -40,3 +40,7 @@ For platform-native operations on **connected platform channels** (Mastodon, Lin
 
 ### 7. Public Social Media Scrapers (`posttu-scraper` skill)
 For **public, unauthenticated** profile, post, video, comment, or search scraping across 27+ platforms, switch to the **`posttu-scraper`** skill.
+
+### 8. Workspace webhook subscriptions (7 tools)
+
+Read [webhooks.md](references/webhooks.md) for event discovery, private samples, HTTPS receivers, pausing, resuming and removal. Confirm the destination and event selection before forwarding workspace data.

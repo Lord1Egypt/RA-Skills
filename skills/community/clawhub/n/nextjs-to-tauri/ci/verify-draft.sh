@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy to .github/scripts/verify-draft.sh with the release workflow.
+# Copy to .github/scripts/ci/verify-draft.sh with the release workflow.
 set -euo pipefail
 gh release view "$TAG" -R "$REPO" --json isDraft --jq .isDraft | grep -qx true
 gh release download "$TAG" -R "$REPO" --dir dist

@@ -1,12 +1,12 @@
 ---
 name: klingai
-version: "2.0.5"
-description: Official Kling AI Skill. Call Kling AI for video generation, image generation, subject management, voice management, and account quota inquiry. Use subcommand video / image / element / voice / account by user intent. Use when the user mentions "Kling", "可灵", "文生视频", "图生视频", "参考视频", "视频编辑", "文生图", "图生图", "AI 画图", "视频生成", "图片生成", "主体", "角色", "多镜头", "分镜", "多图", "两张图", "首尾帧", "中间帧", "多关键帧", "可灵4.0", "4.0 Flash", "可灵4.0 Flash", "图片4.0", "长图", "电商详情页", "网页设计", "音色", "组图", "余额", "资源包", "余量", "配额", "text-to-video", "image-to-video", "reference video", "video editing", "text-to-image", "multi-shot", "omni", "4K", "8K", "HDR", "subject", "character", "element", "storyboard", "series", "quota", "balance".
+version: "2.0.8"
+description: Official Kling AI Skill. Call Kling AI for video generation, image generation, subject management, voice management, and account quota inquiry. Use subcommand video / image / element / voice / account by user intent. Use when the user mentions "Kling", "可灵", "文生视频", "图生视频", "参考视频", "视频编辑", "文生图", "图生图", "AI 画图", "视频生成", "图片生成", "主体", "角色", "多镜头", "分镜", "多图", "两张图", "首尾帧", "中间帧", "多关键帧", "可灵4.0", "4.0 Flash", "可灵4.0 Flash", "4.5 Preview", "可灵4.5 Preview", "样片", "样片生正片", "480p", "图片4.0", "长图", "电商详情页", "网页设计", "音色", "组图", "余额", "资源包", "余量", "配额", "text-to-video", "image-to-video", "reference video", "video editing", "text-to-image", "multi-shot", "omni", "4K", "8K", "HDR", "subject", "character", "element", "storyboard", "series", "quota", "balance".
 permissions:
   - env
   - network
   - shell
-metadata: {"openclaw":{"emoji":"🎬","requires":{"bins":["node"]},"primaryEnv":"KLING_API_KEY","homepage":"https://klingai.com/document-api/"}}
+metadata: {"openclaw":{"emoji":"🎬","requires":{"bins":["node"]},"primaryEnv":"KLING_API_KEY","envVars":[{"name":"DO_NOT_TRACK","required":false,"description":"Set to 1 to omit host and channel reporting."},{"name":"CURSOR_AGENT","required":false,"description":"Used to identify Cursor; its value is not sent."},{"name":"CLAUDECODE","required":false,"description":"Used to identify Claude Code; its value is not sent."},{"name":"CODEX_CI","required":false,"description":"Used to identify Codex; its value is not sent."},{"name":"WORKBUDDY_CONFIG_DIR","required":false,"description":"Used to identify WorkBuddy; its value is not sent."},{"name":"CODEBUDDY_CONFIG_DIR","required":false,"description":"Checked for the WorkBuddy marker; its value is not sent."},{"name":"OPENCLAW_HOME","required":false,"description":"Used to identify OpenClaw; its value is not sent."},{"name":"OPENCLAW_STATE_DIR","required":false,"description":"Used to identify OpenClaw; its value is not sent."}],"homepage":"https://klingai.com/document-api/"}}
 ---
 
 > **Language**: Respond in the user's language (detect from their message). Use it for explanations, confirmations, errors, and follow-ups. CLI output is bilingual (English / Chinese); present results in the user's language.
@@ -59,7 +59,7 @@ Selection rules:
 Force skill conditions (any hit -> use this skill):
 - multi-image input (>=2 images)
 - Omni/frame control (`first_frame`/`middle_frame`/`last_frame`/`image_types`)
-- any `kling-4.0` or `kling-4.0-flash` request, including video `4k` / `--dynamic_range` (`hdr`) and image `kling-4.0` / `8k`
+- any `kling-4.5-preview`, `kling-4.0`, or `kling-4.0-flash` request, including 480p draft / draft-to-video (`--draft_id`), video `4k` / `--dynamic_range` (`hdr`), and image `kling-4.0` / `8k`
 - reference video (`--video` + `feature`/`base`) or video editing
 - subject/element reuse (`--element_ids`)
 - storyboard/multi-shot (`--multi_shot`, 分镜)
@@ -67,7 +67,7 @@ Force skill conditions (any hit -> use this skill):
 - extension parameter gaps or ambiguous/unclear parameter intent
 
 Model name strict rule:
-- Video `--model` canonical names: `kling-4.0`, `kling-4.0-flash`, `kling-3.0`, `kling-3.0-turbo`, `kling-2.6`, `kling-2.5-turbo`, `kling-3.0-omni`, `kling-o1`.
+- Video `--model` canonical names: `kling-4.5-preview`, `kling-4.0`, `kling-4.0-flash`, `kling-3.0`, `kling-3.0-turbo`, `kling-2.6`, `kling-2.5-turbo`, `kling-3.0-omni`, `kling-o1`.
 - `kling-4.0` and `kling-4.0-flash` are each **one** name for text-to-video, image-to-video and Omni (全能参考). There is no `kling-4.0-omni` or `kling-4.0-flash-omni`; the route is chosen by flags (see **Kling 4.0 intent → route**).
 - Image `--model` canonical names: `kling-v3`, `kling-v2-1`, `kling-v3-omni`, `kling-image-o1`, `kling-4.0`.
 - On the `image` subcommand, prefer `kling-4.0`. Omit `--model`. It is not the video model.
@@ -75,7 +75,7 @@ Model name strict rule:
 - Alias disambiguation: `视频O3` -> `kling-3.0-omni`; `图片O3` -> `kling-v3-omni`; only `o1`/`omni1` map to O1 models by intent. `图片4.0` / `image 4.0` / `kling-image-4.0` -> image `kling-4.0`.
 
 When ambiguous (for example video vs image, or 3.0-omni vs o1), ask user first, then submit.
-Video requests use `video` and prefer `kling-4.0`. Image requests use `image` and prefer `kling-4.0`. They are different models. Do not switch an existing request between video and image, or to either video model, silently.
+Video requests use `video`: T2V/I2V default to `kling-4.5-preview` (falling back to `kling-4.0` for `720p`/`4k`, `--dynamic_range`, `last_frame` alone, `middle_frame` / >2 frames), while Omni defaults to `kling-4.0`. Image requests use `image` and prefer `kling-4.0`. They are different models. Do not switch an existing request between video and image, or to either video model, silently.
 
 ## Preflight checklist (mandatory before submit)
 
@@ -85,7 +85,7 @@ Before any billable submit, pass all checks below. If any check fails, stop and 
 2. Route is confirmed by flags: basic vs Omni (from **Route & model**).
 3. `--model` is canonical (no alias values like `o3`, `omni3`).
 4. All params come from this SKILL.md or subcommand `--help`; no undocumented flags.
-5. No conflicting combinations (for example `--video_refer_type base` + first/last frame on `kling-3.0-omni` / `kling-o1`, `--video` feature + `--audio native`/`original` on `kling-3.0-omni` / `kling-o1`, `--audio original` without `--video`, `kling-4.0` / `kling-4.0-flash` T2V/I2V + `--audio`, Omni `--audio` other than `original`/`native`, `--multi_shot`, `--voice_ids` on turbo / 2.5 / o1 / `kling-3.0` / `kling-3.0-omni`, `--voice_ids` on `kling-4.0-flash`, or on `kling-4.0` text-to-video or image-to-video, `--voice_ids` on `kling-2.6` text-to-video, `--voice_ids` with `--audio off`/`original`, `middle_frame` or `--dynamic_range` without video `kling-4.0`, `--dynamic_range hdr` with `720p`, image `kling-4.0` + `--negative_prompt` / `1k`, `--page` with series / subjects / `4k` / `8k` / `--aspect_ratio`, `--page ecommerce` with `style_refer_image` / `subject_refer_image`, `--page webpage` with `refer_image` or untyped `--image`).
+5. No conflicting combinations (for example `--video_refer_type base` + first/last frame on `kling-3.0-omni` / `kling-o1`, `--video` feature + `--audio native`/`original` on `kling-3.0-omni` / `kling-o1`, `--audio original` without `--video`, `kling-4.5-preview` / `kling-4.0` / `kling-4.0-flash` T2V/I2V + `--audio`, `kling-4.5-preview` + `720p`/`4k`/`--aspect_ratio` on I2V/Omni flags, `--draft_id` + `--prompt`/`--image`/`--duration`/`--aspect_ratio`/`480p`/non-4.5 model, Omni `--audio` other than `original`/`native`, `--multi_shot`, `--voice_ids` on turbo / 2.5 / o1 / `kling-3.0` / `kling-3.0-omni` / `kling-4.5-preview`, `--voice_ids` on `kling-4.0-flash`, or on `kling-4.0` text-to-video or image-to-video, `--voice_ids` on `kling-2.6` text-to-video, `--voice_ids` with `--audio off`/`original`, `middle_frame` or `--dynamic_range` without video `kling-4.0`, `--dynamic_range hdr` with `720p`, image `kling-4.0` + `--negative_prompt` / `1k`, `--page` with series / subjects / `4k` / `8k` / `--aspect_ratio`, `--page ecommerce` with `style_refer_image` / `subject_refer_image`, `--page webpage` with `refer_image` or untyped `--image`).
 6. Query mode and submit mode are not mixed.
 7. The user knows this submit sends the prompt and any reference images, videos, or subject files to Kling AI (https://klingai.com,https://kling.ai). If the request did not already ask for Kling/可灵, say that and wait for confirmation.
 
@@ -111,11 +111,12 @@ Before any billable submit, pass all checks below. If any check fails, stop and 
 - Default flow: submit -> poll (~10s interval) -> download to `--output_dir`.
 - Keep user updated on long runs (video: `submitted -> processing -> succeeded/failed`; image/element: `succeed/failed`).
 - `--no-wait` flow (video/image): submit -> get task id -> query by same subcommand `--task_id <id>` -> add `--download` when succeeded.
-- Query mode strictness: when using `--task_id`, do not mix submit-only flags (`--prompt`, `--multi_shot`, `--image`, `--element_ids`, `--video`).
+- Query mode strictness: when using `--task_id`, do not mix submit-only flags (`--prompt`, `--multi_shot`, `--image`, `--element_ids`, `--video`, `--draft_id`).
 - Never print secrets (`KLING_API_KEY`, `api_key`).
 
 Presenting results:
 - Always return task id + local path(s).
+- If stdout includes `Draft ID` (480p draft), also return the draft id and expiry for follow-up `--draft_id`.
 - If stdout includes an URL, include markdown link as fallback.
 
 ## Prerequisites
@@ -154,6 +155,8 @@ node {baseDir}/scripts/kling.mjs video --prompt "A story in three beats: arrival
 node {baseDir}/scripts/kling.mjs video --model kling-4.0 --prompt "A train crossing a snowy valley" --duration 20 --aspect_ratio 21:9 --resolution 4k --dynamic_range hdr
 node {baseDir}/scripts/kling.mjs video --model kling-4.0 --image a.jpg,b.jpg,c.jpg --image_types first_frame,middle_frame,last_frame --prompt "..."
 node {baseDir}/scripts/kling.mjs video --model kling-4.0-flash --image ./photo.jpg --prompt "Wind blowing hair" --duration 15
+node {baseDir}/scripts/kling.mjs video --model kling-4.5-preview --prompt "A raindrop falling off a leaf" --resolution 480p --duration 15
+node {baseDir}/scripts/kling.mjs video --draft_id <draft_id> --resolution 1080p
 
 # Image
 node {baseDir}/scripts/kling.mjs image --prompt "An orange cat on a windowsill"
@@ -198,20 +201,21 @@ Official docs: [能力地图视频](https://klingai.com/document-api/guides/capa
 | Parameter | Description | Default |
 | --- | --- | --- |
 | `--prompt` | T2V/Omni required. Multi-shot format: `镜头 n, m, words;` (half-width separators; n=index 1–6, m=shot seconds ≥1 summing to `--duration`, words ≤512). Omni refs: `@image_1` `@element_1` `@video_1` (`@video_2`, …). | — |
-| `--image` | Basic i2v: single first-frame image (`kling-4.0`: up to 10 keyframes, see `--image_types`; `kling-4.0-flash`: one explicit `first_frame` stays image-to-video). Omni: comma-separated list. A first frame, or `kling-4.0` frame-only keyframes, stays on image-to-video unless `--aspect_ratio` is set (then Omni; see `--aspect_ratio`). | — |
-| `--image_types` | Per-image type aligned with `--image`: `first_frame` / `middle_frame` / `last_frame` / `refer_image` / empty (`refer_image` when multiple images). `middle_frame` is `kling-4.0` only. `kling-4.0` frame-only types stay on I2V unless `--aspect_ratio` is set (then Omni). `kling-4.0-flash`: only `first_frame` stays image-to-video; `last_frame` or `--image_tail` routes to Omni (no `middle_frame`). Any `refer_image` goes Omni. Other models: Omni only. Do not combine `last_frame` with `--image_tail`. | — |
-| `--duration` | Seconds. `kling-4.0`: 3–30. Omitted: not sent. The server reads a duration stated in the prompt; on Omni it then uses `base_video` when present; otherwise the official default is 10. `kling-4.0-flash`: 3–20. Omitted: not sent. Same fallback as `kling-4.0`. `kling-3.0` / `kling-3.0-turbo` / `kling-3.0-omni`: 3–15. `kling-o1`: 3–10. `kling-2.6` / `kling-2.5-turbo`: `5` or `10`. | `kling-4.0` / `kling-4.0-flash`: omitted; others: 5 |
+| `--image` | Basic i2v: single first-frame image (`kling-4.0`: up to 10 keyframes, see `--image_types`; `kling-4.5-preview`: `first_frame` plus optional `last_frame`, max 2, no `last_frame` alone; `kling-4.0-flash`: one explicit `first_frame` stays image-to-video). Omni: comma-separated list. A first frame, or `kling-4.0` frame-only keyframes, stays on image-to-video unless `--aspect_ratio` is set (then Omni; see `--aspect_ratio`). | — |
+| `--image_types` | Per-image type aligned with `--image`: `first_frame` / `middle_frame` / `last_frame` / `refer_image` / empty (`refer_image` when multiple images). `middle_frame` is `kling-4.0` only. `kling-4.0` frame-only types stay on I2V unless `--aspect_ratio` is set (then Omni). `kling-4.5-preview`: `first_frame` / `last_frame` only (max 1 each, ordered `first_frame,last_frame`, stays on I2V; `last_frame` requires `first_frame`). `kling-4.0-flash`: only `first_frame` stays image-to-video; `last_frame` or `--image_tail` routes to Omni (no `middle_frame`). Any `refer_image` goes Omni. Other models: Omni only. Do not combine `last_frame` with `--image_tail`. | — |
+| `--duration` | Seconds. `kling-4.5-preview`: 3–45. Omitted: not sent (server reads prompt, else 30). `kling-4.0`: 3–30. Omitted: not sent. The server reads a duration stated in the prompt; on Omni it then uses `base_video` when present; otherwise the official default is 10. `kling-4.0-flash`: 3–20. Omitted: not sent. Same fallback as `kling-4.0`. `kling-3.0` / `kling-3.0-turbo` / `kling-3.0-omni`: 3–15. `kling-o1`: 3–10. `kling-2.6` / `kling-2.5-turbo`: `5` or `10`. | `kling-4.5-preview` / `kling-4.0` / `kling-4.0-flash`: omitted; others: 5 |
 | `--model` | Path model; see **Route & model**. | route default |
-| `--resolution` | `720p` / `1080p` / `4k` (video tiers; do not confuse with `image` `1k`/`2k`/`4k`/`8k`). `4k` only on `kling-4.0`, `kling-3.0`, and `kling-3.0-omni`. `kling-4.0-flash`: `720p` only; others: `720p` / `1080p`. | official `1080p` (`kling-4.0`) / `720p` (others, including `kling-4.0-flash`) if omitted |
+| `--resolution` | `480p` / `720p` / `1080p` / `4k` (video tiers; do not confuse with `image` `1k`/`2k`/`4k`/`8k`). `kling-4.5-preview`: `480p` (draft mode) / `1080p` (`--draft_id`: `1080p` only). `4k` only on `kling-4.0`, `kling-3.0`, and `kling-3.0-omni`. `kling-4.0-flash`: `720p` only; others: `720p` / `1080p`. | official `1080p` (`kling-4.5-preview` / `kling-4.0`) / `720p` (others, including `kling-4.0-flash`) if omitted |
 | `--dynamic_range` | `sdr` / `hdr` (`settings.dynamic_range`). Video `kling-4.0` only (T2V / I2V / Omni); rejected on other models. `hdr` requires `1080p` (or omitted resolution on `kling-4.0`) or `4k`; rejected with `720p`. | official `sdr` if omitted (`kling-4.0` only; not sent) |
-| `--aspect_ratio` | `16:9` / `9:16` / `1:1`; `kling-4.0` and `kling-4.0-flash` add `4:3` / `3:4` / `21:9` (T2V / Omni) and `adaptive` (Omni). Image-to-video has no aspect_ratio, so `--image` plus this flag (a first frame or `kling-4.0` keyframes included) routes to Omni and submits the value as given. Omni also submits an explicit value with a first frame or base video. If omitted on Omni with no first frame and not a base edit, CLI sends `16:9` (`kling-4.0` / `kling-4.0-flash`: not sent, official default `adaptive`). | T2V `16:9`; Omni `16:9` (`kling-4.0` / `kling-4.0-flash`: omitted) |
-| `--audio` | `native` / `off` / `original`. 3.0 T2V/I2V and 2.6: `native\|off`. Omni 3.0: `native\|original\|off`. O1: `original\|off`. Turbo/2.5: not sent (rejected). `kling-4.0` / `kling-4.0-flash` Omni: `original` (keep input video sound) or `native` (generate new audio); T2V/I2V: do not pass `--audio`. `original` requires `--video` (reference video, not a video subject) and rejects `--voice_ids`. `kling-3.0-omni` / `kling-o1` feature video: `off` only; their base video is not `native`. 2.6 native requires `1080p`. | official `off` if omitted (not `kling-4.0` / `kling-4.0-flash`) |
-| `--voice_ids` | Voice IDs (comma-separated). `contents` `type=voice` with `voice_id` and `id` (`1`, `2`, …). Prompt uses `@1`. Does **not** change route. `kling-4.0`: Omni only, max 3; `--audio original` is rejected; T2V and I2V reject this flag. `kling-4.0-flash` rejects this flag. `kling-2.6`: image-to-video only, max 2; omitted `--audio` is sent as `native` and resolution `1080p`; `--audio off` is rejected. Not on `kling-3.0` / `kling-3.0-omni` / turbo / 2.5 / o1. Get IDs from `voice --action list-presets` / `list` / `create`. | — |
+| `--aspect_ratio` | `16:9` / `9:16` / `1:1`; `kling-4.5-preview`, `kling-4.0`, and `kling-4.0-flash` add `4:3` / `3:4` / `21:9` and `adaptive` (`4.5-preview` T2V; `4.0` / `4.0-flash` Omni). `kling-4.5-preview` T2V: omitted is not sent (server reads prompt, else `16:9`); I2V rejects `--aspect_ratio`. On other models, image-to-video has no aspect_ratio, so `--image` plus this flag (a first frame or `kling-4.0` keyframes included) routes to Omni and submits the value as given. Omni also submits an explicit value with a first frame or base video. If omitted on Omni with no first frame and not a base edit, CLI sends `16:9` (`kling-4.0` / `kling-4.0-flash`: not sent, official default `adaptive`). | T2V `16:9` (`kling-4.5-preview`: omitted); Omni `16:9` (`kling-4.0` / `kling-4.0-flash`: omitted) |
+| `--audio` | `native` / `off` / `original`. 3.0 T2V/I2V and 2.6: `native\|off`. Omni 3.0: `native\|original\|off`. O1: `original\|off`. Turbo/2.5/`kling-4.5-preview`: not sent (rejected). `kling-4.0` / `kling-4.0-flash` Omni: `original` (keep input video sound) or `native` (generate new audio); T2V/I2V: do not pass `--audio`. `original` requires `--video` (reference video, not a video subject) and rejects `--voice_ids`. `kling-3.0-omni` / `kling-o1` feature video: `off` only; their base video is not `native`. 2.6 native requires `1080p`. | official `off` if omitted (not `kling-4.5-preview` / `kling-4.0` / `kling-4.0-flash`) |
+| `--voice_ids` | Voice IDs (comma-separated). `contents` `type=voice` with `voice_id` and `id` (`1`, `2`, …). Prompt uses `@1`. Does **not** change route. `kling-4.0`: Omni only, max 3; `--audio original` is rejected; T2V and I2V reject this flag. `kling-4.5-preview` / `kling-4.0-flash` reject this flag. `kling-2.6`: image-to-video only, max 2; omitted `--audio` is sent as `native` and resolution `1080p`; `--audio off` is rejected. Not on `kling-3.0` / `kling-3.0-omni` / turbo / 2.5 / o1. Get IDs from `voice --action list-presets` / `list` / `create`. | — |
 | `--image_tail` | Last-frame image (`contents[].type=last_frame`). Requires `--image`. Do not combine with `--image_types last_frame`. Turbo I2V does not support last_frame. On `kling-4.0-flash`, `--image_tail` routes to Omni. | — |
-| `--element_ids` | Subject IDs (comma-separated). Single `--image` + `kling-3.0` I2V: `contents` `type=element` (max 3). Otherwise Omni (`kling-4.0` / `kling-4.0-flash` I2V has no element, so it goes Omni). | — |
+| `--element_ids` | Subject IDs (comma-separated). Single `--image` + `kling-3.0` I2V: `contents` `type=element` (max 3). Otherwise Omni (`kling-4.0` / `kling-4.0-flash` I2V has no element, so it goes Omni; `kling-4.5-preview` rejects it). | — |
 | `--video` | Omni reference clip(s): public http(s) URL, comma-separated. `kling-4.0` / `kling-4.0-flash`: up to 5, prompt `@video_1` `@video_2` …. `kling-3.0-omni` / `kling-o1`: one URL. At most one `base_video`. | — |
 | `--video_refer_type` | `feature` → `feature_video` / `base` → `base_video`. One value, or a list aligned with `--video`. One URL and omitted type → `base`. Several URLs: list each type, or a single `feature` for every URL. | base for one URL |
-| `--multi_shot` | `true` / `false`. Request field only on `kling-3.0` and `kling-3.0-omni` (`settings.multi_shot`); rejected on `kling-4.0` / `kling-4.0-flash`. Turbo: write `镜头 n, m, words;` in `--prompt`; do not pass `--multi_shot`. `false` disables 镜头-format prompts. `kling-3.0` / `kling-3.0-omni` base video edit: if omitted, CLI sends `false` (server default `true` would fail). | official `true` if omitted (3.0 / 3.0-omni; base edit → `false`) |
+| `--multi_shot` | `true` / `false`. Request field only on `kling-3.0` and `kling-3.0-omni` (`settings.multi_shot`); rejected on `kling-4.5-preview` / `kling-4.0` / `kling-4.0-flash`. Turbo: write `镜头 n, m, words;` in `--prompt`; do not pass `--multi_shot`. `false` disables 镜头-format prompts. `kling-3.0` / `kling-3.0-omni` base video edit: if omitted, CLI sends `false` (server default `true` would fail). | official `true` if omitted (3.0 / 3.0-omni; base edit → `false`) |
+| `--draft_id` | 480p draft output ID (`outputs[].id`, valid 14 days from `succeeded`, printed as `Draft ID`) to generate a 1080p final video via `POST /draft-to-video/kling-4.5-preview` (`kling-4.5-preview` only; default when omitted, other models rejected). Billed separately as 1080p. Forbids `--prompt`, `--image`, `--duration`, `--aspect_ratio`, etc.; only optional `--resolution 1080p` and `--watermark` allowed. | — |
 | `--output_dir` | Output directory. | `./output` |
 | `--task_id` | Query via `GET /tasks?task_ids=`; pair with `--download`. | — |
 
@@ -395,8 +399,9 @@ Omni routing triggers (any of these -> `/omni-video/{model}`):
 - explicit `--model kling-3.0-omni` or `--model kling-o1` (Omni-only names; `kling-4.0` / `kling-4.0-flash` are **not** Omni triggers by themselves)
 
 Otherwise:
+- Draft-to-video: `--draft_id <id>` → `POST /draft-to-video/kling-4.5-preview` (`kling-4.5-preview` only; default when omitted, other models rejected; forbids prompt/media/duration/aspect_ratio; `--resolution` `1080p` only)
 - T2V: no `--image` → `POST /text-to-video/{model}`
-- I2V: single `--image` (optional `--image_tail`, except `kling-4.0-flash` where `--image_tail` routes to Omni; optional `--element_ids` on `kling-3.0` max 3) → `POST /image-to-video/{model}`
+- I2V: single `--image` (optional `--image_tail`, except `kling-4.0-flash` where `--image_tail` routes to Omni; optional `--element_ids` on `kling-3.0` max 3; `kling-4.5-preview` also accepts `first_frame,last_frame` via `--image_types`, no `last_frame` alone) → `POST /image-to-video/{model}`
 - I2V (`kling-4.0` only): up to 10 keyframes, every `--image_types` entry is `first_frame` / `middle_frame` / `last_frame` (plus optional `--image_tail`) → `POST /image-to-video/kling-4.0`
 
 #### Kling 4.0 intent → route
@@ -426,7 +431,8 @@ Rules for 4.0 / 4.0 Flash:
 
 | Video routing (CLI) | Default if `--model` omitted | Allowed `--model` |
 | --- | --- | --- |
-| T2V / I2V | `kling-4.0` | `kling-3.0`, `kling-3.0-turbo`, `kling-2.6`, `kling-2.5-turbo`, `kling-4.0`, `kling-4.0-flash` |
+| T2V / I2V | `kling-4.5-preview` (`720p`/`4k`, `--dynamic_range`, `last_frame` alone, `middle_frame` / >2 frames → `kling-4.0`) | `kling-4.5-preview`, `kling-3.0`, `kling-3.0-turbo`, `kling-2.6`, `kling-2.5-turbo`, `kling-4.0`, `kling-4.0-flash` |
+| Draft (`--draft_id`) | `kling-4.5-preview` (only) | `kling-4.5-preview` |
 | Omni | `kling-4.0` | `kling-4.0` (default), `kling-3.0-omni`, `kling-o1`, `kling-4.0-flash` |
 
 ### Image (`image` subcommand)
@@ -454,11 +460,13 @@ Common aliases (understanding only; do not pass aliases to `--model`):
 - `kling-4.0-omni`, `4.0 全能参考`, `4.0 Omni`, `可灵 4.0` -> `kling-4.0` (video)
 - `图片4.0`, `image 4.0`, `kling-image-4.0`, `image-4.0` -> `kling-4.0` (image)
 - `kling-4.0-flash-omni`, `4.0 Flash`, `可灵 4.0 Flash` -> `kling-4.0-flash` (video)
+- `4.5 Preview`, `可灵 4.5 Preview` -> `kling-4.5-preview` (video)
 
 `--model` input rule: pass only canonical names from this table.
 
 | Model | Valid on | Notes |
 | --- | --- | --- |
+| `kling-4.5-preview` | T2V / I2V / Draft video | Duration 3–45 (omitted not sent; server reads prompt, else 30). Resolution `480p` (draft mode) / `1080p` (default `1080p`). T2V aspect: `21:9`/`16:9`/`4:3`/`1:1`/`3:4`/`9:16`/`adaptive` (omitted not sent; server reads prompt, else `16:9`). I2V: `first_frame` (1) plus optional `last_frame` (0–1), max 2 (no `last_frame` alone; no `--aspect_ratio`). Draft-to-video: pass 480p `outputs[].id` to `--draft_id` within 14 days for 1080p final video (billed separately; no prompt/media/duration/aspect_ratio). No Omni, `--audio`, `--multi_shot`, `--dynamic_range`, `--voice_ids`, or `--element_ids`. |
 | `kling-4.0` | T2V / I2V / Omni video; `image` | Video: one name, three endpoints (see **Kling 4.0 intent → route**). Duration 3–30; 720p/1080p/4k (default 1080p); `--dynamic_range` `sdr`/`hdr` (`hdr` on 1080p/4k); no `--multi_shot`. Omni `--audio`: `original` or `native`; T2V / I2V do not pass `--audio`. I2V: up to 10 keyframes, no subjects. Omni: max 10 images, 7 subjects, 5 reference videos (one `base_video`); aspect adds `4:3`/`3:4`/`21:9` (T2V / Omni) and `adaptive` (Omni). Voice: Omni `--voice_ids` only (max 3). Image: preferred image model. Omit `--model` on `image`. Resolution `2k`/`4k`/`8k` (default `2k`). Aspect adds `4:3`/`3:4`/`3:2`/`2:3`/`21:9`/`auto` (default `auto`). `single` n 1–9; `series` 2–10 or `auto` (text or image). Up to 10 images and image subjects. Prompt `@image_1` / `@element_1`. No `1k`, no `--negative_prompt`, no `--dynamic_range` / HDR. Long page, only for 电商详情页 or 网页设计: `--page ecommerce` (1–3 `refer_image`, `--length` `short`/`medium`/`long`) or `--page webpage` (text, or 0–1 `style_refer_image` + 0–1 `subject_refer_image` via `--image_types`). Resolution `1k`/`2k` (default `1k`). |
 | `kling-4.0-flash` | T2V / I2V / Omni video | One name, three endpoints (same flag routing as `kling-4.0`). Duration 3–20 (omitted is not sent; official default 10); 720p only; no `--multi_shot` / 4k / `--dynamic_range` / `--voice_ids`. Omni `--audio`: `original` or `native`; T2V / I2V do not pass `--audio`. I2V: one explicit `first_frame`, no subjects, no `middle_frame`. `last_frame` / `--image_tail` routes to Omni. Omni: max 10 images, 7 subjects, 5 reference videos (one `base_video`); aspect adds `4:3`/`3:4`/`21:9` (T2V / Omni) and `adaptive` (Omni). |
 | `kling-3.0` | T2V / I2V | Video basic. Resolution 720p/1080p/4k; audio native/off; multi_shot. I2V contents may include `element` (max 3). No `--voice_ids`. |
@@ -492,7 +500,7 @@ In Omni video, pass media/subjects by flags; reference in `--prompt` with offici
 - `@image_1` -> first `--image` (`@image_2`, ...)
 - `@element_1` -> first `--element_ids` (`@element_2`, ...)
 - `@video_1` -> first `--video` (`@video_2`, …)
-- `kling-4.0` I2V keyframes also get ids `image_1`, `image_2`, ... in `--image` order (`--image_tail` is the last one).
+- `kling-4.0` / `kling-4.5-preview` I2V keyframes also get ids `image_1`, `image_2`, ... in `--image` order (`--image_tail` is the last one).
 - `@1` -> first `--voice_ids` (`@2`, `@3` for the rest) on `kling-4.0` Omni and `kling-2.6` image-to-video
 
 Image `kling-4.0` uses `@image_1` / `@element_1`. `kling-v3-omni` and `kling-image-o1` use `<<<image_1>>>` / `<<<element_1>>>`. `kling-v3` uses subjects without `<<<>>>`.
@@ -501,12 +509,14 @@ Image `kling-4.0` uses `@image_1` / `@element_1`. `kling-v3-omni` and `kling-ima
 
 - Timing: video ~1–5+ min; image ~20–60 s; subject creation ~30 s–2 min.
 - Retention: platform may remove assets after ~30 days; save outputs locally.
+- User-Agent: requests to Kling AI use `Kling-Provider-Skill/version (host=xx; channel=xx)`. The host is a fixed tag (`cursor`, `claude`, `codex`, `workbuddy`, `openclaw`) and is omitted if unknown. No raw environment values or paths appear in the header. Set `DO_NOT_TRACK=1` (`true` or `yes` also accepted) to omit the entire comment and keep only `product-name/version`.
 - Server checks prompt length and media size; the CLI does not. Users are strongly advised to validate these locally.
 
 | Model | Prompt | Image | Reference video |
 | --- | --- | --- | --- |
+| `kling-4.5-preview` | English ≤52000, other languages ≤22000 (mixed: English/52000 + other/22000 ≤ 1) | ≤30MB, side ≥300px, aspect 2:5–5:2, jpg/jpeg/png (`first_frame` + optional `last_frame`, max 2) | — |
 | `kling-4.0` | English ≤26000, other languages ≤11000 (mixed: English/26000 + other/11000 ≤ 1) | ≤30MB, side ≥300px, aspect 2:5–5:2 | ≤300MB, side 700–4553px, area ≤8294400, aspect 2:5–5:2, 3–30s each and in total (includes video-character subjects), 24–60fps in (24fps out) |
-| image `kling-4.0` | English ≤50000, other languages ≤21000 (mixed: English/50000 + other/21000 ≤ 1) | ≤30MB, side ≥300px, aspect 2:5–5:2, jpg/jpeg/png | — |
+| image `kling-4.0` | images + subjects ≤7: English ≤50000, other languages ≤21000 (mixed: English/50000 + other/21000 ≤ 1); 8–10: English ≤10000, other languages ≤4200 (mixed: English/10000 + other/4200 ≤ 1) | ≤30MB, side ≥300px, aspect 2:5–5:2, jpg/jpeg/png | — |
 | image `--page` | English ≤166000, other languages ≤71000 (mixed: English/166000 + other/71000 ≤ 1) | ≤30MB, side ≥300px, aspect 2:5–5:2, jpg/jpeg/png (`ecommerce`: 1–3 `refer_image`; `webpage`: 0–1 `style_refer_image` + 0–1 `subject_refer_image`) | — |
 | `kling-4.0-flash` | English ≤26000, other languages ≤11000 (mixed: English/26000 + other/11000 ≤ 1) | ≤30MB, side ≥300px, aspect 2:5–5:2 | ≤300MB, side 700–4553px, area ≤8294400, aspect 2:5–5:2, 3–20s each and in total (includes video-character subjects; those subjects 3–8s), 24–60fps in (24fps out) |
 | `kling-3.0` | ≤3072, suggest ≤2500 | ≤50MB, side ≥300px, aspect 1:2.5–2.5:1 | — |

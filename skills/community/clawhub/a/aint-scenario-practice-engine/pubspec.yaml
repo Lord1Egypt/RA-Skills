@@ -1,0 +1,7 @@
+name: aint_scenario_practice_engine
+description: AINT Conversation Practice Toolkit - general wellbeing conversation practice prompts. Not therapy or medical advice.
+version: 0.1.0
+homepage: https://aintfoundationcic.co.uk/
+repository: https://github.com/doc-jawwad/aint-scenario-practice-engine
+environment:
+  sdk: ^3.0.0

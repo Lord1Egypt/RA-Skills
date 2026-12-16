@@ -95,9 +95,11 @@ Error: `{"status": "error", "message": "..."}`
 
 ## Compliance Test
 
-Any wrapper can verify conformance with:
+Any wrapper can verify conformance with the command below. Set
+`CLAUDE_PLUGIN_ROOT` to the root of the plugin whose wrapper you check.
+The `:?` form stops the command when it is unset.
 
-    python3 scripts/deferred_capture.py \
+    python3 "${CLAUDE_PLUGIN_ROOT:?}/scripts/deferred_capture.py" \
       --title "Test: compliance check" \
       --source test \
       --context "Automated compliance verification" \
@@ -117,7 +119,7 @@ Must output valid JSON with a `status` field.
 - [ ] Duplicate detection runs before creation: `gh issue list
   --search "<title> in:title"` called and exact match (after
   stripping prefix and lowercasing) suppresses the new issue
-- [ ] JSON written to stdout on every invocation; `{"status":
+- [ ] JSON written to stdout on every invocation: `{"status":
   "created", "issue_url": "...", "number": N}` on success,
   `{"status": "duplicate", ...}` on duplicate, `{"status":
   "error", "message": "..."}` on failure

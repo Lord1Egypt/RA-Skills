@@ -106,7 +106,8 @@ def main(argv=None) -> int:
     ap.add_argument("--because", default=None,
                     help="one line: why this mode, from what the user asked")
     args = ap.parse_args(argv)
-    missing = doctor.fast_capabilities()
+    discovery = args.mode == "discover"
+    missing = doctor.fast_capabilities(discovery=discovery)
     root = pathlib.Path(args.skill_root) if args.skill_root else paths.SKILL_ROOT
     path = paths.mode_file(args.mode, root)
     ws = pathlib.Path(args.workspace)
@@ -150,8 +151,9 @@ def main(argv=None) -> int:
         "capabilities_missing": missing,
     })
     if missing:
+        probe = "scripts/doctor.py --discovery" if discovery else "scripts/doctor.py"
         print(f"NOTICE_MISSING_CAPABILITIES: {', '.join(missing)}. "
-              f"Run `python3 scripts/doctor.py` for what each one costs and "
+              f"Run `python3 {probe}` for what each one costs and "
               f"how to install it. This mode still runs; some outputs will "
               f"not be produced.", file=sys.stderr)
     print(f"entered mode {args.mode}; read {path} in full before doing anything else")

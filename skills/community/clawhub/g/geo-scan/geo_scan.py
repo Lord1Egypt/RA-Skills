@@ -63,7 +63,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
 
-__version__ = "1.2.12"
+__version__ = "1.2.13"
 UA_TOKEN = "geo-scan"
 UA = f"{UA_TOKEN}/{__version__} (+https://github.com/AureliusClaw/geo-scan; answer-engine readiness audit)"
 
@@ -681,12 +681,74 @@ class Scanner:
 
 # --------------------------------------------------------------------------- robots.txt
 
+class _StarPattern:
+    """An RFC 9309 path pattern matched without a regex.
+
+    `*` means "any sequence", so a pattern is a list of literal segments that must
+    appear in order, optionally with the last one pinned to the end of the path
+    (a trailing `$`). Matching is a chain of `str.find` calls with earliest-choice,
+    which cannot backtrack combinatorially.
+
+    The regex this replaces joined the segments with `.*`, and a pattern as short as
+    `/a****z` compiled to `^/a.*.*.*.*z$` — on a 180-character path that did not match
+    it took >15 s, and `/kw*kw*kw*kw*kw*kw*kw*…zz` took >15 s at 7 wildcards
+    (measured 2026-12-07, artifacts/2026-12-07/probe-robots.txt; the registry's aig
+    scanner named the same shape). Both sides of that match are attacker-chosen:
+    robots.txt is served by the site being audited and the paths come from the links
+    on its pages, and the CPU sits outside the socket watchdog, so the scan's 120 s
+    ceiling did not bound it. Consecutive `*` are collapsed, which RFC 9309 allows —
+    they mean the same thing as one.
+    """
+
+    def __init__(self, pattern):
+        self.anchor = pattern.endswith("$")
+        body = pattern[:-1] if self.anchor else pattern
+        segs, prev_star = [], False
+        for piece in body.split("*"):
+            if piece == "" and prev_star:
+                continue                      # `/a**b` == `/a*b`
+            segs.append(piece)
+            prev_star = True
+        self.segs = segs if segs else [""]
+
+    def match(self, path):
+        segs = self.segs
+        if len(segs) == 1:
+            return path == segs[0] if self.anchor else path.startswith(segs[0])
+        if segs[0] and not path.startswith(segs[0]):
+            return False
+        pos = len(segs[0])
+        last = segs[-1]
+        limit = None
+        if self.anchor and last:
+            if not path.endswith(last):
+                return False
+            limit = len(path) - len(last)
+            if limit < pos:
+                return False
+            body = segs[1:-1]
+        else:
+            body = segs[1:]
+        for seg in body:
+            if not seg:
+                continue
+            i = path.find(seg, pos)
+            if i < 0 or (limit is not None and i + len(seg) > limit):
+                return False
+            pos = i + len(seg)
+        return True if limit is None else pos <= limit
+
+    def __repr__(self):
+        return f"_StarPattern({'*'.join(self.segs)}{'$' if self.anchor else ''})"
+
+
 def _pattern_to_rx(pattern):
-    """RFC 9309 path pattern -> regex: `*` matches any sequence, a trailing `$` anchors."""
-    anchor = pattern.endswith("$")
-    body = pattern[:-1] if anchor else pattern
-    rx = ".*".join(re.escape(p) for p in body.split("*"))
-    return re.compile("^" + rx + ("$" if anchor else ""))
+    """RFC 9309 path pattern -> matcher: `*` matches any sequence, a trailing `$` anchors.
+
+    Kept under this name because it is what `Robots` stores per rule and what the
+    probes call; since 1.2.13 it returns a `_StarPattern`, not a compiled regex.
+    """
+    return _StarPattern(pattern)
 
 
 def _robot_path(url):

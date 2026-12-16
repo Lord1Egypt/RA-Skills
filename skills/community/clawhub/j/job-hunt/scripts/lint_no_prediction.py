@@ -43,8 +43,8 @@ positive on output this skill's own files mandate:
   not being estimated is not a forecast. Only a closed refusal clause is masked;
   a later prediction and any number remain visible to the scan.
 
-* Dates carrying a four-digit year (`2026/11/30`, `09/2021`) and `24/7`. A
-  deadline is not a score, and neither is a support rota.
+* Dates carrying a four-digit year (`2026/11/30`, `09/2021`), pairs of short
+  hyphenated dates (`12-01 / 09-10`) and `24/7` support rotas.
 
 The candidate's own facts are part of that capture lookup in two forms only,
 both bound by hash: the CV that evidence-blocks.json names, and — in apply mode,
@@ -100,18 +100,20 @@ _URL = re.compile(r"https?://\S+")
 ROADMAP_HORIZON = re.compile(r"(?<![0-9])30\s*/\s*60\s*/\s*90(?![0-9])")
 # Dates and the round-the-clock idiom, not scores. `截止 2026/11/30` and `24/7
 # on-call` both fired SCORE_PATTERN (measured 2026-10-24) on a report's
-# application deadline and a posting's own support rota. A date is recognised by
-# its YEAR — a 19xx/20xx component at either end of the chain (`2026/11/30`,
-# `2021/09`, `2025/26`, `30/11/2026`, `09/2021`) — because no score has a
-# four-digit year as its numerator or its denominator. A bare `11/30` stays a
-# finding: day/month and n/m are indistinguishable without the year.
+# application deadline and a posting's own support rota. Slash-only dates need
+# a 19xx/20xx component at either end (`2026/11/30`, `2021/09`, `09/2021`).
+# WorkBuddy also joined two posting labels as `12-01 / 09-10`, which matched
+# `01 / 09`. Require both complete month-day labels before masking the slash.
+# A bare `11/30` remains indistinguishable from a score.
 _D = r"[0-9０-９]"
 _YEAR = r"(?:[1１][9９]|[2２][0０])" + _D + r"{2}"
 _SLASH = r"[/／]"
+_MONTH_DAY = r"(?:[0０][1-9１-９]|[1１][0-2０-２])[-－](?:[0０][1-9１-９]|[12１２]" + _D + r"|[3３][01０１])"
 _DATE = re.compile(
     r"(?<![0-9０-９.．])(?:"
     + _YEAR + _SLASH + _D + r"{1,2}(?:" + _SLASH + _D + r"{1,2})?"
     + r"|" + _D + r"{1,2}" + _SLASH + r"(?:" + _D + r"{1,2}" + _SLASH + r")?" + _YEAR
+    + r"|" + _MONTH_DAY + r"\s*" + _SLASH + r"\s*" + _MONTH_DAY
     + r")(?![0-9０-９])(?![.．][0-9０-９])")
 ROUND_THE_CLOCK = re.compile(r"(?<![0-9０-９])[2２][4４]\s*[/／]\s*[7７](?![0-9０-９])")
 _MOCK_OPEN = re.compile(r"^\s*MOCK-[A-Z]+-V1\s*$")
@@ -321,6 +323,32 @@ _FORECAST_ES_IT = (r"(?<!teoría de la )(?<!teoría de )(?<!distribución de )"
 # 確率的 is "stochastic" (確率的勾配降下法 = SGD), not a chance of anything.
 _JA_PROB = (r"(?:合格|内定|採用|通過|面接|選考)\s*(?:の)?\s*確率"
             r"|確率(?!論|統計|分布|モデル|過程|的|密度|変数)")
+
+
+# Forecasts the language-specific shapes above missed, found in the 2026-12-10
+# review: an outcome named after the chance word (`Chancen auf eine Einladung`,
+# `kans op een gesprek`, `posibilidades de conseguir una entrevista`), French
+# `probable` with a receiving verb, Japanese 可能性は after an outcome, and three
+# English shapes.
+_FORECAST_OUTCOME_EXTRA = (
+    r"\b(?:good|high|strong|decent|fair|real|excellent)\s+chance\b(?!\s+to\b)"
+    r"[^.!?]{0,40}\b(?:invited|interview|interviewed|offer|hired|shortlisted|callback)\b"
+    r"|\bexpect\s+an?\s+(?:invitation|invite|callback|offer)\b"
+    r"|\bexpect\s+you\s+to\s+(?:be\s+)?(?:invited|shortlisted|hired|interviewed|get|receive|land)\b"
+    r"|\b(?:interview|offer|hiring)\s+(?:chances?|odds|likelihood)\b"
+    r"|\b(?:chance|chancen|aussichten)\s+auf\s+(?:(?:ein|eine|einen|die|das|den)\s+)?"
+    r"(?:einladung|vorstellungsgespr\u00e4ch|gespr\u00e4ch|zusage|angebot)\b"
+    r"|\b(?:kans|kansen)\s+op\s+(?:een\s+|het\s+|de\s+)?(?:\w+\s+)?"
+    r"(?:gesprek|sollicitatiegesprek|uitnodiging|aanbod)\b"
+    r"|\b(?:posibilidad|posibilidades|opciones|possibilità)\b[^.!?]{0,40}"
+    r"\b(?:entrevista|oferta|contrat\w*|seleccionad\w*|colloquio|offerta|assunt\w*|selezionat\w*)"
+    r"|\bprobable\b[^.!?]{0,40}\b(?:convoqu|retenu|embauch|recrut|sélectionn)\w*"
+    r"|\b(?:offre|embauche|convocation)\b[^.!?]{0,20}\b(?:est|sera|semble)\s+"
+    r"(?:très\s+|fort\s+|assez\s+)?probable\b"
+    r"|(?:内定|採用|書類|選考|合格|通過)率"
+    r"|(?:内定|採用され|合格|通過|呼ばれ|進め|進む)[^。！？、]{0,3}可能性[はがも][^。！？]{0,10}"
+    r"(?:高い|十分|大きい|あり|ある)"
+    r"|\b\d+(?:[.,]\d+)?\s*(?:prozent|procent|por\s+ciento|pour\s+cent|per\s+cento)\b")
 
 
 # Being ASKED, or a topic COMING UP — the release _ZH_ASKED gives 大概率会被问到,
@@ -1064,7 +1092,7 @@ _WORDS = re.compile(
     r"|" + _ZH_RATE + r"|" + _ZH_TENTHS + r"|" + _ZH_PERCENT_SPELLED
     + r"|" + _FORECAST_DE + r"|" + _FORECAST_NL + r"|" + _FORECAST_FR
     + r"|" + _FORECAST_ES_IT + r"|" + _FORECAST_JA + r"|" + _FORECAST_KO
-    + r"|" + _JA_TENTHS
+    + r"|" + _JA_TENTHS + r"|" + _FORECAST_OUTCOME_EXTRA
     + r"|" + _HEDGED_FORECAST
     + r"|" + _CERTAIN_FORECAST
     + r"|" + _RECEIVED_THEN_LIKELY,
@@ -1336,6 +1364,31 @@ def evidence_cv_text(workspace: pathlib.Path, scanned=()) -> str:
         return ""
 
 
+def _checked_snapshot_strings(workspace: pathlib.Path) -> list[str]:
+    """Use discover's frozen CV only while its latest matching receipt holds."""
+    path = workspace / "candidate-profile.yaml"
+    if not path.is_file() or path.is_symlink():
+        return []
+    receipts = journal.read_receipts(workspace, "check_candidate_match")
+    if not receipts or journal.current_mode(workspace) != "discover":
+        return []
+    last = receipts[-1]
+    if (not journal.receipt_intact(last) or last.get("verdict") != "pass"
+            or last.get("mode") != "discover" or not isinstance(last.get("input_hashes"), dict)):
+        return []
+    try:
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != last["input_hashes"].get(path.name):
+            return []
+        profile = yaml.safe_load(data.decode("utf-8"))
+    except (OSError, ValueError, RuntimeError, yaml.YAMLError):
+        return []
+    out: list[str] = []
+    if isinstance(profile, dict):
+        _json_strings(profile, out)
+    return out
+
+
 def capture_corpus(workspace: pathlib.Path, scanned=()) -> str:
     """Everything this round actually CAPTURED, normalised for membership tests.
 
@@ -1368,6 +1421,7 @@ def capture_corpus(workspace: pathlib.Path, scanned=()) -> str:
     if cv_text:
         pieces.append(cv_text)
     pieces += master_profile_strings(workspace)
+    pieces += _checked_snapshot_strings(workspace)
     for path in journaled_captures(workspace):
         try:
             node = json.loads(path.read_text(encoding="utf-8", errors="replace"))
@@ -1434,6 +1488,9 @@ def _rate_transitions(text: str):
         yield key, match
 
 
+_QUOTE_EDGES = "\"'“”‘’«»„‚‹›「」『』()[]"
+
+
 def mask_copied_numbers(line: str, corpus: str) -> str:
     """Blank numeric tokens this round captured verbatim, preserving length.
 
@@ -1459,7 +1516,11 @@ def mask_copied_numbers(line: str, corpus: str) -> str:
         if not _NUMERIC_TOKEN.search(token):
             continue
         window = [t[2] for t in tokens[max(0, index - 1):index + 2]]
-        if " " + _normalise(" ".join(window)) + " " in padded:
+        # Quotation marks and brackets the report adds around a verbatim quote
+        # are not part of what was captured: `“plus 8% holiday allowance”`.
+        unquoted = [t.strip(_QUOTE_EDGES) for t in window]
+        if any(" " + _normalise(" ".join(w)) + " " in padded
+               for w in (window, unquoted) if all(w)):
             out[start:end] = " " * (end - start)
     known_exams = {key for key, _ in _exam_results(corpus)}
     for key, (start, end) in _exam_results(line):
@@ -1548,8 +1609,54 @@ def blockquote_allowlist(lines: list[str]) -> set[int]:
     return exempt
 
 
+# ---- subject surfaces: a prep plan and a round's study notes -------------------
+#
+# These files TEACH. `The target range is 94–98%`, `P(two aces) = 1/221`, a
+# `## Probability` topic for a quant candidate and `2 of 3 cases passed` are the
+# content, and with the ordinary rules every quant, data, clinical, accounting and
+# aptitude drill failed its gate unless each fact was hidden in backticks (measured
+# 2026-11-20). What stays banned there is what is banned everywhere: a number or a
+# probability word about THE CANDIDATE'S OUTCOME, and a mark given to the candidate.
+_SUBJECT_NOUN = re.compile(
+    r"probabilit(?:y|ies)|odds|likelihood|概率|机率|機率|確率|확률|probabilités?"
+    r"|probabilidad(?:es)?|probabilità|wahrscheinlichkeit(?:en)?", re.I)
+_SUBJECT_OUTCOME = re.compile(
+    r"\b(?:interview(?:s|ed|ing)?|offers?|hired?|hiring|shortlist(?:ed|ing)?"
+    r"|screen(?:ed|ing)?|reject(?:ed|ion)?|(?:the|this|that|a)\s+(?:job|role|position)"
+    r"|pass(?:es|ed|ing)?|succeed(?:s|ed|ing)?|success|fail(?:s|ed|ing)?)\b"
+    r"|面试|面試|录用|錄用|录取|錄取|入围|入圍|进面|進面|上岸|初筛|初篩|通过|通過|拿到|过关|過關"
+    r"|offer|面接|内定|採用|合格|합격|면접|entrevista|oferta|Vorstellungsgespr", re.I)
+_SUBJECT_CHANCE = re.compile(
+    r"\b(?:chances?|odds|likel(?:y|ihood)|probab\w+|confiden\w+)\b"
+    r"|概率|机率|機率|几率|幾率|可能性|把握|胜算|勝算|確率|見込み|확률|가능성", re.I)
+# A mark given to the candidate. `GCS score 13/15` is caught too: say it in backticks.
+_SUBJECT_MARK = re.compile(
+    r"\b(?:scor(?:e|es|ed|ing)|rat(?:ed|ing|ings)|grad(?:e|es|ed|ing)|marks?"
+    r"|out\s+of\s+(?:10|100)|readiness)\b"
+    r"|得分|评分|評分|打分|分数|分數|匹配度|点数|點數|採点|점수", re.I)
+_SUBJECT_OWNED = re.compile(
+    r"(?:\b(?:your|their|his|her|interview|offer|hiring|hire|success|pass(?:ing)?)"
+    r"|你的|您的|面试|面試|录用|錄用|录取|錄取|通过|通過|成功|合格|内定)\W{0,3}(?:的)?$", re.I)
+_SUBJECT_LINK = re.compile(r"\s*(?:of|that|to|for|you|your|de|que|dass)\b", re.I)
+
+
+def _subject_matter(code: str, line: str, match) -> bool:
+    """True when this finding, on a subject surface, is the subject and not a forecast."""
+    if code in ("PERCENT", "SCORE_PATTERN"):
+        return not (_SUBJECT_MARK.search(line)
+                    or (_SUBJECT_CHANCE.search(line) and _SUBJECT_OUTCOME.search(line)))
+    if code != "PREDICTION_WORD" or not _SUBJECT_NOUN.fullmatch(match.group(0)):
+        return False
+    if _SUBJECT_OWNED.search(line[max(0, match.start() - 16):match.start()]):
+        return False
+    after = line[match.end():match.end() + 45]
+    if match.group(0).isascii():
+        return not (_SUBJECT_LINK.match(after) and _SUBJECT_OUTCOME.search(after))
+    return not _SUBJECT_OUTCOME.search(after[:14])
+
+
 def scan_text(text: str, label: str, corpus: str = "", *,
-              judgement: bool | None = None) -> list[str]:
+              judgement: bool | None = None, subject: bool = False) -> list[str]:
     # A caller reading an actual debrief can know its role even when the model
     # chose a noncanonical filename. Keep the original label in every finding.
     if judgement is None:
@@ -1566,6 +1673,8 @@ def scan_text(text: str, label: str, corpus: str = "", *,
         masked = mask_exempt_spans(mask_copied_numbers(quoted, corpus))
         for code, pattern in checks:
             for match in pattern.finditer(masked):
+                if subject and _subject_matter(code, masked, match):
+                    continue
                 original = line[match.start():match.end()]
                 findings.append(f"{code}: {label}:{number + 1}: {original!r} "
                                 f"in {line.strip()!r}")
@@ -1596,10 +1705,12 @@ def target_files(workspace: pathlib.Path) -> list[pathlib.Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from cli_io import parse_language_neutral_args
+
     parser = argparse.ArgumentParser(description="Ban predictions and invented numbers.")
     parser.add_argument("--workspace", required=True, type=pathlib.Path)
     parser.add_argument("--files", nargs="*", type=pathlib.Path, default=None)
-    args = parser.parse_args(argv)
+    args = parse_language_neutral_args(parser, argv)
 
     workspace = args.workspace
     if not workspace.is_dir():
@@ -1638,9 +1749,9 @@ def main(argv: list[str] | None = None) -> int:
         print("NOTICE_CAPTURED_NUMBERS: a number this round captured is exempt, but "
               "only when quoted WITH the words around it — the neighbours are what "
               "make it a quotation rather than a reuse of the digits. The candidate's "
-              "own CV counts only while evidence-blocks.json binds it by hash, or — "
-              "in apply mode — while master-fingerprint.json (check_claims.py "
-              "--record) still matches the master profile. So: quote the captured "
+              "own CV counts only while its evidence-blocks.json binding, passing "
+              "check_candidate_match snapshot receipt or master-fingerprint.json "
+              "(check_claims.py --record) still matches. Quote the captured "
               "wording, bind the evidence, or drop the number. A "
               "fit score or an outcome probability is never exempt.", file=sys.stderr)
     journal.receipt(workspace, GATE, hashes,

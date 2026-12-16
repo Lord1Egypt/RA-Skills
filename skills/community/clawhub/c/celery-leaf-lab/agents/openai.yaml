@@ -1,0 +1,4 @@
+interface:
+  display_name: "Celery Leaf Lab"
+  short_description: "Open a free practice pack and collect eight pixel cards"
+  default_prompt: "Use $celery-leaf-lab to start a two-pack challenge in chat and wait for my first pick."

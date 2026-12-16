@@ -17,7 +17,7 @@ try:
     import af_v23_stats as _afstats
 except ImportError:  # 统计模块不在同目录时降级（标注函数自行判 None 提示）
     _afstats = None
-from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _ensure_ylabel_clear,
+from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _ensure_ylabel_clear, type_scale,
                        _SKETCH_MODE, hero_panel_mode, fmt_ratio_ci, cell_text_color, lstar_of)
 
 # v7.9.1 AF40：定性色阶名单（承载有序/数值标度时 colorbar 语义易误读）
@@ -258,14 +258,15 @@ def _hatch_edgecolor(theme, fill_color):
 
 def apply_base_style(ax, theme):
     """Apply common styling to axes."""
+    _tk = type_scale(theme["font_size"])["tick"]  # v8.3.8 字号令牌（数值同 base-1）
     for spine in theme["spines"]:
         ax.spines[spine].set_visible(False)
     if _STYLE_NO_GRID[0]:
         ax.grid(False)
-        ax.tick_params(labelsize=theme["font_size"] - 1, length=3, width=1.0)
+        ax.tick_params(labelsize=_tk, length=3, width=1.0)
         return
     ax.yaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
-    ax.tick_params(labelsize=theme["font_size"] - 1)
+    ax.tick_params(labelsize=_tk)
 
 
 def apply_sketch_style():
@@ -691,6 +692,8 @@ def gen_heatmap(data, ax, theme, cjk_fp, **kwargs):
     ax.set_yticklabels(row_labels, fontsize=theme["font_size"],
                        fontproperties=cjk_fp if use_cjk_rows else None)
 
+    if kwargs.get("square_cells"):
+        ax.set_aspect("equal", adjustable="box")  # v8.3.9 等格
     return im  # for colorbar
 
 
@@ -2988,6 +2991,8 @@ def gen_composite(data, ax, theme, cjk_fp, **kwargs):
     # v7.8.0 hero_panel：主面板跨全行+1.35:1 双列（B1 规格——跨工具调研沉淀，
     # 实现自有）。hero 优先级高于 pos/span：合法时布局由本块接管，两者忽略。
     # 仅 3-6 面板支持；>6 或索引非法打 WARNING 回退均等网格（不静默）。
+    _wg = float(data.get("panel_wspace", 0.3) or 0.3)  # v8.3.9 组合面板间距（data 级）
+    _hg = float(data.get("panel_hspace", 0.35) or 0.35)
     _hero_ok, _hp = hero_panel_mode(data, panels)
     if _hp is not None and not _hero_ok:
         _why = ("仅 3-6 面板支持" if not (3 <= len(panels) <= 6)
@@ -2996,7 +3001,7 @@ def gen_composite(data, ax, theme, cjk_fp, **kwargs):
     if _hero_ok:
         _n_aux = len(panels) - 1
         gs = gridspec.GridSpec(_n_aux, 2, figure=fig, width_ratios=[1.35, 1.0],
-                               hspace=0.6, wspace=0.3,
+                               hspace=max(_hg, 0.6), wspace=_wg,
                                left=0.08, right=0.95,
                                top=0.72 if data.get("suptitle") else 0.92,
                                bottom=0.13 if data.get("source_note") else 0.08)
@@ -3004,7 +3009,7 @@ def gen_composite(data, ax, theme, cjk_fp, **kwargs):
               f"width_ratios=[1.35, 1.0]，辅面板右列纵排）", file=sys.stderr)
     else:
         gs = gridspec.GridSpec(n_rows, n_cols, figure=fig,
-                               hspace=0.35, wspace=0.3,
+                               hspace=_hg, wspace=_wg,
                                left=0.08, right=0.95,
                                top=0.72 if data.get("suptitle") else 0.92,
                                bottom=0.13 if data.get("source_note") else 0.08)
@@ -3167,10 +3172,27 @@ def gen_composite(data, ax, theme, cjk_fp, **kwargs):
     # v7.8.0：分隔虚线假设 [1, N] 横排布局（k/N 处竖线）——hero 模式为双列纵向
     # 布局，旧坐标会把虚线横穿主面板与来源行（视觉门 FAIL 实锤），跳过。
     if _n_panels > 1 and not _hero_ok:
-        for _k in range(1, _n_panels):
-            fig.add_artist(plt.Line2D([_k / _n_panels, _k / _n_panels],
-                                      [0.02, 0.96], transform=fig.transFigure,
-                                      ls="--", color="#B8B8B8", lw=1.2, zorder=0))
+        # v8.3.9：分隔虚线按**真实留白**落位（旧 k/N 等分假设会在紧凑间距/带 y 轴题时
+        # 压刻度字，视觉评审实锤）。tightbbox 含标签——只有净空 ≥0.02 图宽才画。
+        fig.canvas.draw()
+        _ren = fig.canvas.get_renderer()
+        _inv = fig.transFigure.inverted()
+        _bxs = []
+        for _a in fig.axes:
+            try:
+                _bb = _a.get_tightbbox(_ren)
+                if _bb is not None and _bb.width > 20:
+                    _bxs.append(_bb.transformed(_inv))
+            except Exception:
+                continue
+        _bxs.sort(key=lambda b: b.x0)
+        _xs = [(_a.x1 + _b.x0) / 2 for _a, _b in zip(_bxs, _bxs[1:])
+               if _b.x0 - _a.x1 > 0.02]
+        if len(_xs) == len(_bxs) - 1:   # 全有或全无：避免只隔一半的不对称装饰
+            for _x in _xs:
+                fig.add_artist(plt.Line2D([_x, _x], [0.02, 0.96],
+                                          transform=fig.transFigure,
+                                          ls="--", color="#B8B8B8", lw=1.2, zorder=0))
 
     return "composite"  # signal to main() that figure is already built
 

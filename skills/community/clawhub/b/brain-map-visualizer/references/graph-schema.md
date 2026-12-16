@@ -126,7 +126,27 @@ These fields enable momentum rendering: an edge where `recentCount / lifetimeCou
 
 ## Next.js API Routes
 
-Two routes are needed — one for the project graph data, one to trigger a rebuild.
+Two routes are needed, one for the project graph data and one to trigger a rebuild. Both use a shared check that fails closed.
+
+### `lib/brain-map-auth.ts`
+
+```typescript
+import { timingSafeEqual } from 'crypto';
+
+// Fail closed: returns true only when the caller is allowed.
+export function isAuthorized(request: Request): boolean {
+  const key = process.env.BRAIN_MAP_ACCESS_KEY; // server-side only, never NEXT_PUBLIC
+  if (key) {
+    const given = Buffer.from(request.headers.get('x-brain-map-key') ?? '');
+    const expected = Buffer.from(key);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  }
+  // No key configured: local development only.
+  if (process.env.NODE_ENV === 'production') return false;
+  const host = new URL(request.url).hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+```
 
 ### `app/api/brain-map/projects/route.ts`
 
@@ -136,12 +156,12 @@ Serves `brain-map-projects.json`:
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { isAuthorized } from '@/lib/brain-map-auth';
 
-const DATA_PATH = path.join(process.cwd(), 'data/brain-map-projects.json');
+const DATA_PATH = path.join(process.cwd(), 'data', 'brain-map-projects.json');
 
 export async function GET(request: Request) {
-  const secret = process.env.BRAIN_MAP_ACCESS_KEY;
-  if (secret && request.headers.get('x-brain-map-key') !== secret) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
@@ -154,26 +174,26 @@ export async function GET(request: Request) {
     const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
     return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
-    return NextResponse.json({ error: 'Failed to read graph data', detail: String(err) }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to read graph data' }, { status: 500 });
   }
 }
 ```
 
 ### `app/api/brain-map/rebuild/route.ts`
 
-Triggers a parser run from the UI Rebuild button by importing and calling the parser directly — no shell execution:
+Triggers a parser run from the UI Rebuild button by importing and calling the parser directly, with no shell execution. It reads the vault configured by `WORKSPACE_DIR`, so restrict it to trusted users:
 
 ```typescript
 import { NextResponse } from 'next/server';
 import path from 'path';
+import { isAuthorized } from '@/lib/brain-map-auth';
 
 export async function POST(request: Request) {
-  const secret = process.env.BRAIN_MAP_ACCESS_KEY;
-  if (secret && request.headers.get('x-brain-map-key') !== secret) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
-    // Import the parser module directly — no shell execution.
+    // Import the parser module directly. No shell execution.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { buildBrainMap } = require(
       path.join(process.cwd(), 'scripts/build-brain-map-projects.js')
@@ -181,7 +201,7 @@ export async function POST(request: Request) {
     buildBrainMap();
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: 'Rebuild failed', detail: String(err) }, { status: 500 });
+    return NextResponse.json({ error: 'Rebuild failed' }, { status: 500 });
   }
 }
 ```
@@ -191,5 +211,7 @@ export async function POST(request: Request) {
 ## Notes
 
 - The API routes do not cache (`Cache-Control: no-store`) — rebuilds are infrequent and the JSON is small.
-- Set `BRAIN_MAP_ACCESS_KEY` env var to restrict API access for any networked deployment. Leave unset for localhost-only use.
+- `BRAIN_MAP_ACCESS_KEY` is a server-side environment variable. Do not put it in a `NEXT_PUBLIC_` variable or in browser code. With no key set, the routes answer only on localhost outside production and refuse everything else.
+- For a networked deployment, put these routes behind your app's own login or middleware. A browser cannot hold the key safely, so send it only from server-side code or scripts.
+- `brain-map-projects.json` contains session summaries, file paths and dates from your journals. Review it before you share it.
 - Projects are sorted by `coAccessScore` descending in the output — highest attention projects first.

@@ -13,25 +13,25 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `opentable_restaurant`
 
 - **HTTP:** `GET /opentable/restaurant`
-- **What:** Get an OpenTable restaurant's profile and live availability. Returns a restaurant's profile (location, cuisines, hours, price band, review summary) plus real-time bookable timeslots for the given date/time and party size.
+- **What:** Get an OpenTable restaurant's profile and, when served, live availability. Returns a restaurant's profile (location, cuisines, hours, price band, review summary). `source` says where it came from. `mobile_api` also carries bookable timeslots for the given date/time and party size. `public_page` is used when the mobile API does not serve the restaurant or does not answer within a few seconds: it has no timeslots (which says nothing about availability), ignores `date_time` and `party_size`, and has no `features` or `currency_code`. Every upstream field the typed members do not model is returned in `extras`.
 - **Params:** `date_time` (string, optional) — Reservation date/time, RFC3339-minute local format; defaults to now; `party_size` (integer, optional) — Party size, default 2; `restaurant_id` (string, **required**) — OpenTable restaurant id
 
 ### `opentable_restaurant_menus`
 
 - **HTTP:** `GET /opentable/restaurant/menus`
-- **What:** Get an OpenTable restaurant's menus. Returns the menus of one OpenTable restaurant, identified by the required `restaurant_id`. Each menu has a title, a currency and sections, and each section lists items with title, price and description. The price is returned as a string in the menu's currency, for example HK$.
+- **What:** Get an OpenTable restaurant's menus. Returns the menus of one OpenTable restaurant, identified by the required `restaurant_id`. Each menu has a title, a currency and sections, and each section lists items with title, price and description. The price is returned as a string in the menu's currency, for example HK$. Upstream fields not modelled by those members are returned in `extras`.
 - **Params:** `restaurant_id` (string, **required**) — OpenTable restaurant id
 
 ### `opentable_restaurant_reviews`
 
 - **HTTP:** `GET /opentable/restaurant/reviews`
-- **What:** Get a page of an OpenTable restaurant's diner reviews. Returns one page of diner reviews for an OpenTable restaurant, identified by the required `restaurant_id`. `page` defaults to 1 and `size` to 20. Each review has its id, author and author's metro area, reservation and posted dates, text, a recommended flag, and ratings for overall, food, service, ambience, value and noise.
+- **What:** Get a page of an OpenTable restaurant's diner reviews. Returns one page of diner reviews for an OpenTable restaurant, identified by the required `restaurant_id`. `page` defaults to 1 and `size` to 20. Each review has its id, author and author's metro area, reservation and posted dates, text, a recommended flag, and ratings for overall, food, service, ambience, value and noise. Upstream fields not modelled by those members are returned in `extras`.
 - **Params:** `page` (integer, optional) — Page number, default 1; `restaurant_id` (string, **required**) — OpenTable restaurant id; `size` (integer, optional) — Reviews per page, default 20
 
 ### `opentable_search`
 
 - **HTTP:** `GET /opentable/search`
-- **What:** Search OpenTable restaurants near a location. Searches restaurants by free-text term (cuisine, name, neighborhood) near a latitude/longitude, for a given date/time and party size, including inline live availability per result.
+- **What:** Search OpenTable restaurants near a location. Searches restaurants by free-text term (cuisine, name, neighborhood) near a latitude/longitude, for a given date/time and party size, including inline live availability per result. Upstream fields not modelled by those members are returned in `extras`.
 - **Params:** `date_time` (string, optional) — Reservation date/time, RFC3339-minute local format; defaults to now; `latitude` (number, **required**) — Search center latitude; `longitude` (number, **required**) — Search center longitude; `party_size` (integer, optional) — Party size, default 2; `size` (integer, optional) — Max results, default 10; `term` (string, **required**) — Free-text search term
 
 ## Resy (7)

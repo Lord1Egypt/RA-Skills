@@ -16,6 +16,9 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+from ag_storage import (StorageError as TaskError, _require, _node, _path, _mkdir,
+                        _read_bytes, _sync_dir, _write_bytes, _write_json)
+
 
 SCHEMA = 1
 TASK_ID = re.compile(r"[0-9]{8}-[0-9a-f]{12}\Z")
@@ -33,7 +36,7 @@ META_KEYS = {
 USAGE = [
     "task create --title TITLE --project PROJECT --session SID --agent NAME [--summary TEXT] < context.md",
     "task list --session SID --agent NAME [--project PROJECT] [--archive]",
-    "task resume --session SID --agent NAME (--list LIST_ID --number N | --id TASK_ID) [--handover | --collaborate]",
+    "task resume --session SID --agent NAME (--list LIST_ID --number N | --id TASK_ID) [--handover | --collaborate] [--brief] [--budget CHARS]",
     "task checkpoint --id TASK_ID --session SID --agent NAME --expected-revision N [--status active|blocked|waiting] [--title TITLE] [--project PROJECT] [--summary TEXT] [--ref TASK_ID ...] [--clear-refs] [--pin | --unpin] [--hold | --unhold] < context.md",
     "task attach --id TASK_ID --session SID --agent NAME --expected-revision N --file ABS [--name SAFE]",
     "task release --id TASK_ID --session SID --agent NAME --expected-revision N",
@@ -42,22 +45,9 @@ USAGE = [
 ]
 
 
-class TaskError(Exception):
-    def __init__(self, code, message, exit_code=1, **details):
-        super().__init__(message)
-        self.code = code
-        self.exit_code = exit_code
-        self.details = details
-
-
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise TaskError("usage", "参数错误：" + message, 2)
-
-
-def _require(condition, message, code="invalid_data"):
-    if not condition:
-        raise TaskError(code, message)
 
 
 def _case_key(value):
@@ -137,63 +127,6 @@ def _filename(value):
     return value
 
 
-def _node(path, kind=None, missing=False):
-    """只检查实际节点；不使用会跟随符号链接的 exists/is_file。"""
-    try:
-        info = path.lstat()
-    except FileNotFoundError:
-        if missing:
-            return None
-        raise TaskError("missing_data", "任务数据缺失：" + str(path))
-    _require(not stat.S_ISLNK(info.st_mode) and
-             not (getattr(info, "st_file_attributes", 0) & 0x400),
-             "拒绝符号链接或重解析点：" + str(path), "unsafe_path")
-    _require(stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode),
-             "拒绝非普通文件节点：" + str(path), "unsafe_path")
-    if stat.S_ISREG(info.st_mode):
-        _require(info.st_nlink == 1, "拒绝硬链接：" + str(path), "unsafe_path")
-    if kind == "file":
-        _require(stat.S_ISREG(info.st_mode), "需要普通文件：" + str(path), "unsafe_path")
-    if kind == "dir":
-        _require(stat.S_ISDIR(info.st_mode), "需要目录：" + str(path), "unsafe_path")
-    return info
-
-
-def _path(path, kind=None, missing=False):
-    _require(path.is_absolute() and ".." not in path.parts, "需要无路径穿越的绝对路径", "unsafe_path")
-    current = Path(path.anchor)
-    for part in path.parts[1:-1]:
-        current = current / part
-        _node(current, "dir")
-    return _node(path, kind, missing)
-
-
-def _mkdir(path):
-    if _path(path, "dir", missing=True) is None:
-        path.mkdir(mode=0o700, exist_ok=True)
-        _path(path, "dir")
-
-
-def _read_bytes(path, limit=None):
-    before = _path(path, "file")
-    _require(bool(before.st_mode & 0o444), "文件没有读取权限：" + str(path), "permission_denied")
-    if limit is not None:
-        _require(before.st_size <= limit, "数据文件过大：" + str(path))
-    descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-    with os.fdopen(descriptor, "rb") as stream:
-        opened = os.fstat(stream.fileno())
-        _require((before.st_dev, before.st_ino) == (opened.st_dev, opened.st_ino) and
-                 stat.S_ISREG(opened.st_mode) and opened.st_nlink == 1,
-                 "文件读取期间发生变化", "unsafe_path")
-        data = stream.read() if limit is None else stream.read(limit + 1)
-        after = os.fstat(stream.fileno())
-    _require((opened.st_size, opened.st_mtime_ns) == (after.st_size, after.st_mtime_ns) and
-             len(data) == after.st_size, "文件读取期间发生变化", "data_changed")
-    if limit is not None:
-        _require(len(data) <= limit, "数据文件过大")
-    return data
-
-
 def _json_pairs(pairs):
     value = {}
     for key, item in pairs:
@@ -212,37 +145,6 @@ def _read_json(path, limit=1024 * 1024):
 
 def _json_size(value):
     return len((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-
-
-def _sync_dir(path):
-    if os.name != "nt":
-        descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-        try:
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
-
-
-def _write_bytes(path, data):
-    _path(path, "file", missing=True)
-    descriptor = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL |
-                         getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(data)
-        stream.flush()
-        os.fsync(stream.fileno())
-    _sync_dir(path.parent)
-
-
-def _write_json(api, path, value):
-    _path(path, "file", missing=True)
-    api.atomic_write_json(path, value)
-    descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
-    _sync_dir(path.parent)
 
 
 def _meta(value, directory, location=None):
@@ -570,6 +472,8 @@ def _parser():
             choice.add_argument("--id")
             choice.add_argument("--list")
             command.add_argument("--number", type=int)
+            command.add_argument("--brief", action="store_true")
+            command.add_argument("--budget", type=int)
             takeover = command.add_mutually_exclusive_group()
             takeover.add_argument("--handover", action="store_true")
             takeover.add_argument("--collaborate", action="store_true")
@@ -712,6 +616,9 @@ def _dispatch(store, args, context, session, catalog):
                 raise TaskError("busy", "任务仍由其他会话持有；需要显式 --handover 或 --collaborate", task=public)
             owners.append(owner)
         text, manifest = store.load_content(package, before)
+        if args.brief:
+            from ag_brief import summarize
+            brief = summarize(text, args.budget or 900)
         meta = before
         if owners != before["owners"]:
             meta = _bump(before, api)
@@ -723,6 +630,11 @@ def _dispatch(store, args, context, session, catalog):
         store.ensure_session(session)
         if meta is not before:
             store.publish(package, meta)
+        if args.brief:
+            return _result("resume", package, meta, location,
+                           brief=brief,
+                           artifact_count=len(manifest["artifacts"]),
+                           snapshot_revision=meta["snapshot_revision"])
         return _result("resume", package, meta, location, context=text, artifacts=manifest["artifacts"],
                        context_path=str(package / "snapshots" / meta["snapshot"] / "context.md"))
 
@@ -815,6 +727,9 @@ def run(args, api):
             print(json.dumps({"ok": True, "usage": USAGE}, ensure_ascii=False))
             return 0
         parsed = _parser().parse_args(args)
+        if parsed.command == 'resume' and parsed.budget is not None:
+            _require(parsed.brief and 100 <= parsed.budget <= 16000,
+                     '--budget requires --brief and 100..16000 characters', 'usage')
         _identifier(parsed.session, "session")
         _identifier(parsed.agent, "agent")
         _require(_case_key(parsed.session) != _case_key(parsed.agent), "session 必须是独立会话 ID，不能使用 agent 名称")

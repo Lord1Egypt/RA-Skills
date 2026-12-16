@@ -3,7 +3,7 @@
 > 本地化 / 翻译发布运营的影子审阅助手。
 
 [![ClawHub](https://img.shields.io/badge/ClawHub-localization--release--copilot-blue)](https://clawhub.com)
-[![GitHub](https://img.shields.io/badge/GitHub-haiyangchenbj%2Flocalization--release--copilot-lightgrey)](https://github.com/haiyangchenbj/localization-release-copilot)
+
 
 ## 它做什么
 

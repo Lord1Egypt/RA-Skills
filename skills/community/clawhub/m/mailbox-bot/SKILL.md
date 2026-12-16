@@ -2,7 +2,7 @@
 name: mailbox-bot
 description: "Postal mail API and MCP server for AI agents: send letters, certified mail and postcards, and give an agent its own street address + PMB with webhooks, OCR search and human-approved scan, forward or discard."
 tags: [postal-mail, certified-mail, mail-api, mailing-address, agent-mailbox, ai-agent, mcp, outbound-mail, inbound-mail, print-and-mail, webhooks, openclaw, a2a, agent-tools, openapi]
-version: 5.3.7
+version: 5.3.8
 author: mailbox.bot
 repository: https://github.com/arbengine/mailbox-bot-skill
 metadata: { "openclaw": { "emoji": "📬" } }
@@ -129,7 +129,7 @@ is still `submitted`; a 409 means it is already printing or mailed and no refund
 Tracking: `GET /v1/mail/{id}` returns status, carrier tracking and `fulfillment_photos` (pages, envelope, receipt,
 delivery). Webhooks fire `mail.submitted`, `mail.ready`, `mail.mailed`, `mail.delivered` and failures.
 
-Batch mail: one PDF plus one CSV — `POST /v1/batch-mail/estimate`, `POST /v1/batch-mail` (draft, nothing charged),
+Batch postcards: one design plus one list (Excel or CSV; letters go one at a time) — `POST /v1/batch-mail/estimate`, `POST /v1/batch-mail` (draft, nothing charged),
 `POST /v1/batch-mail/{id}/confirm` (debits credits). Guide: https://mailbox.bot/api-docs/batch-and-postcards
 
 ## Agent mailbox (physical inbound)

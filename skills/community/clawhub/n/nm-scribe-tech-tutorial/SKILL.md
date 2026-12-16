@@ -1,7 +1,7 @@
 ---
 name: tech-tutorial
 description: Plans, drafts, and refines technical tutorials for developers
-version: 1.10.3
+version: 1.10.6
 triggers:
   - tutorial
   - technical-writing

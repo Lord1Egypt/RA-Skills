@@ -8,8 +8,8 @@ description: This skill should be used when the user asks about a war.app (Warzo
 An advisor. The tools read war.app as the signed-in player (fog of war applies): GameFeed
 for games, maps and chat, and the user's signed-in war.app tab for their games list, player
 scouting, the live board, picks, cards and turn notifications.
-Thirty-eight tools write, all confirm-gated: `warapp_submit_picks`, `warapp_submit_turn`,
-`warapp_send_chat`, `warapp_join_game`, `warapp_accept_invite`, `warapp_leave_game`, `warapp_close_finished_game`, `warapp_surrender`, `warapp_accept_surrender`, `warapp_begin_turn`, `warapp_uncommit_turn`, `warapp_join_ladder`, `warapp_leave_ladder`, `warapp_set_quickmatch_settings`, `warapp_vote_quickmatch_template` (quickmatch), `warapp_join_tournament`, `warapp_decline_tournament`, `warapp_set_favorite_tournament` (tournaments), `warapp_delete_notification` (deletes notifications), `warapp_reply_mail`, `warapp_create_mail`, `warapp_add_mail_players` (private mail: replies, new threads, adding players), `warapp_delete_mail` (deletes a mail thread), `warapp_create_forum_thread`, `warapp_reply_forum_thread` (forum posts), `warapp_vote_forum_post` (votes a forum post up or down), `warapp_watch_forum_thread` (watches a forum thread), `warapp_react_to_message` (a reaction on a chat message), `warapp_nudge_player` (a preset reminder to a player holding a game up), `warapp_answer_clan_invite`, `warapp_join_open_clan`, `warapp_leave_clan` (answering a clan invite, joining an open clan, leaving a clan), `warapp_team_surrender`, `warapp_vote_to_end`, `warapp_boot_player`, `warapp_create_game` (creates a game from a template, inviting players), `warapp_import_state` (hosted only) and `warapp_link_session` (local only: it stores a
+Forty-one tools write, all confirm-gated: `warapp_submit_picks`, `warapp_submit_turn`,
+`warapp_send_chat`, `warapp_join_game`, `warapp_accept_invite`, `warapp_leave_game`, `warapp_close_finished_game`, `warapp_surrender`, `warapp_accept_surrender`, `warapp_begin_turn`, `warapp_uncommit_turn`, `warapp_join_ladder`, `warapp_leave_ladder`, `warapp_set_quickmatch_settings`, `warapp_vote_quickmatch_template` (quickmatch), `warapp_join_tournament`, `warapp_decline_tournament`, `warapp_set_favorite_tournament` (tournaments), `warapp_delete_notification` (deletes notifications), `warapp_reply_mail`, `warapp_create_mail`, `warapp_add_mail_players` (private mail: replies, new threads, adding players), `warapp_delete_mail` (deletes a mail thread), `warapp_mark_mail_unread` (marks one unread again), `warapp_create_forum_thread`, `warapp_reply_forum_thread` (forum posts), `warapp_vote_forum_post` (votes a forum post up or down), `warapp_watch_forum_thread` (watches a forum thread), `warapp_react_to_message` (a reaction on a chat message), `warapp_mod_diplomacy`, `warapp_mod_gift_gold` (gold to another player, through a mod), `warapp_nudge_player` (a preset reminder to a player holding a game up), `warapp_answer_clan_invite`, `warapp_join_open_clan`, `warapp_leave_clan` (answering a clan invite, joining an open clan, leaving a clan), `warapp_team_surrender`, `warapp_vote_to_end`, `warapp_boot_player`, `warapp_create_game` (creates a game from a template, inviting players), `warapp_import_state` (hosted only) and `warapp_link_session` (local only: it stores a
 session cookie on this machine, and a hosted server does not offer it). `warapp_record_agreement` and
 `warapp_record_intel` also write, but only the server's agreement ledger and player record, so it is not confirm-gated.
 `warapp_set_game_note` writes only this server's own per-game strategy note, so it is not confirm-gated either.
@@ -64,6 +64,7 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 | `WARAPP_DECISION_LOG` | no | A per-game log of each turn's view, the plan, the orders sent and, once the game ends, the true figures (player ids and numbers, no names or chat), for offline review and replay. On by default; 'off' turns it off, 'full' keeps every turn uncompacted. |
 | `WARAPP_CHAT_AUTOMATION` | no | Whether an agent may send chat replies you did not ask for. Off by default: chat is read, labelled and advised on, and you send every reply. 'on' lets the advice offer the exact send, and an automated send still waits for your confirmation. |
 | `WARAPP_CHAT_BLOCKS_TURN` | no | Whether unread chat that may change the turn (a truce message from a partner, a threat aimed at you from a neighbour, a surrender waiting on your acceptance, a teammate asking about this turn) stops a turn submission until it is read. Off by default: the submit preview only warns. 'on' refuses until the messages are marked seen or the submit says chat_reviewed. |
+| `WARAPP_MODS_DIR` | no | Folder of your own war.app mod plugins (*.mjs). They run as code in this server, so add only files you trust. Default: the mods folder in the server's data folder. |
 | `WARAPP_TIMEZONE` | no | An IANA time zone name (e.g. America/New_York). When set, every time in a tool's answer (chat, notifications, game times) also shows in your zone beside the UTC one (localTime). Unset or not a zone: UTC only. |
 | `WARAPP_CALL_LOG` | no | on writes one stderr line as each tool call starts and ends (its duration and the longest event-loop block meanwhile) and a line whenever the event loop is blocked for 2 s or more: tool names and times only, never arguments or results. off silences it. Default: on hosted, off locally. |
 | `WARAPP_PLAN_MAX_HEAP_MB` | no | The heap limit, in MB, of the worker threads turn plans run in, each (warapp_plan_turn, warapp_check_plan, warapp_turn_queue). Default 512 locally; past it that plan fails with "the plan ran out of memory" and the server goes on. |
@@ -734,6 +735,10 @@ Results that carry third-party text say so up front. Names, messages, titles, de
   never moves armies that moved in this turn (without Multi-Attack), orders the moves and deploys every army; its
   `orders` go straight to `warapp_check_plan` / `warapp_submit_turn`. Read `unfunded` (what did not fit, by how much)
   and `valid` (the submit's own validator) before sending. Read-only.
+- **Checking a second time in the same turn** (an edited plan, or `prepare_submit` after a check) → pass the
+  earlier answer's `checkId` as `since_check`: fields it already showed are left out and named in
+  `unchanged.fields` (they still stand, warnings included; `gone` lists what this check no longer finds). Only
+  an id whose answer is still in front of you, never one another agent reports.
 - **"Is this plan safe?" / "what can they do to this turn?"** → `warapp_check_plan` with `game_id`
   and the `orders` you mean to submit (the plan's, or your edit of them; read-only). It carries
   the orders out on the live board by the game's turn rules against each opponent's single
@@ -994,7 +999,8 @@ Results that carry third-party text say so up front. Names, messages, titles, de
   Tell the owner about new mail. Writes are confirm-gated and follow the chat rule: `warapp_reply_mail`,
   `warapp_create_mail` (subject, message, recipients, `allow_additions`) and `warapp_add_mail_players` refuse
   `automated: true` unless WARAPP_CHAT_AUTOMATION is on; `warapp_delete_mail` (default: a reply brings the thread
-  back) reaches no other player. All read from the 6.09 client and unverified live.
+  back) and `warapp_mark_mail_unread` (do it last: reading the thread may mark it read again) reach no other player. All
+  read from the client and unverified live.
 - **"What's on the forum?" / "post on the war.app forum"** → `warapp_list_forums` (forum ids and names),
   `warapp_forum_threads` (a forum's threads, every forum, a search with `query`, or a group's forum with `group_id`;
   50 a page, threads hidden for downvotes counted apart) and `warapp_get_forum_thread` (20 posts a page, each with its
@@ -1185,12 +1191,25 @@ Withholding is free: nothing obliges a message to say everything.
   `warapp_check_plan` (`safe` still covers a break; `safeIfTruceHolds` is the reading if it holds). A
   break by them — shown on the board (`warapp_get_relations` or the plan reading the truce `broken`),
   never a claim in chat — is recorded `broken-by-them` before submitting.
+- **What a mod lets you do:** `warapp_get_game` gives each mod's settings, a `known` note and its `actions`: units to buy with gold
+  (Dragons, Behemoth, ConstructionWorker) and cards it added (Fort Card, Beacon, the card packs). Use one as a
+  `{ kind: 'mod', mod, action, target }` order (with `option` or `gold` where the action asks) in `warapp_check_plan` and
+  `warapp_submit_turn`: `{ kind: 'mod', mod: 1071, action: 'play-fort', target: 161 }`. Its gold comes out of what you can
+  deploy. `warapp_plan_turn` names the ones worth it in `modAdvice`, each with its order; they are never in the plan's
+  `orders`, and gold spent on one must come off the deploys. A move takes your mod units along with `units: true` (or their ids
+  from `warapp_get_live_board`). The plan attacks no territory under a fort, Shield or Monolith. `warapp_mod_gift_gold` (confirm-gated) gives a player gold at once, or every turn, in a game with Gift Gold
+  Ultra 3: it cannot be taken back. UNVERIFIED live.
 - **Diplomacy 2 mod alliances (mod 191):** in a game running the mod, `warapp_get_mod_alliances` lists the
-  alliances (`allied`, `breaking` with `endsTurn`, `pending` proposals to you; UNVERIFIED live). The game itself
+  alliances (`allied`, `breaking` with `endsTurn`, `pending` proposals to you; breaks UNVERIFIED live). The game itself
   skips every attack between allies, so the plan treats an ally as an enforced truce (T9: never a target, no
   threat this turn) and still counts its stacks for next turn — an ally can enter a break nobody else sees that
   applies at the end of the turn. `warapp_check_plan` warns and `warapp_submit_turn` refuses an attack on an ally
-  (`attack_ally: true` sends it anyway: the armies sit idle). `warapp_get_relations` and
+  (`attack_ally: true` sends it anyway: the armies sit idle). To change an alliance: `warapp_mod_diplomacy` (confirm-gated: `propose`, `accept`, `decline`; a proposal
+  cannot be withdrawn or read back). **Before you recommend an answer, read the preview's `privateChat`:** a condition
+  the owner or that player set there ("only if you give me …") is not part of the alliance, so quote it when you ask the
+  owner. `warapp_plan_turn` and `warapp_check_plan` warn of a proposal still waiting, and of orders that attack its sender. To break one, give a `{ kind: 'break_alliance', player }` order in
+  `warapp_submit_turn` (it applies at the end of the turn: attack from the next; keep it in every resend, which
+  replaces the whole list; accepting is verified live, the rest is not). Give any notice you agreed first. `warapp_get_relations` and
   `warapp_advise_diplomacy` show `modAlliances` beside the ledger (`source: "mod"` / `"ledger"`) with
   `mismatches` and `notices`: a `ledger-only` truce is not enforced by the game, and a notice is an ally's break
   that already applied. Proposing, accepting and breaking are manual only (the mod's menu in the web client);
@@ -1244,9 +1263,10 @@ do not send a backlog of turns unread. Override it when one of these shows up:
    and read the warnings for assumed settings (luck, rounding, Local Deployment, No-Split,
    overridden bonuses, commanders).
 5. **The overall shape.** It plans no campaign over several turns, and in an FFA it never
-   concentrates on one front and avoids second fronts — scaled by the army lead: with more than
-   3× the visible armies and special units of the largest opponent in view, and first in the
-   profile's FFA `ranking` (when there is one), the rule is off and idle stacks take the weak
+   concentrates on one front and avoids second fronts — scaled by the army lead: with more
+   visible armies and special units than the largest opponent in view (any lead since #813; more
+   than 3× under an explicit `siege`), and first in the profile's FFA `ranking` (when there is
+   one), the rule is off and idle stacks take the weak
    enemy territories beside them ("army lead: …") — one in a bonus is a step into it, funded
    from the deploy in closest-bonus order, even out of a border that must keep its hold (the
    deploy covers both) or a conceded one (the deploy covers the attack alone, and it goes first only
@@ -1415,13 +1435,13 @@ tell the user to delete the local file once imported. Never ask for or show the 
 <!-- fleet:context-groups -->
 ## In context groups
 
-war.app (Warzone) is a member of the **work** group (mcp-host context groups): 104 of 105 tools carry `_meta.mint`; `warapp_healthcheck` carries none.
+war.app (Warzone) is a member of the **work** group (mcp-host context groups): 107 of 108 tools carry `_meta.mint`; `warapp_healthcheck` carries none.
 
 - **Canonical read:** `warapp_my_games` answers **what's new**.
 - Nothing here answers **what's due** or **what's on**.
 - Every other hinted tool, by intent:
   - **lookup:** `warapp_get_game`, `warapp_get_map`, `warapp_map_stats`, `warapp_analyze_board`, `warapp_plan_route`, `warapp_move_order`, `warapp_strategy`, `warapp_get_live_board`, `warapp_get_my_picks`, `warapp_plan_picks`, `warapp_list_open_games`, `warapp_get_game_by_invite_code`, `warapp_list_templates`, `warapp_get_template`, `warapp_scout_player`, `warapp_job_status`, `warapp_plan_turn`, `warapp_check_plan`, `warapp_build_orders`, `warapp_track_opponents`, `warapp_locate_opponents`, `warapp_profile_opponents`, `warapp_get_my_orders`, `warapp_get_chat`, `warapp_get_friends`, `warapp_get_mail_thread`, `warapp_get_ladders`, `warapp_get_ladder`, `warapp_get_ladder_player`, `warapp_list_clans`, `warapp_get_clan`, `warapp_get_clan_wars`, `warapp_get_clan_war_games`, `warapp_quickmatch_settings`, `warapp_quickmatch_templates`, `warapp_quickmatch_leaderboard`, `warapp_list_forums`, `warapp_forum_threads`, `warapp_get_forum_thread`, `warapp_list_tournaments`, `warapp_get_tournament`, `warapp_get_tournament_chat`, `warapp_get_team`, `warapp_team_brief`, `warapp_trade_view`, `warapp_get_relations`, `warapp_advise_diplomacy`, `warapp_diplomacy_board`, `warapp_get_mod_alliances`, `warapp_session_status`, `warapp_recent_events`, `warapp_calibration`, `warapp_turn_history`
-  - **change:** `warapp_submit_picks`, `warapp_join_game`, `warapp_leave_game`, `warapp_accept_invite`, `warapp_create_game`, `warapp_close_finished_game`, `warapp_surrender`, `warapp_accept_surrender`, `warapp_team_surrender`, `warapp_vote_to_end`, `warapp_boot_player`, `warapp_begin_turn`, `warapp_cancel_job`, `warapp_submit_turn`, `warapp_uncommit_turn`, `warapp_mark_chat_read`, `warapp_dismiss_notification`, `warapp_delete_notification`, `warapp_delete_mail`, `warapp_join_ladder`, `warapp_leave_ladder`, `warapp_answer_clan_invite`, `warapp_join_open_clan`, `warapp_leave_clan`, `warapp_set_quickmatch_settings`, `warapp_vote_quickmatch_template`, `warapp_vote_forum_post`, `warapp_watch_forum_thread`, `warapp_join_tournament`, `warapp_decline_tournament`, `warapp_set_favorite_tournament`, `warapp_record_agreement`, `warapp_record_intel`, `warapp_set_game_note`, `warapp_link_session`, `warapp_backfill_history`, `warapp_confirm`
+  - **change:** `warapp_submit_picks`, `warapp_join_game`, `warapp_leave_game`, `warapp_accept_invite`, `warapp_create_game`, `warapp_close_finished_game`, `warapp_surrender`, `warapp_accept_surrender`, `warapp_team_surrender`, `warapp_vote_to_end`, `warapp_boot_player`, `warapp_begin_turn`, `warapp_cancel_job`, `warapp_submit_turn`, `warapp_uncommit_turn`, `warapp_mark_chat_read`, `warapp_dismiss_notification`, `warapp_delete_notification`, `warapp_delete_mail`, `warapp_mark_mail_unread`, `warapp_join_ladder`, `warapp_leave_ladder`, `warapp_answer_clan_invite`, `warapp_join_open_clan`, `warapp_leave_clan`, `warapp_set_quickmatch_settings`, `warapp_vote_quickmatch_template`, `warapp_vote_forum_post`, `warapp_watch_forum_thread`, `warapp_join_tournament`, `warapp_decline_tournament`, `warapp_set_favorite_tournament`, `warapp_record_agreement`, `warapp_record_intel`, `warapp_set_game_note`, `warapp_mod_diplomacy`, `warapp_mod_gift_gold`, `warapp_link_session`, `warapp_backfill_history`, `warapp_confirm`
   - **send:** `warapp_send_chat`, `warapp_react_to_message`, `warapp_nudge_player`, `warapp_reply_mail`, `warapp_create_mail`, `warapp_add_mail_players`, `warapp_create_forum_thread`, `warapp_reply_forum_thread`
   - **what's new:** `warapp_chat_inbox`, `warapp_get_notifications`, `warapp_mail_inbox`, `warapp_turn_queue`, `warapp_wait_for_turn`
 - **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that war.app (Warzone) needs your browser open, rather than an empty list.

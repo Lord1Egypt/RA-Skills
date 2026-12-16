@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "museon": {
+      "url": "https://mcp.museon.ai/mcp?toolset=ugc-ops",
+      "transport": "streamable-http",
+      "headers": {
+        "X-Museon-Toolset": "ugc-ops",
+        "X-Museon-Client": "openclaw"
+      }
+    }
+  }
+}

@@ -16,7 +16,7 @@ if ! command -v "$PYTHON" >/dev/null 2>&1; then
   printf '%s\n' '需要 Python 3.9+；可通过 AGENT_GUILD_PYTHON 指定可执行文件。' >&2
   exit 1
 fi
-VERSION="${AGENT_GUILD_VERSION:-4.0.0}"
+VERSION="${AGENT_GUILD_VERSION:-5.0.0}"
 export PYTHONDONTWRITEBYTECODE=1
 "$PYTHON" -c 'import sys; sys.version_info >= (3, 9) or sys.exit("需要 Python 3.9+"); sys.path.insert(0, sys.argv[1]); import ag; sys.exit(ag._install_release(sys.argv[2]))' "$SCRIPT_DIR" "$VERSION" > /dev/null
 

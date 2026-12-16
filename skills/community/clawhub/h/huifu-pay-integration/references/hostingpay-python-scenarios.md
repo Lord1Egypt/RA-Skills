@@ -44,6 +44,8 @@ def compact_json(payload: dict) -> str:
 
 ## H5 / PC 预下单
 
+普通收银台使用 `jump_url`。同一预下单需要同时返回客户端微信与支付宝入口时，见[聚合跳转的 Python 示例](hostingpay-preorder-h5-pc-jump.md#python)，包括 SDK 成功响应的读取方式。
+
 ### SDK 类
 
 `V2TradeHostingPaymentPreorderH5Request().post({})`

@@ -82,7 +82,7 @@ conventions.**
 Twelve names, in this order — matching the canonical extraction table in
 `references/job-posting-extraction.md` and the declaration in `modes/apply.md`
 Step 2. The entry skill routes here instead of repeating the schema.
-In the source repository, `scripts/tests/test_posting_schema_agreement.py` checks the declarations so a
+A test in the source repository checks the declarations so a
 mode cannot omit a field that a downstream gate requires.
 
 ```yaml
@@ -161,6 +161,19 @@ contract). Use one language throughout; the gate accepts these exact labels:
 | Verdict marker, emitted by count_coverage | `応募の判断：` | `지원 판단:` | `recomendación de candidatura:` |
 | Required disclaimer anchor | `結果を予測するものではありません` | `결과를 예측하는 것이 아닙니다` | `no es una predicción del resultado` |
 | Stale-review banner | `再確認期限を過ぎています` | `재검토 기한이 지났습니다` | `ha vencido la fecha de revisión` |
+
+Dutch, German and French follow every rule this file gives for Japanese, Korean and
+Spanish, with these labels (`count_coverage.py --lang nl|de|fr`):
+
+| Element | nl | de | fr |
+|---|---|---|---|
+| Blockers heading | `## Harde blokkades` | `## Harte Ausschlusskriterien` | `## Critères éliminatoires` |
+| Next-action heading | `## Wat je in plaats daarvan kunt doen` | `## Was Sie stattdessen tun können` | `## Que faire à la place` |
+| Acceptance column | `Acceptatiecriterium` | `Abnahmekriterium` | `Critère d'acceptation` |
+| Deliverable column | `Op te leveren resultaat` | `Ergebnis` | `Livrable` |
+| Verdict marker, emitted by count_coverage | `sollicitatieadvies:` | `Bewerbungsempfehlung:` | `recommandation de candidature :` |
+| Required disclaimer anchor | `geen voorspelling van de uitkomst` | `keine Vorhersage des Ergebnisses` | `pas une prévision du résultat` |
+| Stale-review banner | `voorbij de herzieningsdatum` | `Prüfdatum überschritten` | `date de révision dépassée` |
 
 **Write the answer down, in the two §6 fields built for it.** What the posting demands
 goes in `stated_conditions` (a `type`, a `stance`, and an evidence ref to the JD block
@@ -273,7 +286,7 @@ Row rules, enforced by `check_assessment.py`:
 
 ## 7. Countable facts, no score
 
-Run `python3 scripts/count_coverage.py --workspace <ws> --lang <user language>` (zh|en|ja|ko|es;
+Run `python3 scripts/count_coverage.py --workspace <ws> --lang <user language>` (zh|en|ja|ko|es|nl|de|fr;
 the default is zh, while `consistency.py` defaults to en, so always pass it) and paste its block verbatim
 into `fit-assessment.md` inside a fence. It is the **only** counting path; a second
 number written by hand will fail the gate.
@@ -287,7 +300,7 @@ number written by hand will fail the gate.
 ```
 
 The block follows the **user's** language, not the market's. `count_coverage.py`
-supports `--lang zh|en|ja|ko|es`; the [language contract](../references/report-localization.md)
+supports `--lang zh|en|ja|ko|es|nl|de|fr`; the [language contract](../references/report-localization.md)
 provides the corresponding required report text. The English block uses English
 labels:
 
@@ -377,8 +390,9 @@ file it is a pair, and the card follows the user's language. Rendering a stale c
 without telling the reader it is stale is the one thing that is worse than either.
 
 The one sentence you write in this section is where **this CV** stands against the
-convention, and it cites CV blocks like any other claim. List the ids you rendered in
-`conventions_rendered:`.
+convention. It rests on the CV like any other claim, but in prose: name what the CV
+shows, never a block id (block ids appear only in the requirement table —
+`STRIPPED_ID`). List the convention ids you rendered in `conventions_rendered:`.
 
 Conventions feed **neither the verdict nor any consistency check**. They are the one
 class of claim with no source text behind them; keeping them out of the arithmetic is
@@ -427,13 +441,17 @@ and `consistency.py` compares it against the closable gaps.
 ## 11. Gates — run all of them, in this order
 
 ```
-python3 scripts/evidence_blocks.py     --workspace <ws>   # step 5, listed again for order
-python3 scripts/count_coverage.py      --workspace <ws> --lang <user language>
-python3 scripts/consistency.py         --workspace <ws> --lang <user language>
-python3 scripts/check_evidence_refs.py --workspace <ws>
-python3 scripts/lint_no_prediction.py  --workspace <ws>
-python3 scripts/check_assessment.py    --workspace <ws>
+python3 scripts/run_tool.py python scripts/evidence_blocks.py     --workspace <ws>
+python3 scripts/run_tool.py python scripts/count_coverage.py      --workspace <ws> --lang <user language>
+python3 scripts/run_tool.py python scripts/consistency.py         --workspace <ws> --lang <user language>
+python3 scripts/run_tool.py python scripts/check_evidence_refs.py --workspace <ws>
+python3 scripts/run_tool.py python scripts/lint_no_prediction.py  --workspace <ws>
+python3 scripts/run_tool.py python scripts/check_assessment.py    --workspace <ws>
 ```
+
+Pass `--lang` only to `count_coverage.py` and `consistency.py`. Run each command
+with its own arguments and confirm its exit status before moving to the next.
+If you batch the commands, chain with `&&` so a later success cannot hide a failure.
 
 `check_assessment.py` runs last on purpose: it reads the other five gates' receipts out
 of `journal.jsonl` and refuses to pass if any of them is missing (`MISSING_RECEIPT`) or
@@ -463,7 +481,8 @@ experience from the explanation. Preserve the assessment's facts and uncertainty
 
 Follow SKILL.md "Client deliverables": write `report.md` (read
 `references/report-writing.md` first), render and review it, run
-`lint_no_prediction.py`, then `python3 scripts/deliver.py --workspace <ws>` last (client files go to `~/Downloads/<workspace-name>/`). A
+`lint_no_prediction.py`, then `python3 scripts/deliver.py --workspace <ws>` last.
+Use the delivery folder it prints. A
 source CV is not redelivered unless the user asks (`--include-applications`). Do not
 start another mode automatically.
 

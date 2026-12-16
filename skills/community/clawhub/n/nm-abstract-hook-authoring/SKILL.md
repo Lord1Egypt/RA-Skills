@@ -2,7 +2,7 @@
 name: hook-authoring
 description: |
   Guide creating Claude Code hooks with security-first design. Use for validation and enforcement
-version: 1.10.3
+version: 1.10.6
 triggers:
   - hooks
   - sdk
@@ -370,7 +370,9 @@ For detailed guidance on specific topics:
 - **Performance Guidelines**: `modules/performance-guidelines.md` - Optimization techniques
 - **Scope Selection**: `modules/scope-selection.md` - Choosing plugin/project/global
 - **Testing Hooks**: `modules/testing-hooks.md` - Testing strategies and fixtures
-- **Observability Warnings**: `modules/observability-warnings.md` - Copy-pasteable resolution pattern for binary-actionable drift hooks
+- **Observability Warnings**: `modules/observability-warnings.md` -
+  Copy-pasteable resolution pattern for drift hooks with a binary
+  decision
 
 ## Tools
 

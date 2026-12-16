@@ -5,6 +5,11 @@ description: "Use when the user requests a non-trivial tool or repository change
 
 # Vanilla First
 
+Try the smallest real task against the installed version. If it succeeds,
+show the result and stop designing a replacement. If it fails, distinguish
+a missing feature from a disabled setting, missing permission or incompatible
+version before committing to custom code.
+
 Find the smallest supported path that meets the user's outcome. Check the tool's existing capabilities and architecture before proposing custom code, while keeping operator authority distinct from another project's ownership.
 
 Use this skill when a non-trivial implementation or architecture proposal could duplicate an existing tool capability, cross an owner boundary, depend on a specific version, or require a new integration. Keep the check brief when the fit is obvious. For a small, documented, reversible fix in an authorized repository, do the fix without a full ownership exercise.

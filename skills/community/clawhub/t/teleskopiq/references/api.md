@@ -7,10 +7,13 @@ channel setup, billing, and key management are outside this skill's key-authenti
 ## JSON files
 
 - `update-script --input-file`: an `UpdateScriptInput` object; the CLI supplies `id`. Supported fields include `title`,
-  `content`, `status`, `scheduledFor`, `publishedAt`, `metadata`, and `thumbnails`. Omit fields to preserve them;
+  `content`, `status`, `scheduledFor`, `publishedAt`, `metadata`, `thumbnails`, and `parts`. Omit fields to preserve them;
   use `scheduledFor: null` to unschedule. The accompanying server fix merges metadata/thumbnails maps; arrays still
   replace their values. Older servers replace whole maps, so deploy that fix before partial thumbnail edits.
   `metadata` supports titles, description, tags, checkedVisuals, and suggestedPacing.
+- Parts file (`sync-from-outline --parts-file` / `sync-from-script --parts-file`): a JSON array of `ScriptPartInput`
+  objects `{id, heading, body, bullets: [{id, text, keywords, sourceExcerpt}], syncedBodyHash, syncedBulletsHash}`.
+  Omit `--parts-file` on `sync-from-outline` to expand the script's persisted outline directly.
 - Status enum values: `Draft`, `InProgress`, `ReadyToShoot`, `Recorded`, `Editing`, `Ready`, `Published`, `OnIce`.
   Returned display names can contain spaces; send enum values on writes.
 - Pacing file: `{"targetMinutes": 10, "targetWPM": 150, "targetWords": 1500}`.

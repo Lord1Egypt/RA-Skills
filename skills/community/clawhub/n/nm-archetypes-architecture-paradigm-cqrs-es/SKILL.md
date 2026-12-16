@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-cqrs-es
 description: CQRS and Event Sourcing
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - CQRS

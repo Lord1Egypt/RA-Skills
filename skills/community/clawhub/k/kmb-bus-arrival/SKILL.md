@@ -1,13 +1,13 @@
 ---
 name: kmb-bus-arrival
-description: Retrieve real-time KMB bus arrival information. getArrival returns plain text.
-version: 1.2.2
+description: Retrieve KMB bus arrivals and route-stop coverage as structured JSON.
+version: 1.2.3
 author: Steven Ho
 repository: https://github.com/StevenHo1394/kmb-bus-arrival
 tools:
   - name: getArrival
-    description: Get the next bus arrival times for a specific route and stop name. Returns plain text.
-    command: python3 kmb_bus.py getArrival {route} {stop_name}
+    description: Get verified live arrival times for a route and stop. Returns structured JSON.
+    command: python3 kmb_bus.py getArrival {route} {stop_name} {direction}
     inputSchema:
       type: object
       required: [route, stop_name]
@@ -20,8 +20,47 @@ tools:
           type: string
           pattern: '^[\w\s\u4e00-\u9fff\(\)（）\-]{1,50}$'
           maxLength: 50
+        direction:
+          type: string
+          enum: [outbound, inbound]
     output:
-      format: text
+      format: json
+  - name: validateStop
+    description: Verify whether a route serves a stop without fetching ETAs. Returns structured JSON.
+    command: python3 kmb_bus.py validateStop {route} {stop_name} {direction}
+    inputSchema:
+      type: object
+      required: [route, stop_name]
+      properties:
+        route:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,16}$'
+          maxLength: 16
+        stop_name:
+          type: string
+          pattern: '^[\w\s\u4e00-\u9fff\(\)（）\-]{1,50}$'
+          maxLength: 50
+        direction:
+          type: string
+          enum: [outbound, inbound]
+    output:
+      format: json
+  - name: listRouteStops
+    description: List ordered stops for a KMB route, optionally filtered by direction. Returns structured JSON.
+    command: python3 kmb_bus.py listRouteStops {route} {direction}
+    inputSchema:
+      type: object
+      required: [route]
+      properties:
+        route:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,16}$'
+          maxLength: 16
+        direction:
+          type: string
+          enum: [outbound, inbound]
+    output:
+      format: json
 ---
 
 # KMB Bus Arrival
@@ -33,7 +72,7 @@ Retrieve real-time KMB bus arrival information using the official KMB Open Data 
 ```bash
 # Place kmb_bus.py and SKILL.md in your skills directory
 # Requires: Python 3.8+, internet access to data.etabus.gov.hk
-# Dependencies: certifi (pip install certifi)
+python3 -m pip install -r requirements.txt
 ```
 
 ## Usage
@@ -46,48 +85,64 @@ python3 kmb_bus.py getArrival E31 "Panda Hotel"
 
 # Get arrivals for route 265M at Chung On Street
 python3 kmb_bus.py getArrival 265M "Chung On Street"
+
+# Check whether route 269M serves Kwai Fong Estate
+python3 kmb_bus.py validateStop 269M "Kwai Fong Estate"
+
+# List outbound stops for route 269M
+python3 kmb_bus.py listRouteStops 269M outbound
 ```
 
-### Parameters
+### Commands and parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `route` | string | KMB route number (e.g., `E31`, `265M`, `269M`) |
-| `stop_name` | string | Stop name in English or Chinese (partial match supported) |
+| `stop_name` | string | English or Chinese stop name. Partial matches return candidates for clarification. |
+| `direction` | string | Optional `outbound` or `inbound` filter |
 
-## Output Format
+`validateStop` uses `route` and `stop_name` but does not request ETAs. `listRouteStops` uses `route` and an optional `direction`.
 
-```
-*E31 (to TSUEN WAN (DISCOVERY PARK))*
+## Result handling
 
-Stop: *PANDA HOTEL (TW281)*
+All commands return JSON. Treat `status` as authoritative:
 
-Next arrivals:
-- 20:46 HKT
-- 21:11 HKT
+- `OK`: Answer only from verified `matches[].etas`; keep direction and destination clear.
+- `SERVED`: The route is verified to serve the stop.
+- `STOP_NOT_SERVED`: Say the route does not serve the stop. This status requires fresh data for both directions and all required stop-name lookups.
+- `AMBIGUOUS_STOP`: Ask the user to choose from `candidates`; do not select silently.
+- `NO_ETA_AVAILABLE`: Say the stop is served but a current ETA is unavailable.
+- `PARTIAL_DATA`: Say the result could not be fully verified. Identify failed directions or stale data; never infer that the route does not serve the stop.
+- `UPSTREAM_UNAVAILABLE`: Say the information could not be verified. Do not estimate ETAs or coverage from general knowledge.
+- `ROUTE_NOT_FOUND`: State that the route could not be found.
+- `INVALID_INPUT`: Ask for corrected input.
 
-(Current Time: 20:30 HKT)
-```
+The JSON contract is documented in [output-schema.json](./output-schema.json).
 
-### Features
-
-- **Auto-direction**: Tries both inbound and outbound; reports whichever has the stop. If both directions serve the stop, both are shown.
-- **Alternate stop ID fallback**: If the given stop name matches multiple stops on the route, uses up to 2 matches.
-- **Fresh API calls**: No caching — all requests hit the live KMB API.
-- **Plain text output**: Human-readable with Traditional Chinese stop names.
-- **Human-readable errors**: Clear error messages for invalid routes/stops.
+Never turn a partial place-name match into a claim that a station, estate, or landmark is served. Never quote an ETA not present in the returned matches. `service_type` is an internal API identifier; do not show it to passengers.
 
 ## Implementation Details
 
-- **Script**: `kmb_bus.py` — single command `getArrival <route> <stop_name>`
+- **Script**: `kmb_bus.py` — commands `getArrival`, `validateStop`, and `listRouteStops`
 - **API**: `https://data.etabus.gov.hk/v1/transport/kmb/`
-  - `/route-stop/{route}/{bound}/1` — stop sequence with UUID IDs
-  - `/stop/{stop_id}` — stop name lookup
-  - `/eta/{stop_uuid}/{route}/1` — real-time ETA (Format B, UUID-based)
+  - `/route/` — route and direction metadata
+  - `/route-stop/` — ordered route-stop index
+  - `/stop/` — stop names and coordinates
+  - `/eta/{stop_id}/{route}/{service_type}` — live ETA data
 - **Timezone**: All times in HKT (UTC+8)
-- **Retries**: 2 retries with exponential backoff, 3s total timeout per call
+- **Cache**: Static route and stop data is fresh for 30 seconds. Older data is refreshed before use; if refresh fails, stale data can only support provisional positive matches under `PARTIAL_DATA`. Stale data must never prove `STOP_NOT_SERVED`.
+- **Cache location**: `%LOCALAPPDATA%\kmb-bus-arrival\cache` on Windows; `~/.cache/kmb-bus-arrival` elsewhere. Set `KMB_CACHE_DIR` to override.
+- **ETA freshness**: ETAs are fetched live and are not cached.
+- **Retries**: Up to 2 retries for transient errors, 5-second timeout per attempt, 15-second overall request deadline.
+- **Tests**: `python3 -m unittest -v test_kmb_bus`
 
 ## Version History
+
+### v1.2.3 (2026-12-15)
+- Structured JSON output with explicit statuses and exit codes
+- 30-second static-data cache with fail-closed stale-data handling
+- Direction-aware matching and coverage commands
+- Fixture-based tests
 
 ### v1.2.2 (2026-09-13)
 - Security fixes per ClawHub audit

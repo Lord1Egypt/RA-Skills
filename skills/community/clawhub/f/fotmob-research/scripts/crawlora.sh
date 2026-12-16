@@ -59,6 +59,7 @@ case "$path" in
   /fotmob/audio-matches) route_allowed=true ;;
   /fotmob/fifa-ranking-periods) route_allowed=true ;;
   /fotmob/fifa-rankings) route_allowed=true ;;
+  /fotmob/fixture-difficulty) route_allowed=true ;;
   /fotmob/latest-news) route_allowed=true ;;
   /fotmob/league) route_allowed=true ;;
   /fotmob/leagues) route_allowed=true ;;
@@ -67,11 +68,11 @@ case "$path" in
   /fotmob/match) route_allowed=true ;;
   /fotmob/match-heatmap) route_allowed=true ;;
   /fotmob/match-media) route_allowed=true ;;
+  /fotmob/match-news) route_allowed=true ;;
   /fotmob/matches) route_allowed=true ;;
   /fotmob/news) route_allowed=true ;;
   /fotmob/news-article) route_allowed=true ;;
   /fotmob/player) route_allowed=true ;;
-  /fotmob/player-injuries) route_allowed=true ;;
   /fotmob/player-match-stats) route_allowed=true ;;
   /fotmob/player-matches) route_allowed=true ;;
   /fotmob/player-stats) route_allowed=true ;;

@@ -1,16 +1,26 @@
 ---
 name: high-eq-reply-coach
+slug: high-eq-reply-coach
 displayName: 高情商回复教练
-description: "Generates reply options when you are stuck: reads chat screenshots or text, detects the scenario, offers three tones with framework notes and risk warnings. 21 scenarios."
-version: 1.1.3
-license: MIT-0
+summary: 读聊天截图或文字，识别职场与情感场景，按沟通框架生成三档回复选项并附写法注解。覆盖拒加班、向上汇报、被甩锅、冷战破冰、拒绝表白、暧昧撩人等 21 个场景，含撩人三式与力度分级。不做关系定性、不教操控，涉家暴/抑郁/自伤只给专业求助路径。快筛与自扫脚本全部本地运行、不外呼。
+display_name: 高情商回复教练
+display_name_en: High-EQ Reply Coach
+description: 聊天回复生成教练。当你被「这句话怎么回」卡住——领导下班派活、群里被甩锅、对象冷战已读不回、暧昧对象想撩回去、朋友借钱、想拒绝又怕得罪人——把聊天截图或文字发给它，它识别场景，按沟通框架（PREP/STAR/SBI/非暴力沟通/撩人三式）生成三档回复选项：职场给稳妥/坦诚/简短，情感暧昧给稳妥/撩人幽默/简短，每条附写法注解。不做关系定性判断，不教PUA操控；涉家暴/抑郁/自伤直接给专业求助路径。快筛与自扫脚本在本机运行、不外呼。适合所有被回消息难住的普通人。
+description_zh: 读聊天截图或文字，识别职场/情感场景，按沟通框架生成三档风格回复选项（职场=稳妥/坦诚/简短，情感=稳妥/撩人幽默/简短）并附写法注解；不做关系定性、不教PUA，涉家暴/抑郁/自伤只给专业求助路径。快筛与自扫脚本在本机运行、不外呼。
+description_en: Generates reply options when you are stuck on how to respond. Reads chat screenshots or pasted text, detects the scenario (declining overtime, upward reporting, cold-war icebreak, saying no, setting boundaries), and drafts three style variants (safe/candid/brief) using proven frameworks (PREP, STAR, SBI, NVC) with annotations. Never issues relationship verdicts, never teaches manipulation; domestic-violence, depression, or self-harm signals get professional-help referrals only. The screening and self-check scripts run locally and make no outbound calls.
+version: "1.1.5"
+author: fangcun
+license: MIT
+agent_created: true
+examples_zh:
+- "领导下班又在群里派活，怎么优雅拒绝"
+- "对象冷战三天了，怎么破冰"
+- "朋友找我借两万块，怎么拒绝不伤感情"
 examples_en:
 - "My boss assigns work after hours in the group chat - how do I decline gracefully"
 - "My partner has given me the silent treatment for three days - how do I break the ice"
 - "A friend asked to borrow money - how do I say no without hurting the relationship"
 ---
-
-
 
 # 高情商回复教练（chat-reply-coach）
 
@@ -43,7 +53,6 @@ examples_en:
 
 ```bash
 # 脚本在 skill 目录内，先 cd 过去再执行（否则相对路径会找不到文件）
-
 cd <skill目录> && python scripts/reply_check.py --check-input chat.txt
 python scripts/reply_check.py --text "对方刚发来这句话，先帮我筛一下"   # 免落临时文件
 ```
@@ -141,7 +150,7 @@ python scripts/reply_check.py --check-draft --text "……"   # 短稿免落文�
 ## 与其他 skill 联动
 
 - 聊天里对方谈钱（荐股/理财课/保本收益）→ 转 `scam-radar` 做防割自检；
-- 场景库之外的关系问题需要长期陪练/人设化服务 → 不在本 skill 范围（本 skill 专注单条回复生成）。
+- 场景库之外的关系问题需要长期陪练/人设化服务 → 留给后续「沟通军师」专家包（本 skill 专注单条回复生成）。
 
 ## References
 
@@ -149,3 +158,10 @@ python scripts/reply_check.py --check-draft --text "……"   # 短稿免落文�
 - `references/scenes.md` — 场景库详表（21 场景：识别信号/框架/骨架/雷区）
 - `references/frameworks.md` — 沟通框架手册（PREP/STAR/SBI/NVC/DESC/三明治/暂停技术/撩人三式，含力度分级与例句）
 - `references/refusal_playbook.md` — 拒绝话术库 + 危机转介卡全文（Step 0 配套）
+
+## 变更记录（口径级，勿凭记忆）
+
+- **2026-12-09（v1.1.3）**：跨平台版本基线校正，无功能变化。源码此前停在 1.0.1，而 SkillHub 线上已发 1.1.0、ClawHub 已发 1.1.2；平台拒收倒退版本，故按两平台最大值上调至 1.1.3。`CHANGELOG.md` 里 1.1.1 那条是当时已做的安全扫描修复，内容一并包含。
+
+- **2026-11-02（v1.0.1）**：① 卖点与法条口径修正——「数据不出本机」改为「脚本零外呼 + 截图走平台多模态通道」的诚实表述；《人工智能拟人化互动服务管理暂行办法》第二条第三款把工作助手类排除在适用范围外，**不再以「符合该办法」为卖点**，改引个保法第 6/28 条与该办法第十六条作自律参照；② 危机识别分强/弱两层 + 语境锚点，修「我最近很抑郁 / 活着好累 / 我要解脱」等漏报；③「重开」改上下文判定，修游戏语境误杀；④ 操控识别改动作请求式 + 求助语境豁免，修「他对我冷暴力」被误拒；⑤ 质量门分块锚点改行级、档名放宽到型/版/档/风格，修导语枚举档名导致的误杀；⑥ 黑名单只拦话术本体、教学举例不再误拦；⑦ 相似度阈值 85%/95% 双档 + 长度接近条件；⑧ 注解判定结构化；⑨ 别名方向化 + 未匹配给候选；⑩ 脚本路径补 `cd <skill目录>` 与降级路径。
+

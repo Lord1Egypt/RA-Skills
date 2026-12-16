@@ -1,6 +1,6 @@
 ---
 name: memory-capture
-version: 1.1.7
+version: 1.1.8
 description: 'PicoClaw memory 会话记忆技能：读取 hook 的 turn_end 通告，先把会话追加到中间 inbox（turns.jsonl），再由 collect/decisions/apply 三段式沉淀成带日期的每日笔记；不改写 MEMORY.md，仅检测其容量、超限时提醒用户自行摘要。触发：捕获记忆、写每日笔记、记忆捕获、memory capture、会话归档、picoclaw memory、agent memory。'
 allowed-tools:
   - Read
@@ -80,28 +80,6 @@ memory/inbox/turns.jsonl        ← 原始 turn（user + final + scope），只�
 另：23:55 cron → guard_memory_size.py → 超 20KB 则 agent 推送摘要提醒
 ```
 
-## 关键事实（本机实测）
-| 项 | 值 |
-|---|---|
-| 工作区 | `/vol3/1000/picoclaw` |
-| 会话记录 | `sessions/*.jsonl`（`{role, content, created_at}`）+ 同名 `.meta.json`（`scope.channel`） |
-| hook inbox | `memory/inbox/turns.jsonl` |
-| 每日笔记 | `memory/YYYYMM/YYYYMMDD.md`（PicoClaw 原生会注入最近 3 天） |
-| 热记忆 | `memory/MEMORY.md`（每轮全量注入，务必精简） |
-| hook 协议 | stdio JSON-RPC 2.0；`hook.runtime_event` 是 notification（无 id、无需响应），事件名 `agent.turn.end`，payload PascalCase `UserMessage`/`FinalContent` |
-| hook 配置 | gateway config.json 的 `hooks.enabled` + `hooks.processes.capture_memory.*` |
-| 生效方式 | 改配置后 `POST /reload`（见 `picoclaw-config-reload` 技能），**不要重启** |
-
-### 生成的每日笔记 agent 怎么用（源码核实 2026-11-29）
-
-**主动注入，非按需检索**——脚本不用教 agent 去读文件，PicoClaw 原生会把记忆拼进 system prompt：
-
-- `pkg/agent/memory.go:134` `GetMemoryContext()` = 长期记忆 `MEMORY.md` + `GetRecentDailyNotes(3)`（最近 **3 个自然日**的笔记）。
-- `pkg/agent/context.go:309-317` 包成 `PromptPart`（`ID=context.memory`, `Title=memory`, 前缀 `# Memory`），内分 `## Long-term Memory` 与 `## Recent Daily Notes` 两块，直接进 system prompt。
-- 因此每日笔记在其后 **3 天内每轮自动可见**；第 4 天起退出窗口（文件仍在磁盘，届时要用才需主动读）。
-- `GetRecentDailyNotes(3)` 按自然日取 `today / today-1 / today-2` 三个 `YYYYMMDD.md`；本技能 04:50 写的是**前一天**，写入当天即在窗口内。
-- mtime 缓存（`context.go:344-379`）会在笔记文件变动后触发 system prompt 重建，新笔记下一轮即生效，无需 reload。
-- 这是 PicoClaw 原生机制，与本技能无关——本技能只负责按正确日期把文件写到对的位置。
 
 ## 脚本
 
@@ -110,17 +88,22 @@ memory/inbox/turns.jsonl        ← 原始 turn（user + final + scope），只�
 | `scripts/capture_hook.py` | process hook：收 turn_end → 追加 inbox。全频道（默认不过滤），可用 env `MEMORY_CAPTURE_CHANNELS` 限定为任意频道，如 `weixin,qq,wecom,dingtalk,feishu`。 |
 | `scripts/refine_daily.py` | 三段式：`collect` 采集近 3 天 sessions+inbox→候选包（不截断/不分类）+ 原始证据归档；`apply` 按 agent 写的 decisions.json 校验锚点后渲染今日笔记；`status` 看状态。 |
 | `scripts/guard_memory_size.py` | 检测 MEMORY.md 大小，超限输出 `OVER` 信号（不推送）。 |
+| `scripts/archive_picoclaw_sessions.py` | **旧会话批量归档编排器**（2026-12-14 从 mindvault 蒸馏）。合并多来源 session→去重→转换→归档，支持 `--all/--keys/--clean/--dry-run`；`--verify` 只读自校验（分片/索引/role/时间戳/统一索引一致性/来源可追溯）。详见 `reference/session-archive.md`。 |
+| `scripts/mv_archive_export.py` | 蒸馏自 mindvault v1.2.6 `archive_export.py` 的 openclaw-only 归档引擎（去 marvis/workbuddy），输出格式 v3.1 逐字节兼容，urls/files 改保序去重可复现。 |
+| `scripts/picoclaw_to_mindvault.py` | PicoClaw 扁平 jsonl → mindvault openclaw 嵌套格式转换层（原样复制，未改源码）。 |
+| `scripts/mv_jsonl_to_md.py` | jsonl 归档 → Markdown 阅读器（`--style minimal` 仅 user/agent）。 |
+| `reference/session-archive.md` | 归档方案全文：why、数据流、字段映射、踩坑（cron label 撞车/双源合并/滚动压缩/统一索引 schema）、验证记录。 |
 | `reference/review-rules.md` | 从 agent-memory-sync 摘出的精简审核规则（约 4.9KB）：质量门槛/默认丢弃/合并/reason 枚举/S1-S4 分级/摘要软性精简/decisions.json 格式。4:50 审核 agent 读它作判断标准，免啃 47KB 全文。技能已删，其余设计见 `reference/memory-sync-borrowings.md`。 |
 
 ## 部署步骤（一次性）
 
 ### 1. 配置 process hook（用已授权的 reload 脚本写 gateway config）
 ```sh
-CFGTOOL=/vol3/1000/picoclaw/skills/picoclaw-config-reload/scripts/picoclaw_reload.py
+CFGTOOL=/vol3/1000/workspace/skills/picoclaw-config-reload/scripts/picoclaw_reload.py
 python3 $CFGTOOL set hooks.enabled true
 python3 $CFGTOOL set hooks.processes.capture_memory.enabled true
 python3 $CFGTOOL set hooks.processes.capture_memory.transport stdio
-python3 $CFGTOOL set 'hooks.processes.capture_memory.command' '["python3","/vol3/1000/picoclaw/skills/memory-capture/scripts/capture_hook.py"]'
+python3 $CFGTOOL set 'hooks.processes.capture_memory.command' '["python3","/vol3/1000/workspace/skills/memory-capture/scripts/capture_hook.py"]'
 python3 $CFGTOOL set 'hooks.processes.capture_memory.observe' '["turn_end"]'
 # 重载生效
 python3 $CFGTOOL reload

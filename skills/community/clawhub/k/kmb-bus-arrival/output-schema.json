@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "KMB Bus Arrival result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "route",
+    "query",
+    "matches",
+    "candidates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "status": {
+      "enum": [
+        "OK",
+        "SERVED",
+        "STOP_NOT_SERVED",
+        "AMBIGUOUS_STOP",
+        "ROUTE_NOT_FOUND",
+        "NO_ETA_AVAILABLE",
+        "PARTIAL_DATA",
+        "UPSTREAM_UNAVAILABLE",
+        "INVALID_INPUT"
+      ]
+    },
+    "route": {
+      "type": "string"
+    },
+    "query": {
+      "type": "object"
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/match"
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/match"
+      }
+    },
+    "candidate_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failed_directions": {
+      "type": "array",
+      "items": {
+        "enum": ["outbound", "inbound"]
+      }
+    },
+    "static_data_stale": {
+      "type": "boolean"
+    },
+    "static_data_age_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source": {
+      "type": "string"
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "agent_instruction": {
+      "type": "string"
+    },
+    "display_text": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    },
+    "data_errors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "route_info": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "stops": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "definitions": {
+    "match": {
+      "type": "object",
+      "properties": {
+        "stop_id": {
+          "type": "string"
+        },
+        "name_en": {
+          "type": "string"
+        },
+        "name_tc": {
+          "type": "string"
+        },
+        "direction": {
+          "enum": ["outbound", "inbound"]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "destination_en": {
+          "type": ["string", "null"]
+        },
+        "destination_tc": {
+          "type": ["string", "null"]
+        },
+        "match_type": {
+          "enum": ["exact", "partial"]
+        },
+        "match_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "etas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["eta", "minutes"],
+            "properties": {
+              "eta": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "remark_en": {
+                "type": ["string", "null"]
+              },
+              "remark_tc": {
+                "type": ["string", "null"]
+              },
+              "remark_sc": {
+                "type": ["string", "null"]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "remarks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "coordinates": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

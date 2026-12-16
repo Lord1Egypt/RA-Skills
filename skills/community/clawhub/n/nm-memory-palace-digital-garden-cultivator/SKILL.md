@@ -1,7 +1,7 @@
 ---
 name: digital-garden-cultivator
 description: Manages digital garden notes, link structures, and health metrics
-version: 1.10.3
+version: 1.10.6
 triggers:
   - digital-garden
   - knowledge-base
@@ -50,7 +50,7 @@ python -m memory_palace.garden_metrics path/to/garden.json --format brief
 - Connecting notes, skills, and palaces through bidirectional links
 - Incubating ideas before formalizing as documentation
 - Creating discovery paths for navigating information
-- Managing content lifecycle (seedling → growing → evergreen)
+- Managing content lifecycle (seedling to growing to evergreen)
 
 ## When NOT To Use
 

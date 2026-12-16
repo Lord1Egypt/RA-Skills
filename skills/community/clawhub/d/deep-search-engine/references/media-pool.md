@@ -14,9 +14,9 @@
 
 ## 池实例格式
 
-池实例由各任务/项目自建维护（本 skill 不内置池，避免跨项目数据耦合）。当前唯一实例：
+池实例由各任务/项目自建维护（本 skill 不内置池，避免跨项目数据耦合）。示例：
 
-- `<workspace>/pr-monitor/config/syndication-pool.yaml`（v1.3，40+ 域名，含 GNews 可索引性实测标注）；该路径是发布脱敏占位符，运行时从你自己的项目工作区解析
+- `<workspace>/config/syndication-pool.yaml`；运行时从自己的项目工作区解析
 
 模板结构：
 

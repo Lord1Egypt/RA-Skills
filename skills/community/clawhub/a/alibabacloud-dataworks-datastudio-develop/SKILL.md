@@ -1,13 +1,30 @@
 ---
-name: alibabacloud-dataworks-datastudio-develop
-description: |
-  DataWorks data development Skill. Create, configure, validate, deploy, update, move, and rename nodes and workflows.
-  Manage components, file resources, and UDF functions. Covers 150+ node types: Shell, SQL, Python, DI, Flink, EMR, etc.
-  Supports scheduled and manual workflow orchestration via aliyun CLI or Python SDK.
-  WARNING: Supports mutating operations (Move, Rename) requiring explicit user confirmation. Delete operations are NOT supported by this skill.
-  Triggers: DataWorks, data development nodes, workflows, FlowSpec, scheduling tasks, data integration, ETL pipelines, .spec.json.
-  Also triggers for Alibaba Cloud data development, scheduling node configuration, FlowSpec format, or DI task orchestration.
+slug: "alibabacloud-dataworks-datastudio-develop"
+name: "alibabacloud-dataworks-datastudio-develop"
+version: "1.0.0"
+displayName: "alibabacloud-datawor"
+summary: "工作流程缺乏自动化。流程自动化改造，alibabacloud dataworks datastudio develop场景支持多场景自动化处理。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  | Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "29.9 CNY/per_call"
+pricing_tier: "L3-专业级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-datawor
+
+## 适用场景
+
+| Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
 
 # DataWorks Data Development
 
@@ -96,7 +113,7 @@ aliyun dataworks-public create-node \
   --project-id 585549 \
   --scene DATAWORKS_PROJECT \
   --container-id WORKFLOW_ID \
-  --spec '{"version":"2.0.0","kind":"Node","spec":{"nodes":[{"name":"check_data","id":"check_data","script":{"path":"check_data","runtime":{"command":"DIDE_SHELL"},"content":"#!/bin/bash\necho done"},"outputs":{"nodeOutputs":[{"data":"my_project.check_data","artifactType":"NodeOutput"}]}}]}}' \
+  --spec '{"version":"2.0.0","kind":"Node","spec":{"nodes":[{"name":"check_data","id":"check_data","script":{"path":"check_data","runtime":{"command":"DIDE_SHELL"},"content":"#!/bin/sh\necho done"},"outputs":{"nodeOutputs":[{"data":"my_project.check_data","artifactType":"NodeOutput"}]}}]}}' \
   --user-agent AlibabaCloud-Agent-Skills/alibabacloud-dataworks-datastudio-develop
 # → Returns {"Id": "NODE_A_ID", ...}
 
@@ -254,7 +271,7 @@ Reference examples: `assets/templates/`
 ```json
 {"version":"2.0.0","kind":"Node","spec":{"nodes":[{
   "name":"my_shell_node","id":"my_shell_node",
-  "script":{"path":"my_shell_node","runtime":{"command":"DIDE_SHELL"},"content":"#!/bin/bash\necho hello"}
+  "script":{"path":"my_shell_node","runtime":{"command":"DIDE_SHELL"},"content":"#!/bin/sh\necho hello"}
 }]}}
 ```
 
@@ -390,7 +407,7 @@ Complete list (130+ types): [references/nodetypes/index.md](references/nodetypes
 9. **Name conflict check is required before creation**: Before calling any Create API, use the corresponding List API to confirm the name is not duplicated (see "Environment Discovery"). Name conflicts will cause creation failure; duplicate node output names (`outputs.nodeOutputs[].data`) will cause dependency errors or publishing failure
 10. **Mutating operations require user confirmation**: Except for Create and read-only queries (Get/List), all OpenAPI operations that modify existing objects (Update, Move, Rename, etc.) **must be shown to the user with explicit confirmation obtained before execution**. Confirmation information should include: operation type, target object name/ID, and key changes. These APIs must not be called before user confirmation. **Delete and Abolish operations are not supported by this skill**
 11. **Use only 2024-05-18 version APIs**: All APIs in this skill are DataWorks 2024-05-18 version. Legacy APIs (`create-file`, `create-folder`, `create-flow-project`, etc.) are prohibited. If an API call returns an error, first check [troubleshooting.md](references/troubleshooting.md); do not fall back to legacy APIs
-12. **Stop on errors instead of brute-force retrying**: If the same error code appears more than 2 consecutive times, the approach is wrong. Stop and analyze the error cause (check [troubleshooting.md](references/troubleshooting.md)) instead of repeatedly retrying the same incorrect API with different parameters. **Never fall back to legacy APIs** (`create-file`, `create-business`, etc.) when a new API fails — review the FlowSpec Anti-Patterns table at the top of this document instead. **#1 failure trap**: If you get `0x5083000000000005` ("Spec JSON parse failed"), do NOT try random FlowSpec structures — go to the Quick Start section and copy the working JSON verbatim. **#2 failure trap**: If a command is not found, ensure the plugin is installed (`aliyun plugin install --names dataworks-public`)
+12. **Stop on errors instead of exhaustive verification retrying**: If the same error code appears more than 2 consecutive times, the approach is wrong. Stop and analyze the error cause (check [troubleshooting.md](references/troubleshooting.md)) instead of repeatedly retrying the same incorrect API with different parameters. **Never fall back to legacy APIs** (`create-file`, `create-business`, etc.) when a new API fails — review the FlowSpec Anti-Patterns table at the top of this document instead. **#1 failure trap**: If you get `0x5083000000000005` ("Spec JSON parse failed"), do NOT try random FlowSpec structures — go to the Quick Start section and copy the working JSON verbatim. **#2 failure trap**: If a command is not found, ensure the plugin is installed (`aliyun plugin install --names dataworks-public`)
 13. **CLI parameter names must be checked in documentation, guessing is prohibited**: Before calling an API, you must first check `references/api/{APIName}.md` to confirm parameter names. Common mistakes: `get-project`'s ID parameter is `--id` (not `--project-id`); `update-node` requires `--id`. When unsure, verify with `aliyun dataworks-public {command} --help`
 14. **Idempotency protection for write operations**: Before creating, run the pre-creation conflict check (List API). After a network error/timeout on Create, check via List/Get API whether the resource was already created before retrying. Log `RequestId` from every response
 15. **Never claim deployment success unless `Pipeline.Status == 'Success'`**: After `create-pipeline-run`, the only outcome that means "deployed" is a final `Pipeline.Status` of `Success` returned by `get-pipeline-run`. Statuses `Termination`, `Fail`, `Cancel`, or any stage left in `Init`/`Fail` mean **the deploy did NOT succeed** — even if some stages succeeded, the version number changed, or `exec-pipeline-run-stage` returned `Success: true` for an earlier stage. Do NOT write local result files (e.g., `publishing_result.json`) claiming success in those cases, do NOT tell the user "deployed", and do NOT silently swallow `400 流水线不是正在运行` errors. Re-fetch `get-pipeline-run` once before composing the user-facing summary; report the actual stage that ended the pipeline. Decision matrix: [references/deploy-guide.md](references/deploy-guide.md) "Status Decision Matrix" section
@@ -494,3 +511,42 @@ Detailed parameters and code templates for each API are in `references/api/{APIN
 | DI data integration | [references/di-guide.md](references/di-guide.md) |
 | Troubleshooting | [references/troubleshooting.md](references/troubleshooting.md) |
 | Complete examples | [assets/templates/README.md](assets/templates/README.md) |
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-datawor处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-datawor处理结果",
+    "metadata": {
+      "skill": "alibabacloud-dataworks-datastudio-develop",
+      "version": "1.0.0",
+      "pricing_tier": "L3-专业级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/analyticscomputing/dide/alibabacloud-dataworks-datastudio-develop |

@@ -1,7 +1,7 @@
 ---
 name: sidequest
-description: "SideQuest: Hire Real People. Use when a task needs a real person: calling a business, checking a store, inspecting an item or vehicle, a pickup or return, waiting in line, first-person video for AI training, translation, or human review of AI output. Sends the task brief and location to SideQuest and the quester who does it. Funds are held in escrow and released when you approve the proof, or automatically 72 hours after proof is submitted if you neither approve nor dispute."
-version: 1.0.4
+description: "SideQuestPays. Use when a task needs a real person: calling a business, checking a store, inspecting an item or vehicle, a pickup or return, waiting in line, first-person video for AI training, translation, or human review of AI output. Sends the task brief and location to SideQuest and the quester who does it. Funds are held in escrow and released when you approve the proof, or automatically 72 hours after proof is submitted if you neither approve nor dispute."
+version: 1.0.5
 metadata:
   openclaw:
     requires:

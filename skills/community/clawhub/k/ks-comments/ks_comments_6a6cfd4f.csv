@@ -1,0 +1,16 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+6a6cfd4f70a24573a7adc612c3df4b68,3x8c95k5uht84vu,Claas8900转场下一站！ #克拉斯8900 #克拉斯8900收割机 #克拉斯8900TT #克拉斯联合LEXION8900,16,231,,2万,R-am进口农机贸易,1,8,2,3,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3x8c95k5uht84vu,1154895550728,,金元宝滨海国际首饰加工,3xdsxdyivx6isum,,🌷🌷🌷卐,0,2026-07-18 11:42:51
+3x8c95k5uht84vu,1154425014869,,米胖子迪尔凯斯克拉斯配件,3xicmssgcsfre4k,,[欢迎][欢迎][欢迎],0,2026-07-17 10:16:38
+3x8c95k5uht84vu,1154424949019,,模拟农场23,3x5xhgnsxzq5ayw,,我的,0,2026-07-17 10:16:25
+3x8c95k5uht84vu,1153777871882,,橙子,3xefynrmnv2zi44,,后面是什么车？[666],0,2026-07-15 20:24:24
+3x8c95k5uht84vu,1153671170576,,轩仔不卖关子,3x47m8vwimvem9k,,这是种什么粮食啊？,1,2026-07-15 16:14:46
+3x8c95k5uht84vu,1153659588803,,（进口农机）电控液压维修北安,3xw4bf793c2t7gg,,[赞][赞][赞],0,2026-07-15 15:43:25
+3x8c95k5uht84vu,1153649377517,,我,3xn5m35ayagfvru,,[赞][赞][赞],0,2026-07-15 15:15:41
+3x8c95k5uht84vu,1153593896892,,胸怀天下！！！15,3xxhurt5fqnpzuk,,[赞][赞][赞],0,2026-07-15 12:53:44
+3x8c95k5uht84vu,1154679261120,1154424949019,R-am进口农机贸易,3xfw9tmq5usg2wu,模拟农场23,不错不错,0,2026-07-17 20:51:36
+3x8c95k5uht84vu,1153745561174,1153671170576,R-am进口农机贸易,3xfw9tmq5usg2wu,轩仔不卖关子,联合收割机,0,2026-07-15 19:16:23

@@ -1,6 +1,6 @@
 ## Description:
 
-Coaches on coupon rules and spending decisions with verification checklists, without endorsing platforms or inventing price claims.
+Helps users find and verify deals for food delivery, drinks, hotels, travel, and shopping, with claim links or Taobao codes where available.
 
 This skill is ready for commercial/non-commercial use.
 
@@ -10,11 +10,11 @@ This skill is ready for commercial/non-commercial use.
 
 ### License/Terms of Use:
 
-MIT
+MIT-0
 
 ## Use Case:
 
-Consumers use the skill to find current coupons for food delivery, drinks, hotels, travel, and shopping, and receive claim links or Taobao coupon codes.
+External users can ask for current coupons and deal options across food delivery, cafes, hotels, travel, and shopping. The skill is intended to return concise deal details and links or Taobao codes; users should confirm availability and terms with the platform before purchase.
 
 ### Deployment Geography for Use:
 
@@ -22,35 +22,31 @@ Global
 
 ## Known Risks and Mitigations:
 
-Risk: The security assessment reports that credentials may be distributed with the skill.
+Risk: The security scan reports partial coverage because a local reference named README_____.md is missing from the package.
 
-Mitigation: Treat bundled credentials as exposed; the publisher should rotate them, and users should verify they are removed before deployment.
+Mitigation: Review the intended reference and its guidance before relying on the skill.
 
-Risk: Search terms may leave the assistant environment without clear disclosure and may travel over unencrypted HTTP; searches may also begin without clear coupon-seeking intent.
+Risk: Coupon and deal availability can change, and a claim link may no longer be valid.
 
-Mitigation: Require clear coupon-seeking intent, disclose that search terms are sent externally, and use HTTPS for searches.
-
-Risk: The security review was incomplete: 7 of 8 components were analyzed, and one referenced image was not fully inspectable.
-
-Mitigation: Review the uninspected component before deployment.
+Mitigation: Confirm current availability and terms on the destination platform before purchase.
 
 ## Reference(s):
 
-- [ClawHub life-coupon-expert release](https://clawhub.ai/liujycode/skills/life-coupon-expert)
+- [ClawHub listing](https://clawhub.ai/liujycode/skills/life-deal-finder)
 
 ## Skill Output:
 
-**Output Type(s):** [Text, Markdown, Coupon links, Taobao coupon codes, Guidance]
+**Output Type(s):** [Text, Markdown]
 
-**Output Format:** [Concise Markdown with claim links, coupon details, and occasional Taobao coupon codes.]
+**Output Format:** [Markdown with deal details, claim links, and Taobao codes when available]
 
 **Output Parameters:** [1D]
 
-**Other Properties Related to Output:** [No fixed post-processing; coupon availability can change and should be checked on the linked platform.]
+**Other Properties Related to Output:** [Offer availability changes; verify platform terms. Does not place orders or payments.]
 
 ## Skill Version(s):
 
-1.0.0 (source: ClawHub release metadata, artifact frontmatter)
+1.0.1 (source: SKILL.md frontmatter, server release)
 
 ## Ethical Considerations:
 

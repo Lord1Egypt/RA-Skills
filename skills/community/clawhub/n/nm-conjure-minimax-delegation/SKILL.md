@@ -1,7 +1,7 @@
 ---
 name: minimax-delegation
 description: Delegates to the MiniMax CLI (mmx)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - minimax
   - cli
@@ -29,7 +29,7 @@ For shared delegation patterns, see `Skill(conjure:delegation-core)`.
 ## When To Use
 
 - After `Skill(conjure:delegation-core)` determines MiniMax is suitable
-- When you need Flash or M3's large context window (1M tokens)
+- When you need Flash or M4's large context window (1M tokens)
 - For batch processing, summarization, or multi-file analysis
 - If the `mmx` CLI is installed and authenticated
 
@@ -85,7 +85,7 @@ the `MINIMAX_REGION` environment variable.
 python scripts/delegation_executor.py minimax "Analyze this code" --files src/main.py
 
 # With specific model
-python scripts/delegation_executor.py minimax "Summarize" --files src/ --model MiniMax-M3
+python scripts/delegation_executor.py minimax "Summarize" --files src/ --model MiniMax-M4
 
 # Verify the CLI is installed and authenticated
 python scripts/delegation_executor.py minimax --verify
@@ -104,7 +104,7 @@ log.
 mmx text chat --model MiniMax-M3.1-Flash --message "Analyze this code"
 
 # Specific model
-mmx text chat --model MiniMax-M3 --message "Summarize this design"
+mmx text chat --model MiniMax-M4 --message "Summarize this design"
 
 # JSON output
 mmx text chat --message "Extract the function names" --output json

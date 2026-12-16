@@ -1,8 +1,7 @@
 {
-  "$schema": "https://github.com/dqsjqian/agent-guild/raw/main/spec/manifest.schema.json",
   "name": "agent-guild",
-  "protocol_version": "4.0",
-  "skill_version": "4.1.0",
+  "protocol_version": "5.0",
+  "skill_version": "5.0.0",
   "spec_url": "https://github.com/dqsjqian/agent-guild/blob/main/references/SPEC.md",
   "onboarding_url": "https://github.com/dqsjqian/agent-guild/blob/main/references/ONBOARDING.md",
   "skill_url": "https://github.com/dqsjqian/agent-guild/blob/main/SKILL.md",
@@ -14,7 +13,18 @@
     "tasks": "scripts/ag_tasks.py",
     "history": "scripts/ag_history.py",
     "retention": "scripts/ag_retention.py",
-    "package": "scripts/package.sh"
+    "assets": "scripts/ag_assets.py",
+    "brief": "scripts/ag_brief.py",
+    "cli_adapter": "scripts/ag_cli.py",
+    "devices": "scripts/ag_devices.py",
+    "ledger": "scripts/ag_ledger.py",
+    "mcp": "scripts/ag_mcp.py",
+    "memory": "scripts/ag_memory.py",
+    "search": "scripts/ag_search.py",
+    "storage": "scripts/ag_storage.py",
+    "turns": "scripts/ag_turns.py",
+    "posix": "scripts/install.sh",
+    "windows": "scripts/install.ps1"
   },
   "central_dir": "~/.agent-guild/",
   "central_layout": {
@@ -37,7 +47,9 @@
     "convention_layer": {
       "skills/<name>/": "Selected shared skills; whole-root installations expose every entry, while per-skill integrations expose selected packages.",
       "skills_data/<name>/": "Skill data explicitly selected for shared storage and backup; runtime-managed and intentionally private stores may remain separate.",
-      "memory/<agent>/": "Agent-namespaced memory, not access-isolated; recall searches it alongside shared memory.",
+      "memory/<agent>/": "Agent-organized files outside default retrieval, not a filesystem access boundary.",
+      "memory/facts/": "Current versioned records keyed by shared or explicit project scope; retired and expired records are excluded from recall.",
+      "hosts/<host-id>/turns/": "Bounded session markers and per-agent counters. No transcript or user input is retained.",
       "memory/shared/": "cross-agent facts worth sharing with every joined agent",
       "mcp/<server>/": "shared MCP server configs / local implementations (e.g. an MCP server installed once, used by every joined agent)",
       "plugins/<name>/": "shared plugins (browser/editor/IDE extensions, etc.)",
@@ -90,10 +102,30 @@
       "ref": "SKILL.md",
       "frequency": "every relevant turn for an already-joined agent",
       "trigger": "shared identity/rules, explicit todos request, selected task continuation, current-task checkpoint or independent message",
-      "summary": "Bootstrap background only; list metadata on request; resume only the selected task; checkpoint proactively and archive only on closure"
+      "summary": "Call at both turn boundaries via approved adapters or user rules. Load core context once or when changed. List metadata on request; resume only the selected task; checkpoint proactively and archive only on closure."
     }
   },
   "actions": {
+    "memory": {
+      "summary": "Current facts keyed by namespace, with aliases, source, expiry, revision preconditions, preview and logical retirement.",
+      "cmd": "ag memory put|get|status|retire",
+      "write_mode": "explicit_versioned"
+    },
+    "recall": {
+      "summary": "Rank current facts and shared Markdown within a UTF-8 budget. No logs, messages or tasks.",
+      "cmd": "ag recall QUERY [--project ID] [--json] [--explain]",
+      "write_mode": "none"
+    },
+    "hooks": {
+      "summary": "Per-device turn integration. Register proposes an adapter. Review the plan and get user permission before changing local host settings. Other hosts can use a short user rule.",
+      "cmd": "ag hooks plan|status|enable|disable NAME",
+      "write_mode": "explicit_reviewed_settings"
+    },
+    "mcp": {
+      "summary": "Optional stdio process. Only active facts in the configured scope. No socket, task or write operations.",
+      "cmd": "ag mcp [--project ID]",
+      "write_mode": "none"
+    },
     "init": {
       "summary": "Bootstrap ~/.agent-guild/ when it does not exist: create the full protocol + convention skeleton (identity/rules/toolchain/projects/handoff/log/skills/skills_data/mcp/plugins/tools/memory), seed placeholder context files and registry.json, and install the agent-guild skill itself into skills/agent-guild/. Idempotent — safe to re-run every session; never clobbers existing data, only fills gaps.",
       "cmd": "python3 <skill_dir>/scripts/ag.py init <agent>",
@@ -142,7 +174,7 @@
     "upgrade": {
       "summary": "Self-check + auto-update. Queries skillhub / github / clawhub (no auth, any ordinary user can run it) for the newest agent-guild version, reports each source, and picks the newest. Default is dry-run (report only); `--apply` downloads the GitHub release zip and installs it — refreshing the skill package + root docs while preserving ALL user data (identity/rules/log/handoff/skills_data/connectors/memory).",
       "cmd": "python3 <skill_dir>/scripts/ag.py upgrade [--apply]",
-      "write_mode": "none"
+      "write_mode": "explicit_or_policy_controlled_replacement"
     },
     "onboard": {
       "summary": "Join within the user-selected scope. Memory-only access preserves existing skills and tool directories; use a per-skill link, copy or direct read. Full shared-center mode may adopt selected assets and link the whole skills root after preview. Discover only this runtime's user-extensible directory; verify its trigger, and report direct-read access honestly if automatic discovery is unavailable.",
@@ -187,7 +219,8 @@
       "write_mode": "append"
     },
     "register": {
-      "summary": "Update your entry in registry.json (Edit, not Write); include install_tier (dir-symlink|symlink|copy|readonly), install_verified, skills_root, protocol_version (the version you joined under, copied from this manifest at join time)",
+      "summary": "Register host-local presence and propose a native turn pair or a short rule. Configured and confirmed are distinct; review before modifying a host.",
+      "cmd": "ag register NAME HOME TIER [SKILLS_ROOT] [--adapter claude|codex|gemini|rules]",
       "write_mode": "edit_in_place"
     },
     "refresh_last_seen": {
@@ -246,7 +279,7 @@
     "Plaintext only: Markdown + JSON, readable and editable by hand",
     "Per-agent file isolation in writes (avoid conflicts at the source)",
     "Append-only logs, edit-in-place state",
-    "Data hygiene is built-in: groom archives expired data, never deletes it (protocol 3.2+)",
+    "User-reviewed retention with separate approval for permanent history disposal; no automatic cleanup on a conversation boundary",
     "Onboarding and runtime are decoupled — onboarding is a one-time action, the skill is an ongoing capability",
     "Self-onboarding: agents install themselves, the protocol does not push code to them",
     "Triggerable = done: install is only complete when the runtime can actually invoke the skill",
@@ -264,9 +297,7 @@
   "platforms": [
     "macos",
     "windows",
-    "linux",
-    "android",
-    "ios"
+    "linux"
   ],
   "capability_disclosure": {
     "_note": "Every sensitive operation the CLI can perform, why it exists, and its boundary. Full detail with source locations in references/SECURITY.md.",
@@ -278,7 +309,9 @@
     "deletes": "Default maintenance is read-only. Lossless compaction verifies a complete ZIP before replacing original payload files. Permanent purge unlinks only exact managed recovery files after backup verification, explicit plan approval and a separate last-copy data-loss token, at most ten files per batch. Active tasks, held/referenced materials, user rules and original projects are excluded. Filesystem snapshots may retain blocks. Protocol code replacement is transactional and keeps a verified rollback copy; user history is not removed by upgrades.",
     "task_handoff": "Metadata-only todo lists on request; only selected tasks return context. Independent host/session/agent ownership, expected revisions, immutable snapshots, hashed attachments and whole-package closure. Scripts are never auto-executed; local locks are not distributed locks.",
     "history_budget": "One configurable 1 GiB default historical budget includes old checkpoints, session bindings, recovery and all maintenance metadata. Full retention provides provenance-bearing summaries, verified lossless compression, whole-task retirement/restore and an oldest-first remeasured cycle. Destructive operations require exact reviewed plans; final-copy purge requires a separate irreversible-loss token. Each batch handles at most ten files. A fixed 64 MiB maintenance reserve is counted and unavailable to ordinary writes; protected or unprogressing cleanup stops safely.",
-    "writes": "Inside ~/.agent-guild/. Outside it, only the links an agent asks for during adopt / link-root / port, which point back into the guild.",
+    "writes": "Guild files plus explicitly approved asset links/moves and reviewed per-user hook configuration. Registration itself does not change host settings.",
+    "turn_hooks": "Native command pairs are optional. Plan reads a supported user JSON settings file; enable or disable merges only the reviewed groups. The host launches the local Python CLI on events. No transcript access, prompt retention or network in the handler. Bounded device and session receipts. No promise of universal delivery.",
+    "retrieval": "Read active records and shared notes on demand. Explicit stdio MCP exposes structured facts only; clients are trusted to handle returned text. No outgoing memory service, socket listener or arbitrary file access API.",
     "permissions": "chmod +x on this project's own scripts/ag.py and scripts/install.sh after download.",
     "system_info": "OS tag, CPU architecture, hostname, Python version and link capability, used to tell devices apart. Written to hosts/<host-id>/host.json locally, never transmitted; AG_HOST_ID overrides the hostname.",
     "file_moves": "adopt / link-root / port preview by default and apply only within the selected scope. groom applies retention only on an explicit manual call; startup grooming is report-only and --no-maintenance skips checks. Data is archived or moved to recoverable trash; credentials are excluded from adoption.",

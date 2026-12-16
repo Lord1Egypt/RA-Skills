@@ -2,7 +2,7 @@
 name: elegant-code
 description: |
   Guide minimal code via a decision ladder with full safety, edge, and negative-case coverage
-version: 1.10.3
+version: 1.10.6
 triggers:
   - minimalism
   - yagni
@@ -209,6 +209,11 @@ Treat tool output as *candidates*, not verdicts. Code reachable
 only via reflection, dynamic dispatch, or framework magic can be
 flagged as dead while being live. Cross-check against the
 negligence floor before deleting anything.
+
+A ladder step that rewrites code instead of deleting it has a
+spec already: the old version. Run the differential test in
+imbue's `proof-of-work/modules/verifier-integrity.md` (Guard 7)
+and expect no differing input.
 
 ## How this composes
 

@@ -509,6 +509,27 @@ rather than a failure, score against baseline on mechanical proxies.
 A component whose absence changes nothing was decoration, however
 beautiful.
 
+**Anti-vacuity** (added 2026-12-14, after Maxim). Before accepting
+a test as evidence for a mechanism, replace the mechanism with a
+deliberately simpler operation that lacks the property under
+investigation — a constant predictor, a shuffled input, a parent
+returned unchanged. If the acceptance criteria still pass, revise
+the test or narrow the claim. A test that cannot fail for the
+reason you care about is not evidence; it is decoration with
+a p-value.
+
+**Claims expire with their implementation** (added 2026-12-14,
+after Maxim). A result is attached to a combination — code
+revision, skill version, model, prompting arrangement, retrieval
+implementation, instrument, environment. When a relevant
+dependency changes, the historical result stands and its
+applicability becomes a question: grade it *previously
+demonstrated, current implementation unverified* (Stale) until
+re-validated. Expiry is event-triggered, not only
+calendar-triggered, and Stale blocks release claims. The citizen
+may continue; the evidence about its faculties may need to be
+earned again.
+
 ## 6. Exercises
 
 1. **Cold stranger.** Hand your fold, scene, and ledger to a reader

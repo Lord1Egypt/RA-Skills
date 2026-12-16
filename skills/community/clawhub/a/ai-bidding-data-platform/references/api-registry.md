@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: ai-bidding-data-platform/1.0.11
+X-Skill-Package: ai-bidding-data-platform/1.0.12
 X-Skill-Source: clawhub/zhiliaobiaoxun
 ```
 <!-- request-identity:end -->
@@ -14,7 +14,7 @@ POST `https://mcp-server.zhiliaobiaoxun.com/api_v2/` + 工具名。所有请求�
 ```text
 X-API-Key: 当前已配置的平台Key
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: ai-bidding-data-platform/1.0.11
+X-Skill-Package: ai-bidding-data-platform/1.0.12
 X-Skill-Source: clawhub/zhiliaobiaoxun
 Content-Type: application/json
 ```
@@ -139,12 +139,12 @@ Content-Type: application/json
 | query_bids_advanced | 中标记录，match_modes=["winner"] | 2 |
 | get_company_partners | 合同客户/供应商，与企业股东不同 | 3 |
 
-详情链接遵循 SKILL.md 的分享与导出规则。仅在确认是查询本人私聊时，可按需展示原始详情链接。群聊、转发、报告、表格、截图以及接收者不明时，省略整条签名链接，包括路径和查询参数中的签名。只引用已核实的公开原文地址，缺失时保留纯文本。联系人工具的脱敏号码不得自行补全。
+企业签名页不外发。公告链接见 SKILL.md 分享与导出规则。脱敏电话不得补全。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: ai-bidding-data-platform/1.0.11
+X-Skill-Package: ai-bidding-data-platform/1.0.12
 X-Skill-Source: clawhub/zhiliaobiaoxun
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

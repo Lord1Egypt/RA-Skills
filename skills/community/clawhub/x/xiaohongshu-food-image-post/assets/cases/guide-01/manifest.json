@@ -1,0 +1,87 @@
+{
+  "id": "guide-01",
+  "category": "guide",
+  "title": "对自己的南京穷游攻略满意到睡不着觉。。。",
+  "source_url": "https://www.xiaohongshu.com/explore/69d8a6ff0000000023005234",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "对自己的南京穷游攻略满意到睡不着觉。。。",
+  "declared_image_count": 6,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg321i0elmfna6g5nr5bk00bm5iq0r0pbg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-01/page-01.webp",
+      "bytes": 138508,
+      "sha256": "65427069da314eb34899ad63b2ac5999451702f06e708e1e4631b902001b1c07"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjqcg5nr5bk00bm5i193rmho",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-01/page-02.webp",
+      "bytes": 131930,
+      "sha256": "87424c143898219e5f3947bd7a681281e47392abdcaef1712e6a331b7895fb58"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjqb05nr5bk00bm5iefgf7a0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-01/page-03.webp",
+      "bytes": 111552,
+      "sha256": "223698fc034aaa1a281055f72af8194851b7c9914bbf000a656928fd3cb16225"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjq9g5nr5bk00bm5irpqj2so",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-01/page-04.webp",
+      "bytes": 139248,
+      "sha256": "8ebda89792ab9637d557c17ce84f107923a31e5a7da7fecd799e730b642368f1"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg321i0elmfna605nr5bk00bm5invkc7t8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-01/page-05.webp",
+      "bytes": 61872,
+      "sha256": "443b1be73440223df77bd00c6959b3e39d78e9cbfd084d1aa25efa15d6ab4d94"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjqbg5nr5bk00bm5iid7bm10",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-01/page-06.webp",
+      "bytes": 88054,
+      "sha256": "6873b77c36cedd7dcda23cfa1a1f433dc00703bffc6b734ec06ecd69d01ff342"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/guide-01/source-screenshot.png",
+    "status": "saved",
+    "bytes": 1433275
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

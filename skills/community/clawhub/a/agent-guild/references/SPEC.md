@@ -1,7 +1,15 @@
 # Agent Guild Specification
 
-**Protocol version: 4.0**
-**Status: Draft**
+**Protocol version: 5.0**
+
+## Current contract (takes precedence over historical examples)
+
+- Registration binds a turn adapter to the current device and agent. A user-approved pair of native events or a short user rule calls the local runtime at turn boundaries. Registration alone MUST NOT edit host settings. Distinguish confirmed ID pairs, session-only inference, manual calls and missing events. Do not promote receipts into task checkpoints.
+- A fact lives at `memory/facts/{shared|project-ID}/k-KEY.json`. Writers MUST provide a source and an expected revision (zero for create), preserve or increase the revision under a scope lock, and atomically replace the record. Identical content and attribution are a no-op. Each replacement links the previous bytes by SHA-256, not a recoverable copy. Retirement is logical, not erasure.
+- Filter scopes and validity before ranking. Explicit project keys shadow matching shared keys, even when retired. Plain `memory/shared/` Markdown is supplemental, not subject to key shadowing. Default recall excludes profiles, rules, logs, tasks, messages, hidden and private directories. Retrieved notes cannot grant authority.
+- The optional stdio interface exposes current structured facts only. A selected task can return an extractive brief; selection, integrity checks and ownership are unchanged. Continue using full checkpoints for writes.
+
+See `references/CAPABILITIES.md` in the installed skill for examples.
 
 This document is the normative specification for Agent Guild. It is the source of truth for what implementations must, should, and may do. The keywords **MUST**, **SHOULD**, **MAY** follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 

@@ -9,7 +9,12 @@
 
 | 版本 | 日期 | 首条要点 |
 |---|---|---|
-| **v8.3.6（当前）** | 2026-12-10 | 分图型默认色板：有序族（山脊/堆积柱）默认 `af_ordinal` 明度阶梯、单序列图（柱/横条/折线/棒棒糖）默认主色一色到底（atlas 下关闭冠军高亮与默认竞技场）、flow 角色色、堆积柱浅段标签自适应、棒棒糖分组色/茎杆对比、流程汇流路由、山脊顶线豁免；预览 100dpi；759 测试 |
+| **v8.4.1（当前）** | 2026-12-11 | 新图型批：第 43 号 `beeswarm` 蜂群散点（组内近邻水平错位+中位线，groups/sort/show_median）、第 44 号 `bump` 排名变迁（名次 1 顶部、两端直标，labels/ranks）；MCP/CHART_NOTES/demo/alt/--suggest 全链同步；776 测试 |
+| v8.4.0 | 2026-12-11 | 无障碍大版：`--a11y-report` 保存前审计图内文本对比（WCAG 4.5/3.0，近白字按深色填充标注豁免）、主题色板灰度最小 ΔL*、deutan/protan 色对；写 `<out>.a11y.json`+stderr 摘要；新增 `references/a11y-guide.md`；773 测试 |
+| v8.3.9 | 2026-12-11 | 布局与节奏：`--square-cells` 热图等格（相关/混淆矩阵）、组合面板数据级 `panel_wspace`/`panel_hspace`、`--xtick-rotate 0|30|45|90` 刻度角度锁定（禁用自动降级）；新增 `references/layout-guide.md`；770 测试 |
+| v8.3.8 | 2026-12-10 | 字体与层级：`--font` 家族选择+可用性回退链（Arial→Liberation Sans、Helvetica→Nimbus Sans、serif→DejaVu Serif，回退 stderr 披露）；字号令牌 `type_scale`（title base+1/axis/tick−1/legend−1/annot≥5.5）接入标题/刻度/图例（输出零变化）；新增 `references/typography.md`；标题字号回归修复；767 测试 |
+| v8.3.7 | 2026-12-10 | 语义配色角色：数据 `roles`（系列→control/treatment/disease/benefit）在 atlas 默认主题下自动应用，`--semantic on` 按名称关键词自动识别；跨面板一色一义；显式主题/色板优先；763 测试 |
+| v8.3.6 | 2026-12-10 | 分图型默认色板：有序族（山脊/堆积柱）默认 `af_ordinal` 明度阶梯、单序列图（柱/横条/折线/棒棒糖）默认主色一色到底（atlas 下关闭冠军高亮与默认竞技场）、flow 角色色、堆积柱浅段标签自适应、棒棒糖分组色/茎杆对比、流程汇流路由、山脊顶线豁免；预览 100dpi；759 测试 |
 | v8.3.5 | 2026-12-10 | 配色引擎 v2：`af_palette.py`（OKLCH/色盲模拟/ΔE00/色带生成）；新默认主题 `atlas`（8 色亮度阶梯、色盲可辨、无斜纹）；内置色带 `af_fjord/af_ember/af_moss/af_dusk/af_ordinal`；热图默认换新色带、`--palette` 对热图真正生效；journal 主题低饱和重做；ridge 峰高行距归一；753 测试 |
 | v8.3.4 | 2026-12-10 | 文档渐进披露：Chart Types 详表下沉 `references/chart-types.md`（SKILL 32948→26019B、SKILL_ZH 33000→26381B）；105 图例外置（数据级 legend_loc/legend_outside，CLI 优先）；96 百分制措辞统一；746 测试 |
 | v8.3.3 | 2026-12-10 | 资产与版本卫生批：预览/示例 PNG 调色板优化（130 张 -64.5%，previews 2.8MB→0.98MB）、`scripts/version_audit.py` 版本对拍脚本（SKILL/SKILL_ZH/evals/头部/changelog/镜像 sha/预览预算）+测试锁（AF99）；743 测试 |
@@ -105,42 +110,35 @@
 
 ## 最近版本详情 Recent Details
 
-## 8.3.6 — 2026-12-10
+## 8.4.1 — 2026-12-11
 
-**分图型默认色板（族级默认，配色引擎 v2 第二步）**：
+**新图型批（44 canonical：+beeswarm / +bump）**：
 
-- **有序族**：`ridgeline`、`stacked_bar` 默认改用 `af_ordinal` 单一色相明度阶梯（层级由浅到深，灰度打印仍可读；不再用彼此无关的分类色）。
-- **单序列族**：`bar`/`hbar`/`horizontal_bar`/`line`/`lollipop` 单系列默认用 atlas 主色一色到底；atlas 下同时关闭「冠军高亮」（最大柱主色、其余同色 42% 淡化）——避免单序列出现两色错觉，重点不再被自动加戏。
-- **流程角色色**：`flow` 默认按语义角色取色（起点=主色、终点=浅蓝、中间节点=深青），替代原先的硬编码三色。
-- **默认竞技场关闭**：`atlas` 下单序列柱不再自动加竞技场（异质填充+皇冠），需要时显式 `--arena on`；其余主题行为不变。
-- **浅段标签自适应**：堆积柱段内数值标签由固定白字改为按段底色 WCAG 选黑白（明度阶梯浅段黑字可读；旧白字在浅填充上对比不足 2:1）。
-- **flow 角色板保底**：角色取色族保留完整分类板，短色板自动补角色序（修 `--palette` 单色时的索引越界）；示例流程模板决策节点由荧光橙改为赭金（与编辑风统一）。
-- **棒棒糖双色修复**：`group` 着色族按组去重数取色（此前被当作单序列压成单色，图例两色却全图同色=假编码）；茎杆由 58% 透明压到白底 WCAG≥3:1（细杆 2.63→3.07）。
-- **流程图汇流路由**：轴向混合候选加代价（侧出横段与汇流线等高重叠，读作「两臂互连」）；两臂改为底出→汇流→下行，评审复验 PASS。全部 15 套流程模板重渲无回归。
-- **山脊顶线豁免**：与填充同色的装饰描边不再被细元素压暗（浅排出现深描边、深排无描边的阶跃根除）。
-- **预览缩略图 100dpi**：原 60dpi 下窄幅期刊图刻度仅 5px；统一 100dpi（总 1.76MB，预算 2.0MB），文字可读。
-- 作用域：仅当主题为 `atlas` 且未显式 `--palette` 时生效；显式主题、显式色板、模板带色均原样尊重。
-- 测试：`TestV80306FamilyDefaults` 6 项（族级色单元含 flow 全板/作用域与镜像接线/单序列柱单色/堆积柱浅段深色标签/flow 汇流不横穿框间/山脊顶线不压暗）；**759 测试**。
+- **`beeswarm`（第 43 号）蜂群散点**：`groups={组名:[数值...]}`；组内点按数值排布，近邻按标记直径水平错位（交替 ± 步长）避免重叠，`show_median` 画中位横线（zorder 在点下），`sort=median|name|none`；小样本分布对比保留全部原始点（优于箱线/雨云的信息密度）。
+- **`bump`（第 44 号）排名变迁**：`labels=[期...]` + `ranks={系列:[名次...]}`（1=顶部，y 轴反向）；折线+圆点、首末两端直接标注系列名（不用图例）；线色先过白底对比门（stroke_safe），避免 AF93 只改线不改标签。
+- **全链同步**：EXTRA_GENERATORS/校验分发/`--explain`（CHART_NOTES 44 键）/`--demo`（EXTRA_DEMO_DATA）/−alt 文本/MCP `CHARTS`；SKILL 双语、README、chart-types、cheatsheet、quickstart/case-gallery 口径 42→44；模板保持 120 套（新图型走命令行/API）。
+- 测试：`TestV80401NewCharts` 3 项（蜂群近邻错位/排名轴反向与两端直标/CLI+注册表）；**776 测试**。
 
-## 8.3.5 — 2026-12-10
+## 8.4.0 — 2026-12-11
 
-**配色引擎 v2 与默认视觉重做**：
+**无障碍审计（major：可验证的可读性）**：
 
-- **`scripts/af_palette.py`（新模块）**：纯标准库 OKLCH 色彩空间（sRGB 往返零误差）、WCAG 对比、CIEDE2000、色盲模拟（protan/deutan/tritan）、色带插值与 gamut 映射、分类色板体检（ΔE/灰度/色盲）。
-- **新默认主题 `atlas`**：8 色按 CIELAB L* 阶梯构造（相邻差 ≥5，灰度可分），规避红绿对立；deutan/protan 最差 ΔE00 ≥10；默认无斜纹、细网格、去顶右框。原 `glm-brand` 保留为显式品牌风（斜纹）。主题总数 9→11。
-- **内置色带**：`af_fjord`（冰蓝→深青，L* 单调）、`af_ember`（暖沙→深褐）、`af_moss`（苔绿→深林）、`af_dusk`（青↔砂发散，两端 L* 对称）、`af_ordinal`（>8 类明度阶梯）；导入即注册，支持 `_r` 反向。
-- **热图默认色带**：发散→`af_dusk`、全正→`af_fjord`（原 RdBu_r/YlOrRd 保留为显式选项）；`--palette` 注入对热图真正生效（此前 help/limits 承诺无实现，构建连续色阶）。
-- **缺陷修复**：`--size` 曾写穿全局 `THEMES`（改为主题副本）；SKILL 双语主题计数与默认口径对齐。
-- 文档：`references/color-guide.md` 重写（色带库/色盲门禁/语义角色表对齐 atlas）。
-- **journal 主题低饱和重做**：nature/lancet/nejm/science 的系列色由高饱和原色（如亮红/亮绿/纯蓝）改为低饱和编辑风（藏蓝/砖红/鼠尾草绿/赭金），保持期刊色相识别度；105/02 等模板预览同步更新。
-- **ridge 峰高行距归一**：原全局 hmax 归一会让高峰被上排基线裁成平顶（数据形状丢失）——改为行内归一 × 0.92 行距，任何组不越过上一排基线；补几何锁。
-- 测试：`TestV80305PaletteEngine` 7 项（OKLCH 往返/atlas 体检/色带注册与单调/默认主题与热图默认/热图 palette 注入/主题防写穿/山脊峰高带）；**753 测试**。
+- **`--a11y-report`**：保存前遍历图内 Text 与主题色板，输出 `<输出名>.a11y.json` 并在 stderr 打摘要（驱动 CI 闸）。
+  - 文本：渲染后按文本 bbox **外扩 3px 的外环**采样真实底色计算 WCAG（避开字形；≥4.5:1；≥18pt 或 ≥14pt 粗体 ≥3:1），超出记入 `problems`；隐藏刻度/零尺寸/画布外幻影文本过滤，`unique_texts` 为去重后条目数。
+  - 近白字标 `on_dark_fill` 提示；因已按采样底色计算，热图格内白字对比为真实的 5.44–15.43 而非占位 1.0。
+  - 色板：`grayscale_min_delta_l` 取**任意两色**L* 差的最小值（全对统计，并给 `grayscale_worst_pair`）；`contrast_problems`（浅色白底 <3）；`cvd`（deutan/protan/tritan 最小 ΔE00/ΔE76 与最差对，门禁=ΔE00<10，模拟=Machado-2009 severity-1.0 线性矩阵）。`palette.scope="theme"` 明示声明色板；`used_colors` 列本图数据层实际颜色（图像按格采样，热图深色端完整收录；含白底对比），热图另报 `cmap`。
+- **`af_palette.contrast_ratio`**：任意两色 WCAG 对比（对称），供审计与外部脚本复用。
+- **文档**：新增 `references/a11y-guide.md`（报告字段/修复路径/边界限制，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
+- **实测**：atlas 默认出图 `problems=[]`（26 处文本）、全对灰度最小 ΔL*=5.8（#c05b6e vs #8a8a8a）、CVD 门禁 ΔE00=deutan 10.7/protan 10.1/tritan 7.4（tritan 1 例告警）、浅色告警 2 条（#cea856/#99cedf，面积填充色，列 `palette.issues`）；低对比文本（#dddddd）必被 `problems` 捕获。
+- 测试：`TestV80400A11y` 3 项（低对比文本标红/默认出图零问题/热图白字豁免）；**773 测试**。
 
-## 8.3.4 — 2026-12-10
+## 8.3.9 — 2026-12-11
 
-**文档渐进披露与图例打磨批（AF100/AF101）**：
+**布局与节奏（让版面参数可执行）**：
 
-- **渐进披露**：SKILL.md 与 SKILL_ZH.md 的「Chart Types / 图表类型」逐图型详表（EN 7.1KB+ZH 6.8KB）下沉至 `references/chart-types.md`（双语全表），主文档保留 42 canonical（+3 aliases）口径与路由指针；主文档体积 32948→26019B / 33000→26381B，腾出 ~7KB 披露余量。
-- **AF100 数据级图例位置**：模板可自带 `legend_loc`/`legend_outside`（CLI 显式值优先）；105-grouped-npk 外置图例，不再压第一组柱。
-- **AF101 措辞统一**：96-box-attitude 的 note/insight 统一为「百分制（0–100，Favorable 比例取整）」口径，案例索引同步重生成。
-- 测试：`TestV80304DocsDisclosure` 3 项（详表下沉/数据级图例注入与 CLI 优先/96 措辞）；**746 测试**。
+- **`--square-cells`**：热图 `aspect="equal", adjustable="box"`，单元格等宽高；相关矩阵/混淆矩阵/协方差阵等“按格读”的场景使用（PDF 矩形实测矩阵宽高比 = 列/行）。
+- **组合面板间距数据键**：`panel_wspace`（默认 0.3）/`panel_hspace`（默认 0.35；hero 布局下限 0.6），替代硬编码；两版间距渲染像素可区分（测试锁）。
+- **分隔虚线按真实留白落位**：旧 k/N 等分坐标在紧凑间距下压 C 面板刻度字（视觉评审实锤 2px）；改为 tightbbox 净空≥0.02 图宽才画且「全有或全无」，紧凑/默认两版均无压字。
+- **`--xtick-rotate 0|30|45|90`**：固定 x 刻度角度并锁定为 `_af_xtick_locked`，跳过自动降级阶梯（45°→换行→缩字→90°→抽稀）；`auto`（默认）保持阶梯。PDF 文本方向实测一致且非水平。
+- **文档**：新增 `references/layout-guide.md`（刻度节奏/面板间距/热图比例/留白自检，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
+- 测试：`TestV80309Layout` 3 项（等格 PDF 比例/面板间距生效/刻度角度锁定）；**770 测试**。

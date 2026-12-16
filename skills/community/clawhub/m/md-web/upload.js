@@ -6,6 +6,7 @@ var https = require("node:https");
 var fs = require("node:fs");
 var path = require("node:path");
 var os = require("node:os");
+var { TextDecoder } = require("node:util");
 
 function createPublishHelpers(skillDir, console = globalThis.console) {
   var SERVER_DIR = path.join(skillDir, "docsify-server");
@@ -101,7 +102,13 @@ function createPublishHelpers(skillDir, console = globalThis.console) {
   }
 
   function prepareMarkdown(buf) {
-    var text = buf.toString("utf-8").replace(/^\uFEFF/, "");
+    var text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    } catch (_) {
+      throw new Error("invalid UTF-8 input; convert a copy to UTF-8 before publishing");
+    }
+    if (text.includes("\0")) throw new Error("expected UTF-8 text without NUL bytes");
     var m = text.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/);
     if (m && m[1].split(/\r?\n/).some(function (line) { return YAML_KEY_LINE.test(line); })) {
       text = text.slice(m[0].length).replace(/^\s*\r?\n/, "");

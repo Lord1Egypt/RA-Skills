@@ -2,7 +2,7 @@
 name: challenge
 description: |
   Presents adaptive codebase challenge questions with multiple-choice and trace exercises
-version: 1.10.3
+version: 1.10.6
 triggers:
   - testing contributor knowledge of the codebase
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}

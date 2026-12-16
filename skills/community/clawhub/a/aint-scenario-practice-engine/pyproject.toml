@@ -1,0 +1,15 @@
+[build-system]
+requires=["hatchling"]
+build-backend="hatchling.build"
+[project]
+name="aint-scenario-practice-engine"
+version="0.1.0"
+description="AINT Conversation Practice Toolkit - general wellbeing conversation practice prompts. Not therapy or medical advice."
+readme="README.md"
+license={text="MIT"}
+requires-python=">=3.9"
+[project.urls]
+Homepage="https://aintfoundationcic.co.uk/"
+Repository="https://github.com/doc-jawwad/aint-scenario-practice-engine"
+[tool.hatch.build.targets.wheel]
+packages=["aint_scenario_practice_engine"]

@@ -1,0 +1,20 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+6ee55fd10b2e42f2a7eedb75e010371e,3xj9uv85ax3w7km,克拉斯8700收割机届的扛把子，收割之王 #一支菲呀 #克拉斯8700 #快手农机助力三农 #记录在田间地头的日子,24,345,,3万,一支菲呀💘,1,14,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xj9uv85ax3w7km,1178277296966,,大漠！无言,3xubcnz7npg6k34,,克拉斯670,0,2026-09-20 12:57:21
+3xj9uv85ax3w7km,1170199912476,,步入辉煌684,3xtwxr35ewd7cek,,不如约翰迪尔[赞][赞],2,2026-08-23 22:47:32
+3xj9uv85ax3w7km,1157012169078,,鑫凯农机严选,3x5b4wx8ndkvp6q,,地块大还是克拉斯能施展开,1,2026-07-23 08:47:54
+3xj9uv85ax3w7km,1152555661800,,朋友圈4802,3xk7i4bredyn672,,收割机的天花板[龇牙][赞],0,2026-07-13 05:02:44
+3xj9uv85ax3w7km,1151881177813,,珍惜09432,3xhabgdrj6drvwy,,[666][666][666][666],0,2026-07-11 18:13:26
+3xj9uv85ax3w7km,1151244864023,,右手敬礼左手牵你,3x9zuayhcqjq846,,牛逼克拉斯[赞][赞][赞],1,2026-07-10 11:02:57
+3xj9uv85ax3w7km,1149284347254,,默默无闻8369,3xxzjxrtr7mnjs9,,割的也不直[奸笑][奸笑],2,2026-07-05 19:18:15
+3xj9uv85ax3w7km,1149219342533,,天空漫游者6983,3xwf3syy9239i59,,好机器就是不一样,1,2026-07-05 16:49:01
+3xj9uv85ax3w7km,1148931135636,,伊犁河🍇,3xpaaug83ruj3dy,,[赞][赞][赞][赞],0,2026-07-04 23:17:25
+3xj9uv85ax3w7km,1148651076519,,𒀱,3xqqpx4esc8asu9,,兄弟，牛逼啊！克拉斯8700总价值800万一个歌台的100万,1,2026-07-04 13:43:25
+3xj9uv85ax3w7km,1148636723755,,山顶洞人,3xuygsnivaavkea,,才吃过饭,1,2026-07-04 13:11:49
+3xj9uv85ax3w7km,1148612129951,,饭桶侠食界巡游,3x7b34r3v7asp8w,,这是个好机器，可以试试,1,2026-07-04 12:19:53
+3xj9uv85ax3w7km,1148321448592,,了了清秋818,3xwigfjw6xp6u79,,[赞][赞][赞],0,2026-07-03 20:07:39
+3xj9uv85ax3w7km,1148318943579,,好云来,3x3qscmt7ikhbqk,,[赞][赞][赞],0,2026-07-03 20:03:07

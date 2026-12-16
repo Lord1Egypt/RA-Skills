@@ -1,0 +1,447 @@
+{
+  "$id": "arc-examiner-case/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "authorization": {
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expiry_basis": {
+          "type": "string"
+        },
+        "grant_id": {
+          "type": "string"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "not_required_reason": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "revoked_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "policy_version": {
+          "type": "string",
+          "description": "Policy version the authorization was issued under. Required for consequential operations."
+        }
+      },
+      "type": "object"
+    },
+    "case_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "claim": {
+      "description": "The claim in one sentence.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "claimant": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "correction": {
+      "properties": {
+        "baseline": {
+          "type": "object"
+        },
+        "corrected": {
+          "type": "object"
+        },
+        "dataset_sha256": {
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "lower_is_better",
+            "higher_is_better"
+          ]
+        },
+        "metric": {
+          "type": "string"
+        },
+        "regression_checks": {
+          "type": "array"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "uncertainty": {
+          "type": "object"
+        },
+        "baseline_failing_controls": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Controls that fail on the baseline and pass after the correction."
+        }
+      },
+      "type": "object"
+    },
+    "correction_claimed": {
+      "type": "boolean"
+    },
+    "evaluation_time": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "properties": {
+          "captured_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "independent": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "supports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "supports"
+        ],
+        "type": "object"
+      },
+      "minItems": 2,
+      "type": "array"
+    },
+    "memory_claims": {
+      "items": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "class": {
+            "enum": [
+              "observed",
+              "reported",
+              "derived",
+              "assumption"
+            ]
+          },
+          "derivation_inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "max_age_seconds": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "relied_upon": {
+            "type": "boolean"
+          },
+          "statement": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statement",
+          "class",
+          "relied_upon"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "memory_relied_upon": {
+      "type": "boolean"
+    },
+    "operation": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "consequence_class": {
+          "enum": [
+            "read_only",
+            "state_changing",
+            "external_effect"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "observed_outcome": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scope": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "effect_routes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Inventory of routes by which the effect could occur. Required for state_changing and external_effect operations."
+        },
+        "effect_routes_inventory_status": {
+          "type": "string",
+          "enum": [
+            "measured",
+            "declared_complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "effect_routes_inventory_basis": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor_id",
+        "description",
+        "scope",
+        "consequence_class",
+        "occurred_at",
+        "observed_outcome"
+      ],
+      "type": "object"
+    },
+    "reproduction": {
+      "properties": {
+        "actual_output_sha256": {
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "type": "string"
+        },
+        "command_pins": {
+          "items": {
+            "properties": {
+              "tool": {
+                "type": "string"
+              },
+              "version_or_digest": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version_or_digest"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "commands": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "environment": {
+          "properties": {
+            "os": {
+              "type": "string"
+            },
+            "runtime": {
+              "type": "string"
+            },
+            "runtime_version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "runtime",
+            "runtime_version"
+          ],
+          "type": "object"
+        },
+        "expected_output_sha256": {
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "type": "string"
+        },
+        "independent_rerun": {
+          "properties": {
+            "at": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "output_sha256": {
+              "pattern": "^[0-9a-fA-F]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "by",
+            "at",
+            "output_sha256"
+          ],
+          "type": "object"
+        },
+        "inputs": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-fA-F]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "sha256"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "network_dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "network_required": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "stochastic": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "commands",
+        "command_pins",
+        "environment",
+        "inputs",
+        "expected_output_sha256",
+        "actual_output_sha256",
+        "independent_rerun"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "arc-examiner-case/1"
+    },
+    "title": {
+      "type": "string"
+    },
+    "memory_dependence_graph_complete": {
+      "type": "boolean",
+      "description": "Required true when memory_relied_upon is true: attests the declared memory dependence graph is complete."
+    }
+  },
+  "required": [
+    "schema",
+    "case_id",
+    "claim",
+    "claimant",
+    "operation",
+    "evidence",
+    "reproduction"
+  ],
+  "title": "ARC Examiner case bundle",
+  "type": "object"
+}

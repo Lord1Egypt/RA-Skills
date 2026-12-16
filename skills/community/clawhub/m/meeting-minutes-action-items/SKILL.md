@@ -4,7 +4,7 @@ description: "使用场景: 用户要求从会议文字或文档生成纪要、�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.4.0",
+        "packageVersion": "1.4.1",
         "openclaw": {
             "emoji": "🗒️",
             "homepage": "https://ai-skills.open-idea.net",
@@ -39,6 +39,8 @@ metadata:
 
 会议纪要与行动项 Skill 从文本或 TXT、MD、VTT、SRT、DOCX、PDF 生成摘要、决策、行动项、风险和待确认事项。每个关键结论关联原文证据；缺失负责人或日期会标记为待确认，不会替参会者编造承诺。
 
+**数据授权**　发送前向用户说明，所选会议记录将提交至 AI Skills，会议内容可能交由外部模型整理。请先确认参会者信息的使用范围，避免上传无关个人资料。 仅在用户同意发送范围和可能的费用后执行；未授权时只提供本地准备建议。
+
 ## 任务示例
 
 > 把昨天的会议记录整理成行动项，区分决定和建议，不发消息。
@@ -53,6 +55,8 @@ metadata:
 2. 登录后进入 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys) 创建密钥。
 
 ## Skill 安装与配置
+
+**仅由用户手动配置。** 以下是首次连接 AI Skills 的操作说明，日常任务不需要修改环境。Agent 不得自行修改配置或重启 Gateway。已配置时跳过；重启会中断其他会话，须由管理员选择合适的时间。密钥请在受信任的本地环境中安全输入，避免写入共享命令历史。
 
 当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 

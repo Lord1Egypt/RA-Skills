@@ -89,6 +89,14 @@ def _error(code, path, message):
     }
 
 
+def _warning(code, path, message):
+    return {
+        "code": code,
+        "path": path,
+        "message": message,
+    }
+
+
 def _read_json(path, errors):
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -230,7 +238,7 @@ def _validate_role_map(data, errors):
     return seen, level_set
 
 
-def _validate_sources(data, today, errors):
+def _validate_sources(data, today, errors, warnings):
     filename = "source-registry.json"
     if data is None:
         return {}
@@ -278,10 +286,13 @@ def _validate_sources(data, today, errors):
 
         stale_after = source.get("stale_after_days")
         if verified is not None and isinstance(stale_after, int) and (today - verified).days > stale_after:
-            errors.append(_error(
+            warnings.append(_warning(
                 "SOURCE_EXPIRED",
                 filename,
-                "{} 已超过 {} 天有效期".format(source_id, stale_after),
+                "{} 已超过 {} 天有效期，建议运行 sources check / sources fetch 刷新；不阻断使用".format(
+                    source_id,
+                    stale_after,
+                ),
             ))
     return by_id
 
@@ -353,7 +364,7 @@ def _validate_source_watch_state(data, sources, errors):
     return len(seen)
 
 
-def _validate_questions(data, role_ids, level_ids, sources, today, errors):
+def _validate_questions(data, role_ids, level_ids, sources, today, errors, warnings):
     filename = "question-bank.json"
     if data is None:
         return 0
@@ -365,6 +376,7 @@ def _validate_questions(data, role_ids, level_ids, sources, today, errors):
 
     seen = set()
     prompts = {}
+    stale_questions = 0
     for index, question in enumerate(questions):
         if not isinstance(question, dict):
             errors.append(_error("QUESTION_INVALID", filename, "题目 #{} 必须是对象".format(index)))
@@ -452,6 +464,8 @@ def _validate_questions(data, role_ids, level_ids, sources, today, errors):
                     filename,
                     "{} 已过期，不能标记为 latest".format(question_id),
                 ))
+            else:
+                stale_questions += 1
 
         expected_hash = question.get("content_hash")
         actual_hash = _canonical_hash(question)
@@ -461,6 +475,12 @@ def _validate_questions(data, role_ids, level_ids, sources, today, errors):
                 filename,
                 "{} content_hash 不匹配".format(question_id),
             ))
+    if stale_questions:
+        warnings.append(_warning(
+            "QUESTION_STALE",
+            filename,
+            "{} 道题已超过新鲜度建议，建议刷新题库；不阻断使用".format(stale_questions),
+        ))
     return len(questions)
 
 
@@ -827,7 +847,7 @@ def _validate_interview_schema(data, errors):
         ))
 
 
-def validate_contracts(root=None, today=None):
+def validate_contracts(root=None, today=None, strict=False):
     """Return a deterministic, local-only contract validation report."""
     base = Path(root) if root else Path(__file__).resolve().parent.parent / "data"
     if (base / "data" / "security-role-map.json").is_file() and not (base / "security-role-map.json").is_file():
@@ -856,6 +876,7 @@ def validate_contracts(root=None, today=None):
             }
 
     errors = []
+    warnings = []
     loaded = {}
     for filename in CONTRACT_FILES:
         data = _read_json(base / filename, errors)
@@ -882,6 +903,7 @@ def validate_contracts(root=None, today=None):
         loaded.get("source-registry.json"),
         current,
         errors,
+        warnings,
     )
     watch_state_count = _validate_source_watch_state(
         loaded.get("source-watch-state.json"),
@@ -895,6 +917,7 @@ def validate_contracts(root=None, today=None):
         sources,
         current,
         errors,
+        warnings,
     )
     _validate_ledger(
         loaded.get("evidence-ledger.json"),
@@ -914,7 +937,13 @@ def validate_contracts(root=None, today=None):
         errors,
     )
 
-    errors.sort(key=lambda item: (item["path"], item["code"], item["message"]))
+    sort_key = lambda item: (item["path"], item["code"], item["message"])
+    errors.sort(key=sort_key)
+    warnings.sort(key=sort_key)
+    if strict and warnings:
+        errors.extend(warnings)
+        errors.sort(key=sort_key)
+        warnings = []
     return {
         "ok": not errors,
         "contract_version": CONTRACT_VERSION,
@@ -926,7 +955,7 @@ def validate_contracts(root=None, today=None):
         "watch_state_count": watch_state_count,
         "industry_count": industry_count,
         "errors": errors,
-        "warnings": [],
+        "warnings": warnings,
     }
 
 
@@ -947,6 +976,10 @@ def _render_text(report):
         lines.append("错误：")
         for item in report["errors"]:
             lines.append("- [{}] {}: {}".format(item["code"], item["path"], item["message"]))
+    if report["warnings"]:
+        lines.append("提示：")
+        for item in report["warnings"]:
+            lines.append("- [{}] {}: {}".format(item["code"], item["path"], item["message"]))
     return "\n".join(lines)
 
 
@@ -962,12 +995,17 @@ def build_parser():
     )
     parser.add_argument("--format", choices=("json", "text"), default="json")
     parser.add_argument("--today", help="覆盖校验日期（YYYY-MM-DD），用于测试与回放")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="把新鲜度提示升级为错误（用于发布前门禁）",
+    )
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    report = validate_contracts(args.root, args.today)
+    report = validate_contracts(args.root, args.today, strict=args.strict)
     if args.format == "json":
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

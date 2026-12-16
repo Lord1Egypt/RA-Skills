@@ -150,7 +150,7 @@ Send `country: "ca"` on search, product, reviews, stores and availability, or ca
 
 | Endpoint | Parameters |
 |---|---|
-| `/search` | `query` (or `category_id`, or `deals` alone), `store_id`, `page` (1-500), `page_size` (1-40, default 40), `sort_by` (`best_match`, `price_low`, `price_high`, `top_rated`), `min_price`, `max_price` (CAD), `filters` (up to 10 `{facet, value}` from `facets`), `deals` (`special_buy`, `new_lower_price`, `savings`; one or a list: the site's Special Offers filter), `include_facets`, `language` |
+| `/search` | `query` (or `category_id`, or `deals` alone), `store_id`, `page` (1-500), `page_size` (1-40, default 40), `sort_by` (`best_match`, `price_low`, `price_high`, `top_rated`), `min_price`, `max_price` (CAD), `filters` (up to 10 `{facet, value}` from `facets`), `deals` (`special_buy`, `new_lower_price`, `savings`, `clearance`; one or a list: the site's Special Offers filter. With no `query`, every product with that offer, priced at `store_id`), `include_facets`, `language` |
 | `/category` | `category_id` (required: `departments[].id` or `events[].id` from `/categories`, e.g. `l4-drill-drivers`, `661103` for Christmas Trees), optional `query`, and every search parameter above |
 | `/categories` | `depth` (1-4, default 4: the whole tree, about 1,750 nodes), `language` |
 | `/product` | `item_id` (required), `store_id`, `language` |
@@ -175,8 +175,9 @@ Send `country: "ca"` on search, product, reviews, stores and availability, or ca
 - **No UPC.** Home Depot Canada shows no UPC / GTIN, so there is none to return. Match items across retailers by brand and model number.
 - **No sale end dates.** A sale is a `price_badge` (New Lower Price, Special Buy) plus Home Depot Canada's `promotion_text`; there is no structured end date.
 - **`sort_by: "top_sellers"` is a 400 for Canada.** Use `best_match`, `price_low`, `price_high` or `top_rated`.
+- **Canadian clearance is a search filter.** `/search` or `/category` with `country: "ca"`, `deals: "clearance"` and a `store_id` (no `query`) lists every clearance product priced at that store. The US in-store clearance endpoint `/homedepot/clearance` covers US stores only: `country: "ca"` there is a 400, not charged, whose message points to `deals: "clearance"`.
 - **`/shipping` with `country: "ca"` is a 400**, not charged, and `zip` on `/availability` is a 400: Home Depot Canada delivery quotes are not available.
-- **Not-found is charged.** An unknown item, store or category is a charged `404`. A refused input (400) and an upstream failure (502) are not charged.
+- **Not-found is charged.** An unknown item, store or category is a charged `404`. A refused input (400) and a failed call (502) are not charged.
 - Not available for Canada: UPC / barcodes, structured sale end dates, reviews past the first 8 per language, delivery quotes, the flyer, cart / checkout, price history (poll and store it yourself).
 
 ### Pairs well with
@@ -352,12 +353,25 @@ Stock near a postal code (`item_id: "1001769719"`, `location: "H3B 1A1"`), captu
 
 - Quote the cost before looping: US calls are **2 credits** (shipping 4), Canada calls are **1 credit**, including one that comes back empty. US search paging is 2 credits per 12 products; Canada search is 1 credit per up to 40.
 - Never invent a `sort_by` value. An unrecognised US sort returns an empty page and is still billed; `top_sellers` is a 400 for Canada.
-- Do not send a page size to US search — there is none. US search is 12 per page and US reviews are 30 per page, both fixed upstream. Canada search and category take `page_size` 1-40.
+- Do not send a page size to US search — there is none. US search is 12 per page and US reviews are 30 per page, both fixed on the source site. Canada search and category take `page_size` 1-40.
 - Do not ask for a US review page past `total_pages`; it is a billed 404, not an empty list. Canada reviews have no page 2.
 - `/product` (US) gives a 10-review preview only. If the user wants review analysis, call `/reviews` — do not present the preview as the full set. For Canada, say that the reviews are the first 8 per language.
 - Report Canada prices as Home Depot Canada gives them, with the store they belong to and whether `price_source` is `store` or `online`. Do not label a store or a price as the lowest across Canada from a sample of stores, and repeat badges (New Lower Price, Special Buy) as given.
 - Never fabricate item ids, prices, model numbers, UPCs, availability or review text. Only return what the API returned.
 - Always surface the product `url` so the user can verify.
+
+## Many items at once (Batch API)
+
+For more than a few dozen calls, such as price and stock for every item at every store, send one batch job instead of a loop. Scavio runs the items in the background at the plan's concurrency and retries temporary failures; each item costs exactly what the single call costs, and failed or skipped items are free.
+
+```bash
+curl -s -X POST https://api.scavio.dev/api/v1/batch \
+  -H "Authorization: Bearer $SCAVIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"matrix": {"endpoint": "/api/v1/homedepot/availability", "body": {}, "expand": {"item_id": ["<item_id>", "<item_id>"], "store_id": ["<store_id>", "<store_id>"]}}}'
+```
+
+The matrix makes one item per combination; a `requests` list of `{"endpoint", "body", "ref"}` items works too. Poll `GET /api/v1/batch/{id}?limit=1&include_response=false` until `queued` and `running` are both 0, then page the items with their full responses or stream them all from `GET /api/v1/batch/{id}/results` (one JSON line per item). Items per batch: Free 25, Pay As You Go 2,000, Hobby 1,000, Project 2,000, Bootstrap 5,000, Startup and above 10,000. Docs: [scavio.dev/docs/batch](https://scavio.dev/docs/batch?utm_source=agent-skills&utm_medium=skill&utm_campaign=home-depot-product-data)
 
 ## Failure handling
 
@@ -365,7 +379,7 @@ Stock near a postal code (`item_id: "1001769719"`, `location: "H3B 1A1"`), captu
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` on `/product` or `/reviews` means the item id does not exist, or the review page is past the last one; for Canada also an unknown store or category. Charged — do not retry the same id or page.
 - `429` means rate or usage limit exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=home-depot-product-data).
-- `502` / `503` mean upstream is temporarily unavailable — wait a few seconds and retry, up to a few times. For Canada `/availability` and `/stock`, a 502 that names the store side is the store gap above: not charged; read `/product` without `store_id` or retry later.
+- `502` / `503` mean the source site is temporarily unavailable — wait a few seconds and retry, up to a few times. For Canada `/availability` and `/stock`, a 502 that names the store side is the store gap above: not charged; read `/product` without `store_id` or retry later.
 - If search returns nothing, relax the price filters or try broader keywords.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 

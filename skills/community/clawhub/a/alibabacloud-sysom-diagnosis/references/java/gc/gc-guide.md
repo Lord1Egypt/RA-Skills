@@ -84,7 +84,6 @@ The envelope contains GC diagnosis analysis results:
 | Mixed GC reclamation lag | G1 Mixed GC frequency cannot keep up with object promotion | Adjust InitiatingHeapOccupancyPercent |
 | Excessive GC overhead | Application pause ratio > 10% | Evaluate GC algorithm selection and heap size configuration |
 
-
 ## Cross-Domain Diagnosis
 
 - **GC causing high CPU** → Combine with `--type cpu` to analyze GC thread stack proportion

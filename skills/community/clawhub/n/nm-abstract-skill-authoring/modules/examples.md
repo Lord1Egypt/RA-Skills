@@ -47,7 +47,7 @@ What to copy from this skill:
 
 The pattern generalizes: any skill with a cost gradient
 (quick/thorough, local/global, draft/final) should expose
-tiers explicitly rather than letting Claude pick.
+tiers explicitly.
 
 ## Example 3: a TDD-for-skills meta-skill
 
@@ -131,8 +131,8 @@ What to copy:
 
 2. **Detection commands paired with fixes**. Each pattern in
    the skill comes with a command (`grep -o '—' file.md | wc
-   -l`) and a fix. The reader is not left with "find slop";
-   they are given a way to find it and a way to fix it.
+   -l`) and a fix. The reader gets a way to find each pattern
+   and a way to fix it.
 
 ## Example 6: a structural skill graph audit
 
@@ -146,7 +146,7 @@ What to copy:
    that audit the skill graph itself need a different shape:
    they take a directory, walk it, and emit a report. The
    skill makes this explicit in its description: "Map
-   `Skill()` refs across plugins; detect hubs, isolates, and
+   `Skill()` refs across plugins. Detect hubs, isolates, and
    dangling targets."
 
 2. **Output is data, not prose**. The skill produces a graph
@@ -197,11 +197,10 @@ head -10 plugins/<plugin>/skills/<skill>/SKILL.md
 
 # Run the skills-eval auditor against the example
 python plugins/abstract/scripts/skills_auditor.py \
-  --skill plugins/<plugin>/skills/<skill>/SKILL.md
+  plugins/<plugin>/skills/<skill>
 ```
 
-If a skill cited above has changed shape, update this module
-rather than copying an outdated pattern.
+If a skill cited above has changed shape, update this module.
 
 Cross-reference: see `Skill(abstract:skill-graph-audit)` for
 the corpus-level view of how these skills reference each

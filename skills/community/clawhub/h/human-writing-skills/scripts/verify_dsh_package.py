@@ -31,10 +31,14 @@ def verify_package(path: str) -> None:
             "package/plugins/deepseek-harness/cordis.patch.yml",
             "package/humanwriting/mcp_server.py", "package/humanwriting/compiler.py",
             "package/humanwriting/audit_storage.py",
-            "package/humanwriting/writing_queue.py", "package/skills/long-form-writing.md",
-            "package/humanwriting/review.py", "package/skills/generation-quality.md",
-            "package/skills/fiction.md", "package/skills/academic-paper.md",
-            "package/skills/formal-document.md",
+            "package/humanwriting/studio.py", "package/humanwriting/studio_app.html",
+            "package/humanwriting/writing_queue.py", "package/humanwriting/prompts/long-form-writing.md",
+            "package/humanwriting/review.py", "package/humanwriting/prompts/generation-quality.md",
+            "package/humanwriting/prompts/fiction.md", "package/humanwriting/prompts/academic-paper.md",
+            "package/humanwriting/prompts/formal-document.md",
+            "package/skills/human-writing/SKILL.md",
+            "package/skills/fiction-craft/SKILL.md",
+            "package/skills/longform-studio/SKILL.md",
         }
         missing = required - names
         if missing:
@@ -56,6 +60,7 @@ def verify_package(path: str) -> None:
                 "from humanwriting.writing_queue import plan_long_form_writing, list_writing_tasks; "
                 "from pathlib import Path; "
                 "assert handle_message({'jsonrpc':'2.0','id':1,'method':'ping'}, Path.cwd())['result'] == {}; "
+                "assert handle_message({'jsonrpc':'2.0','id':2,'method':'resources/list'}, Path.cwd())['result']['resources'][0]['uri'] == 'ui://human-writing/studio.html'; "
                 "[compile_prompt(style=s, task='Write a passage.') for s in ('fiction','academic-paper','formal-document')]; "
                 "Path('outline.md').write_text('A courier returns the borrowed key.', encoding='utf-8'); "
                 "assert plan_long_form_writing('outline.md', 'writing', style='fiction', target_length=60000)['chunk_count'] == 12; "

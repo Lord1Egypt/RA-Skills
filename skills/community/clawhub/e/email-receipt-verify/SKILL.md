@@ -3,11 +3,18 @@ name: email-receipt-verify
 slug: email-receipt-verify
 displayName: 发信回执核对
 version: 1.0.2
-description: 邮箱配置参谋的配套核对技能。信发出去之后，核对回执与送达状态：验回执字段、查已发送记录、识别退信警告，出三级结论的核对报告。只做核对，不做发送动作、不做接入排障、不代写正文、不臆造送达成功。
+description: "A companion check for the email setup advisor. After an email is sent, it verifies receipts and delivery status: checks receipt fields, reviews the Sent log, flags bounce warnings, and produces a three-tier verification report. Verification only - it never sends mail, troubleshoots setup, drafts body text, or claims delivery success."
 summary: 信发出去之后，帮你查「到底到没到」，出一份说得清的核对报告。
 tags: [邮件, 邮箱, 送达核对, 回执, 退信, 已发送, 邮件核验, 办公效率, 发信核对]
 agent_created: true
+display_name_en: "Email Receipt Verification"
+description_en: "A companion check for the email setup advisor. After an email is sent, it verifies receipts and delivery status: checks receipt fields, reviews the Sent log, flags bounce warnings, and produces a three-tier verification report. Verification only - it never sends mail, troubleshoots setup, drafts body text, or claims delivery success."
 ---
+examples_zh:
+  - "帮我核一下今天发出去的邮件回执"
+examples_en:
+  - "What can this skill do for me?"
+
 
 # 发信回执核对
 
@@ -84,3 +91,18 @@ agent_created: true
 
 - 适用通道：已配置的 IMAP/SMTP 邮箱或平台内建邮箱通道。
 - 依赖：发信动作由配套发信技能执行并产出结构化回执；邮箱接入由邮箱配置参谋专家包引导完成。
+
+---
+
+## 结果示例（客户输入 → 交付输出）
+
+> 给客户看的真实产出样例——一眼看懂"这是什么、能拿到什么、是不是我的痛点"。内容为脱敏示例，实际输出依输入与规则表而定。
+
+**客户输入**：「帮我核一下今天发出去的邮件回执」
+
+**交付输出**：
+
+```
+回执核对表：每封邮件状态（已读/未回/退回）、时效、异常项标红，附原文路径。
+```
+

@@ -18,6 +18,7 @@
 ## 先看哪些文件
 
 - `references/hostingpay-java-sdk-quickstart.md`
+- H5/PC 客户端自选微信或支付宝时读[聚合跳转的 Java 示例](hostingpay-preorder-h5-pc-jump.md#java)。
 - `references/hostingpay-java-tech-spec.md`
 - `references/hostingpay-async-webhook.md`
 - `references/hostingpay-refund.md`

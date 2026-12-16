@@ -1,6 +1,6 @@
 # Observability Warning Patterns
 
-When a hook surfaces actionable drift (state the user can resolve
+When a hook surfaces drift (state the user can resolve
 or keep), emit the **exact shell command** that resolves it.
 Listing paths or describing the resolution in prose forces the
 next agent to compose the command, adding latency, error surface,
@@ -32,7 +32,7 @@ When designing an observability hook, classify it into one of
 three categories. Only one of them takes the copy-pasteable
 resolution pattern.
 
-### Apply pattern: binary-actionable
+### Apply pattern: resolve-or-keep
 
 Hook surfaces drift with a clear resolve-or-keep choice. The
 user inspects the list, decides "yes, clean this up" or "no,
@@ -44,7 +44,7 @@ keep it", and a single command resolves the entire batch.
 
 The pattern is narrow. After the original audit, no other hook
 in the codebase emitted a multi-item drift warning with a single
-resolve-or-keep decision. Future binary-actionable hooks should
+resolve-or-keep decision. Future resolve-or-keep hooks should
 adopt the pattern from authorship.
 
 ### Skip pattern: observe-only
@@ -54,9 +54,9 @@ action is expected.
 
 | Hook | Reason |
 |------|--------|
-| `abstract/hooks/skill_execution_logger.py` | Logs to JSON for daily aggregation; no action expected per invocation |
-| `abstract/hooks/aggregate_learnings_daily.py` | Daily batch run; output is a report, not a prompt |
-| `abstract/hooks/post_learnings_stop.py` | Writes session summary; no per-hook action |
+| `abstract/hooks/skill_execution_logger.py` | Logs to JSON for daily aggregation. No action expected per invocation |
+| `abstract/hooks/aggregate_learnings_daily.py` | Daily batch run. Output is a report, not a prompt |
+| `abstract/hooks/post_learnings_stop.py` | Writes session summary. No per-hook action |
 
 ### Skip pattern: needs-triage
 
@@ -66,9 +66,9 @@ hide the per-item judgment the hook surfaced.
 
 | Hook | Reason |
 |------|--------|
-| `leyline/hooks/fetch-recent-discussions.sh` | Lists discussions; users decide which to read or skip |
+| `leyline/hooks/fetch-recent-discussions.sh` | Lists discussions. Users decide which to read or skip |
 | `conserve/hooks/context_warning.py` | Suggests one of several actions (clear, compact, summarize) based on context state |
-| `leyline/hooks/supply_chain_check.py` | Lists dependency advisories; resolution depends on each one |
+| `leyline/hooks/supply_chain_check.py` | Lists dependency advisories. Resolution depends on each one |
 
 ## Counter-examples (when NOT to apply)
 
@@ -81,9 +81,9 @@ The pattern actively harms when:
 - The list contains paths the user explicitly chose to keep
   (which would imply the hook should not surface them at all)
 
-## Authoring checklist for binary-actionable hooks
+## Authoring checklist for resolve-or-keep hooks
 
-When adding a new binary-actionable observability hook:
+When adding a new resolve-or-keep observability hook:
 
 1. Emit a fenced block listing the items
 2. Follow with a single resolve-all command

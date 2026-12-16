@@ -12,12 +12,17 @@ import { discoverApplications, workflowApplications } from './app-context.mjs';
 import { parseTfms, parseGlobalJson, normalizeMetadata, analyzeDotnet, metadataUrl, tfmInfo, sdkParts } from './dotnet.mjs';
 
 const USAGE = `Usage: node audit.mjs <project-dir> [--offline] [--ci-only] [--dotnet] [--json] [--pages 1..10] [--out <report.json>] [--since-baseline <review.json>]
+       node audit.mjs --list-ci-rules  (offline rule severities and IDs)
   --ci-only   CI & release checks using local stack/lockfile context, without framework release lookups
   --dotnet    .NET runtime/SDK audit (TFM support/EOL, global.json pin/rollForward) + CI checks
   --out       Save a JSON report in an existing directory without overwriting a file
 Reads project files without executing project code. Exit: 0 complete within bounds, 2 incomplete/offline, other = failure.`;
 const args = process.argv.slice(2);
 if (args.includes('--help') || !args.length) { console.log(USAGE); process.exit(0); }
+if (args.length === 1 && args[0] === '--list-ci-rules') {
+  for (const { severity, id } of TRAPS) console.log(severity, id);
+  process.exit(0);
+}
 // User-input failures print one line, like every other CLI in this repo. A raw stack
 // (absolute path + source line) reads like a crash in the audit itself.
 const die = msg => { console.error(`desktop-app-standard: ${msg}`); process.exit(1); };
@@ -39,6 +44,19 @@ let rootStat = null;
 try { rootStat = fs.statSync(root); } catch { /* reported below */ }
 if (!rootStat || !rootStat.isDirectory()) die(`项目路径不是目录: ${root}`);
 if (!Number.isInteger(pages) || pages < 1 || pages > 10) die('--pages 必须是 1..10 的整数');
+
+// Reject a bad review file before scanning the project or contacting upstream.
+let baseline, reviewedIds;
+if (baselinePath) {
+  try { baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')); }
+  catch (e) { die(`无法读取基线 ${baselinePath}: ${e.message.split('\n')[0]}`); }
+  if (![2, 3].includes(baseline?.schemaVersion) || baseline.project !== root ||
+      !Array.isArray(baseline.reviewedChangeIds) ||
+      !baseline.reviewedChangeIds.every(id => typeof id === 'string' && /^[^:\s]+:[^:\s]+$/.test(id))) {
+    die('基线格式或项目路径不匹配');
+  }
+  reviewedIds = new Set(baseline.reviewedChangeIds);
+}
 
 const auditFrameworks = !ciOnly && !dotnet;
 const checkedAt = new Date().toISOString();
@@ -665,12 +683,7 @@ if (dotnet) {
 
 // ---------------- baseline ----------------
 if (baselinePath) {
-  let baseline;
-  try { baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')); }
-  catch (e) { die(`无法读取基线 ${baselinePath}: ${e.message.split('\n')[0]}`); }
-  if (![2, 3].includes(baseline.schemaVersion) || baseline.project !== root || !Array.isArray(baseline.reviewedChangeIds)) die('基线格式或项目路径不匹配');
-  const ids = new Set(baseline.reviewedChangeIds);
-  report.changes.forEach(c => { c.reviewed = ids.has(`${c.framework}:${c.tag}`); });
+  report.changes.forEach(c => { c.reviewed = reviewedIds.has(`${c.framework}:${c.tag}`); });
   report.baseline = { path: baselinePath, reviewedAt: baseline.reviewedAt, note: '仅标记已审阅 release；风险、兼容性与 CI 仍完整展示。' };
 }
 report.warnings = [...new Set(report.warnings)];

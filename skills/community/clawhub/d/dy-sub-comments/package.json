@@ -1,0 +1,10 @@
+{
+  "name": "dy-sub-comments",
+  "version": "1.1.0",
+  "private": true,
+  "description": "抖音视频二级评论(回复)分步采集 Skill CLI (会话制, 每次展开回复 = 1 点数)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

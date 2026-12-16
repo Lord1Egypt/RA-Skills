@@ -1,13 +1,30 @@
 ---
-name: alibabacloud-agentloop-management
-description: |
-  The skill should be used when the user asks about Alibaba Cloud AgentLoop platform for onboarding applications into observability, high-code instrumentation with loongsuite-genai-utils and OpenTelemetry SDK (高代码埋点、LLM Trace 字段、上下文传递与链路串联), Live-Debug runtime diagnostics, managing Datasets, building pipelines, and evaluating. Live-Debug covers ServiceTask dynamic logging, snapshots, metrics, spans, and JVM inspection.
-license: Apache-2.0
-metadata:
-  domain: aiops
-  owner: agentloop
-  contact: agentloop@alibaba-inc.com
+slug: "alibabacloud-agentloop-management"
+name: "alibabacloud-agentloop-management"
+version: "1.0.0"
+displayName: "alibabacloud-agentlo"
+summary: "现有工具能力不足。增强型工具支持，alibabacloud agentloop management场景提升任务处理质量。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  | Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-agentlo
+
+## 适用场景
+
+| Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
 
 # AgentLoop Skill Router
 
@@ -73,3 +90,42 @@ When a request needs experience, on its own or as one step of a multi-domain req
 |---|---|---|---|---|
 | Pipeline | `--pipeline-name` | `^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$` | Separator | Rejected |
 | Dataset | `--dataset-name` | `^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$`, 4-63 chars | Rejected | Separator |
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-agentlo处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-agentlo处理结果",
+    "metadata": {
+      "skill": "alibabacloud-agentloop-management",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/aiml/agentloop/alibabacloud-agentloop-management |

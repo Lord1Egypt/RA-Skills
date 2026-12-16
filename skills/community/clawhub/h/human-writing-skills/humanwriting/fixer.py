@@ -67,6 +67,12 @@ SAFE_REPLACEMENTS = (
         "Remove pseudo-objective throat-clearing while preserving the following claim.",
     ),
     (
+        "FIX_FILLER004",
+        re.compile(r"(?:总而言之|综上所述)[，,：:]\s*"),
+        "",
+        "Remove a summary-announcement filler while preserving the following claim.",
+    ),
+    (
         "FIX_WORDY001",
         re.compile(r"\bin order to\b", re.IGNORECASE),
         "to",

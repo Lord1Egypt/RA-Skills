@@ -78,6 +78,9 @@ case "$path" in
   /steam/community-recommendations) route_allowed=true ;;
   /steam/featured) route_allowed=true ;;
   /steam/featured-categories) route_allowed=true ;;
+  /steam/guides) route_allowed=true ;;
+  /steam/guides/discovery) route_allowed=true ;;
+  /steam/guides/featured) route_allowed=true ;;
   /steam/items) route_allowed=true ;;
   /steam/news) route_allowed=true ;;
   /steam/package) route_allowed=true ;;
@@ -94,6 +97,10 @@ esac
 if [ "$route_allowed" = false ]; then
   route_regexes=(
   '^/steam/category/[^/]+$'
+  '^/steam/guides/[^/]+$'
+  '^/steam/guides/[^/]+/comments$'
+  '^/steam/guides/authors/[^/]+$'
+  '^/steam/guides/authors/[^/]+/discovery$'
   )
   for route_regex in ${route_regexes[@]+"${route_regexes[@]}"}; do
     if [[ "$path" =~ $route_regex ]]; then

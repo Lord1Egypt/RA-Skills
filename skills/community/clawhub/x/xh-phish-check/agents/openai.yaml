@@ -1,0 +1,5 @@
+interface:
+  display_name: "XH Phish-Check"
+  short_description: "Evidence-first triage of an unsolicited opportunity that carries a link"
+  category: "security"
+  tags: ["phishing", "security", "verification", "due-diligence", "x402"]

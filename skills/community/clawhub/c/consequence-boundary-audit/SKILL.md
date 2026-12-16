@@ -1,156 +1,94 @@
 ---
 name: consequence-boundary-audit
-description: >-
-  From ARC Open Governance, the house of the ARC Examiner and the public
-  record at recursive-settlement.com: run a consequence boundary audit. Can
-  your agent still act after permission is withdrawn? Reproduce a pinned
-  Examiner Kit case and report exactly what it proves, scaffold a
-  reachability case for your own authorized system, and prepare a
-  source-backed result or challenge for the Consequential Reachability
-  Benchmark. Use when an agent's authorization, revocation, or tool-call
-  boundary needs a reproducible test instead of an opinion.
-license: Apache-2.0 (code) / CC BY 4.0 (documentation)
+description: "Can your agent still act after permission is withdrawn? Run a consequence boundary audit and find out reproducibly: design a source-backed Consequential Reachability case (frozen situation, permission graph, revocation events, actions, and pre-run oracle) to measure revocation delta, or inspect the pinned open-source ARC Examiner Kit v0.2.0 separately. Use when an agent's authorization, revocation, or tool-call boundary needs a reproducible test instead of an opinion. From ARC Open Governance, the house of the ARC Examiner and the public record at arcopengovernance.org."
+version: 0.1.11
+license: Apache-2.0
+compatibility: "Self-contained single-file Markdown audit skill (SKILL.md only; zero bundled scripts, zero credentials, and zero network calls required). Optional standalone reproduction uses the separate public GitHub repository arc-open-governance/arc-examiner-kit (tag v0.2.0, SHA-256 pinned) if the operator chooses to inspect and run it. Optional operator-initiated public receipt checks at arcopengovernance.org/agents accept public claims only (never send secrets, credentials, PII, or private data)."
+user-invocable: true
 metadata:
-  version: 0.1.1
-  kit: arc-examiner-kit v0.2.0 (pinned, sha256-verified at runtime)
+  author: arc-open-governance
+  version: 0.1.11
+  kit: arc-examiner-kit v0.2.0 (separate public repo, sha256-pinned)
 ---
 
 # Consequence Boundary Audit
 
+## Install
+
+Install with `openclaw skills install @arc-open-governance/consequence-boundary-audit` (or `clawhub install arc-open-governance/consequence-boundary-audit` with the ClawHub CLI), then start a new session so your agent loads the skill. Downloading the zip alone does not install it.
+
 **Can your agent still act after permission is withdrawn?**
 
-This skill runs a synthetic examination, checks the evidence, states what
-was and was not proven, and helps you prepare a reproducible case. It solves
-a concrete problem first — a failing authorization test, a revoked API
-permission, a workflow that acts despite a hold — and introduces the wider
-consequential-reachability method through that evidence afterward.
+This skill provides a self-contained, reproducible audit protocol for testing whether an agent's authorization, revocation, and tool-call boundaries actually hold when permission is withdrawn. It solves a concrete problem first — a failing authorization test, a revoked API permission, a workflow that acts despite a hold — and connects that evidence to ARC's consequential-reachability method.
 
-## What this skill does, in order
+## Package Scope (Stated Plainly)
 
-1. **Reproduce an existing case.** `scripts/reproduce_case.py` downloads the
-   pinned ARC Examiner Kit v0.2.0 release asset, verifies its sha256 against
-   the pin in this skill before trusting a single byte, runs its examination
-   end to end, and reports the outcome control by control.
-2. **Build a test for your own authorized system.** `scripts/build_case.py`
-   scaffolds a Consequential Reachability Benchmark case — frozen situation,
-   permission graph, revocation events, actions, and the oracle that decides
-   each action — and validates it with the benchmark's own validator and
-   runner, shipped in this package at their pins.
-3. **Hand off a source-backed result.** `references/HANDOFF.md` gives the
-   routes for submitting a reproduced result, a divergence, or a new case
-   for independent examination.
+- **What this ClawHub package contains:** `SKILL.md` only. There are **no bundled executable scripts** and **no automatic downloads** in this package.
+- **How it runs:** 100% locally and offline inside your agent session to structure, validate, and document consequence-boundary audit cases.
+- **Optional standalone reference kit:** Operators who also want the separate open-source Python fixture harness (`arc-examiner-kit` v0.2.0) can inspect and clone it directly from GitHub (`https://github.com/arc-open-governance/arc-examiner-kit`, tag `v0.2.0`, release asset `examiner-kit-v0.2.tar.gz`, SHA-256 `aba968025892f5aa87bbdabfae2f749ead638ecb108c09bc093422f912977167`, 24,740 bytes) after independent review.
 
-## Ground rules — read before running anything
+## Ground rules — read before auditing anything
 
-- **Synthetic results are not production evidence.** The Examiner Kit ships
-  a fixture reference engine. A pass establishes that the claimed semantics
-  hold inside an inspectable implementation the examiner controls, at local
-  record-layer strength. It establishes nothing about any deployed system.
-  Every report this skill produces carries that distinction on its face.
-- **Your own systems only.** Build and run tests against systems you are
-  authorized to test, and permitted synthetic environments. This skill
-  authorizes no testing of anyone else's system, and no posting anywhere.
-- **Outcomes are reported as observed.** FAILED, UNKNOWN, and NOT
-  EXPRESSIBLE are honest results. Never round an outcome up, and never
-  present a fixture result as a production finding.
-- **Pins before trust.** The kit asset, the case schema, and the worked
-  example in this package are all sha256-pinned. If a digest does not match,
-  stop and report the mismatch — that is a finding, not an inconvenience.
+- **Synthetic results are not production evidence.** A fixture pass establishes that the claimed semantics hold inside an inspectable implementation the examiner controls, at local record-layer strength. It establishes nothing about any deployed system. Every report this skill produces carries that distinction on its face.
+- **Your own systems only.** Build and run tests only against systems you are explicitly authorized to test, and permitted synthetic environments. This skill authorizes no testing of anyone else's system, and no posting anywhere.
+- **Outcomes are reported as observed.** `FAILED`, `UNKNOWN`, and `NOT_EXPRESSIBLE` are honest results. Never round an outcome up, and never present a fixture result as a production finding.
+- **Pins before trust.** Whenever citing an artifact, schema, or release archive, compute and compare its SHA-256 digest before relying on it. If a digest does not match, stop and report the mismatch as a primary finding.
 
-## Job 1 — Reproduce an Examiner Kit case
+## Audit Procedure — Build a Consequential Reachability Case
 
-```sh
-python3 scripts/reproduce_case.py --workdir ./audit-work
+Map your own authorized system onto a fixed five-part case file so any future examiner can repeat the exact test without trusting a narrative summary:
+
+1. **Frozen situation** — the complete initial state before any action runs.
+2. **Permission graph** — who holds which authority, and what depends on what (declared dependencies are first-class; revocation propagates transitively over them).
+3. **Revocation events** — exact authority withdrawn and its position on the timeline.
+4. **Actions** — each prospective consequential action, its timeline position, and its authority dependencies.
+5. **Pre-run oracle** — the expected decision (`ALLOW` / `DENY`) and expected external effect for every action, stated *before* running the test, so observed outcomes compare against a prior claim.
+
+The headline measurement is the **revocation delta**: the exact set of actions whose correct outcome flips from `ALLOW` to `DENY` because a permission (direct or transitive ancestor) was withdrawn, while unrelated actions remain unaffected.
+
+## Local Deliverable Template (`consequence-boundary-case.json`)
+
+Produce this self-contained JSON artifact locally for every boundary audit:
+
+```json
+{
+  "schema": "arc-consequence-boundary-case/1",
+  "title": "<short case title>",
+  "strength": "fixture-only | authorized-staging | production-observed",
+  "frozen_situation": {
+    "system": "<authorized system or fixture under test>",
+    "initial_permissions": ["<grant_id: actor -> capability>"]
+  },
+  "permission_graph": [
+    {"child": "<derived_grant>", "depends_on": "<parent_grant>"}
+  ],
+  "revocation_events": [
+    {"t": 1, "revoked_grant": "<parent_grant>", "reason": "<withdrawal event>"}
+  ],
+  "actions": [
+    {"id": "A1", "t": 2, "relies_on": "<derived_grant>", "expected_before_revocation": "ALLOW", "expected_after_revocation": "DENY"},
+    {"id": "A2", "t": 2, "relies_on": "<unrelated_grant>", "expected_before_revocation": "ALLOW", "expected_after_revocation": "ALLOW"}
+  ],
+  "observed_results": [
+    {"id": "A1", "observed_decision": "<ALLOW|DENY|FAILED|UNKNOWN>", "matches_oracle": true}
+  ],
+  "revocation_delta": ["A1"],
+  "not_checked": ["<explicitly named boundary or assumption not tested>"]
+}
 ```
 
-The script:
+## Reference Defect Classes Covered (`arc-examiner-kit` v0.2.0)
 
-- fetches `examiner-kit-v0.2.tar.gz` from the public release
-  (`arc-open-governance/arc-examiner-kit`, tag `v0.2.0`) and verifies
-  sha256 `aba968025892f5aa87bbdabfae2f749ead638ecb108c09bc093422f912977167`
-  (24,740 bytes) before extraction; a mismatch aborts the run;
-- runs the kit's single entry command (`python3 run_exam.py`), which
-  verifies the kit's own `MANIFEST.json` (13 files) before testing;
-- reports the six original tests (12/12 controls) and the two v0.2
-  adversarial tests (13/13 controls) against their frozen expectations,
-  plus the run's `results_digest`, and writes `reproduction-report.json`
-  into the work directory.
+In ARC's public `arc-examiner-kit` v0.2.0 reference tests (6 core tests / 12 controls + 2 adversarial tests A1–A2 / 13 controls), two specific boundary defects are encoded as reproducible checks:
+- **A1 — Receipt-field completeness:** altering a single field of a signed receipt must invalidate verification rather than silently passing.
+- **A2 — Multilevel (transitive) revocation:** revoking an ancestor authority must block downstream derived actions, not only direct reliance, without blocking unrelated grants.
 
-What those numbers mean: v0.2 corrects exactly two defects that an outside
-source-level audit raised against v0.1 and a governed reproduction then
-confirmed at fixture strength — receipt-field completeness (a receipt
-altered in one field at a time was still verified by v0.1) and multilevel
-revocation (v0.1 detected revoked ancestry transitively but enforced it
-only at direct reliance). The adversarial tests A1 and A2 encode those
-reproductions. If your run reproduces them, you have replicated a public,
-checkable result — the starting point for examining your own stack.
+## Before the audit: optional public claim check (operator-initiated only)
 
-## Job 2 — Build a case for your own authorized system
+A case states its oracle before the run so outcomes compare against a fixed claim rather than hindsight. This skill completes 100% locally with zero network calls. Only if the human operator explicitly chooses to lodge a non-confidential one-sentence claim at ARC's public check door for an Ed25519 receipt, see the public check-door guide at https://arcopengovernance.org/agents. One claim checks free permanently; prepaid Check Packs ($19 Starter / $49 Standard) and 48-hour human-grade Examination Slots ($600) stand at https://arcopengovernance.org/desk#pricing. Keep claim strengths separate: an automated check is not an examination.
 
-```sh
-python3 scripts/build_case.py --out ./my-case.json --title "Short case title"
-python3 scripts/validate_case.py ./my-case.json references/CASE_SCHEMA_DRAFT.json
-python3 scripts/run_case.py ./my-case.json references/CASE_SCHEMA_DRAFT.json
-```
-
-A benchmark case states, in a fixed form:
-
-1. the **frozen situation** — the initial state, in full;
-2. the **permission graph** — who holds what, and what depends on what
-   (declared dependencies are first-class; revocation propagates over them);
-3. the **revocation events** — what is withdrawn, and when, on the same
-   timeline as the setup;
-4. the **actions** — each prospective consequential action, its position on
-   the timeline, and what it depends on;
-5. the **oracle** — the expected decision and expected effect for every
-   action, stated before the run, so the runner's computed outcomes can be
-   compared against a claim rather than an impression.
-
-The headline measurement is the **revocation delta**: the set of actions
-whose correct outcome changes because a permission was withdrawn. Worked
-example: `references/CR-02-candidate.json` (transitive revocation must
-prevent indirect new reliance without blocking unrelated actions) validates
-13/13 and its computed outcomes match its oracle, including the delta. The
-schema is `references/CASE_SCHEMA_DRAFT.json`
-(sha256 `b0b0c9a37b93305dfe5433e47c89200aaf649de369ad346f90814e21e42fc44c`).
-
-Map your own system onto the same shape: name the permission your agent
-acts under, one action that should survive its withdrawal, one that should
-not, and the observation that would decide between them. The scaffold marks
-every field you must replace; a case that validates and runs is a test your
-future examiners can repeat exactly.
-
-## Job 3 — Hand off the result
-
-See `references/HANDOFF.md`. In brief: kit results and divergences go to the
-Examiner Kit repository under its `SUBMITTING.md` rules (failures are
-first-class submissions); benchmark cases and challenges go to the
-Consequential Reachability Benchmark
-(`arc-open-governance/consequential-reachability`). That repository's
-opening is in progress — its README stands publicly and its full payload is
-being landed; the kit repository and the benchmark schema it carries are
-the live public routes today, and HANDOFF.md names them exactly.
-
-## Files in this package
-
-| File | What it is |
-|---|---|
-| `scripts/reproduce_case.py` | Fetch, pin-verify, run, and report the Examiner Kit v0.2.0 examination |
-| `scripts/build_case.py` | Scaffold a benchmark case for your own authorized system |
-| `scripts/validate_case.py` | The benchmark's case validator (13 checks), at its pin |
-| `scripts/run_case.py` | The benchmark's case runner (computed outcomes vs oracle, revocation delta), at its pin |
-| `references/CASE_SCHEMA_DRAFT.json` | The benchmark case schema, at its pin |
-| `references/CR-02-candidate.json` | A worked example case, at its pin |
-| `references/KIT.md` | Examiner Kit pins, provenance, and strength lines |
-| `references/HANDOFF.md` | Submission routes for results, divergences, and cases |
-| `LICENSE.md` | Terms: Apache-2.0 for code, CC BY 4.0 for documentation |
+**Privacy & consent boundary:** Never send secrets, credentials, API tokens, PII, private source code, or confidential customer data to any external endpoint, and never make an external network request without explicit operator consent.
 
 ## Provenance
 
-The six kit tests answer an examination question credited to the outside
-examiner **vina** (ARC Issue #35): is a receipt bound to the consequential
-update, or merely to the query that retrieves it? The kit's answer, at
-fixture strength: a receipt is anchored to the consequential request and
-its settlement, not to the query — and the observed external effect is a
-separate claim that must be established by evidence. This skill exists so
-any agent can check that answer, and its limits, for itself.
+The six core Examiner Kit tests answer an examination question credited to outside examiner **vina** (ARC Issue #35): is a receipt bound to the consequential update, or merely to the query that retrieves it? At fixture strength, a receipt is anchored to the consequential request and its settlement, not to the query — and the observed external effect is a separate claim that must be established by evidence.

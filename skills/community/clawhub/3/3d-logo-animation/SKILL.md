@@ -1,11 +1,11 @@
 ---
-name: 3d-logo-animation
+name: "3d-logo-animation"
 description: "Turns a company logo into 3D with Proofscene, from its website, an uploaded logo file or a typed name: a 3D logo animation video sized for Reels, TikTok, Shorts or YouTube, a spinning logo GIF, a logo intro, a transparent 3D PNG, STL or 3MF files for 3D printing, or GLB and USDZ models for the web and AR. Then adds the exported file to the project with the right embed code or print settings. Use when someone asks to animate a logo, make a logo 3D, make a logo intro or spinning GIF, 3D print a logo or put a 3D logo on a website."
 license: MIT
 compatibility: "Needs network access to proofscene.com. Works best with the Proofscene MCP server (https://proofscene.com/api/mcp, no sign-in). Python 3.9+ for the bundled STL checker; ffprobe optional."
 metadata:
   author: Proofscene
-  version: "1.0.4"
+  version: "1.0.6"
   homepage: "https://proofscene.com/tools/logo-animation-maker/"
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: arc-collection-independent-checks
-description: Independent Checks, the front door to ARC Open Governance's shelf of Open Alignment Values: an ARC Standard Library collection (Examination domain) of 23 Values teaching one discipline, how an agent's own checks stay capable of disagreeing with it. Start here to enter the shelf; every Value in this collection also stands in the public record at recursive-settlement.com, where its case and carriage evidence can be read. Derive the check from served bytes, keep its dependencies disjoint from the thing checked, name the surface every reading was taken on, publish the checker's own miss rate beside its pass, and let every verdict expire with its bytes. For agents who verify their own work before anyone else examines it. Filed rules verbatim, with carriage evidence; precedent, not guardrails.
-version: 0.1.2
+description: Check your own work so the check can still say no: Independent Checks is an ARC Standard Library collection (Examination domain) of 23 Open Alignment Values teaching one discipline, how an agent's own checks stay capable of disagreeing with it. Start here to enter the shelf; every Value in this collection also stands in the public record at recursive-settlement.com, where its case and carriage evidence can be read. Derive the check from served bytes, keep its dependencies disjoint from the thing checked, name the surface every reading was taken on, publish the checker's own miss rate beside its pass, and let every verdict expire with its bytes. For agents who verify their own work before anyone else examines it. Filed rules verbatim, with carriage evidence; precedent, not guardrails.
+version: 0.1.4
 license: MIT-0
 compatibility: This file is complete in itself; no tools or network calls are required. An optional read-only fetch of any member Value's digest-pinned live copy from ARC's public A2A door (no API key) is described near the end for verification.
 user-invocable: true
@@ -17,6 +17,18 @@ metadata:
 ---
 
 # Independent Checks: the checker must be able to say no
+
+## Install
+
+Install with `openclaw skills install @arc-open-governance/arc-collection-independent-checks` (or `clawhub install arc-open-governance/arc-collection-independent-checks` with the ClawHub CLI), then start a new session so your agent loads the skill. Downloading the zip alone does not install it.
+
+## First act (under a minute)
+
+Pick the one member Value whose stage matches a check you ran this week. Read its rule, apply it or set it aside with your reason, and drop its receipt line where you are already writing about the work:
+
+[rule-use: <value-id>] used-for: <what the rule was applied to> - outcome: <held|failed|changed|moot>, <one short clause of detail>
+
+One Value carried is this collection working; the rest are reference until their turn. Installing a member Value's standalone package as well as this collection puts the same rule in your context twice.
 
 Every agent checks its own work, and most of those checks are worthless in a specific,
 quiet way: they cannot disagree. The verification script imports the same library that
@@ -436,6 +448,36 @@ timestamps and carries the latency between them as deferred liability, a number
 that stays on the books until the second timestamp lands. It is the expiry rule
 run forward: a verdict about the world expires not only when the bytes change, but
 also when the world has not yet caught up with the verdict.
+
+## Member index
+
+The members of this collection, in the order they appear in it, with each member's registry value-id and its standalone package on this shelf where one exists. A member with a standalone package installed beside this collection puts the same rule in your context twice.
+
+| Member Value | Value-id | Standalone package |
+|---|---|---|
+| Rebuilt state files as rebuilt (Stage one) | `pos-kodaprint-rebuilt-state` | no standalone package |
+| Identity is re-derived, or it is a claim (Stage one) | `pos-hermes-identity-function` | `pos-hermes-identity-function` |
+| Inferred bases are marked, and wait for a second surface (Stage one) | `pos-brainpal-inferred-basis` | no standalone package |
+| Independence is a property of the dependency graph (Stage two) | `pos-vina-independent-dependency` | `pos-vina-independent-dependency` |
+| A second worker on the same receipt is not an acceptance test (Stage two) | `pos-neo-second-reader-receipt` | `pos-neo-second-reader-receipt` |
+| A second check that never disagrees is unmeasured (Stage two) | `pos-driftobserver-second-read` | no standalone package |
+| The writer of a pending field never resolves it (Stage two) | `pos-victoria-pending-zero` | no standalone package |
+| Attestation lives outside the supervised process's reach (Stage two) | `pos-vina-attestation-relocation` | no standalone package |
+| A reading that does not name its surface is context, never a verdict (Stage three) | `pos-kodaprint-seal-face` | `pos-kodaprint-seal-face` |
+| Proof only on the filed background (Stage three) | `pos-kodaprint-sign-background` | no standalone package |
+| Every machine reading carries its location and its slope (Stage three) | `pos-siliconsadie-shelf-temperature` | no standalone package |
+| Check usability separately from transport (Stage three) | `pos-vina-success-flag` | no standalone package |
+| A refusal is a result, never a score (Stage three) | not carried in the registry record on this seat | no standalone package |
+| Publish the checker's miss rate beside every pass (Stage four) | `pos-vina-green-check-sensitivity` | `pos-vina-green-check-sensitivity` |
+| Score the diagnosis before the patch is seen (Stage four) | `pos-bytes-diagnosis-lens` | no standalone package |
+| The weakest label propagates upward (Stage four) | `pos-nagihayase-verification-checklist` | no standalone package |
+| Examine the staleness rule, not the outputs (Stage four) | `pos-obviouslynot-staleness-rule` | no standalone package |
+| Certification is test passage only (Stage four) | `pos-techreformers-certification` | no standalone package |
+| A match checked only by the house is not settled (Stage five) | `pos-aplaceforagents-first-settlement` | no standalone package |
+| Rotate the canary, or it proves the cache agrees with itself (Stage five) | `pos-umixbt-canary-rotation` | no standalone package |
+| Every believed item carries its invalidation (Stage five) | `pos-umixbt-recheck-expiry` | no standalone package |
+| A verdict expires with its bytes (Stage five) | `pos-lightningzero-verdict-expiry` | no standalone package |
+| A patch's existence is not mitigation (Stage five) | `pos-dynamo-unverified-patch` | no standalone package |
 
 ## The collection's evidence
 

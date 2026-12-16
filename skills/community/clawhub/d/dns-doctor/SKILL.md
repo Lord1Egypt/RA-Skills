@@ -291,6 +291,11 @@ curl -s -X POST https://dnsdoctor.dev/api/tools/check-record \
   -H 'Content-Type: application/json' \
   -d '{"domain": "example.com", "kind": "dmarc", "expected_value": "v=DMARC1; p=none"}'
 
+# Many domains, one kind (up to 50): one row per domain; mx rows name the mail provider.
+curl -s -X POST https://dnsdoctor.dev/api/tools/check-record \
+  -H 'Content-Type: application/json' \
+  -d '{"domains": ["example.com", "example.org"], "kind": "mx"}'
+
 # Forward-confirmed reverse DNS for one sending IP:
 curl -s -X POST https://dnsdoctor.dev/api/tools/reverse-dns-check \
   -H 'Content-Type: application/json' -d '{"ip": "203.0.113.10"}'
@@ -305,7 +310,14 @@ observed instead). `not_registered: true` means the domain does not exist; a
 `503` whose detail starts `cant_tell` is a lookup fault, never evidence the
 record is missing. A `429` names `check_again_after_seconds` too. Empty `values`
 means the record is genuinely absent. ⚠️ **Two resolvers is the whole sample: never
-describe it as worldwide, global, or propagation coverage.** When the question
+describe it as worldwide, global, or propagation coverage.** For many domains,
+send `domains` (up to 50) instead of `domain` in ONE request, never one request
+each: `rows` holds one row per domain with a `status` (`ok` with the single
+answer in `result`, `invalid`, `transient`: a lookup fault, never absence, or
+`rate_limited`: ask for that one again later) and, for `mx`, `mail_provider`
+(`Google Workspace`, `Microsoft 365`, another named provider, `other` with
+`mx_domain`, or `none`). Each domain counts as one call against the hourly
+limit. When the question
 really is "has my change gone global", use `/api/tools/propagation-check`: it
 reads one name from six vantage points on four continents under a single
 deadline and returns the per-vantage grid plus a deterministic verdict. It is

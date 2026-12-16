@@ -105,9 +105,12 @@ if [ "$route_allowed" = false ]; then
   '^/trustmrr/category/[^/]+$'
   '^/trustmrr/startup/[^/]+$'
   '^/trustpilot/business/[^/]+$'
+  '^/trustpilot/business/[^/]+/latest-reviews$'
   '^/trustpilot/business/[^/]+/related$'
   '^/trustpilot/business/[^/]+/reviews$'
+  '^/trustpilot/business/[^/]+/summary$'
   '^/trustpilot/category/[^/]+$'
+  '^/trustpilot/reviews/[^/]+$'
   )
   for route_regex in ${route_regexes[@]+"${route_regexes[@]}"}; do
     if [[ "$path" =~ $route_regex ]]; then

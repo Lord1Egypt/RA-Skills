@@ -1,8 +1,8 @@
 {
   "skill_name": "fastgpt-workflow-assistant",
   "display_name": "FastGPT工作流生成助手",
-  "version": "3.0.6",
-  "release_date": "2026-12-08",
+  "version": "3.0.7",
+  "release_date": "2026-12-10",
   "version_scheme": "semver",
   "update_channel": "github-releases-explicit",
   "package_pattern": "fastgpt-workflow-assistant-v{version}.zip",
@@ -25,7 +25,7 @@
   "desktop_package_script": "scripts/package_desktop_agents.py",
   "import_package_smoke_test": "scripts/smoke_test_skill.py",
   "full_source_selftest": "scripts/test_skill.py",
-  "local_revision": "docs-20261209-r1",
-  "local_revision_date": "2026-12-09",
-  "build_id": "3.0.6-20261209-docs1"
+  "local_revision": "release-20261210",
+  "local_revision_date": "2026-12-10",
+  "build_id": "3.0.7-20261210-reset"
 }

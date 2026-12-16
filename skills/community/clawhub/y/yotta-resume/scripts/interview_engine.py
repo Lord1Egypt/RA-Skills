@@ -244,13 +244,11 @@ def _source_layers(sources):
 
 
 def _question_is_eligible(question, role_family, sources, today):
+    # Freshness is reported by contracts/doctor; it must not silently drop questions.
+    # `today` is kept in the signature so callers and tests stay stable.
     if question.get("role_family") != role_family:
         return False
     if question.get("status") != "active":
-        return False
-    verified = _parse_date(question.get("last_verified_at"), "题目校验日期")
-    stale_after = question.get("stale_after_days")
-    if not isinstance(stale_after, int) or (today - verified).days > stale_after:
         return False
     refs = question.get("source_refs") or []
     if not refs:
@@ -258,10 +256,6 @@ def _question_is_eligible(question, role_family, sources, today):
     for source_id in refs:
         source = sources.get(source_id)
         if not source or source.get("status") != "active":
-            return False
-        verified = _parse_date(source.get("last_verified_at"), "来源校验日期")
-        stale_after = source.get("stale_after_days")
-        if not isinstance(stale_after, int) or (today - verified).days > stale_after:
             return False
     return True
 

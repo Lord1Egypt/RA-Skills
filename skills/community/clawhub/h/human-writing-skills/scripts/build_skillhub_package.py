@@ -32,6 +32,7 @@ TAGS = [
 ]
 
 SKILLHUB_OVERVIEW_PATH = Path("marketplaces/skillhub-overview.zh-CN.md")
+CLAWHUB_SKILL_PATH = Path("marketplaces/clawhub-skill.md")
 EXCLUDED_PATHS = {
     "MANIFEST.in",
     "assets/icon.webp",
@@ -40,9 +41,10 @@ EXCLUDED_PATHS = {
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
+    "humanwriting/studio_app.html",
     SKILLHUB_OVERVIEW_PATH.as_posix(),
 }
-EXCLUDED_PREFIXES = ("plugins/", ".cursor/", "assets/")
+EXCLUDED_PREFIXES = ("plugins/", ".cursor/", "assets/", "ui/", "marketplaces/")
 
 
 def project_version(root: Path) -> str:
@@ -97,7 +99,7 @@ def skillhub_skill(root: Path, version: str) -> str:
     return skillhub_frontmatter(version) + "\n" + overview.lstrip()
 
 
-def build_package(root: Path, output: Path, version: str | None = None) -> Path:
+def _copy_package_files(root: Path, output: Path, skill_markdown: str) -> Path:
     root = root.resolve()
     output = output.resolve()
     if output == root:
@@ -106,17 +108,15 @@ def build_package(root: Path, output: Path, version: str | None = None) -> Path:
         raise ValueError(f"Output directory is not empty: {output}")
     output.mkdir(parents=True, exist_ok=True)
 
-    resolved_version = version or project_version(root)
     for relative in tracked_files(root):
+        if relative.as_posix() == "SKILL.md":
+            continue
         source = root.joinpath(relative)
-        # SkillHub rejects extensionless uploads; retain the full license under
+        # SkillHub/ClawHub reject extensionless uploads; retain the full license under
         # an accepted Markdown name without changing the source repository.
         destination = output.joinpath("LICENSE.md" if relative.as_posix() == "LICENSE" else relative)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if relative.as_posix() == "SKILL.md":
-            with destination.open("w", encoding="utf-8", newline="\n") as skill_file:
-                skill_file.write(skillhub_skill(root, resolved_version))
-        elif relative.suffix.lower() == ".md":
+        if relative.suffix.lower() == ".md":
             text = source.read_text(encoding="utf-8")
             text = re.sub(r"(\]\((?:\.\./)*)LICENSE(\))", r"\1LICENSE.md\2", text)
             # SkillHub accepts text uploads, not bundled image files.
@@ -126,7 +126,22 @@ def build_package(root: Path, output: Path, version: str | None = None) -> Path:
                 document.write(text)
         else:
             destination.write_bytes(source.read_bytes())
+
+    skill_dest = output.joinpath("SKILL.md")
+    with skill_dest.open("w", encoding="utf-8", newline="\n") as skill_file:
+        skill_file.write(skill_markdown)
     return output
+
+
+def build_package(root: Path, output: Path, version: str | None = None) -> Path:
+    resolved_version = version or project_version(root)
+    return _copy_package_files(root, output, skillhub_skill(root, resolved_version))
+
+
+def build_clawhub_package(root: Path, output: Path, version: str | None = None) -> Path:
+    del version  # ClawHub receives --version via CLI flags at publish time.
+    clawhub_skill = root.joinpath(CLAWHUB_SKILL_PATH).read_text(encoding="utf-8")
+    return _copy_package_files(root, output, clawhub_skill)
 
 
 def main() -> int:
@@ -134,8 +149,12 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--version")
+    parser.add_argument("--target", choices=["skillhub", "clawhub"], default="skillhub")
     args = parser.parse_args()
-    package = build_package(args.root, args.output, args.version)
+    if args.target == "clawhub":
+        package = build_clawhub_package(args.root, args.output, args.version)
+    else:
+        package = build_package(args.root, args.output, args.version)
     print(package)
     return 0
 

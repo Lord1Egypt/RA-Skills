@@ -5,6 +5,11 @@ description: "Use when validating an OpenClaw PR, composing a custom build, or r
 
 # OpenClaw Custom Build Validation
 
+Choose the requested endpoint first. A review ends with findings. A build
+ends with a tested candidate and its identity. Adoption requires a separate
+decision and a recovery path. Check which executable actually served the
+test, especially when an official installation also works on the machine.
+
 Install with `openclaw skills install @theangrypit/custom-build-validation`.
 In chat, try `/skill custom-build-validation Review this PR and plan the local checks.`
 

@@ -8,7 +8,7 @@ status: active
 
 # BrainMapProjects.tsx
 
-Project-centric Brain Map component. Left panel shows attention projects ranked by recency-weighted density. Right panel renders a D3 force-directed graph for the selected project.
+Brain Map component. It fetches graph data on mount and renders a D3 force-directed graph with momentum and flow styling. The recency-weighted ranking section below is an optional snippet for adding a ranked project list in your host page; the component code in this file renders the graph only.
 
 **Dependencies:** `d3`, `@types/d3`
 
@@ -20,7 +20,7 @@ npm install d3 @types/d3
 
 ## Recency-Weighted Ranking
 
-The left panel sorts projects by a recency-weighted score rather than raw co-access density. This surfaces recently-active projects over historically-dense-but-stale ones.
+If you add a project list, sort it by a recency-weighted score rather than raw co-access density. This surfaces recently-active projects over historically-dense-but-stale ones.
 
 **Equation:**
 
@@ -163,7 +163,7 @@ export default function BrainMapGraph() {
 
   // Fetch graph data
   useEffect(() => {
-    fetch('/api/brain-map/graph')
+    fetch('/api/brain-map/graph', { credentials: 'same-origin' })
       .then(r => r.json())
       .then(data => { setGraphData(data); setLoading(false); })
       .catch(err => { setError(String(err)); setLoading(false); });
@@ -476,12 +476,12 @@ export default function BrainMapGraph() {
 
 ## Integration Notes
 
-- The component fetches `/api/brain-map/graph` on mount. Ensure the API route is wired (see `references/graph-schema.md`).
-- The `brain-map:open-file` custom event fires on second-click. Wire a listener in your host page to handle file reading if you have a reader panel.
+- The component fetches `/api/brain-map/graph` on mount with `credentials: 'same-origin'` and sends no access key. It expects one project's `{ nodes, edges, sessionCount, generated }`. The routes in `references/graph-schema.md` serve `/api/brain-map/projects` (whole file) and `/api/brain-map/rebuild`, so add a small graph route that returns the selected project's subgraph, or change the fetch URL to match. For a networked deployment, put the route behind your app's login. Do not put an access key in browser code.
+- The `brain-map:open-file` custom event fires on second-click. Wire a listener in your host page to handle file reading if you have a reader panel. Opening a file reads it from your machine, so limit any read endpoint to files inside your vault.
 - Tooltip renders structured data (title, label/value rows, optional hint) as discrete React elements — no raw HTML injection.
 - Flow dot animation uses `requestAnimationFrame` and cleans up on unmount via the returned function from `useEffect`.
-- The component is fully self-contained — no external state, no context dependencies.
+- The component has no external state or context dependencies, but it needs the API route above and an optional `brain-map:open-file` listener for the reader panel.
 
 ## Standalone Usage (no Next.js)
 
-To use outside of Next.js, compile the component with any React bundler (Vite, CRA, etc.) and serve `data/brain-map-graph.json` as a static file or via a simple Express route.
+To use outside of Next.js, compile the component with any React bundler (Vite, CRA, etc.) and serve the graph JSON for the selected project as a static file or via a simple Express route.

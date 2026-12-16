@@ -109,8 +109,10 @@ case "$path" in
   /psa/autographfacts/gallery) route_allowed=true ;;
   /psa/autographfacts/subject) route_allowed=true ;;
   /psa/autographfacts/subjects) route_allowed=true ;;
+  /psa/cardfacts/card) route_allowed=true ;;
   /psa/cardfacts/categories) route_allowed=true ;;
   /psa/cardfacts/checklist) route_allowed=true ;;
+  /psa/cardfacts/population) route_allowed=true ;;
   /psa/cardfacts/sets) route_allowed=true ;;
   /psa/cert-lookup) route_allowed=true ;;
   /psa/price-guide/categories) route_allowed=true ;;
@@ -123,6 +125,8 @@ case "$path" in
   /psa/probatfacts/subjects) route_allowed=true ;;
   /psa/ticketfacts/categories) route_allowed=true ;;
   /psa/ticketfacts/gallery) route_allowed=true ;;
+  /psa/ticketfacts/population) route_allowed=true ;;
+  /psa/ticketfacts/prices) route_allowed=true ;;
   /psa/ticketfacts/subject) route_allowed=true ;;
   /psa/ticketfacts/subjects) route_allowed=true ;;
   /psastore/collections) route_allowed=true ;;

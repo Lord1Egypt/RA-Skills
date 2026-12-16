@@ -19,8 +19,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `twitch_clips`
 
 - **HTTP:** `GET /twitch/clips`
-- **What:** Get a Twitch channel's clips. Returns a Twitch channel's clips (last 7 days), most-viewed first: title, view count, duration, curator, and the game it was recorded under.
-- **Params:** `limit` (integer, optional) — Number of clips to return (default 20, max 100); `login` (string, **required**) — Twitch channel login (the lowercase URL slug, e.g. caedrel for twitch.tv/caedrel)
+- **What:** Get a Twitch channel's clips. Returns a Twitch channel's clips for a window (last 7 days by default; filter selects last_day, last_week, last_month or all_time), most-viewed first: title, view count, duration, curator, the game it was recorded under, and in each clip's extras every other key Twitch returns (slug, embed URL, language, broadcaster, assets, comment counts, flags). The response extras carry the page info. Twitch rejects a paging cursor from an anonymous reader, so one page of up to 100 clips is the most a call returns.
+- **Params:** `filter` (string, optional) — Clip window: last_day, last_week (default), last_month or all_time; `limit` (integer, optional) — Number of clips to return (default 20, max 100); `login` (string, **required**) — Twitch channel login (the lowercase URL slug, e.g. caedrel for twitch.tv/caedrel)
 
 ### `twitch_schedule`
 

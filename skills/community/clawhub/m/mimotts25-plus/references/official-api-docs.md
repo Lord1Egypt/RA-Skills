@@ -1,6 +1,9 @@
 # MiMo TTS 2.5 官方 API 文档参考
 
-来源：小米 MiMo 开放平台官方文档 (2026-04)
+来源：小米 MiMo 官方教程与开发者文档 (2026-07)
+- 官方教程展示页：<https://mimo.xiaomi.com/mimo-v2-5-tts>
+- 语音合成使用指南：<https://mimo.mi.com/docs/zh-CN/quick-start/usage-guide/audio/speech-synthesis-v2.5>
+- 语音合成 API 参考：<https://mimo.mi.com/docs/zh-CN/api/audio/tts-post>
 
 ## 概述
 
@@ -16,28 +19,43 @@
 
 | 模型名称 | Model ID | 功能 | 音色 | 注意事项 |
 |---------|----------|------|------|----------|
-| MiMo-V2.5-TTS | `mimo-v2.5-tts` | 使用预置精品音色进行语音合成 | 使用预置音色列表中的精品音色 | 支持唱歌模式；不支持音色设计与音色复刻 |
-| MiMo-V2.5-TTS-VoiceDesign | `mimo-v2.5-tts-voicedesign` | 通过文本描述定制音色 | 通过文本描述自动生成音色，无需预置或音频样本 | 不支持唱歌模式、预置音色与音色复刻 |
-| MiMo-V2.5-TTS-VoiceClone | `mimo-v2.5-tts-voiceclone` | 基于音频样本复刻任意音色 | 通过音频样本精准复刻音色，实现任意声音的语音合成 | 不支持唱歌模式、预置音色与音色设计 |
+| MiMo-V2.5-TTS | `mimo-v2.5-tts` | 使用预置精品音色进行语音合成 | 使用预置音色列表中的精品音色 | 支持唱歌模式与**低延迟实时 SSE 流式**；不支持音色设计与音色复刻 |
+| MiMo-V2.5-TTS-VoiceDesign | `mimo-v2.5-tts-voicedesign` | 通过文本描述定制音色 | 通过文本描述自动生成音色，无需预置或音频样本 | 支持 `audio.optimize_text_preview`；不支持唱歌模式、预置音色与音色复刻；流式为兼容模式 |
+| MiMo-V2.5-TTS-VoiceClone | `mimo-v2.5-tts-voiceclone` | 基于音频样本复刻任意音色 | 通过音频样本精准复刻音色，实现任意声音的语音合成 | 不支持唱歌模式、预置音色与音色设计；流式为兼容模式 |
+
+> 三个模型当前均支持 8K 上下文窗口、8K 最大输出、100 RPM / 10M TPM。
+
+## 音频格式与核心参数
+
+- `audio.format`：支持 `wav`、`mp3`、`pcm`、`pcm16`（不支持 `ogg`）。非流式默认 `wav`，流式默认 `pcm`（推荐显式传 `pcm16`，输出 24kHz PCM16LE 单声道，便于拼接或封装为 WAV）。
+- `audio.optimize_text_preview`（仅 `mimo-v2.5-tts-voicedesign`）：布尔值，默认 `false`。设为 `true` 时会智能润色 `assistant` 文本（或在省略 `assistant` 消息时自动生成贴合音色的试听文案），并在响应 `message.final_text_preview` 中返回最终文案。
+- `choices[0].finish_reason`：可能为 `stop`、`length` 或 `content_filter`（触发内容审核拦截）。
 
 ## API 地址
 
-- 官方: `https://api.xiaomimimo.com/v1`
+- 官方公网: `https://api.xiaomimimo.com/v1`
 - 中国集群: `https://token-plan-cn.xiaomimimo.com/v1`
+
+> **安全提示：** 所有调用均会将合成文本、风格指令（以及音色复刻模式下的音频样本）通过 HTTPS 发送至小米 MiMo 云端服务。请仅连接上述官方 HTTPS 端点，不要向不可信主机或 `http://` 地址发送 `MIMO_API_KEY`，并避免开启自动跨源重定向。
 
 ## 鉴权
 
+支持以下任一请求头方式：
+
 ```bash
 header "api-key: $MIMO_API_KEY"
+# 或
+header "Authorization: Bearer $MIMO_API_KEY"
 ```
 
 ## 通用注意事项
 
 ### 调用规则
 
-- 语音合成的目标文本需填写在 `role` 为 `assistant` 的消息中，不可放在 `user` 角色的消息内。
+- 语音合成的目标文本需填写在 `role` 为 `assistant` 的消息中，不可放在 `user` 角色的消息内（仅当 `model` 为 `mimo-v2.5-tts-voicedesign` 且 `audio.optimize_text_preview` 为 `true` 时可省略 `assistant` 消息，由模型自动生成试听文本）。
 - `user` 角色的消息为可选参数，可以传入指令来调整语音合成的语气与风格，也可以是对话历史（消息内容不会出现在合成的语音中）。使用 `mimo-v2.5-tts-voicedesign` 模型时，为**必填参数**。
-- 采用流式调用时，输出音频的格式请指定为 `pcm16`，以便拼接成完整音频。
+- 采用流式调用时，输出音频的格式请指定为 `pcm16`，以便拼接成完整音频（24kHz PCM16LE 单声道）。
+- 模型具备富文本理解能力，即便不加标签也能根据标点与上下文自动产生自然停顿与情绪起伏。
 
 ## 风格控制
 
@@ -125,7 +143,7 @@ header "api-key: $MIMO_API_KEY"
 
 #### 细粒度音频标签（行内嵌入）
 
-在文本中任意位置插入 `[音频标签]`，对声音进行细粒度控制。
+在文本中任意位置插入 `[音频标签]`（或 `(...)` / `（...）`），支持中英文自由描述（如 `[crying]`、`[pause]`、`[sighs]`、`[trembling]`、`[clears throat]`、`[sternly]`、`[wearily]`），对声音进行细粒度控制。
 
 | 风格类型 | 风格示例 |
 |---------|---------|
@@ -169,7 +187,7 @@ header "api-key: $MIMO_API_KEY"
 
 **Curl:**
 ```bash
-curl --location --request POST 'https://api.xiaomimimo.com/v1/chat/completions' \
+curl --request POST 'https://api.xiaomimimo.com/v1/chat/completions' \
 --header "api-key: $MIMO_API_KEY" \
 --header 'Content-Type: application/json' \
 --data-raw '{
@@ -228,7 +246,7 @@ with open("audio_file.wav", "wb") as f:
 
 ### 流式调用
 
-> **注意：** MiMo-V2.5-TTS 系列的低延迟流式输出功能暂未上线。流式调用接口目前降级为兼容模式，仅在所有推理完成后以流式格式返回一次结果。
+> **说明：** `mimo-v2.5-tts` 现已正式支持低延迟实时 SSE 流式音频输出，推荐将 `audio.format` 设为 `pcm16`（24kHz PCM16LE 单声道），逐块接收并拼接或封装为 WAV。
 
 **Python:**
 ```python
@@ -325,13 +343,13 @@ Young female, extreme close-up with a binaural, ear-to-ear ASMR feel. Audible br
 - 避免音质效果词：不要写混响、回声、EQ、压缩等后期处理相关描述
 - 避免模糊词：不要用"普通的""正常的""外国的"等缺乏具体指向的描述
 - 中英文均可：模型同时支持中英文音色描述
-- 合成文本要贴合音色：assistant 消息中的合成文本应与音色描述相匹配，才能获得最佳效果
+- 合成文本要贴合音色：assistant 消息中的合成文本应与音色描述相匹配，才能获得最佳效果；也可设置 `audio.optimize_text_preview: true` 自动润色或生成贴合人设的试听文本（返回在 `choices[0].message.final_text_preview`）。
 
 ### 非流式调用
 
 **Curl:**
 ```bash
-curl --location --request POST 'https://api.xiaomimimo.com/v1/chat/completions' \
+curl --request POST 'https://api.xiaomimimo.com/v1/chat/completions' \
 --header "api-key: $MIMO_API_KEY" \
 --header 'Content-Type: application/json' \
 --data-raw '{
@@ -388,7 +406,7 @@ with open("audio_file.wav", "wb") as f:
 
 ### 流式调用
 
-> **注意：** MiMo-V2.5-TTS 系列的低延迟流式输出功能暂未上线。流式调用接口目前降级为兼容模式，仅在所有推理完成后以流式格式返回一次结果。
+> **注意：** `mimo-v2.5-tts-voicedesign` 的低延迟实时流式输出暂未上线。流式调用目前降级为兼容模式，仅在推理完成后以流式格式返回一次结果。
 
 **Python:**
 ```python
@@ -445,6 +463,11 @@ print("Audio saved to tmp/output.wav")
 
 ## 使用音色复刻进行语音合成
 
+> **安全与合规提醒（必读）：**
+> - **生物特征与隐私保护**：音频样本包含敏感声纹信息，调用本接口时会将完整的 Base64 编码音频上传至小米 MiMo 官方云端 API 进行处理。
+> - **合法授权要求**：仅限上传**您本人录制**或**已获得声音权利人明确书面授权**的音频样本，严禁未经授权复刻他人声音或用于冒充、欺诈等违法违规用途。
+> - **数据最小化建议**：上传前请裁剪音频，仅保留清晰、必要的朗读片段，避免包含他人声音、敏感个人信息或隐私背景对话；相关数据保留与合规策略以小米 MiMo 开放平台官方条款为准。
+
 当前仅支持 `mimo-v2.5-tts-voiceclone` 模型。
 
 通过传入音频样本，即可精准复刻目标音色并生成语音。
@@ -466,7 +489,7 @@ print("Audio saved to tmp/output.wav")
 
 **Curl:**
 ```bash
-curl --location --request POST 'https://api.xiaomimimo.com/v1/chat/completions' \
+curl --request POST 'https://api.xiaomimimo.com/v1/chat/completions' \
 --header "api-key: $MIMO_API_KEY" \
 --header 'Content-Type: application/json' \
 --data-raw '{
@@ -530,7 +553,7 @@ with open("audio_file.wav", "wb") as f:
 
 ### 流式调用
 
-> **注意：** MiMo-V2.5-TTS 系列的低延迟流式输出功能暂未上线。流式调用接口目前降级为兼容模式，仅在所有推理完成后以流式格式返回一次结果。
+> **注意：** `mimo-v2.5-tts-voiceclone` 的低延迟实时流式输出暂未上线。流式调用目前降级为兼容模式，仅在推理完成后以流式格式返回一次结果。
 
 **Python:**
 ```python
@@ -563,7 +586,7 @@ completion = client.chat.completions.create(
         }
     ],
     audio={
-        "format": "wav",
+        "format": "pcm16",
         "voice": f"data:audio/mpeg;base64,{voice_base64}",
     },
     stream=True

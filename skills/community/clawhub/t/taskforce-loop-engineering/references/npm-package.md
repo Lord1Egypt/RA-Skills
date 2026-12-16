@@ -13,7 +13,7 @@ for capability checks, channel/account selection, and acceptance boundaries.
 Install from npm:
 
 ```bash
-npm install -g taskforce-loop-engineering@0.16.27
+npm install -g taskforce-loop-engineering@0.16.31
 ```
 
 Hermes Agent integration commands:
@@ -38,6 +38,7 @@ loop-engineering doctor --root /path/to/workspace
 loop-engineering summarize --root /path/to/workspace --limit 20
 loop-engineering project-intake --root /path/to/workspace --name <project> --brief "Project brief"
 loop-engineering project-plan --root /path/to/workspace --project <project>
+loop-engineering project-relay-setup --root /path/to/workspace --project <project> [--apply]
 loop-engineering project-status --root /path/to/workspace --project <project>
 loop-engineering enqueue --root /path/to/workspace --queue <queue> --title "Title" --task "Task body"
 loop-engineering queue-init --root /path/to/workspace --queue <queue>
@@ -89,8 +90,15 @@ deterministic project spec draft, human-readable plan, action policy, checks,
 and initial backlog under `runtime/loops/projects/<project>/` without enqueuing
 or executing work. `project-plan` solidifies that draft into
 `configs/loops/projects/<project>.json`, generates the queue config, and writes
-the initial backlog artifact. `project-status` aggregates the project queues
-without changing queue state.
+the project's backlog file. A planned project advances item by item (relay):
+its items are ready for relay, its acceptance ledger is in progress and its
+queue autostarts; `走 loop：继续项目 <project>` in the project's conversation
+starts the first item (`project-intake --no-relay` plans the previous way).
+`project-relay-setup` switches an existing project to relay (a dry run unless
+`--apply`; `--draft-backlog` has the loop draft a relay backlog for review and
+`--use-draft` switches to it), and `doctor` / `queue-status` warn about projects that do not
+advance item by item. `project-status` aggregates the project queues without
+changing queue state.
 
 `code-worktree-list`, `code-worktree-inspect`, `code-worktree-diff`,
 `code-worktree-export`, `code-patch-verify`, `code-patch-apply-plan`,

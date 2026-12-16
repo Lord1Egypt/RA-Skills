@@ -604,6 +604,46 @@ check(f"STAT matches the 1.2.11 pattern on {len(FIGURES)} figure strings", same)
 check("STAT still does not match a bare '3,5 Prozent' (known gap, unchanged)",
       gs.STAT.findall("3,5 Prozent") == STAT_1_2_11.findall("3,5 Prozent") == [])
 
+# ------------------------------------------- 1.2.13: the robots-pattern matcher, 2026-12-07
+# The aig scanner's second naming was precise: "attacker-controlled robots.txt patterns
+# cause catastrophic regex backtracking". Measured before the change (probe-robots.txt):
+# `/a****z` vs a 180-char path >15 s, `/kw*kw*kw*kw*kw*kw*kw*zz` at 7 wildcards >15 s.
+# The fix drops the regex for a find-chain, so equivalence with the old matcher is the
+# test, over every pattern x path pair the RFC and the existing suite exercise.
+STAR_PATTERNS = ["/", "/private", "/private/", "/*.css", "/page*", "*/.gif", "/*/$",
+                 "/a*b", "/a*b*c", "/a**b", "/a***b*", "/x*y$zip", "/a?x", "/sp*am$",
+                 "/*a*b$", "/dir/file.html", "/~rob/*", "/long/path/to/something$",
+                 "*", "/*", "/a/b/c*d$"]
+STAR_PATHS = ["/", "/a", "/a/", "/private", "/private/secret", "/style.css", "/x/y.css",
+              "/page1", "/page", "/x/.gif", "/.gif", "/aXb", "/ab", "/axb", "/aXbXc", "/abc",
+              "/xayzip", "/xYzip", "/a?x", "/spamb", "/spam", "/aXbXa$X", "/~rob/", "/~rob/x",
+              "/dir/file.html", "/other/file.html", "/long/path/to/something",
+              "/long/path/to/somethingelse", "", "x", "/a/b/cXd$", "/a/b/cd", "/aXbXcXd$z",
+              "/one/two/three/four/five", "/1234567890" * 10]
+RX_1_2_12 = lambda p: re.compile("^" + ".*".join(re.escape(x)
+                                                 for x in (p[:-1] if p.endswith("$") else p).split("*"))
+                                 + ("$" if p.endswith("$") else ""))
+mismatch = []
+for p in STAR_PATTERNS:
+    new = gs._pattern_to_rx(p)
+    for s in STAR_PATHS:
+        old_hit = RX_1_2_12(p).match(s) is not None
+        if old_hit != bool(new.match(s)):
+            mismatch.append(f"{p!r} vs {s!r}: old={old_hit} new={bool(new.match(s))}")
+check(f"star matcher agrees with the 1.2.12 regex on "
+      f"{len(STAR_PATTERNS) * len(STAR_PATHS)} pattern/path pairs"
+      + (f" — MISMATCH {mismatch[:4]}" if mismatch else ""), not mismatch)
+
+for pat, path, label in [("/a" + "*" * 6 + "z$", "/a" + "ab" * 90, "6 collapsed wildcards"),
+                         ("/" + "/*kw" * 8 + "zz$", "/" + "/kw" * 120 + "zy", "8 wildcards"),
+                         ("/" + "/*kw" * 14 + "zz$", "/" + "/kw" * 210 + "zy", "14 wildcards")]:
+    t0 = time.perf_counter()
+    gs._pattern_to_rx(pat).match(path)
+    dt = time.perf_counter() - t0
+    check(f"robots pattern {label} matched in {dt * 1000:.2f} ms (was >15 s)", dt < 0.05)
+check("consecutive wildcards collapse to one",
+      gs._pattern_to_rx("/a**b").segs == gs._pattern_to_rx("/a*b").segs == ["/a", "b"])
+
 print(f"geo-scan {gs.__version__} guard tests: {len(checks) - len(fails)} passed, "
       f"{len(fails)} failed")
 for f in fails:

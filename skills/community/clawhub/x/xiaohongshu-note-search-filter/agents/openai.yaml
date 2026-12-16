@@ -1,0 +1,11 @@
+interface:
+  display_name: "小红书笔记搜索与筛选｜关键词搜索 / 图文 / 视频 / 时间筛选 / 点赞 / 评论 / 收藏 / 互动门槛 / 竞品笔记 / 选题搜集 / Excel"
+  short_description: "按关键词、时间和互动门槛筛选笔记，去重导出链接清单或写入在线表格。"
+  default_prompt: "使用 $xiaohongshu-note-search-filter 按关键词采集小红书笔记链接，先和我确认篇数、发布时间及其他筛选要求。"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "ai-tool-center"
+      description: "小题工具中心连接器的小红书关键词搜索工具，执行前需验证实际可用"
+      transport: "streamable_http"
+      url: "https://middle-aitool.gbotai.cn/mcp"

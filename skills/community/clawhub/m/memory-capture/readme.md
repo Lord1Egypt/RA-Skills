@@ -99,6 +99,34 @@ type ProcessHookConfig struct {
 
 ---
 
+## 2.5 本机实测事实（路径 / 目录 / hook 协议）
+
+> 以下是本机（工作区 `/vol3/1000/workspace`）实测确认的关键事实，原先是 SKILL.md 的「关键事实」小节，2026-12-14 迁至此处，SKILL.md 只留指针。
+
+| 项 | 值 |
+|---|---|
+| 工作区 | `/vol3/1000/workspace` |
+| 会话记录 | `sessions/*.jsonl`（`{role, content, created_at}`）+ 同名 `.meta.json`（`scope.channel`） |
+| hook inbox | `memory/inbox/turns.jsonl` |
+| 每日笔记 | `memory/YYYYMM/YYYYMMDD.md`（PicoClaw 原生会注入最近 3 天） |
+| 热记忆 | `memory/MEMORY.md`（每轮全量注入，务必精简） |
+| hook 协议 | stdio JSON-RPC 2.0；`hook.runtime_event` 是 notification（无 id、无需响应），事件名 `agent.turn.end`，payload PascalCase `UserMessage`/`FinalContent` |
+| hook 配置 | gateway config.json 的 `hooks.enabled` + `hooks.processes.capture_memory.*` |
+| 生效方式 | 改配置后 `POST /reload`（见 `picoclaw-config-reload` 技能），**不要重启** |
+
+### 生成的每日笔记 agent 怎么用（源码核实 2026-11-29）
+
+**主动注入，非按需检索**——脚本不用教 agent 去读文件，PicoClaw 原生会把记忆拼进 system prompt：
+
+- `pkg/agent/memory.go:134` `GetMemoryContext()` = 长期记忆 `MEMORY.md` + `GetRecentDailyNotes(3)`（最近 **3 个自然日**的笔记）。
+- `pkg/agent/context.go:309-317` 包成 `PromptPart`（`ID=context.memory`, `Title=memory`, 前缀 `# Memory`），内分 `## Long-term Memory` 与 `## Recent Daily Notes` 两块，直接进 system prompt。
+- 因此每日笔记在其后 **3 天内每轮自动可见**；第 4 天起退出窗口（文件仍在磁盘，届时要用才需主动读）。
+- `GetRecentDailyNotes(3)` 按自然日取 `today / today-1 / today-2` 三个 `YYYYMMDD.md`；本技能 04:50 写的是**前一天**，写入当天即在窗口内。
+- mtime 缓存（`context.go:344-379`）会在笔记文件变动后触发 system prompt 重建，新笔记下一轮即生效，无需 reload。
+- 这是 PicoClaw 原生机制，与本技能无关——本技能只负责按正确日期把文件写到对的位置。
+
+---
+
 ## 3. 原理三：完整数据流与 token 成本
 
 ```
@@ -132,11 +160,11 @@ memory/inbox/turns.jsonl                     ← 原始 turn，只追加        
 
 - PicoClaw（含 process hook 支持，版本≥ `bbf6893`）。
 - `python3`（仅需标准库，无 pip/npm 依赖；clawhub 安装器声明 `requires.bins: ["python3"]` 即可）。
-- 已知**工作区绝对路径**（下文记为 `<WS>`，例如 `/vol3/1000/picoclaw`）。脚本默认按本机路径写死，移植必须覆盖，见第 5 节。
+- 已知**工作区绝对路径**（下文记为 `<WS>`，例如 `/vol3/1000/workspace`）。脚本默认按本机路径写死，移植必须覆盖，见第 5 节。
 
 ### 4.2 配置 hook（关键）
 
-在 **gateway 实际读取的 config.json**（由网关进程环境变量 `PICOCLAW_CONFIG` 指定；本机是 `/vol1/@apphome/picoclaw/.picoclaw/config.json`，**不是** appdata 那份）的 `hooks` 节点写入：
+在 **gateway 实际读取的 config.json**（由网关进程环境变量 `PICOCLAW_CONFIG` 指定；本机是 `/vol3/@apphome/picoclaw/.picoclaw/config.json`，**不是** appdata 那份）的 `hooks` 节点写入：
 
 ```jsonc
 {
@@ -223,7 +251,7 @@ python3 <WS>/skills/memory-capture/scripts/guard_memory_size.py --json
 | `capture_hook.py` | `INBOX = /vol3/.../turns.jsonl` | `__file__` 上溯得 `<WS>` + `memory/inbox/turns.jsonl` | `MEMORY_CAPTURE_INBOX` |
 | `guard_memory_size.py` | `DEFAULT_MEM = /vol3/.../MEMORY.md` | `__file__` 上溯 4 级得 `<WS>` + `memory/MEMORY.md` | `MEMORY_CAPTURE_MEM` / `--path` |
 | `guard_memory_size.py` | `DEFAULT_LIMIT = 20480` | 同左（未变） | `MEMORY_CAPTURE_LIMIT` / `--limit` |
-| `refine_daily.py` | `WS = /vol3/1000/picoclaw` | `__file__` 上溯得 `<WS>` | `MEMORY_CAPTURE_WORKSPACE` |
+| `refine_daily.py` | `WS = /vol3/1000/workspace` | `__file__` 上溯得 `<WS>` | `MEMORY_CAPTURE_WORKSPACE` |
 | hook `command` | 配置里写死脚本绝对路径 | — | 安装时替换 `<WS>`（见 4.2） |
 | 4.3 的 cron message | 写死 `<WS>` 多处 | — | 安装时替换 `<WS>` |
 
@@ -306,14 +334,19 @@ apply 会校验候选包 `date` == 目标日，不一致 rc=2 拒绝（防跨天
 
 ```
 memory-capture/
-├─ SKILL.md            # 技能说明（触发词、数据流、关键事实、部署步骤）
-├─ readme.md           # 本文档：原理 + 部署 + 移植
+├─ SKILL.md            # 技能说明（触发词、设计原则、数据流、脚本、部署、日常使用）
+├─ readme.md           # 本文档：原理 + 本机实测事实(2.5) + 部署 + 移植
 ├─ reference/
 │  ├─ review-rules.md             # 精简审核规则（供 04:50 审核 agent 读，约 3.9KB）
-│  └─ memory-sync-borrowings.md   # 已删 agent-memory-sync 技能的设计思想存档
+│  ├─ memory-sync-borrowings.md   # 已删 agent-memory-sync 技能的设计思想存档
+│  └─ session-archive.md          # 旧会话批量归档方案全文（数据流/字段映射/踩坑/校验）
 ├─ .clawhubignore      # 发布时排除 *.bak / __pycache__ 等
 └─ scripts/
-   ├─ capture_hook.py       # process hook：turn_end → inbox（0 LLM）
-   ├─ refine_daily.py       # collect / apply / status（0 LLM）
-   └─ guard_memory_size.py  # 容量检测（0 LLM）
+   ├─ capture_hook.py               # process hook：turn_end → inbox（0 LLM）
+   ├─ refine_daily.py               # collect / apply / status（0 LLM）
+   ├─ guard_memory_size.py          # 容量检测（0 LLM）
+   ├─ archive_picoclaw_sessions.py  # 旧会话批量归档编排器（--all/--keys/--clean/--dry-run/--verify）
+   ├─ mv_archive_export.py          # 归档引擎（openclaw-only，输出 v3.1 兼容）
+   ├─ picoclaw_to_mindvault.py      # PicoClaw jsonl → mindvault 格式转换
+   └─ mv_jsonl_to_md.py             # jsonl 归档 → Markdown 阅读器
 ```

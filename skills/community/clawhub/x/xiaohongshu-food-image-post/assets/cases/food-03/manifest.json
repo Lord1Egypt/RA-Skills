@@ -1,0 +1,76 @@
+{
+  "id": "food-03",
+  "category": "food",
+  "title": "TF四代五公青岛（吃好喝好版）",
+  "source_url": "https://www.xiaohongshu.com/explore/6a76cc6a0000000025005d8a",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "TF四代五公青岛（吃好喝好版）",
+  "declared_image_count": 5,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu5g5ocovu740h84chse440",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-03/page-01.webp",
+      "bytes": 119436,
+      "sha256": "2f41ef444e1352dea929b874892b26e4e6c9cae039af106cd3ca819a3a72f49a"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu6g5ocovu740h84bf1m7lo",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-03/page-02.webp",
+      "bytes": 94680,
+      "sha256": "872385a5796f8d5353d791215298830552a7483f8dce6f3e5b37bf022b107cdf"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu605ocovu740h84hce60q8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-03/page-03.webp",
+      "bytes": 128944,
+      "sha256": "352097dbdef02dfa9f97302d514bc11b0a9283cd24c17e42eeed878ee0bdf32d"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu405ocovu740h84bqfhmn0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-03/page-04.webp",
+      "bytes": 68696,
+      "sha256": "199deeedd37a2cc6d80f6d0a3e95b32dbb69e45765a9da93a15f0bb2acea8643"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu505ocovu740h84alu04do",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-03/page-05.webp",
+      "bytes": 125156,
+      "sha256": "09384afba4caedee6a3bf63e75d39a2864f0f1a36ad0eb82cd98232b460ff8c0"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/food-03/source-screenshot.png",
+    "status": "saved",
+    "bytes": 1169126
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

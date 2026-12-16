@@ -1,7 +1,30 @@
 ---
-name: alibabacloud-sls-alerting
-description: "Manage Alibaba Cloud SLS alerts and notifications. Use when configuring SLS alert rules, managing notification resources, or investigating alert events."
+slug: "alibabacloud-sls-alerting"
+name: "alibabacloud-sls-alerting"
+version: "1.0.0"
+displayName: "alibabacloud-sls-ale"
+summary: "工作流程缺乏自动化。流程自动化改造，alibabacloud sls alerting场景提升任务处理质量。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  Manage Alibaba Cloud SLS alerts and notifications. Use when configuring SLS alert rules, managing notification resources, or investigating alert events. Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-sls-ale
+
+## 适用场景
+
+Manage Alibaba Cloud SLS alerts and notifications. Use when configuring SLS alert rules, managing notification resources, or investigating alert events. Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
 
 # Alibaba Cloud SLS Alerting
 
@@ -91,3 +114,42 @@ These references support all operation branches; consult them when needed.
   ResourceRecord operations to the appropriate endpoint.
 - [Related APIs](references/related-apis.md): API parameters and responses.
 - [RAM policies](references/ram-policies.md): caller permissions and resource scopes.
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-sls-ale处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-sls-ale处理结果",
+    "metadata": {
+      "skill": "alibabacloud-sls-alerting",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/storage/sls/alibabacloud-sls-alerting |

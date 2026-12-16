@@ -1,0 +1,20 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+998119331ef949e9965e489b13c75c6c,3xx8ukrugyzfgyy,#克拉斯 #收割机 #克拉斯收割机 #劳卡快挂,24,34,,3239,依兰配件太全,1,14,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xx8ukrugyzfgyy,1182032773466,,☞倔强小男孩☜,3x3xyv6m75aiinu,,进口割台对刀都这么短呢,0,2026-10-02 12:30:34
+3xx8ukrugyzfgyy,1163361266491,,如果你需要,3xek8t482tsp6pc,,[比心][比心][比心],0,2026-08-07 09:41:49
+3xx8ukrugyzfgyy,1163361255585,,如果你需要,3xek8t482tsp6pc,,羡慕,0,2026-08-07 09:41:46
+3xx8ukrugyzfgyy,1163320688355,,许许许多,3xt2yjr88qwf28y,,[赞][赞][赞],0,2026-08-07 06:13:29
+3xx8ukrugyzfgyy,1163320682551,,许许许多,3xt2yjr88qwf28y,,实力派,0,2026-08-07 06:13:26
+3xx8ukrugyzfgyy,1162131778060,,快手用户1674790208196,3xkque3fdzrcux6,,[赞][赞][赞],0,2026-08-04 11:21:59
+3xx8ukrugyzfgyy,1161407294537,,见字如面679,3xzavyarm4jra4u,,[赞][赞][赞],0,2026-08-02 17:05:27
+3xx8ukrugyzfgyy,1161175112506,,挺ok的小男人,3xtpcwiepbfs572,,哪里用克拉斯司机的联系我,0,2026-08-02 01:04:27
+3xx8ukrugyzfgyy,1161103530320,,快乐每一天39701,3x8gsvwv2s2au39,,[火][火][火][火][火],0,2026-08-01 21:52:00
+3xx8ukrugyzfgyy,1161103478603,,快乐每一天39701,3x8gsvwv2s2au39,,[赞][赞][赞][赞],0,2026-08-01 21:51:54
+3xx8ukrugyzfgyy,1161083714344,,浪子ཉི༗࿆佛心,3xi3ywp63wubz4e,,[赞][赞][赞],0,2026-08-01 21:13:50
+3xx8ukrugyzfgyy,1161037299072,,聆听幸福,3xcr7wht5d9ry3s,,[666][666][666],0,2026-08-01 19:39:12
+3xx8ukrugyzfgyy,1160981632622,,磨具视界（临沂曹哥）,3xdphqqfyyvn3k4,,[赞][赞][赞],0,2026-08-01 17:26:04
+3xx8ukrugyzfgyy,1160969850986,,✈️万亩良田✈️,3x2qx9q5xeabh8k,,[赞][赞][赞],0,2026-08-01 16:55:26

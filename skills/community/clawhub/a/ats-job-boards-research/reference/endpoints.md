@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**30 endpoints across 1 platform group(s).**
+**32 endpoints across 1 platform group(s).**
 
-## Jobs (30)
+## Jobs (32)
 
 ### `jobs_ashby_board`
 
@@ -51,6 +51,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /jobs/greenhouse/job`
 - **What:** Get a single Greenhouse job. Returns one Greenhouse job, identified by the board `token` and job `id`, both required. The response has the title, company, department, team, location and offices, workplace type, employment type, posting and apply URLs, posting date, compensation, and the description as HTML and plain text. An unknown token or id returns `404`.
 - **Params:** `id` (string, **required**) — Greenhouse job id; `token` (string, **required**) — Greenhouse board token
+
+### `jobs_gupy_board`
+
+- **HTTP:** `GET /jobs/gupy/board`
+- **What:** List a company's Gupy career page. Lists every open posting on a company's public Gupy career page (https://{company}.gupy.io/), Brazil's largest applicant-tracking system. company is the career-page subdomain. The page holds the whole board in one response, so count equals total. Each job carries title, department, city/state/country, workplace type (onsite, hybrid or remote) and employment type (Gupy's vacancy type, for example Full-time employee, Internship, Apprentice or Talent pool); the raw vacancy type key and the other unmodelled row fields are in extras. Use the single-job endpoint for the description and posting date.
+- **Params:** `company` (string, **required**) — Gupy career-page subdomain (from https://{company}.gupy.io/)
+
+### `jobs_gupy_job`
+
+- **HTTP:** `GET /jobs/gupy/job`
+- **What:** Get a single Gupy job. Returns one posting from a company's public Gupy career page: the full description (the page's description, responsibilities, requirements and additional-information sections), posting date, requisition code, city/state/country, workplace type and employment type. company is the career-page subdomain and id the numeric job id from the board listing. Gupy keeps serving some closed postings, with extras.status closed; a posting it no longer serves returns 404. The hiring steps, application deadline and the other unmodelled page fields are in extras.
+- **Params:** `company` (string, **required**) — Gupy career-page subdomain; `id` (string, **required**) — Numeric Gupy job id from a board listing
 
 ### `jobs_hiring_signals`
 

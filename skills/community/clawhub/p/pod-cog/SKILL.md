@@ -31,7 +31,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -43,7 +42,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -221,14 +219,15 @@ Strategic content development:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for podcast production.** Episode structure, multi-voice scripting, and audio assembly are a deep multi-step pipeline.
+**Use `chat_mode="agent"` (the default `"core"` tier) for podcast production.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Full episodes, narrative series | `chat_mode="agent", chat_tier="max"` |
+| Full episodes, narrative series | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Short single-voice segments | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — podcast production runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — podcast production runs in Agent mode.
 
 ---
 

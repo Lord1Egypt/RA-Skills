@@ -63,6 +63,11 @@ class FixerTests(unittest.TestCase):
                 )
             self.assertEqual(output.read_text(encoding="utf-8"), "结论有限。")
 
+    def test_preview_removes_summary_announcement_fillers_with_punctuation_only(self):
+        report = build_fix_report("总而言之，结论成立。综上所述：风险可控。他反感“总而言之”四个字。")
+        self.assertEqual(len(report.edits), 2)
+        self.assertEqual(report.candidate, "结论成立。风险可控。他反感“总而言之”四个字。")
+
 
 if __name__ == "__main__":
     unittest.main()

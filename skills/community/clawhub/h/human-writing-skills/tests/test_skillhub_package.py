@@ -33,11 +33,16 @@ class SkillHubPackageTests(unittest.TestCase):
             self.assertNotIn("# Advanced Human Writing & AI Humanizer", skill)
             self.assertTrue(output.joinpath("humanwriting", "cli.py").is_file())
             self.assertTrue(output.joinpath("humanwriting", "linter.py").is_file())
-            self.assertTrue(output.joinpath("skills", "fiction.md").is_file())
-            self.assertTrue(output.joinpath("skills", "earned-ending-audit.md").is_file())
-            self.assertTrue(output.joinpath("skills", "repetition-exposition-audit.md").is_file())
+            self.assertTrue(output.joinpath("humanwriting", "prompts", "fiction.md").is_file())
+            self.assertTrue(output.joinpath("humanwriting", "prompts", "earned-ending-audit.md").is_file())
+            self.assertTrue(output.joinpath("humanwriting", "prompts", "repetition-exposition-audit.md").is_file())
+            self.assertTrue(output.joinpath("skills", "human-writing", "SKILL.md").is_file())
+            self.assertTrue(output.joinpath("skills", "fiction-craft", "SKILL.md").is_file())
+            self.assertTrue(output.joinpath("skills", "longform-studio", "SKILL.md").is_file())
             self.assertTrue(output.joinpath("humanwriting", "longform.py").is_file())
             self.assertTrue(output.joinpath("tests", "test_linter.py").is_file())
+            self.assertFalse(output.joinpath("humanwriting", "studio_app.html").exists())
+            self.assertFalse(output.joinpath("ui").exists())
             self.assertFalse(output.joinpath(".github").exists())
             self.assertFalse(output.joinpath(".gitignore").exists())
             self.assertFalse(output.joinpath(".gitattributes").exists())
@@ -55,6 +60,20 @@ class SkillHubPackageTests(unittest.TestCase):
             self.assertFalse(output.joinpath("marketplaces").exists())
             self.assertFalse(output.joinpath("plugins").exists())
             self.assertFalse(output.joinpath(".cursor").exists())
+
+    def test_builds_clawhub_package_from_marketplace_template(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "clawhub"
+            MODULE.build_clawhub_package(ROOT, output, "9.8.7")
+
+            skill = output.joinpath("SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("name: human-writing-skills", skill)
+            self.assertIn("skills/human-writing/SKILL.md", skill)
+            self.assertTrue(output.joinpath("skills", "human-writing", "SKILL.md").is_file())
+            self.assertTrue(output.joinpath("humanwriting", "cli.py").is_file())
+            self.assertFalse(output.joinpath("marketplaces").exists())
+            self.assertFalse(output.joinpath("plugins").exists())
+            self.assertFalse(output.joinpath("humanwriting", "studio_app.html").exists())
 
     def test_refuses_to_mix_with_nonempty_output(self):
         with TemporaryDirectory() as directory:

@@ -13,7 +13,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `luma_calendar`
 
 - **HTTP:** `GET /luma/calendar`
-- **What:** Get a public Luma calendar. Returns public calendar details with its full public profile, follower and upcoming-event counts, cover image, current tags, featured items and initial upcoming events from the public calendar page. Personal, membership, subscription and payment fields are omitted. Use luma-calendar-events for past or date-specific feeds.
+- **What:** Get a public Luma calendar. Returns public calendar details with its full public profile, follower and upcoming-event counts, cover image, current tags, featured items and initial upcoming events from the public calendar page. Personal-calendar, membership, subscription and payment fields come back in extras. Use luma-calendar-events for past or date-specific feeds.
 - **Params:** `slug` (string, **required**) — Public Luma calendar slug, such as philosophy
 
 ### `luma_calendar_events`
@@ -37,13 +37,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `luma_event`
 
 - **HTTP:** `GET /luma/event`
-- **What:** Get a public Luma event. Returns public event details: the event page's description, FAQs, sessions, registration questions, featured cities and pages, images and theme, categories, host profiles with their user ids, featured guests, the calendar profile, ticket availability and every ticket type with its price range, capacity and counts, plus the event point and, when Luma serves it, the street address. The guest, host and manager blocks, viewer state, payment and tracking setup are omitted.
+- **What:** Get a public Luma event. Returns public event details: the event page's description, FAQs, sessions, registration questions, featured cities and pages, images and theme, categories, host profiles with their user ids, featured guests, the calendar profile, ticket availability and every ticket type with its price range, capacity and counts, plus the event point and, when Luma serves it, the street address. The guest, host and manager blocks, viewer state, payment and tracking setup come back in extras.
 - **Params:** `event_api_id` (string, **required**) — Public Luma event id returned by an event feed
 
 ### `luma_place_calendars`
 
 - **HTTP:** `GET /luma/place-calendars`
-- **What:** List public calendars for a Luma place. Returns calendars that Luma publicly lists for a place, each with its full public profile (tint colour, website, social handles, launch status, home city and point, refund policy). Personal and blocked calendars are omitted.
+- **What:** List public calendars for a Luma place. Returns calendars that Luma publicly lists for a place, each with its full public profile (tint colour, website, social handles, launch status, home city and point, refund policy). Personal, blocked and non-public calendars are included, flagged by is_personal, is_blocked and access_level.
 - **Params:** `slug` (string, **required**) — Luma place page slug
 
 ### `luma_place_events`

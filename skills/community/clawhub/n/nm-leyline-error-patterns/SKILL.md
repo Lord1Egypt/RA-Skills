@@ -1,7 +1,7 @@
 ---
 name: error-patterns
 description: Provides error classification, recovery, and graceful-degradation patterns
-version: 1.10.3
+version: 1.10.6
 triggers:
   - errors
   - error-handling

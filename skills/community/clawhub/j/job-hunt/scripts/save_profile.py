@@ -40,6 +40,7 @@ import sys
 
 import journal
 import paths
+from fs_paths import ensure_directory
 
 
 def language_of(profile: dict) -> str:
@@ -102,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"would write {target}")
     else:
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
+            ensure_directory(target.parent, parents=True)
             if replaced is not None and replaced.exists():
                 # A counter, because three saves in one day left the ORIGINAL
                 # unrecoverable: each `.bak-<date>` overwrote the last while both runs
@@ -117,7 +118,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"backed up {replaced.name} -> {backup.name}")
             shutil.copy2(src, target)
             print(f"saved {target}")
-        except PermissionError as exc:
+        except OSError as exc:
+            # Any refusal to write, as in paths.main: a file in the store's place
+            # raises NotADirectoryError, which is not a PermissionError.
             print(paths.unwritable_store(target.parent, exc), file=sys.stderr)
             return 2
 

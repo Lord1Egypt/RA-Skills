@@ -47,12 +47,12 @@ List all stored addresses. Supports pagination.
 - **Optional:** `search` (string), `offset` (integer, default 0), `limit` (integer, default 30)
 
 ### `UpdateAddress`
-Update a stored address-book entry using v2 field names.
+Update a stored address-book entry using v2 field names. Write: confirm with the user first.
 - **Required:** `address_id` (string), `name` (string), `address_line_1` (string), `country_code` (string)
 - **Optional:** `address_line_2`, `city_locality`, `state_province`, `postal_code`, `organization`, `phone`, `email`, `address_type`
 
 ### `DeleteAddress`
-Delete a stored address-book entry.
+Delete a stored address-book entry. Write: confirm with the user first.
 - **Required:** `address_id` (string)
 
 ---
@@ -99,10 +99,10 @@ Generate live rates for a checkout flow with line items and address.
 Show the current default parcel template for checkout rates. No parameters.
 
 ### `DeleteDefaultParcelTemplate`
-Clear the current default parcel template. No parameters.
+Clear the current default parcel template. Write: it changes checkout rates; confirm with the user first. No parameters.
 
 ### `UpdateDefaultParcelTemplate`
-Update the default parcel template for checkout rates.
+Update the default parcel template for checkout rates. Write: it changes checkout rates; confirm with the user first.
 - **Parameter:** `object_id` (string, the object_id of a user parcel template from `ListUserParcelTemplates`)
 
 ---
@@ -110,9 +110,9 @@ Update the default parcel template for checkout rates.
 ## Transactions (Labels)
 
 ### `CreateTransaction`
-Purchase a shipping label from an existing rate. **Async:** returns immediately with status `QUEUED`; poll via `GetTransaction` until status is `SUCCESS` or `ERROR`.
+Purchase a shipping label from an existing rate. Write that charges the account: confirm with the user first (see Label Purchase). **Async:** returns immediately with status `QUEUED`; poll via `GetTransaction` until status is `SUCCESS` or `ERROR`.
 - **Required:** `rate` (string, rate object_id)
-- **Optional:** `label_file_type` (string, e.g., `PDF_4x6`, `PNG`, `ZPLII`), `async` (boolean, default true), `metadata` (string), `order` (string, order object_id)
+- **Optional:** `label_file_type` (string, e.g., `PDF_4x6`, `PNG`, `ZPLII`), `async` (boolean, default true), `metadata` (string), `order` (string, order object_id: attaches the label to the order and marks it shipped; if tracking emails are on for the account, Shippo also emails the shipment's `address_to`)
 - **Response includes:** `label_url`, `tracking_number`, `tracking_url_provider` when status is `SUCCESS`
 
 ### `GetTransaction`
@@ -132,7 +132,7 @@ Get current tracking status for a carrier + tracking number.
 - **Required:** `Carrier` (string, carrier token e.g., `usps`, `ups`, `fedex`, `dhl_express`), `TrackingNumber` (string)
 
 ### `CreateTrack`
-Register a shipment for tracking webhook notifications.
+Register a shipment for tracking webhook notifications. Write: confirm with the user first (see Tracking). Needs a live tracking webhook first (`active: true`, `is_test: false`, `event` `track_updated` or `all`); charged per number for shipments not created on Shippo; not idempotent.
 - **Required:** `carrier` (string), `tracking_number` (string)
 - **Optional:** `metadata` (string)
 
@@ -154,16 +154,16 @@ Retrieve a batch by ID. Includes status and per-shipment results.
 - On `INVALID`, the actionable validation errors are the per-shipment `batch_shipments[].messages`; the batch-level `errors` array collects the same failures in one place.
 
 ### `PurchaseBatch`
-Purchase labels for all valid shipments in a batch. **Async:** triggers purchase; poll `GetBatch` until status is `PURCHASED`.
+Purchase labels for all valid shipments in a batch. Write that charges the account: confirm with the user first (see Batch Shipping). **Async:** triggers purchase; poll `GetBatch` until status is `PURCHASED`.
 - **Required:** `BatchId` (string)
 - **Retrieving labels:** a purchased batch does not put each label URL inline on the batch. Each `batch_shipments[].transaction` is a Transaction object_id; call `GetTransaction` on it for that shipment's `label_url` and `tracking_number`. The batch-level `label_url` is a merged multi-label PDF (up to 100 labels per file) that cannot be split per order.
 
 ### `AddShipmentsToBatch`
-Add shipments to an existing batch (before purchase only).
+Add shipments to an existing batch (before purchase only). Write: confirm with the user first.
 - **Required:** `BatchId` (string), `body` (raw JSON array of batch shipment objects, at most 50 per call; do not wrap it in an object)
 
 ### `RemoveShipmentsFromBatch`
-Remove shipments from an existing batch (before purchase only).
+Remove shipments from an existing batch (before purchase only). Write: confirm with the user first.
 - **Required:** `BatchId` (string), `body` (raw JSON array of batch-shipment object_id strings from `batch_shipments[].object_id`, not shipment object_ids)
 
 ---
@@ -201,7 +201,7 @@ List all customs items. Supports pagination.
 ## Manifests
 
 ### `CreateManifest`
-Create an end-of-day manifest (SCAN form) for carrier pickup. **Async:** returns with status `QUEUED`; poll via `GetManifest`.
+Create an end-of-day manifest (SCAN form) for carrier pickup. Write: it goes to the carrier and cannot be cancelled through the MCP; confirm with the user first (see Batch Shipping). **Async:** returns with status `QUEUED`; poll via `GetManifest`.
 - **Required:** `carrier_account` (string, carrier account ID), `shipment_date` (string, ISO 8601 date), `address_from` (inline object, v1 field names)
 - **Optional:** `transactions` (array of transaction IDs; if omitted, includes all eligible), `async` (boolean)
 
@@ -261,7 +261,7 @@ Update an existing user parcel template.
 - **Optional:** `weight` (string), `weight_unit` (string)
 
 ### `DeleteUserParcelTemplate`
-Delete a user parcel template.
+Delete a user parcel template. Write: confirm with the user first.
 - **Required:** `UserParcelTemplateObjectId` (string)
 
 ---
@@ -273,7 +273,7 @@ List all carrier accounts. Supports pagination and filtering.
 - **Optional:** `page` (integer), `results` (integer), `carrier` (string), `account_id` (string), `service_levels` (boolean, adds each account's service levels)
 
 ### `CreateCarrierAccount`
-Create a new carrier account.
+Create a new carrier account. It takes carrier credentials: do not collect them in the conversation; send the user to the Shippo dashboard to connect a carrier account.
 - **Required:** `carrier` (string), `account_id` (string), `parameters` (object, carrier-specific)
 - **Optional:** `metadata` (string), `active` (boolean), `test` (boolean)
 
@@ -282,7 +282,7 @@ Retrieve a carrier account by ID.
 - **Required:** `CarrierAccountId` (string)
 
 ### `UpdateCarrierAccount`
-Update a carrier account.
+Update a carrier account. Write: confirm the exact change with the user first, and never collect carrier credentials in the conversation (the Shippo dashboard handles those).
 - **Required:** `CarrierAccountId` (string), `carrier` (string), `account_id` (string) (`carrier` and `account_id` cannot be updated)
 - **Optional:** `parameters` (object), `active` (boolean)
 
@@ -300,7 +300,7 @@ Connect a carrier account using OAuth 2.0.
 ## Orders
 
 ### `CreateOrder`
-Create a new order.
+Create a new order. Write: orders cannot be deleted through the MCP, so confirm the details with the user first (see Label Purchase).
 - **Required:** `to_address` (object), `placed_at` (string, ISO 8601)
 - **Optional:** `line_items` (array), `order_number` (string), `order_status` (string), `shipping_cost` (string), `shipping_cost_currency` (string), `from_address` (object), `weight` (string), `weight_unit` (string), `notes` (string), `shipping_method` (string), `subtotal_price` (string), `total_price` (string), `total_tax` (string), `currency` (string)
 
@@ -312,15 +312,15 @@ Retrieve an order by ID.
 List all orders. Supports pagination.
 - **Optional:** `page` (integer), `results` (integer), `order_status` (array of strings), `shop_app` (string), `start_date` / `end_date` (string, ISO 8601 UTC, filtered on `placed_at`)
 
-### Packing slip (known gap)
-There is no packing-slip tool in the catalog. To retrieve a packing slip for an order, fall back to the REST API: `GET /orders/{order_id}/packingslip/` (returns a `slip_url` that expires after 24 hours).
+### Packing slips
+There is no packing-slip tool in the catalog. Packing slips come from the Shippo dashboard: Orders page, select the order(s), **Download (#) Label**, then **Download Packing Slip(s)**. One is available once the order has a label bought with `CreateTransaction` and `order` set to the order's `object_id`. Give only these dashboard steps: do not call the REST API, do not write a REST request or `curl` command for the user to run (even when asked), and do not ask for or use a Shippo API token: the hosted MCP is OAuth-only.
 
 ---
 
 ## Refunds
 
 ### `CreateRefund`
-Create a refund (void a label). Refund requests must be submitted within 90 days of label purchase and are subject to the carrier's policies.
+Create a refund (void a label). Write: confirm with the user first (see Label Purchase). Only for a transaction whose `status` is `SUCCESS`; refund requests must be submitted within 90 days of label purchase and are subject to the carrier's policies. Do not send a failed call again: check the transaction's `status` with `GetTransaction` and look in `ListRefunds` instead (see `error-reference.md`).
 - **Required:** `transaction` (string, transaction object_id)
 - **Optional:** `async` (boolean)
 
@@ -336,7 +336,7 @@ List all refunds. No parameters.
 ## Pickups
 
 ### `CreatePickup`
-Schedule a carrier pickup.
+Schedule a carrier pickup. Write: confirm the details with the user first.
 - **Required:** `carrier_account` (string), `location` (object with address and building info), `transactions` (array of transaction IDs), `requested_start_time` (string, ISO 8601), `requested_end_time` (string, ISO 8601)
 - **Optional:** `metadata` (string)
 
@@ -348,21 +348,21 @@ Schedule a carrier pickup.
 List all service groups. No required parameters.
 
 ### `CreateServiceGroup`
-Create a new service group.
+Create a new service group. Write: it changes checkout rates; confirm with the user first.
 - **Required:** `name` (string), `description` (string), `type` (string: `LIVE_RATE`, `FLAT_RATE`, `FREE_SHIPPING`), `service_levels` (array)
 - **Conditionally required:** `flat_rate` and `flat_rate_currency` for `FLAT_RATE` and `LIVE_RATE`; `free_shipping_threshold_min` and `free_shipping_threshold_currency` for `FREE_SHIPPING`
 - **Optional:** `rate_adjustment` (integer)
 - **Each `service_levels` entry:** `service_level_token` and `account_object_id`, taken from `ListCarrierAccounts` with `service_levels` set to true. An entry with an unrecognized token is silently dropped, so check the response.
 
 ### `UpdateServiceGroup`
-Update an existing service group.
+Update an existing service group. Write: it changes checkout rates; confirm with the user first.
 - **Required:** `object_id` (string, in the request body, verbatim from `ListServiceGroups`), `name` (string), `description` (string), `type` (string: `LIVE_RATE`, `FLAT_RATE`, `FREE_SHIPPING`), `service_levels` (array, replaces the existing set), `is_active` (boolean; only `true` is accepted, use `DeleteServiceGroup` to remove a group)
 - **Conditionally required:** `flat_rate` and `flat_rate_currency` for `FLAT_RATE` and `LIVE_RATE`; `free_shipping_threshold_min` and `free_shipping_threshold_currency` for `FREE_SHIPPING`
 - **Optional:** `rate_adjustment` (integer)
 - **Each `service_levels` entry:** `service_level_token` and `account_object_id`, taken from `ListCarrierAccounts` with `service_levels` set to true. An entry with an unrecognized token is silently dropped, so check the response.
 
 ### `DeleteServiceGroup`
-Delete a service group.
+Delete a service group. Write: it changes checkout rates; confirm with the user first.
 - **Required:** `ServiceGroupId` (string)
 
 ---
@@ -370,7 +370,7 @@ Delete a service group.
 ## Webhooks
 
 ### `createWebhook`
-Create a new webhook subscription.
+Create a new webhook subscription. Write: confirm with the user first (see Tracking). Call `listWebhooks` first, because Shippo accepts duplicates (the same `url`, `event` and `is_test`). Use an `https://` URL and send `is_test` and `active` explicitly.
 - **Required:** `url` (string), `event` (string, e.g., `track_updated`, `transaction_created`, `batch_created`)
 - **Optional:** `is_test` (boolean), `active` (boolean)
 
@@ -379,36 +379,16 @@ Retrieve a specific webhook.
 - **Required:** `webhookId` (string)
 
 ### `listWebhooks`
-List all webhooks. No required parameters.
+List all webhooks. No required parameters. A webhook created with `event` `all` is listed with `event` `*`.
 
 ### `updateWebhook`
-Update an existing webhook.
+Update an existing webhook. Write: confirm the new values with the user first, and send all four fields (see Tracking).
 - **Required:** `webhookId` (string), `url` (string), `event` (string)
 - **Optional:** `is_test` (boolean), `active` (boolean)
 
 ### `deleteWebhook`
-Delete a webhook.
+Delete a webhook. Write: confirm with the user first; notifications from this webhook stop.
 - **Required:** `webhookId` (string)
-
----
-
-## Shippo Accounts
-
-### `ListShippoAccounts`
-List all Shippo accounts. Supports pagination.
-- **Optional:** `page` (integer), `results` (integer)
-
-### `CreateShippoAccount`
-Create a Shippo account.
-- **Required:** `email` (string), `first_name` (string), `last_name` (string), `company_name` (string)
-
-### `GetShippoAccount`
-Retrieve a Shippo account.
-- **Required:** `ShippoAccountId` (string)
-
-### `UpdateShippoAccount`
-Update a Shippo account.
-- **Required:** `ShippoAccountId` (string), `email` (string), `first_name` (string), `last_name` (string), `company_name` (string)
 
 ---
 

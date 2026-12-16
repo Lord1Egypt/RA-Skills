@@ -1,6 +1,35 @@
 const RACING_ORIGIN = 'https://racing.hkjc.com';
-const RACE_CARD_PATH = '/en-us/local/information/racecard';
-const RACE_RESULTS_PATH = '/en-us/local/information/localresults';
+const RACE_CARD_PATHS = {
+  'zh-HK': '/zh-hk/local/information/racecard',
+  en: '/en-us/local/information/racecard'
+};
+const RACE_RESULTS_PATHS = {
+  'zh-HK': '/zh-hk/local/information/localresults',
+  en: '/en-us/local/information/localresults'
+};
+
+function normalizeLocale(locale) {
+  if (!locale) return 'en';
+  const normalized = String(locale).trim();
+  const aliases = {
+    zh: 'zh-HK',
+    zh_hk: 'zh-HK',
+    'zh-hk': 'zh-HK',
+    tc: 'zh-HK',
+    'traditional-chinese': 'zh-HK',
+    bilingual: 'bilingual',
+    'zh-hk': 'zh-HK',
+    'en-us': 'en',
+    'en-gb': 'en',
+    english: 'en',
+    en: 'en'
+  };
+  return aliases[normalized.toLowerCase()] || null;
+}
+
+function localizedText(locale, zhHK, english) {
+  return locale === 'zh-HK' ? zhHK : english;
+}
 
 function decodeHtml(value) {
   return value
@@ -58,6 +87,16 @@ function englishDateToIso(value) {
   const month = months[match[1].toLowerCase()];
   if (!month) return null;
   return `${match[3]}-${month}-${match[2].padStart(2, '0')}`;
+}
+
+function chineseDateToIso(value) {
+  const match = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(value);
+  if (!match) return null;
+  return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+}
+
+function meetingDateToIso(value) {
+  return englishDateToIso(value) || chineseDateToIso(value);
 }
 
 function numericValue(value) {
@@ -146,9 +185,11 @@ async function fetchHtml(url, label) {
   return response.text();
 }
 
-function parseRaceCardPage(html, expectedDate, expectedRaceNo) {
+function parseRaceCardPage(html, expectedDate, expectedRaceNo, locale = 'en') {
   const mainContent = html.slice(Math.max(0, html.indexOf('id="innerContent"')));
-  const header = /Race\s+(\d+)\s*-\s*([^<\r\n]+)/i.exec(mainContent);
+  const header = locale === 'zh-HK'
+    ? /第\s*(\d+)\s*場\s*-\s*([^<\r\n]+)/i.exec(mainContent)
+    : /Race\s+(\d+)\s*-\s*([^<\r\n]+)/i.exec(mainContent);
   if (!header) return null;
 
   const raceNo = Number.parseInt(header[1], 10);
@@ -159,18 +200,28 @@ function parseRaceCardPage(html, expectedDate, expectedRaceNo) {
   const headerIndex = header.index;
   const summaryHtml = mainContent.slice(headerIndex, headerIndex + 1800);
   const summaryLines = textFromHtml(summaryHtml);
-  const dateLine = summaryLines.find(line => englishDateToIso(line));
-  const pageDate = dateLine ? englishDateToIso(dateLine) : null;
+  const dateLine = summaryLines.find(line => meetingDateToIso(line));
+  const pageDate = dateLine ? meetingDateToIso(dateLine) : null;
   if (expectedDate && pageDate !== parseDate(expectedDate)) {
     throw new Error(`HKJC race-card page date mismatch: expected ${parseDate(expectedDate)}, received ${pageDate || 'unknown'}.`);
   }
 
-  const venueMatch = dateLine && /,\s+(Happy Valley|Sha Tin),\s+\d{1,2}:\d{2}/i.exec(dateLine);
-  const venue = venueMatch ? venueMatch[1] : null;
+  const venueMatch = locale === 'zh-HK'
+    ? /,\s*(跑馬地|沙田),\s*\d{1,2}:\d{2}/.exec(dateLine || '')
+    : /,\s+(Happy Valley|Sha Tin),\s+\d{1,2}:\d{2}/i.exec(dateLine || '');
+  const venue = venueMatch ? (locale === 'zh-HK'
+    ? venueMatch[1]
+    : venueMatch[1]) : null;
   const summaryText = summaryLines.join(' ');
   const distance = Number.parseInt(/\b(\d{3,4})M\b/i.exec(summaryText)?.[1], 10) || null;
-  const classMatch = /\bClass\s+(\d+)\b/i.exec(summaryText);
-  const goingMatch = /\bGoing\s*:\s*([A-Z][A-Z -]*)/i.exec(summaryText);
+  const distanceZh = Number.parseInt(/(\d{3,4})米/.exec(summaryText)?.[1], 10) || null;
+  const classMatch = locale === 'zh-HK'
+    ? /第([一二三四五六七八九十\d]+)班/.exec(summaryText)
+    : /\bClass\s+(\d+)\b/i.exec(summaryText);
+  const goingMatch = locale === 'zh-HK'
+    ? /好地|快地|黏地|濕地|(泥地)[\u4e00-\u9fff]*/.exec(summaryText)
+    : (/\bGoing\s*:\s*([A-Z][A-Z -]*)/i.exec(summaryText)
+      || /,\s*(GOOD|YIELDING|SOFT|HEAVY|FAST|SLOW|WET|FIRM)\b/i.exec(summaryText));
   const table = findTable(mainContent, 'starter');
   if (!table) {
     throw new Error(`HKJC race-card page for ${pageDate || 'unknown date'} race ${raceNo} has no runner table.`);
@@ -179,16 +230,36 @@ function parseRaceCardPage(html, expectedDate, expectedRaceNo) {
   const tableRows = rowsFromTable(table);
   const headers = tableRows[0] || [];
   const columns = {
-    horseNo: findColumn(headers, /^Horse No\.?$/i),
-    form: findColumn(headers, /^Last 6 Runs$/i),
-    horseName: findColumn(headers, /^Horse$/i),
-    weight: findColumn(headers, /^Wt\.?$/i),
-    jockey: findColumn(headers, /^Jockey$/i),
-    barrier: findColumn(headers, /^Draw$/i),
-    trainer: findColumn(headers, /^Trainer$/i),
-    gear: findColumn(headers, /^Gear$/i),
-    winOdds: findColumn(headers, /^(?:Win )?Odds$/i),
-    placeOdds: findColumn(headers, /^Place Odds$/i)
+    horseNo: findColumn(headers, locale === 'zh-HK'
+      ? /^(?:馬匹編號|馬號)$/
+      : /^Horse No\.?$/i),
+    form: findColumn(headers, locale === 'zh-HK'
+      ? /^(?:6次近績|近六仗|最近6次)$/
+      : /^Last 6 Runs$/i),
+    horseName: findColumn(headers, locale === 'zh-HK'
+      ? /^馬名$/
+      : /^Horse$/i),
+    weight: findColumn(headers, locale === 'zh-HK'
+      ? /^負磅$/
+      : /^Wt\.?$/i),
+    jockey: findColumn(headers, locale === 'zh-HK'
+      ? /^騎師$/
+      : /^Jockey$/i),
+    barrier: findColumn(headers, locale === 'zh-HK'
+      ? /^檔位$/
+      : /^Draw$/i),
+    trainer: findColumn(headers, locale === 'zh-HK'
+      ? /^練馬師$/
+      : /^Trainer$/i),
+    gear: findColumn(headers, locale === 'zh-HK'
+      ? /^配備$/
+      : /^Gear$/i),
+    winOdds: findColumn(headers, locale === 'zh-HK'
+      ? /^(?:獨贏)?賠率$/
+      : /^(?:Win )?Odds$/i),
+    placeOdds: findColumn(headers, locale === 'zh-HK'
+      ? /^位置賠率$/
+      : /^Place Odds$/i)
   };
   const optionalColumns = new Set(['winOdds', 'placeOdds']);
   const missingColumns = Object.entries(columns)
@@ -206,16 +277,18 @@ function parseRaceCardPage(html, expectedDate, expectedRaceNo) {
     const horseName = cellText(horseCell);
     const pastRuns = get('form').split('/').map(value => Number.parseInt(value, 10)).filter(Number.isFinite).reverse();
     const gear = get('gear').split('/').map(value => value.trim()).filter(value => value && value !== '-');
+    const jockeyName = jockeyCell.replace(/\s*\(-?\d+\)\s*$/, '').trim() || null;
+    const trainerName = get('trainer') || null;
 
     return {
       barrier: numericValue(get('barrier')),
       horseNo: numericValue(get('horseNo')),
-      horseName: horseName || '(no English name)',
+      horseName: horseName || (locale === 'zh-HK' ? '（無繁體中文馬名）' : '(no English name)'),
       horseId: getHorseId(horseCell),
       weight: numericValue(get('weight')),
-      jockey: jockeyCell.replace(/\s*\(-?\d+\)\s*$/, '').trim() || null,
+      jockey: jockeyName,
       jockeyAllowance: allowanceMatch ? Number.parseInt(allowanceMatch[1], 10) : null,
-      trainer: get('trainer') || null,
+      trainer: trainerName,
       pastRuns,
       gear,
       winOdds: columns.winOdds >= 0 ? numericValue(get('winOdds')) : null,
@@ -223,50 +296,133 @@ function parseRaceCardPage(html, expectedDate, expectedRaceNo) {
     };
   }).filter(horse => horse.horseNo != null && horse.barrier != null);
 
+  const chineseClassMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+  const classNumber = locale === 'zh-HK'
+    ? (chineseClassMap[classMatch?.[1]] || Number.parseInt(classMatch?.[1], 10) || null)
+    : (classMatch ? Number.parseInt(classMatch[1], 10) : null);
+
+  const venueCode = venue === '跑馬地' || venue === 'Happy Valley'
+    ? 'HV'
+    : venue === '沙田' || venue === 'Sha Tin'
+      ? 'ST'
+      : null;
+  const goingValue = goingMatch ? (locale === 'zh-HK'
+    ? (goingMatch[0] || null)
+    : (goingMatch[1] || goingMatch[0]).trim()) : null;
+
   return {
     raceNo,
     raceName: header[2].trim(),
     venue,
-    venueCode: venue === 'Happy Valley' ? 'HV' : venue === 'Sha Tin' ? 'ST' : null,
+    venueCode,
     date: pageDate,
-    distance,
-    class: classMatch ? `Class ${classMatch[1]}` : null,
-    going: goingMatch ? goingMatch[1].trim() : null,
+    distance: distanceZh || distance,
+    class: classNumber != null
+      ? (locale === 'zh-HK' ? `第${classMatch[1]}班` : `Class ${classNumber}`)
+      : null,
+    going: goingValue,
     horses
   };
 }
 
-async function fetchRaceCardMeeting({ date, raceNo }) {
+function mergeLocalizedRaceCards(primaryRace, otherRace, locale) {
+  if (!otherRace) return primaryRace;
+  const otherByKey = new Map(otherRace.horses.map(horse => [
+    horse.horseId || `${otherRace.raceNo}:${horse.horseNo}`,
+    horse
+  ]));
+  const warnings = [];
+  const horses = primaryRace.horses.map(primaryHorse => {
+    const key = primaryHorse.horseId || `${primaryRace.raceNo}:${primaryHorse.horseNo}`;
+    const otherHorse = otherByKey.get(key);
+    if (!otherHorse) {
+      warnings.push({ code: 'LOCALIZED_RUNNER_MISSING', horseNo: primaryHorse.horseNo });
+      return primaryHorse;
+    }
+    const fields = ['horseNo', 'barrier', 'weight', 'jockeyAllowance', 'pastRuns'];
+    for (const field of fields) {
+      const primaryValue = JSON.stringify(primaryHorse[field]);
+      const otherValue = JSON.stringify(otherHorse[field]);
+      if (primaryValue !== otherValue) {
+        warnings.push({ code: 'LOCALIZED_VALUE_CONFLICT', horseNo: primaryHorse.horseNo, field });
+      }
+    }
+    const primaryLocaleIsZh = locale === 'zh-HK';
+    return {
+      ...primaryHorse,
+      name: {
+        zhHK: primaryLocaleIsZh ? primaryHorse.horseName : (otherHorse.horseName || null),
+        en: primaryLocaleIsZh ? (otherHorse.horseName || null) : primaryHorse.horseName
+      },
+      jockeyName: {
+        zhHK: primaryLocaleIsZh ? primaryHorse.jockey : (otherHorse.jockey || null),
+        en: primaryLocaleIsZh ? (otherHorse.jockey || null) : primaryHorse.jockey,
+        allowance: primaryHorse.jockeyAllowance
+      },
+      trainerName: {
+        zhHK: primaryLocaleIsZh ? primaryHorse.trainer : (otherHorse.trainer || null),
+        en: primaryLocaleIsZh ? (otherHorse.trainer || null) : primaryHorse.trainer
+      },
+      displayName: `${primaryHorse.horseNo} ${primaryLocaleIsZh ? primaryHorse.horseName : primaryHorse.horseName}`
+    };
+  });
+  return { ...primaryRace, horses, warnings };
+}
+
+async function fetchRaceCardMeeting({ date, raceNo, locale = 'en' }) {
+  const normalizedLocale = normalizeLocale(locale);
+  if (!normalizedLocale) throw new Error(`Invalid locale "${locale}". Supported locales: zh-HK, en, bilingual.`);
+  const primaryDisplayLocale = normalizedLocale === 'zh-HK' ? 'zh-HK' : 'en';
+  const primaryPath = RACE_CARD_PATHS[primaryDisplayLocale];
   const firstRaceNo = raceNo == null ? 1 : Number(raceNo);
-  const firstUrl = buildUrl(RACE_CARD_PATH, date, firstRaceNo);
+  const firstUrl = buildUrl(primaryPath, date, firstRaceNo);
   const firstHtml = await fetchHtml(firstUrl, 'race-card');
-  const firstRace = parseRaceCardPage(firstHtml, date, firstRaceNo);
+  const firstRace = parseRaceCardPage(firstHtml, date, firstRaceNo, primaryDisplayLocale);
   if (!firstRace) return { meeting: null, races: [] };
 
-  const meeting = {
-    venue: firstRace.venue,
-    date: firstRace.date,
-    weather: null,
-    trackCondition: firstRace.going
-  };
-  if (raceNo != null) return { meeting, races: [firstRace] };
+  const otherLocale = primaryDisplayLocale === 'zh-HK' ? 'en' : 'zh-HK';
+  const otherPath = RACE_CARD_PATHS[otherLocale];
+  let otherFirstRace = null;
+  try {
+    const otherHtml = await fetchHtml(buildUrl(otherPath, date, firstRaceNo), 'race-card');
+    otherFirstRace = parseRaceCardPage(otherHtml, date, firstRaceNo, otherLocale);
+  } catch (error) {
+    console.warn(`HKJC ${otherLocale} race-card fetch failed: ${error.message}`);
+  }
+  const mergedFirstRace = mergeLocalizedRaceCards(firstRace, otherFirstRace, primaryDisplayLocale);
 
-  const raceRoutes = getRaceNavigation(firstHtml, RACE_CARD_PATH);
-  const races = [firstRace];
+  const meeting = {
+    venue: mergeLocalizedRaceCards(firstRace, otherFirstRace, primaryDisplayLocale).venue,
+    venueCode: mergedFirstRace.venueCode,
+    date: mergedFirstRace.date,
+    weather: null,
+    trackCondition: mergedFirstRace.going
+  };
+  if (raceNo != null) return { meeting, races: [mergedFirstRace] };
+
+  const raceRoutes = getRaceNavigation(firstHtml, primaryPath);
+  const races = [mergedFirstRace];
   for (const route of raceRoutes) {
     if (route.raceNo === firstRaceNo) continue;
     const routeDate = route.date ? parseDate(route.date.replace(/\//g, '-')) : date;
-    if (routeDate !== firstRace.date) continue;
-    const url = buildUrl(RACE_CARD_PATH, firstRace.date, route.raceNo, route.venueCode || firstRace.venueCode);
+    if (routeDate !== mergedFirstRace.date) continue;
+    const url = buildUrl(primaryPath, mergedFirstRace.date, route.raceNo, route.venueCode || mergedFirstRace.venueCode);
     const html = await fetchHtml(url, 'race-card');
-    const race = parseRaceCardPage(html, firstRace.date, route.raceNo);
-    if (!race) throw new Error(`HKJC did not return race-card data for race ${route.raceNo} on ${firstRace.date}.`);
-    races.push(race);
+    const race = parseRaceCardPage(html, mergedFirstRace.date, route.raceNo, primaryDisplayLocale);
+    if (!race) throw new Error(`HKJC did not return race-card data for race ${route.raceNo} on ${mergedFirstRace.date}.`);
+    let otherRace = null;
+    try {
+      const otherHtml = await fetchHtml(buildUrl(otherPath, mergedFirstRace.date, route.raceNo, route.venueCode || mergedFirstRace.venueCode), 'race-card');
+      otherRace = parseRaceCardPage(otherHtml, mergedFirstRace.date, route.raceNo, otherLocale);
+    } catch (error) {
+      console.warn(`HKJC ${otherLocale} race-card fetch failed for race ${route.raceNo}: ${error.message}`);
+    }
+    races.push(mergeLocalizedRaceCards(race, otherRace, primaryDisplayLocale));
   }
   return { meeting, races };
 }
 
-function parseRaceResultsPage(html, expectedDate, expectedRaceNo) {
+function parseRaceResultsPage(html, expectedDate, expectedRaceNo, locale = 'en') {
   const mainContent = html.slice(Math.max(0, html.indexOf('id="innerContent"')));
   const resultTable = findTable(mainContent, 'draggable');
   if (!resultTable) return null;
@@ -274,18 +430,18 @@ function parseRaceResultsPage(html, expectedDate, expectedRaceNo) {
   const rows = rowsFromTable(resultTable);
   const headers = rows[0] || [];
   const columns = {
-    position: findColumn(headers, /^(?:Pla\.?|Position)$/i),
-    horseNo: findColumn(headers, /^Horse No\.?$/i),
-    horseName: findColumn(headers, /^Horse$/i),
-    jockey: findColumn(headers, /^Jockey$/i),
-    trainer: findColumn(headers, /^Trainer$/i),
-    actualWeight: findColumn(headers, /^Act\. Wt\.?$/i),
-    declaredHorseWeight: findColumn(headers, /^Declar\. Horse Wt\.?$/i),
-    barrier: findColumn(headers, /^Dr\.?$/i),
-    lengthsBehind: findColumn(headers, /^LBW$/i),
-    runningPosition: findColumn(headers, /^Running Position$/i),
-    finishTime: findColumn(headers, /^Finish Time$/i),
-    winOdds: findColumn(headers, /^Win Odds$/i)
+    position: findColumn(headers, locale === 'zh-HK' ? /^名次$/ : /^(?:Pla\.?|Position)$/i),
+    horseNo: findColumn(headers, locale === 'zh-HK' ? /^(?:馬號|馬匹編號)$/ : /^Horse No\.?$/i),
+    horseName: findColumn(headers, locale === 'zh-HK' ? /^馬名$/ : /^Horse$/i),
+    jockey: findColumn(headers, locale === 'zh-HK' ? /^騎師$/ : /^Jockey$/i),
+    trainer: findColumn(headers, locale === 'zh-HK' ? /^練馬師$/ : /^Trainer$/i),
+    actualWeight: findColumn(headers, locale === 'zh-HK' ? /^實際\s*負磅$/ : /^Act\. Wt\.?$/i),
+    declaredHorseWeight: findColumn(headers, locale === 'zh-HK' ? /^排位\s*體重$/ : /^Declar\. Horse Wt\.?$/i),
+    barrier: findColumn(headers, locale === 'zh-HK' ? /^檔位$/ : /^Dr\.?$/i),
+    lengthsBehind: findColumn(headers, locale === 'zh-HK' ? /^(?:頭馬\s*)?距離$/ : /^LBW$/i),
+    runningPosition: findColumn(headers, locale === 'zh-HK' ? /^沿途\s*走位$/ : /^Running Position$/i),
+    finishTime: findColumn(headers, locale === 'zh-HK' ? /^完成\s*時間$/ : /^Finish Time$/i),
+    winOdds: findColumn(headers, locale === 'zh-HK' ? /^獨贏\s*賠率$/ : /^Win Odds$/i)
   };
   const missingColumns = Object.entries(columns).filter(([, index]) => index < 0).map(([name]) => name);
   if (missingColumns.length) {
@@ -293,23 +449,40 @@ function parseRaceResultsPage(html, expectedDate, expectedRaceNo) {
   }
 
   const summary = textFromHtml(mainContent);
-  const resultHeader = summary.find(line => /^RACE\s+\d+\s*\(\d+\)/i.test(line));
-  const headerMatch = resultHeader && /^RACE\s+(\d+)\s*(?:\((\d+)\))?/i.exec(resultHeader);
+  const resultHeader = locale === 'zh-HK'
+    ? summary.find(line => /^第\s*\d+\s*場/.test(line))
+    : summary.find(line => /^RACE\s+\d+\s*\(\d+\)/i.test(line));
+  const headerMatch = locale === 'zh-HK'
+    ? (resultHeader && /^第\s*(\d+)\s*場(?:\s*\((\d+)\))?/i.exec(resultHeader))
+    : (resultHeader && /^RACE\s+(\d+)\s*(?:\((\d+)\))?/i.exec(resultHeader));
   const raceNo = headerMatch ? Number.parseInt(headerMatch[1], 10) : null;
   if (raceNo == null) throw new Error('Unable to determine the race number from the HKJC results page.');
   if (expectedRaceNo != null && raceNo !== expectedRaceNo) {
     throw new Error(`HKJC results page returned race ${raceNo} instead of race ${expectedRaceNo}.`);
   }
 
-  const raceInfo = summary.find(line => /\bClass\s+\d+\s*-\s*\d{3,4}M\b/i.test(line)) || '';
-  const raceName = summary.find((line, index) => {
-    return index > 0 && !/\bClass\s+\d+\s*-\s*\d{3,4}M\b/i.test(line) && /HANDICAP|STAKES|CUP/i.test(line);
-  }) || null;
-  const classMatch = /\bClass\s+(\d+)\b/i.exec(raceInfo);
-  const distanceMatch = /\b(\d{3,4})M\b/i.exec(raceInfo);
-  const goingMatch = /\bGoing\s*:\s*([A-Z][A-Z -]*)/i.exec(raceInfo);
-  const venueMatch = /^(Happy Valley|Sha Tin):?$/i.exec(summary.find(line => /^(Happy Valley|Sha Tin):?$/i.test(line)) || '');
-  const routes = getRaceNavigation(html, RACE_RESULTS_PATH);
+  const raceInfo = summary.find(line => locale === 'zh-HK'
+    ? /第[一二三四五六七八九十\d]+班.*\d{3,4}米/.test(line)
+    : /\bClass\s+\d+\s*-\s*\d{3,4}M\b/i.test(line)) || '';
+  const raceInfoIndex = summary.indexOf(raceInfo);
+  const raceName = summary.slice(raceInfoIndex >= 0 ? raceInfoIndex + 1 : 0).find(line =>
+    locale === 'zh-HK'
+      ? /(?:讓賽|盃|錦標|碟|杯)/u.test(line)
+      : /\b(?:HANDICAP|STAKES|CUP|PLATE|MILE|TROPHY)\b/i.test(line)
+  ) || null;
+  const classMatch = locale === 'zh-HK'
+    ? /第([一二三四五六七八九十\d]+)班/.exec(raceInfo)
+    : /\bClass\s+(\d+)\b/i.exec(raceInfo);
+  const distanceMatch = locale === 'zh-HK'
+    ? /(\d{3,4})米/.exec(raceInfo)
+    : /\b(\d{3,4})M\b/i.exec(raceInfo);
+  const goingMatch = locale === 'zh-HK'
+    ? /好地|快地|黏地|濕地/.exec(raceInfo)
+    : /\bGoing\s*:\s*([A-Z][A-Z -]*)/i.exec(raceInfo);
+  const venueMatch = locale === 'zh-HK'
+    ? /^(跑馬地|沙田):?$/.exec(summary.find(line => /^(跑馬地|沙田):?$/.test(line)) || '')
+    : /^(Happy Valley|Sha Tin):?$/i.exec(summary.find(line => /^(Happy Valley|Sha Tin):?$/i.test(line)) || '');
+  const routes = getRaceNavigation(html, RACE_RESULTS_PATHS[locale] || RACE_RESULTS_PATHS.en);
   const route = routes[0];
   const pageDate = expectedDate
     ? parseDate(expectedDate)
@@ -354,13 +527,19 @@ function parseRaceResultsPage(html, expectedDate, expectedRaceNo) {
     };
   }).filter(Boolean);
 
+  const chineseClassMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+  const classNumber = locale === 'zh-HK'
+    ? (chineseClassMap[classMatch?.[1]] || Number.parseInt(classMatch?.[1], 10) || null)
+    : (classMatch ? Number.parseInt(classMatch[1], 10) : null);
   return {
     raceNo,
     raceId: headerMatch?.[2] ? Number.parseInt(headerMatch[2], 10) : null,
     raceName,
-    class: classMatch ? `Class ${classMatch[1]}` : null,
+    class: classNumber != null
+      ? (locale === 'zh-HK' ? `第${classMatch[1]}班` : `Class ${classNumber}`)
+      : null,
     distance: distanceMatch ? Number.parseInt(distanceMatch[1], 10) : null,
-    going: goingMatch ? goingMatch[1].trim() : null,
+    going: goingMatch ? (locale === 'zh-HK' ? goingMatch[0] : goingMatch[1].trim()) : null,
     results,
     dividends,
     date: pageDate,
@@ -369,35 +548,102 @@ function parseRaceResultsPage(html, expectedDate, expectedRaceNo) {
   };
 }
 
-async function fetchRaceResults({ date, raceNo }) {
+function mergeLocalizedResultsRace(primaryRace, otherRace, locale) {
+  if (!otherRace) return primaryRace;
+  const primaryLocaleIsZh = locale === 'zh-HK';
+  const otherByKey = new Map(otherRace.results.map(result =>
+    [result.horseId || `${primaryRace.raceNo}:${result.horseNo}`, result]
+  ));
+  const warnings = [];
+  const results = primaryRace.results.map(primaryResult => {
+    const key = primaryResult.horseId || `${primaryRace.raceNo}:${primaryResult.horseNo}`;
+    const otherResult = otherByKey.get(key);
+    if (!otherResult) {
+      warnings.push({ code: 'LOCALIZED_RESULT_RUNNER_MISSING', horseNo: primaryResult.horseNo });
+      return primaryResult;
+    }
+    const primaryLocaleIsZh = locale === 'zh-HK';
+    return {
+      ...primaryResult,
+      name: {
+        zhHK: primaryLocaleIsZh ? primaryResult.horseName : (otherResult.horseName || null),
+        en: primaryLocaleIsZh ? (otherResult.horseName || null) : primaryResult.horseName
+      },
+      jockeyName: {
+        zhHK: primaryLocaleIsZh ? primaryResult.jockey : (otherResult.jockey || null),
+        en: primaryLocaleIsZh ? (otherResult.jockey || null) : primaryResult.jockey
+      },
+      trainerName: {
+        zhHK: primaryLocaleIsZh ? primaryResult.trainer : (otherResult.trainer || null),
+        en: primaryLocaleIsZh ? (otherResult.trainer || null) : primaryResult.trainer
+      }
+    };
+  });
+  return {
+    ...primaryRace,
+    raceNameLocalized: {
+      zhHK: primaryLocaleIsZh ? primaryRace.raceName : (otherRace.raceName || null),
+      en: primaryLocaleIsZh ? (otherRace.raceName || null) : primaryRace.raceName
+    },
+    results,
+    warnings
+  };
+}
+
+async function fetchRaceResults({ date, raceNo, locale = 'en' }) {
+  const normalizedLocale = normalizeLocale(locale);
+  if (!normalizedLocale) throw new Error(`Invalid locale "${locale}". Supported locales: zh-HK, en, bilingual.`);
+  const primaryDisplayLocale = normalizedLocale === 'zh-HK' ? 'zh-HK' : 'en';
+  const primaryPath = RACE_RESULTS_PATHS[primaryDisplayLocale];
+  const otherLocale = primaryDisplayLocale === 'zh-HK' ? 'en' : 'zh-HK';
+  const otherPath = RACE_RESULTS_PATHS[otherLocale];
   const firstRaceNo = raceNo == null ? 1 : Number(raceNo);
-  const firstUrl = buildUrl(RACE_RESULTS_PATH, date, raceNo == null ? null : firstRaceNo);
+  const firstUrl = buildUrl(primaryPath, date, raceNo == null ? null : firstRaceNo);
   const firstHtml = await fetchHtml(firstUrl, 'results');
-  const firstRace = parseRaceResultsPage(firstHtml, date, raceNo == null ? null : firstRaceNo);
+  const firstRace = parseRaceResultsPage(firstHtml, date, raceNo == null ? null : firstRaceNo, primaryDisplayLocale);
   if (!firstRace) return { date: date ? parseDate(date) : null, venue: null, races: [] };
 
+  let otherFirstRace = null;
+  try {
+    const otherHtml = await fetchHtml(buildUrl(otherPath, date, raceNo == null ? null : firstRaceNo), 'results');
+    otherFirstRace = parseRaceResultsPage(otherHtml, date, raceNo == null ? null : firstRaceNo, otherLocale);
+  } catch (error) {
+    console.warn(`HKJC ${otherLocale} results fetch failed: ${error.message}`);
+  }
+  const mergedFirstRace = mergeLocalizedResultsRace(firstRace, otherFirstRace, primaryDisplayLocale);
+
   if (raceNo != null) {
-    return { date: firstRace.date, venue: firstRace.venue, races: [firstRace] };
+    return { date: mergedFirstRace.date, venue: mergedFirstRace.venue, races: [mergedFirstRace] };
   }
 
-  const routes = getRaceNavigation(firstHtml, RACE_RESULTS_PATH);
-  const races = [firstRace];
+  const routes = getRaceNavigation(firstHtml, primaryPath);
+  const races = [mergedFirstRace];
   for (const route of routes) {
     if (route.raceNo === firstRaceNo) continue;
-    const routeDate = route.date ? parseDate(route.date.replace(/\//g, '-')) : firstRace.date;
-    if (firstRace.date && routeDate !== firstRace.date) continue;
-    const url = buildUrl(RACE_RESULTS_PATH, routeDate, route.raceNo, route.venueCode || firstRace.venueCode);
+    const routeDate = route.date ? parseDate(route.date.replace(/\//g, '-')) : mergedFirstRace.date;
+    if (mergedFirstRace.date && routeDate !== mergedFirstRace.date) continue;
+    const url = buildUrl(primaryPath, routeDate, route.raceNo, route.venueCode || mergedFirstRace.venueCode);
     const html = await fetchHtml(url, 'results');
-    const race = parseRaceResultsPage(html, routeDate, route.raceNo);
+    const race = parseRaceResultsPage(html, routeDate, route.raceNo, primaryDisplayLocale);
     if (!race) throw new Error(`HKJC did not return results for race ${route.raceNo} on ${routeDate || 'the requested date'}.`);
-    races.push(race);
+    let otherRace = null;
+    try {
+      const otherHtml = await fetchHtml(buildUrl(otherPath, routeDate, route.raceNo, route.venueCode || mergedFirstRace.venueCode), 'results');
+      otherRace = parseRaceResultsPage(otherHtml, routeDate, route.raceNo, otherLocale);
+    } catch (error) {
+      console.warn(`HKJC ${otherLocale} results fetch failed for race ${route.raceNo}: ${error.message}`);
+    }
+    races.push(mergeLocalizedResultsRace(race, otherRace, primaryDisplayLocale));
   }
-  return { date: firstRace.date, venue: firstRace.venue, races };
+  return { date: mergedFirstRace.date, venue: mergedFirstRace.venue, races };
 }
 
 module.exports = {
   fetchRaceCardMeeting,
   fetchRaceResults,
   parseRaceCardPage,
-  parseRaceResultsPage
+  parseRaceResultsPage,
+  normalizeLocale,
+  mergeLocalizedRaceCards,
+  mergeLocalizedResultsRace
 };

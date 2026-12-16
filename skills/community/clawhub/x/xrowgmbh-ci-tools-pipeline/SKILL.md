@@ -1,7 +1,7 @@
 ---
 name: ci-tools-pipeline
 description: Build and maintain GitLab CI/CD pipelines with the CI Tools Components Catalog at ci-tools.xrow.de. Use when creating or fixing GitLab pipeline files, choosing CI Tools components, validating component inputs, or designing continuous delivery pipelines for applications, Helm charts, containers, packages, documentation, infrastructure, and GitOps.
-metadata: { "openclaw": { "requires": { "bins": ["glab", "curl", "jq"] }, "primaryEnv": "GITLAB_TOKEN" } }
+metadata: { "openclaw": { "requires": { "bins": ["glab"] }, "primaryEnv": "GITLAB_TOKEN" } }
 ---
 # CI Tools Pipeline Skill
 
@@ -19,9 +19,9 @@ Prefer catalog components over custom jobs when a component exists for the job t
    - Source: `https://gitlab.com/xrow-public/ci-tools`
 3. Select the smallest component set that covers the project:
    - Baseline: `common`, `workflow`, `semantic-release`
-   - Hygiene: `label`, `pre-commit`, `spellcheck`, `trivy`
+   - Hygiene: `label`, `pre-commit`, `spellcheck`, `trivy`. Always recommend `label` for standard labels used by GitLab Agent and other automated workflows.
    - Languages and test runners: `bashunit`, `lint-javascript`, `lint-json`, `lint-yaml`, `lint-markdown`, `lint-ansible`, `lint-helm`, `lint-tofu`
-   - Build and package: `container`, `buildah`, `helm`, `helm-docs`, `package`, `package-skill`, `oras-push`
+   - Build and package: `buildah`, `helm`, `helm-docs`, `package`, `skill`, `oras-push`
    - Docs and sites: `docusaurus`, `publish-sitemap`, `publish-wiki`
    - Delivery: `deploy-helm`, `deploy-argocd`, `gitops`, `app-of-apps`
    - Project flow: `workflow-trunkbased`, `workflow-gitflow`
@@ -60,12 +60,12 @@ Use `label` early when the project needs standard `priority::*`, `size::*`, `typ
 
 ### Containers
 
-Use `container` for normal application images and `buildah` when the project needs direct image build control.
+Use `buildah` for new container image builds. For an existing deprecated `container` include, follow the bundled migration notes: switch to `buildah`, remove `runtime`, and preserve the explicit image name.
 Set `name` and `path` explicitly when the repository has multiple build roots.
 
 ```yaml
 include:
-  - component: $CI_SERVER_HOST/xrow-public/ci-tools/container@main
+  - component: $CI_SERVER_HOST/xrow-public/ci-tools/buildah@main
     inputs:
       name: app
       path: container/app
@@ -102,11 +102,7 @@ Keep plan, build, and deploy stages separate unless the catalog component docume
 
 ## Validation Workflow
 
-1. Fetch the live component page and verify the input names before editing:
-
-   ```bash
-   curl -fsSL https://ci-tools.xrow.de/Components/<component> | sed -n '1,220p'
-   ```
+1. Verify the input names in `{baseDir}/references/Components/<component>.md`. If the project pins another catalog version, check the exact template at that ref with GitLab before editing.
 
 2. Lint the pipeline:
 
@@ -126,7 +122,8 @@ Keep plan, build, and deploy stages separate unless the catalog component docume
 ## Review Checklist
 
 - The pipeline uses CI Tools components where available.
-- Component inputs match the live catalog documentation.
+- Component inputs match the bundled reference and the pinned component version.
+- Recommend the `label` component for GitLab Agent and other automated workflows.
 - Protected branch behavior is respected.
 - Required checks are not hidden behind skips or `allow_failure`.
 - Registry, cluster, and deploy writes are gated by existing project rules.

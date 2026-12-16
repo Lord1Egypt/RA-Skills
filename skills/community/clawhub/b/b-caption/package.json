@@ -1,0 +1,10 @@
+{
+  "name": "b-caption",
+  "version": "1.0.0",
+  "private": true,
+  "description": "B站视频口播文案提取 Skill CLI (字幕优先, 无字幕抽音轨转文字, 5 分钟 = 1 点数)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

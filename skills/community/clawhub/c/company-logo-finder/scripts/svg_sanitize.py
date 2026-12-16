@@ -3,9 +3,12 @@
 
 Rebuilds the file from an allowlist: only drawing elements and attributes are copied. Scripts, event handlers,
 foreignObject, links to other files (href, src and xlink:href pointing anywhere but #fragment, plus PNG, JPEG, GIF or
-WebP pictures embedded as data: in <image>), CSS @import, url() to anything but #id, expression(), javascript: and
-behaviors, and animation that rewrites a link or a handler are all removed. A DTD or entities make the file refused.
-Text inside the file is kept as drawing data only.
+WebP pictures embedded as data: in <image>), CSS @import, url() to anything but #id, image-set() and the other functions
+that load a picture, CSS escapes (a backslash, in a style sheet, a style attribute or any other value, as an escape can
+spell any of them), expression(), javascript: and behaviors, and animation that rewrites a link or a handler are all
+removed, in style attributes and presentation attributes as in <style>. A DTD or entities make the file refused. Text
+inside the file is kept as drawing data only. Custom properties (--brand: #e11d48) are kept, their values checked as
+any other value is.
 
 The file's own style sheet styles the file's own drawing, also inlined in a page beside other logos: every class and
 id of the file is renamed with a suffix from a hash of the clean file (.st0 is .st0-ps-<10 hex digits>, in its
@@ -34,7 +37,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-VERSION = "1.0.4"
+VERSION = "1.0.6"
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
 XML_NS = "http://www.w3.org/XML/1998/namespace"
@@ -175,6 +178,24 @@ def norm_text(value):
     return _INVISIBLE_RE.sub("", text).lower()
 
 
+def escaped(value):
+    """Whether the value holds a backslash as written or once its entities are decoded (once or twice, as norm_text
+    reads it). A backslash is a CSS escape: a browser reads ur\\6c ( or \\75 rl( as url(, so no value or style sheet
+    that holds one is kept, whichever function, property or attribute it would spell."""
+    text = str(value or "")
+    for _ in range(3):
+        if "\\" in text:
+            return True
+        text = html.unescape(text)
+    return False
+
+
+# CSS functions besides url() that load a picture from an address, which they may take as a string
+# (image-set("https://...") is read in a presentation attribute such as mask as in a style sheet), matched in a value
+# read as norm_text reads it
+_LOADING_RE = re.compile(r"(?<![a-z0-9_-])(?:-[a-z]+-)?(?:image-set|image|image-rect|cross-fade|element|src)\(")
+
+
 def _urls_are_fragments(normalized):
     """Every url(...) in an already normalized value points at #id in this file."""
     for m in re.finditer(r"url\(", normalized):
@@ -188,11 +209,11 @@ def _urls_are_fragments(normalized):
 
 def safe_value(value):
     """An attribute value that loads nothing and runs nothing: no backslash escapes, no script schemes, no data: but
-    raster pictures, no url() but #id."""
-    if "\\" in str(value):
+    raster pictures, no url() but #id, no other function that loads a picture (image-set() and the like)."""
+    if escaped(value):
         return False
     text = norm_text(value)
-    return not _SCRIPTY_RE.search(text) and _urls_are_fragments(text)
+    return not _SCRIPTY_RE.search(text) and not _LOADING_RE.search(text) and _urls_are_fragments(text)
 
 
 def is_fragment(value):
@@ -276,7 +297,9 @@ def _nests(text):
 
 
 def _safe_css_value(value):
-    if "{" in str(value or "") or "}" in str(value or "") or not _plain_urls(str(value or "")) or             not _nests(str(value or "")):
+    # (a style attribute's value too: an escape spells a function name the checks below would not see, see escaped)
+    if (escaped(value) or "{" in str(value or "") or "}" in str(value or "") or not _plain_urls(str(value or ""))
+            or not _nests(str(value or ""))):
         return False
     text = norm_text(value)
     if _SCRIPTY_RE.search(text) or not _urls_are_fragments(text):
@@ -294,6 +317,9 @@ def _safe_css_value(value):
     return True
 
 
+_CUSTOM_PROPERTY_RE = re.compile(r"--[A-Za-z0-9_-]{1,200}")
+
+
 def sanitize_declarations(text, absolute=False):
     """Return (clean declarations, number removed) for a style attribute or a rule's body; absolute keeps
     position:absolute (a root of no size, see PAGE_LAYOUT)."""
@@ -305,10 +331,15 @@ def sanitize_declarations(text, absolute=False):
             removed += 1
             continue
         prop, value = decl.split(":", 1)
-        prop = prop.strip().lower()
+        prop = prop.strip()
+        # a custom property (--brand: #e11d48) keeps its name as written, as names are case-sensitive: a logo colored
+        # by var(--brand) draws black without it. Its value is checked as any other value is.
+        custom = bool(_CUSTOM_PROPERTY_RE.fullmatch(prop))
+        prop = prop if custom else prop.lower()
         value = value.strip()
-        if (not re.fullmatch(r"-?[a-z][a-z0-9-]*", prop) or prop in ("behavior", "-moz-binding", "binding", "src")
-                or prop in PAGE_LAYOUT or not value or not _safe_css_value(value)
+        if (not (custom or re.fullmatch(r"-?[a-z][a-z0-9-]*", prop))
+                or prop in ("behavior", "-moz-binding", "binding", "src") or prop in PAGE_LAYOUT
+                or not value or not _safe_css_value(value)
                 or (prop == "position" and _important(value)[0].strip().lower() not in
                     KEPT_POSITIONS + (("absolute",) if absolute else ()))):
             removed += 1
@@ -402,7 +433,7 @@ def sanitize_stylesheet(text, _depth=0, absolute=False):
     safe rules, @keyframes its safe frames; @import, @font-face, @namespace and every other at-rule go. A string
     broken by a line break or left open cuts the sheet where its rule starts (_string_cut)."""
     css = text or ""
-    if "\\" in css or "<" in css:
+    if escaped(css) or "<" in css:
         return "", 1
     css = _strip_comments(css)
     if "/*" in css or _depth > 3:
@@ -1485,6 +1516,19 @@ class _Counter:
         self.absolute = absolute  # (position:absolute kept: a root of no size, see PAGE_LAYOUT)
 
 
+ANIMATION_VALUES = ("to", "from", "by", "values", "path")
+
+
+def _animation_is_safe(el):
+    """An animation, read by its attributes' own names (attributeName, to, values...): it changes only what ANIMATABLE
+    lists, and its values load and run nothing and hold no address (an animation of paint, shapes or opacity never
+    needs one)."""
+    target = norm_text(el.get("attributeName")).split(":")[-1]
+    if target and target not in ANIMATABLE:
+        return False
+    return all(safe_value(el.get(k, "")) and "//" not in norm_text(el.get(k, "")) for k in ANIMATION_VALUES)
+
+
 def _copy(el, count):
     """A clean copy of one element and its children, or None when the element is not allowed."""
     count.copied += 1
@@ -1498,12 +1542,9 @@ def _copy(el, count):
         else:
             count.other += 1
         return None
-    if name in ANIMATIONS:
-        target = norm_text(el.attrib.get("attributeName")).split(":")[-1]
-        if (target and target not in ANIMATABLE) or not all(safe_value(el.attrib.get(k, "")) for k in
-                                                            ("to", "from", "by", "values", "path")):
-            count.unsafe += 1
-            return None
+    if name in ANIMATIONS and not _animation_is_safe(el):
+        count.unsafe += 1
+        return None
     new = ET.Element("{%s}%s" % (SVG_NS, name))
     for attr, value in el.attrib.items():
         a_ns, a_local = _split(attr)
@@ -1540,6 +1581,11 @@ def _copy(el, count):
             count.unsafe += 1
             continue
         new.set(canonical, value)
+    if name in ANIMATIONS and not _animation_is_safe(new):
+        # (checked again as written: the copy above reads an attribute's name whatever its case, so attributename and
+        # ATTRIBUTENAME are written as attributeName, as a page's HTML parser reads them; what is written is checked)
+        count.unsafe += 1
+        return None
     if name == "style":
         clean, gone = sanitize_stylesheet(el.text or "", absolute=count.absolute)
         count.unsafe += gone

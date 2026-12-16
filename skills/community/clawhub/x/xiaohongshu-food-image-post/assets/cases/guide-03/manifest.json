@@ -1,0 +1,131 @@
+{
+  "id": "guide-03",
+  "category": "guide",
+  "title": "春节下一站📍福州｜我的两日旅游攻略",
+  "source_url": "https://www.xiaohongshu.com/explore/69898347000000000d009d22",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "春节下一站📍福州｜我的两日旅游攻略（纯",
+  "declared_image_count": 10,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2605nr5bk00bm5ij6khugg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-01.webp",
+      "bytes": 165296,
+      "sha256": "239642406f687d019a636245d51ff796f24fcfb70325d2b78c945e976a137c9f"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom25g5nr5bk00bm5iht7su30",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-02.webp",
+      "bytes": 149498,
+      "sha256": "51141d46413e6757fcf777e4e20f42023728b1d4c51df316cb68ca26a490c5c6"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2005nr5bk00bm5i06me0mg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-03.webp",
+      "bytes": 95372,
+      "sha256": "b20e69f18e94249fb16ab0fd6a25cdd851dee518278d14ef18354789f7c766fb"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2205nr5bk00bm5iu9chg7g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-04.webp",
+      "bytes": 131486,
+      "sha256": "b7a183eb2511d377834adcb3da93da1353f92ecb0144784c69001b2cb9911452"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom22g5nr5bk00bm5ihdm9tsg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-05.webp",
+      "bytes": 95776,
+      "sha256": "2bda9d3b289e27e0f5ef9b24f77ac760ad69c2e4c5827b08abf2876cc57f1c7a"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2305nr5bk00bm5ilcsrhgo",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-06.webp",
+      "bytes": 125396,
+      "sha256": "66562e3e1009f94c93e94c0be829d16399be11bcfd4950b68dc7a48476a1f269"
+    },
+    {
+      "source_index": 7,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2405nr5bk00bm5i59npig8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-07.webp",
+      "bytes": 150798,
+      "sha256": "5e4a28d14212f00b8d4e674510e26625444e6c0555c370ada57c1436b3659ad7"
+    },
+    {
+      "source_index": 8,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2505nr5bk00bm5ik7acscg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-08.webp",
+      "bytes": 76922,
+      "sha256": "dc36441267053d1f251a65ebfadd15869469b5f75e5d52fe52bfe47fe6d22338"
+    },
+    {
+      "source_index": 9,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom23g5nr5bk00bm5ieo7lh4g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-09.webp",
+      "bytes": 93028,
+      "sha256": "80b83561a8d8d16f3c38449281f0b32d9588f0a005fd758a08671a0da9890447"
+    },
+    {
+      "source_index": 10,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom26g5nr5bk00bm5isrkun70",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-03/page-10.webp",
+      "bytes": 94206,
+      "sha256": "84ee4ed50a4257406bc711b4023b17959fab2adf3fd9baec1b2eaa075c31633a"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/guide-03/source-screenshot.png",
+    "status": "saved",
+    "bytes": 1610235
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

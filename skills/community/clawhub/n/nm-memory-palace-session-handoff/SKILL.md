@@ -1,7 +1,7 @@
 ---
 name: session-handoff
 description: Decompose a session into typed handoff units and recall them later
-version: 1.10.3
+version: 1.10.6
 triggers:
   - session-continuity
   - handoff

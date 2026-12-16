@@ -22,11 +22,12 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { ApiClient, BizError, allowInsecureTls } = require('./src/client');
+const { ApiClient, BizError, allowInsecureTls, skillHeaders, warnSkillResponse } = require('./src/client');
 const { loadConfig, saveConfig, resolveConfig, maskToken, configPaths, DEFAULT_BASE_URL } = require('./src/config');
 const {
   UsageError, printOk, printFail, exitWithError, pollTask, parsePositiveNumber,
 } = require('./src/output');
+const { handleFatal } = require('./src/pay');
 
 const CAPABILITY = 'b_search';
 const VERSION = '1.0.0';
@@ -40,8 +41,8 @@ const DOWNLOAD_TIMEOUT_MS = 60000;
 
 // ---------------------------------------------------------------- 参数解析
 
-const VALUE_FLAGS = new Set(['keyword', 'pages', 'interval',
-  'timeout', 'token', 'base-url', 'access-token', 'out']);
+const VALUE_FLAGS = new Set(['yuan', 'channel', 'keyword', 'pages', 'interval',
+  'timeout', 'token', 'base-url', 'access-token', 'out', 'skill-name', 'ai-entry']);
 const BOOL_FLAGS = new Set(['wait', 'help', 'link', 'check', 'force', 'version']);
 
 function camel(s) {
@@ -92,12 +93,13 @@ const USAGE = `B站搜索采集 CLI (关键词搜索, 采集视频列表)
   submit --keyword <关键词> [--pages N] [--wait] [--timeout 秒] [--force]
                                     提交搜索采集任务（每任务 1 个关键词, 1~10 页, 每页约 42 条；
                                     B站 Web 搜索无排序/时间筛选, 按平台默认结果序采集;
-                                    --force 跳过 24h 内容去重强制重提；
+                                    --force 已失效（后端无去重，重提即新任务）；
                                     --wait 等待结果, 默认超时 600s（节点翻页约 3-5 分钟））
   query <task_id> [--wait]          查询任务状态与结果
   export <task_id> [--wait] [--out <文件路径>] [--timeout 秒]
                                     导出任务结果 CSV（保留 7 天；--wait 等待生成, 默认超时 300s）
   quota                             查询点数与个人信息
+  pay                               扫码充值点数（终端出二维码，付完自动继续）
   logout                            登出当前账号
   config set base-url <url>         设置后端服务地址
   config set insecure true|false    忽略 HTTPS 证书校验（自签证书时开）
@@ -107,7 +109,9 @@ const USAGE = `B站搜索采集 CLI (关键词搜索, 采集视频列表)
 计费: 一页（约 42 条）= 1 点数；预扣 页数，结算按实采量退差（零头按一页计）；
 零结果或失败全额返还。
 
-全局参数: --token <token>（临时覆盖）  --base-url <url>（默认 ${DEFAULT_BASE_URL}）`;
+全局参数: --token <token>（临时覆盖）  --base-url <url>（默认 ${DEFAULT_BASE_URL}）
+
+AI 来源参数（所有 API 命令必填）: --skill-name <本Skill名> --ai-entry <AI工具标识>`;
 
 // ---------------------------------------------------------------- 公共
 
@@ -207,8 +211,8 @@ async function cmdSubmit(opts) {
   const estimatedPoints = pages * price;
 
   const items = [{ id: 1, payload: { keyword, pages } }];
-  // 幂等键按参数派生: 同参数重试复用同键 (服务端幂等, 不重复扣费);
-  // --force 时混入时间戳生成新键 (服务端同时跳过 24h 去重)
+  // 幂等键按参数派生 (仅审计留痕: 后端不做去重, 同键重试也会新建任务并扣点);
+  // --force 已失效 (后端无去重), 混入时间戳对结果无影响, 保留仅为兼容旧命令行
   const idemSource = `${keyword}|${pages}` + (opts.force ? `|#force:${Date.now()}` : '');
   const idempotencyKey = crypto.createHash('sha256').update(idemSource).digest('hex').slice(0, 32);
 
@@ -229,7 +233,7 @@ async function cmdSubmit(opts) {
   process.stderr.write(`任务已创建 task_id=${data.task_id}，等待节点采集（约 3-5 分钟）...\n`);
   const task = await pollTask(client, data.task_id, {
     intervalSec: parsePositiveNumber(opts.interval, 'interval', 5),
-    timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 600),
+    timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 2400),
   });
   process.stderr.write(
     `任务完成: status=${task.status}，实采 ${(task.items && task.items[0] && task.items[0].result
@@ -250,7 +254,7 @@ async function cmdQuery(args, opts) {
   }
   const task = await pollTask(client, taskId, {
     intervalSec: parsePositiveNumber(opts.interval, 'interval', 5),
-    timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 600),
+    timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 2400),
   });
   printOk(task);
 }
@@ -267,7 +271,7 @@ async function cmdExport(args, opts) {
     process.stderr.write(`等待任务 ${taskId} 完成...\n`);
     await pollTask(client, taskId, {
       intervalSec: parsePositiveNumber(opts.interval, 'interval', 5),
-      timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 600),
+      timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 2400),
     });
   }
 
@@ -300,7 +304,8 @@ async function cmdExport(args, opts) {
   let buf;
   try {
     const res = await fetch(`${cfg.baseUrl}/api/v1/platform/exports/${encodeURIComponent(info.export_id)}/file`,
-      { headers: { Authorization: `Bearer ${cfg.token}` }, signal: dlCtrl.signal });
+      { headers: { Authorization: `Bearer ${cfg.token}`, ...skillHeaders() }, signal: dlCtrl.signal });
+    warnSkillResponse(res);
     if (!res.ok) {
       printFail('EXPORT_FAILED', `下载失败 HTTP ${res.status}`);
       process.exit(5);
@@ -402,10 +407,23 @@ async function main() {
     case 'query': return cmdQuery(args, opts);
     case 'export': return cmdExport(args, opts);
     case 'quota': return cmdQuota(opts);
+    case 'pay': {
+      // 主动充值: 建单 → 终端二维码 → (交互)等到账
+      const { rechargeFlow } = require('./src/pay');
+      const res = await rechargeFlow({ yuan: opts.yuan, channel: opts.channel });
+      const out = { order_no: res.order.order_no, points: res.order.points,
+        status: res.order.status, paid: !res.pending, pay_url: res.payUrl };
+      if (res.qr) {
+        out.qr_image = res.qr.dataUri;
+        out.qr_file = res.qr.file;
+        out.qr_markdown = `![充值二维码](${res.qr.dataUri})`;
+      }
+      return printOk(out);
+    }
     case 'logout': return cmdLogout(opts);
     case 'config': return cmdConfig(args, opts);
     default: throw new UsageError(`未知命令: ${cmd}`);
   }
 }
 
-main().catch((e) => exitWithError(e, { usage: USAGE }));
+main().catch((e) => handleFatal(e, main, { usage: USAGE }));

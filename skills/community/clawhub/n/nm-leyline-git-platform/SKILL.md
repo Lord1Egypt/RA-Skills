@@ -1,7 +1,7 @@
 ---
 name: git-platform
 description: Detects git forge (GitHub/GitLab/Bitbucket) and maps CLI commands cross-platform
-version: 1.10.3
+version: 1.10.6
 triggers:
   - git
   - platform

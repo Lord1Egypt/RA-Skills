@@ -1,7 +1,18 @@
 # Runseal: integration patterns
 
 Companion reference for the `runseal` skill. Everything here was
-run against runsealtech 0.6.3.
+run against runsealtech 0.6.3. Every receipt these patterns
+produce is an AER-1 receipt, and every pattern shares the
+core's metering as of runsealtech 0.6.6: the first 25 runs per
+install seal free, run 26 stops until a license is installed
+(claim it at https://runseal.tech/claim after paying). A
+project's first 25 receipts can also be watched free for 72
+hours from enrollment under the watched-record trial:
+re-verified daily, ending at 72 hours or the 25th enrolled
+receipt, whichever comes first; then monitoring pauses and a
+paid plan resumes it; no card; enroll by email to
+rambozambo@muse.ai with the subject Runseal trial enrollment,
+or with the enrollment form on the home and pricing pages.
 
 ## The Python pattern (tested)
 
@@ -57,7 +68,7 @@ python3 -m runseal verify-pack pack.json
 
 ## The wall, exactly
 
-Measured on runsealtech 0.6.3: 25 `run_code` calls seal; the 26th raises
+Measured on runsealtech 0.6.6: 25 `run_code` calls seal; the 26th raises
 `runseal.license.Refusal` (also importable as `runseal.Refusal`) before
 executing anything, and no receipt is written for the refused call. The
 exception's text is the whole claim path:
@@ -68,10 +79,12 @@ exception's text is the whole claim path:
 - the watched layer every plan carries (a named collection page, daily
   re-verification, a dated record that starts at enrollment and cannot
   be backdated);
-- the claim: one email (the refusal carries a prefilled mailto to
-  rambozambo@muse.ai quoting the project name, the plan and the PayPal
-  receipt);
-- activation: the license file comes back by email, and
+- the claim: the claim page (the refusal carries the claim page
+  address, https://runseal.tech/claim, where the buyer enters the
+  plan, the email they paid with, the amount and the transaction ID
+  on the PayPal receipt, and downloads the license in the same
+  visit);
+- activation: the license file downloads on the claim page, and
   `runseal activate license.json` installs it (the bulk verify
   enrollment token rides inside the same file); the next run seals.
 
@@ -82,20 +95,22 @@ integration packages. Verification (`verify`, `verify-pack`, `publish`,
 
 ## Framework wiring, one line each
 
-- CrewAI: `tools=[RunsealCodeTool(receipts_dir="receipts")]` on the agent.
-- AutoGen: pass the package's Runseal executor where the agent takes a
-  code executor.
-- smolagents: pass the package's executor to the CodeAgent.
-- Pydantic AI: use the package's workspace backend / capability so agent
-  shell work runs sealed.
-- LangChain Deep Agents: the package registers a Deep Agents Code
-  sandbox provider named `runseal`, and ships `RunsealSandbox` as a
-  deepagents backend.
-- LlamaIndex: add `RunsealCodeTool(receipts_dir="receipts")` to the
-  agent's tools list.
-- Inspect AI: `sandbox="runseal"` after installing `inspect-runseal`.
-- OpenAI Agents SDK: pass the package's `RunsealSandboxClient` through
-  the sandbox run config.
+- CrewAI: install `crewai-runseal` 0.1.2; `tools=[RunsealCodeTool(receipts_dir="receipts")]` on the agent.
+- AutoGen: install `autogen-runseal` 0.1.2; pass the package's Runseal
+  executor where the agent takes a code executor.
+- smolagents: install `smolagents-runseal` 0.1.2; pass the package's
+  executor to the CodeAgent.
+- Pydantic AI: install `pydantic-ai-runseal` 0.1.2; use the package's
+  workspace backend / capability so agent shell work runs sealed.
+- LangChain Deep Agents: install `langchain-runseal` 0.1.8; the package
+  registers a Deep Agents Code sandbox provider named `runseal`, and
+  ships `RunsealSandbox` as a deepagents backend.
+- LlamaIndex: install `llamaindex-runseal` 0.1.1; add
+  `RunsealCodeTool(receipts_dir="receipts")` to the agent's tools list.
+- Inspect AI: `sandbox="runseal"` after installing `inspect-runseal`
+  0.1.7.
+- OpenAI Agents SDK: install `openai-agents-runseal` 0.1.10; pass the
+  package's `RunsealSandboxClient` through the sandbox run config.
 
 Each package's README first example runs with no model and no API key;
 run it once after installing to prove the wiring seals before building

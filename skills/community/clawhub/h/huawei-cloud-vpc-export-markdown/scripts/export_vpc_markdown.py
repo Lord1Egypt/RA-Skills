@@ -158,6 +158,8 @@ PREFERRED_COLUMNS = [
     "updated_at",
 ]
 
+# ListVpcs responses may expose the array under `vpcs` or `vpc` depending on
+# the KooCLI/SDK version; keep `vpcs` first as the canonical shape.
 _VPC_LIST_KEYS = ("vpcs", "vpc")
 
 # AK/SK environment variable names, read *directly* (never by enumerating

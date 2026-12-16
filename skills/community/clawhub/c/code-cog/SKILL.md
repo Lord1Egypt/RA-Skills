@@ -27,7 +27,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/path/to/project",
 )
@@ -41,7 +40,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/path/to/project",
 )
@@ -80,7 +78,6 @@ result = client.create_chat(
     prompt="Refactor the authentication module to use JWT tokens",
     notify_session_key="agent:main:main",  # OpenClaw only
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/projects/myapp",
     task_label="auth-refactor",
@@ -95,7 +92,6 @@ client = CellCogClient(agent_provider="openclaw")
 result = client.create_chat(
     prompt="Refactor the authentication module to use JWT tokens",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/projects/myapp",
     task_label="auth-refactor",
@@ -103,7 +99,7 @@ result = client.create_chat(
 ```
 
 **Key parameters:**
-- `chat_mode="agent", chat_tier="max"` — coding needs the deepest reasoning tier (pass it explicitly; the default tier is `"core"`, co-work included)
+- `chat_mode="agent"`: the default `"core"` tier is good enough for most coding work, especially a well-defined job; pass `chat_tier="max"` only for the most difficult jobs
 - `enable_cowork=True` — Enables Co-work (direct machine access)
 - `cowork_working_directory` — The repo/directory to work in
 
@@ -145,7 +141,7 @@ Every other coding tool (Cursor, Claude Code, Codex, Windsurf) is designed for h
 
 ### Starts Lean, Scales to Multimodal
 
-CodeCog runs CellCog's agent mode at the max tier with a lean, coding-focused context. But if your task unexpectedly needs images, PDFs, videos, or other capabilities, the agent loads those tools on demand. No other coding agent does this.
+CodeCog runs CellCog's agent mode with a lean, coding-focused context. But if your task unexpectedly needs images, PDFs, videos, or other capabilities, the agent loads those tools on demand. No other coding agent does this.
 
 Example: Your agent asks CodeCog to set up a new project. CodeCog writes the code, then realizes it needs to generate a logo for the README — it loads image tools, generates the logo, and continues. Seamless.
 
@@ -161,9 +157,9 @@ Via CellCog Co-work, CodeCog operates directly on the user's filesystem:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for all coding work** — code needs the deepest reasoning tier. Pass it explicitly: the default tier is `"core"`, co-work included.
+**Use `chat_mode="agent"` (the default `"core"` tier) for coding work.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
-`"agent core"` is a legacy name that still works forever (the server maps it to Agent max), but new code should pass `chat_mode="agent", chat_tier="max"`.
+`"agent core"` is a legacy name that still works forever (the server maps it to Agent max, the costliest tier), so new code should pass `chat_mode="agent"` and name a tier only when the job needs one.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — use it only when the task IS research that happens to involve code.
 
@@ -177,7 +173,6 @@ Agent Team (`chat_mode="team"`) is reserved for deep research — use it only wh
 result = client.create_chat(
     prompt="Add a REST API endpoint for user profile updates with validation and tests",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/projects/myapp",
     task_label="add-profile-api",
@@ -194,7 +189,6 @@ at UserList.render (src/components/UserList.tsx:42)
 
 The component crashes when the API returns an empty response.""",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/projects/myapp",
     task_label="fix-userlist-crash",
@@ -207,7 +201,6 @@ The component crashes when the API returns an empty response.""",
 result = client.create_chat(
     prompt="Refactor the authentication module from session-based to JWT tokens. Update all middleware, tests, and API routes.",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/projects/myapp",
     task_label="auth-refactor",
@@ -220,7 +213,6 @@ result = client.create_chat(
 result = client.create_chat(
     prompt="Generate comprehensive unit tests for src/services/billing.py. Cover edge cases for proration, currency conversion, and failed payments.",
     chat_mode="agent",
-    chat_tier="max",
     enable_cowork=True,
     cowork_working_directory="/Users/me/projects/myapp",
     task_label="billing-tests",

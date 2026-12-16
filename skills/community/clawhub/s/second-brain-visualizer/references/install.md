@@ -34,10 +34,16 @@ cd second-brain-visualizer
 
 ## Step 2 — Create your atom ledger
 
-In your vault's `memory/` directory, create `second-brain.md`:
+In your vault's `memory/` directory, create `second-brain.md`, but only if it does not exist yet. The command below refuses to overwrite an existing ledger, so re-running setup can never erase notes you already collected. If the file exists, skip this step.
 
 ```bash
-cat > $OPENCLAW_VAULT/memory/second-brain.md << 'EOF'
+LEDGER="$OPENCLAW_VAULT/memory/second-brain.md"
+if [ -e "$LEDGER" ]; then
+  echo "Ledger already exists, leaving it unchanged: $LEDGER"
+else
+mkdir -p "$OPENCLAW_VAULT/memory"
+set -o noclobber
+cat > "$LEDGER" << 'EOF'
 ---
 title: "Second Brain — Atom Ledger"
 created: $(date +%Y-%m-%d)
@@ -49,6 +55,7 @@ status: active
 
 A raw idea capture tool. Not a journal. Not a task list.
 EOF
+fi
 ```
 
 See `references/setup.md` for how to write your first atoms manually, or `references/ingestion.md` to wire up automated ingestion from Slack, Telegram, or another channel.

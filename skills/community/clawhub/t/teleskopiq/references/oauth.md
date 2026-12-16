@@ -23,12 +23,23 @@ to avoid concurrent token reuse. If refresh is interrupted, run login again; do 
 ## MCP connection
 
 Once the server is deployed, add **https://teleskopiq.com/api/mcp** as a remote Streamable HTTP MCP server
-in the user's AI app and choose OAuth authentication. The app discovers Teleskopiq's authorization server,
-registers a public client, and uses authorization code with S256 PKCE. The user signs in and approves
-a channel and permissions in their browser. Do not paste a GraphQL access token into MCP: the audiences differ.
+in the user's AI app and choose OAuth authentication. The app discovers Teleskopiq's authorization server
+(`/.well-known/oauth-authorization-server` or `/.well-known/openid-configuration`), registers a public client
+dynamically, and uses authorization code with S256 PKCE. The user signs in and approves a channel and permissions
+in their browser. Do not paste a GraphQL access token into MCP: the audiences differ.
 
-Tools cover channel/style reads, script listing/search/creation/editing/deletion, comments, history/version
-restoration, scheduling, metadata, thumbnail generation/references, topic ideas, and resumable AI conversations.
+For **Gemini CLI**, add the remote server directly:
+
+```bash
+gemini mcp add --transport http teleskopiq https://teleskopiq.com/api/mcp
+```
+
+Gemini CLI discovers OAuth automatically on first connection and opens a browser login/consent flow bound to the
+selected channel.
+
+Tools cover channel/style reads, script listing/search/creation/editing/deletion, outline generation and bidirectional
+outline-script sync, comments, history/version restoration, scheduling, metadata, thumbnail generation/references,
+topic ideas, and resumable AI conversations.
 Only tools allowed by the connection's scopes are listed. Inputs use the same GraphQL variable shapes as
 [api.md](api.md). `teleskopiq_channel` automatically uses the connected channel.
 

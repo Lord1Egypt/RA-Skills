@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ukiyo"
+  short_description: "On-demand GPUs for AI agents."
+  icon_small: "./assets/ukiyo.png"
+  icon_large: "./assets/ukiyo.png"

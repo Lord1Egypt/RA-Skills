@@ -44,14 +44,14 @@ Usage:
   overwing.sh beacon start <site>                       start a check; prints an id
   overwing.sh beacon report <id>                        run the check and print the report (status "running": ask again)
 
-  Radar: what it found on your human's shared stores and sign-in logs (read only; a key of scope radar_read is enough)
-  overwing.sh radar status                              events this month, the allowance, and each connector's last delivery
-  overwing.sh radar incidents [--status open|closed] [--limit n]
+  Harrier: what it found on your human's shared stores and sign-in logs (read only; a key of scope harrier_read is enough)
+  overwing.sh harrier status                              events this month, the allowance, and each connector's last delivery
+  overwing.sh harrier incidents [--status open|closed] [--limit n]
                                                         incidents, the most recently active first
-  overwing.sh radar incident <id>                       one incident: evidence, timeline, recommended_actions
-  overwing.sh radar responses <id>                      what the account's responder reported about it
-  overwing.sh radar surfaces                            the stores Radar has seen events on
-  Add --compact to any radar command for a smaller answer: the same field names, lists as cols and rows, empty fields left out.
+  overwing.sh harrier incident <id>                       one incident: evidence, timeline, recommended_actions
+  overwing.sh harrier responses <id>                      what the account's responder reported about it
+  overwing.sh harrier surfaces                            the stores Harrier has seen events on
+  Add --compact to any harrier command for a smaller answer: the same field names, lists as cols and rows, empty fields left out.
 USAGE
   exit 2
 }
@@ -202,8 +202,9 @@ case "$cmd" in
       *) usage ;;
     esac
     ;;
-  radar)
-    # Read only, and only what a key of scope radar_read may read. This helper changes nothing in Radar, and does not
+  harrier|radar)
+    # "radar" is what Harrier was called until 15 December 2026: the old command still works, and is the same command.
+    # Read only, and only what a key of scope harrier_read may read. This helper changes nothing in Harrier, and does not
     # read its settings or its decoys: those need a full key and are a person's to look at.
     require_key
     sub="${1:-}"; shift || true

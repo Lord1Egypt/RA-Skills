@@ -11,6 +11,7 @@
 命名空间：oklch / hex / contrast / delta_e / simulate 六组纯函数。
 """
 import math
+import sys
 
 # ── sRGB / OKLab 基础 ────────────────────────────────────────────────
 _M1 = ((0.4122214708, 0.5363325363, 0.0514459929),
@@ -128,6 +129,17 @@ def lstar(h):
     return hex_to_lab(h)[0]
 
 
+def _rel_lum(h):
+    r, g, b = (_lin(c) for c in hex_to_rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(h1, h2):
+    """WCAG 2.x 任意两色对比（对称；返回 ≥1）。"""
+    l1, l2 = sorted((_rel_lum(h1), _rel_lum(h2)), reverse=True)
+    return (l1 + 0.05) / (l2 + 0.05)
+
+
 def white_contrast(h):
     """WCAG 2.x 相对亮度对比（白底）。"""
     def _lin2(c):
@@ -182,7 +194,7 @@ def delta_e00(h1, h2):
                      + Rt * (dCp / Sc) * (dHp / Sh))
 
 
-# ── 色盲模拟（Viénot–Brettel 线性矩阵近似） ──────────────────────────
+# ── 色盲模拟（Machado 2009 severity-1.0 线性矩阵；含 tritan） ────────
 _CVD = {
     "protan": ((0.152286, 1.052583, -0.204868),
                (0.114503, 0.786281, 0.099216),
@@ -305,6 +317,97 @@ CMAP_ANCHORS = {
                    1.0: (0.25, 0.065, 225)},
 }
 
+# ── v8.3.7 语义配色角色（跨面板一色一义） ────────────────────────────
+# 角色 = 数据语义（对照/处理/疾病/获益），不是色名。色值取 atlas 族，
+# 保证与分图型默认同一视觉体系；显式 roles 映射优先，--semantic on 时
+# 再按名称关键词自动识别（中英双语）。
+SEMANTIC_ROLES = {
+    "control": "#8a8a8a",    # 对照/基线/安慰剂
+    "treatment": "#2c6194",  # 处理/干预/新方案
+    "disease": "#c05b6e",    # 疾病/风险/上调
+    "benefit": "#005956",    # 获益/保护/下调
+    "secondary": "#8a6430",  # 次级对比（深赭；线/点直接达标，避免被细元素压暗改写）
+    "tertiary": "#4d2456",   # 第三/四类
+    "muted": "#b3b3b3",      # 不显著/背景
+}
+ROLE_ALIASES = {
+    "ctrl": "control", "placebo": "control", "baseline": "control",
+    "对照": "control", "基线": "control", "安慰剂": "control",
+    "treat": "treatment", "intervention": "treatment", "处理": "treatment",
+    "治疗": "treatment", "干预": "treatment", "实验组": "treatment",
+    "case": "disease", "patient": "disease", "risk": "disease",
+    "疾病": "disease", "患者": "disease", "病例": "disease", "高风险": "disease",
+    "protect": "benefit", "保护": "benefit", "获益": "benefit", "改善": "benefit",
+    "次级": "secondary", "第三": "tertiary", "背景": "muted", "不显著": "muted",
+}
+ROLE_KEYWORDS = {
+    "control": ("control", "placebo", "baseline", "对照", "基线", "安慰剂", "空白"),
+    "treatment": ("treat", "intervention", "处理", "治疗", "干预", "实验组", "新方案"),
+    "disease": ("disease", "case", "patient", "risk", "疾病", "患者", "病例", "高风险"),
+    "benefit": ("benefit", "protect", "保护", "获益", "改善"),
+    "secondary": ("secondary", "次级"),
+}
+_ROLE_NAMES = set(SEMANTIC_ROLES)
+
+
+def normalize_role(role):
+    """角色名归一（别名→标准角色；未知返回 None）。"""
+    r = str(role or "").strip().lower()
+    r = ROLE_ALIASES.get(r, r)
+    return r if r in _ROLE_NAMES else None
+
+
+def role_of(name, roles=None, auto=False):
+    """显式 roles 映射优先；auto=True 时按名称关键词识别。返回标准角色或 None。"""
+    if isinstance(roles, dict) and str(name) in roles:
+        return normalize_role(roles.get(str(name)))
+    if not auto:
+        return None
+    low = str(name).lower()
+    for role, kws in ROLE_KEYWORDS.items():
+        if any(k in low for k in kws):
+            return role
+    return None
+
+
+def semantic_colors(names, base="atlas", roles=None, auto=False):
+    """与 names 等长的语义色列表；未命中角色的系列按分类板顺位取色。"""
+    pal = list(PALETTES[base])
+    out = []
+    for i, n in enumerate(names):
+        role = role_of(n, roles=roles, auto=auto)
+        out.append(SEMANTIC_ROLES.get(role) or pal[i % len(pal)])
+    return out
+
+
+def apply_semantic_theme(theme, data, theme_key=None, has_palette=False, auto=False):
+    """按数据 roles（或 --semantic on 自动识别）替换 theme['colors']。
+
+    仅 atlas 默认主题且未显式 --palette 时生效；返回 (theme, used, ignored)。
+    used=命中角色数；ignored=声明了 roles 但主题不是 atlas 时为 True（调用方提示）。"""
+    t = dict(theme)
+    key = theme_key or t.get("theme_key")
+    if not isinstance(data, dict):
+        return t, 0, False
+    roles = data.get("roles") if isinstance(data.get("roles"), dict) else None
+    if not roles and not auto:
+        return t, 0, False
+    if key != "atlas" or has_palette:
+        if roles:
+            print("[ignored] roles 仅在默认 atlas 主题下生效"
+                  "（当前指定了其他主题或 --palette）", file=sys.stderr)
+        return t, 0, bool(roles)
+    ser = data.get("series") or data.get("datasets") or {}
+    if not isinstance(ser, dict) or not ser:
+        return t, 0, False
+    names = list(ser.keys())
+    hit = [n for n in names if role_of(n, roles=roles, auto=auto)]
+    if hit:
+        t["colors"] = semantic_colors(names, "atlas", roles=roles, auto=auto)
+        print(f"[semantic] 已按语义角色取色 {len(hit)} 个系列"
+              "（对照=灰/处理=主色/疾病=玫瑰/获益=深青）", file=sys.stderr)
+    return t, len(hit), False
+
 
 def cmap_colors(name, n=9):
     """取已注册色带的 n 级采样（用于色阶探针与离散档位）。"""
@@ -319,6 +422,38 @@ def categorical(n, base="atlas"):
         return PALETTES[base][:n]
     # >8 类：单一色相明度阶梯（避免色相堆叠与灰度塌陷）
     return ramp(CMAP_ANCHORS["af_ordinal"], n)
+
+
+def palette_metrics(pal):
+    """v8.4.0：色板可访问性度量（全对最小灰度差 + CVD 最小 ΔE00/ΔE76）。
+
+    灰度=任意两色 L* 差的最小值（并给最差对）；CVD 门禁用 CIEDE2000
+    （内建 Viénot 线性矩阵模拟），ΔE76 仅作信息值（非门禁）。"""
+    import itertools
+    pairs = list(itertools.combinations([str(c) for c in pal], 2))
+    if not pairs:
+        return {}
+    def _dl(a, b):
+        return abs(lstar(a) - lstar(b))
+    gp = min(pairs, key=lambda ab: _dl(*ab))
+    best = {"delta_l": _dl(*gp), "pair": list(gp)}
+    cvd = {}
+    for kind in ("deutan", "protan", "tritan"):
+        sims = [(c, simulate_cvd(c, kind)) for c in pal]
+        mins = None
+        for (a, sa), (b, sb) in itertools.combinations(sims, 2):
+            d00 = delta_e00(sa, sb)
+            if mins is None or d00 < mins[0]:
+                mins = (d00, (a, b), sa, sb)
+        if mins:
+            lab_a, lab_b = hex_to_lab(mins[2]), hex_to_lab(mins[3])
+            d76 = sum((x - y) ** 2 for x, y in zip(lab_a, lab_b)) ** 0.5
+            cvd[kind] = {"min_delta_e00": round(mins[0], 1),
+                         "min_delta_e76": round(d76, 1),
+                         "pair": list(mins[1])}
+    return {"grayscale": best, "cvd": cvd,
+            "cvd_problems": sum(1 for v in cvd.values() if v["min_delta_e00"] < 10.0),
+            "cvd_metric": "CIEDE2000 on Machado-2009 severity-1.0 simulation"}
 
 
 def palette_cmap(colors, name="af_custom"):

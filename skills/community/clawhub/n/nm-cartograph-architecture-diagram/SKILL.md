@@ -2,7 +2,7 @@
 name: architecture-diagram
 description: |
   Generates a Mermaid architecture diagram showing high-level component relationships
-version: 1.10.3
+version: 1.10.6
 triggers:
   - visualizing how plugins or modules fit together
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}

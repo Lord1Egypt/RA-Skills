@@ -192,13 +192,26 @@ Every response uses the envelope `{ data, response_time, fetched_at, credits_use
 - Prices are store-dependent. If the user cares about a specific store, pass `store_id`; if you did not pass one, say the numbers are for the default store. Never claim an item is in stock at a Target store from search, category or product: only `/availability` returns in-store stock. `not_sold_in_store` means Target sells that item online only, not that it is sold out.
 - Always include the product URL so the user can verify.
 
+## Many items at once (Batch API)
+
+For more than a few dozen calls, such as every item at every store, send one batch job instead of a loop. Scavio runs the items in the background at the plan's concurrency and retries temporary failures; each item costs exactly what the single call costs, and failed or skipped items are free.
+
+```bash
+curl -s -X POST https://api.scavio.dev/api/v1/batch \
+  -H "Authorization: Bearer $SCAVIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"matrix": {"endpoint": "/api/v1/target/product", "body": {}, "expand": {"tcin": ["1010453160", "85978609"], "store_id": ["3991", "<store_id>"]}}}'
+```
+
+The matrix makes one item per combination; a `requests` list of `{"endpoint", "body", "ref"}` items works too. Poll `GET /api/v1/batch/{id}?limit=1&include_response=false` until `queued` and `running` are both 0, then page the items with their full responses or stream them all from `GET /api/v1/batch/{id}/results` (one JSON line per item). Items per batch: Free 25, Pay As You Go 2,000, Hobby 1,000, Project 2,000, Bootstrap 5,000, Startup and above 10,000. Docs: [scavio.dev/docs/batch](https://scavio.dev/docs/batch?utm_source=agent-skills&utm_medium=skill&utm_campaign=target-product-data)
+
 ## Failure handling
 
 - `400` means an invalid or missing parameter, e.g. a `count` above 28. Fix and retry.
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` means the TCIN or category id was not found. Check that `category_id` is the segment after `N-` in the `/c/` URL, not the whole path.
 - `429` means a rate or usage limit was exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=target-product-data).
-- `502` / `503` mean the upstream is temporarily unavailable. Retry once after a few seconds; a 502-then-retry has been seen to complete at 105 seconds total, so do not abandon the request too early.
+- `502` / `503` mean the source site is temporarily unavailable. Retry once after a few seconds; a 502-then-retry has been seen to complete at 105 seconds total, so do not abandon the request too early.
 - A client-side timeout is far more likely than an API error here. Raise the timeout before assuming the endpoint is broken.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 

@@ -2,7 +2,7 @@
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 
-const key = process.env.GIFT_MCP_KEY?.trim();
+let key = process.env.GIFT_MCP_KEY?.trim();
 const endpoint = process.env.GIFT_MCP_URL?.trim();
 function fail(text) { throw new Error(text); }
 function target() {
@@ -31,8 +31,32 @@ const write = data => process.stdout.write(JSON.stringify(data).replaceAll(key, 
 async function main() {
   let [name, raw = "{}"] = process.argv.slice(2);
   if (!name || name === "--help") {
-    console.log("gift-mcp.mjs tools/list | TOOL '[JSON]' | --stdio | report --project ID --out 总表.pdf [--basis locked] [--split 分送目录] [--manager 姓名] [--department 部门名] [--people]");
+    console.log("gift-mcp.mjs team-device /绝对路径/私密文件 | tools/list | TOOL '[JSON]' | --stdio | report --project ID --out 总表.pdf [--basis locked] [--split 分送目录] [--manager 姓名] [--co-manager 共管姓名] [--reference 历史项目ID] [--mapping 本地映射.json] [--department 部门名] [--people]");
     return;
+  }
+  if(name==="team-device"){
+    const {randomBytes,createHash}=await import("node:crypto");
+    const {writeFileSync}=await import("node:fs");
+    const {isAbsolute}=await import("node:path");
+    if(!isAbsolute(raw) || process.platform==="win32")fail("在本人 Mac/Linux 上指定仓库外私密文件的绝对路径");
+    const token="gift_"+randomBytes(32).toString("base64url");
+    writeFileSync(raw,token+"\n",{flag:"wx",mode:0o600});
+    console.log("仅限本人设备，在员工端核对并登记以下只读申请指纹（不是密钥）");
+    console.log(createHash("sha256").update(token).digest("hex"));
+    return;
+  }
+  if(process.env.GIFT_MCP_KEY_FILE){
+    if(key)fail("请只配置一种密钥来源，避免误用其他设备授权");
+    const {openSync,closeSync,constants,fstatSync,readFileSync}=await import("node:fs");
+    const {isAbsolute}=await import("node:path");
+    const file=process.env.GIFT_MCP_KEY_FILE;
+    if(!isAbsolute(file) || !constants.O_NOFOLLOW || !process.getuid)fail("请在本人 Mac/Linux 使用私密文件绝对路径");
+    const fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+    try{
+      const info=fstatSync(fd);
+      if(!info.isFile() || info.uid!==process.getuid() || (info.mode&0o077)!==0 || info.size>128)fail("密钥文件须仅本人可读");
+      key=readFileSync(fd,"utf8").trim();
+    } finally { closeSync(fd); }
   }
   target();
   if (name === "--stdio") {
@@ -53,11 +77,11 @@ async function main() {
   let report;
   if (name==="report") {
     const string = {type:"string"};
-    report = parseArgs({args:process.argv.slice(3),options:{out:string,project:string,split:string,manager:string,
-      department:string,code:string,basis:string,people:{type:"boolean"}}}).values;
+    report = parseArgs({args:process.argv.slice(3),options:{out:string,project:string,split:string,manager:string,"co-manager":string,
+      reference:string,mapping:string,department:string,code:string,"order-total":string,basis:string,people:{type:"boolean"}}}).values;
     if (!report.out || !report.project) fail("请指定 --project 项目标识和 --out 新文件名");
     name = report.people ? "get_submission_breakdown" : "get_team_progress";
-    args = {managerName:report.manager,departmentName:report.department,departmentCode:report.code,basis:report.basis};
+    args = {managerName:report.manager,coManagerName:report["co-manager"],departmentName:report.department,departmentCode:report.code,basis:report.basis};
   } else {
     try { args = JSON.parse(raw); } catch { fail("参数须为 JSON 对象"); }
   }
@@ -77,9 +101,28 @@ async function main() {
   const data = response.result.structuredContent;
   if (!report) return write(data);
   if (data.project.id!==report.project || data.reportType!==(report.basis || "current")) fail("报表版本、项目或口径不符，未导出");
+  if(report["order-total"]!==undefined){
+    const target=report["order-total"];
+    if(!/^[1-9]\d*$/.test(target) || report.basis!=="locked" || report.split || report.people || report.reference ||
+       !/\.pdf$/i.test(report.out) || data.order?.total!==Number(target) || data.order.employee!==data.totals.total ||
+       data.order.employee+data.order.reserve!==data.order.total) fail("缺少全项目锁量快照或下单总量不符，未导出");
+  }
+  if(report.mapping && !report.reference) fail("组织映射需要指定参考项目");
+  if (report.reference) {
+    if (!data.quantityReview || !/\.(?:pdf|html|png)$/i.test(report.out)) fail("历史参考仅支持新版数量核对 PDF、HTML 或 PNG");
+    const result=await post({jsonrpc:"2.0",id:5,method:"tools/call",params:{name:"get_history_summary",arguments:{projectId:report.reference}}});
+    const history=result.result?.structuredContent;
+    if (history?.project?.id!==report.reference) fail("参考项目未授权或取数失败，未生成");
+    data.reference=history;
+    if(report.mapping){
+      const {readFileSync}=await import("node:fs");
+      const {mapReference}=await import("./report.mjs");
+      data.reference=mapReference(data,JSON.parse(readFileSync(report.mapping,"utf8")));
+    }
+  }
   const {exportReports, wecomSummary} = await import("./report.mjs");
   await exportReports(data,report);
-  write({project:data.project.id,asOf:data.asOf,total:data.totals.total,departments:data.teams.length,
+  write({project:data.project.id,asOf:data.asOf,order:data.order,total:data.totals.total,departments:data.teams.length,
     file:report.out,split:report.split,wecomDraft:wecomSummary(data),notice:"仅生成本地文件，未发信或交接仓库。"});
 }
 main().catch(error => {

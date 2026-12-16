@@ -279,7 +279,7 @@ class TestV140(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "r.csv")), "easy 应自动导出 csv")
 
     def test_version_bumped(self):
-        self.assertEqual(vr.VERSION, "7.1.0")
+        self.assertEqual(vr.VERSION, "7.5.0")
 
 
 class TestHardening(unittest.TestCase):
@@ -1058,6 +1058,7 @@ class TestV170(unittest.TestCase):
         self.assertEqual(adj, "")
 
     def test_author_all_missing_downgrades_partial(self):
+        # v7.3.0 F83：双侧≥2/1 且全部零命中 → 作者名单实质不符（新措辞+独立码）
         csl = self._csl([{"family": "Smith", "given": "J"}])
         with unittest.mock.patch.object(vr.urllib.request, "urlopen",
                                         return_value=self.FakeResp(json.dumps(csl).encode())):
@@ -1065,7 +1066,10 @@ class TestV170(unittest.TestCase):
                 "10.1000/real", "a real paper about x", 2023, 5,
                 authors="Yan C, Zhao M")
         self.assertEqual(adj, "partial")
-        self.assertIn("作者不符", note)
+        self.assertIn("作者不符（实质名单级", note)
+        codes = vr.derive_error_codes({"verdict": "partial", "title": "x",
+                                       "note": note, "checks": {}})
+        self.assertIn("E_AUTHOR_LIST_MISMATCH", codes)
 
     def test_author_apa_initials_do_not_rescue_mismatch(self):
         # 二轮评审 P1：APA "Torvalds, L." 的单字母缩写不得子串命中无关作者——
@@ -1077,7 +1081,8 @@ class TestV170(unittest.TestCase):
                 "10.1000/real", "a real paper about x", 2023, 5,
                 authors="Torvalds, L.")
         self.assertEqual(adj, "partial")
-        self.assertIn("作者不符", note)
+        # 单声称作者（APA 缩写）→ 普通 E_AUTHOR_MISMATCH 措辞（非 F83 名单级）
+        self.assertIn("作者不符（声称 Torvalds", note)
 
     def test_author_long_list_initials_no_false_hit(self):
         # 二轮评审 P1：长作者列表的 given initial（"G."）不得让任意姓氏命中
@@ -1163,7 +1168,7 @@ class TestV170(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "report.json")) is False)
 
     def test_version_bumped_170(self):
-        self.assertEqual(vr.VERSION, "7.1.0")
+        self.assertEqual(vr.VERSION, "7.5.0")
 
 
 class TestV180(unittest.TestCase):
@@ -1393,7 +1398,7 @@ class TestV180(unittest.TestCase):
         self.assertTrue(r["needs_human_check"])
 
     def test_version_bumped_180(self):
-        self.assertEqual(vr.VERSION, "7.1.0")
+        self.assertEqual(vr.VERSION, "7.5.0")
 
 
 class TestV190(unittest.TestCase):
@@ -1449,7 +1454,7 @@ class TestV190(unittest.TestCase):
     # ---------- S2 第三源交叉确认 ----------
 
     def test_version_bumped_190(self):
-        self.assertEqual(vr.VERSION, "7.1.0")
+        self.assertEqual(vr.VERSION, "7.5.0")
 
     def test_s2_confirms_and_rescues_403_landing(self):
         # DOI.org 元数据获取失败（传输错误×2）→ S2 确认存在 → 着陆页 403 救回 verified

@@ -1,0 +1,11 @@
+{
+  "entries": {"skill": "route-1", "expert": "prompt-1"},
+  "inputs": {"policy": "terms-2", "calculator": "logic-1"},
+  "cases": [
+    {"id": "renew", "question": "今天签约、下月才启用，还能用这期优惠吗？", "priority": 1,
+     "depends": ["policy"], "checks": ["区分签约日和启用日", "给适用条款和待核项"]},
+    {"id": "limit", "question": "总预算一万，基础费九千二，其他费用最多还能花多少？",
+     "depends": ["calculator"], "checks": ["含等号", "再多一元就超支"]}
+  ],
+  "runs": []
+}

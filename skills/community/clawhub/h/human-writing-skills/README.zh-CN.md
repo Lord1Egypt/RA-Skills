@@ -1,12 +1,12 @@
 # Advanced Human Writing & AI Humanizer
 
-<p align="center"><img src="assets/logo.png" width="320" alt="Human Writing：奶白底色上的钢笔手写笔迹与终端代码"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="320" alt="Human Writing：奶白底色上的钢笔手写笔迹与终端代码"></p>
 
 > 让 AI 写作更自然：以 Skills、零依赖 Python CLI/MCP 和 DSH 插件，提供多语言润色、长文分块协作与上下文一致性审查。
 
 [![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
 [![Test DSH Plugin](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
 
@@ -16,27 +16,75 @@
 
 Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI 写作技能包，也带有一个零依赖命令行与 MCP 工具。它把“写得自然一点”“不要有 AI 味”“长文不要忘设定”这些模糊要求，拆成 AI 能执行、能检查、能复用的 Markdown `SKILLS`。为兼容已有安装和链接，Python 包名、GitHub 仓库名与 ClawHub slug 继续使用 `human-writing-skills`。
 
-### 30 秒快速开始
+### 怎么选：Skills vs 插件 vs CLI（请按需安装，切勿混装）
 
-- **DeepSeek Harness 插件（推荐，免单独 pip 安装，已验证 DSH `0.2.2-rc.5` / Cordis `4.1.0`）：**
+> [!IMPORTANT]
+> **给 AI Agent 的安装指引（Installation Rules for AI Agents）**：
+> - 当用户要求**「安装 Skills / 装成 Skill」**时：**只执行** `npx skills add whh110112/human-writing-skills`（或复制 `skills/{human-writing,fiction-craft,longform-studio}` 到目标 skills 目录）。**禁止**整库 `git clone` 当作单一 skill、禁止额外执行 `pip install` / `dsh plugin add` 或启动 MCP 进程；本仓库刻意不放根 `SKILL.md`，`skills add` 只会发现 3 个标准 Skill。
+> - 当用户要求**「安装插件 / Plugin」**时：**插件本身完全自包含，不依赖另装 Skills**（Antigravity/DSH 原生捆绑 3 套规则与文件，通用 MCP 客户端也内置 `get_writing_guide` 工具兜底读取内置规则库）。
+
+| 形态 | 适用人群 | 依赖 | 包含能力 |
+| :--- | :--- | :--- | :--- |
+| **A. 纯 Skills（推荐大多数人）** | 日常润色、去 AI 味、小说写作、通用 Agent | **零依赖（无需 Python）** | `skills/` 下 3 个精简标准 Skill（`human-writing`、`fiction-craft`、`longform-studio`），无 Python 时优雅降级 |
+| **B. 原生插件 / MCP** | 需要确定性 Lint/保真工具、长篇状态机与 **Human Writing Studio 可视化工作台** | Python 3.10+（内置零三方库） | 完整写作规则（内置 `ctx.skills` 或 `get_writing_guide` 兜底，**无需另装 Skills**）+ `--profile agent` MCP + 宿主 UI |
+| **C. Python CLI** | CI / pre-commit / 脚本批处理 | Python 3.10+ | `human-writing-skills` 命令行与 `human-writing-mcp` 服务 |
+
+#### 各宿主插件 UI 支持矩阵（Plugin Host & UI Matrix）
+
+| 宿主客户端 | 安装入口 | 是否独立于 Skills | 运行期 UI 展现形式 |
+| :--- | :--- | :--- | :--- |
+| **Antigravity** | `python scripts/install_antigravity_plugin.py`（[详情](plugins/antigravity/README.md)） | **是**（打包内置 `skills/` + `rules/` + MCP） | **原生内嵌侧边栏 / `+` 面板**：通过 MCP App (`ui://human-writing/studio.html`) 直接渲染 **Human Writing Studio** |
+| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...`（[详情](plugins/deepseek-harness/README.zh-CN.md)） | **是**（内置 `ctx.skills` + DSH 0.2.x 兜底 `get_writing_guide`） | **DSH Web 原生插件页**：通过 `ctx.webServer` 挂载 `/plugins/human-writing`（CLI/Desktop 下也可启 `--http` 打开浏览器 `/studio`） |
+| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **是**（通过 `get_writing_guide` + `--profile agent`） | **无 TUI 内嵌 iframe**：TUI/CLI 直接调用 MCP 工具；需要看图形界面时运行 `human-writing-mcp --http --root .` 访问 `http://127.0.0.1:8765/studio` |
+| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **是**（内置插件 Skill 或 `get_writing_guide`） | **无 CLI 内嵌 iframe**：终端调用 MCP 工具；运行 `--http --root .` 访问浏览器 `http://127.0.0.1:8765/studio` |
+
+#### A. 安装为纯 Skills（零 Python 依赖，不启后台进程）
+
+本仓库根目录的 [`skills/`](skills) 严格遵循通用 Agent Skills 规范（`skills/<name>/SKILL.md` + `references/`），装完即用、绝不报 `command not found`：
+
+- **通用 Agent（Claude Code / Codex / OpenCode / Cursor / Antigravity）**：
+  ```powershell
+  npx skills add whh110112/human-writing-skills
+  ```
+  验证列表只会精准发现 3 个 Skill：`human-writing`、`fiction-craft`、`longform-studio`。也可手动把这 3 个目录复制到 `~/.gemini/config/skills/`（Antigravity）、`.agents/skills/` 或 `.claude/skills/`。
+- **DSH 0.3 Skill**：由 `@deepseek-ai/dsh-skill` 自动发现工作区 `.agents/skills/` 或用户 `~/.agents/skills/`。
+
+#### B. 安装为原生插件 Plugin（自包含运行，不依赖另装 Skills）
+
+- **Antigravity 插件（含原生 MCP App 侧边栏工作台 `Human Writing Studio`）**：
+  ```powershell
+  python scripts/install_antigravity_plugin.py
+  ```
+  一键安装到 `~/.gemini/config/plugins/human-writing/`，并在侧边栏 `+` 菜单与左侧栏挂载 **Human Writing Studio**（工作区配置、长篇 DAG 看板、Lint 文本高亮、账本与盲评 A/B 投票）。详见 [Antigravity 插件说明](plugins/antigravity/README.md)。
+
+- **DeepSeek Harness 插件（已适配 DSH `0.3.0-rc.2` / Cordis `4.2.0`）**：
+  ```powershell
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+  ```
+  桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill（旧版 DSH 0.2.x 可通过 `get_writing_guide` 获取），并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
+
+- **OpenCode / Claude Code / 通用 MCP 客户端**：
+  OpenCode 用户直接使用 [`plugins/opencode`](plugins/opencode/README.md)，Claude Code 用户使用 [`plugins/claude-code`](plugins/claude-code/README.md)，或通过 `uvx` 一键挂载：
+  ```powershell
+  uvx --from human-writing-skills human-writing-mcp --profile agent --root .
+  ```
+  需要本地浏览器打开 **Human Writing Studio** 时执行：
+  ```powershell
+  uvx --from human-writing-skills human-writing-mcp --http --root .
+  # 然后访问 http://127.0.0.1:8765/studio
+  ```
+
+#### C. 安装为 Python CLI（CI / 批处理）
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.3.3/dsh-advanced-human-writing.tgz
-```
-
-  桌面版把 `web` 换成 `desktop`；需要 Python 3.9+。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
-
-- **Python CLI（单篇润色 / 扫描 / 长篇分块）：**
-
-```powershell
-pip install -e .
+uv tool install human-writing-skills   # 或 pip install -e .
 human-writing-skills lint --draft chapter.md --style fiction
 human-writing-skills humanize --draft chapter.md --style fiction --mode quick
 ```
 
 - **两层刻意分开的能力：**
-  - **可执行的 Python 工具层：** `humanwriting/` 提供可安装的 `human-writing-skills` CLI 与 `human-writing-mcp` 服务，可确定性地定位文本模式并给出证据位置、统计文本、预览保守修复、校验不可误改内容、编译提示词以及生成分阶段审稿文件。
-  - **由模型执行的编辑模块层：** `skills/*.md` 保存按需选择的文体与审稿规则，由写作模型执行；不会冒充“一键自动写好小说”的确定性算法。
+  - **Skills 层（`skills/<name>/SKILL.md`）：** 3 个高度凝练的标准 Skill 与渐进式 `references/`，只保留高杠杆写作原则，彻底告别上万 Token 的提示词轰炸。
+  - **可执行的 Python 工具层（`humanwriting/`）：** 提供 `human-writing-skills` CLI、`human-writing-mcp`（支持 `--profile agent|core|full`）、内部兼容模板 `humanwriting/prompts/` 以及 **Human Writing Studio** 交互式工作台。
 
 ## 生成时前置去 AI 味与独立复核
 
@@ -44,7 +92,7 @@ human-writing-skills humanize --draft chapter.md --style fiction --mode quick
 检查当前智能体实际可见的委派工具及参数；自定义工具名可通过 `delegationToolName` 配置。
 工具可见不等于执行器可用，也不代表子代理已完成。完整任务按角色交接，超大任务分页读取；
 认领返回有效期，同一身份可在到期前续领。未配置子代理执行器时明确降级为顺序角色轮次。
-已验证官方 DSH `0.2.2-rc.5` 与 Cordis `4.1.0` 的集成，真实模型子代理仍依赖宿主驱动、权限与容量。
+已验证官方 DSH `0.3.0-rc.2` 与 Cordis `4.2.0` 的集成，真实模型子代理仍依赖宿主驱动、权限与容量。
 
 `build`、`humanize` 和 MCP 的 `compile_generation_prompt` 默认加载精简的
 `generation-quality` 协议：写之前确认读者、目的和材料，写作中约束套话、
@@ -831,4 +879,4 @@ python -m unittest discover -s tests -v
 
 ## 开源协议
 
-MIT. 见 [LICENSE](LICENSE)。
+MIT. 见 [LICENSE](LICENSE.md)。

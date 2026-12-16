@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Space+Grotesk:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* ============================================================
+   微图形技术信息风 — 卡片覆盖变量
+   ============================================================ */
+:root {
+    --bg-page: #F4F5F4;
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --ink: #1A1A1A;
+    --gray: #6E6E6E;
+    --line: #D8D8D5;
+    --signal: #FF6B1A;
+}
+
+.mono { font-family: 'JetBrains Mono', 'Space Grotesk', monospace; }
+.en   { font-family: 'Space Grotesk', 'JetBrains Mono', sans-serif; }
+
+.card {
+    background: var(--bg-page);
+    color: var(--ink);
+    padding: 56px 64px;
+    position: relative;
+}
+
+/* === 十字定位线（四角） === */
+.crossmark {
+    position: absolute;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--line);
+    font-size: 28px;
+    line-height: 1;
+}
+.crossmark.tl { top: 24px; left: 28px; }
+.crossmark.tr { top: 24px; right: 28px; }
+.crossmark.bl { bottom: 24px; left: 28px; }
+.crossmark.br { bottom: 24px; right: 28px; }
+
+/* === 区块1：顶部规格条 === */
+.spec-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--line);
+    padding: 14px 20px;
+    margin-top: 12px;
+}
+.spec-bar .label { font-family: 'JetBrains Mono', monospace; font-size: 18px; color: var(--gray); letter-spacing: 0.06em; }
+.spec-bar .code  { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; letter-spacing: 0.06em; }
+.spec-bar .dot   { width: 10px; height: 10px; background: var(--signal); }
+
+/* === 区块2：主标题 === */
+.hero {
+    margin-top: 48px;
+    border-top: 1px solid var(--line);
+    padding-top: 44px;
+}
+.hero .kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    color: var(--signal);
+    letter-spacing: 0.08em;
+    margin-bottom: 20px;
+}
+.hero h1 {
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+}
+.hero .sub {
+    margin-top: 20px;
+    font-size: 26px;
+    color: var(--gray);
+    font-weight: 400;
+}
+
+/* === 区块3：编号要点规格表 === */
+.spec-table {
+    margin-top: 44px;
+    border: 1px solid var(--line);
+}
+.spec-row {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--line);
+}
+.spec-row:last-child { border-bottom: none; }
+.spec-row .idx {
+    flex: 0 0 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 30px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--signal);
+    border-right: 1px solid var(--line);
+}
+.spec-row .body {
+    flex: 1;
+    padding: 34px 26px;
+}
+.spec-row .t {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+.spec-row .d {
+    margin-top: 6px;
+    font-size: 21px;
+    color: var(--gray);
+}
+.spec-row .metric {
+    flex: 0 0 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 34px 26px;
+    border-left: 1px solid var(--line);
+    text-align: right;
+}
+.spec-row .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+}
+.spec-row .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    color: var(--gray);
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+}
+
+/* === 区块4：底部条形码 + 脚注 === */
+.footer {
+    margin-top: 48px;
+    padding-top: 0;
+}
+.barcode {
+    height: 72px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--ink) 0px, var(--ink) 3px,
+        transparent 3px, transparent 6px,
+        var(--ink) 6px, var(--ink) 10px,
+        transparent 10px, transparent 13px,
+        var(--ink) 13px, var(--ink) 15px,
+        transparent 15px, transparent 20px
+    );
+    opacity: 0.9;
+}
+.foot-note {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    color: var(--gray);
+    letter-spacing: 0.04em;
+}
+.foot-note .ver {
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    color: var(--ink);
+    font-weight: 700;
+}
+</style>
+</head>
+<body>
+<div class="card">
+    <span class="crossmark tl">+</span>
+    <span class="crossmark tr">+</span>
+    <span class="crossmark bl">+</span>
+    <span class="crossmark br">+</span>
+
+    <!-- === 区块1：顶部规格条 === -->
+    <div class="spec-bar">
+        <span class="label">SPEC SHEET / 技术规格单</span>
+        <span class="code">SPEC-042 · REV 1.0</span>
+        <span class="dot"></span>
+    </div>
+
+    <!-- === 区块2：主标题 === -->
+    <div class="hero">
+        <div class="kicker">// AI 概念拆解</div>
+        <h1>AI Agent<br>是什么</h1>
+        <p class="sub">能自己规划、调用工具、循环执行直到完成目标的 AI。</p>
+    </div>
+
+    <!-- === 区块3：编号要点规格表 === -->
+    <div class="spec-table">
+        <div class="spec-row">
+            <div class="idx">1</div>
+            <div class="body">
+                <div class="t">感知目标</div>
+                <div class="d">理解任务与上下文，拆解成子步骤</div>
+            </div>
+            <div class="metric"><span class="val">1</span><span class="unit">GOAL</span></div>
+        </div>
+        <div class="spec-row">
+            <div class="idx">2</div>
+            <div class="body">
+                <div class="t">规划路径</div>
+                <div class="d">生成多步计划，动态调整策略</div>
+            </div>
+            <div class="metric"><span class="val">N</span><span class="unit">STEPS</span></div>
+        </div>
+        <div class="spec-row">
+            <div class="idx">3</div>
+            <div class="body">
+                <div class="t">调用工具</div>
+                <div class="d">搜索、代码、数据库等外部能力</div>
+            </div>
+            <div class="metric"><span class="val">∞</span><span class="unit">TOOLS</span></div>
+        </div>
+        <div class="spec-row">
+            <div class="idx">4</div>
+            <div class="body">
+                <div class="t">观察反馈</div>
+                <div class="d">检查结果，失败则重试修正</div>
+            </div>
+            <div class="metric"><span class="val">⟳</span><span class="unit">LOOP</span></div>
+        </div>
+        <div class="spec-row">
+            <div class="idx">5</div>
+            <div class="body">
+                <div class="t">交付结果</div>
+                <div class="d">输出最终成果，而非只给建议</div>
+            </div>
+            <div class="metric"><span class="val">✓</span><span class="unit">DONE</span></div>
+        </div>
+    </div>
+
+    <!-- === 区块4：底部条形码 + 脚注 === -->
+    <div class="footer">
+        <div class="barcode"></div>
+        <div class="foot-note">
+            <span>巴扎嘿 · AI 概念卡</span>
+            <span class="ver">REV 1.0</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

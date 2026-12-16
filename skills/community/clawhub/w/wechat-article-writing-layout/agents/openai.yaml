@@ -1,0 +1,6 @@
+interface:
+  display_name: "微信公众号文章创作｜公众号选题 / 文章写作 / 标题优化 / 正文改稿 / 产品介绍 / 爆款案例拆解 / 竞品文章分析 / 封面配图 / HTML预览 / Word转推文 / 图文排版"
+  short_description: "用对标样本写公众号文案，按需制作封面和主题排版"
+  default_prompt: "使用 $wechat-article-writing-layout 根据我的选题、素材或对标文章写公众号文案，按需要制作封面和可复制的排版预览。"
+policy:
+  allow_implicit_invocation: true

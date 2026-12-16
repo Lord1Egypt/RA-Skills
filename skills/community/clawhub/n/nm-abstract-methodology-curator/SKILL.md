@@ -1,7 +1,7 @@
 ---
 name: methodology-curator
 description: Surface expert frameworks
-version: 1.10.3
+version: 1.10.6
 triggers:
   - methodology
   - frameworks
@@ -39,7 +39,7 @@ For existing work, determine what the skill or hook is trying to teach and compa
 
 ## Domain Modules
 
-Each module in the `modules/` directory provides a curated list of masters, key works, and actionable frameworks. These resources include selection guides and anti-patterns to avoid for each domain.
+Each module in the `modules/` directory provides a curated list of masters, key works, and concrete frameworks. These resources include selection guides and anti-patterns to avoid for each domain.
 
 - **Instruction Design**: `modules/instruction-design.md` - Teaching techniques and behavioral objectives.
 - **Code Review**: `modules/code-review.md` - Review methodologies and feedback patterns.
@@ -72,7 +72,7 @@ Each module in the `modules/` directory provides a curated list of masters, key 
 Each module contains:
 - **Masters**: Recognized experts in the domain
 - **Key Works**: Essential books/papers/talks
-- **Frameworks**: Actionable methodologies
+- **Frameworks**: Methodologies you can apply directly
 - **Selection Guide**: When to use each approach
 - **Anti-patterns**: What to avoid
 

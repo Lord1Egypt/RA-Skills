@@ -31,7 +31,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `bonhams_lot_detail`
 
 - **HTTP:** `GET /bonhams/lots/{auctionId}/{lotNumber}`
-- **What:** Get a Bonhams lot's normalized facts. Returns one Bonhams lot's facts: title, estimate range, hammer/realized price (once sold), sale date, category, department, and lot number. Full lot description prose, condition-report text, and additional images are not reproduced -- see the response fields.
+- **What:** Get a Bonhams lot's normalized facts. Returns one Bonhams lot's facts: title, estimate range, hammer/realized price (once sold), sale date, category, department, and lot number. The full catalog description, footnotes, condition-report fields and additional images are returned in extras, with the Typesense hit keys in hit_extras.
 - **Params:** `auctionId` (string, **required**) — Bonhams auction id; `lotNumber` (string, **required**) — Bonhams lot number
 
 ### `bonhams_lot_search`

@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**22 endpoints across 2 platform group(s).**
+**24 endpoints across 2 platform group(s).**
 
-## SeatGeek (11)
+## SeatGeek (13)
 
 ### `seatgeek_categories`
 
@@ -25,7 +25,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `seatgeek_event`
 
 - **HTTP:** `GET /seatgeek/event`
-- **What:** Get a SeatGeek event's detail. Returns one SeatGeek event's full detail: title, timing, venue, performers, category taxonomy, and SeatGeek's own live secondary-market pricing snapshot (listing/ticket counts, average/median/lowest/highest price). id is SeatGeek's own numeric event id, obtained from a search or performer-events result. Pricing is an aggregate snapshot only -- no per-seat listing rows and no checkout/purchase flow.
+- **What:** Get a SeatGeek event's detail. Returns one SeatGeek event's full detail: title, timing, venue, performers, category taxonomy, and SeatGeek's own live secondary-market pricing snapshot (listing/ticket counts, average/median/lowest/highest price). id is SeatGeek's own numeric event id, obtained from a search or performer-events result. Pricing is SeatGeek's aggregate snapshot (its extra stats keys are in stats.extras); the event payload has no per-seat listing rows. Every other upstream key (address, links, themes, display and venue config, map, ticketmaster block and the rest) is returned in extras.
 - **Params:** `id` (integer, **required**) — SeatGeek's own numeric event id
 
 ### `seatgeek_events_by_category`
@@ -52,6 +52,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get a SeatGeek performer's event schedule. Returns one page of a SeatGeek performer's (sports team, artist, or show) upcoming event schedule, soonest first. performer_id is SeatGeek's own numeric performer id, obtained from a search result (e.g. 1 for the Los Angeles Dodgers).
 - **Params:** `page` (integer, optional) — 1-based page number; `per_page` (integer, optional) — Results per page, 1-50; `performer_id` (integer, **required**) — SeatGeek's own numeric performer id
 
+### `seatgeek_performers`
+
+- **HTTP:** `GET /seatgeek/performers`
+- **What:** List SeatGeek performers. Returns one page of SeatGeek's performer directory (sports teams, artists and shows) from the public API host. Filter by q (name search), taxonomy_id (a category id from GET /seatgeek/categories), slug (exact) or ids (comma-separated, up to 25); sort is score.desc or score.asc, otherwise SeatGeek's relevance order. Each performer carries the full performer detail; every upstream key the typed fields do not model is in extras. Page past the end returns an empty list.
+- **Params:** `ids` (string, optional) — Comma-separated performer ids, up to 25; `page` (integer, optional) — 1-based page number; `per_page` (integer, optional) — Results per page, 1-50; `q` (string, optional) — Name search; `slug` (string, optional) — Exact performer slug; `sort` (string, optional) — Sort; `taxonomy_id` (integer, optional) — Category id from seatgeek-categories
+
 ### `seatgeek_search`
 
 - **HTTP:** `GET /seatgeek/search`
@@ -75,6 +81,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /seatgeek/venue-events`
 - **What:** Get a SeatGeek venue's event schedule. Returns one page of a SeatGeek venue's upcoming event schedule, soonest first. venue_id is SeatGeek's own numeric venue id, obtained from a search or event result (e.g. 1 for UNIQLO Field at Dodger Stadium).
 - **Params:** `page` (integer, optional) — 1-based page number; `per_page` (integer, optional) — Results per page, 1-50; `venue_id` (integer, **required**) — SeatGeek's own numeric venue id
+
+### `seatgeek_venues`
+
+- **HTTP:** `GET /seatgeek/venues`
+- **What:** List SeatGeek venues. Returns one page of SeatGeek's venue directory from the public API host. Filter by q (name search), city (matched loosely by SeatGeek), state and country (two-letter codes; an unknown state is a 400), postal_code, lat plus lon plus range (a number followed by mi or km; all three are required together), slug (exact) or ids (comma-separated, up to 25); sort is score.desc or score.asc, otherwise SeatGeek's relevance order. Each venue carries the full venue detail, with every upstream key the typed fields do not model in extras. A page past the end returns an empty list.
+- **Params:** `city` (string, optional) — City name; `country` (string, optional) — Two-letter country code; `ids` (string, optional) — Comma-separated venue ids, up to 25; `lat` (number, optional) — Latitude; requires lon and range; `lon` (number, optional) — Longitude; requires lat and range; `page` (integer, optional) — 1-based page number; `per_page` (integer, optional) — Results per page, 1-50; `postal_code` (string, optional) — Postal code; `q` (string, optional) — Name search; `range` (string, optional) — Radius, a number followed by mi or km; `slug` (string, optional) — Exact venue slug; `sort` (string, optional) — Sort; `state` (string, optional) — Two-letter state or province code
 
 ## StubHub (11)
 

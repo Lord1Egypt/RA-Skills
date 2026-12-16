@@ -294,6 +294,29 @@ def recipients(row: dict, keys: Iterable[str] = ("toRecipients", "ccRecipients",
                 yield address.strip().lower(), name if isinstance(name, str) else None
 
 
+def plain_address(value: object) -> str | None:
+    """An address as a selection or a rule is matched on (review of 07e17c3): ASCII
+    only and one valid address (one "@"), checked before it is lowercased, then
+    lowercased. Anything else is ``None``, never folded into an ASCII match: a KELVIN
+    SIGN lowercases to "k", and "b@evil.com@x.io" is no address."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text.isascii():
+        return None
+    try:
+        return validate_email(text).lower()
+    except ValueError:
+        return None
+
+
+def row_address(row: object) -> str | None:
+    """``plain_address`` of a listed message's ``from``."""
+    sender = row.get("from") if isinstance(row, dict) else None
+    email = sender.get("emailAddress") if isinstance(sender, dict) else None
+    return plain_address(email.get("address")) if isinstance(email, dict) else None
+
+
 def sender_of(row: dict) -> tuple[str | None, str | None]:
     """``(address, name)`` of a row's ``from``, the address lowercased."""
     email = (
@@ -474,6 +497,50 @@ def _local_for_compare(local: str, domain: str) -> str:
     return local.replace(".", "") if domain in _DOTLESS else local
 
 
+def _most_written(count: int, last: datetime | None, name: str) -> tuple:
+    """The order a lookalike's ``like`` is chosen in when several qualify (contracts
+    §9.3, review of #309, S6): written to most, then most recently, then first in
+    alphabetical order."""
+    return (-count, -last.timestamp() if last is not None else math.inf, name)
+
+
+def lookalike_of_address(address: str, table: SentTable) -> str | None:
+    """The known address ``address`` looks like (§2.5 ``lookalike_address``): same
+    domain, a different local part at most one edit away; the most written to of them."""
+    local, _, domain = address.lower().rpartition("@")
+    mine = _local_for_compare(local, registrable(domain))
+    found = []
+    for entry in table.entries.values():
+        known_local, _, known_domain = entry.address.rpartition("@")
+        if known_domain != domain or known_local == local:
+            continue
+        theirs = _local_for_compare(known_local, registrable(domain))
+        if 0 < damerau_levenshtein(mine, theirs) <= 1:
+            found.append(_most_written(entry.count, entry.last, entry.address))
+    return min(found)[2] if found else None
+
+
+def lookalike_of_domain(address: str, table: SentTable) -> str | None:
+    """The known registrable domain ``address``'s looks like (§2.5 ``lookalike_domain``),
+    two shared mail providers never flagging each other; the one written to most."""
+    base = registrable(address.lower().rpartition("@")[2])
+    letters: dict[str, tuple[int, datetime | None]] = {}
+    for entry in table.entries.values():
+        known = registrable(entry.address.rpartition("@")[2])
+        count, last = letters.get(known, (0, None))
+        latest = max((t for t in (last, entry.last) if t is not None), default=None)
+        letters[known] = (count + entry.count, latest)
+    found = []
+    for known, (count, last) in letters.items():
+        if known == base or (known in PROVIDERS and base in PROVIDERS):
+            continue
+        if domain_skeleton(base) == domain_skeleton(known) or (
+            len(known) >= 6 and damerau_levenshtein(base, known) <= 1
+        ):
+            found.append(_most_written(count, last, known))
+    return min(found)[2] if found else None
+
+
 def person_warnings(
     address: str,
     display_name: str | None,
@@ -512,25 +579,14 @@ def person_warnings(
                     found["lookalike_name"] = warn("lookalike_name", like=known_address)
                     break
 
-        base = registrable(domain)
-        for known in sorted({registrable(a.rpartition("@")[2]) for a in table.entries}):
-            if known == base or (known in PROVIDERS and base in PROVIDERS):
-                continue
-            if domain_skeleton(base) == domain_skeleton(known) or (
-                len(known) >= 6 and damerau_levenshtein(base, known) <= 1
-            ):
-                found["lookalike_domain"] = warn("lookalike_domain", like=known)
-                break
-
-        mine = _local_for_compare(local, base)
-        for known_address in sorted(table.entries):
-            known_local, _, known_domain = known_address.rpartition("@")
-            if known_domain != domain or known_local == local:
-                continue
-            distance = damerau_levenshtein(mine, _local_for_compare(known_local, base))
-            if 0 < distance <= 1:
-                found["lookalike_address"] = warn("lookalike_address", like=known_address)
-                break
+        # When several known ones qualify, `like` is the one written to most, then most
+        # recently, then first alphabetically: outlook_send's summary names it (§9.3).
+        like_domain = lookalike_of_domain(address, table)
+        if like_domain is not None:
+            found["lookalike_domain"] = warn("lookalike_domain", like=like_domain)
+        like_address = lookalike_of_address(address, table)
+        if like_address is not None:
+            found["lookalike_address"] = warn("lookalike_address", like=like_address)
 
         found["first_time"] = warn("first_time")
 

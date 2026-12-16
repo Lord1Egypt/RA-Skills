@@ -77,7 +77,7 @@ _Avoid_: 版本警告、preprint alarm
 verified 条目可从注册库 CSL 回填的导出字段计分（0–100）——告诉你差哪些字段。
 _Avoid_: 质量分、字段分
 
-## 错误码（`error_codes` 字段，13 类，机器可读；v7.0.0 起带 severity）
+## 错误码（`error_codes` 字段，14 类，机器可读；v7.0.0 起带 severity）
 
 错误码是五态之上的**原因细分**（如 E_DOI_NOT_FOUND / E_TITLE_MISMATCH / E_CROSS_LANG），
 人话翻译与 severity 前缀见 `--explain N` 输出。
@@ -87,7 +87,7 @@ _Avoid_: 质量分、字段分
 | severity | 含义 | 码 |
 |---|---|---|
 | P0 身份级失败 | 不存在 / 张冠李戴 / 拼接 | E_DOI_NOT_FOUND · E_TITLE_MISMATCH · E_ARXIV_NOT_FOUND · E_PMID_NOT_FOUND · E_STITCHED |
-| P1 实质不符 | 作者名单 / 撤稿 / 年份漂移 | E_AUTHOR_MISMATCH · E_RETRACTED · E_YEAR_DRIFT |
+| P1 实质不符 | 作者名单 / 撤稿 / 年份漂移 | E_AUTHOR_MISMATCH · E_AUTHOR_LIST_MISMATCH · E_RETRACTED · E_YEAR_DRIFT |
 | P2 注记级 | 期刊/跨语言/不可达/离线/关注通告 | E_JOURNAL_MISMATCH · E_CROSS_LANG · E_UNREACHABLE · E_OFFLINE · E_EXPRESSION_OF_CONCERN |
 
 **分类学对齐**（VeriCite 九类引用错误，arXiv:2611.38957，2026-11）：不存在作品↔

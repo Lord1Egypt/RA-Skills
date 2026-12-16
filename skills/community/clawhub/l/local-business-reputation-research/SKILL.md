@@ -1,6 +1,7 @@
 ---
 name: local-business-reputation-research
 description: Researches public local-business profiles, ratings, reviews, complaints, Scam Tracker patterns, menus, and photos across Yelp, BBB, Trustpilot, and OpenTable using the Crawlora API. Use for vendor due diligence, reputation comparisons, or bounded scam-report pattern briefs, with evidence and source boundaries kept explicit.
+allowed-tools: Bash(scripts/crawlora.sh:*)
 ---
 
 # Local business reputation research

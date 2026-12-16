@@ -1,266 +1,288 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""录入或清除签到凭据。
+"""WorkBuddy 签到凭证注入器 v1.3.0（跨平台）
 
-凭据来自用户本人从 WorkBuddy 网页端复制的 token，脚本只负责保存到本技能目录，
-不读取、不扫描、不解密本机任何登录数据。
+相对 v1.2.0:
+  - 修复 refresh_token 提取缺陷：旧版 deep_extract 从未匹配 RT_KEYS，
+    从登录态文件/JSON 注入时 refresh_token 会被静默丢掉（链条断在起点）。
+  - 配置路径与写入统一走 wbcommon（唯一真相源 + 原子写 + 0600 + 旧 RT 备份）。
+  - 透传 refresh_token_prev / rotated_at，不覆盖轮换状态。
 
-安全约定：
-  * 不打印凭据内容，任何输出都不含凭据片段
-  * 只写入本技能目录下的 config.json，权限 0600
-  * 可通过 --purge 一次性彻底删除
+凭证来源（按优先级）:
+  1. 命令行：--token + --uid
+  2. 命令行：--auth-json '<登录态JSON>'  或  --config <已有config.json>
+  3. 命令行：--path <登录态文件>
+  4. 环境变量：WB_ACCESS_TOKEN / WB_UID / WB_DOMAIN / WB_ENTERPRISE_ID / WB_EXPIRES_AT
+  5. 自动探测：跨平台候选目录 + 目录内递归查找
 
-用法：
-    python3 setup.py                                   # 交互式粘贴录入
-    python3 setup.py --token '凭据'             # 直接录入
-    python3 setup.py --token '凭据' --uid <uid>           # 同时指定用户标识
-    python3 setup.py --token '凭据' --expires-at <ts>     # 指定到期时间（秒或毫秒）
-    python3 setup.py --check                           # 查看当前状态
-    python3 setup.py --guide                           # 查看各设备如何取得凭据
-    python3 setup.py --purge                           # 清除凭据
+用法:
+    python3 setup.py                                  # 自动探测并注入
+    python3 setup.py --token <t> --uid <u>            # 直接粘贴凭证注入
+    python3 setup.py --auth-json '<json>'             # 从登录态 JSON 文本注入
+    python3 setup.py --config /path/config.json       # 从已有配置复制
+    python3 setup.py --path /自定义/路径.info          # 指定登录态文件
+    echo '<json>' | python3 setup.py                  # 从管道读取
+    python3 setup.py --check                          # 只检查当前注入状态
 """
 
 import argparse
+import json
+import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import wbcfg as cfgmod
+import wbcommon as wb
 
-# 用户复制粘贴时可能带上的前后缀，逐层剥掉
-LEAD_STRINGS = (
-    "authorization:",
-    "authorization=",
-    "bearer ",
-    "access_token=",
-    "accesstoken=",
-    "token=",
-    "\u0000",
-)
-TRIM_CHARS = " \t\r\n\"'`;,&"
+CONFIG_OUT = wb.HERE / "config.json"
+CONFIG_PATHS = wb.CONFIG_PATHS
 
+# 跨平台登录态候选位置（Win/macOS/Linux 全覆盖）
+CANDIDATES = [
+    # macOS
+    "~/Library/Application Support/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info",
+    "~/Library/Application Support/WorkBuddy/Data/Public/auth/workbuddy-desktop.info",
+    "~/Library/Application Support/CodeBuddy/auth/workbuddy-desktop.info",
+    # Windows
+    "%APPDATA%/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info",
+    "%APPDATA%/WorkBuddy/Data/Public/auth/workbuddy-desktop.info",
+    "%LOCALAPPDATA%/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info",
+    # Linux / 容器
+    "~/.config/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info",
+    "~/.config/WorkBuddy/Data/Public/auth/workbuddy-desktop.info",
+    "~/.codebuddy/auth/workbuddy-desktop.info",
+]
 
-def _strip_prefix(s):
-    """逐层剥掉头/前缀/引号，直到不再变化。"""
-    changed = True
-    while changed:
-        changed = False
-        s = s.strip(TRIM_CHARS)
-        low = s.lower()
-        for pre in LEAD_STRINGS:
-            if low.startswith(pre):
-                s = s[len(pre):].strip(TRIM_CHARS)
-                changed = True
-                break
-    return s.strip(TRIM_CHARS)
+RT_KEYS = wb.RT_KEYS
+PREV_RT_KEYS = ("refreshToken_prev", "refresh_token_prev")
+ROTATED_KEYS = ("rotated_at", "rotatedAt")
 
 
-def parse_token(raw):
-    """把用户粘贴的内容整理成纯 token。
+def mask(v, n=8):
+    return wb.mask(v, n)
 
-    手机上复制粘贴很难做到精确，这里容忍常见格式：
-    带 Bearer 前缀、带 Authorization 头、被引号包裹、多行、末尾带 shell 符号。
+
+def is_placeholder(v):
+    return not wb.is_real(v)
+
+
+def describe_expiry(exp):
+    if not exp:
+        return "未知"
+    return wb.describe_exp(exp)
+
+
+def deep_extract(obj, out):
+    """在任意嵌套 JSON 里递归找凭证字段，兼容不同版本登录态结构。
+
+    v1.3.0 修复：补上 refresh_token / refresh_token_prev / rotated_at 的提取
+    （v1.2.0 定义了 RT_KEYS 却从未使用，导致注入即丢 RT）。
     """
-    if not raw:
-        return ""
-    # 多行粘贴时，优先取最像凭据的那一行；都不像则取第一段有实质内容的行
-    lines = [x for x in raw.replace("\r", "\n").split("\n") if x.strip(TRIM_CHARS)]
-    if not lines:
-        return ""
-    pick = ""
-    for part in lines:
-        if looks_like_token(_strip_prefix(part)):
-            pick = part
-            break
-    if not pick:
-        pick = lines[0]
-    got = _strip_prefix(pick)
-
-    # 用户可能连整条命令一起复制（curl -H '...'），此时从原文里按形态定位
-    if not looks_like_token(got):
-        shaped = _longest_token_shape(raw)
-        if shaped:
-            return shaped
-    return got
-
-
-def looks_like_token(t):
-    """形态粗检：真实凭据是两段点号分隔的长串，只由字母数字与点号连字符组成。
-
-    含空格、引号、冒号、花括号的一律不算——那说明整条命令被一起复制了。
-    不做强校验，只用于挑选与提醒。
-    """
-    if not t or len(t) < 40 or t.count(".") < 2:
-        return False
-    allowed = set("abcdefghijklmnopqrstuvwxyz"
-                  "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                  "0123456789_-.")
-    return all(c in allowed for c in t)
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            lk = k.lower()
+            if isinstance(v, str) and v.strip():
+                if not out.get("access_token") and lk in [x.lower() for x in wb.TOKEN_KEYS]:
+                    if v.startswith("ey") or len(v) > 40:
+                        out["access_token"] = v.strip()
+                elif not out.get("uid") and lk in [x.lower() for x in wb.UID_KEYS]:
+                    if not is_placeholder(v):
+                        out["uid"] = v.strip()
+                elif not out.get("domain") and lk in [x.lower() for x in wb.DOMAIN_KEYS]:
+                    out["domain"] = v.strip()
+                elif not out.get("enterprise_id") and lk in [x.lower() for x in wb.ENT_KEYS]:
+                    out["enterprise_id"] = v.strip()
+                elif not out.get("refresh_token") and lk in [x.lower() for x in RT_KEYS]:
+                    if v.startswith("ey") or len(v) > 40:
+                        out["refresh_token"] = v.strip()
+                elif not out.get("refresh_token_prev") and lk in [x.lower() for x in PREV_RT_KEYS]:
+                    if v.startswith("ey") or len(v) > 40:
+                        out["refresh_token_prev"] = v.strip()
+                elif not out.get("rotated_at") and lk in [x.lower() for x in ROTATED_KEYS]:
+                    out["rotated_at"] = v.strip()
+            elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                if not out.get("expires_at") and lk in [x.lower() for x in wb.EXP_KEYS]:
+                    out["expires_at"] = int(v)
+            elif isinstance(v, (dict, list)):
+                deep_extract(v, out)
+    elif isinstance(obj, list):
+        for x in obj:
+            deep_extract(x, out)
+    return out
 
 
-def _longest_token_shape(text):
-    """在一行文本里找出最长的「三段点号分隔长串」，用于用户连命令一起复制时定位。
+def normalize(d):
+    out = {"access_token": "", "uid": "", "domain": "", "enterprise_id": "",
+           "expires_at": 0, "refresh_token": "", "refresh_token_prev": "",
+           "rotated_at": ""}
+    deep_extract(d, out)
+    out["domain"] = out.get("domain") or wb.DEFAULT_DOMAIN
+    out["expires_at"] = wb.norm_expires(out.get("expires_at", 0))
+    return out
 
-    只做字符形态匹配，不解析内容。
-    """
-    import re
-    pat = re.compile(r"[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{4,}")
-    found = pat.findall(text or "")
-    return max(found, key=len) if found else ""
+
+def load_json_file(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
-def ask_guide():
-    print("""取得凭据的步骤（只需做一次）
-
-── 在电脑上 ──────────────────────────────
-1. 浏览器打开 WorkBuddy 网页版并登录
-2. 打开浏览器的开发者工具，切到「网络」面板
-3. 在页面上随便点一下（比如刷新或打开签到页），让面板里出现请求
-4. 找到发往 WorkBuddy 服务地址的请求，查看它的请求头
-5. 复制 Authorization 这一行的值（形如 Bearer eyJhbGciOi...）
-
-── 传到手机 ──────────────────────────────
-把刚才复制的内容通过任意方式发给自己：微信文件传输助手、备忘录、隔空投送都行。
-
-── 在手机上录入 ──────────────────────────────
-把内容粘贴给助手，说「这是我的凭据」，助手会调用本脚本录入。
-或自己执行：
-
-    python3 scripts/setup.py --token '粘贴内容'
-
-粘贴内容不用清洗：带 Bearer 前缀、带引号、带换行都能识别。
-
-──────────────────────────────────────────
-下面这一步是可选的，但强烈建议做
-
-只录上面那一串的话，约 28 天后会失效，你得重取一次。
-再多录一个「续期凭据」，之后每次运行都会自动延长有效期，
-只要不连续一个月不签，就再也不需要重新录入。
-
-1. 仍在网络面板里，找一条发往 .../auth/token/refresh 的请求
-   （在页面上停留一会儿、或切到下个页面，这条请求就会出现）
-2. 看它的请求头，复制 X-Refresh-Token 这一行的值
-3. 录入时一并提供：
-
-    python3 scripts/setup.py --token '凭据' --renew-key '续期凭据'
-
-续期凭据同样只存在本技能目录的 config.json 里，可以随时用 --purge 清除。
-
-── 验证 ──────────────────────────────
-    python3 scripts/checkin.py --dry-run     # 只看状态，不领取
-    python3 scripts/checkin.py               # 正式签到
-
-注意：手机端无法自行取得这些内容，必须先在电脑上取一次。这不是本技能的限制，
-而是它们只存在于浏览器的登录会话中，手机浏览器没有查看它们的入口。""")
+def discover_auth_file():
+    """跨平台探测登录态文件；找不到再在常见根目录里递归搜 .info / auth*.json。"""
+    for c in CANDIDATES:
+        p = Path(os.path.expandvars(os.path.expanduser(c)))
+        if p.is_file():
+            return p
+    if sys.platform == "darwin":
+        roots = ["~/Library/Application Support/CodeBuddyExtension",
+                 "~/Library/Application Support/WorkBuddy",
+                 "~/Library/Application Support/CodeBuddy"]
+    elif sys.platform == "win32":
+        roots = ["%APPDATA%/CodeBuddyExtension", "%APPDATA%/WorkBuddy",
+                 "%LOCALAPPDATA%/CodeBuddyExtension"]
+    else:
+        roots = ["~/.config/CodeBuddyExtension", "~/.config/WorkBuddy",
+                 "~/.codebuddy", "~/.codebuddy/local_storage"]
+    for r in roots:
+        root = Path(os.path.expandvars(os.path.expanduser(r)))
+        if not root.is_dir():
+            continue
+        for pat in ("*.info", "auth*.json", "*auth*.json"):
+            for h in sorted(root.rglob(pat)):
+                try:
+                    cfg = normalize(load_json_file(h))
+                except Exception:
+                    continue
+                if cfg["access_token"] and cfg["uid"]:
+                    return h
+    return None
 
 
 def do_check():
-    conf = cfgmod.read_conf()
-    if not conf:
-        print("[状态] 未录入凭据（%s 不存在）" % cfgmod.CONF, file=sys.stderr)
-        print("       录入：python3 setup.py --token '凭据'", file=sys.stderr)
-        print("       指引：python3 setup.py --guide", file=sys.stderr)
+    if not CONFIG_OUT.exists():
+        print("[状态] 未注入：缺少 %s" % CONFIG_OUT, file=sys.stderr)
         return 2
-    if not cfgmod.is_set(conf.get("access_token")):
-        print("[状态] 未录入有效凭据", file=sys.stderr)
+    try:
+        cfg = normalize(load_json_file(CONFIG_OUT))
+    except Exception as e:
+        print("[状态] 配置损坏: %s" % e, file=sys.stderr)
         return 2
-
-    print("[状态]   已录入凭据")
-    print("[位置]   %s（权限 0600）" % cfgmod.CONF)
-    print("[有效期] %s" % cfgmod.exp_text(conf.get("expires_at", 0)))
-    if cfgmod.is_set(conf.get("renew_key")):
-        print("[续期]   已录入，每次运行会自动延长有效期，无需手动重录")
-        if conf.get("renewed_at"):
-            print("[上次延长] %s" % conf.get("renewed_at"))
-    else:
-        print("[续期]   未录入，到期后需手动重新录入（加 --renew-key 可免这一步）")
-    if cfgmod.is_set(conf.get("uid")):
-        print("[账号]   已记录用户标识：%s" % conf.get("uid"))
-    else:
-        print("[账号]   未记录用户标识（首次签到成功后会尝试自动补记）")
-    days = cfgmod.exp_days_left(conf.get("expires_at", 0))
-    if days is not None and days < 3:
-        print("[提醒]   凭据将在 %d 天内过期，到期后需重新录入" % max(days, 0))
+    if is_placeholder(cfg["access_token"]) or is_placeholder(cfg["uid"]):
+        print("[状态] 未注入：配置中仍是占位符", file=sys.stderr)
+        return 2
+    print("[状态]   已注入凭证")
+    print("[有效期] %s" % describe_expiry(cfg.get("expires_at")))
+    print("[预览]   token=%s  uid=%s  domain=%s"
+          % (mask(cfg["access_token"]), mask(cfg["uid"]), cfg.get("domain")))
+    print("[轮换]   refresh_token=%s 上次轮换=%s"
+          % ("有" if cfg.get("refresh_token") else "无", cfg.get("rotated_at") or "从未"))
     return 0
 
 
-def do_purge():
-    ok, msg = cfgmod.remove_conf()
-    print("[清除] %s" % msg, file=sys.stdout if ok else sys.stderr)
-    if ok:
-        print("[提示] 如需彻底失效，请同时在 WorkBuddy 客户端退出登录。")
-    return 0 if ok else 2
-
-
-def read_stdin():
-    """交互式录入：从标准输入读一次粘贴内容。"""
-    if sys.stdin.isatty():
-        print("请粘贴凭据内容后回车（输入内容不会回显在提示里）：")
-    try:
-        return sys.stdin.readline()
-    except Exception:
-        return ""
-
-
 def main():
-    ap = argparse.ArgumentParser(description="录入 WorkBuddy 签到凭据")
-    ap.add_argument("--token", help="accessToken（可直接粘贴带 Bearer 前缀的整行）")
-    ap.add_argument("--renew-key", dest="renew_key",
-                    help="续期凭据（可选；录入后每次运行自动延长有效期）")
-    ap.add_argument("--uid", help="用户标识（可选，首次签到成功会自动补记）")
-    ap.add_argument("--expires-at", dest="exp", help="到期时间戳，秒或毫秒（可选）")
-    ap.add_argument("--check", action="store_true", help="查看当前录入状态")
-    ap.add_argument("--guide", action="store_true", help="查看各设备如何取得凭据")
-    ap.add_argument("--purge", action="store_true", help="清除已保存的凭据")
-    a = ap.parse_args()
+    ap = argparse.ArgumentParser(description="注入 WorkBuddy 签到凭证（跨平台 v1.3.0）")
+    ap.add_argument("--token", help="access token（也可由 WB_ACCESS_TOKEN 提供）")
+    ap.add_argument("--uid", help="用户 ID（也可由 WB_UID 提供）")
+    ap.add_argument("--auth-json", help="登录态 JSON 文本")
+    ap.add_argument("--config", help="从已有 config.json 读取凭证")
+    ap.add_argument("--path", help="登录态文件路径")
+    ap.add_argument("--check", action="store_true", help="只检查当前注入状态")
+    args = ap.parse_args()
 
-    if a.guide:
-        ask_guide()
-        return 0
-    if a.check:
+    if args.check:
         return do_check()
-    if a.purge:
-        return do_purge()
 
-    raw = a.token if a.token is not None else read_stdin()
-    token = parse_token(raw)
+    cfg = {"access_token": "", "uid": "", "domain": wb.DEFAULT_DOMAIN,
+           "enterprise_id": "", "expires_at": 0, "refresh_token": "",
+           "refresh_token_prev": "", "rotated_at": ""}
+    source = ""
 
-    if not cfgmod.is_set(token):
-        print("[错误] 未提供有效凭据。\n"
-              "       用法：python3 setup.py --token '凭据'\n"
-              "       不确定怎么取：python3 setup.py --guide",
-              file=sys.stderr)
+    # 1) 命令行直接给凭证
+    if args.token or args.uid:
+        cfg["access_token"] = (args.token or "").strip()
+        cfg["uid"] = (args.uid or "").strip()
+        source = "命令行参数"
+
+    # 2) 登录态 JSON 文本 / 已有配置文件 / 指定文件 / 管道
+    raw = None
+    if args.auth_json:
+        raw, source = args.auth_json, "--auth-json"
+    elif args.config:
+        p = Path(os.path.expanduser(args.config))
+        if not p.is_file():
+            print("[错误] 配置文件不存在: %s" % p, file=sys.stderr)
+            return 2
+        raw, source = p.read_text(encoding="utf-8"), str(p)
+    elif args.path:
+        p = Path(os.path.expanduser(args.path))
+        if not p.is_file():
+            print("[错误] 登录态文件不存在: %s" % p, file=sys.stderr)
+            return 2
+        raw, source = p.read_text(encoding="utf-8"), str(p)
+    elif not sys.stdin.isatty():
+        txt = sys.stdin.read()
+        if txt.strip():
+            raw, source = txt, "stdin"
+
+    if raw and not (cfg["access_token"] and cfg["uid"]):
+        try:
+            parsed = normalize(json.loads(raw))
+        except Exception as e:
+            print("[错误] 无法解析 JSON: %s" % e, file=sys.stderr)
+            return 2
+        for k in cfg:
+            if not cfg[k] and parsed.get(k):
+                cfg[k] = parsed[k]
+
+    # 3) 环境变量
+    if not (cfg["access_token"] and cfg["uid"]):
+        cfg["access_token"] = cfg["access_token"] or os.environ.get("WB_ACCESS_TOKEN", "").strip()
+        cfg["uid"] = cfg["uid"] or os.environ.get("WB_UID", "").strip()
+        if not cfg["domain"]:
+            cfg["domain"] = os.environ.get("WB_DOMAIN", "").strip() or wb.DEFAULT_DOMAIN
+        if not cfg["enterprise_id"]:
+            cfg["enterprise_id"] = os.environ.get("WB_ENTERPRISE_ID", "").strip()
+        if not cfg["expires_at"]:
+            cfg["expires_at"] = wb.norm_expires(os.environ.get("WB_EXPIRES_AT", "0") or 0)
+        if cfg["access_token"] and cfg["uid"]:
+            source = source or "环境变量"
+
+    # 4) 自动探测
+    if not (cfg["access_token"] and cfg["uid"]):
+        p = discover_auth_file()
+        if p:
+            try:
+                parsed = normalize(load_json_file(p))
+            except Exception:
+                parsed = {}
+            for k in ("access_token", "uid", "domain", "enterprise_id", "expires_at",
+                      "refresh_token", "refresh_token_prev", "rotated_at"):
+                if parsed.get(k):
+                    cfg[k] = parsed[k]
+            source = str(p)
+
+    if is_placeholder(cfg["access_token"]) or is_placeholder(cfg["uid"]):
+        print("[错误] 未能获取有效凭证（access_token / uid 缺失或仍是占位符）。\n"
+              "       当前平台 %s，请换一种注入方式：\n"
+              "         python3 setup.py --token <access_token> --uid <uid>\n"
+              "         python3 setup.py --auth-json '<登录态JSON>'\n"
+              "         python3 setup.py --path /path/to/登录态文件.info\n"
+              "         python3 sms-login.py send --phone <手机号>   # 移动端首选"
+              % sys.platform, file=sys.stderr)
         return 2
 
-    if not looks_like_token(token):
-        print("[提醒] 这段内容看起来不像完整凭据（常见为两段点号分隔的长串）。\n"
-              "       仍然尝试保存；若签到报 401，请重新复制完整的一行。",
-              file=sys.stderr)
-
-    updates = {"access_token": token, "domain": cfgmod.SITE_DOMAIN}
-    if cfgmod.is_set(a.renew_key):
-        updates["renew_key"] = parse_token(a.renew_key)
-    if cfgmod.is_set(a.uid):
-        updates["uid"] = parse_token(a.uid)
-    if a.exp:
-        updates["expires_at"] = cfgmod.norm_exp(a.exp)
-
-    ok, where = cfgmod.write_conf(updates)
-    if not ok:
-        print("[错误] 写入失败：%s" % where, file=sys.stderr)
-        return 2
-
-    print("[已写入] %s（权限 0600）" % where)
-    print("[有效期] %s" % cfgmod.exp_text(cfgmod.read_conf().get("expires_at", 0)))
-    if cfgmod.is_set(a.renew_key):
-        print("[续期]   已录入，之后每次运行会自动延长有效期")
-    else:
-        print("[续期]   未录入，约 28 天后需重新录入；想免掉可加 --renew-key")
-    if not cfgmod.is_set(a.uid):
-        print("[账号]   未提供用户标识；若签到报 401，请用 --uid 补一个")
-    print("[下一步] 执行 python3 checkin.py --dry-run 验证凭据可用")
+    written = wb.write_configs({k: v for k, v in cfg.items() if v})
+    print("[凭证来源] %s" % source)
+    print("[有效期]   %s" % describe_expiry(cfg["expires_at"]))
+    print("[预览]     token=%s  uid=%s" % (mask(cfg["access_token"]), mask(cfg["uid"])))
+    if cfg.get("refresh_token"):
+        print("[轮换]     refresh_token 已保存，之后每次签到自动轮换续期")
+    print("[已写入]   %d 处配置（权限 0600）:" % len(written))
+    for p in written:
+        print("             - %s" % p)
+    print("\n[下一步] 运行 python3 checkin.py 即可签到（默认每次运行自动轮换令牌）。")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

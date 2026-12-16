@@ -1,7 +1,7 @@
 ---
 name: hook-scope-guide
 description: Select hook scope (plugin, project, global) by audience
-version: 1.10.3
+version: 1.10.6
 triggers:
   - authoring a hook
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/abstract", "emoji": "\ud83e\udd9e"}}

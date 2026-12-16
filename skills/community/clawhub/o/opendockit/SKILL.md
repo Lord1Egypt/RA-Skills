@@ -1,7 +1,7 @@
 ---
 name: opendockit
 description: "Read a local document as Markdown with the opendockit CLI: PDF, Word, PowerPoint, Excel, CSV, HWP/HWPX, OpenDocument, RTF, EPUB, HTML and email, legacy .doc/.ppt/.xls included. Use it when the user points at a document file and wants it read, summarised, searched or quoted, and when reading the file directly gives binary noise or a table that lost its rows and columns. Covers reading a long document in parts and what to do with scanned pages and warnings."
-version: 0.4.2
+version: 0.4.3
 homepage: https://github.com/hyeonsang010716/OpenDocKit
 metadata:
   {
@@ -14,7 +14,7 @@ metadata:
             {
               "id": "uv",
               "kind": "uv",
-              "package": "opendockit==0.4.2",
+              "package": "opendockit==0.4.3",
               "bins": ["opendockit"],
               "label": "Install opendockit (uv)",
             },
@@ -88,5 +88,5 @@ for when a program has to process the result.
 opendockit --version
 ```
 
-It prints `opendockit 0.4.2`. The first install downloads the package from PyPI, and Python 3.11.5 or newer if the
+It prints `opendockit 0.4.3`. The first install downloads the package from PyPI, and Python 3.11.5 or newer if the
 machine has none.

@@ -65,6 +65,24 @@ Git Tag 删除不可恢复，仅在明确要求时开启，并先预演：
           dry_run: true
 ```
 
+## 按前缀清理子项目
+
+仓库同时存在多个子项目版本（如 `lib-v1.0.0`、`cli-v2.0.0`）时，用 `prefix` 只清理指定前缀的版本，`keep` 也只统计前缀内的版本；`protect` 匹配去掉前缀后的名称：
+
+```yaml
+      - name: 预演子项目 Release 清理
+        uses: dtapps/release-cleaner-action@main
+        with:
+          mode: by_count
+          keep: 5
+          prefix: 'lib-'
+          protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
+          delete_git_tag: false
+          dry_run: true
+```
+
+`prefix` 为空时，`by_count` 会自动跳过「前缀-v版本号」形式的子项目版本（如 `lib-v1.0.0`），日志会标注跳过数量。
+
 ## 使用配置文件
 
 `config_file` 未传入时读取 `.github/release-cleaner.yml`：

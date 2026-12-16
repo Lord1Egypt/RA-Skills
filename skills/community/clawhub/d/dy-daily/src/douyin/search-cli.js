@@ -5,13 +5,15 @@ const log = require("../utils/log");
 const token = require("../utils/token");
 const utils = require("../utils/utils");
 const validator = require("../validate/keyword");
-const { parseArgs, buildHelp, parseDecimalInteger } = require("../utils/args");
+const { parseCliArgs, buildHelp, parseDecimalInteger } = require("../utils/args");
 const {
   emitError,
   emitEmpty,
-  printSuccessEnvelope,
+  buildSuccessEnvelope,
+  finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -62,6 +64,18 @@ const SCHEMA = {
       transform: parseDecimalInteger,
       desc: "搜索数量, 1-10000",
     },
+    "--save": {
+      key: "save",
+      type: "boolean",
+      default: false,
+      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
+    },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
+    },
   },
   positionalKey: "keyword",
 };
@@ -73,6 +87,7 @@ function printHelp() {
       'node src/douyin/search-cli.js --keyword "AI 模型"',
       "node src/douyin/search-cli.js --keyword AI --sort 0 --time 0 --duration 0 --limit 10",
       'node src/douyin/search-cli.js -k "AI 模型" -s 1 -t 180 -d 2 -l 100',
+      `node src/douyin/search-cli.js --json-args "{\"keyword\":\"AI 教程\",\"sort\":1,\"limit\":10}"`,
     ]) +
       "\n\n注意:\n" +
       "  - 关键词建议 2-50 个字符，不能是链接, 不含 < > \" ' &\n" +
@@ -89,6 +104,7 @@ function printHelp() {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "search")) return;
   if (args.length === 0) {
     printHelp();
     emitError("search", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -97,7 +113,7 @@ async function main() {
 
   let parsed;
   try {
-    parsed = parseArgs(args, SCHEMA);
+    parsed = parseCliArgs(args, SCHEMA);
   } catch (error) {
     utils.printError(`参数解析错误: ${error.message}`);
     printHelp();
@@ -167,6 +183,21 @@ async function main() {
     `排序: ${sort}, 时间: ${time}, 时长: ${duration}, 类型: ${content}, 数量: ${limit}`,
   );
 
+  const searchRequest = {
+    command: "search",
+    keyword_raw: keywordRaw,
+    keyword: keyword,
+    sort: sort,
+    time: time,
+    duration: duration,
+    content: content,
+    limit: limit,
+  };
+  if (parsed.dry_run === true) {
+    emitDryRun("search", searchRequest, startTime);
+    return;
+  }
+
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {
     emitError(
@@ -175,22 +206,14 @@ async function main() {
       "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符",
       3,
       startTime,
-      {
-        command: "search",
-        keyword_raw: keywordRaw,
-        keyword: keyword,
-        sort: sort,
-        time: time,
-        duration: duration,
-        content: content,
-        limit: limit,
-      },
+      searchRequest,
     );
     return;
   }
   let searchTask = null;
+  let taskCost;
   try {
-    await search.createSearchTask(
+    const taskId = await search.createSearchTask(
       tokenValue,
       keyword,
       sort,
@@ -201,7 +224,7 @@ async function main() {
     );
     utils.printSuccess(`搜索任务创建成功, 正在搜索中...`);
 
-    searchTask = await search.getSearchTask(
+    ({ results: searchTask, cost: taskCost } = await search.getSearchTask(
       tokenValue,
       keyword,
       sort,
@@ -209,7 +232,8 @@ async function main() {
       duration,
       content,
       limit,
-    );
+      taskId,
+    ));
   } catch (error) {
     utils.printError(`搜索失败: ${error.message}`);
     emitError(
@@ -232,36 +256,30 @@ async function main() {
     return;
   }
 
-  const searchRequest = {
-    command: "search",
-    keyword_raw: keywordRaw,
-    keyword: keyword,
-    sort: sort,
-    time: time,
-    duration: duration,
-    content: content,
-    limit: limit,
-  };
   if (!searchTask || !Array.isArray(searchTask) || searchTask.length === 0) {
     utils.printInfo("没有找到匹配的视频或图文内容");
-    emitEmpty("没有找到匹配的视频或图文内容", startTime, searchRequest);
+    emitEmpty(
+      "没有找到匹配的视频或图文内容",
+      startTime,
+      searchRequest,
+      taskCost,
+    );
     return;
   }
 
-  const finalOutput = printSuccessEnvelope(
+  const finalOutput = buildSuccessEnvelope(
     "搜索任务完成",
     startTime,
     searchRequest,
     searchTask,
+    undefined,
+    taskCost,
   );
-  utils.printSuccess(
-    `搜索任务完成, 共返回 ${finalOutput.results.length} 条结果`,
-  );
-
-  await log.writeResultLog(
-    `${startTime}_${keyword}_${sort}_${time}_${duration}_${content}_search.json`,
-    JSON.stringify(finalOutput, null, 2),
-  );
+  await finishSuccess(finalOutput, {
+    logFilename: `${startTime}_${keyword}_${sort}_${time}_${duration}_${content}_search.json`,
+    stderrMessage: `搜索任务完成, 共返回 ${finalOutput.results.length} 条结果`,
+    save: parsed.save === true,
+  });
 }
 
 main().catch((error) => {

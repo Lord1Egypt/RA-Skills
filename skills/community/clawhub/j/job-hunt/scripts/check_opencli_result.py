@@ -31,7 +31,7 @@ import paths    # noqa: E402  (Plan 1)  — SKILL_ROOT lives here, not in __file
 ADAPTER_CALL_ACTION = "adapter_call"
 
 CLASSIFICATIONS = ("ok", "platform_limit", "not_logged_in", "no_auth_adapter",
-                   "transport")
+                   "transport", "images_only")
 
 # The column that makes a search row self-sufficient. Measured from
 # `opencli <site> --help -f yaml` columns: boss calls it `name`; Douyin's
@@ -202,7 +202,12 @@ def _error_code(stderr_text):
 def recovery_guidance(kind="platform"):
     """Operator guidance only: a user reply is required, never a retry token."""
     actions = {
-        "login": "Ask the user to click Login/登录 on the page kept open in their connected browser, using their daily profile, and finish login there; do not ask them to run a terminal command.",
+        "login": ("Ask the user to click Login/登录 and finish login in the connected browser; "
+                  "do not ask them to run a terminal command. "
+                  "Tell them now, in their language, using the site's real name and their "
+                  "browser: “<site> needs you to log in. In your usual <browser> window, switch "
+                  "to the <site> page and log in, then tell me and I'll continue there.” "
+                  "Wait for their reply before changing sources."),
         "verification": "Ask the user to open the site in the connected browser and complete the human verification themselves; do not describe it as a missing login.",
         "rate_limit": "Explain the rate limit and any displayed wait time; login is not a fix. Do not poll or automatically retry after a timer.",
         "platform": "Ask the user to inspect the site in the connected browser: complete login or human verification only if the page asks for it. A permission or account restriction may not be fixable by logging in.",
@@ -213,9 +218,18 @@ def recovery_guidance(kind="platform"):
             "start one new bounded round linked to the paused workspace, using "
             "the same source and backend, and verify access with one read. "
             "Preserve the old journal; never clear its stop lock. If refused "
-            "again, pause and ask again. Offer partial results, other sources "
-            "or a pasted posting instead of silently abandoning the task. "
+            "again, pause and ask again. If the user chooses to skip login, search "
+            "public sources and disclose which sites were missed. Use a pasted "
+            "posting only if the user chooses that route. "
             "See references/user-recovery.md.")
+
+
+def xiaohongshu_note_rows(rows):
+    """A single OpenCLI note is stored as field/value pairs on disk."""
+    if rows and all(isinstance(row, dict) and isinstance(row.get("field"), str)
+                    and "value" in row for row in rows):
+        return [{row["field"]: row["value"] for row in rows}]
+    return rows
 
 
 def classify(site, command, exit_code, stdout_text, stderr_text,
@@ -246,13 +260,29 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
         result["classification"] = "platform_limit"
         result["signal_id"] = "cdp-user-action-required"
         result["error_message"] = "The daily-browser page requires user action and was kept open."
-        result["remedy"] = "Stop this site for this round; do not retry. " + recovery_guidance()
+        if site == "weixin" and command == "search":
+            result["remedy"] = (
+                "Stop this site for this round. Keep the tab in the background. "
+                "Name the actual obstacle. For a CAPTCHA, tell the user now in their language, "
+                "e.g. 搜狗微信需要验证。请在后台的「搜狗搜索」"
+                "或「元宝搜索」页完成验证，回复“好了”后我会接着查原文。 "
+                + recovery_guidance())
+        else:
+            result["remedy"] = "Stop this site for this round; do not retry. " + recovery_guidance()
         return result
 
     # ---- exit code before adapter output -----------------------------
     if exit_code != 0:
         message = _error_message(stderr_text)
         result["error_message"] = message
+
+        if (stderr_text or "").startswith("BROWSER_SESSION_UNAVAILABLE:"):
+            result["classification"] = "transport"
+            result["signal_id"] = "browser-session-unavailable"
+            result["remedy"] = (
+                "The browser connection failed before OpenCLI could read the site. "
+                "Follow the browser handoff and keep the source pending until the user replies.")
+            return result
 
         # A machine-readable refusal remains a refusal when its English wording
         # changes. Measured on 51job 1.8.7: ANTI_BOT / Aliyun WAF slider, which
@@ -381,14 +411,31 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
         result["remedy"] = "exit 0 but stdout was not a JSON array"
         return result
 
+    # OpenCLI 1.8.7 returns exit 0 and a single status row even when the
+    # article URL is invalid, verification intervenes or no body was exported.
+    if site == "weixin" and command == "download":
+        row = rows[0] if len(rows) == 1 and isinstance(rows[0], dict) else {}
+        status = row.get("status")
+        if status == "failed — verification required in WeChat browser page":
+            result["classification"] = "platform_limit"
+            result["signal_id"] = "weixin-article-verification"
+            result["error_message"] = status
+            result["remedy"] = "Stop this source and keep the article unread. " + recovery_guidance()
+            return result
+        saved = row.get("saved")
+        if status != "success" or not isinstance(saved, str) or saved.strip() in ("", "-"):
+            result["classification"] = "transport"
+            result["error_message"] = f"WeChat article was not saved (status: {status!r})."
+            result["remedy"] = (
+                "Keep the link as an unread lead. Check the original publisher's "
+                "link and the captured page before claiming an article read.")
+            return result
+
     # One Xiaohongshu note is returned as field/value rows, not seven notes.
     # Normalize only this measured public-read command; search results and
     # other adapters retain their ordinary row shape.
-    if site == "xiaohongshu" and command == "note" and rows and all(
-        isinstance(row, dict) and isinstance(row.get("field"), str)
-        and "value" in row for row in rows
-    ):
-        rows = [{row["field"]: row["value"] for row in rows}]
+    if site == "xiaohongshu" and command == "note":
+        rows = xiaohongshu_note_rows(rows)
 
     # Measured 2026-09-09: Indeed's detail adapter returns exit 0 and the
     # sign-in heading as a job title, with an empty company and description.
@@ -450,7 +497,47 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
             f"with an empty `{field}`. {recovery} and report the gap. The rows exist — "
             "never read blank fields as 'this site has no such jobs'."
         )
+    if site == "xiaohongshu" and command == "note" and rows and not result["empty_identity_rows"]:
+        if any(not str(row.get("content") or "").strip() for row in rows):
+            result["needs_detail_recovery"] = True
+            result["remedy"] = (
+                "No readable note body. Inspect the original note and any images "
+                "before reporting a content read. A title alone is only a lead."
+            )
     return result
+
+
+def inspect_weixin_export(result, workspace, saved):
+    """Inspect only the pinned adapter's exported body, excluding its metadata."""
+    try:
+        root = pathlib.Path(workspace).resolve()
+        path = (root / saved).resolve()
+        if not path.is_relative_to(root / "raw") or path.suffix != ".md" or not path.is_file():
+            raise ValueError("missing workspace export")
+        body = path.read_text(encoding="utf-8").partition("\n\n---\n\n")[2]
+    except (OSError, ValueError, RuntimeError):
+        body = ""
+    text, images = re.subn(r"!\[[^\]\n]*\]\([^\n]*?\)(?=\s|$)", "", body)
+    result["article_images"] = images
+    # A recruitment poster can have a byline below it and no other prose.
+    if any(re.search(r"\w", line) and not re.match(r"^\s*(?:供稿|责编|编辑|排版)\s*[：:]", line)
+           for line in text.splitlines()):
+        result["article_content"] = "text_and_images" if images else "text"
+        if images:
+            result["remedy"] = "Check whether important details are in the images before reporting a full read."
+        return
+    result["row_count"] = 0
+    result["needs_detail_recovery"] = True
+    if images:
+        result["classification"] = "images_only"
+        result["error_message"] = "The article contains images without readable body text."
+        result["remedy"] = (
+            "Read the exported posters visually or with OCR and check the required facts. "
+            "Do not repeat the download or count the export as a full text read.")
+    else:
+        result["classification"] = "transport"
+        result["error_message"] = "No readable article body in the workspace Markdown export."
+        result["remedy"] = "Check the saved file under the round's raw directory. Keep this lead unread."
 
 
 def read_journal(workspace):
@@ -534,6 +621,8 @@ def main(argv=None):
 
     result = classify(args.site, args.command, args.exit_code, stdout_text,
                       stderr_text, auth_rows, signals)
+    if args.site == "weixin" and args.command == "download" and result["classification"] == "ok":
+        inspect_weixin_export(result, args.workspace, json.loads(stdout_text)[0]["saved"])
 
     record = dict(result)
     record["action"] = ADAPTER_CALL_ACTION

@@ -1,5 +1,7 @@
 # 📱 微博诊断数据｜热搜榜 · 关键词搜索 · 微博评论
 
+
+返回为接口当次快照，时效性以接口为准。不采集私信、手机号、微信号等非公开联系方式。安全与隐私见 [SECURITY.md](SECURITY.md)。
 微博公开数据只读技能。热搜、关键词搜索、单条微博评论。零第三方依赖，Node.js >= 16.14。
 
 Agent 入口是 [SKILL.md](SKILL.md)。本文件给直接跑命令的人。
@@ -45,3 +47,6 @@ stdout 是 JSON 信封，日志在 stderr。加 `--save` 或 `GUAIKEI_ENABLE_LOG
 ## 💰 计费路径
 
 热搜 `weibo/hot`（按次）。搜索 `weibo/search`（每 10 条一页）。评论 `weibo/comment`（每 20 条一页）。成功或空结果的信封里可能有 `cost`。
+
+
+发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`；样例见 `examples/`。

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # setup.sh — One-time setup for Confidant skill
-# Installs the CLI globally for fast execution (no npx overhead)
+# Install the reviewed versions only when a command is missing.
 
 set -euo pipefail
 
@@ -26,7 +26,7 @@ if command -v confidant &>/dev/null; then
   echo "✅ confidant already installed: $(confidant --version 2>/dev/null || echo 'version unknown')"
 else
   echo "📦 Installing Confidant CLI globally..."
-  npm install -g @aiconnect/confidant
+  npm install -g @aiconnect/confidant@1.6.1
 fi
 
 # --- Install localtunnel (idempotent) ---
@@ -35,7 +35,7 @@ if command -v lt &>/dev/null; then
   echo "✅ localtunnel already installed: $(lt --version 2>/dev/null || echo 'version unknown')"
 else
   echo "📦 Installing localtunnel globally (for --tunnel support)..."
-  npm install -g localtunnel
+  npm install -g localtunnel@2.0.2
 fi
 
 echo ""

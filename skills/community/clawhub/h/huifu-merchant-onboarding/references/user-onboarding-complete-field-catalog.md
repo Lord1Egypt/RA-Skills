@@ -32,12 +32,12 @@
 | --- | ---: | ---: | ---: |
 | 企业用户开户 | 43 | 1 | 4 |
 | 个人用户开户 | 34 | 1 | 4 |
-| 用户业务入驻 | 149 | 18 | 5 |
+| 用户业务入驻 | 133 | 15 | 5 |
 | 用户申请单状态查询 | 21 | 1 | 4 |
-| 用户信息查询 | 166 | 16 | 5 |
+| 用户信息查询 | 152 | 14 | 5 |
 | 企业用户基本信息修改 | 37 | 1 | 4 |
 | 个人用户基本信息修改 | 26 | 1 | 4 |
-| 用户业务入驻修改 | 151 | 18 | 5 |
+| 用户业务入驻修改 | 135 | 15 | 5 |
 | 用户列表查询 | 17 | 1 | 4 |
 
 ## 企业用户开户
@@ -172,7 +172,7 @@
 ## 用户业务入驻
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrz.md>
-- SHA-256：`bef9e9e82e9e0dfc5f4d0445242abfb711fe32195386dd99618366f3110b1191`
+- SHA-256：`77595d3cd8fbe60488e6db066e385e3c39077280de60301f2b30952e88bd9998`
 - 说明：完整保留官方类型、长度、必填标记和说明；数组父路径以 `[]` 标记。
 
 ### 请求信封
@@ -181,14 +181,14 @@
 | --- | --- | --- | ---: | :---: | --- |
 | `request.sys_id` | 系统号 | `String` | `32` | `Y` | 渠道商或商户的huifu_id；（1）当主体为渠道商时，此字段填写渠道商huifu_id；（2）当主体为总部商户时，此字段填写商户huifu_id |
 | `request.product_id` | 产品号 | `String` | `32` | `Y` | 汇付分配的产品号，示例值：YYZY |
-| `request.sign` | 加签结果 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `request.sign` | 加签结果 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `request.data` | 数据 | `Json` | `—` | `Y` | 业务请求参数，具体值参考API文档 |
 
 ### 响应信封
 
 | 完整字段路径 | 中文名 | 类型 | 长度 | 必填 | 官方说明 |
 | --- | --- | --- | ---: | :---: | --- |
-| `response.sign` | 签名 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `response.sign` | 签名 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `response.data` | 响应内容体 | `Json` | `—` | `N` | 业务返回参数 |
 
 ### 请求 data
@@ -269,27 +269,11 @@
 | `request.data.async_return_url` | 异步请求地址 | `String` | `128` | `N` | 为空时不推送异步消息 格式：http://消息接收地址，示例值：http://service.example.com/to/path |
 | `request.data.elec_receipt_config` | 电子回单配置 | `String` | `—` | `N` | jsonObject字符串；银行电子回单配置功能 |
 | `request.data.elec_receipt_config.switch_state` | 电子回单开关 | `String` | `1` | `Y` | 0:关闭 1:开通 |
-| `request.data.sign_user_info` | 签约人信息 | `String` | `—` | `C` | 当电子回单配置开关为开通时必填;；当用户升级LV3，并且开通 取现、余额支付、账户充值或者延迟支付任一功能时必填 |
+| `request.data.sign_user_info` | 签约人信息 | `String` | `—` | `C` | 当电子回单配置开关为开通时必填; |
 | `request.data.sign_user_info.type` | 签约人类型 | `String` | `6` | `Y` | LEGAL-法人 |
 | `request.data.sign_user_info.mobile_no` | 签约人手机号 | `String` | `11` | `Y` | 需为11位数字 ；示例值：[官网敏感示例已脱敏] |
 | `request.data.sign_user_info.cert_no` | 签约人身份证 | `String` | `18` | `N` | 企业用户不填默认为法人证件号，个人用户不填默认为个人证件号；当前仅支持法人 |
 | `request.data.sign_user_info.name` | 签约人姓名 | `String` | `32` | `N` | 企业用户不填默认为法人姓名，个人用户不填默认为个人姓名 |
-| `request.data.account_level` | 用户等级 | `String` | `6` | `N` | LV1/LV2/LV3，不填默认LV1 |
-| `request.data.balance_pay_config` | 余额支付配置 | `String` | `—` | `N` | jsonObject格式 账户升级LV3 才能开通 |
-| `request.data.balance_pay_config.fee_rate` | 手续费(%) | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：0.50代表费率为0.5% |
-| `request.data.balance_pay_config.fee_fix_amt` | 手续费（固定/元） | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：1.50 ； 注：如果fee_fix_amt与fee_rate都填写了则手续费=fee_fix_amt+支付金额*fee_rate |
-| `request.data.balance_pay_config.out_fee_acct_type` | 手续费外扣时的账户类型 | `String` | `2` | `N` | 01-基本户（不填默认01），02-现金户，05-充值户，09-营销户，示例值：01 |
-| `request.data.balance_pay_config.out_fee_huifuid` | 手续费外扣汇付ID | `String` | `18` | `N` | 开通余额支付手续费外扣业务时必填，示例值：[官网示例已脱敏] |
-| `request.data.balance_pay_config.out_fee_flag` | 是否交易手续费外扣 | `String` | `1` | `N` | 是否交易手续费外扣 |
-| `request.data.balance_pay_config.charge_mode` | 扣费模式 | `String` | `2` | `N` | 内扣时枚举值: 01: 默认规则, 02: 收款方分摊, 03: 交易时指定承担方 ；外扣时枚举值: 10: 指定承担方, 11: 出款方承担, 12: 交易时指定承担方 示例值：11；内扣时默认为01，外扣时默认为10 |
-| `request.data.account_recharge_config` | 账户充值配置 | `String` | `—` | `N` | jsonObject格式 账户升级LV3 才能开通 |
-| `request.data.account_recharge_config.fee_rate` | 手续费(%) | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：0.50代表费率为0.5% |
-| `request.data.account_recharge_config.fee_fix_amt` | 手续费（固定/元） | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：1.50 ； 注：如果fee_fix_amt与fee_rate都填写了则手续费=fee_fix_amt+支付金额*fee_rate |
-| `request.data.account_recharge_config.out_fee_flag` | 交易手续费外扣标记 | `String` | `1` | `N` | 1 外扣 2 内扣 |
-| `request.data.account_recharge_config.out_fee_huifu_id` | 手续费外扣汇付ID | `String` | `18` | `C` | 开通账户充值手续费外扣业务时必填，示例值：[官网示例已脱敏] |
-| `request.data.account_recharge_config.out_fee_acct_id` | 交易手续费外扣账户号 | `String` | `16` | `C` | 开通账户充值手续费外扣业务时必填，示例值：C03540512 |
-| `request.data.delay_pay_config` | 延迟交易配置 | `String` | `—` | `N` | jsonObject格式 账户升级LV3 才能开通 |
-| `request.data.delay_pay_config.switch_state` | 开通状态 | `String` | `1` | `Y` | 1 开通 0关闭 |
 | `request.data.agreement_info` | 协议信息实体 | `String` | `—` | `N` | jsonObject字符串 |
 | `request.data.agreement_info.agreement_type` | 协议类型 | `String` | `1` | `Y` | 0-电子协议 ；示例值：0 |
 | `request.data.agreement_info.message_send_type` | 电子协议签约短信发送标识 | `String` | `1` | `N` | 协议类型为电子，业务开通审核通过后发送协议签约短信； 0：发送，默认； 1：不发送； 示例值：0 |
@@ -404,7 +388,7 @@
 ## 用户信息查询
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_yhywcx.md>
-- SHA-256：`3347a35c7706eca63557a8e2c24b7048defd5095540ca5ed32832705c89391ca`
+- SHA-256：`c94aad9ab8c36f5bd03c9a8f3002e6b459c74786d02cb793f772ac275cbe1cab`
 - 说明：完整保留官方类型、长度、必填标记和说明；数组父路径以 `[]` 标记。
 
 ### 请求信封
@@ -413,7 +397,7 @@
 | --- | --- | --- | ---: | :---: | --- |
 | `request.sys_id` | 系统号 | `String` | `32` | `Y` | 渠道商/商户的huifu_id ；（1）当主体为渠道商时，此字段填写渠道商huifu_id；（2）当主体为直连商户时，此字段填写商户huifu_id；示例值：[官网示例已脱敏] |
 | `request.product_id` | 产品号 | `String` | `32` | `Y` | 汇付分配的产品号，示例值：MCS |
-| `request.sign` | 加签结果 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `request.sign` | 加签结果 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `request.data` | 数据 | `Json` | `—` | `Y` | 业务请求参数，具体值参考API文档 |
 
 ### 响应信封
@@ -576,20 +560,6 @@
 | `response.data.account_info.face_url` | 活体验证URL | `String` | `512` | `N` | 升级LV3，没有对公卡时走活体验证。 |
 | `response.data.account_info.verify_ord_id` | 打款验证流水号 | `String` | `32` | `N` | 对公卡时返回打款流水号，LV2、LV3用户升级绑定对公账户时返回，汇付在用户入驻时向用户对公账户打款，用户需通过打款验证接口上送打款流水号与打款金额完成验证 |
 | `response.data.account_info.fail_msg` | 验证失败原因 | `String` | `256` | `N` | 打款失败、人脸验证失败时返回 |
-| `response.data.balance_pay_config` | 余额支付配置 | `Object` | `—` | `N` | jsonObject格式 |
-| `response.data.balance_pay_config.switch_state` | 开通状态 | `String` | `1` | `N` | 1 开通 0关闭 |
-| `response.data.balance_pay_config.fee_rate` | 手续费(%) | `String` | `9` | `N` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：0.50代表费率为0.5% |
-| `response.data.balance_pay_config.fee_fix_amt` | 手续费（固定/元） | `String` | `9` | `N` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：1.50 ； 注：如果fee_fix_amt与fee_rate都填写了则手续费=fee_fix_amt+支付金额*fee_rate |
-| `response.data.balance_pay_config.out_fee_acct_type` | 手续费外扣时的账户类型 | `String` | `2` | `N` | 01-基本户（不填默认01），02-现金户，05-充值户，09-营销户，示例值：01 |
-| `response.data.balance_pay_config.out_fee_huifuid` | 手续费外扣汇付ID | `String` | `18` | `N` | 开通余额支付手续费外扣业务时必填，示例值：[官网示例已脱敏] |
-| `response.data.balance_pay_config.out_fee_flag` | 是否交易手续费外扣 | `String` | `1` | `N` | 1:外扣 2:内扣（默认2内扣）， 示例值：1 |
-| `response.data.balance_pay_config.charge_mode` | 扣费模式 | `String` | `2` | `N` | 内扣时枚举值: 01: 默认规则, 02: 收款方分摊, 03: 交易时指定承担方 ；外扣时枚举值: 10: 指定承担方, 11: 出款方承担, 12: 交易时指定承担方 示例值：11；内扣时默认为01，外扣时默认为10 |
-| `response.data.account_recharge_config` | 账户充值配置 | `Object` | `—` | `N` | jsonObject格式 |
-| `response.data.account_recharge_config.switch_state` | 开通状态 | `String` | `1` | `N` | 1 开通 0关闭 |
-| `response.data.account_recharge_config.fee_rate` | 手续费(%) | `String` | `9` | `N` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：0.50代表费率为0.5% |
-| `response.data.account_recharge_config.fee_fix_amt` | 手续费（固定/元） | `String` | `9` | `N` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：1.50 ； 注：如果fee_fix_amt与fee_rate都填写了则手续费=fee_fix_amt+支付金额*fee_rate |
-| `response.data.account_recharge_config.transfer_flag_no` | 充值收款账号 | `String` | `32` | `N` | — |
-| `response.data.account_recharge_config.transfer_flag_name` | 充值收款账户名称 | `String` | `128` | `N` | — |
 | `response.data.delay_pay_config` | 延迟交易配置 | `Object` | `—` | `N` | jsonObject格式 |
 | `response.data.delay_pay_config.switch_state` | 开通状态 | `String` | `1` | `N` | 1 开通 0关闭 |
 
@@ -711,7 +681,7 @@
 ## 用户业务入驻修改
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrzxg.md>
-- SHA-256：`cea918c6a5d5674cdfe22981ffb1066866f40ab4ea649bb312f36fe1296e0cd2`
+- SHA-256：`c91f9d00572009f9758956c2c290c7e710051e3fc227b86139044184fc9217fe`
 - 说明：完整保留官方类型、长度、必填标记和说明；数组父路径以 `[]` 标记。
 
 ### 请求信封
@@ -720,14 +690,14 @@
 | --- | --- | --- | ---: | :---: | --- |
 | `request.sys_id` | 系统号 | `String` | `32` | `Y` | 渠道商或商户的huifu_id；（1）当主体为渠道商时，此字段填写渠道商huifu_id；（2）当主体为总部商户时，此字段填写商户huifu_id |
 | `request.product_id` | 产品号 | `String` | `32` | `Y` | 汇付分配的产品号，示例值：YYZY |
-| `request.sign` | 加签结果 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `request.sign` | 加签结果 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `request.data` | 数据 | `Json` | `—` | `Y` | 业务请求参数，具体值参考API文档 |
 
 ### 响应信封
 
 | 完整字段路径 | 中文名 | 类型 | 长度 | 必填 | 官方说明 |
 | --- | --- | --- | ---: | :---: | --- |
-| `response.sign` | 签名 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `response.sign` | 签名 | `String` | `512` | `Y` | [接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `response.data` | 响应内容体 | `String` | `—` | `N` | 业务返回参数 |
 
 ### 请求 data
@@ -810,27 +780,11 @@
 | `request.data.elec_acct_config.sign_success_flag` | 签约成功标志 | `String` | `1` | `N` | Y：成功 |
 | `request.data.elec_receipt_config` | 电子回单配置 | `String` | `—` | `N` | jsonObject字符串；银行电子回单配置功能 |
 | `request.data.elec_receipt_config.switch_state` | 电子回单开关 | `String` | `1` | `Y` | 0:关闭 1:开通 |
-| `request.data.sign_user_info` | 签约人信息 | `String` | `—` | `C` | 当电子回单配置开关为开通时必填;；当用户升级LV3，并且开通 取现、余额支付、账户充值或者延迟支付任一功能时必填 |
+| `request.data.sign_user_info` | 签约人信息 | `String` | `—` | `C` | 当电子回单配置开关为开通时必填; |
 | `request.data.sign_user_info.type` | 签约人类型 | `String` | `6` | `Y` | LEGAL-法人 |
 | `request.data.sign_user_info.mobile_no` | 签约人手机号 | `String` | `11` | `Y` | 签约人手机号 |
 | `request.data.sign_user_info.cert_no` | 签约人身份证 | `String` | `18` | `N` | 企业用户不填默认为法人证件号，个人用户不填默认为个人证件号；当前仅支持法人 |
 | `request.data.sign_user_info.name` | 签约人姓名 | `String` | `32` | `N` | 企业用户不填默认为法人姓名，个人用户不填默认为个人姓名 |
-| `request.data.account_level` | 用户等级 | `String` | `6` | `N` | LV1/LV2/LV3，不填默认LV1 |
-| `request.data.balance_pay_config` | 余额支付配置 | `String` | `—` | `N` | jsonObject格式 账户升级LV3 才能开通 |
-| `request.data.balance_pay_config.fee_rate` | 手续费(%) | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：0.50代表费率为0.5% |
-| `request.data.balance_pay_config.fee_fix_amt` | 手续费（固定/元） | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：1.50 ； 注：如果fee_fix_amt与fee_rate都填写了则手续费=fee_fix_amt+支付金额*fee_rate |
-| `request.data.balance_pay_config.out_fee_acct_type` | 手续费外扣时的账户类型 | `String` | `2` | `N` | 01-基本户（不填默认01），02-现金户，05-充值户，09-营销户，示例值：01 |
-| `request.data.balance_pay_config.out_fee_huifuid` | 手续费外扣汇付ID | `String` | `18` | `N` | 开通余额支付手续费外扣业务时必填，示例值：[官网示例已脱敏] |
-| `request.data.balance_pay_config.out_fee_flag` | 是否交易手续费外扣 | `String` | `1` | `N` | 是否交易手续费外扣 |
-| `request.data.balance_pay_config.charge_mode` | 扣费模式 | `String` | `2` | `N` | 内扣时枚举值: 01: 默认规则, 02: 收款方分摊, 03: 交易时指定承担方 ；外扣时枚举值: 10: 指定承担方, 11: 出款方承担, 12: 交易时指定承担方 示例值：11；内扣时默认为01，外扣时默认为10 |
-| `request.data.account_recharge_config` | 账户充值配置 | `String` | `—` | `N` | jsonObject格式 账户升级LV3 才能开通 |
-| `request.data.account_recharge_config.fee_rate` | 手续费(%) | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：0.50代表费率为0.5% |
-| `request.data.account_recharge_config.fee_fix_amt` | 手续费（固定/元） | `String` | `9` | `Y` | 支持两位小数 fee_rate与fee_fix_amt不能同时为空；示例值：1.50 ； 注：如果fee_fix_amt与fee_rate都填写了则手续费=fee_fix_amt+支付金额*fee_rate |
-| `request.data.account_recharge_config.out_fee_flag` | 交易手续费外扣标记 | `String` | `1` | `N` | 1 外扣 2 内扣 |
-| `request.data.account_recharge_config.out_fee_huifu_id` | 手续费外扣汇付ID | `String` | `18` | `C` | 开通账户充值手续费外扣业务时必填，示例值：[官网示例已脱敏] |
-| `request.data.account_recharge_config.out_fee_acct_id` | 交易手续费外扣账户号 | `String` | `16` | `C` | 开通账户充值手续费外扣业务时必填，示例值：C03540512 |
-| `request.data.delay_pay_config` | 延迟交易配置 | `String` | `—` | `N` | jsonObject格式 账户升级LV3 才能开通 |
-| `request.data.delay_pay_config.switch_state` | 开通状态 | `String` | `1` | `Y` | 1 开通 0关闭 |
 | `request.data.agreement_type` | 协议信息实体 | `String` | `—` | `N` | jsonObject字符串 |
 | `request.data.agreement_type.agreement_type` | 协议类型 | `String` | `1` | `Y` | 0-电子协议 ；示例值：0 |
 | `request.data.agreement_type.message_send_type` | 电子协议签约短信发送标识 | `String` | `1` | `N` | 协议类型为电子，业务开通审核通过后发送协议签约短信； 0：发送，默认； 1：不发送； 示例值：0 |

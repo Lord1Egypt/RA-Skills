@@ -44,7 +44,8 @@ list. Do not add a separate source/methodology/scope chapter when that directory
 already supplies the links.
 
 Group the job directory by hiring company, keeping that company's roles
-consecutive. Use separate company, position, location and original-link columns.
+consecutive. In a full directory, use separate company, position, location
+and original-link columns.
 In the PDF, show a shared company name in a visibly merged cell spanning its
 roles: internal row dividers must not cross that company cell. If the renderer
 cannot merge cells, repeat the full company name on each row. Repeat it in plain
@@ -54,19 +55,75 @@ on the new page. Preserve each role's full title and distinct links, including
 the city/ID grouping rules above. Company grouping does not merge different
 roles or imply identical vacancies.
 
-Put the complete directory after the recommendations. Paginate it by the rendered
-height of whole entries, including their links, rather than imposing a fixed
-number of rows that leaves large blank areas.
+For a short comparison with one link per job, the opening table can also
+serve as the directory. Use `公司 | 职位原文 | 区域 | 建议与理由` or
+`Company | Job posting | Location | Application advice` in the reader's language. Link
+the full title to its captured posting. A shared city can appear once
+above the table. Keep the district when it affects the commute. Separate
+required `not_selected` links below the advice and label any summary-only
+leads. See the [linked title labels](../search-coverage.md).
+
+For a longer list or grouped openings, keep the first choice clickable up
+front and put the complete directory after the recommendations. Paginate it
+by the rendered height of whole entries, including their links.
+
+Keep the captured employer and full title together on the row with their
+own link. If using a local company name, keep the original in parentheses,
+for example 字节跳动（ByteDance）. A card with no individual URL stays a
+named lead without a clickable target until a matching source supplies one.
+Do not send the reader hunting for a description that appears in no title.
+Use the row's actual company and title when naming what to check next.
 
 ## The consultation-report pattern
 
-When following a consultation-report example, preserve: a priority table;
-numbered key jobs with consistent “匹配依据 / 经验缺口 / 投递准备” fields; a table
-of remaining jobs and tradeoffs; numbered preparation steps; an interview
-preparation list/table; and a job directory with company, full title,
-location, reading status and usable source links. Use a linked contents list
-for a multi-section report. Scale the rows to the actual evidence; never copy
-the example's job count or fabricate entries to fill it.
+Name the roles or the career change in the title. Keep instructions and
+employer verdicts out of it. For example, “值班经理与储备店长岗位对比” identifies
+the choice. The first sentence can then say “建议先问必胜客嘉定方泰店的排班。”
+Keep a requested shift in the advice until the employer confirms it.
+
+Read just the opening lines and first comparison as the applicant.
+Which exact job should I open, what do I do there, and why skip the other
+one? Put the decisive condition in the opening and explain each choice
+beside its link. Limit the judgment to that vacancy, even if another job
+at the same employer is a poor fit. Distinguish a job worth applying to
+now, one worth a question, and one to leave alone. If none clear the
+client's constraints, say so. If a posting may be stale, put its date
+and the need to confirm it is open beside the decision. Never promote a
+summary, inaccessible listing or repost to fill a slot.
+
+- **Ready to apply.** Point to the posting, explain how to apply there and
+  name one experience to lead with. Follow the employer's submission
+  instructions. Name a CV file only when it exists.
+- **Ask first.** In the opening, say what to do if the question cannot be
+  answered. An unresolved hard limit can warrant holding off. A preference
+  may be worth raising later. Separate what the client can check now from
+  what only the employer knows. If the posting asks for experience missing
+  from the CV, name the requirement and what the CV actually shows. The
+  client may have left relevant work out. Treat training or credit for a
+  related project as a question until the employer confirms it.
+  Give a short message if a contact is listed.
+  Never invent a chat button, phone number or inbox. Explain which reply
+  would justify applying, how to submit then, and where to turn if nobody
+  replies. Keep CV edits together after the deciding condition.
+- **Skip.** Compare the requirement with the client's actual experience or
+  constraint. Mentioning a year of store management means little without
+  saying why training two colleagues does not establish it. Do not assign
+  outreach or preparation for a role already ruled out.
+
+Explain surprising rankings. A five-year requirement can be worth asking
+about when it includes retail projects the reader has worked on, while a
+two-year requirement specific to ERP implementation can rule out the other
+opening. Count verified project months separately from total employment.
+
+Keep the priority table, numbered key jobs, remaining tradeoffs, ordered
+preparation steps, interview practice and linked directory where applicable.
+For each key job connect a real task to the client's work, explain the
+decisive gap and give an action. Use meaningful headings instead of repeating
+“匹配依据 / 经验缺口 / 投递准备” under every job unless a template requires them.
+When two roles use the same project, describe it once and show the different
+questions each team might ask. Give company, full title, location, reading
+status and usable original links in the directory. Use PDF bookmarks in
+short reports and a linked contents list in longer ones.
 
 ## Keep job identities consistent across sections
 
@@ -91,6 +148,7 @@ report before delivery":
   refer to the same jobs, keeping any displayed numbers stable? Check identities
   and order; correct an unexplained mismatch even when all section counts are
   correct.
-- Is each role visibly attached to its company? Inspect the rendered group
-  boundaries, including page breaks: merge company cells clearly or repeat
-  the name, and keep every Markdown row's company identifiable.
+- Can I click the right job without scrolling to the end? Check the first
+  visible title and PDF link against the original posting, including which
+  team, store or city it is. Inspect company groups across page breaks and
+  keep every Markdown row's company identifiable.

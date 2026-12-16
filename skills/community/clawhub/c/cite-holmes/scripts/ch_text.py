@@ -28,7 +28,7 @@ def _bind(root):
     _ROOT = root
 
 
-VERSION = "7.1.0"
+VERSION = "7.5.0"
 
 
 # ---------------- 可选配置（v1.9，main() 按命令行/环境覆写） ----------------
@@ -1098,3 +1098,79 @@ _CONTRAST_RE = re.compile(
     r"(?<!不)但|然而|与此相反|相反|并未|未能|不一致|质疑|挑战(?!性)|反驳|矛盾|争议)",
     re.I,
 )
+
+
+# ═══ v7.2.0 F82 引文语句分类（scite Smart Citations 对标——逐条立场分类）═══
+_STMT_SUPPORT_RE = re.compile(
+    r"(?:confirm\w*|support\w*|consistent with|in line with|similar to|"
+    r"agree\w*|replicat\w*|corroborat\w*|validat\w*|aligns? with|"
+    r"支持|证实|验证|一致|相符|印证|吻合)",
+    re.I,
+)
+
+
+def classify_citation_statement(text: str) -> dict:
+    """v7.1 F82（scite 对标）：单条引文语境句的立场分类——supporting /
+    contrasting / mentioning。规则启发式（中英双语信号词），零网络零模型；
+    **advisory 注记绝不改判定**（ADR-0005 同向：语境是增强信号）。
+    返回 {"class": ..., "signals": [命中信号词]}。"""
+    s = str(text or "").strip()
+    if not s:
+        return {"class": "mentioning", "signals": []}
+    contrast = sorted({m.group(0).strip().lower() for m in _CONTRAST_RE.finditer(s)})
+    support = sorted({m.group(0).strip().lower() for m in _STMT_SUPPORT_RE.finditer(s)})
+    if contrast and not support:
+        return {"class": "contrasting", "signals": contrast[:4]}
+    if contrast and support:
+        # 既有支持又有对比信号 → mixed（保守归 contrasting 供人工复核）
+        return {"class": "contrasting", "signals": (contrast + support)[:4]}
+    if support:
+        return {"class": "supporting", "signals": support[:4]}
+    return {"class": "mentioning", "signals": []}
+
+
+def classify_contexts_batch(samples: list) -> dict:
+    """对一条引用的全部语境样本聚合立场分布。
+    samples=[{"contexts":[str,...], ...}]（S2 形态）。
+    返回 {"supporting": n, "contrasting": n, "mentioning": n,
+          "contrasting_examples": [前两条对比句摘录]}。"""
+    dist = {"supporting": 0, "contrasting": 0, "mentioning": 0}
+    examples = []
+    for s in samples or []:
+        for ctx in s.get("contexts") or []:
+            c = classify_citation_statement(ctx)
+            dist[c["class"]] += 1
+            if c["class"] == "contrasting" and len(examples) < 2:
+                examples.append(str(ctx)[:120])
+    if examples:
+        dist["contrasting_examples"] = examples
+    return dist
+
+
+def author_surname_overlap(claimed: list, csl_authors) -> dict:
+    """v7.3.0 F83 作者名单实质比对（Phantom References 判据对标）：
+    声称姓氏集合 vs CSL 登记家族名集合的 Jaccard + 双侧规模。
+    registered 直接收 CSL author（dict 列表）——提取逻辑镜像
+    _author_consistent（跨文字系统不可比 → jaccard=None 保守跳过）。
+    返回 {"jaccard": float|None, "claimed_n": int, "registered_n": int}。"""
+    cs = {_norm_name(x) for x in (claimed or []) if _norm_name(x)}
+    # v7.3.0 口径（镜像 _author_consistent 规则②）：单字母 initial token
+    # 不计名单规模（APA "Torvalds, L." 是一个作者——逗号劈裂不虚增名单）
+    substantial = {x for x in cs if len(x) >= 2}
+    rs = set()
+    for a in csl_authors or []:
+        if not isinstance(a, dict):
+            continue
+        fam = _norm_name(a.get("family"))
+        if fam:
+            rs.add(fam)
+    if not cs or not rs:
+        return {"jaccard": None, "claimed_n": len(substantial),
+                "registered_n": len(rs)}
+    sf_c = _script_family(sorted(cs)[0])
+    if sf_c != "none" and all(_script_family(r) != sf_c for r in rs):
+        return {"jaccard": None, "claimed_n": len(cs), "registered_n": len(rs)}
+    inter = len(cs & rs)
+    union = len(cs | rs)
+    return {"jaccard": round(inter / union, 3) if union else 0.0,
+            "claimed_n": len(substantial), "registered_n": len(rs)}

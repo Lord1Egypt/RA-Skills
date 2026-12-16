@@ -1,7 +1,7 @@
 ---
 name: "hr-decision-packet"
 description: "HR decision briefs: clarify the problem, ownership and evidence for one accountable human decision; not a weekly roundup."
-version: "1.1.1"
+version: "1.2.0"
 license: "MIT-0"
 author: "Mike Winkler"
 homepage: "https://github.com/mwclaw/openclaw-hr-workflows/tree/main/skills/hr-decision-packet"
@@ -37,7 +37,9 @@ The skill prepares the decision. It never silently becomes the decision-maker.
    - provisional;
    - not decision-ready.
 7. Assign the next action, owner, due point if supplied, and required reviewer. When blocked, name the minimum missing evidence, why it changes the decision, and who should obtain it. Do not invent a deadline or fill the gap to finish.
-8. End with a compact receipt showing sources used, unresolved gaps, human decision status, and prohibited agent actions.
+8. End with a compact receipt showing sources used and access limits, unresolved gaps, human decision status, and prohibited agent actions.
+
+When a human decision is supplied, record the choice, decision-maker, exact source/date if known, and any supplied reason or accepted material tradeoff. Keep that account separate from the agent's recommendation. If only a choice is supplied, write “rationale not supplied.” If no decision is observed in the supplied material, keep the status pending or not observed; do not infer approval from silence. Record only decision-relevant information within this packet; do not create a person-level history.
 
 Use the short brief in [templates/decision-packet.md](templates/decision-packet.md) by default. Aim for 250–450 words for straightforward cases, not a hard cap. Expand only where stakes, conflicting evidence, or requested detail require it. Omit irrelevant headings; preserve material evidence, uncertainty, options, human authority, next action, and receipt even in a short brief. Explain the problem before its terminology and allocate detail by decision difficulty, not equal space per section. Put supporting evidence after the ask.
 
@@ -47,10 +49,13 @@ See [examples/framing-before-after.md](examples/framing-before-after.md) for a s
 
 ## Source Rules
 
-- Confirm important claims against the exact supplied source.
+- Tie each material claim to the exact supplied source and relevant section or excerpt. Record the source date/version and effective date when supplied.
+- Distinguish full text supplied, excerpt supplied, metadata only, and content unavailable. A title, link, timestamp, search result, or summary does not establish what the underlying document says. Scope a verified claim to the content actually supplied; request the minimum relevant text when needed.
+- Keep source publication, effective, and access dates separate. A recent upload or access date does not prove current applicability. Flag superseded, future-effective, undated, or conflicting material for owner confirmation before treating it as governing the decision.
 - Treat summaries, semantic matches, memories, and nearby documents as discovery rather than proof.
 - Never convert an allegation, impression, or model inference into a fact.
 - Never invent policy language, legal requirements, precedent, employee history, or approval.
+- Keep unknowns explicit. Content not reviewed is not a finding of no issue; absent approval or rationale is not rejection or agreement.
 - When sources conflict, preserve the conflict and route it to the correct human owner.
 
 ## Data and Security Boundaries

@@ -126,14 +126,26 @@ def _public_url(value):
     return value
 
 
-def _for_report(value, field=""):
+def _announcement(value, bid_id):
+    if not isinstance(value, str):
+        return False
+    match = re.fullmatch(
+        r"https://www\.zhiliaobiaoxun\.com/content/([0-9]+)/b[0-9]+/([A-F0-9]{40})\?sk=\2&from=skill",
+        value,
+    )
+    return bool(match and match.group(1) == str(bid_id))
+
+
+def _for_report(value, field="", bid_id=None):
+    if field in ("url", "bid_url") and _announcement(value, bid_id):
+        return value
     if field.lower() in {"phone", "mobile", "tel", "telephone", "contact_phone"}:
         masked = re.fullmatch(r"[0-9]{0,3}[*]{3,8}[0-9]{0,4}", str(value))
         return str(value) if masked else ("已隐藏" if value else "")
     if field == "url" or field.endswith("_url"):
         return _public_url(value)
     if isinstance(value, dict):
-        return {key: _for_report(item, key) for key, item in value.items()
+        return {key: _for_report(item, key, value.get("bid_id")) for key, item in value.items()
                 if key.lower() not in {"sk", "sid", "api_key", "token", "access_token",
                                        "device_id", "mac_hash", "x-api-key", "authorization"}}
     if isinstance(value, list):

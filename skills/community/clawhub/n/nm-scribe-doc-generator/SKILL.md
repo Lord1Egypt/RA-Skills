@@ -1,7 +1,7 @@
 ---
 name: doc-generator
 description: Generates or remediates documentation with human-quality writing
-version: 1.10.3
+version: 1.10.6
 triggers:
   - documentation
   - writing
@@ -55,11 +55,15 @@ survives.
 
 ### Vocabulary and Style
 
-Avoid business jargon and linguistic tics like mirrored
-sentence structures or em dash overuse. Use the imperative
-mood for docstrings ("Validate input", not "Validates").
-Do not humanize non-living constructs ("the code wants",
-"the function speaks to").
+Write the plain word a practitioner would say aloud, and vary
+sentence shape so no two in a row share a skeleton. Use the
+imperative mood for docstrings ("Validate input"). Give code a
+mechanism rather than a mind: "the parser accepts nested
+blocks". These are stated as what to do, with the reason in
+reach, because a list of banned forms in the drafting prompt
+costs content: banning one word at generation cut response
+comprehensiveness 14-48% across seven models (arXiv
+2604.13006). The detector in Step 4 carries the bans.
 
 | Instead of | Use |
 |------------|-----|
@@ -120,6 +124,12 @@ For new documentation:
 **Style profile**: [profile name or "default"]
 ```
 
+Give the **Length target** as a number of words. Current
+Claude models default to longer responses, and Anthropic's
+prompting guide for Opus 5 says to prompt for length explicitly,
+since lowering effort does not reliably shorten what it writes.
+A number also lets the result be checked.
+
 The **Thesis** field is required. If you cannot state the
 takeaway in one sentence, the scope is not ready. Audience
 size and read frequency feed the reader-time budget (see
@@ -155,7 +165,13 @@ Apply voice, vocabulary, and structural guidelines.
 
 **Lead with the thesis.** The first paragraph must state the
 single takeaway. If a reader stops after the lead, they should
-still leave with the message. Echo the thesis once in the body
+still leave with the message. This orders the finished text, not
+the thinking: work the content out first, then put its
+conclusion in the lead. A model told to state an answer before
+it reasons loses accuracy, up to a 67% relative drop (arXiv
+2601.22035), and answer-first output schemas cause steep drops
+where reasoning-first ones match free-form (Structure Tax, AACL
+2026). Echo the thesis once in the body
 and once at the close. Cut every other repetition.
 
 Follow the 10 core principles above. For each section:
@@ -164,8 +180,8 @@ Follow the 10 core principles above. For each section:
    a clear instance of it)
 2. Add context only if it adds value (does it carry, instance,
    or bound the thesis?)
-3. Use specific examples (one is proof; two is emphasis;
-   three is filler)
+3. Use specific examples (one is proof, two emphasis,
+   three filler)
 4. Prefer prose over bullets
 5. End when information is complete (no summary padding,
    no "in conclusion" restatements)
@@ -196,6 +212,26 @@ gate does not score. The skill says how to rewrite each one.
 Fix the findings before proceeding, and leave `(low)` and
 `(medium)` hits for a person to judge.
 
+The fix is a second pass over the draft, scoped to what fired:
+rewrite each flagged span and leave every other sentence as
+drafted. Numbers, code, commands, links and named sources come
+through the rewrite unchanged, and a fix that would change one
+is a question for the author. Two-pass generation recovered
+59-96% of the length a constrained single pass lost (arXiv
+2604.13006).
+
+Copy the draft before the fix pass, then check that the fixes
+dropped none of those facts:
+
+```bash
+cp draft.md draft.pre.md        # before the fix pass
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.preservation \
+  draft.pre.md draft.md
+```
+
+It exits 1 and names each lost fact. A deletion the fix meant,
+such as a hallucinated path, is passed with `--allow`.
+
 ### Step 5: Quality Gate
 
 Verify against checklist:
@@ -213,8 +249,8 @@ Document-level (document-economy module):
 - [ ] Thesis stated in the lead, single and clear (2/2)
 - [ ] >80% of sentences carry, instance, bound, or repeat
       the thesis (2/2)
-- [ ] Thesis echoed at least 3 times; non-thesis repetition
-      cut (2/2)
+- [ ] Thesis echoed at least 3 times and non-thesis
+      repetition cut (2/2)
 - [ ] Writing time roughly proportional to (audience size ×
       read frequency × per-read time)
 

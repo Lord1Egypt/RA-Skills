@@ -79,8 +79,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `cricinfo_records`
 
 - **HTTP:** `GET /cricinfo/records`
-- **What:** Get a Cricinfo record table. Returns a bounded table from a Cricinfo records page. `record` is a relative Statsguru record path such as `batting/most_runs_career.html`. `class` must be one of `1`, `2`, `3`, `4`, `5`, `6`, `8`, `9`, `10`, `11`, `12`, `20`, `21`, `22`, or `23`.
-- **Params:** `class` (integer, **required**) — Record match-class. Allowed values: 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 20, 21, 22, 23; `current` (string, optional) — Record currentness selector; `id` (string, optional) — Numeric record subject identifier; `record` (string, **required**) — Relative Statsguru record path; `type` (string, optional) — Record subject type
+- **What:** Get a Cricinfo record table. Returns a bounded table from a Cricinfo records page. `record` is a relative Statsguru record path such as `batting/most_runs_career.html`. `class` must be one of `1`, `2`, `3`, `4`, `5`, `6`, `8`, `9`, `10`, `11`, `12`, `20`, `21`, `22`, or `23`. Record tables are scoped to one subject, so `id` and `type` are required, for example `id=6` with `type=team` for India or `id=2023` with `type=year`; list team ids with the records index endpoint.
+- **Params:** `class` (integer, **required**) — Record match-class. Allowed values: 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 20, 21, 22, 23; `current` (string, optional) — Record currentness selector; `id` (string, **required**) — Numeric record subject identifier, such as a team id or a year; `record` (string, **required**) — Relative Statsguru record path; `type` (string, **required**) — Record subject type, such as team or year
 
 ### `cricinfo_records_index`
 

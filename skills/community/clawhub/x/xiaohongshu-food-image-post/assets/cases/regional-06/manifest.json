@@ -1,0 +1,65 @@
+{
+  "id": "regional-06",
+  "category": "regional",
+  "title": "这是只有闽南人才懂笑点在哪的一集：",
+  "source_url": "https://www.xiaohongshu.com/explore/6abde36f000000000200d40a",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "这是只有闽南人才懂笑点在哪的一集：",
+  "declared_image_count": 4,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325p2iudel6605np505508j1m1m6hsdo",
+      "status": "saved",
+      "width": 576,
+      "height": 766,
+      "format": "webp",
+      "path": "assets/cases/regional-06/page-01.webp",
+      "bytes": 30856,
+      "sha256": "67afff162f1fa00e2849e95ee0be49ce2b73ba7366c771d4e7f054bf6d26b06e"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325qac94vkq205np505508j1majp0rf8",
+      "status": "saved",
+      "width": 576,
+      "height": 760,
+      "format": "webp",
+      "path": "assets/cases/regional-06/page-02.webp",
+      "bytes": 15154,
+      "sha256": "6fc155acf9c81edd0c883e19fd9a82e67e83f0d989a201a37acf2174d78a94b5"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325p2iudel66g5np505508j1m7pf4rao",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-06/page-03.webp",
+      "bytes": 98196,
+      "sha256": "d8e7d768a7e8b2658e4d75efb3fcd2a7e9ff8885175a52d31fb2e6891842486e"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325qao7ejlg005np505508j1mjp99rlo",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-06/page-04.webp",
+      "bytes": 53102,
+      "sha256": "c8e3f9335678e75b07714a83bc305e201b05c5ce299116f1d08b327dbb5770fb"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/regional-06/source-screenshot.png",
+    "status": "saved",
+    "bytes": 317981
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

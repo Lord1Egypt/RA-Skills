@@ -1,18 +1,10 @@
 #!/usr/bin/env node
 
 const search = require("../api/search");
-const token = require("../utils/token");
 const utils = require("../utils/utils");
 const validator = require("../validate/keyword");
-const { parseCliArgs, buildHelp } = require("../utils/args");
-const {
-  emitError,
-  emitEmpty,
-  buildSuccessEnvelope,
-  finishSuccess,
-  emitUncaught,
-} = require("../utils/output");
-const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
+const { buildHelp } = require("../utils/args");
+const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
   flags: {
@@ -71,9 +63,6 @@ const SCHEMA = {
   positionalKey: "keyword",
 };
 
-const AUTH_MESSAGE =
-  "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符";
-
 const KEYWORD_MESSAGE =
   '关键词不合法: 需 1-50 个字符, 不能是链接, 不含 < > " \'';
 
@@ -82,8 +71,7 @@ function printHelp() {
     buildHelp(SCHEMA, "node scripts/kuaishou/search-cli.js <关键词> [选项]", [
       "node scripts/kuaishou/search-cli.js -k AI",
       'node scripts/kuaishou/search-cli.js --keyword "AI 模型" --sort 2 --time 7 --limit 20',
-,
-      `node scripts/kuaishou/search-cli.js --json-args "{\"keyword\":\"AI 教程\",\"sort\":2,\"limit\":20}"`
+      `node scripts/kuaishou/search-cli.js --json-args "{\"keyword\":\"AI 教程\",\"sort\":2,\"limit\":20}"`,
     ]) +
       "\r\n\r\n注意:\r\n" +
       '  - 关键词 1-50 个字符，不能是链接，不含 < > " \'\r\n' +
@@ -95,128 +83,68 @@ function printHelp() {
   );
 }
 
-async function main() {
-  const startTime = Date.now();
-  const args = process.argv.slice(2);
-  if (await handleEarlyFlags(args, "search")) return;
-  if (args.length === 0) {
-    printHelp();
-    emitError("search", "INVALID_ARGS", "缺少命令参数", 2, startTime);
-    return;
-  }
+runCommand({
+  name: "search",
+  schema: SCHEMA,
+  printHelp,
+  failLabel: "搜索失败",
+  prepare(parsed) {
+    let { keyword, sort, time, duration, limit } = parsed;
+    const keywordRaw = keyword;
 
-  let parsed;
-  try {
-    parsed = parseCliArgs(args, SCHEMA);
-  } catch (error) {
-    utils.printError(`参数解析错误: ${error.message}`);
-    printHelp();
-    emitError(
-      "search",
-      "INVALID_ARGS",
-      `参数解析错误: ${error.message}`,
-      2,
-      startTime,
-    );
-    return;
-  }
-  if (parsed._help) {
-    printHelp();
-    return;
-  }
-
-  let { keyword, sort, time, duration, limit } = parsed;
-  const keywordRaw = keyword;
-
-  utils.printBanner();
-  utils.printInfo(`原始关键词: ${keywordRaw}`);
-  keyword = validator.normalizeKeyword(keyword);
-  if (!validator.isKeywordValid(keyword)) {
-    utils.printError(KEYWORD_MESSAGE);
-    emitError("search", "INVALID_KEYWORD", KEYWORD_MESSAGE, 2, startTime, {
-      command: "search",
-      keyword_raw: keywordRaw,
-      keyword,
-      sort,
-      time,
-      duration,
-      limit,
-    });
-    return;
-  }
-  utils.printInfo(`清洗后关键词: ${keyword}`);
-  try {
-    [sort, time, duration, limit] = validator.assertSearchOptions(
-      sort,
-      time,
-      duration,
-      limit,
-    );
-  } catch (error) {
-    utils.printError(error.message);
-    emitError("search", "INVALID_ARGS", error.message, 2, startTime, {
-      command: "search",
-      keyword_raw: keywordRaw,
-      keyword,
-      sort,
-      time,
-      duration,
-      limit,
-    });
-    return;
-  }
-  utils.printInfo(
-    `排序: ${sort}, 发布时间: ${time}, 作品时长: ${duration}, 数量: ${limit}`,
-  );
-
-  if (parsed.dry_run === true) {
-    const dryRequest = { command: "search" };
-    for (const [k, v] of Object.entries(parsed)) {
-      if (k.startsWith("_") || k === "dry_run" || k === "save") continue;
-      dryRequest[k] = v;
+    utils.printInfo(`原始关键词: ${keywordRaw}`);
+    keyword = validator.normalizeKeyword(keyword);
+    if (!validator.isKeywordValid(keyword)) {
+      throw new CliFail("INVALID_KEYWORD", KEYWORD_MESSAGE, 2, {
+        command: "search",
+        keyword_raw: keywordRaw,
+        keyword,
+        sort,
+        time,
+        duration,
+        limit,
+      });
     }
-    if (typeof keyword !== "undefined") dryRequest.keyword = keyword;
-    if (typeof url !== "undefined") dryRequest.url = url;
-    if (typeof limit !== "undefined") dryRequest.limit = limit;
-    if (typeof category !== "undefined") dryRequest.category = category;
-    if (typeof type !== "undefined") dryRequest.type = type;
-    if (typeof sort !== "undefined") dryRequest.sort = sort;
-    if (typeof time !== "undefined") dryRequest.time = time;
-    if (typeof duration !== "undefined") dryRequest.duration = duration;
-    if (typeof content !== "undefined") dryRequest.content = content;
-    if (typeof publishTime !== "undefined") dryRequest.publishTime = publishTime;
-    emitDryRun("search", dryRequest, startTime);
-    return;
-  }
+    utils.printInfo(`清洗后关键词: ${keyword}`);
+    try {
+      [sort, time, duration, limit] = validator.assertSearchOptions(
+        sort,
+        time,
+        duration,
+        limit,
+      );
+    } catch (error) {
+      throw new CliFail("INVALID_ARGS", error.message, 2, {
+        command: "search",
+        keyword_raw: keywordRaw,
+        keyword,
+        sort,
+        time,
+        duration,
+        limit,
+      });
+    }
+    utils.printInfo(
+      `排序: ${sort}, 发布时间: ${time}, 作品时长: ${duration}, 数量: ${limit}`,
+    );
 
-  const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
-  if (tokenValue === "") {
-    emitError("search", "AUTH_REQUIRED", AUTH_MESSAGE, 3, startTime, {
-      command: "search",
-      keyword_raw: keywordRaw,
-      keyword,
-      sort,
-      time,
-      duration,
-      limit,
-    });
-    return;
-  }
-
-  const searchRequest = {
-    command: "search",
-    keyword_raw: keywordRaw,
-    keyword,
-    sort,
-    time,
-    duration,
-    limit,
-  };
-  let searchTask = null;
-  let cost;
-  try {
+    return {
+      request: {
+        command: "search",
+        keyword_raw: keywordRaw,
+        keyword,
+        sort,
+        time,
+        duration,
+        limit,
+      },
+      ctx: { keyword, sort, time, duration, limit },
+    };
+  },
+  async execute(token, prepared) {
+    const { keyword, sort, time, duration, limit } = prepared.ctx;
     const taskId = await search.createSearchTask(
-      tokenValue,
+      token,
       keyword,
       sort,
       time,
@@ -224,49 +152,26 @@ async function main() {
       limit,
     );
     utils.printSuccess("搜索任务创建成功, 正在搜索中...");
-    ({ results: searchTask, cost } = await search.getSearchTask(
-      tokenValue,
+    return search.getSearchTask(
+      token,
       keyword,
       sort,
       time,
       duration,
       limit,
       taskId,
-    ));
-  } catch (error) {
-    utils.printError(`搜索失败: ${error.message}`);
-    emitError(
-      "search",
-      error.code || "UNKNOWN",
-      error.message,
-      error.name === "AuthError" ? 3 : 1,
-      startTime,
-      searchRequest,
     );
-    return;
-  }
-
-  if (!Array.isArray(searchTask) || searchTask.length === 0) {
-    utils.printInfo("没有找到匹配的视频");
-    emitEmpty("没有找到匹配的视频", startTime, searchRequest, cost);
-    return;
-  }
-
-  const finalOutput = buildSuccessEnvelope(
-    "搜索任务完成",
-    startTime,
-    searchRequest,
-    searchTask,
-    cost,
-  );
-  await finishSuccess(finalOutput, {
-    logFilename: `${startTime}_${keyword}_${sort}_${time}_${duration}_${limit}_search.json`,
-    stderrMessage: `搜索任务完成, 共返回 ${finalOutput.results.length} 条结果`,
-    save: parsed.save === true,
-  });
-}
-
-main().catch((error) => {
-  utils.printError(error.message || String(error));
-  emitUncaught("search", error);
+  },
+  isEmpty(results) {
+    return !Array.isArray(results) || results.length === 0;
+  },
+  emptyMessage: "没有找到匹配的视频",
+  successMessage: "搜索任务完成",
+  logFilename(prepared, startTime) {
+    const { keyword, sort, time, duration, limit } = prepared.ctx;
+    return `${startTime}_${keyword}_${sort}_${time}_${duration}_${limit}_search.json`;
+  },
+  stderrMessage(_prepared, _results, envelope) {
+    return `搜索任务完成, 共返回 ${envelope.results.length} 条结果`;
+  },
 });

@@ -5,6 +5,10 @@ description: Compact q8 Karpathy-inspired agentic coding guidance. Use when you 
 
 # Karpathy Agentic Guidelines - Q8 Compact
 
+When the scope is uncertain, identify the one mistake that would be most
+expensive to undo and the smallest test that would catch it. For a clear,
+reversible edit, do the work and check the result without staging a review.
+
 ## Overview
 
 Use agents for generation and iteration.

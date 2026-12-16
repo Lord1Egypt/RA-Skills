@@ -1,105 +1,121 @@
 #!/usr/bin/env python3
 """MiMo V2.5 TTS — 文本描述定制音色 (mimo-v2.5-tts-voicedesign)"""
 
+from __future__ import annotations
+
 import argparse
-import base64
-import os
 import sys
-from pathlib import Path
+from typing import Optional, Sequence
 
 try:
-    from openai import OpenAI
-    HAS_OPENAI = True
-except ImportError:
-    HAS_OPENAI = False
-    import json
-    import urllib.request
-
-API_BASE = os.getenv("MIMO_API_BASE", "https://token-plan-cn.xiaomimimo.com/v1")
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="MiMo V2.5 TTS 文本描述定制音色")
-    parser.add_argument("--text", required=True, help="要合成的文本")
-    parser.add_argument("--context", required=True,
-                        help="音色描述 / 自然语言风格控制指令（导演模式）")
-    parser.add_argument("--output",
-                        default=os.getenv("MIMO_OUTPUT", "output.mp3"),
-                        help="输出音频路径 (默认: output.mp3)")
-    parser.add_argument("--format", default="mp3", choices=["wav", "mp3", "ogg"],
-                        help="音频格式 (默认: mp3)")
-    return parser.parse_args()
-
-
-def _get_api_key() -> str:
-    api_key = os.environ.get("MIMO_API_KEY")
-    if not api_key:
-        print("MIMO_API_KEY is not set. Get your key at https://platform.xiaomimimo.com/", file=sys.stderr)
-        sys.exit(1)
-    return api_key
-
-
-def _call_api_via_urllib(api_key: str, payload: dict) -> bytes:
-    data = json.dumps(payload).encode()
-    req = urllib.request.Request(
-        f"{API_BASE}/chat/completions",
-        data=data,
-        headers={"Content-Type": "application/json", "api-key": api_key},
-        method="POST",
+    from _mimo_client import (
+        ALLOWED_OUTPUT_FORMATS,
+        OFFICIAL_ENDPOINTS,
+        MimoTtsError,
+        call_tts_api_detailed,
+        get_api_key,
+        resolve_output_path,
+        write_audio_atomic,
     )
+except ImportError:
+    from scripts._mimo_client import (
+        ALLOWED_OUTPUT_FORMATS,
+        OFFICIAL_ENDPOINTS,
+        MimoTtsError,
+        call_tts_api_detailed,
+        get_api_key,
+        resolve_output_path,
+        write_audio_atomic,
+    )
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="MiMo V2.5 TTS 文本描述定制音色 (mimo-v2.5-tts-voicedesign)",
+        epilog=(
+            "安全提示: 本脚本会将文本与音色描述通过 HTTPS 发送至小米 MiMo 官方云端 API "
+            "(默认 api.xiaomimimo.com，可选 --region cn 切换至 token-plan-cn.xiaomimimo.com)。请勿提交高度机密或未授权内容。"
+        ),
+    )
+    parser.add_argument(
+        "--text",
+        default=None,
+        help="要合成的文本（开启 --optimize-text-preview 时可省略，由模型自动生成贴合音色的试听文案）",
+    )
+    parser.add_argument(
+        "--context",
+        required=True,
+        help="音色描述 / 自然语言风格控制指令（支持中英文，建议 1-4 句）",
+    )
+    parser.add_argument(
+        "--optimize-text-preview",
+        action="store_true",
+        help="开启官方试听文案优化 (audio.optimize_text_preview=true)，自动润色或生成贴合音色的文本",
+    )
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="输出音频路径（默认读取 MIMO_OUTPUT，否则按格式自动命名如 output.mp3 / output.wav）",
+    )
+    parser.add_argument(
+        "--format",
+        default="mp3",
+        choices=list(ALLOWED_OUTPUT_FORMATS),
+        help="音频格式 (默认: mp3；官方支持 mp3/wav/pcm/pcm16)",
+    )
+    parser.add_argument(
+        "--region",
+        default=None,
+        choices=sorted(OFFICIAL_ENDPOINTS.keys()),
+        help="小米 MiMo 官方集群区域 (global: api.xiaomimimo.com [默认] / cn: token-plan-cn.xiaomimimo.com)",
+    )
+    parser.add_argument(
+        "--max-retries",
+        type=int,
+        default=3,
+        help="遇到限流或临时网络错误时的最大重试次数 (默认: 3)",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            body = json.loads(resp.read())
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode(errors="replace")
-        print(f"API error {exc.code}: {err_body}", file=sys.stderr)
-        sys.exit(1)
-    except Exception as exc:
-        print(f"API call failed: {exc}", file=sys.stderr)
-        sys.exit(1)
-    audio_b64 = body.get("choices", [{}])[0].get("message", {}).get("audio", {}).get("data")
-    if not audio_b64:
-        print("No audio data returned", file=sys.stderr)
-        sys.exit(1)
-    return base64.b64decode(audio_b64)
+        if not args.text and not args.optimize_text_preview:
+            raise MimoTtsError("请提供 --text，或开启 --optimize-text-preview 由模型自动生成试听文本。")
 
+        output_path = resolve_output_path(args.output, args.format)
+        api_key = get_api_key()
 
-def main() -> None:
-    args = parse_args()
-    api_key = _get_api_key()
-    fmt = args.format
+        messages = [{"role": "user", "content": args.context}]
+        if args.text:
+            messages.append({"role": "assistant", "content": args.text})
 
-    messages = [
-        {"role": "user", "content": args.context},
-        {"role": "assistant", "content": args.text},
-    ]
+        audio_cfg = {"format": args.format}
+        if args.optimize_text_preview:
+            audio_cfg["optimize_text_preview"] = True
 
-    payload = {
-        "model": "mimo-v2.5-tts-voicedesign",
-        "messages": messages,
-        "audio": {"format": fmt},  # voicedesign 不需要指定 voice
-    }
+        payload = {
+            "model": "mimo-v2.5-tts-voicedesign",
+            "messages": messages,
+            "audio": audio_cfg,
+        }
+        result = call_tts_api_detailed(
+            payload,
+            api_key,
+            region=args.region,
+            max_retries=args.max_retries,
+        )
+        write_audio_atomic(output_path, result.audio_bytes)
+        if result.final_text_preview:
+            print(f"[MiMo TTS] 优化后试听文本: {result.final_text_preview}", file=sys.stderr)
+    except MimoTtsError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
-    if HAS_OPENAI:
-        client = OpenAI(api_key=api_key, base_url=API_BASE)
-        try:
-            completion = client.chat.completions.create(**payload)
-        except Exception as exc:
-            print(f"API call failed: {exc}", file=sys.stderr)
-            sys.exit(1)
-        message = completion.choices[0].message
-        if message.audio is None or not getattr(message.audio, "data", None):
-            print("No audio data returned", file=sys.stderr)
-            sys.exit(1)
-        audio_data = base64.b64decode(message.audio.data)
-    else:
-        audio_data = _call_api_via_urllib(api_key, payload)
-
-    output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(audio_data)
     print(output_path)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

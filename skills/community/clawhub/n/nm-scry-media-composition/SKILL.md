@@ -2,7 +2,7 @@
 name: media-composition
 description: |
   Combines GIFs and videos into vertical or grid composites with ffmpeg. Use for multi-part tutorial media
-version: 1.10.3
+version: 1.10.6
 triggers:
   - composition
   - ffmpeg

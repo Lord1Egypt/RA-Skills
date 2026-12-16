@@ -2,28 +2,11 @@
 
 ## 按任务交付
 
-先写结论、实际改动和阻碍，再给出支撑结论的证据。按检查范围选择内容，无需每次生成完整报告：
-
-- **依赖升级**：原解析版 → 实际解析版、目标与来源、锁文件/还原结果及兼容验证。SDK、TFM 和运行时分开说明。
-- **风险发现**：影响、依据位置、confirmed/heuristic/unknown、处理及验证。框架风险与 CI/Release 发现分开；`notice` 和已接受偏离不计入 P0/P1/P2。
-- **CI 与发布**：所测提交、实际执行的 job、产物和更新链路，区分本机、托管 runner 与设备验收。
-- **性能**：同一环境下的前后测量；无数据时写待测。
-
-保留影响结论的采集失败、未验证范围和具体复查条件。只读任务交付发现与建议，实施任务说明做了什么、如何验证。
+先说明范围、发现与影响，再列实际改动、实测证据、阻碍和复查条件。只读任务给出文件位置与建议；多应用分开列明。未经运行的产物标为待验。
 
 ## 事实与推断
 
-- 目标表内的组件按技能规定的 major 核对。npm 的上游 latest 指 dist-tag，Cargo 的上游稳定版排除 yanked 和预发布。报告的 targetStable 用于寻找该 major 的最新稳定候选，实际采用值以应用锁文件和兼容验证为准。
-- Tauri 配对按应用在本地比较，离线也可核对。核心 API 比较 major.minor，官方插件比较完整版本。双侧声明存在但解析值缺失或有多个候选时，`compatibility` 标记 `unknown`，需要从实际依赖树确认。
-- 当前版本由锁文件/实际安装/已发布产物分别提供，不以声明下界冒充实际版本。
-- `usageHints` 是代码形字符串命中，不是调用图、漏洞可达性或语义证明；无匹配不等于无影响。
-- `ciFindings` 不能解析完整 YAML（`confidence: heuristic`）；可能命中字符串或脚本文本。必须人工阅读上下文，追踪 reusable workflows。
-- `latestReleaseTag` 取自 `releases/latest`。缺少可解析的 release 时，`latestMajor` 取前 100 个标签中最高的 `vN`，只作线索。`suggestedPin` 沿用现有 SHA 或标签精度。无法从本批记录确定同形式目标时返回 `null`。标签满 100 个时会标记 `tagListingTruncated`，需要时分页核验。
-- `collectionComplete` 只描述脚本的有界事实采集，不包括插件所有 changelog、CVE 数据库、构建、签名、性能或真实更新测试。
-- `.NET` 的 TFM/EOL 来自官方 release metadata；`global.json` 的 `rollForward` 结论按官方语义（只有 `latest*` 保证选到最新，默认是 `patch`）。脚本不执行 `dotnet`/MSBuild，项目旁最近的 global.json 只是静态线索；CLI 从命令的工作目录向上查找，用实际构建目录里的 `dotnet --version` 核验；`netstandard` 是库 TFM、`net4x` 是 .NET Framework，都不走 .NET 运行时 EOL 数据。
-- 扫描跳过符号链接或不可读目录时，那些子树没有被审计：`collectionComplete` 为 false、退出码 2，文本报告的 Heads-up 会逐条列出（JSON 的 `scan.skipped` 保留完整清单）。
-- `scan.excluded` 列出审计器固定跳过的生成目录名及 `.git` 元数据。扫描读取工作区实际文件，包含 Git 忽略的本地配置。
-- Node 支持阶段来自官方 release schedule。审计器按行定位版本声明，CI 实际选择的 Node 要结合 `setup-node` 步骤判断。发现 ID 与分级见 [CI 排查](ci-traps.md)。
+分清声明范围、锁定值、实际安装版本与上游目标。用 CI 日志复核启发式结果，注明推断和未覆盖路径。SDK 从构建目录运行 dotnet --version 核对，项目旁的 global.json 只是线索。区分 SDK、TFM、运行时与支持期；netstandard 和 .NET Framework 不套用 .NET 运行时 EOL。退出 2、限流、离线或截断保留已有证据，不能据此宣称已覆盖。
 
 ## 基线策略
 
@@ -33,7 +16,7 @@
 
 审核默认输出终端。需要保存 JSON 时追加 `--out "<现有目录>/audit-YYYYMMDD.json"`。脚本要求父目录已存在，并拒绝覆盖同名文件。只读评估需要文件交付时，默认写到项目外。用户指定已有的项目内忽略目录时，沿用该目录。可写任务可建立专用忽略目录，例如 `desktop/release/audit-reports/YYYYMMDD/`。已有未提交报告在用户要求整理时再移动。
 
-基线可选，用于下次减少重复阅读 release；不需要跨次比较时只输出终端结果即可，不必每次产生文件。需要保留时，先审阅 audit JSON，再在同一忽略目录内运行 `node "{SKILL_DIR}/scripts/review-baseline.mjs" "<audit.json>" "<report-dir>/.desktop-app-standard-review-YYYYMMDD.json" --confirm-reviewed`；后续在 `audit.mjs` 通过 `--since-baseline "<review.json>"` 传入该文件。脚本拒绝离线/采集失败/截断的报告和覆盖现有文件；不同项目路径不能复用。
+基线可选，用于下次减少重复阅读 release；不需要跨次比较时只输出终端结果即可，不必每次产生文件。需要保留时，先审阅 audit JSON，再在同一忽略目录内运行 `node "{SKILL_DIR}/scripts/review-baseline.mjs" "<audit.json>" "<report-dir>/.desktop-app-standard-review-YYYYMMDD.json" --confirm-reviewed`；后续在 `audit.mjs` 通过 `--since-baseline "<review.json>"` 传入该文件。只有在线完整报告可生成基线。确认 collectionComplete 为布尔值 true，逐项核对 framework 与 tag。输出文件不得已存在；复查时项目路径必须一致。遇到格式错误应从原报告重新生成，避免手工改写完成标记。
 
 基线储存已审阅 release ID，不储存“已修复”。`--since-baseline` 只标注 reviewed=true/false；仍计算当前依赖、上游、CI 和兼容性。不要只输出未读 release 而隐藏长期未处理风险。
 

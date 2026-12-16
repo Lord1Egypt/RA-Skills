@@ -11,11 +11,12 @@ what was actually observed, and what the user can do. Use the user's language.
 
 Notify the user immediately when human verification is detected, with the
 original page link when captured and a concrete request to complete it in the
-connected browser and reply “已完成，继续”. Merely announcing that the source
+connected browser and tell you when they are done (in Chinese, “已完成，继续”). Merely announcing that the source
 was stopped and continuing elsewhere is not this hand-off. Keep the request
 pending until the user responds; never simulate their confirmation in a test.
 
-Keep that page open and bring it forward in the user's daily browser, reusing
+Keep the exact page open in the background. Give its title so the user can find
+it without switching their active window. Use the daily browser, reusing
 the selected profile and its login state. Do not close it when the read fails,
 the tool exits or the browser session stops. The bundled readers release such
 tabs from their automatic cleanup. Never close the browser or any original user
@@ -24,7 +25,7 @@ user's manual action without performing another automated read.
 
 | Observed state | Hand-off |
 |---|---|
-| A confirmed missing login | Tell the user to click Login/登录 on the page already open in their daily browser, finish login, then reply “已完成，继续”. Do not ask them to run a terminal command. |
+| A confirmed missing login | Name the site and the daily browser window. Ask the user to click Login/登录, finish login, then reply “已登录”. See the message in [daily-browser.md](daily-browser.md). |
 | A guest-group message such as `抱歉，您所在的用户组(游客)无法进行此操作` | Tell the user this site requires login. Do not call it an empty result or retry a working connection; the page's explicit guest state overrides a stale cached login flag. |
 | CAPTCHA, Cloudflare challenge or slider | Ask the user to open that site in the same connected browser and complete the displayed human verification. This does not establish that a login is missing. |
 | Human verification stays loading, including `验证成功。正在等待 … 响应` | Tell the user the page is still held at human verification and ask them to inspect/finish it. A tool timeout does not turn this into an ordinary loading retry. |
@@ -33,22 +34,41 @@ user's manual action without performing another automated read.
 
 For example, with a confirmed Nowcoder login requirement:
 
-> 牛客需要登录。请在已打开的牛客页面点击“登录”；完成后回复“已完成，继续”，我会接着读取。
+> 牛客需要登录。请在你平时用的 Chrome 窗口切到牛客页面，点「登录」。登录后回复「已登录」，我就继续在这里找。
 
-With an observed Indeed challenge:
+With an observed Indeed challenge, in English:
+
+> Indeed is asking for a human check. Please complete it on the open Indeed page and tell me when you're done; I'll continue the search and keep the results found so far.
+
+In Chinese:
 
 > Indeed 需要人机验证。请在已打开的 Indeed 页面完成验证；完成后回复“已完成，继续”，我会接着检索，已找到的结果会保留。
 
 If the browser tool is disconnected, explain and resolve that separately. A
 working bridge is not proof of a logged-in or verified website session.
 
+For a Sogou WeChat challenge, identify the actual tab (搜狗搜索 or 元宝搜索)
+and the query. For example:
+
+> 搜狗微信查“北京 数据产品经理 招聘”时需要验证。我把「搜狗搜索」页留在了后台。请在这个页面完成验证，回复“好了”后我会接着查原文。
+
+After a clear completion reply such as “好了”, continue without requesting
+the search brief again. Register the linked round below. Check the verified
+result page first if available. If the tab is gone or a fresh search receipt
+is needed, use the same registered query for the single access check. For an
+interrupted article download, resume from the original link. Read the matching
+article body and verify the account and date. Keep earlier successful reads.
+
 ## 2. Wait, while keeping completed work
 
 Keep the original `raw/`, `journal.jsonl`, brief and collected rows unchanged.
 Record the pending hand-off in `recovery.md` within that workspace: site, actual
 error, requested action and `awaiting_user`. Do not store cookies or credentials.
-You may continue other already-authorized sources that have not refused access.
-If all sources are paused, wait for the user instead of declaring the task done.
+For login, wait for the user's reply before continuing the search. If they
+explicitly opt out, preserve the reply, continue with sources that need no
+login and name the omitted sites in the report. For other interruptions,
+independent already-authorized sources can continue where possible. Keep the
+handoff pending in chat.
 
 The previous user request plus the user's explicit reply that the action is done
 and they want to continue is enough; do not make them repeat their region, role
@@ -93,8 +113,8 @@ round's shortlist is validated against its own journal.
 
 If access is refused again, record the new refusal, pause and report it. Do not
 loop automatically or treat the earlier confirmation as permission for unlimited
-new rounds. Ask for a new user action or offer another source/pasted JD/partial
-results. Only use direction-level degraded output when the user chooses it or
+new rounds. Ask for the next user action. Use a pasted job description if the
+user chooses that option. Only use direction-level degraded output when the user chooses it or
 recovery is unavailable, explaining which sources remain inaccessible.
 
 ## What the scripts can prove

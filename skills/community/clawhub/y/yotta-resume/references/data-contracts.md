@@ -54,6 +54,23 @@ python scripts/contract_validate.py --root data --format json
 题目 ID 唯一性、当前问题、当前阶段、答案数组、题库版本漂移和原子写入。
 会话不保存整份简历原文，回答中的手机号和邮箱会在落盘前打码。
 
+## 新鲜度提示
+
+`last_verified_at` 与 `stale_after_days` 用于提醒数据该复核了，不是运行时
+硬门禁。超过建议周期的来源或题目会进入 `warnings`（`SOURCE_EXPIRED` /
+`QUESTION_STALE`），`contracts` 与 `doctor` 仍然 PASS，模拟面试也继续使用
+这些题目，不会静默减少题量。
+
+需要发布前严格门禁时加 `--strict`，把新鲜度提示升级为错误：
+
+```bash
+python scripts/contract_validate.py --root data --strict --format json
+```
+
+`doctor` 的 `source_freshness` 检查会汇总超过建议周期的数量；按提示运行
+`sources check` / `sources fetch` 刷新即可。题库日期按真实复核结果更新，
+不为了消除提示而回填未经复核的日期。
+
 ## 安全边界
 
 - 默认策略为 `deny`。

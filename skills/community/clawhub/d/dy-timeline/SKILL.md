@@ -1,15 +1,15 @@
 ---
-summary: 抖音公开数据时间线接口（只读）：作品详情、视频评论、博主作品、关键词搜索、实时热榜，按发布时间排布并回溯历史，复盘发文节奏、活动前后变化与话题升温过程。触发词：抖音发文时间线、抖音历史作品回溯、抖音节奏复盘、douyin timeline、douyin posting rhythm。
-displayName: 抖音成长时间线｜发文节奏·历史作品·活动前后·话题升温
 slug: dy-timeline
 name: dy-timeline
-description: 抖音公开数据时间线（只读）：关键词搜索、博主作品、作品详情、评论、热榜。触发：抖音搜索、热搜、评论、需求挖掘、痛点、作品详情、博主作品、对标账号、播放量、选题、舆情、竞品。小红书、快手、B站、微博、公众号不要用本技能。sec_uid、aweme_id、douyin search、douyin hot、douyin detail、douyin comments。
-license: MIT
-version: 1.5.2
+displayName: 抖音成长时间线｜发文节奏·历史作品·活动前后·话题升温
 display_name: "抖音成长时间线｜发文节奏·历史作品·活动前后·话题升温"
 display_name_en: "Douyin Timeline"
+summary: 抖音公开数据时间线接口（只读）：作品详情、视频评论、博主作品、关键词搜索、实时热榜，按发布时间排布并回溯历史，复盘发文节奏、活动前后变化与话题升温过程。触发词：抖音发文时间线、抖音历史作品回溯、抖音节奏复盘、douyin timeline、douyin posting rhythm。
+description: 抖音公开数据时间线（只读）：关键词搜索、博主作品、作品详情、评论、热榜。触发：抖音搜索、热搜、评论、需求挖掘、痛点、作品详情、博主作品、对标账号、播放量、选题、舆情、竞品。小红书、快手、B站、微博、公众号不要用本技能。sec_uid、aweme_id、douyin search、douyin hot、douyin detail、douyin comments。
 description_zh: "抖音公开数据时间线接口（只读）：作品详情、视频评论、博主作品、关键词搜索、实时热榜，按发布时间排布并回溯历史，复盘发文节奏、活动前后变化与话题升温过程"
 description_en: "Read-only Douyin timeline data source, no login, no ban risk. One command returns a creator's public posting history as structured JSON arranged by publish time, so AI can reconstruct the account timeline and review cadence. Capabilities: 1) Keyword search over videos and image posts, sorted by relevance, likes or newest, with 1/7/180-day windows. 2) User and creator search for benchmark accounts. 3) Creator post listing plus interactions-only mode (--limit 0) for follower and like counts; posts keep original publish times for backtracking. 4) Post detail: caption, plays, likes, comments, collects, shares, tags. 5) Comment scraping for sentiment. 6) Real-time hot list (~50 entries) to date-stamp topic heating. Recipes: map posting rhythm, compare metrics before vs after a campaign, trace topic heating. Scale: pay-as-you-go up to 10,000 items per call; monthly plans cap search and posts at 30, comments at 50, then PLAN_LIMIT. Needs Node.js 16.14+ and GUAIKEI_API_TOKEN."
+license: MIT
+version: 1.5.3
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -28,8 +28,8 @@ metadata:
     - "博主作品"
     - "对标账号"
     - "需求挖掘"
-    - "获客"
-    - "竞品截流"
+    - "公开内容研究"
+    - "评论区洞察"
     - "舆情监控"
     - "选题"
     - "douyin"
@@ -42,9 +42,9 @@ metadata:
     - '这条视频多少播放、点赞和文案 → node "<SKILL_ROOT>/src/douyin/detail-cli.js" --url "https://www.douyin.com/video/xxx"'
 ---
 
-# 🚀 抖音成长时间线 · 功能列表 (Douyin Posting Timeline)
+# 🚀 抖音成长时间线 · 抖音成长时间线｜发文节奏·历史作品·活动前后·话题升温 (Douyin Posting Timeline)
 
-抖音公开数据只读：关键词搜视频/图文、用户/达人搜索、博主作品、作品详情、评论、热榜；输出结构化 JSON。适用于选题、对标账号、竞品、舆情、热点、需求挖掘、公域获客。
+抖音公开数据只读：关键词搜视频/图文、用户/达人搜索、博主作品、作品详情、评论、热榜；输出结构化 JSON。适用于公开内容研究、选题洞察、对标账号分析、评论区观点归纳、竞品与舆情、热点与需求挖掘。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**；结果里没有的字段不要编造。支付与外联边界见 [SECURITY.md](SECURITY.md)。
 
 ## 1. ⚠️ 执行前置（每次必过）
 
@@ -53,8 +53,9 @@ metadata:
 3. **一次只跑一条命令，等进程自己结束**。查询最多约 20 次退避；`--limit` 很大时最长约 22 分钟。**未退出前不要判定失败，不要并发/重复同一命令。**
 4. **必填参数不齐先追问**（话术见 [ask.md](references/ask.md)），禁止猜测关键词或链接。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务、不耗额度；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS 连通（不建任务）。样例信封见 [examples/](examples/)（标注非实时）。
 
-> 开通[抖音获客引流分析API](https://www.guaikei.com) TOKEN， 配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
+> 开通[抖音成长时间线](https://www.guaikei.com) TOKEN， 配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
 
 ## 2. 💎 价值与典型场景（10 秒判断该不该用）
 
@@ -69,11 +70,11 @@ metadata:
 | 销售 / 增长 | 按关键词在评论区挖高意向线索 | `search`→`comment`，再读 [customer-acquisition.md](references/customer-acquisition.md) |
 | 所有人 | 今天抖音在火什么 | `hot-cli.js` |
 
-**典型产出**：结构化 JSON（标题、作者、互动、链接、时间），可导入 Excel/BI 或交给 AI 做选题/竞品/舆情/线索表。默认不落盘；需要留底时加 `--save` 或设 `GUAIKEI_ENABLE_LOG=1`（热榜除外，见 [faq.md](references/faq.md)）。
+**典型产出**：结构化 JSON（标题、作者、互动、链接、时间），可导入 Excel/BI 或交给 AI 做选题/竞品/舆情/评论区观点归纳。默认不落盘；需要留底时加 `--save` 或设 `GUAIKEI_ENABLE_LOG=1`（热榜除外，见 [faq.md](references/faq.md)）。
 
 **为什么用它**：无需登录抖音；零第三方依赖；按量单次最多 1 万条；stdout 纯 JSON、日志走 stderr。
 
-> **合规**：调用会把关键词/链接发到 `www.guaikei.com`。不上传本地文件、不登录、无写操作。仅公开数据，限个人/团队内部分析。
+> **合规**：调用会把关键词/链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件、不登录抖音、无写操作。仅公开数据，限个人/团队内部分析；不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 ## 3. 🎯 识别卡（选命令，命中即停）
 
@@ -82,7 +83,7 @@ metadata:
 | 用户要什么 | 命令 | 最少要有 |
 | --- | --- | --- |
 | 搜视频/图文、爆款、选题 | `search-cli.js` | `--keyword` |
-| 搜用户/达人/账号、按词找对标 | `user-search-cli.js` | `--keyword` |
+| 搜用户/达人/账号、按词找对标 | `user-search-cli.js` | `--keyword`；可选 `--fans` / `--type` |
 | 已知博主的作品、粉丝数据 | `post-cli.js` | 主页链接或 `sec_uid` |
 | 某条视频/图文的评论（含痛点） | `comment-cli.js` | 视频链接或 `aweme_id` |
 | 某条视频/图文的详情、播放、文案 | `detail-cli.js` | 视频链接或 `aweme_id` |
@@ -121,7 +122,7 @@ node "<SKILL_ROOT>/src/douyin/search-cli.js" --keyword "AI 教程" --sort 1 --li
 node "<SKILL_ROOT>/src/douyin/search-cli.js" --json-args '{"keyword":"AI 教程","sort":1,"limit":10}'
 ```
 
-**数量 / 套餐**：未指定 `--limit` 默认 10；不要擅自抓 10000。技能硬上限 10000（按量）。**包月**超限 → `PLAN_LIMIT`：视频搜索/用户搜索/作品 ≤30，评论 ≤50；详情与热榜无此条数限制。
+**数量 / 套餐**：未指定 `--limit` 默认 10；不要擅自抓 10000。技能硬上限 10000（按量）。**包月**超限 → `PLAN_LIMIT`：视频搜索/作品 ≤30，用户搜索 ≤20，评论 ≤50；详情与热榜无此条数限制。
 
 口语 → flag 对照 → [routing.md](references/routing.md)。
 
@@ -145,7 +146,7 @@ node "<SKILL_ROOT>/src/douyin/search-cli.js" --json-args '{"keyword":"AI 教程"
 ## 6. 📜 输出（摘要）
 
 - stdout = 统一 JSON 信封；stderr = 日志。向用户**只摘关键字段**，勿整份粘贴。取数成功/empty 时信封顶层可能有 `cost`（花费估算，见 [contract.md](references/contract.md)）。
-- `status=empty` + `NO_MATCH` 退出码 0，**不是失败**。
+- `status=empty` + `NO_MATCH` 退出码 0，**不是失败**。`status=dry_run` + `DRY_RUN_OK` 表示只校验未取数。
 - `results`：搜/用户/评论/热榜 = 数组；作品 = `{post,user}`；详情 = 单对象。
 
 完整信封与形态 → [contract.md](references/contract.md)（含上游 Create `id` → `/info` 只传 `id`；CLI schema 不含任务 uuid）。JSON Schema 文件在 `assets/`（入参/出参/信封），清单见 [readme.md](readme.md) 参数章。
@@ -183,6 +184,8 @@ node "<SKILL_ROOT>/src/douyin/search-cli.js" --json-args '{"keyword":"AI 教程"
 | 完整错误表 | [errors.md](references/errors.md) |
 | 缺参追问话术 | [ask.md](references/ask.md) |
 | 环境 / FAQ | [faq.md](references/faq.md) |
+| 安全与隐私 | [SECURITY.md](SECURITY.md) |
+| 样例信封（非实时） | [examples/](examples/) |
 | 需求挖掘（取数成功后） | [demand-mining.md](references/demand-mining.md) |
 | 公域获客（取数成功后） | [customer-acquisition.md](references/customer-acquisition.md) |
 | 版本变更 | [changelog.md](references/changelog.md) |

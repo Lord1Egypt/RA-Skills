@@ -5,7 +5,7 @@ description: >-
   用于桌面整体验收（含 WPF）和 .NET SDK／TFM 静态审计。
 
 metadata:
-  version: "0.9.69"
+  version: "0.9.73"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/desktop-app-standard
     emoji: "📐"
@@ -35,7 +35,6 @@ metadata:
       - references/bootstrap.md
       - references/upgrade-dependencies.md
       - references/version-targets.json
-      - references/release-flow.md
       - references/workflow-examples.md
       - references/ci-traps.md
       - references/tauri.md
@@ -43,7 +42,6 @@ metadata:
       - references/adopt-checklist.md
       - references/report-and-baseline.md
       - references/verification-performance.md
-      - references/sources.md
       - templates/workflows/ci.yml
       - templates/workflows/release-tauri.yml
       - templates/workflows/release-electron.yml
@@ -57,42 +55,24 @@ metadata:
 
 ## 任务入口
 
-先定位应用入口、锁文件和构建工作流。Next.js 静态导出首次接入桌面壳时可选 `nextjs-to-tauri` 或 `nextjs-to-electron`。WPF 原生开发与排障用 `wpf-desktop`，跨框架界面设计与评审用 `desktop-app-style`。
+定位应用、锁文件与构建工作流。首次封装 Next.js 用 nextjs-to-electron 或 nextjs-to-tauri，WPF 原生问题用 wpf-desktop，界面评审用 desktop-app-style。
 
-| 用户目标 | 从哪里开始 |
-| --- | --- |
-| 新建 Tauri／Electron 应用 | 按[骨架搭建](references/bootstrap.md)选择宿主与工具链，再按实际渠道适配工作流。 |
-| 通用维护、巡检或整体升级 | 从下方审计命令采集框架和共享 CI 证据。按 [Tauri](references/tauri.md) 或 [Electron](references/electron.md) 核对安全、启动、打包与更新。升级按[依赖流程](references/upgrade-dependencies.md)核对解析版与目标版，迁移查[采用清单](references/adopt-checklist.md)。 |
-| 局部功能或故障 | 从受影响的用户路径取证，按宿主指南核对实现。例如处理安装版图标时，在相应的[打包产物](references/verification-performance.md#最小验证矩阵)验证。 |
-| CI、发布、资产或 winget | 用 `--ci-only` 排查[具体 job 与发现 ID](references/ci-traps.md)。实施查[模板适配](references/bootstrap.md#适配已有应用的-workflow)和[发布流程](references/release-flow.md)。 |
-| .NET SDK／TFM 静态审计 | 用 `--dotnet` 核对 TFM、SDK pin、支持期与 CI。按[报告解读](references/report-and-baseline.md#事实与推断)区分静态线索与实际构建环境。 |
-| 性能评估或优化 | 用相同设备、数据和构建配置[对比改动前后的版本](references/verification-performance.md#性能测量约定)。 |
-
-**操作范围。** 只读任务使用文件、上游元数据与已有运行证据。只报告或制定计划时，可在授权范围内做本地验证，保持源码与依赖原状。实施任务遵循[项目约束与默认策略](references/house-style.md#优先级)，包括局部修复在内的 Tauri／Electron 可写任务按[已采用的建议依赖](references/upgrade-dependencies.md#已采用的建议依赖必须升级)处理必要升级。推送 tag、触发公开 Release、配置 secrets 和提交 winget 按用户授权执行。
-
-**实施默认。** 新接窗口、原生命令、用户配置读写、暂存文件清理、测试启动入口或分发流程时，直接采用对应的[通用方案](references/house-style.md#通用方案)，按应用的入口、路径和支持范围适配。已有等效实现沿用原接入。
-
-## 桌面整体验收
-
-收到“桌面整体验收”时，按[跨框架验收流程](references/desktop-acceptance.md)识别每个应用、对比依赖、实施兼容更新并复验。用户限定只报告或只读时沿用该范围。“全面检查”按用户点名的对象和目标选择入口。
+- 新建从[搭建指南](references/bootstrap.md)开始。维护或排障按 [Tauri](references/tauri.md)、[Electron](references/electron.md) 追踪用户路径，沿用等效实现。
+- 只读任务保持源码与依赖原状。可写任务含局部修复，按[项目约束](references/house-style.md#优先级)和[升级范围](references/upgrade-dependencies.md)处理已采用的依赖，迁移查[采用清单](references/adopt-checklist.md)。
+- 发布排查从[具体 job 与规则](references/ci-traps.md)开始，实施查[工作流适配](references/bootstrap.md#适配已有应用的-workflow)。推 tag、配置 secrets、公开版本或提交 winget 需在授权范围内。
 
 ## 审计与证据
 
-在 Node.js 22+ 下运行。将 `{SKILL_DIR}` 替换为本技能根目录，`<repo>` 替换为目标仓库路径。默认读取本地文件并查询上游元数据，直接输出到终端。
+Node.js 22+ 运行 `node "{SKILL_DIR}/scripts/audit.mjs" "<repo>"`，替换为安装目录和仓库根。默认读取 Electron／Tauri 项目及 CI、查询上游，不执行项目代码。
 
-```sh
-node "{SKILL_DIR}/scripts/audit.mjs" "<repo>"
-node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --ci-only
-node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --dotnet
-node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --offline --json
-```
+- `--ci-only` 跳过框架版本查询，仍可能联网。禁止联网加 `--offline --json`。
+- `--dotnet` 查 SDK、TFM 和支持期，实际 SDK 在构建目录核实。混合仓库分别跑两种审计，按应用归并证据。
+- 退出 0 仍需审阅。退出 2 表示不完整，检查 warnings、errors、scan.skipped；其他非零按错误处理。核对[审阅范围与基线](references/report-and-baseline.md#基线策略)，保留旧基线，未覆盖的发现不能算已解决。
 
-`--ci-only` 和 `--dotnet` 各自选择采集范围。混合仓库同时需要 Electron／Tauri 和 .NET 结论时，从仓库根目录分别运行默认模式与 `--dotnet`。归属不清的锁文件再到对应应用核对。
+## 桌面整体验收
 
-退出码 0 表示完成该模式的采集，2 表示离线或采集不完整。保留已有证据并阅读 `warnings`、`errors` 及跳过项。其他非零退出按错误信息排查。限流时可使用已有的 `GH_TOKEN` 或 `GITHUB_TOKEN`。修改前用锁文件、源码和[上游资料](references/sources.md)复核推断。需要保存报告或复查时再使用[基线与输出选项](references/report-and-baseline.md#基线策略)。
+按[跨框架验收](references/desktop-acceptance.md)逐应用核对兼容更新并复验。界面取样遵循[桌面验收](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-style/SKILL.md#验收与交付)，共用证据。
 
 ## 验证与交付
 
-整体验收默认用项目主语言和一组常用显示条件走查主界面，专项任务优先检查指定窗口。截图按需留存，多技能共用同一组，取样范围见[桌面界面验收](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-style/SKILL.md#验收与交付)。
-
-从[验证矩阵](references/verification-performance.md#最小验证矩阵)选择此次改动会影响的层次。按[报告指南](references/report-and-baseline.md#按任务交付)给出发现、实际改动、验证证据和待验条件。已获授权的发布按[发布验收](references/release-flow.md#下载说明与发布验收)跟踪到实际送达。
+按[验证矩阵](references/verification-performance.md)检查实际包和受影响路径，性能对比保持设备、数据与构建配置一致。[报告](references/report-and-baseline.md)列明发现、改动、实测与待验项。已授权发布按[发布验收](references/bootstrap.md#发布验收)追踪送达。

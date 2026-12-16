@@ -29,7 +29,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -41,7 +40,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -195,14 +193,15 @@ Applied ML without the setup:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for data analysis.** Analysis is coding work — pipelines, statistics, and modeling need the deepest tier.
+**Use `chat_mode="agent"` (the default `"core"` tier) for data analysis.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| All data analysis and ML work | `chat_mode="agent", chat_tier="max"` |
+| Most data analysis and ML work | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Trivial one-column summaries | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — data analysis runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — data analysis runs in Agent mode.
 
 ---
 

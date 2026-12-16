@@ -1,7 +1,7 @@
 # OpenCLI-first read-only browser fallback
 
 First inspect OpenCLI's version, read-adapter help and offline website CDP routing
-with `python3 scripts/doctor.py`. Do not run OpenCLI's extension-oriented health
+with `python3 scripts/doctor.py --discovery`. Do not run OpenCLI's extension-oriented health
 probe or instantiate Browser Bridge. The selection order is fixed:
 
 1. Use **OpenCLI** when the required read adapter actually uses CDP and the
@@ -97,7 +97,8 @@ node scripts/browser_cdp.mjs --browser chrome --url '<original-page-url>' \
 The helper creates its own background tab, captures the rendered DOM,
 and records a main-document HTTP status when CDP reports it. It never selects an
 existing tab. Completed task tabs are closed; login or verification pages are
-kept open and brought forward for the user, including after session shutdown.
+kept open in the background, including after session shutdown. Notify the user
+which tab needs their attention without switching focus.
 Read/classify and import this file before the next read of the same
 site. Navigation failures return an error, not an empty success. The reader
 supports known HTTP(S) URLs and explicit read-only navigation to an observed
@@ -211,15 +212,15 @@ python3 scripts/run_tool.py --browser chrome browser \
   --output '<ws>/raw/<site>-browser-revealed.json'
 ```
 
-After the first 15-second wait and the refusal check, this option activates only
-the capture's own tab, lets it settle for 1.5 seconds, and scrolls the specified
-node into view once. The remaining
+After the first 15-second wait and the refusal check, this option scrolls the
+specified node into view once inside the capture's own background tab. The remaining
 30- and 60-second waits still require the requested text; scrolling alone does
 not establish a complete JD. A missing or invalid selector returns an error and
 closes the task tab instead of scrolling elsewhere. The snapshot's `reveal`
 field records whether the action occurred. No application button is clicked and
-no website private API is called. Without this option, captures stay in the
-background. Do not guess selectors or enable it routinely: retain the observed
+no website private API is called. If the site still needs a visible tab, leave
+the description unconfirmed and let the user choose when to open it.
+Do not guess selectors or enable it routinely: retain the observed
 lazy-loading evidence and obey the same capture/import and refusal-stop rules.
 
 Save the JSON string's contents as `raw/<site>-browser-<n>.json`, without rewriting
@@ -227,6 +228,19 @@ its text or URLs. If a tool reports a refusal outside the DOM (HTTP 403, for
 example), retain that output and set `http_status: 403` or `blocked: true` on the
 snapshot; never record it as an empty successful page. Bare navbar links labelled
 Login do not establish a login wall. Explicit wall language does.
+
+The bundled reader also treats a final URL whose path is a verification page
+(a whole `captcha` path segment, for example WeChat's
+`/mp/wappoc_appmsgcaptcha`) as a refusal even when that page renders no text:
+it sets `blocked: true` and hands the tab to the user. The URL counts only
+when the page shows almost nothing: with no readable text at all, any path that
+mentions `captcha` (`/captcha-verify`, `/recaptcha/challenge`) is handed over;
+with a few words, only the whole segment is; a page with readable content is
+read normally whatever its address (an article at `/wiki/CAPTCHA`, a product
+page at `/product/captcha`). A page that loaded but
+exposed no readable text is marked `empty_capture: true`, prints
+`EMPTY_CAPTURE` and exits 2. Neither is an empty search result or a read
+article; do not retry it through another tool.
 
 If a tool returns richer link objects, preserve its original output and make a
 separate deterministic projection to the snapshot shape above: retain `text`
@@ -246,6 +260,10 @@ Separately extract a JSON array into `raw/<site>-browser-<n>-rows.json`:
 Each card's `raw_text` is a contiguous verbatim piece of snapshot text; title must
 occur in that piece, and URL/identifier must exist in the snapshot. For missing
 IDs, use the original job URL as `source_id`. Company-only links are not job URLs.
+Include the employer line when it sits above the title. If a single imported
+detail starts at its title, the shortlist may include the preceding employer
+line only when it matches that detail's captured `company` and the exact
+combined excerpt occurs in the same snapshot. Never use a neighboring card.
 Missing fields stay empty; a card is not a complete JD. Refusal and genuine empty
 pages have `[]` rows, distinguished by the snapshot's status/text.
 

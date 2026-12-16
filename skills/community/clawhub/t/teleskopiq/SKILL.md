@@ -1,6 +1,6 @@
 ---
 name: teleskopiq
-description: Create, edit, and manage Teleskopiq YouTube scripts, AI conversations, metadata, thumbnails, history, and publishing schedules through its authenticated API with browser OAuth or an API key. Use when the user asks to automate teleskopiq.com or work with Teleskopiq content.
+description: Create, edit, and manage Teleskopiq YouTube scripts, structured outlines, AI conversations, metadata, thumbnails, history, and publishing schedules through its authenticated API with browser OAuth or an API key. Use when the user asks to automate teleskopiq.com or work with Teleskopiq content.
 metadata:
   openclaw:
     requires:
@@ -71,10 +71,14 @@ script/history before deciding whether to retry; generation may already have com
 - Fetch `get-style` before writing content; use its tone, vocabulary, structure, speakers, and pacing. A null profile
   means none exists. A profile access error is not an empty profile: stop and report the actual error.
 - `get-channel` returns the connected channel and preferred publishing day. `list-scripts` and `search-scripts --query TEXT`
-  find records; `get-script --script-id ID` retrieves complete content, comments, metadata, and generated thumbnails.
+  find records; `get-script --script-id ID` retrieves complete content, outline parts, comments, metadata, and generated thumbnails.
 - `create-script --title TITLE --content-file script.md` creates a draft. `update-script --script-id ID --content-file script.md`
   edits it and snapshots existing content first. `--title`, `--status`, or `--input-file update.json` update other fields.
   `delete-script --script-id ID` permanently deletes a script; run only when the user's task calls for deletion.
+- `generate-outline --title TITLE --prompt TEXT` (or `--script-id ID`) creates a structured section-and-bullet outline
+  without writing full prose yet. Review or edit the returned `parts`, then run `sync-from-outline --script-id ID`
+  (optionally with `--parts-file parts.json` or `--expand-all`) to generate full script prose or surgically regenerate
+  changed sections. `sync-from-script --script-id ID` refreshes outline bullets from edited script prose.
 - `ai-write --title TITLE [--prompt TEXT]` creates and writes a script. Supply `--script-id ID` to reuse an existing script.
   `chat --script-id ID --prompt TEXT` edits or discusses it using current content and visible chat history.
 - AI may ask a question. Show the returned question/options, obtain the user's answer, and resume with

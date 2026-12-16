@@ -546,6 +546,19 @@ class LinterTests(unittest.TestCase):
                 if finding.rule_id != "LEX003":
                     self.assertEqual(finding.severity, entry["severity"])
 
+    def test_str001_catches_escalation_frames_without_capturing_bujin_ruci(self):
+        for sample in (
+            "不仅提高了效率，而且降低了成本。",
+            "不但耗时，而且不稳定。",
+            "This not only saves time, but also reduces errors.",
+        ):
+            with self.subTest(sample=sample):
+                report = lint_text(sample, style="argumentative")
+                self.assertIn("STR001", {f.rule_id for f in report.findings})
+
+        connector_only = lint_text("不仅如此，更重要的是证据仍未补全。", style="argumentative")
+        self.assertNotIn("STR001", {f.rule_id for f in connector_only.findings})
+
 
 if __name__ == "__main__":
     unittest.main()

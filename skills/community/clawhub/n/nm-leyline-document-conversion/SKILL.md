@@ -2,7 +2,7 @@
 name: document-conversion
 description: |
   Converts documents and URLs to markdown via tiered fallback (MCP markitdown, native tools, user notice)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - conversion
   - markitdown
@@ -151,9 +151,9 @@ Then in their workflow: "Convert the document using the
 ## Exit Criteria
 
 - [ ] Conversion tier attempted in order: Tier 1 (MCP markitdown)
-  first; Tier 2 (native tools) only if Tier 1 is unavailable or
-  fails; Tier 3 (user notification with install instructions) only
-  if Tier 2 has no coverage for the format
+  first, then Tier 2 (native tools) only if Tier 1 is unavailable
+  or fails, then Tier 3 (user notification with install
+  instructions) only if Tier 2 has no coverage for the format
 - [ ] Converted content wrapped in
   `--- EXTERNAL CONTENT [source: <tool>] ---` boundary markers
   and truncated to 2000 words per section before being passed
@@ -162,5 +162,5 @@ Then in their workflow: "Convert the document using the
   Tier 2 coverage, the exact Tier 3 user notification template is
   shown including the `.mcp.json` snippet
 - [ ] Format detected from URI extension before attempting
-  conversion; unknown extension surfaced to the user rather than
-  passed to converters blindly
+  conversion, with an unknown extension surfaced to the user rather
+  than passed to converters blindly

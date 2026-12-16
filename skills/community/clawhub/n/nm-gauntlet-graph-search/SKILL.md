@@ -2,7 +2,7 @@
 name: graph-search
 description: |
   Searches the code knowledge graph by function, class, or type using FTS5 full-text search
-version: 1.10.3
+version: 1.10.6
 triggers:
   - locating code entities by name or qualified path
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}
@@ -52,6 +52,11 @@ The search engine detects query patterns:
   results
 - **Dotted path** (e.g., `app.models.User`): boosts
   qualified name matches
+- **A word inside a name** (e.g., `store`): also matches
+  `GraphStore` and `loadStore`, ranked below a match on the
+  whole name
+- **`--kind`** filters before the result limit. Other kinds
+  cannot crowd out a kind with few matches
 
 ## Prerequisites
 

@@ -1,0 +1,6 @@
+interface:
+  display_name: "新媒体视频制作｜口播补画面 / 动态海报 / 产品广告 / 解释视频 / POV短片 / IP内容 / 竖屏视频 / 产品种草 / 分镜脚本 / 镜头提示 / 视频生成"
+  short_description: "从口播、产品图、海报或故事创意完成视频分镜、生成、声音与成片合成"
+  default_prompt: "使用 $social-media-video-production 根据我的素材制作新媒体视频，选择合适路线并交付实际视频结果。"
+policy:
+  allow_implicit_invocation: true

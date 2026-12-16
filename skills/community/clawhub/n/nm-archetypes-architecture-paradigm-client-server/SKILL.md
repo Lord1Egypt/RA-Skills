@@ -1,13 +1,13 @@
 ---
 name: architecture-paradigm-client-server
-description: Applies client-server architecture for web/mobile apps
-version: 1.10.3
+description: Client-server architecture for web and mobile apps
+version: 1.10.6
 triggers:
   - architecture
   - client-server
   - peer-to-peer
   - distributed-systems
-  - designing systems with centralized backend services
+  - designing a centralized backend
   - trust boundaries
   - or offline-first sync
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/archetypes", "emoji": "\ud83c\udfd7\ufe0f"}}

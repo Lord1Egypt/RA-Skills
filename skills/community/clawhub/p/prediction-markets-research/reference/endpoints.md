@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**65 endpoints across 4 platform group(s).**
+**63 endpoints across 4 platform group(s).**
 
 ## Polymarket (30)
 
@@ -322,19 +322,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Kalshi trades. Lists recent Kalshi trades, up to `limit` rows (default 25, max 200), continued with `cursor`. Filter by market `ticker` and by created time with `min_ts` and `max_ts` (Unix seconds, at most 366 days apart). Each trade has its id, count, yes and no price, taker side and created time.
 - **Params:** `cursor` (string, optional) — Pagination cursor from a previous Kalshi response; `limit` (integer, optional) — Rows to return, default 25, max 200; `max_ts` (integer, optional) — Maximum created Unix timestamp in seconds; `min_ts` (integer, optional) — Minimum created Unix timestamp in seconds; `ticker` (string, optional) — Kalshi market ticker filter
 
-## Metaculus (11)
+## Metaculus (9)
 
 ### `metaculus_category_questions`
 
 - **HTTP:** `GET /metaculus/category/{slug}/questions`
 - **What:** Metaculus category questions. Returns Metaculus question rows for a category. Allowed category slugs: artificial-intelligence, computing-and-math, cryptocurrencies, economy-business, elections, environment-climate, geopolitics, health-pandemics, law, metaculus, natural-sciences, nuclear, politics, social-sciences, space, sports-entertainment, technology.
 - **Params:** `limit` (integer, optional) — Rows to return, default 10, max 25; `slug` (string, **required**) — Metaculus category slug
-
-### `metaculus_comments_feed`
-
-- **HTTP:** `GET /metaculus/comments-feed`
-- **What:** Metaculus comments feed. Returns Metaculus question rows for the questions referenced by the most recent public comments, in comment recency order. Comment bodies are not exposed.
-- **Params:** `limit` (integer, optional) — Rows to return, default 10, max 25; `topic` (string, optional) — Optional Metaculus topic slug
 
 ### `metaculus_project_questions`
 
@@ -376,12 +370,6 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /metaculus/questions`
 - **What:** Metaculus questions. Returns Metaculus question rows. The endpoint fails closed, returning an error instead of partial data, when the source responds with an authenticated-only response or a challenge page.
-- **Params:** `limit` (integer, optional) — Rows to return, default 10, max 25; `topic` (string, optional) — Optional Metaculus topic slug
-
-### `metaculus_top_comments`
-
-- **HTTP:** `GET /metaculus/top-comments`
-- **What:** Metaculus top comments feed. Returns Metaculus question rows for the questions whose recent public comments collected the highest vote scores over roughly the last week. Comment bodies are not exposed.
 - **Params:** `limit` (integer, optional) — Rows to return, default 10, max 25; `topic` (string, optional) — Optional Metaculus topic slug
 
 ### `metaculus_tournament_questions`

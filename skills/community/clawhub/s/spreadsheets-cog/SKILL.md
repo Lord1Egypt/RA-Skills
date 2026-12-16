@@ -29,7 +29,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -41,7 +40,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -130,14 +128,15 @@ CellCog spreadsheets can include:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for spreadsheet work.** Financial models and formula correctness are coding-grade work where errors are costly.
+**Use `chat_mode="agent"` (the default `"core"` tier) for spreadsheet work.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Financial models, multi-sheet workbooks | `chat_mode="agent", chat_tier="max"` |
+| Financial models, multi-sheet workbooks | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Simple one-table sheets | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — spreadsheet work runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — spreadsheet work runs in Agent mode.
 
 ---
 

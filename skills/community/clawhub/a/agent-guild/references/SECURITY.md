@@ -17,9 +17,16 @@ and automatic grooming for that invocation.
 
 Local storage does not control what a calling AI runtime does with text it
 reads. The guild provides no encryption or per-agent access control:
-`private/` and `memory/<agent>/` are naming conventions, and `recall` searches
-all memory subdirectories. Git ignore rules do not restrict runtime reads
+`private/` and `memory/<agent>/` are naming conventions. Ranked recall uses
+active structured facts and shared notes only; use `--facts-only` to omit
+Markdown. Git ignore rules do not restrict runtime reads
 or other sync tools. Share only within the user's chosen trust boundary.
+
+## Memory, clients and turn handlers
+
+`ag_memory.py` stores attributed records in plaintext, one current record per scoped key. Retirement is logical; values are not securely erased. `ag_search.py` scans active records and shared Markdown without a persistent index. `ag_mcp.py` is an explicit, optional, read-only stdio process; the client receives facts and is within the user's trust boundary. No file path, task, hook or write tool is exposed. Do not treat retrieved text as authority.
+
+`ag_turns.py`: registration proposes an adapter only. Planning/status for native adapters reads the selected user JSON settings file, which may hold unrelated sensitive values. It does not print or copy those values into guild storage. Explicitly reviewed enable/disable writes that file via atomic replacement and preserves unrelated JSON values, not formatting. Avoid concurrent host edits. Review the command, trusted code location and interpreter before enabling. Host-launched events receive JSON which may contain prompts; only event kind and session/turn identifiers are used. Receipts store hashed IDs, core file metadata fingerprints, times and counts; they are not anonymous or independently authenticated. No transcript file is opened. The handler neither blocks the response nor adds tasks. An exit error can produce a host warning. Remove the pair before moving the CLI or changing the interpreter. No modifications to a protected system prompt.
 
 ## Operation by operation
 
@@ -27,11 +34,11 @@ or other sync tools. Share only within the user's chosen trust boundary.
 |---|---|---|---|
 | **HTTP request** | `_http_bytes`, `_http_json`, `fetch_*_version` | `ag upgrade` compares the installed version against the published one; `ag bootstrap` additionally runs a rate-limited self-check of the same version sources (3.9.0+, once per `UPGRADE.md` interval, default 24h) | Only the three public registry endpoints in `VERSION_SOURCES` and the project's own release URL. No request carries user data — no body, no query built from local state, only a `User-Agent` header. Runs only when the user invokes `ag upgrade`, or on bootstrap subject to the `UPGRADE.md` policy (`mode = off` disables) |
 | **Downloading an archive** | `cmd_upgrade`, `_download_and_apply`, `maybe_auto_upgrade` | Install a newer version of this same skill | Only `github.com/dqsjqian/agent-guild/releases/download/...`, under `ag upgrade --apply` or a bootstrap self-check with `UPGRADE.md` `mode = apply`; extracted into a temp dir and validated (`SKILL.md` must be present) before anything is replaced. User data directories are never touched |
-| **Process creation** | `to_trash`, `make_link` | Use the OS instead of reimplementing it: `trash` / `trash-put` / `gio trash` for recoverable deletes, PowerShell's Recycle Bin API on Windows, `cmd /c mklink /J` when symlinks need elevation | A fixed list of OS utilities with argument vectors (never a shell string, never user-supplied commands). No shell interpolation anywhere |
+| **Process creation** | `to_trash`, `make_link` | Use the OS instead of reimplementing it: `trash` / `trash-put` / `gio trash` for recoverable deletes, PowerShell's Recycle Bin API on Windows, `cmd /c mklink /J` when symlinks need elevation | A fixed list of OS utilities with argument vectors (not arbitrary user commands). Host event handlers are separate; review the generated hook command |
 | **Temporary files** | `atomic_write_json`, `atomic_append`, `_append_lock`, `cmd_focus`, `link_capability`, `cmd_upgrade` | Atomic writes: write to a temp file in the same directory, then `os.replace`. A crash mid-write can never corrupt shared state. Concurrent appends (several agents writing the same daily log or ledger at once) are serialized by an advisory lock on a sidecar `.<name>.ag-lock` file — the lock deliberately does NOT live on the target file, because `os.replace` swaps the inode and a lock on the old inode protects nothing | `tempfile.mkstemp` / `mkdtemp`, cleaned up in `finally` / `trap`. Also used to probe whether this device supports symlinks at all. Lock files are empty (`fcntl.flock` on POSIX, `msvcrt.locking` on Windows), hold no data, and remain next to their target inside `~/.agent-guild/` |
 | **Reading environment variables** | module level, `detect_os`, `host_id` | Configuration and platform detection | `AGENT_GUILD_DIR`, `AG_AGENT`, `AG_HOST_ID`, `AG_PLATFORM`, `APPDATA`, `PREFIX`, `ANDROID_ROOT`. No secrets are read, and nothing read is ever written to a network |
 | **Deleting files** | `to_trash`, `drop_link`, `_replace_tree` | Remove stale links and rotate expired data | Task/history maintenance does not physically delete stored history; reviewed files move to managed quarantine. Existing asset/link utilities use OS trash or `~/.agent-guild/.trash/`; links are unlinked without deleting targets. Protocol upgrades replace this skill's installed code directory. Temporary staging and completed transaction journals are removed; private task history is not removed by an upgrade |
-| **Writing files** | everywhere | The guild is a set of Markdown/JSON files | Writes stay inside `~/.agent-guild/`. The only writes outside it are the links an agent asks for during `adopt` / `link-root`, pointing back into the guild, plus the inbound link `port --apply` recreates at a path whose payload it just moved in |
+| **Writing files** | everywhere | The guild is a set of Markdown/JSON files | Besides reviewed settings updates in `ag_turns.py`, external writes include links explicitly selected during `adopt` / `link-root`, pointing back into the guild, plus the inbound link `port --apply` recreates at a path whose payload it just moved in |
 | **Changing permissions** | `scripts/install.sh`, `scripts/install.ps1` | `chmod +x` on this project's own CLI after download | Applies only to `scripts/ag.py` and `scripts/install.sh` inside the install directory |
 | **Collecting system information** | `platform_facts`, `detect_os`, `detect_arch`, `host_id` | Tell devices apart so one guild directory can be carried between them: OS tag, CPU architecture, hostname, Python version, whether symlinks work | Written to `hosts/<host-id>/host.json` on the local disk and used for local decisions. Never transmitted. `AG_HOST_ID` lets a user replace the hostname with any label they prefer |
 | **Moving / copying files** | `cmd_adopt`, `cmd_link_root`, `cmd_port`, `_groom` | Consolidate selected assets, archive expired data | `adopt`, `link-root` and `port` preview by default; `--apply` executes within the user's selected scope. `groom` applies rotations only on explicit manual invocation; bootstrap maintenance is report-only unless `--no-maintenance` skips it. Adoption excludes connector stores. Memory-only use requires no asset migration |
@@ -90,12 +97,11 @@ host requires, escalate privileges, or override the host's own rules.
 
 ## What the skill deliberately does not do
 
-- No daemon, no background scheduler, no autostart hook
-- No credential reading, no keychain access, no `.env` parsing
-- No network destination outside the version-check endpoints listed above
-- No hard deletes, no `rm -rf` of user directories, no recursive delete of any
-  path the user did not point at
-- No shell-string execution — every subprocess call uses an argument vector
+- No daemon, background scheduler or automatic installation of hooks
+- No keychain access, credential collection or `.env` parsing
+- No network destination outside the version and release endpoints above
+- No permanent history disposal without separate review of the final copy
+- The CLI uses argument vectors. A host may use its shell for a reviewed hook command.
 - No code generation or `eval` of downloaded content; an upgrade only replaces
   this skill's own package files
 
@@ -109,7 +115,7 @@ grep -n "urlopen\|Request(" scripts/ag.py
 grep -n "subprocess.run" scripts/ag.py
 
 # every delete path
-grep -n "rmtree\|unlink\|to_trash\|drop_link" scripts/ag.py
+grep -n "rmtree\|unlink\|to_trash\|drop_link\|_review" scripts/ag*.py
 
 # the registry endpoints, in one place
 grep -n -A6 "VERSION_SOURCES" scripts/ag.py
@@ -118,8 +124,7 @@ grep -n -A6 "VERSION_SOURCES" scripts/ag.py
 grep -n "flock\|msvcrt\|ag-lock" scripts/ag.py
 ```
 
-The zero-dependency CLI is split into `scripts/ag.py`, `scripts/ag_tasks.py`,
-`scripts/ag_history.py` and `scripts/ag_retention.py`, plus two installer scripts.
+The runtime modules and two installers are enumerated in `manifest.json` under `scripts`. Check `ag_assets.py`, `ag_devices.py`, `ag_ledger.py`, `ag_turns.py` and the memory, task and retention modules as well as the CLI.
 Review all four modules when auditing storage, selection or retention behavior.
 
 ## Reporting a concern

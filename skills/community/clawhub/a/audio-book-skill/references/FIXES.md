@@ -84,8 +84,10 @@ inference, even though Kokoro-82M is small.
 
 **Cause (observed on Apple Silicon):** another large local model server
 (e.g. a multi-billion-parameter MLX/LLM server) holding most of unified
-memory starves Kokoro's Metal command buffer. Check for and stop such a
-process before rendering.
+memory starves Kokoro's Metal command buffer. Check memory use first with a
+non-destructive look (memory_pressure or Activity Monitor). Only stop
+such a process if you started it, no other work depends on it, and the
+user approves; otherwise wait until it finishes or render later.
 
 ---
 

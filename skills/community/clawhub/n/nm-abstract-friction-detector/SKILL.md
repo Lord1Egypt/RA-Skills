@@ -1,8 +1,8 @@
 ---
 name: friction-detector
 description: |
-  Detect friction signals; graduate patterns into rules. Use for session retrospectives
-version: 1.10.3
+  Detect friction signals. Graduate patterns into rules. Use for session retrospectives
+version: 1.10.6
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/abstract", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: abstract

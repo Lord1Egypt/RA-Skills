@@ -216,7 +216,9 @@ Note: `tags` is NOT a valid `fields` param — use `&include=tags` as a separate
 
 For client-side JS (e.g., homepage search), use the public Content API instead of Admin JWT:
 
-**Key location:** Embedded in your site's HTML source — look for `data-key=` in script tags.
+**Key location:** The site owner copies it from Ghost Admin > Settings > Integrations.
+
+This is a public, read-only API: it returns published posts only and uses the public Content API key, never the Admin key. It is an optional read for client-side search and is not an Admin API call. Everything that creates, edits, publishes, or deletes content uses the Admin API.
 
 ```bash
 curl "https://your-site.ghost.io/ghost/api/content/posts/?key=YOUR_KEY&limit=all&fields=title,slug,excerpt,feature_image"

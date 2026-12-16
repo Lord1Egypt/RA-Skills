@@ -25,6 +25,15 @@ MODE_NAMES = {
     "es": {"discover": "Recomendación de puestos", "assess": "Evaluación del puesto",
            "apply": "Consejos de candidatura", "interview": "Revisión de la entrevista",
            "prepare": "Plan de preparación de entrevistas"},
+    "nl": {"discover": "Vacatureaanbevelingen", "assess": "Vacaturebeoordeling",
+           "apply": "Sollicitatieadvies", "interview": "Terugblik op het gesprek",
+           "prepare": "Plan voor gespreksvoorbereiding"},
+    "de": {"discover": "Stellenempfehlungen", "assess": "Stellenbewertung",
+           "apply": "Bewerbungsberatung", "interview": "Nachbereitung des Gesprächs",
+           "prepare": "Plan zur Gesprächsvorbereitung"},
+    "fr": {"discover": "Recommandations d'offres", "assess": "Évaluation de l'offre",
+           "apply": "Conseils de candidature", "interview": "Bilan de l'entretien",
+           "prepare": "Plan de préparation à l'entretien"},
     "ja": {"discover": "求人推薦レポート", "assess": "求人評価レポート", "apply": "応募アドバイス",
            "interview": "面接振り返りレポート", "prepare": "面接準備プラン"},
     "ko": {"discover": "채용 추천 보고서", "assess": "채용 평가 보고서", "apply": "지원 조언 보고서",
@@ -32,7 +41,8 @@ MODE_NAMES = {
 }
 LEGACY_NAMES = {"zh": "求职建议报告", "en": "Career consultation report",
                 "es": "Informe de orientación profesional", "ja": "キャリア相談レポート",
-                "ko": "커리어 상담 보고서"}
+                "ko": "커리어 상담 보고서", "nl": "Loopbaanadviesrapport",
+                "de": "Bericht zur Karriereberatung", "fr": "Rapport de conseil en carrière"}
 _MODES = MODE_NAMES["zh"]
 _LEGACY = LEGACY_NAMES["zh"]
 _PROFILE_FILES = ("candidate-profile.yaml", "tailored-profile.yaml", "profile.yaml")
@@ -99,7 +109,14 @@ def _context(workspace: Path) -> str | None:
     # reader's words, through report_label; otherwise the first, most specific
     # query stands for the round.
     direction = _clean(brief.get("report_label"))
-    parts = _strings(brief.get("locations")) + (
+    locations = _strings(brief.get("locations"))
+    if direction and len(locations) == 1 and direction.casefold().startswith(locations[0].casefold()):
+        # 北京产品经理 already includes 北京. In alphabetic names, require
+        # a word boundary so York does not disappear before Yorkshire.
+        city = locations[0]
+        if re.search(r"[一-鿿]$", city) or re.match(re.escape(city) + r"\b", direction, re.I):
+            return direction
+    parts = locations + (
         [direction] if direction else _strings(brief.get("target_titles"), limit=1))
     if not parts:
         return None
@@ -124,7 +141,12 @@ def _clean(value: object) -> str | None:
     if not isinstance(value, str):
         return None
     text = _UNSAFE.sub("", value)
-    text = "".join(char for char in text if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}).strip(" .")
+    text = "".join(char for char in text if unicodedata.category(char) not in {"Cc", "Cf", "Cs"})
+    # Every kind of space, not only U+0020: a name pasted with a leading
+    # ideographic or no-break space made a stem deliver.py's own manifest check
+    # (which strips them all) refused to read back, so the first delivery passed
+    # and every later one to that folder stopped at DELIVER_MANIFEST_UNREADABLE.
+    text = re.sub(r"^[\s.]+|[\s.]+$", "", text)
     return text or None
 
 

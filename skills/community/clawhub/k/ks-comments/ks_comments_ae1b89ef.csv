@@ -1,0 +1,14 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+ae1b89efe02d4c2abbab65e7928e37b0,3xe8hdyjqgbcw94,"凯斯收割机加热油箱
+凯斯4099",12,13,,2335,绥中加热油箱厂 生产安装,1,7,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xe8hdyjqgbcw94,1179127638217,,天津物流小范物流,3xszfwasbrenjfa,,收割机冬天干嘛啊[捂脸][龇牙][龇牙][龇牙],0,2026-09-24 13:27:04
+3xe8hdyjqgbcw94,1179107666073,,👉     小陳,3xh68ugb3akjk2c,,一米长能装四五百升的不加热的油箱有吗,0,2026-09-24 11:49:26
+3xe8hdyjqgbcw94,1177998350693,,User_1615349301185,3xmqeekd8si7eem,,地址在哪里，有没有电话？,1,2026-09-19 14:25:45
+3xe8hdyjqgbcw94,1177965210822,,诚信,3xnjabcj9rytra4,,有龙工30的833N有吗,0,2026-09-19 12:54:15
+3xe8hdyjqgbcw94,1177688652566,,彩虹20303,3xpqf4amx6db68c,,[火][火][火][火][火][火],0,2026-09-18 19:01:36
+3xe8hdyjqgbcw94,1177667643122,,风调宇顺6,3x3b2nckmtzgqbu,,[赞][赞][赞][火][火][火],0,2026-09-18 18:08:48
+3xe8hdyjqgbcw94,1177666627877,,User_1615349301185,3xmqeekd8si7eem,,油箱容积是多少升，质量怎样？,0,2026-09-18 18:05:53

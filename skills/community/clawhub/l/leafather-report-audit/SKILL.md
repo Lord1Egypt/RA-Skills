@@ -4,14 +4,14 @@ slug: leafather-report-audit
 displayName: 数鉴-报告审计
 display_name: "数鉴-报告审计"
 display_name_en: "Report Number Audit"
-version: 3.6.1
+version: 3.6.2
 license: MIT
 author: leafather
-summary: "报告里的每个数字，要么能追到出处，要么不许发。不改出报告的方式：跑报告时自动录像记账，事后审计；结论强制披露审计覆盖率，查得太少不许说通过。"
-tags: ["数字审计", "数据报告", "可追溯", "交付质检", "报告自动化", "数据治理", "数据质量", "审计", "report-audit", "data-audit", "traceability"]
+summary: "报告里的每个数字都必须能追到出处，追不到就不许发。给数据报告做交付前审计：把报告里的数字逐个回溯到账本、SQL、口径与数据截止日，追不到即拦下，并强制披露审计覆盖率，查得太少不许判定通过。适用场景：出报告（算数即记账）、改报告（改完拿现有账本重核）、数据补录与口径调整后复核、交付前检查、报告校验、报告审核、报告复核、数字核对、数据核对、数据勾稽、对账差异定位、客户质疑数字出处、数据可追溯、引用溯源、evidence 留痕。支持多交付件一致性核对（md / html / xlsx / docx / pptx）：改了一个数字，其余没改的会被抓出来标红。产出四件套：audit.md 结论、audit.html 审计凭证、evidence.csv 证据清单、manifest.json 机检回执（含审计编号）。自带 7 个用例自检，跑一次就知道它真的在检查。本地运行，不联网、不外发数据。触发词：报告审计、数据报告审计、数字审计、审计报告、报告校验、报告核查、报告复核、报告审核、数字核对、数据核对、数据勾稽、对账、对账差异、数字对不上、对不上账、两边不一致、可追溯、可核验、数据可追溯。"
+tags: ["数字审计", "数据报告", "可追溯", "交付质检", "报告自动化", "数据治理", "数据质量", "审计", "report-audit", "data-audit", "traceability", "数据核对", "报告校验"]
 agent_created: true
-description: "数鉴-报告审计技能。做报告时就用：算数即记账，交付前对账。两条路产同一本账本——①有指标定义（ledger.yaml + indicators.yaml）→ rla_ledger 生成账本，模板里写 [[id]] 渲染，数字天生带出处、数据变了拒绝渲染；②有脚本跑数 → rla_report 录像自动记账。审计时把报告数字逐个追溯回账本，追不到即拦；覆盖率不足不许判定通过。适用三时机：出报告（算数记账）、改报告（改完拿现有账本重核，防只改一份漏其余）、查问题（数字对不上、客户质疑出处）。触发词：出数据报告、做报告、改报告、更新数据、数据补录、口径调整、重新生成报告、交付前检查、数字对不上、可追溯、审计报告。项目里已有 ledger.yaml / indicators.yaml 时，改动报告前后都应复核。产出四件套：audit.md 结论、audit.html 审计凭证、evidence.csv 证据清单、manifest.json 机检回执。不适用：改的是纯文字（不含数字）、或报告里没有需要追溯的指标。"
-description_zh: "数鉴-报告审计技能。做报告时就用：算数即记账，交付前对账。两条路产同一本账本——①有指标定义（ledger.yaml + indicators.yaml）→ rla_ledger 生成账本，模板里写 [[id]] 渲染，数字天生带出处、数据变了拒绝渲染；②有脚本跑数 → rla_report 录像自动记账。审计时把报告数字逐个追溯回账本，追不到即拦；覆盖率不足不许判定通过。适用三时机：出报告（算数记账）、改报告（改完拿现有账本重核，防只改一份漏其余）、查问题（数字对不上、客户质疑出处）。触发词：出数据报告、做报告、改报告、更新数据、数据补录、口径调整、重新生成报告、交付前检查、数字对不上、可追溯、审计报告。项目里已有 ledger.yaml / indicators.yaml 时，改动报告前后都应复核。产出四件套：audit.md 结论、audit.html 审计凭证、evidence.csv 证据清单、manifest.json 机检回执。不适用：改的是纯文字（不含数字）、或报告里没有需要追溯的指标。"
+description: "数鉴-报告审计技能。做报告时就用：算数即记账，交付前对账。两条路产同一本账本——①有指标定义（ledger.yaml + indicators.yaml）→ rla_ledger 生成账本，模板里写 [[id]] 渲染，数字天生带出处、数据变了拒绝渲染；②有脚本跑数 → rla_report 录像自动记账。审计时把报告数字逐个追溯回账本，追不到即拦；覆盖率不足不许判定通过。适用三时机：出报告（算数记账）、改报告（改完拿现有账本重核，防只改一份漏其余）、查问题（数字对不上、客户质疑出处）。触发词：出数据报告、做报告、改报告、更新数据、数据补录、口径调整、重新生成报告、交付前检查、数字对不上、可追溯、审计报告、数据勾稽、对账差异、两边不一致、报告校验、数据核对。项目里已有 ledger.yaml / indicators.yaml 时，改动报告前后都应复核。产出四件套：audit.md 结论、audit.html 审计凭证、evidence.csv 证据清单、manifest.json 机检回执。不适用：改的是纯文字（不含数字）、或报告里没有需要追溯的指标。"
+description_zh: "数鉴-报告审计技能。做报告时就用：算数即记账，交付前对账。两条路产同一本账本——①有指标定义（ledger.yaml + indicators.yaml）→ rla_ledger 生成账本，模板里写 [[id]] 渲染，数字天生带出处、数据变了拒绝渲染；②有脚本跑数 → rla_report 录像自动记账。审计时把报告数字逐个追溯回账本，追不到即拦；覆盖率不足不许判定通过。适用三时机：出报告（算数记账）、改报告（改完拿现有账本重核，防只改一份漏其余）、查问题（数字对不上、客户质疑出处）。触发词：出数据报告、做报告、改报告、更新数据、数据补录、口径调整、重新生成报告、交付前检查、数字对不上、可追溯、审计报告、数据勾稽、对账差异、两边不一致、报告校验、数据核对。项目里已有 ledger.yaml / indicators.yaml 时，改动报告前后都应复核。产出四件套：audit.md 结论、audit.html 审计凭证、evidence.csv 证据清单、manifest.json 机检回执。不适用：改的是纯文字（不含数字）、或报告里没有需要追溯的指标。"
 description_en: "Report audit skill that runs while you build the report, not just before delivery. Numbers are recorded in a ledger at calculation time and reconciled at handover. Two paths feed one ledger: (1) with metric definitions (ledger.yaml + indicators.yaml), run rla_ledger, then render numbers via [[id]] placeholders so each figure carries provenance and stale data refuses to render; (2) with a build script, rla_report records SQL automatically. Pandas-only projects use rla_note.note(). Audit traces each number back to the ledger and blocks delivery when it cannot be traced; it never passes when coverage is insufficient. Use when producing a report, revising a report, or investigating a disputed number. Triggers: build report, revise report, update numbers, backfill data, change caliber, regenerate report, pre-delivery check, number mismatch, traceability. Not applicable: text-only edits with no numbers."
 ---
 

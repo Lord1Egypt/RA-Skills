@@ -63,6 +63,6 @@
 
 ## 当前版本
 
-支付 Skill 为 `1.7.0`。Java/PHP/Python 基线分别见 `shared-server-sdk-matrix.md`。`skill_source` 默认值与当前包版本同步为 `hfps/1.7.0`，显式合同值仍优先原样透传。
+支付 Skill 为 `1.7.1`。Java/PHP/Python 基线分别见 `shared-server-sdk-matrix.md`。`skill_source` 默认值与当前包版本同步为 `hfps/1.7.1`，显式合同值仍优先原样透传。
 
-当前完整字段范围：基础24 API / 3,096路径，累计追加18 API / 668路径（本轮新增5 API / 232），合计42 API / 3,764路径；两目录分别为 `payment-complete-field-catalog.md` 与 `payment-extension-complete-field-catalog.md`。
+当前完整字段范围为基础 24 API / 3,111 路径、追加 18 API / 668 路径，合计 42 API / 3,779 路径。

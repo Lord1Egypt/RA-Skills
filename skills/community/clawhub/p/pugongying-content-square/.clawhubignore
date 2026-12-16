@@ -1,0 +1,11 @@
+# ClawHub 发布：排除开发/测试素材，控制嵌入文本文件数（约 40 上限）
+tests/
+*.test.js
+.git/
+.gitignore
+.clawhubignore
+node_modules/
+coverage/
+*.tgz
+.DS_Store
+Thumbs.db

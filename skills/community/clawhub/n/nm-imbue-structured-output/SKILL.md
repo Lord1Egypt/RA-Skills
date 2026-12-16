@@ -1,7 +1,7 @@
 ---
 name: structured-output
 description: Formats review deliverables with consistent structure for comparable findings
-version: 1.10.3
+version: 1.10.6
 triggers:
   - formatting
   - deliverables
@@ -22,7 +22,7 @@ source_plugin: imbue
 ## When To Use
 - When finalizing any review or analysis.
 - To format findings in a consistent way that names specific next steps.
-- Before presenting results to stakeholders or committing them to documentation.
+- Before presenting results to reviewers or committing them to documentation.
 
 ## When NOT To Use
 
@@ -103,7 +103,7 @@ Mark each item complete as you finish the corresponding step.
   [Large outputs, full diffs, or data exports]
   ```
   **Verification:** Run the command with `--help` flag to verify availability.
-- Keep main report concise; details in appendix.
+- Keep main report concise. Put details in the appendix.
 - validate appendix is navigable with clear section headers.
 
 ## Output Quality Checklist

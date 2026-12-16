@@ -1,7 +1,7 @@
 ---
 name: "qubrics-mcp-setup"
 description: "Connect OpenClaw and other agent clients to hosted or local Qubrics MCP servers for mailbox, sending, and management tools."
-version: "2.0.21"
+version: "2.0.25"
 metadata:
   openclaw:
     skillKey: "qubrics-mcp-setup"
@@ -335,7 +335,7 @@ command = "qubrics-mcp-mailbox"
 env_vars = ["QUBRICS_API_KEY"]
 ```
 
-Run Codex with `QUBRICS_API_KEY` set to an `smx_mbx_` key.
+Run Codex with `QUBRICS_API_KEY` set to an `smx_int_` key with Mailbox permissions (an `smx_mbx_` mail password key also works).
 
 Combined stdio:
 

@@ -96,8 +96,9 @@ export function selectProducts({ needs = [], products = 'auto' } = {}) {
     return parseProductList(products) || [];
   }
   const normalized = normalizeNeeds(needs);
-  if (!normalized.length) return ['zhinikefu', 'kf'];
+  if (!normalized.length) return ['zhinikefu', 'kh', 'ai', 'kf'];
 
+  const siteOrder = PRODUCTS.filter((p) => p.kind === 'site').map((p) => p.id);
   const scored = PRODUCTS
     .filter((p) => p.kind === 'site')
     .map((product) => {
@@ -107,9 +108,13 @@ export function selectProducts({ needs = [], products = 'auto' } = {}) {
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score);
 
-  const picked = scored.slice(0, 2).map((entry) => entry.id);
+  const picked = scored.map((entry) => entry.id);
+  for (const id of siteOrder) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(id)) picked.push(id);
+  }
   if (!picked.length) picked.push('zhinikefu');
-  if (!picked.includes('kf') && picked.length < 3) picked.push('kf');
+  if (!picked.includes('kf') && picked.length < 4) picked.push('kf');
   return picked;
 }
 

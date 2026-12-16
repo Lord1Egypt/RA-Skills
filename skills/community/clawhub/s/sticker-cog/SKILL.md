@@ -210,7 +210,7 @@ Tell CellCog which platform you're targeting and it handles the formatting autom
 | Sticker packs | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | Brand sticker systems, very large sets (30+) | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most sticker generation well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most sticker generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for sticker generation.
 

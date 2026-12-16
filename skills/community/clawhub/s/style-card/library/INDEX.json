@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "updated": "2026-12-09",
+  "version": "1.6.0",
+  "updated": "2026-12-14",
   "cards": [
     {
       "name": "复古印刷信息图",
@@ -420,6 +420,40 @@
       "engine": "imagegen",
       "verified": false,
       "verified_with": "草稿，待人工确认后出图验证"
+    },
+    {
+      "name": "微图形技术信息风",
+      "file": "library/cards/风格卡_微图形技术信息风.md",
+      "reference": "examples/微图形技术信息风_demo_AI_Agent是什么.png",
+      "vibe": "灰白工程底+等宽小字规格表+编号方块与条形码纹理，把功能性印刷放大成主视觉，冷峻权威高信息密度",
+      "ratio": "3:4 竖 / 1:1 / 4:3 横",
+      "use_cases": [
+        "硬核技术科普",
+        "AI概念",
+        "参数对比",
+        "产品拆解",
+        "工具测评"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「AI Agent 是什么」HTML demo 实测，编号方块/条形码/规格表复现，文字零错"
+    },
+    {
+      "name": "错版印刷风",
+      "file": "library/cards/风格卡_错版印刷风.md",
+      "reference": "examples/错版印刷风_demo_先发出去.png",
+      "vibe": "红黑双色高对撞+套印错位+影印颗粒+半调网点，地下印刷 zine 的粗糙出处感，反 AI 味",
+      "ratio": "3:4 竖 / 4:3 横 / 1:1",
+      "use_cases": [
+        "观点输出",
+        "金句卡片",
+        "活动预告",
+        "青年文化",
+        "避坑警告"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「先发出去」HTML demo 实测，红黑错位叠印/网点色块/影印颗粒复现，文字零错"
     }
   ]
 }

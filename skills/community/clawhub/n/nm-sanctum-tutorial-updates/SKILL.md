@@ -2,7 +2,7 @@
 name: tutorial-updates
 description: |
   Generates or updates tutorials from VHS tapes and Playwright specs with dual-tone markdown and GIF recording
-version: 1.10.3
+version: 1.10.6
 triggers:
   - tutorial
   - gif

@@ -17,7 +17,7 @@ is useful for event naming and schedule context.
 - Start with `motogp_seasons` and use its result-season UUID with
   `motogp_events`. Discover result categories from that season or event with
   `motogp_categories`, then use the result event/category UUID pair for
-  `motogp_sessions` and `motogp_standings`.
+  `motogp_sessions`.
 - `motogp_content_events` and `motogp_content_categories` are a different
   content API. Their UUIDs are not result UUIDs. Use a content event ID with
   `motogp_entry_grid_options` to resolve the event/category IDs and exact
@@ -52,9 +52,7 @@ is useful for event naming and schedule context.
   interchangeable.
 - `motogp_world_standings` has separate rider, team, and constructor tables
   for the selected season/category. Preserve the entity type, row order,
-  source points, and category. `motogp_standings` and
-  `motogp_world_standings` are separate native resources; don't combine or
-  recompute them.
+  source points, and category. Keep standings files separate from the table.
 - Circuit poles, records, and wins use result-circuit identifiers and
   source-category names. Keep them attached to the selected circuit/category;
   preserve pagination and source ordering instead of aggregating new totals.

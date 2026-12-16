@@ -4,7 +4,7 @@ An OpenClaw Agent Skill for connecting to and controlling Blender via the offici
 
 用于连接和控制 Blender 的 OpenClaw Agent 技能，通过官方 [Blender MCP Server](https://www.blender.org/lab/mcp-server/) 实现；**并在同一技能里**按硬规格做可交付美术资产（建模 → UV → 材质 → 灯光 → 绑定 → GN/FX → 导出 → QA）。
 
-**Version: 4.0.4** — Blender 5.1+（官方硬性要求）/ **生产基准 = 5.3，现行补丁 `5.3.1`（2026-12-09 发布；基础版 5.3.0 = 2026-11-10）** / **兼容下限 = 5.2 LTS，现行补丁 `5.2.5`（2026-11-24）** / 4.5 LTS 现行 `4.5.17` / 5.4 仍 Alpha（until 2027-02-03），change_log 已 **78 条**（含 §3.28 Dynamic Overrides；只做 `hasattr` 兜底、不基于它开发）
+**Version: 4.1.0** — Blender 5.1+（官方硬性要求）/ **生产基准 = 5.3，现行补丁 `5.3.1`（2026-12-09 发布；基础版 5.3.0 = 2026-11-10）** / **兼容下限 = 5.2 LTS，现行补丁 `5.2.5`（2026-11-24）** / 4.5 LTS 现行 `4.5.17` / 5.4 仍 Alpha（until 2027-02-03），change_log 已 **78 条**（含 §3.28 Dynamic Overrides；只做 `hasattr` 兜底、不基于它开发）
 
 > ⚠️ **平台前提**（2026-10-25 核验）：官方 add-on 要求 Blender ≥ 5.1，而 **Blender 5.0 起 macOS 只出 Apple Silicon 构建** → **Intel Mac 上没有可用的「5.1+ × 官方 MCP」组合**（4.5 LTS 是最后一个支持 Intel 的版本）。Windows / Linux 不受影响（Windows 需 4 核 SSE4.2 + OpenGL 4.3 或 Vulkan 1.3、8 GB RAM）。来源：<https://www.blender.org/download/requirements/>
 
@@ -30,7 +30,18 @@ This skill provides full access to Blender's Python API (`bpy`) through the MCP 
 
 ---
 
-## What's New in v4.0.4 / 更新内容
+## What's New in v4.1.0 / 更新内容
+
+### v4.1.0 (2026-12-14) — 新增第 5 条可溯源排障项：无头 `--command blender_mcp` 必须 `--online-mode`
+- 🟡 **官方 issue #82（2026-12-14T01:42+01:00，`George-Levi`，Win11 Pro + Blender 5.2.3 LTS + `blender-mcp` **1.0.2 main** + Python 3.13 + Claude Code stdio，0 评论）** 带来两条可执行知识：
+  1. **`*_for_cli` Windows stdio 挂死（#58/#60 族）在 `1.0.2 main` 上仍未修**：同一 `run_blender_cli()` **直接调 ≈1.5 s 返回**、**经 MCP server 调恒 120 s 超时**；根因 = `mcp/blmcp/tools_helpers/blender_cli.py` 的 `subprocess.run()` **未传 `stdin=`**，子进程继承 server 正在读的 stdio 管道。**验证过的补丁**：`stdin=subprocess.DEVNULL`（必需）+ `creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)`（可选，免 Windows 控制台闪窗；非 Windows 为 0）。
+  2. **无头起服务必须 `--online-mode`**：background 下 `blender --background --command blender_mcp` 报 `Error: Online access must be enabled in the system preferences`，随后**不启动 server**。
+     - 🔬 **我方独立核实（源码层）**：本机 5.3 扩展 `lab_blender_org/mcp/__init__.py` 的 `_State.startup_online_ok_or_error()` = `if bpy.app.online_access: return True`，否则 `print("Error: …")` + `print("  Use --online-mode …")` + `return False`，4 个调用点据此跳过启动 → **结论成立**，正解 `blender --background --online-mode --command blender_mcp`。
+     - ⚠️ `--online-mode` 同时放行 Blender 其它联网行为，跑不可信脚本别顺手加。
+- 🧪 **#81「Instruction might be outdated」（2026-12-13）不采信**：只一句「9876 端口也许变了、我连不上」，无日志无环境；已核本机 `mcp_to_blender_server.py` 的 `DEFAULT_HOST = "localhost"` / `DEFAULT_PORT = 9876` → **端口事实未变**。
+- 📌 MCP 仓库快照（2026-12-14 10:0x）：stars **44**（43→44）/ forks **55**（54→55）/ watchers **16** / `open_issues_count` **37**（35→37）/ open PR **5**（全未合并，#48·#66·#68 mergeable）/ releases **6**（最新仍 v1.0.3，无 v1.0.4）/ `updated_at` 2026-09-29 / `licenses ['GPL-3.0']`。
+- 📌 **Blender 侧本轮零变化**：现行仍 `5.3.1` / `5.2.5` LTS / `4.5.17` LTS；5.4 仍 Alpha（until 2027-02-03）、change_log 仍 **78 条**。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / `references/changelog.md` = **4.1.0**
 
 ### v4.0.4 (2026-12-10) — 运行态事实订正（**无新增 MCP 知识**）：Blender 补丁线 + 5.4 API 面快照
 - 🔧 **订正过期事实（2 处）**：技能里长期写「生产基准 = 5.3.0 / 兼容下限 = 5.2.4」——实际已推进：**`5.3.1` 于 2026-12-09 正式发布**（四证：镜像 `Blender5.3/` 12 pkgs 含 6 个 `blender-5.3.1-*` @ 08-Dec 10:04–10:11、`.msi` **200 / 383,569,920 B**、tag `v5.3.1` **200 `sha=6dba84d904e6`**、daily `Stable` 同 hash）；**`5.2.5` LTS（2026-11-24）** 与 **`4.5.17` LTS（2026-11-24）** 为现行补丁。

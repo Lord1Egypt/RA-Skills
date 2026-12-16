@@ -9,7 +9,7 @@ import {
   readFileSync,
 } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { dirname, resolve, extname, basename, sep, relative } from "node:path";
+import { dirname, resolve, extname, basename, sep, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   svgRootInfo,
@@ -29,11 +29,12 @@ const HELP = `html-shot — render trusted HTML/SVG or HTTP(S) to an image
 Usage: node render.mjs <input> <output.png|jpg|webp> [options]
   --width N --height N   CSS viewport/capture dimensions (auto from body by default)
   --selector CSS | --full   Element or full-page capture
-  --dpr N --scale N      Output density (1); render supersampling (2)
-  --format png|jpeg|webp --quality 1..100 --palette --colors 2|4|16|256
-  --transparent --scheme light|dark --style CSS --base DIR --wait MS
+  --dpr N --scale N      Density 0.05..10 (1), supersampling 0.1..10 (2)
+  --format png|jpeg|webp --quality 1..100 (JPEG/WebP, default 90) --palette --colors 2|4|16|256
+  --transparent --scheme light|dark --style CSS --base DIR --wait MS (default 150)
   --channel chrome|msedge (also -beta/-dev) | --executable PATH
-  --timeout MS          Total browser/render deadline (60000)
+  Browser fallback: HTML_SHOT_EXECUTABLE (absolute path to trusted Chromium)
+  --timeout MS          Browser/render deadline 1..3600000 (60000)
   --max-pixels N        Raster pixel budget (64000000; also 32767 per axis)
   --wait-for CSS        Wait for a visible readiness marker
   --offline             Local inputs only; block non-local network requests
@@ -173,12 +174,17 @@ export async function renderImage(argv, { log = console.log } = {}) {
   const channel = opts.channel ?? null;
   if (channel && opts.executable)
     fail("--channel and --executable are mutually exclusive");
+  const fromEnv = !opts.executable && !channel && process.env.HTML_SHOT_EXECUTABLE;
+  if (fromEnv) {
+    if (!isAbsolute(fromEnv)) fail("HTML_SHOT_EXECUTABLE must be an absolute path");
+    opts.executable = fromEnv;
+  }
   if (
     opts.executable &&
     (!existsSync(resolve(opts.executable)) ||
       !statSync(resolve(opts.executable)).isFile())
   )
-    fail("--executable must name an existing browser executable");
+    fail(`${fromEnv ? "HTML_SHOT_EXECUTABLE" : "--executable"} must name an existing browser executable`);
   if (channel && !CHANNELS.includes(channel))
     fail(`--channel accepts ${CHANNELS.join(" | ")}, got "${channel}"`);
 

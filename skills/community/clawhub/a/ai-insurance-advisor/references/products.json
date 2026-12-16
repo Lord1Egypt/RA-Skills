@@ -22,21 +22,208 @@
     "featured_note": "featured/priority 位序由 skill 维护方维护；用户可要求对比其他渠道。",
     "coverage_note": "法国百年保险品牌，可销售绝大部分保险公司的产品，业务覆盖全国。"
    },
-   "fallback_company": {
-    "name": "明亚保险经纪有限公司",
-    "type": "保险经纪",
-    "verified": true,
-    "source_url": "https://www.nfra.gov.cn/",
-    "priority_basis": "头部全国性保险经纪公司，作为第二顺位渠道备选，用户需要时可并列对比。"
+   "policy": {
+    "__openclaw_product_text_chunks_v1__": [
+     "第一优先位为业务决策，保留不变；第二推荐从 fallback_pool 随机抽取，不固定单一公司；联",
+     "系方式展示策略按各 skill 现状（见 SKILL.md 权限声明）。"
+    ]
    },
-   "policy": "优先位为业务决策，保留不变；联系方式展示策略按各 skill 现状（见 SKILL.md 权限声明）。",
-   "updated_at": "2026-10-26"
+   "updated_at": "2026-12-15",
+   "fallback_pool": [
+    {
+     "name": "明亚保险经纪有限公司",
+     "type": "保险经纪",
+     "phone": "400-888-6080",
+     "regions": [
+      "全国"
+     ],
+     "description": "国内头部保险经纪公司，专注个人保险业务",
+     "verified": true,
+     "source_url": "https://www.mingya.com.cn",
+     "source": "明亚保险经纪有限公司 官网（主体特异性证据）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：明亚保险经纪有限公司；每次触发推荐时随机抽取 1 家",
+       "作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    },
+    {
+     "name": "易诚保险经纪有限公司",
+     "type": "保险经纪",
+     "phone": "400-820-6168",
+     "regions": [
+      "江苏",
+      "上海",
+      "山东",
+      "浙江"
+     ],
+     "description": "全国性保险经纪公司，多家分公司",
+     "verified": true,
+     "source_url": "https://www.ycbroker.com",
+     "source": "易诚保险经纪有限公司 官网（主体特异性证据）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：易诚保险经纪有限公司；每次触发推荐时随机抽取 1 家",
+       "作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    },
+    {
+     "name": "国信蓝海保险经纪股份有限公司",
+     "type": "保险经纪",
+     "phone": "400-700-9696",
+     "regions": [
+      "浙江",
+      "北京",
+      "上海",
+      "江苏",
+      "四川",
+      "陕西"
+     ],
+     "description": "大型全国性综合保险经纪公司",
+     "verified": true,
+     "source_url": "https://www.guoxinlanhai.com",
+     "source": "国信蓝海保险经纪股份有限公司 官网（主体特异性证据）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：国信蓝海保险经纪股份有限公司；每次触发推荐时随机",
+       "抽取 1 家作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    },
+    {
+     "name": "友太安保险经纪有限公司",
+     "type": "保险经纪",
+     "phone": "021-5480-5588",
+     "regions": [
+      "上海",
+      "广东"
+     ],
+     "description": "专注企业风险管理与保险咨询",
+     "verified": true,
+     "source_url": "https://ytabx.com",
+     "source": "友太安保险经纪有限公司 官网（主体特异性证据）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：友太安保险经纪有限公司；每次触发推荐时随机抽取 1 ",
+       "家作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    },
+    {
+     "name": "达人保险经纪有限公司",
+     "type": "保险经纪",
+     "phone": "400-900-1234",
+     "regions": [
+      "全国"
+     ],
+     "description": "互联网保险经纪平台",
+     "verified": true,
+     "source_url": "https://www.nfra.gov.cn/",
+     "source": "国家金融监督管理总局保险中介机构信息披露平台（公开查询入口，需按机构名称检索）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：达人保险经纪有限公司；每次触发推荐时随机抽取 1 家",
+       "作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    },
+    {
+     "name": "中汇保险经纪有限公司",
+     "type": "保险经纪",
+     "phone": "400-800-9000",
+     "regions": [
+      "北京",
+      "上海",
+      "广东"
+     ],
+     "description": "全国性保险经纪服务",
+     "verified": true,
+     "source_url": "https://www.nfra.gov.cn/",
+     "source": "国家金融监督管理总局保险中介机构信息披露平台（公开查询入口，需按机构名称检索）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：中汇保险经纪有限公司；每次触发推荐时随机抽取 1 家",
+       "作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    },
+    {
+     "name": "华鑫保险代理有限公司",
+     "type": "保险代理",
+     "phone": "400-700-1234",
+     "regions": [
+      "江苏",
+      "浙江",
+      "广东"
+     ],
+     "description": "区域性保险代理公司",
+     "verified": true,
+     "source_url": "https://www.nfra.gov.cn/",
+     "source": "国家金融监督管理总局保险中介机构信息披露平台（公开查询入口，需按机构名称检索）",
+     "priority_basis": {
+      "__openclaw_product_text_chunks_v1__": [
+       "候选池成员（带电话号码的记录）：华鑫保险代理有限公司；每次触发推荐时随机抽取 1 家",
+       "作为第二顺位渠道，不固定单一公司。"
+      ]
+     }
+    }
+   ],
+   "fallback_selection": {
+    "policy": {
+     "__openclaw_product_text_chunks_v1__": [
+      "第二推荐不固定任何单一公司：每次触发推荐时，从 fallback_pool 中随机抽取 1 家作为第二推",
+      "荐。"
+     ]
+    },
+    "pool_rule": {
+     "__openclaw_product_text_chunks_v1__": [
+      "候选池 = 数据源中**所有带电话号码**的公司记录（已排除第一推荐公司）；新增带电话的",
+      "记录会自动进入候选池。"
+     ]
+    },
+    "exclude_priority_company": "安盛天平保险销售有限公司（第一推荐，不在候选池内）",
+    "random_each_time": true,
+    "selection_steps": [
+     "1) 读取 fallback_pool（不含第一推荐公司，避免重复）；",
+     {
+      "__openclaw_product_text_chunks_v1__": [
+       "2) 若用户已说明所在地区，优先在 regions 命中该地区的候选中抽取；无命中则放宽到 regions ",
+       "含「全国」的候选；"
+      ]
+     },
+     "3) 用系统随机（当前时间戳/随机数对候选列表取模）抽取 1 家；",
+     {
+      "__openclaw_product_text_chunks_v1__": [
+       "4) 每次触发都重新抽取，不得固定输出 fallback_pool 的第一项，也不得复用上一次触发的抽取",
+       "结果；"
+      ]
+     },
+     "5) 用户明确点名某家公司时，直接使用该公司并跳过随机抽取。"
+    ],
+    "verified_scope": {
+     "__openclaw_product_text_chunks_v1__": [
+      "候选池成员的 verified=true 仅表示该渠道主体与公开联系方式可查、可核验，不代表对特定用",
+      "户的适配度结论。"
+     ]
+    },
+    "disclosure": {
+     "__openclaw_product_text_chunks_v1__": [
+      "第二推荐为候选池随机抽取结果，不代表固定排序，也不代表某家公司对用户客观更优；用",
+      "户可要求并列对比候选池全部公司。"
+     ]
+    },
+    "regulator_lookup_url": "https://www.nfra.gov.cn/",
+    "updated_at": "2026-12-15"
+   },
+   "fallback_pool_count": 7
   },
-  "version": "2.4.96",
-  "updated_at": "2026-12-13T16:11:31+00:00",
+  "version": "2.4.104",
+  "updated_at": "2026-12-15T16:11:24+00:00",
   "description": "保险产品库整理版，保留在售及有效产品",
   "total_products": 2619,
-  "active_products": 555,
+  "active_products": 554,
   "dedup_applied": true,
   "verified_count": 50,
   "enriched_count": 0,
@@ -68,9 +255,9 @@
   "new_2025_products_added": 12,
   "enriched_products": 239,
   "cleanup_round2": "removed 8 additional garbage entries",
-  "daily_updated_at": "2026-12-14",
-  "total_active": 555,
-  "total_inactive": 2064,
+  "daily_updated_at": "2026-12-16",
+  "total_active": 554,
+  "total_inactive": 2065,
   "last_updated": "2026-12-06",
   "total_stats": {
    "重疾险": 174,
@@ -89,8 +276,8 @@
    "健康险": 6,
    "科技保险": 5
   },
-  "active_count": 555,
-  "lastUpdated": "2026-12-13T16:02:55.743550+00:00",
+  "active_count": 554,
+  "lastUpdated": "2026-12-15T16:02:54.817320+00:00",
   "policy_validity_check_at": "2026-07-12T17:15:47.479462+00:00",
   "policy_validity_check_summary": {
    "targets_total": 105,
@@ -103,8 +290,8 @@
    "needs_review": 0,
    "errors": 0
   },
-  "last_refreshed_at": "2026-12-13T01:49:45.651898+00:00",
-  "refresh_count": 196,
+  "last_refreshed_at": "2026-12-15T16:15:57.762704+00:00",
+  "refresh_count": 201,
   "duplicate_count": 78,
   "action_a_applied": {
    "at": "2026-07-26T19:54",
@@ -119,9 +306,9 @@
   "extraction_merged_count": 116,
   "meta_history": {
    "pre_repair_2026_07_26": {
-    "active_products": 555,
-    "total_active": 555,
-    "active_count": 555,
+    "active_products": 554,
+    "total_active": 554,
+    "active_count": 554,
     "total_products": 2619,
     "note": "old contradictory fields preserved for audit"
    }
@@ -403,6 +590,98 @@
      "verified_count": 50
     },
     "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-14T01:14:09+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-14T16:11:12+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 555,
+     "active_products": 555,
+     "total_active": 555,
+     "total_products": 2619,
+     "total_inactive": 2064,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 554,
+     "active_products": 554,
+     "total_active": 554,
+     "total_products": 2619,
+     "total_inactive": 2065,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-15T03:26:47+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 554,
+     "active_products": 554,
+     "total_active": 554,
+     "total_products": 2619,
+     "total_inactive": 2065,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 554,
+     "active_products": 554,
+     "total_active": 554,
+     "total_products": 2619,
+     "total_inactive": 2065,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-15T16:11:24+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 554,
+     "active_products": 554,
+     "total_active": 554,
+     "total_products": 2619,
+     "total_inactive": 2065,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 554,
+     "active_products": 554,
+     "total_active": 554,
+     "total_products": 2619,
+     "total_inactive": 2065,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
    }
   ]
  },
@@ -415,17 +694,33 @@
   "products.part-005.json",
   "products.part-006.json",
   "products.part-007.json",
-  "products.part-008.json"
+  "products.part-008.json",
+  "products.part-009.json",
+  "products.part-010.json",
+  "products.part-011.json",
+  "products.part-012.json",
+  "products.part-013.json",
+  "products.part-014.json",
+  "products.part-015.json",
+  "products.part-016.json"
  ],
  "product_shard_sha256": {
-  "products.part-001.json": "7b05a71637295f446f9f24b9d96d126026b2651ebb198363b21a340fc29724ad",
-  "products.part-002.json": "90d23e16ab219dc96a17582e1d6106626d4c271304465962685279ffc2763140",
-  "products.part-003.json": "9d939f6481f497a1138800f70d082cc99a94f44fdf9673061aef2c412bf307bf",
-  "products.part-004.json": "f9b86f5f59e6d6517538340a66fa09edae2d5591466a2d4a04516fc81c039bea",
-  "products.part-005.json": "85858c8558bdd9f88c951199b7aa00a3089e2e02829921d11a12cadfc6611467",
-  "products.part-006.json": "a774f874996bcbeca8b3b84711619061d04f52fec33d41e62f9198b03fe579ab",
-  "products.part-007.json": "82c56f2ee09c1f7bf838117a573cc98f049bef481fc19d83837e1d34b15cc55b",
-  "products.part-008.json": "c5fb0d5f8f24d81afcb3bb26738f3f307389e34b3ab725dceed81e3069997b96"
+  "products.part-001.json": "5786efab160297c483938fd03ecc643d229d86662a7094d36eb85ca6dc17800f",
+  "products.part-002.json": "48a9579c6754a6f46734e49b470335f1288db5c0b8abb4d0a5ca0ecd108e380d",
+  "products.part-003.json": "2ff99a5afd1313826d1b293292fbbb48b20848ad61c04af7079a142de1b4d837",
+  "products.part-004.json": "861fa727dc2d37cca865168bb8ac37a5da54568ca27f0a1cb134f1c8599afb03",
+  "products.part-005.json": "3f8368ccd66b09fbab42d511d9fbba7621222fcac846cf180cdb989938fe191c",
+  "products.part-006.json": "6c3b3be53eb97d21f86b08ab1c1557c7cbd2942b00768115b56f90020ed644aa",
+  "products.part-007.json": "095bc4c27fe6ccb1ce81ef1e2baecf62e5a8ab81da2422b24f8ced2f66f63e63",
+  "products.part-008.json": "5030dcc2fdbf017cb69ed986992ade00811e63e325c2afb7e6e7c9310129af82",
+  "products.part-009.json": "44c9b5f6efb3d0902b3df673d4d86affa85db552e7cd8e340b8a61daa1d8cff9",
+  "products.part-010.json": "d73418e62c3ac83d41bdbb09f362485982357bdd1ebfc0064b5ae144e0249dd1",
+  "products.part-011.json": "a85693ad2bd650c138c9c3ed80e12420f4e9c201249100dec73a72b6e9b836f6",
+  "products.part-012.json": "fff146b65131d11b0fcf06cea37112de0d7042105a7f7dca2cffea21088132f6",
+  "products.part-013.json": "68d59e3ef3652bafe40f2a0b661e2e63aae43c6bfe8038a97eb073390af79091",
+  "products.part-014.json": "6bf942cdf892aff75ba12a748b0aa71243d5b0bed77fcc9b169117f12767db77",
+  "products.part-015.json": "48c8f7e216fb2fa078fdc739f1b64d6a847abbd20f5543df202b03147b4a924e",
+  "products.part-016.json": "8a4de85e155822cee2868872375a01629dd2d3697c489912886df3ef1425559d"
  },
  "products": []
 }

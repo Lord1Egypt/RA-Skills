@@ -1,4 +1,4 @@
 interface:
   display_name: "Markdown Images to R2"
-  short_description: "Safely plan and apply Markdown image URL publishing"
-  default_prompt: "Use $md-img-r2 to inspect local Markdown images and create a dry-run publishing plan."
+  short_description: "Check Markdown images by line without an R2 account"
+  default_prompt: "Use $md-img-r2 to check local Markdown images, explain issues by line and preview fixes without uploading or editing the article."

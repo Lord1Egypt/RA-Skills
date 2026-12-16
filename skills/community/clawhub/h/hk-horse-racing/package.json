@@ -1,11 +1,14 @@
 {
   "name": "hk-horse-racing",
-  "version": "1.2.5",
-  "description": "Fetches HKJC race cards with runner data and available WIN/PLA odds, recommends top horses, and retrieves official race results and dividends.",
+  "version": "1.2.6",
+  "description": "Fetches HKJC race cards, WIN/PLA odds, recommendations, official results, and dividends in Traditional Chinese, English, or bilingual format.",
   "main": "skill.js",
   "keywords": ["openclaw", "hkjc", "racing"],
   "author": "Steven Ho",
   "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
     "hkjc-api": "^1.0.0"
   }

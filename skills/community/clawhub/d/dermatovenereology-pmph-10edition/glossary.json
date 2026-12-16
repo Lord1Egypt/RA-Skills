@@ -1,0 +1,386 @@
+{
+ "source": "皮肤性病学（第10版）",
+ "total_terms": 95,
+ "terms": [
+  {
+   "term": "治疗",
+   "frequency": 19
+  },
+  {
+   "term": "皮肤病",
+   "frequency": 14
+  },
+  {
+   "term": "诊断",
+   "frequency": 6
+  },
+  {
+   "term": "鉴别诊断",
+   "frequency": 6
+  },
+  {
+   "term": "局部治疗",
+   "frequency": 5
+  },
+  {
+   "term": "真菌性皮肤病",
+   "frequency": 4
+  },
+  {
+   "term": "瘙痒症",
+   "frequency": 4
+  },
+  {
+   "term": "经皮吸收",
+   "frequency": 4
+  },
+  {
+   "term": "预防",
+   "frequency": 3
+  },
+  {
+   "term": "大疱性皮肤病",
+   "frequency": 3
+  },
+  {
+   "term": "结缔组织病",
+   "frequency": 3
+  },
+  {
+   "term": "黑素瘤",
+   "frequency": 2
+  },
+  {
+   "term": "外用治疗",
+   "frequency": 2
+  },
+  {
+   "term": "糖皮质激素",
+   "frequency": 2
+  },
+  {
+   "term": "性病",
+   "frequency": 2
+  },
+  {
+   "term": "症状",
+   "frequency": 2
+  },
+  {
+   "term": "孢子丝菌病",
+   "frequency": 2
+  },
+  {
+   "term": "动物性皮肤病",
+   "frequency": 2
+  },
+  {
+   "term": "皮肤美容",
+   "frequency": 2
+  },
+  {
+   "term": "皮肤护理",
+   "frequency": 2
+  },
+  {
+   "term": "皮肤病预防",
+   "frequency": 2
+  },
+  {
+   "term": "皮肤肿瘤",
+   "frequency": 2
+  },
+  {
+   "term": "淋病",
+   "frequency": 2
+  },
+  {
+   "term": "荨麻疹",
+   "frequency": 2
+  },
+  {
+   "term": "抗组胺",
+   "frequency": 2
+  },
+  {
+   "term": "系统治疗",
+   "frequency": 2
+  },
+  {
+   "term": "色素性皮肤病",
+   "frequency": 2
+  },
+  {
+   "term": "药疹",
+   "frequency": 2
+  },
+  {
+   "term": "皮炎",
+   "frequency": 2
+  },
+  {
+   "term": "药物治疗",
+   "frequency": 2
+  },
+  {
+   "term": "带状疱疹",
+   "frequency": 2
+  },
+  {
+   "term": "皮肤附属器疾病",
+   "frequency": 2
+  },
+  {
+   "term": "遗传性皮肤病",
+   "frequency": 2
+  },
+  {
+   "term": "药物安全",
+   "frequency": 2
+  },
+  {
+   "term": "屏障功能",
+   "frequency": 2
+  },
+  {
+   "term": "手术",
+   "frequency": 1
+  },
+  {
+   "term": "皮肤病诊断",
+   "frequency": 1
+  },
+  {
+   "term": "实验室检查",
+   "frequency": 1
+  },
+  {
+   "term": "安全用药",
+   "frequency": 1
+  },
+  {
+   "term": "体征",
+   "frequency": 1
+  },
+  {
+   "term": "辅助检查",
+   "frequency": 1
+  },
+  {
+   "term": "组织病理",
+   "frequency": 1
+  },
+  {
+   "term": "疥疮",
+   "frequency": 1
+  },
+  {
+   "term": "毛虫皮炎",
+   "frequency": 1
+  },
+  {
+   "term": "感染性皮肤病",
+   "frequency": 1
+  },
+  {
+   "term": "超敏反应",
+   "frequency": 1
+  },
+  {
+   "term": "粟丘疹",
+   "frequency": 1
+  },
+  {
+   "term": "光线性角化病",
+   "frequency": 1
+  },
+  {
+   "term": "免疫荧光",
+   "frequency": 1
+  },
+  {
+   "term": "血管炎",
+   "frequency": 1
+  },
+  {
+   "term": "真菌检查",
+   "frequency": 1
+  },
+  {
+   "term": "KOH",
+   "frequency": 1
+  },
+  {
+   "term": "培养",
+   "frequency": 1
+  },
+  {
+   "term": "抗生素",
+   "frequency": 1
+  },
+  {
+   "term": "用药方案",
+   "frequency": 1
+  },
+  {
+   "term": "判愈标准",
+   "frequency": 1
+  },
+  {
+   "term": "随访",
+   "frequency": 1
+  },
+  {
+   "term": "细菌性皮肤病",
+   "frequency": 1
+  },
+  {
+   "term": "丹毒",
+   "frequency": 1
+  },
+  {
+   "term": "蜂窝织炎",
+   "frequency": 1
+  },
+  {
+   "term": "抗生素治疗",
+   "frequency": 1
+  },
+  {
+   "term": "皮肤结核",
+   "frequency": 1
+  },
+  {
+   "term": "抗结核治疗",
+   "frequency": 1
+  },
+  {
+   "term": "急性",
+   "frequency": 1
+  },
+  {
+   "term": "抢救",
+   "frequency": 1
+  },
+  {
+   "term": "慢性",
+   "frequency": 1
+  },
+  {
+   "term": "生物制剂",
+   "frequency": 1
+  },
+  {
+   "term": "多形红斑",
+   "frequency": 1
+  },
+  {
+   "term": "支持治疗",
+   "frequency": 1
+  },
+  {
+   "term": "扁平苔藓",
+   "frequency": 1
+  },
+  {
+   "term": "白癜风",
+   "frequency": 1
+  },
+  {
+   "term": "黄褐斑",
+   "frequency": 1
+  },
+  {
+   "term": "重症药疹",
+   "frequency": 1
+  },
+  {
+   "term": "皮肌炎",
+   "frequency": 1
+  },
+  {
+   "term": "硬皮病",
+   "frequency": 1
+  },
+  {
+   "term": "体股癣",
+   "frequency": 1
+  },
+  {
+   "term": "手足癣",
+   "frequency": 1
+  },
+  {
+   "term": "接触性皮炎",
+   "frequency": 1
+  },
+  {
+   "term": "治疗原则",
+   "frequency": 1
+  },
+  {
+   "term": "特应性皮炎",
+   "frequency": 1
+  },
+  {
+   "term": "诊断标准",
+   "frequency": 1
+  },
+  {
+   "term": "抗真菌药",
+   "frequency": 1
+  },
+  {
+   "term": "伊曲康唑",
+   "frequency": 1
+  },
+  {
+   "term": "免疫抑制剂",
+   "frequency": 1
+  },
+  {
+   "term": "环孢素",
+   "frequency": 1
+  },
+  {
+   "term": "用药",
+   "frequency": 1
+  },
+  {
+   "term": "抗病毒",
+   "frequency": 1
+  },
+  {
+   "term": "镇痛",
+   "frequency": 1
+  },
+  {
+   "term": "苔藓",
+   "frequency": 1
+  },
+  {
+   "term": "痒疹",
+   "frequency": 1
+  },
+  {
+   "term": "皮肤屏障",
+   "frequency": 1
+  },
+  {
+   "term": "皮肤药理",
+   "frequency": 1
+  },
+  {
+   "term": "用药安全",
+   "frequency": 1
+  },
+  {
+   "term": "水电解质",
+   "frequency": 1
+  },
+  {
+   "term": "剂型",
+   "frequency": 1
+  }
+ ]
+}

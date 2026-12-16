@@ -1,7 +1,7 @@
 ---
 name: authentication-patterns
 description: Provides auth patterns for API keys, OAuth, and token management
-version: 1.10.3
+version: 1.10.6
 triggers:
   - authentication
   - api-keys

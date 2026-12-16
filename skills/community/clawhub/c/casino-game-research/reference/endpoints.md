@@ -13,7 +13,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `draftkings_casino_cleopatra_guide`
 
 - **HTTP:** `GET /draftkings/casino/slots/cleopatra-guide`
-- **What:** DraftKings Cleopatra slot guide. Returns written gameplay sections from DraftKings Casino's public Cleopatra tutorial. The image-only payout table and promotional recommendation/CTA sections are omitted. This is informational page content, not wagering advice.
+- **What:** DraftKings Cleopatra slot guide. Returns written gameplay sections from DraftKings Casino's public Cleopatra tutorial. The promotional recommendation and CTA sections come back in other_sections. This is informational page content, not wagering advice.
 - **Params:** _none_
 
 ### `draftkings_casino_directory`
@@ -31,13 +31,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `draftkings_casino_slots_guide`
 
 - **HTTP:** `GET /draftkings/casino/slots-guide`
-- **What:** DraftKings Casino slots guide. Returns the public slots guide's basic rules and responsible-play sections. Account setup, payments, promotions, and strategy sections are omitted. This is informational page content, not gambling advice.
+- **What:** DraftKings Casino slots guide. Returns the public slots guide's basic rules and responsible-play sections. The introduction, strategy, bankroll, FAQ, and where-to-play sections come back in other_sections. This is informational page content, not gambling advice.
 - **Params:** _none_
 
 ### `draftkings_casino_wheel_of_fortune_guide`
 
 - **HTTP:** `GET /draftkings/casino/slots/wheel-of-fortune-guide`
-- **What:** DraftKings Wheel of Fortune slot guide. Returns written gameplay instructions from DraftKings Casino's public Wheel of Fortune: Triple Extreme Spin tutorial. The video embed, demo-mode call to action, and jurisdiction-specific footer are omitted. This is informational content, not wagering advice.
+- **What:** DraftKings Wheel of Fortune slot guide. Returns written gameplay instructions from DraftKings Casino's public Wheel of Fortune: Triple Extreme Spin tutorial. The demo-mode call to action and jurisdiction-specific footer come back in other_sections. This is informational content, not wagering advice.
 - **Params:** _none_
 
 ## FanDuel (3)

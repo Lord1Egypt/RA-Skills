@@ -11,6 +11,7 @@ tokens.json 记录全部实测对比度 + 指纹互锁(sha256 输入+裁决),验
 import hashlib
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,7 +20,9 @@ from scaffold_kit import derive, _contrast, _mix  # noqa: E402
 SPACE_SCALE = [4, 8, 12, 16, 24, 32, 48, 64, 96, 128]
 RADII = [("sm", 8), ("md", 12), ("lg", 16), ("xl", 24)]
 MOTION = [("dur-1", "150ms"), ("dur-2", "300ms"), ("dur-3", "600ms"),
-          ("ease-out", "cubic-bezier(.2,.6,.2,1)")]
+          ("ease-out", "cubic-bezier(.2,.6,.2,1)"),
+          ("ease-in-out", "cubic-bezier(.65,0,.35,1)"),
+          ("ease-enter", "cubic-bezier(.16,1,.3,1)")]
 FONTS = [
     ("font-serif", "'Noto Serif SC','Source Han Serif SC','Songti SC',Georgia,serif"),
     ("font-sans", "-apple-system,'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif"),
@@ -142,6 +145,129 @@ def _tune_text(hex_fg, hex_bg, need=4.5):
         if r >= need:
             return cand, r
     return hex_fg, r
+
+
+def _dtcg_color(hex6):
+    """#RRGGBB -> DTCG 2025.10 color 值(srgb 分量 0-1 + hex 伴生)。"""
+    h = hex6.lstrip("#").upper()
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return {"colorSpace": "srgb", "components": [round(r / 255.0, 4),
+                                                  round(g / 255.0, 4),
+                                                  round(b / 255.0, 4)],
+            "hex": "#" + h}
+
+
+def _dtcg_dim(px):
+    return {"value": float(px), "unit": "px"}
+
+
+def _dtcg_dur(ms):
+    return {"value": float(ms), "unit": "ms"}
+
+
+def _bezier(s):
+    nums = [float(x) for x in re.findall(r"-?\d*\.?\d+", s)]
+    return nums[:4]
+
+
+def build_dtcg(t, name, verdict, fingerprint, contrast):
+    """语义 token -> DTCG 2025.10 结构($type 分组 + 别名 + $extensions 证据)。"""
+    dtcg = {
+        "$description": "aesthete-agent semantic tokens — %s" % (name or "palette"),
+        "$extensions": {"aesthete": {
+            "verdict": verdict, "fingerprint": fingerprint,
+            "contrast": contrast, "format": "DTCG/2025.10"}},
+        "color": {"$type": "color"},
+        "font": {"$type": "fontFamily"},
+        "space": {"$type": "dimension"},
+        "radius": {"$type": "dimension"},
+        "motion": {"duration": {"$type": "duration"},
+                   "easing": {"$type": "cubicBezier"}},
+        "semantic": {"$type": "color"},
+    }
+    for k, v in t.items():
+        dtcg["color"][k.replace("_", "-")] = {"$value": _dtcg_color(v)}
+    for k, v in FONTS:
+        dtcg["font"][k.replace("font-", "")] = {"$value": v}
+    dtcg["space"]["base"] = {"$value": _dtcg_dim(8),
+                             "$description": "母变量:改一个数全阶联动"}
+    for i, px in enumerate(SPACE_SCALE, 1):
+        dtcg["space"]["s%d" % i] = {"$value": _dtcg_dim(px)}
+    for suf, px in RADII:
+        dtcg["radius"][suf] = {"$value": _dtcg_dim(px)}
+    for k, v in MOTION:
+        if k.startswith("dur-"):
+            nm = {"dur-1": "fast", "dur-2": "base", "dur-3": "slow"}.get(k, k)
+            dtcg["motion"]["duration"][nm] = {"$value": _dtcg_dur(v.replace("ms", ""))}
+        else:
+            dtcg["motion"]["easing"][k] = {"$value": _bezier(v)}
+    for k in ("bg", "bg-raised", "ink", "ink-muted", "line", "accent", "accent-ink"):
+        dtcg["semantic"][k] = {"$value": "{color.%s}" % k}
+    return dtcg
+
+
+DTCG_TYPES = {"color", "dimension", "fontFamily", "duration", "cubicBezier",
+              "number", "boolean", "string", "shadow", "strokeStyle", "border",
+              "transition", "gradient", "typography"}
+
+
+def validate_dtcg(root):
+    """DTCG 2025.10 结构/类型/别名/循环校验;返回问题列表(空=通过)。纯 stdlib。"""
+    problems = []
+    if not isinstance(root, dict):
+        return ["根节点必须是对象"]
+    leaves = {}
+
+    def walk(node, path, inherited):
+        t = node.get("$type", inherited)
+        if "$value" in node:
+            leaves[path] = node["$value"]
+            if t is None:
+                problems.append("%s: 缺 $type" % path)
+            elif t not in DTCG_TYPES:
+                problems.append("%s: 未知 $type %r" % (path, t))
+            v = node["$value"]
+            if isinstance(v, str) and v.startswith("{") and v.endswith("}"):
+                pass
+            elif t == "color":
+                if not (isinstance(v, dict) and isinstance(v.get("colorSpace"), str)
+                        and isinstance(v.get("components"), list) and len(v["components"]) in (3, 4)):
+                    problems.append("%s: color 值需 {colorSpace, components[3|4]}" % path)
+            elif t in ("dimension", "duration"):
+                if not (isinstance(v, dict) and isinstance(v.get("value"), (int, float))
+                        and isinstance(v.get("unit"), str)):
+                    problems.append("%s: %s 值需 {value, unit}" % (path, t))
+            elif t == "cubicBezier":
+                if not (isinstance(v, list) and len(v) == 4
+                        and all(isinstance(x, (int, float)) for x in v)
+                        and all(0 <= x <= 1 for x in v[:2])):
+                    problems.append("%s: cubicBezier 需 4 数且 x∈[0,1]" % path)
+            elif t == "fontFamily":
+                if not (isinstance(v, str) or (isinstance(v, list) and all(isinstance(x, str) for x in v))):
+                    problems.append("%s: fontFamily 需字符串或字符串数组" % path)
+        for k, c in node.items():
+            if k.startswith("$"):
+                continue
+            if not isinstance(c, dict):
+                problems.append("%s.%s: 节点必须是对象" % (path, k) if path else "%s: 节点必须是对象" % k)
+                continue
+            walk(c, (path + "." + k) if path else k, t)
+
+    walk(root, "", None)
+    graph = {p: v[1:-1] for p, v in leaves.items()
+             if isinstance(v, str) and v.startswith("{") and v.endswith("}")}
+    for p, ref in graph.items():
+        if ref not in leaves:
+            problems.append("%s: 别名目标不存在 {%s}" % (p, ref))
+    for start in graph:
+        seen, cur = set(), start
+        while cur in graph:
+            if cur in seen:
+                problems.append("%s: 别名循环" % start)
+                break
+            seen.add(cur)
+            cur = graph[cur]
+    return problems
 
 
 def _lum(h):
@@ -330,4 +456,8 @@ def emit(hexes, name="", brand="", dark=False, out_base="tokens", contrast="stan
         payload["scale12"] = {}
     with open(out_base + ".json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
+    dtcg = build_dtcg(t, name, verdict, payload["fingerprint"], contrast)
+    with open(out_base + ".dtcg.json", "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dtcg, f, ensure_ascii=False, indent=1)
+    payload["dtcg"] = out_base + ".dtcg.json"
     return payload, (0 if verdict == "PASS" else 1)

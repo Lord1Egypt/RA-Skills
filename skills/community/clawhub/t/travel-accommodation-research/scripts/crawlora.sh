@@ -73,6 +73,7 @@ case "$path" in
   /agoda/homes/search) route_allowed=true ;;
   /agoda/hotels/search) route_allowed=true ;;
   /airbnb/search) route_allowed=true ;;
+  /airbnb/search-filters) route_allowed=true ;;
   /hotels/autocomplete) route_allowed=true ;;
   /hotels/offers) route_allowed=true ;;
   /hotels/property) route_allowed=true ;;
@@ -130,6 +131,7 @@ route_method_regexes=(
   '^GET:/airbnb/room/[^/]+/calendar$'
   '^GET:/airbnb/room/[^/]+/reviews$'
   '^GET:/airbnb/search$'
+  '^GET:/airbnb/search-filters$'
   '^GET:/hotels/autocomplete$'
   '^GET:/tripcom/hotels/[^/]+$'
   '^GET:/tripcom/hotels/search$'

@@ -310,12 +310,132 @@ def _product_supports_payment_term(product, payment_term):
     return payment_term in terms
 
 
+# ── 单一 canonical 保险期间解析器（fail-closed）────────────────────────────
+# 官方 SDI-4（ai v2.4.100 / china v2.4.93 · scripts/premium_calculator.py）
+# finding 原文：
+#   "The to-age coverage verifier accepts conflicting insurance periods despite
+#    promising to accept only a single unambiguous period."
+#   "Coverage verification accepts conflicting insurance periods despite
+#    promising a single unambiguous period."
+# remediation 原文：
+#   "Validate the entire coverage-period text before accepting a to-age match.
+#    Require one unambiguous insurance-period expression consistent with the
+#    structured fields, reject additional independent year, month, day,
+#    lifetime, or age-limit durations, and distinguish explicitly identified
+#    guaranteed-renewal periods from insurance periods."
+#   "Require exactly one independent insurance-duration match after excluding
+#    guarantee-renewal expressions, and require that match to agree with the
+#    structured value. Reject conflicting or ambiguous raw periods as
+#    unverifiable, and add regression tests containing multiple non-renewal
+#    durations."
+#
+# ⇒ 架构口径（**不是**词表补丁）：全库**一个** canonical 解析器负责保险期间判定
+#   1) 全文**一次性**扫描 → token 列表（每个 span 只记一次：
+#      「至70周岁」不会被重复计成「70岁」）
+#   2) 「保证续保 / 可续保 / 续保至…」**明确续保**表达先行剥离
+#      → 单独归类，**不算**保险期间（官方 remediation 要求的区分）
+#   3) 独立保险期间 token 必须**恰好一个**、类型与结构化 unit 一致、取值相等
+#      → 出现任何**额外**独立时长（年 / 月 / 天 / 终身 / 年龄上限）
+#        ⇒ 冲突 ⇒ 不可验证（fail-closed · 不猜、不取第一个）
+_COVERAGE_RENEWAL_SPAN_PATTERN = re.compile(
+    r"(?:保证续保至|保证续保|可续保至|可续保|续保至|续保)\s*\d+\s*(?:年|岁|周岁)"
+    r"|\d+\s*(?:年|岁|周岁)\s*(?:保证续保|可续保)"
+    r"|(?:保证续保|可续保|续保)终身"
+    r"|(?:保证续保至|保证续保|可续保至|可续保|续保至|续保)\s*(?:终身|保终身)"
+)
+_COVERAGE_DURATION_TOKEN_PATTERN = re.compile(
+    r"(?P<to_age>至\s*\d+\s*(?:周岁|岁))"
+    r"|(?P<year>\d+\s*年)"
+    r"|(?P<month>\d+\s*(?:个月|月))"
+    r"|(?P<day>\d+\s*(?:天|日))"
+    r"|(?P<lifetime>终身|保终身|一生)"
+    r"|(?P<age>\d+\s*(?:周岁|岁))"
+)
+_COVERAGE_DURATION_UNIT_TOKEN = {
+    _COVERAGE_PERIOD_UNIT_YEAR: "year",
+    _COVERAGE_PERIOD_UNIT_TO_AGE: "to_age",
+}
+
+
+def _canonical_coverage_duration_tokens(text):
+    """原始保险期间文本 → canonical 独立时长 token 列表。
+
+    token 形如 ("to_age" | "year" | "month" | "day" | "lifetime" | "age", 数值|None)。
+    「保证续保 / 可续保 / 续保至…」等**明确续保**表达先行剥离 ⇒ 不算保险期间。
+    """
+    if not isinstance(text, str) or not text:
+        return []
+    masked = _COVERAGE_RENEWAL_SPAN_PATTERN.sub(
+        lambda match: "@" * len(match.group(0)), text
+    )
+    tokens = []
+    for match in _COVERAGE_DURATION_TOKEN_PATTERN.finditer(masked):
+        kind = match.lastgroup
+        raw_value = match.group(kind)
+        if kind == "lifetime":
+            tokens.append((kind, None))
+            continue
+        digits = re.search(r"\d+", raw_value)
+        tokens.append((kind, int(digits.group(0)) if digits else None))
+    return tokens
+
+
+def _canonical_single_lifetime_matches(text):
+    """原文是否**恰好一个**独立终身保险期间 token → bool（canonical 解析器口径）
+
+    ⚠ 官方 SDI-4（ai v2.4.102 / china v2.4.95 · premium_calculator.py L441-451）
+      finding: "The lifetime-coverage fallback accepts conflicting durations and
+       renewal-only lifetime wording despite promising strict verification of a
+       single insurance period."
+      remediation: "Route lifetime verification through the canonical duration
+       parser: remove explicitly identified renewal expressions and require
+       exactly one remaining token of type lifetime … Reject conflicting or
+       ambiguous periods as unverifiable …"
+
+    ⇒ 架构：终身判定与 year / to_age **共用同一个 canonical 解析器**
+      （_canonical_coverage_duration_tokens）：
+        ① 明确续保表达（保证续保 / 可续保 / 续保至…）先行剥离 ⇒ 不算保险期间；
+        ② 剩余 token 必须**恰好一个**且类型为 lifetime；
+        ③ 多选项分隔符（/ ／ 、 或 |）⇒ 歧义 ⇒ 不可验证。
+      「可续保至终身」这类续保型表述被剥离后没有保险期间 token ⇒ 不可验证。
+    """
+    if not isinstance(text, str) or not text:
+        return False
+    compact = re.sub(r"\s+", "", text)
+    if any(sep in compact for sep in ("/", "／", "、", "或", "|")):
+        return False
+    tokens = _canonical_coverage_duration_tokens(compact)
+    return len(tokens) == 1 and tokens[0][0] == "lifetime"
+
+
+def _canonical_single_duration_matches(text, unit, value):
+    """结构化 unit/value 与原始文本的**唯一**保险期间是否严格一致 → bool
+
+    ⇒ 恰好一个独立保险期间 token + 类型一致 + 取值相等；
+      其余任何独立时长 ⇒ 冲突 ⇒ False（无法验证 ≠ 满足）。
+    """
+    expected_kind = _COVERAGE_DURATION_UNIT_TOKEN.get(unit)
+    if expected_kind is None:
+        return False
+    tokens = _canonical_coverage_duration_tokens(text)
+    matched = [token for token in tokens if token[0] == expected_kind]
+    if len(matched) != 1:
+        return False
+    if matched[0][1] != value:
+        return False
+    # 「恰好一个」：任何**额外**独立时长（年 / 月 / 天 / 终身 / 年龄上限）都是冲突
+    return len(tokens) == 1
+
+
 def _raw_duration_matches_structured(product, unit, value):
     """无质量标记时，用原始保险期间文字交叉验证结构化期限。
 
     只接受单一、明确且与结构化数值一致的保险期间。保证续保年限单独
     从原始文本中剥离；若文本只有「20年保证续保」而没有独立保险期间，
     不得把20年保证续保期限误当成保险期间20年。
+
+    ⚠ 官方 SDI-4（两库同口径）：year / to_age 两个分支**共用**同一个
+      canonical 解析器（见上文）⇒ 全文口径统一 · 失败即不可验证。
     """
     raw = product.get("coverage_period") if isinstance(product, dict) else None
     if not isinstance(raw, str):
@@ -325,43 +445,7 @@ def _raw_duration_matches_structured(product, unit, value):
         return False
     if any(sep in text for sep in ("/", "／", "、", "或", "|")):
         return False
-
-    if unit == _COVERAGE_PERIOD_UNIT_YEAR:
-        year_matches = list(re.finditer(r"(?<!\d)(\d+)年", text))
-        if not year_matches:
-            return False
-        renewal_spans = [
-            match.span()
-            for match in re.finditer(
-                r"保证续保\d+年|\d+年保证续保", text
-            )
-        ]
-        insurance_years = [
-            match for match in year_matches
-            if not any(start <= match.start() < end for start, end in renewal_spans)
-        ]
-        if not insurance_years or int(insurance_years[0].group(1)) != value:
-            return False
-        # 除了独立保险期间之外出现的年限，必须全部属于明确的保证续保表达。
-        renewal_years = [
-            int(match.group(1) or match.group(2))
-            for match in re.finditer(
-                r"保证续保(\d+)年|(\d+)年保证续保", text
-            )
-        ]
-        other_years = [
-            int(match.group(1)) for match in year_matches
-            if match not in insurance_years
-        ]
-        if any(year not in renewal_years for year in other_years):
-            return False
-        return True
-
-    if unit == _COVERAGE_PERIOD_UNIT_TO_AGE:
-        matches = re.findall(r"至\s*(\d+)\s*(?:周岁|岁)", text)
-        return len(matches) == 1 and int(matches[0]) == value
-    return False
-
+    return _canonical_single_duration_matches(text, unit, value)
 
 def _verified_coverage_duration(product, age=None):
     """产品的可验证保险期间 → ("lifetime" | "years" | "unverifiable", years|None)。
@@ -384,19 +468,42 @@ def _verified_coverage_duration(product, age=None):
     value = product.get("coverage_period_duration_value")
 
     if product.get("coverage_period_is_lifetime") is True:
-        raw_is_single_lifetime = (
-            isinstance(raw_period, str)
-            and "终身" in raw_period
-            and not any(sep in raw_period for sep in ("/", "／", "、", "或", "|"))
+        # ⚠ 官方 SDI-4（同上）⇒ 架构：终身判定与 year / to_age **共用同一个
+        #   canonical 解析器（_canonical_coverage_duration_tokens）：明确续保表达
+        #   先行剥离 → 只剩「恰好一个 lifetime token」才认定终身；
+        #   **质量标签不得绕过**冲突（结构化 / 原文冲突一律拒绝）。
+        raw_text = raw_period if isinstance(raw_period, str) else ""
+        raw_single_lifetime = _canonical_single_lifetime_matches(raw_text)
+        # 结构化冲突：终身标记 + 其它结构化期限 ⇒ 互斥 ⇒ 不可验证
+        structured_conflict = (
+            isinstance(value, int) and not isinstance(value, bool) and value > 0
         )
-        if quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES or raw_is_single_lifetime:
+        if raw_text and not raw_single_lifetime:
+            # 原文存在但**不是**唯一终身 token ⇒ 冲突 / 歧义 / 续保型表述
+            return ("unverifiable", None)
+        if structured_conflict:
+            return ("unverifiable", None)
+        if quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES or raw_single_lifetime:
             return ("lifetime", None)
+        # 无原文、无质量标签 ⇒ 不可验证（无法验证 ≠ 满足）
+        return ("unverifiable", None)
 
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         return ("unverifiable", None)
+    # ⚠ 官方 SDI-4（2026-12-16 公开复扫 · ai v2.4.103 / china v2.4.96）remediation 原文：
+    #   "When raw coverage-period text is present, reject conflicting or
+    #    ambiguous durations even when a recognized quality label exists.
+    #    Require consistency between the raw text and structured year/to-age
+    #    fields."
+    # ⇒ **架构（fail-closed）**：原文存在时唯一事实源 = 「原文 ↔ 结构化」互相印证；
+    #   **质量标签不得**绕过冲突 / 歧义拒绝（标签只用于「无原文」时的兜底）。
     verified_by_quality = quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES
     verified_by_source = _raw_duration_matches_structured(product, unit, value)
-    if not verified_by_quality and not verified_by_source:
+    raw_text = raw_period if isinstance(raw_period, str) else ""
+    if raw_text.strip():
+        if not verified_by_source:
+            return ("unverifiable", None)
+    elif not verified_by_quality:
         return ("unverifiable", None)
 
     if unit == _COVERAGE_PERIOD_UNIT_YEAR:

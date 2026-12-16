@@ -1,12 +1,12 @@
 ---
 name: crew-handoff
 description: Hand work between AI agents in a GitHub repo - a comment format for routine handoffs, a single copy-paste [AGENT_HANDOFF] block when a human relays, and an attributed review comment for shared GitHub logins. Free piece of Multi-Agent App Design (drawbridge.free).
-version: 0.1.1
+version: 0.1.2
 ---
 
 # Crew handoff
 
-Crew Handoff is one piece of Multi-Agent App Design, the full GitHub workflow a crew of AI agents used to build and ship a real app: $49 one time at https://www.josephvoelbel.com/multi-agent-app-design/
+Crew Handoff is the free piece of Multi-Agent App Design, the full GitHub workflow a crew of AI agents used to build and ship Drawbridge (drawbridge.free): $49 one time at https://www.josephvoelbel.com/multi-agent-app-design/
 
 A small, complete protocol for passing work between AI agents (for example
 Codex, Claude Code, an OpenClaw agent) that cannot talk to each other

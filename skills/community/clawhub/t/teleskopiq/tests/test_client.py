@@ -190,6 +190,30 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(code, 1)
             constructor.assert_not_called()
 
+    def test_outline_first_flow_generates_outline_and_expands_script(self):
+        client = Mock()
+        client.create.return_value = {"id": "s-outline"}
+        client.op.side_effect = [
+            {"styleProfile": {"channelName": "Test"}},
+            {"generateScriptOutline": {"title": "Video", "reply": "Done", "content": "# Video\n\n", "parts": [{"id": "p1"}]}},
+            {"syncScriptFromOutline": {"content": "# Video\n\n## Hook\nBody", "updatedPartIds": ["p1"], "updatedSections": ["Hook"], "generatedWithAi": True, "parts": [{"id": "p1"}]}},
+        ]
+        outline_args = cli.parser().parse_args(["generate-outline", "--title", "Video", "--prompt", "Outline idea"])
+        outline_res = cli.run(client, outline_args)
+        self.assertEqual(outline_res["scriptId"], "s-outline")
+        self.assertEqual(client.op.call_args_list[1].args, (
+            "generate-outline",
+            {"scriptId": "s-outline", "prompt": "Outline idea", "recordInChat": False},
+        ))
+
+        sync_args = cli.parser().parse_args(["sync-from-outline", "--script-id", "s-outline", "--expand-all"])
+        sync_res = cli.run(client, sync_args)
+        self.assertEqual(sync_res["generatedWithAi"], True)
+        self.assertEqual(client.op.call_args_list[2].args, (
+            "sync-from-outline",
+            {"scriptId": "s-outline", "expandAll": True},
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

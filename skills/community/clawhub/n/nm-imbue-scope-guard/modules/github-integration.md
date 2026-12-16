@@ -19,7 +19,7 @@ quickly without a persistent record.
 When deferring an item, run this command:
 
 ```bash
-python3 scripts/deferred_capture.py \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the imbue plugin root}/scripts/deferred_capture.py" \
   --title "<feature name>" \
   --source scope-guard \
   --context "Worthiness: <score>. <breakdown>. <reason>" \
@@ -197,7 +197,7 @@ gh issue comment <issue-number> --body "Full reasoning context: <discussion_url>
 
 **4e. Error handling:**
 - If Discussion creation fails, warn but do NOT block the deferral workflow
-- The issue (Step 1) is the primary record; the Discussion is supplementary
+- The issue (Step 1) is the primary record. The Discussion is supplementary
 
 ## Validation
 

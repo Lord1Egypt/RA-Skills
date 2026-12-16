@@ -1,0 +1,12 @@
+interface:
+  display_name: "小红书博主笔记采集｜主页作品 / 图文笔记 / 视频笔记 / 标题 / 发布时间 / 点赞 / 关键词筛选 / 时间筛选 / 账号归档 / Excel 导出"
+  short_description: "采集博主主页公开笔记，按时间、类型和点赞筛选，导出带链接的 Excel。"
+  default_prompt: "使用 $xiaohongshu-creator-note-collection，整理我提供的小红书博主主页笔记并导出 Excel。"
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "ai-tool-center"
+      description: "小题 MCP：小红书主页笔记分页采集与按需详情补齐"
+      transport: "streamable_http"
+      url: "https://middle-aitool.gbotai.cn/mcp"

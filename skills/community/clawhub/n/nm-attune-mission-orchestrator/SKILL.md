@@ -2,7 +2,7 @@
 name: mission-orchestrator
 description: |
   Orchestrates full project lifecycle by auto-detecting state and routing to the correct phase
-version: 1.10.3
+version: 1.10.6
 triggers:
   - mission
   - orchestrator
@@ -10,7 +10,7 @@ triggers:
   - full-cycle
   - automation
   - starting or resuming a project mid-workflow
-metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/attune", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.attune:project-brainstorming", "night-market.attune:project-specification", "night-market.attune:project-planning", "night-market.attune:project-execution", "night-market.attune:war-room-checkpoint", "night-market.attune:war-room", "night-market.leyline:risk-classification", "night-market.leyline:damage-control", "night-market.leyline:additive-bias-defense"]}}}
+metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/attune", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.attune:project-brainstorming", "night-market.attune:project-specification", "night-market.attune:project-planning", "night-market.attune:project-execution", "night-market.attune:war-room-checkpoint", "night-market.attune:war-room-playbook", "night-market.leyline:risk-classification", "night-market.leyline:damage-control", "night-market.leyline:additive-bias-defense"]}}}
 source: claude-night-market
 source_plugin: attune
 ---
@@ -107,7 +107,7 @@ Before the execute phase, challenge the plan:
 2. Send revisions back to `Skill(attune:project-planning)`. After three
    rounds, the user must approve as-is, abort, or restart from the
    specification.
-3. Run `Skill(attune:war-room)` on the approved plan. Approval is
+3. Run `Skill(attune:war-room-playbook)` on the approved plan. Approval is
    required. Concerns or a rejection start another revision round.
 4. Classify every task with `Skill(leyline:risk-classification)` and
    record the tier counts. RED and CRITICAL tasks go through

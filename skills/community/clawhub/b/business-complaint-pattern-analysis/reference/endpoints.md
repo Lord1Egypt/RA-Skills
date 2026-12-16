@@ -33,25 +33,25 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `bbb_business`
 
 - **HTTP:** `GET /bbb/business`
-- **What:** Get a Better Business Bureau business profile. Returns a bbb.org business profile: BBB rating letter grade and reasons, accreditation status and since-date, years in business, BBB file/incorporation dates, entity type, contact info, business categories, social media, and a short latest-reviews preview.
+- **What:** Get a Better Business Bureau business profile. Returns a bbb.org business profile: BBB rating letter grade and reasons, accreditation status and since-date, years in business, BBB file/incorporation dates, entity type, contact info, business categories, social media, and a short latest-reviews preview. `profile_state` returns the page's entire embedded `businessProfile` state unchanged (contact people and e-mail addresses, address parts and coordinates, URLs, dates, media, names, organization details, hours, FAQ and complaint-qualification questions), so no field BBB embeds is dropped.
 - **Params:** `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url
 
 ### `bbb_business_complaints`
 
 - **HTTP:** `GET /bbb/business/complaints`
-- **What:** Get a Better Business Bureau business's complaint history. Returns a business's BBB complaint history: total complaint count, complaints closed or filed in the last 12 months, and one page of per-complaint detail (date, type, status, narrative text, and any business response / customer answer thread). Complaints are listed newest first, 10 per page; use page with the returned page, total_pages and has_more to walk the full list. A business with no filed complaints returns total_complaints 0 and an empty complaints list -- this is a normal result, not an error.
+- **What:** Get a Better Business Bureau business's complaint history. Returns a business's BBB complaint history: total complaint count, complaints closed or filed in the last 12 months, and one page of per-complaint detail (date, type, status, narrative text, and any business response / customer answer thread). Complaints are listed newest first, 10 per page; use page with the returned page, total_pages and has_more to walk the full list. A business with no filed complaints returns total_complaints 0 and an empty complaints list -- this is a normal result, not an error. profile_state is the page's embedded businessProfile state exactly as BBB serves it (business identity, contact people and e-mail addresses, location and coordinates, dates, categories, organization details, customerComplaints items, counts and filters, reviewsComplaintsSummary and the complaint-qualification questions); it is omitted when the page has no embedded state.
 - **Params:** `page` (integer, optional) — Complaint list page, 1 or greater (10 complaints per page, newest first). Defaults to 1; `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url. A location URL ending in /addressId/<number> is accepted and read from the business profile
 
 ### `bbb_business_more_info`
 
 - **HTTP:** `GET /bbb/business/more-info`
-- **What:** Get a Better Business Bureau business's full rating reasons and service area. Returns a business's full per-factor "Reasons for Rating" list and full service-area list. The bbb-business endpoint's own rating_reasons field typically holds only one generic boilerplate bullet regardless of actual rating; this endpoint returns the richer, business-specific list instead. Service area is business-conditional -- some businesses render no service-area section at all, in which case service_areas is empty.
+- **What:** Get a Better Business Bureau business's full rating reasons and service area. Returns a business's full per-factor "Reasons for Rating" list and full service-area list. The bbb-business endpoint's own rating_reasons field typically holds only one generic boilerplate bullet regardless of actual rating; this endpoint returns the richer, business-specific list instead. Service area is business-conditional -- some businesses render no service-area section at all, in which case service_areas is empty. profile_state is the page's embedded businessProfile state exactly as BBB serves it (urls, dates, categories, contact people and e-mail addresses, location and coordinates, accreditation information, media, names, organization details, display data, rating and the complaint-qualification questions); it is omitted when the page has no embedded state.
 - **Params:** `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url. A location URL ending in /addressId/<number> is accepted and read from the business profile
 
 ### `bbb_business_reviews`
 
 - **HTTP:** `GET /bbb/business/reviews`
-- **What:** Get a Better Business Bureau business's customer reviews. Returns a business's full customer-review list (author, star rating, date, text, and any business response thread), paginated 10 per page, plus the average star rating and total review count.
+- **What:** Get a Better Business Bureau business's customer reviews. Returns a business's full customer-review list (author, star rating, date, text, and any business response thread), paginated 10 per page, plus the average star rating and total review count. Each review's `extras` returns every other key BBB embeds for it (customer response and business rebuttal texts and dates, review GUID, status ids, org id, comment flags).
 - **Params:** `page` (integer, optional) — Result page (10 per page), default 1; `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url. A location URL ending in /addressId/<number> is accepted and read from the business profile
 
 ### `bbb_search`

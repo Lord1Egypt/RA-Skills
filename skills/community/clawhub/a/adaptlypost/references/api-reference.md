@@ -79,7 +79,7 @@ List all connected social media accounts for the account group tied to this API 
 }
 ```
 
-Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKEDIN`, `THREADS`, `BLUESKY`, `MASTODON`, `PINTEREST`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `MANUAL`
+Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKEDIN`, `THREADS`, `BLUESKY`, `MASTODON`, `PINTEREST`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `MANUAL`
 
 **Notes:**
 
@@ -94,6 +94,7 @@ Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKE
 - Tumblr accounts (`TUMBLR`) are blogs; pass the `id` in `tumblrConnectionIds`
 - WordPress accounts (`WORDPRESS`) are self-hosted WordPress sites (5.6 or later, over HTTPS); pass the `id` in `wordpressConnectionIds`. The API cannot connect a Tumblr blog or a WordPress site; the user connects them on the Connectors page in the app
 - Reddit accounts (`REDDIT`) post to subreddits; pass the `id` in `redditConnectionIds` with a `redditConfigs` entry. See [GET /social-accounts/:id/reddit-subreddits](#get-social-accountsidreddit-subreddits)
+- Snapchat accounts (`SNAPCHAT`) are the member's Snapchat Public Profile, the only kind of Snapchat profile AdaptlyPost can post to. When the member connects one, in the app or through a connect link, Snapchat asks them to approve bundle.social, the service AdaptlyPost connects Snapchat through. Pass the `id` in `snapchatConnectionIds`; see [platform-configs.md](platform-configs.md#snapchat--snapchatconfigs)
 - Manual channels (`MANUAL`) are places AdaptlyPost cannot post to, such as a Substack, that a member posts to by hand. They carry `postingUrl` when one is set and are created in the app only. Pass the `id` in `manualChannelIds` (or `accountIds`); see [Manual posts](#manual-posts)
 - `status` is `active` or `unauthorized`. An unauthorized account stays listed but the platform rejected its token (a locked Facebook profile, a security checkpoint, a page the user lost access to). `POST /social-posts` refuses it with a 400 until the user reconnects it in the dashboard, so skip it when scheduling and tell the user to reconnect. `unauthorizedReason` is the platform's own message. Registered webhooks receive `account.unauthorized` the moment this happens
 
@@ -442,8 +443,8 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 
 **Required fields:**
 
-- `platforms` (string[]): At least one platform, unless `accountIds` is sent. Values: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `MANUAL`
-- `contentType` (string): `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, or `DOCUMENT`. `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on `TWITTER`, `BLUESKY` and `MASTODON`, 5 on `PINTEREST`, 10 on `INSTAGRAM`, `FACEBOOK`, `THREADS`, `TELEGRAM` and `REDDIT`, 20 on `LINKEDIN` and `WORDPRESS`, 30 on `TUMBLR` and 35 on `TIKTOK` (JPEG or WebP only). `INSTAGRAM` and `THREADS` mix images and videos in one carousel; the others take images only, and `YOUTUBE` has no carousel. `DOCUMENT` is LinkedIn only: exactly one PDF, PPT, PPTX, DOC or DOCX URL in `mediaUrls` (max 100 MB, 300 pages). `GOOGLE_BUSINESS` takes `TEXT` or `IMAGE` only
+- `platforms` (string[]): At least one platform, unless `accountIds` is sent. Values: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `MANUAL`
+- `contentType` (string): `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, or `DOCUMENT`. `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on `TWITTER`, `BLUESKY` and `MASTODON`, 5 on `PINTEREST`, 10 on `INSTAGRAM`, `FACEBOOK`, `THREADS`, `TELEGRAM` and `REDDIT`, 20 on `LINKEDIN` and `WORDPRESS`, 30 on `TUMBLR` and 35 on `TIKTOK` (JPEG or WebP only). `INSTAGRAM` and `THREADS` mix images and videos in one carousel; the others take images only, and `YOUTUBE` has no carousel. `DOCUMENT` is LinkedIn only: exactly one PDF, PPT, PPTX, DOC or DOCX URL in `mediaUrls` (max 100 MB, 300 pages). `GOOGLE_BUSINESS` takes `TEXT` or `IMAGE` only, and `SNAPCHAT` one `IMAGE` or one `VIDEO` only
 - `timezone` (string): IANA timezone string (e.g., `America/New_York`, `Europe/London`). Stored with the post for display; it does not shift `scheduledAt`
 
 **Optional fields:**
@@ -481,6 +482,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `telegramConnectionIds` (string[]): Telegram channel and group `id` values from `/social-accounts`. Text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media
 - `tumblrConnectionIds` (string[]): Tumblr blog `id` values from `/social-accounts`. Text up to 32768 characters, up to 30 JPEG, PNG or GIF images (10 MB each) or one MP4 video (500 MB, up to 10 minutes)
 - `redditConnectionIds` (string[]): Reddit account `id` values from `/social-accounts`. Each needs a `redditConfigs` entry with a `subreddit` and a `title`, or a post that is not a draft returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. Text up to 30000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics
+- `snapchatConnectionIds` (string[]): Snapchat account `id` values from `/social-accounts`; posts go to the account's Public Profile. A post takes exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5 minutes long), with no carousels and no text-only posts. An account without a `snapchatConfigs` entry posts a Public Story that stays up for one day. A story carries no text, so Snapchat drops the caption; a Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. No first comments, threads, link cards or analytics
 - `manualChannelIds` (string[]): Manual channel `id` values (`MANUAL` accounts) from `/social-accounts`; send `MANUAL` in `platforms` too. See [Manual posts](#manual-posts)
 - `publishManuallyAccountIds` (string[]): Accounts of this post a member posts to by hand instead of AdaptlyPost publishing, by the same `id` used in the connection-id lists (for Facebook, the account `id` in `pageIds`). An id the post does not go to is ignored. See [Manual posts](#manual-posts)
 - `wordpressConnectionIds` (string[]): WordPress site `id` values from `/social-accounts`. The text becomes the body of a blog post (up to 100,000 characters; blank lines start new paragraphs and bare links become clickable). Up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. A site without a `wordpressConfigs` entry uses the first line of the text as the title
@@ -496,6 +498,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `tumblrConfigs` (array): Tumblr settings per blog: tags, a title and a source link
 - `wordpressConfigs` (array): WordPress settings per site: title, excerpt, category ids, tags and `status` (`PUBLISH`, the default, publishes the post live; `DRAFT` leaves a WordPress draft; `PENDING` submits it for review). See [platform-configs.md](platform-configs.md#wordpress--wordpressconfigs)
 - `redditConfigs` (array): Reddit settings per account, items `{ connectionId, subreddit?, title?, flairId?, link?, nsfw? }`. `subreddit` (no `r/`) and `title` (max 300) are needed unless the post is a draft; a subreddit with `isFlairRequired` needs `flairId`; a `link` to a private address returns `400` `REDDIT_LINK_NOT_PUBLIC`. See [platform-configs.md](platform-configs.md#reddit--redditconfigs)
+- `snapchatConfigs` (array): Snapchat settings per account, items `{ connectionId, postType?, storyDuration? }`. `connectionId` must match an entry in `snapchatConnectionIds`. `postType` is `STORY` (default, a Public Story) or `SPOTLIGHT` (the video goes to Spotlight with the post text as its description, and Snapchat reviews it before it goes live). `storyDuration` is `ONE_DAY` (default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`, and is ignored for a Spotlight. A Spotlight on a post without a video returns `400` `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`. See [platform-configs.md](platform-configs.md#snapchat--snapchatconfigs)
 
 See [platform-configs.md](platform-configs.md) for detailed config schemas.
 
@@ -737,6 +740,7 @@ Platform entry fields set by the newer request fields (absent when not used):
 - Tumblr: `tumblrTags`, `tumblrTitle`, `tumblrSourceUrl`
 - WordPress: `wordpressTitle`, `wordpressExcerpt`, `wordpressCategoryIds`, `wordpressTags`, `wordpressStatus` (`PUBLISH`, `DRAFT` or `PENDING`)
 - Reddit: `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink`, `redditNsfw`
+- Snapchat: `snapchatPostType` (`STORY` or `SPOTLIGHT`), `snapchatStoryDuration` (`ONE_DAY`, `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`)
 - Posted by hand: `publishManually` (`true` for a manual channel or an account in `publishManuallyAccountIds`)
 
 A story shared next to a feed post or reel (`shareToStory`) is its own platform entry with `instagramPostType` or `facebookPostType` set to `STORY`.
@@ -798,8 +802,8 @@ Schedule up to 100 posts at once. Each post can have its own content, media, and
 
 **Optional fields (batch-level):**
 
-- Connection ID arrays: `twitterConnectionIds`, `linkedinConnectionIds`, `instagramConnectionIds`, `tiktokConnectionIds`, `youtubeConnectionIds`, `pinterestConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `threadsConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, `manualChannelIds`, `pageIds`, plus `publishManuallyAccountIds`
-- Platform configs (applied to all posts as default): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs`
+- Connection ID arrays: `twitterConnectionIds`, `linkedinConnectionIds`, `instagramConnectionIds`, `tiktokConnectionIds`, `youtubeConnectionIds`, `pinterestConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `threadsConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, `snapchatConnectionIds`, `manualChannelIds`, `pageIds`, plus `publishManuallyAccountIds`
+- Platform configs (applied to all posts as default): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs`, `snapchatConfigs`
 - `queueId`, `queuePosition`: put every item in that posting queue. Each item takes the next free time of the queue for its accounts, in input order, and `posts[].scheduledAt` may be left out. See [Posting queues](#posting-queues)
 
 `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and `platformAspectRatios` go on each post item, not the batch. Bulk does not take `twitterKeepLinks`, `linkedinConfigs`, `accountIds` or `labelIds`.
@@ -817,7 +821,7 @@ See [platform-configs.md](platform-configs.md) for config schemas.
 - `thumbnailUrl` (string): Thumbnail URL for video posts
 - `thumbnailTimestampMs` (number): Thumbnail position in video (ms)
 - `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia`, `platformAspectRatios` (arrays): Same as on [POST /social-posts](#first-comments)
-- Platform config overrides (per-post): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs` — when set on a post item, these override the batch-level configs for that specific post
+- Platform config overrides (per-post): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs`, `snapchatConfigs` — when set on a post item, these override the batch-level configs for that specific post
 
 A Pinterest `boardName`, at the batch level or on an item, is resolved per item. An item whose name matches no board, or several, fails alone with `success: false` and the reason in `errorMessage`; the other items are still scheduled.
 
@@ -838,7 +842,7 @@ A Pinterest `boardName`, at the batch level or on an item, is resolved per item.
 
 - Maximum 100 posts per request
 - Each post is processed independently — if one fails, others still schedule
-- Several accounts of one platform are allowed on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR and WORDPRESS. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account, because those platforms forbid the same post on several accounts. A post that breaks this, or lists one account twice, fails on its own: the call still answers 201 and that post's result has `success: false` with the reason
+- Several accounts of one platform are allowed on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account, because those platforms forbid the same post on several accounts. A post that breaks this, or lists one account twice, fails on its own: the call still answers 201 and that post's result has `success: false` with the reason
 - Per-post platform configs completely replace batch-level configs (no merging)
 
 ### POST /social-posts/validate
@@ -874,7 +878,7 @@ Content problems answer `200` with the report. `400` means a malformed body, `40
 - `accounts`: one entry per selected account with `platform`, `connectionId`, `accountName` (may be missing), `status` (`READY`, `WARNING` or `BLOCKED`) and its `issues`
 - `notChecked`: what only the platform can decide at publish time, each `{ code, message }` with `code` one of `PLATFORM_PROCESSING`, `DUPLICATE_CONTENT`, `PLATFORM_RATE_LIMITS`, `LIVE_ACCOUNT_ACCESS`, `VIDEO_DURATION`
 
-An issue is `{ code, severity, message, platform?, connectionId? }`. `severity` is `ERROR` (blocks the post) or `WARNING` (the post goes through). `message` is translated into the request's language; show it as is. Codes include the media and text checks (`TEXT_TOO_LONG`, `VIDEO_TOO_LARGE`, ...) and `ACCOUNT_NOT_FOUND`, `ACCOUNT_DISCONNECTED`, `ACCOUNT_TOKEN_EXPIRED`, `MEDIA_NOT_UPLOADED`, `TIKTOK_POSTING_BLOCKED`, `TIKTOK_VIDEO_TOO_LONG`, `TIKTOK_MEDIA_DOMAIN`, `YOUTUBE_UPLOAD_QUOTA_EXHAUSTED`, `MASTODON_MEDIA_DROPPED`, `PINTEREST_BOARD_NOT_FOUND`, `X_CREDITS_INSUFFICIENT`, `POSTING_QUEUE_NOT_FOUND`, `POSTING_QUEUE_HAS_NO_SLOTS`, `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`, `REDDIT_LINK_NOT_PUBLIC`, `FACEBOOK_AI_LABEL_TEXT_OR_PHOTO_STORY`, `LINK_CARD_TEXT_ONLY`, `LINK_CARD_NOT_PUBLIC`, `PERMISSION_DENIED`, `SUBSCRIPTION_REQUIRED` and `CHECK_UNAVAILABLE`. The list grows; treat an unknown code as opaque and show its `message`.
+An issue is `{ code, severity, message, platform?, connectionId? }`. `severity` is `ERROR` (blocks the post) or `WARNING` (the post goes through). `message` is translated into the request's language; show it as is. Codes include the media and text checks (`TEXT_TOO_LONG`, `VIDEO_TOO_LARGE`, ...) and `ACCOUNT_NOT_FOUND`, `ACCOUNT_DISCONNECTED`, `ACCOUNT_TOKEN_EXPIRED`, `MEDIA_NOT_UPLOADED`, `TIKTOK_POSTING_BLOCKED`, `TIKTOK_VIDEO_TOO_LONG`, `TIKTOK_MEDIA_DOMAIN`, `YOUTUBE_UPLOAD_QUOTA_EXHAUSTED`, `MASTODON_MEDIA_DROPPED`, `PINTEREST_BOARD_NOT_FOUND`, `X_CREDITS_INSUFFICIENT`, `POSTING_QUEUE_NOT_FOUND`, `POSTING_QUEUE_HAS_NO_SLOTS`, `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`, `REDDIT_LINK_NOT_PUBLIC`, `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, `FACEBOOK_AI_LABEL_TEXT_OR_PHOTO_STORY`, `LINK_CARD_TEXT_ONLY`, `LINK_CARD_NOT_PUBLIC`, `PERMISSION_DENIED`, `SUBSCRIPTION_REQUIRED` and `CHECK_UNAVAILABLE`. The list grows; treat an unknown code as opaque and show its `message`.
 
 ### POST /social-posts/bulk/validate
 
@@ -1358,7 +1362,7 @@ GET /recurring-posts?limit=20&statuses=ACTIVE&statuses=PAUSED
 - `startsAt`: The first post's time; `timezone` is the series timezone
 - `nextOccurrenceAt`: The next slot that does not exist as a post yet. Absent once the series has ended
 - `occurrenceCount`: Posts the series has created so far
-- `contentType`, `text`, `mediaUrls`, `mediaAltTexts`, `thumbnailUrl`, `platformTypes`, `platforms`: The content and targets every occurrence copies
+- `contentType`, `text`, `mediaUrls`, `mediaAltTexts`, `thumbnailUrl`, `platformTypes`, `platforms`: The content and targets every occurrence copies. Snapchat entries in `platforms` carry `snapchatPostType` and `snapchatStoryDuration`, `STORY` and `ONE_DAY` unless the series sets others
 
 A series pauses itself after 3 failed posts in a row (`CONSECUTIVE_FAILURES`), when the subscription lapses (`SUBSCRIPTION_INACTIVE`), when its creator loses workspace access (`ACCESS_LOST`), when one of its accounts is disconnected (`CONNECTION_REMOVED`), or when a platform rejects the content (`INVALID_CONTENT`). Fix the cause before resuming it.
 
@@ -1406,7 +1410,7 @@ Each connection syncs about every 10 minutes, so a new item can take up to 10 mi
 | GET | `/inbox/summary` | `inbox.read` | none | `InboxSummary` |
 | POST | `/inbox/refresh` | `inbox.read` | none | `202` `{ "queued": true }` |
 | GET | `/inbox/comments` | `inbox.read` | list query, `postId`, `platformPostId` | `{ comments, total, hasMore, nextCursor }` |
-| GET | `/inbox/comments/:id` | `inbox.read` | none | `{ comment, parent, replies }` |
+| GET | `/inbox/comments/:id` | `inbox.read` | `includePostVideo` (`true` adds `comment.postVideoUrl`) | `{ comment, parent, replies }` |
 | POST | `/inbox/comments/:id/reply` | `inbox.reply` | `{ "text" }` | `201` `InboxComment` (the new reply) |
 | POST | `/inbox/comments/:id/hide` | `inbox.reply` | none | `InboxComment` |
 | POST | `/inbox/comments/:id/unhide` | `inbox.reply` | none | `InboxComment` |
@@ -1495,6 +1499,7 @@ Dates are ISO 8601 UTC.
   "platformPostId": "17912345678901234",
   "postText": "Plan a week of posts in one sitting",
   "postPermalink": "https://www.instagram.com/p/…",
+  "postPublishedAt": "2026-11-07T17:00:00.000Z",
   "platformCommentId": "17998765432109876",
   "parentPlatformCommentId": null,
   "isReply": false,
@@ -1513,7 +1518,7 @@ Dates are ISO 8601 UTC.
 }
 ```
 
-`postId` is `null` when the post was not published through AdaptlyPost. `parentPlatformCommentId` is `null` on a top-level comment. `replied` is true when the account has a reply under the comment, sent from AdaptlyPost or from the platform's own app. `author.id`, `author.username`, `author.avatarUrl`, `permalink`, `likeCount` and `repliedAt` can be `null`.
+`postPublishedAt` is when the commented post was published. `postVideoUrl` appears only on `comment` from `GET /inbox/comments/:id?includePostVideo=true`: an expiring URL, or `null` when the post is not a single video or Meta returns no URL (copyrighted audio, a deleted post, a missing permission). All comments on a post share the video, so ask once per `platformPostId`. `postId` is `null` when the post was not published through AdaptlyPost. `parentPlatformCommentId` is `null` on a top-level comment. `replied` is true when the account has a reply under the comment, sent from AdaptlyPost or from the platform's own app. `author.id`, `author.username`, `author.avatarUrl`, `permalink`, `likeCount` and `repliedAt` can be `null`.
 
 `InboxMention`: `id`, `accountId`, `platform`, `accountName`, `platformMentionId`, `author { id, name, username, avatarUrl }`, `text`, `permalink`, `thumbnailUrl`, `createdAt`, `status`, `replied`, `repliedAt`, `capabilities { canReply }`, `replies: [{ id, text, permalink, createdAt }]`.
 
@@ -1657,7 +1662,7 @@ Delivery is at least once. A retried delivery carries the same `id`, so dedupe o
 
 ## Analytics
 
-Post performance for the connected accounts. Covered platforms: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `PINTEREST`, `BLUESKY`, `YOUTUBE`, `TWITTER`, `LINKEDIN`, `GOOGLE_BUSINESS`. `GOOGLE_BUSINESS` reports only location-level impressions (how often the location was seen); its posts are listed with every per-post metric `null`. `MASTODON`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT` and `MANUAL` have no analytics and are ignored by every filter.
+Post performance for the connected accounts. Covered platforms: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `PINTEREST`, `BLUESKY`, `YOUTUBE`, `TWITTER`, `LINKEDIN`, `GOOGLE_BUSINESS`. `GOOGLE_BUSINESS` reports only location-level impressions (how often the location was seen); its posts are listed with every per-post metric `null`. `MASTODON`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT` and `MANUAL` have no analytics and are ignored by every filter.
 
 Connecting an account imports its posts from the last 180 days, and less for accounts whose platform exposes less; `historyHorizonAt` on the sync status says how far. Analytics are kept from then on while the account stays connected, so any date range in that history can be queried. A post keeps refreshing for 180 days after it is published, then holds its last numbers. Weekly buckets and day boundaries follow the workspace defaults.
 
@@ -1836,7 +1841,7 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 ## Enums
 
 **PlatformType:**
-`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `MANUAL`
+`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `MANUAL`
 
 **PostStatus:**
 `DRAFT`, `SCHEDULED`, `PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `COMPLETED`, `PARTIAL_FAILURE`, `FAILED`

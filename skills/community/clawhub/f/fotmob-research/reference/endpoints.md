@@ -6,9 +6,9 @@ Only the endpoints used by this workflow. Call them via `scripts/crawlora.sh` (s
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**33 endpoints across 1 platform group(s).**
+**34 endpoints across 1 platform group(s).**
 
-## FotMob (33)
+## FotMob (34)
 
 ### `fotmob_audio_matches`
 
@@ -27,6 +27,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /fotmob/fifa-rankings`
 - **What:** FotMob FIFA national-team rankings. Returns ranked national-team points and rank changes for one period. Discover valid periodId values for the selected gender from /fotmob/fifa-ranking-periods.
 - **Params:** `gender` (string, **required**) — Ranking gender; `period_id` (string, **required**) — Period id returned for this gender by /fotmob/fifa-ranking-periods
+
+### `fotmob_fixture_difficulty`
+
+- **HTTP:** `GET /fotmob/fixture-difficulty`
+- **What:** FotMob league fixture difficulty. Returns FotMob's per-team remaining-fixture difficulty for one domestic league as the league page loads it: every team with `matchesLeft` and its remaining `fixtures`, each with `matchId`, the opponent (`opponentId`, `opponentName`, `opponentShortName`), `isHome`, a numeric `difficulty` and the UTC kickoff `matchDateUtc`. Discover league ids with /fotmob/leagues. Only domestic leagues with a published difficulty answer (for example 47 Premier League, 87 LaLiga, 54 Bundesliga, 55 Serie A, 53 Ligue 1); cups, international competitions and unknown ids return not found.
+- **Params:** `league_id` (string, **required**) — Numeric FotMob league id discoverable through /fotmob/leagues
 
 ### `fotmob_latest_news`
 
@@ -76,6 +82,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob match videos and media metadata. Returns the public highlight-video and media metadata for one match. The request uses FotMob's English United States variant; unavailable media is represented by null source fields.
 - **Params:** `id` (string, **required**) — Numeric FotMob match id, discoverable from /fotmob/matches or /fotmob/search
 
+### `fotmob_match_news`
+
+- **HTTP:** `GET /fotmob/match-news`
+- **What:** FotMob match news stories. Returns the news stories FotMob's public match page shows for one match, as a list with `id`, `title`, `imageUrl`, `gmtTime`, `sourceStr`, `sourceIconUrl` and the article `page.url` (up to 20 stories; English United States variant). Discover match ids with /fotmob/matches, /fotmob/team or /fotmob/search. FotMob answers an unknown match id, or a match without stories, with an empty list, so an empty list is a successful response. Read a FotMob-authored story with /fotmob/news-article.
+- **Params:** `id` (string, **required**) — Numeric FotMob match id discoverable through /fotmob/matches, /fotmob/team or /fotmob/search
+
 ### `fotmob_matches`
 
 - **HTTP:** `GET /fotmob/matches`
@@ -99,12 +111,6 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /fotmob/player`
 - **What:** FotMob player profile. Returns a public FotMob player profile, including current team, injuries, recent matches, career history, trophies, market values, and the player-specific season identifiers needed for deeper statistics. Discover player ids through /fotmob/search. Market values are included by default.
 - **Params:** `id` (string, **required**) — Numeric FotMob player id from fotmob/search; `include_market_values` (boolean, optional) — Include market-value history; defaults to true
-
-### `fotmob_player_injuries`
-
-- **HTTP:** `GET /fotmob/player-injuries`
-- **What:** FotMob player injury history. Returns a player's full injury history as FotMob's public player page loads it: one row per injury with `startDate`, `endDate` (absent while the injury is still ongoing), `daysOut`, `injuryName` and the `teamId` the player was with. Rows are newest first. Discover open-ended player ids with /fotmob/search or /fotmob/player. FotMob returns the same empty `injuries` list for an unknown player id as for a player with no recorded injuries, so an empty list is a successful response.
-- **Params:** `player_id` (string, **required**) — Numeric FotMob player id discoverable through /fotmob/search or /fotmob/player
 
 ### `fotmob_player_match_stats`
 

@@ -1,7 +1,7 @@
 ---
 name: socratic-reading-coach
 description: 书读完了，但说不出学到了什么——用五个问题把它问出来。苏格拉底式伴读教练：打开就是一个本地网页，搜到一本书，先给全书结构导图（非虚构→结构图，虚构→人物关系图），再让你勾出真正划过的句子，然后陪你走完五轮追问（理解原文 → 联系自身 → 批判分析 → 实际应用 → 沉淀收获），最后出一份带出处的读书小结和 Markdown 笔记。**适合「读完就忘」「划线一堆没回看」「想写书评下不了笔」。**全程在你自己电脑上跑：本地服务只监听 127.0.0.1，会话存本机，不经过任何第三方服务器；导出的划线内容属版权内容，仅供个人学习、不要公开传播。需要两样东西：微信读书 API Key（读你的书架与划线）和一个大模型 Key（生成导图与对话），都只存在你自己的机器上。 A Socratic reading companion that runs a local web app against the WeRead API: book search, whole-book structure map, highlight-driven five-round questioning, reading summary, and Markdown export. Use when the user wants to read a book deeply, turn highlights into understanding, or prepare to write a book review.
-version: 1.3.0
+version: 1.3.1
 metadata:
   openclaw:
     requires:

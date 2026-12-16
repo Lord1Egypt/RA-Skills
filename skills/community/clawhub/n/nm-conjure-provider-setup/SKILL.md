@@ -2,7 +2,7 @@
 name: provider-setup
 description: |
   Reports which delegation CLIs are installed and authenticated, and installs missing ones. Use before delegating
-version: 1.10.3
+version: 1.10.6
 triggers:
   - setup
   - providers

@@ -2,7 +2,7 @@
 name: project-specification
 description: |
   Transforms project briefs into testable specifications with user stories and acceptance criteria. Use after brainstorming, before planning
-version: 1.10.3
+version: 1.10.6
 triggers:
   - specification
   - requirements
@@ -34,7 +34,8 @@ For detailed specification writing workflows, this skill delegates to `spec-kit:
 - Still exploring problem space (use `Skill(attune:project-brainstorming)` instead)
 - Already have detailed specification (use `Skill(attune:project-planning)` instead)
 - Refining existing implementation (use code review skills)
-- Making strategic decisions (use `Skill(attune:war-room)` for complex choices)
+- Making strategic decisions (use `Skill(attune:war-room-playbook)` for complex
+  choices)
 
 ## Integration
 

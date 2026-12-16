@@ -11,13 +11,13 @@
 
 ## 使用方式与证据边界
 
-本索引是 `huifu-merchant-onboarding 1.2.0` 对十三个官网页面及“商户业务类型”公共编码页的高风险约束速查，不是完整字段目录。完整字段是否存在、嵌套路径、类型、长度、Y/N/C 与官方说明必须读取 `merchant-onboarding-complete-field-catalog.md`；本页负责枚举、默认值、跨方向隔离、官网冲突和安全边界。业务开通或修改仍必须先选定具体能力，不存在跨渠道通用的完整请求模板。来源快照核验日期：`2026-11-09`，共 2,258 个字段节点；相对11-04快照新增0、删除0、同路径修改1（签约申请生效日期长度7改8）。独立 Skill 包内可从完整字段目录和 `official-service-source-index.md` 核对十三个来源 URL 与 SHA。允许增量的机器门禁保存在维护仓库，不是安装包运行依赖。
+本索引是 `huifu-merchant-onboarding 1.2.1` 对十三个官网页面及“商户业务类型”公共编码页的高风险约束速查，不是完整字段目录。完整字段是否存在、嵌套路径、类型、长度、Y/N/C 与官方说明必须读取 `merchant-onboarding-complete-field-catalog.md`；本页负责枚举、默认值、跨方向隔离、官网冲突和安全边界。业务开通或修改仍必须先选定具体能力，不存在跨渠道通用的完整请求模板。来源快照核验日期：`2026-12-07`，共 2,258 个字段节点；相对11-09快照新增0、删除0、同路径修改4（运营媒介两项条件分别用于开通及修改）。独立 Skill 包内可从完整字段目录和 `official-service-source-index.md` 核对十三个来源 URL 与 SHA。允许增量的机器门禁保存在维护仓库，不是安装包运行依赖。
 
 - **官网 API 合同**：本页的端点、顶层信封、`data` 第一层字段、类型、最大长度与 Y/N/C 均以所列官网页面为准。
 - **SDK 源码事实**：只读取 `shared-server-sdk-matrix.md`；不能推断材料条件、回调验签、响应枚举或审核结果。
 - **本 Skill 策略**：安全、脱敏、补偿查询等标为本 Skill 策略，不是官网字段。
 - **完整字段目录**：`merchant-onboarding-complete-field-catalog.md` 已机械展开官方全部可达嵌套表。生成对象时必须从父路径读到全部相关叶子，再按调用方真实业务选择取子集；禁止仅凭本页速查、字段名或示例补字段。
-- **当前增量**：11-09仅修正业务开通修改的sign_start_date长度7改8，字段无增删；11-04已完成捷行付层级迁移和微信企业码配置。当前请求1,301、同步响应777、通知180；其余既有合同与官方冲突继续保留，字段与嵌套以完整目录为准，不能按本摘要猜wire。
+- **当前增量**：本轮更新商户业务开通和修改的运营媒介主体与授权材料条件。当前请求1,301、同步响应777、通知180；其余既有合同与官方冲突继续保留，字段与嵌套以完整目录为准，不能按本摘要猜wire。
 - **官方空单元保真**：当前十三页仍有14个目录节点的说明单元为空、41个 String 标量叶字段的长度单元为空；完整目录保留 `—`，不得按同名字段、示例或 SDK 类型补写。
 
 文档疑义按 `shared-overview.md` 的“文档疑义与开发提醒”处理：列出完整路径与本页/原子页的对应官方文档，建议开发者核对；不清楚时咨询汇付官方或汇付开发者交流沟通群。继续已明确的 SDK、DTO 和业务代码，争议部分用 TODO/待填配置隔离，不将咨询答复作为开始开发的条件。
@@ -35,7 +35,7 @@
 
 十二个 JSON 接口（图片上传之外的接口）的请求顶层均为：`sys_id:String(32), product_id:String(32), sign:String(512), data:Json`，均为 Y。图片上传是特殊合同：接口元数据标记 `sign=true`，但 `requestDemo` 没有顶层 `sign`。Java `3.0.41` 的图片专用 Request、URI 特判与 `BasePayClient.upload(...)` 已确认满足请求加签和两种来源传输要求；PHP/Python 的专用生成实现不可直接使用，但允许按 Java 已核验 wire 生成图片专用通用 POST/自写 HTTPS multipart 降级。顶层 `file` 与 `data.file_url` 不能同时上传；官网未说明二者都空是否合法。
 
-十三个接口页均执行同一 Skill 来源合同：使用 Skill 调用时要求 `jpt-x-skill-source: <skill_source>`；未显式配置时，仅进件实际参与当前请求默认 `hfms/1.2.0`，支付与进件都实际参与当前请求默认 `hfps/1.6.0;hfms/1.2.0`，仅安装未参与的不计入。其他 SDK 内部请求头由 SDK 自行处理，不进入 Skill 的字段、语言差异或硬停判断。十一个已有专属 JSON Request 的 Java、PHP、Python SDK 主链路语言差异仍按 SDK 能力矩阵处理。费率查询在锁定 SDK 中没有专属类；使用已核验的官方通用入口并传入正确配置，复用该入口的签名、验签与来源头，不得把类缺口误认为手写 HTTP 授权。
+十三个接口页均执行同一 Skill 来源合同：使用 Skill 调用时要求 `jpt-x-skill-source: <skill_source>`；未显式配置时，仅进件实际参与当前请求默认 `hfms/1.2.1`，支付与进件都实际参与当前请求默认 `hfps/1.7.1;hfms/1.2.1`，仅安装未参与的不计入。其他 SDK 内部请求头由 SDK 自行处理，不进入 Skill 的字段、语言差异或硬停判断。十一个已有专属 JSON Request 的 Java、PHP、Python SDK 主链路语言差异仍按 SDK 能力矩阵处理。费率查询在锁定 SDK 中没有专属类；使用已核验的官方通用入口并传入正确配置，复用该入口的签名、验签与来源头，不得把类缺口误认为手写 HTTP 授权。
 
 十一个已有专属 Request 类的 JSON 接口和 Java 图片调用均进入 `dg-java-sdk 3.0.41` 的公共 `AbstractRequest`。其 `BasePay.debug` 默认为 `true`，会打印私钥、签名和请求数据；任何 Java 可运行代码都必须在进程初始化阶段、任何 SDK 请求之前执行一次 `BasePay.debug = false;`，不得在并发请求中临时切换。该设置只关闭调试输出，不改变签名流程；十一个已有专属类的 JSON 接口保留请求签名和响应验签，图片 `file_url` 走 `BasePayClient.request(request, true)`，本地文件走 `BasePayClient.upload(request, file)`，两者均保留请求签名但跳过响应验签。费率查询没有专属 Request 类，不得用相似类替代。
 
@@ -135,6 +135,25 @@ PHP `2.0.31` 自带 `init.php` 默认定义 `DEBUG=false`，但官方 `BsPayDemo
 ## 值域、默认值与条件速查
 
 下表只收录官网对顶层标量或本页已展开公共对象明确给出的约束。没有列出的自由文本、编号、URL、费率、金额、MCC、地区、银行或材料值必须由调用方真实提供，不能由 Skill 生成。
+
+### 运营媒介主体与授权材料
+
+`POST /v2/merchant/busi/open` 和 `POST /v2/merchant/busi/modify` 都按 `request.data.online_media_info_list[]` 的每个媒介项核对以下字段。
+
+| 子字段 | 条件与取值 |
+| --- | --- |
+| `media_mer_common_flag` | String(1) C。S1 网站、S2 APP、S3 小程序、S4 公众号必填，Y 表示与商户同主体，N 表示主体不一致。S5 未列入该标志的必填类型。 |
+| `authorize_materials` | String(128) C。运营媒介主体与商户主体不一致时，提供该项的使用授权或开发证明材料标识。核对主体关系即可判断此条件，同样适用于已知主体不一致的 S5。 |
+
+例如，商户使用另一主体运营的小程序，且仅申请 5% 分账。即使分账比例较低，也需提供该小程序的授权材料。在下列请求片段中，替换小程序名和材料标识后，`online_media_info_list` 的值仍是一个 JSON 数组字符串。
+
+```json
+{
+  "online_media_info_list": "[{\"media_type\":\"S3\",\"media_name\":\"<小程序名称>\",\"media_mer_common_flag\":\"N\",\"authorize_materials\":\"<授权材料标识>\"}]"
+}
+```
+
+商户详情查询的同名响应仍保留其自身的商户类型、开通能力和分账比例说明。生成上述两个写入请求时分别使用其请求表。另按 `online_busi_type`、`extended_material_list` 的说明核对线上业务的补充材料。
 
 ### 企业进件约束
 

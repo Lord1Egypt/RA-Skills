@@ -2,7 +2,7 @@
 name: ideate
 description: |
   Generate diverse solution candidates with category-spanning ideation methods and rotation
-version: 1.10.3
+version: 1.10.6
 triggers:
   - ideation
   - creativity

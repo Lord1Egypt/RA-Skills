@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>小红书笔记</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+*::-webkit-scrollbar { display: none; }
+* { scrollbar-width: none; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  background: #f5f5f5;
+  color: #333;
+  max-width: 393px;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* 顶部导航栏 */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: none;
+}
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.back-btn {
+  font-size: 20px;
+  color: #333;
+  cursor: pointer;
+  text-decoration: none;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1689e8, #19bfd0);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.avatar::after { content: "小题"; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar img { display: none; }
+.avatar svg { display: none; }
+.username {
+  font-size: 15px;
+  font-weight: 500;
+  color: #333;
+}
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.follow-btn {
+  background: #f5f5f5;
+  color: #999;
+  border: none;
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.share-btn {
+  font-size: 18px;
+  color: #333;
+  cursor: pointer;
+}
+
+/* 图片轮播区域 - scroll-snap */
+.carousel-wrapper {
+  position: relative;
+  width: 100%;
+  background: #fff;
+}
+.carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.carousel::-webkit-scrollbar { display: none; }
+.carousel-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #f9f9f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.carousel-slide img {
+  max-width: 100%;
+  max-height: min(133.33vw, 75vh);
+  object-fit: contain;
+  display: block;
+}
+.carousel-slide .placeholder {
+  color: #bbb;
+  font-size: 14px;
+  text-align: center;
+  padding: 20px;
+}
+/* 页码数字指示器 "1/N" */
+.carousel-indicator {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.4);
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  z-index: 10;
+  letter-spacing: 0.5px;
+}
+/* 圆点指示器 */
+.carousel-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  z-index: 10;
+}
+.carousel-dots .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  transition: all 0.3s;
+  flex-shrink: 0;
+}
+.carousel-dots .dot.active {
+  background: #ff2442;
+  width: 8px;
+  height: 8px;
+}
+/* 左右切换箭头 */
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.3);
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(255,255,255,0.85);
+  cursor: pointer;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+}
+.carousel-arrow-left { left: 8px; }
+.carousel-arrow-right { right: 8px; }
+.carousel-wrapper:hover .carousel-arrow.visible {
+  display: flex;
+}
+
+/* 文字内容区域 */
+.content-area {
+  position: relative;
+  background: #fff;
+  padding: 16px;
+  margin-top: 0;
+}
+.post-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  color: #333;
+  padding-right: 40px;
+}
+.post-body {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #333;
+  margin-bottom: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.post-tags {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #13386c;
+  margin-bottom: 16px;
+}
+.post-meta {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  color: #999;
+  padding-top: 12px;
+}
+
+/* 一键复制按钮 */
+.copy-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 0;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+  z-index: 20;
+}
+.copy-btn:hover {
+  background: #e8e8e8;
+}
+.copy-btn:active {
+  background: #ddd;
+  transform: scale(0.96);
+}
+.copy-btn.copied {
+  background: #e8f5e9;
+  border-color: #a5d6a7;
+  color: #2e7d32;
+}
+
+/* 底部操作栏 */
+.bottom-bar {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid #f5f5f5;
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  padding-bottom: 10px;
+  padding-bottom: calc(10px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  gap: 12px;
+}
+.comment-input {
+  flex: 1;
+  background: #f5f5f5;
+  border: none;
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 13px;
+  color: #999;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.comment-input svg {
+  flex-shrink: 0;
+}
+.action-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: -4px;
+}
+.action-item svg {
+  width: 20px;
+  height: 20px;
+}
+.action-item.like { color: #ff2442; }
+.action-item.fav { color: #333; }
+.action-item.comment { color: #666; }
+
+/* Toast 提示 */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+  z-index: 999;
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ===== 信息流瀑布流视图（?view=feed） ===== */
+body.feed-mode { background: #f5f5f5; }
+.feed-page { display: none; height: 100vh; overflow-y: auto; }
+body.feed-mode .feed-page { display: block; }
+body.feed-mode > .nav-bar,
+body.feed-mode > .carousel-wrapper,
+body.feed-mode > .content-area,
+body.feed-mode > .bottom-bar { display: none !important; }
+
+/* 探索页顶部标签栏 */
+.feed-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px 16px 10px;
+  background: #f5f5f5;
+  font-size: 15px;
+  color: #999;
+  position: relative;
+}
+.feed-tabs .tab { padding-bottom: 2px; }
+.feed-tabs .tab.active {
+  color: #333;
+  font-weight: 600;
+  font-size: 16px;
+  border-bottom: 2px solid #ff2442;
+}
+.feed-tabs .tab-search { position: absolute; right: 16px; color: #333; display: flex; }
+
+/* 瀑布双列 */
+.feed-grid {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+}
+.feed-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feed-col.col-left {
+  transform: translateY(-185px);
+}
+.feed-col.col-right {
+  transform: translateY(-80px);
+}
+.feed-card {
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+/* 主卡（当前笔记）封面 = 首图，原比例自适应 */
+.feed-card .cover {
+  width: 100%;
+  height: auto;
+  background: #eaeaea;
+  display: block;
+}
+.feed-card .cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #bbb;
+  font-size: 13px;
+  aspect-ratio: 3 / 4;
+}
+.feed-card-body { padding: 8px 10px 10px; }
+.feed-card .card-title {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #333;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.feed-card .card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #999;
+}
+.feed-card .card-user {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.feed-card .card-user .mini-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1689e8, #19bfd0);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.feed-card .card-user .mini-avatar::after {
+  content: "小题";
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 6px;
+  font-weight: 700;
+}
+.feed-card .card-user .mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.feed-card .card-user .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+}
+.feed-card .card-like {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  font-size: 10px;
+}
+.feed-card .card-like svg { width: 12px; height: 12px; }
+/* 高亮当前主卡 */
+.feed-card.primary { box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+/* 占位假卡：只有灰块，衬托瀑布流氛围 */
+.feed-card.ghost .cover { background: #ededed; }
+.feed-card.ghost .ghost-line {
+  height: 10px;
+  border-radius: 5px;
+  background: #ededed;
+  margin-bottom: 6px;
+}
+.feed-card.ghost .ghost-line.short { width: 55%; }
+</style>
+</head>
+<body>
+
+<!-- 信息流瀑布流视图（仅在 ?view=feed 时显示） -->
+<div class="feed-page">
+  <div class="feed-tabs">
+    <span class="tab">关注</span>
+    <span class="tab active">发现</span>
+    <span class="tab">附近</span>
+    <span class="tab-search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </span>
+  </div>
+  <div class="feed-grid" id="feedGrid"></div>
+</div>
+
+<!-- 顶部导航 -->
+<div class="nav-bar">
+  <div class="nav-left">
+    <a class="back-btn" onclick="window.parent.postMessage('switchToFeed','*')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div class="avatar">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" fill="url(#ag)"/><path d="M28.9057 13.3263V10.2109H7.09806V22.6739H10.2121V25.7879H25.7904H28.9057V22.6725V13.3249V13.3263ZM25.7904 22.6739H10.2121V13.3263H25.7904V22.6739Z" fill="black"/><path d="M15.7985 15.75L13.5957 17.9528L15.7985 20.1556L18.0014 17.9528L15.7985 15.75Z" fill="black"/><path d="M22.029 15.748L19.8262 17.9509L22.029 20.1537L24.2318 17.9509L22.029 15.748Z" fill="black"/><defs><linearGradient id="ag" x1="18" y1="18" x2="18" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="white"/><stop offset="1" stop-color="#F5F5F5"/></linearGradient></defs></svg>
+    </div>
+    <span class="username">小题XT</span>
+  </div>
+  <div class="nav-right">
+    <button class="follow-btn">已关注</button>
+    <span class="share-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>
+    </span>
+  </div>
+</div>
+
+<!-- DATA SCHEMA BEGIN -->
+<script id="post-data" type="application/json">
+{
+  "images": [],
+  "title": "",
+  "body": "",
+  "tags": []
+}
+</script>
+<script>
+const DATA = JSON.parse(document.getElementById('post-data').textContent);
+</script>
+<!-- DATA SCHEMA END -->
+
+<!-- 图片轮播 -->
+<div class="carousel-wrapper" id="carouselWrapper">
+  <div class="carousel" id="carousel"></div>
+  <div class="carousel-indicator" id="indicator"></div>
+  <div class="carousel-dots" id="dots"></div>
+  <button class="carousel-arrow carousel-arrow-left" id="arrowLeft" onclick="prevSlide()">&#8249;</button>
+  <button class="carousel-arrow carousel-arrow-right" id="arrowRight" onclick="nextSlide()">&#8250;</button>
+</div>
+
+<!-- 文字内容 -->
+<div class="content-area">
+  <button class="copy-btn" onclick="copyAllText()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+  </button>
+
+  <h1 class="post-title" id="postTitle"></h1>
+  <div class="post-body" id="postBody"></div>
+  <div class="post-tags" id="postTags"></div>
+
+  <div class="post-meta">
+    <span>现在 · 北京</span>
+  </div>
+</div>
+
+<!-- 底部操作栏 -->
+<div class="bottom-bar">
+  <div class="comment-input"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> 说点什么...</div>
+  <div class="action-item like">
+    <svg viewBox="0 0 24 24" fill="#ff2442" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    10万+
+  </div>
+  <div class="action-item fav">
+    <svg viewBox="0 0 24 24" fill="#f8a634" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    5290
+  </div>
+  <div class="action-item comment">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    2204
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const carousel = document.getElementById('carousel');
+const wrapper = document.getElementById('carouselWrapper');
+const indicator = document.getElementById('indicator');
+const dotsContainer = document.getElementById('dots');
+let currentIndex = 0;
+let slideCount = 0;
+
+// === 信息流视图判定 ===
+const IS_FEED = new URLSearchParams(location.search).get('view') === 'feed';
+
+// 点赞小图标
+const HEART_SVG = '<svg viewBox="0 0 24 24" fill="#ff2442" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+// 未点赞空心爱心
+const HEART_OUTLINE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
+// 小题XT 品牌头像
+const BRAND_AVATAR = '';
+const AVATAR_SVG = '<svg width="16" height="16" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" fill="#f0f0f0"/><path d="M28.9057 13.3263V10.2109H7.09806V22.6739H10.2121V25.7879H25.7904H28.9057V22.6725V13.3249V13.3263ZM25.7904 22.6739H10.2121V13.3263H25.7904V22.6739Z" fill="#333"/><path d="M15.7985 15.75L13.5957 17.9528L15.7985 20.1556L18.0014 17.9528L15.7985 15.75Z" fill="#333"/><path d="M22.029 15.748L19.8262 17.9509L22.029 20.1537L24.2318 17.9509L22.029 15.748Z" fill="#333"/></svg>';
+
+// 衬托瀑布流氛围的占位假卡
+const GHOST_CARDS_LEFT = [
+  { ratio: '3/4', title: '', likes: '92', name: '穿搭分享' },
+  { ratio: '4/5', title: '', likes: '30', name: 'Hello Kitty' },
+  { ratio: '3/4', title: '', likes: '158', name: '美食探店' },
+  { ratio: '1/1', title: '', likes: '45', name: '日常vlog' },
+  { ratio: '4/5', title: '', likes: '203', name: '家居好物' },
+];
+const GHOST_CARDS_RIGHT = [
+  { ratio: '1/1', title: '', likes: '284', name: '摄影师阿杰' },
+  { ratio: '4/5', title: '', likes: '1127', name: '吃货日记' },
+  { ratio: '3/4', title: '', likes: '56', name: '旅行记录' },
+  { ratio: '4/5', title: '', likes: '73', name: '护肤心得' },
+  { ratio: '1/1', title: '', likes: '412', name: '手账分享' },
+];
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderFeed() {
+  document.body.classList.add('feed-mode');
+  const grid = document.getElementById('feedGrid');
+  const cover = DATA.images && DATA.images.length ? DATA.images[0] : '';
+  const title = escapeHtml(DATA.title || '');
+  const username = document.querySelector('.username') ? document.querySelector('.username').textContent : '小题XT';
+
+  // 主卡（当前笔记）— 点击可跳转详情页
+  const coverHtml = cover
+    ? `<img class="cover" src="${cover}" alt="封面" onerror="this.outerHTML='<div class=\\'cover placeholder\\'>封面图</div>'">`
+    : `<div class="cover placeholder">封面图</div>`;
+
+  const primaryCard = `
+    <div class="feed-card primary" onclick="window.parent.postMessage('switchToDetail','*')">
+      ${coverHtml}
+      <div class="feed-card-body">
+        <div class="card-title">${title || '这里显示笔记标题'}</div>
+        <div class="card-foot">
+          <div class="card-user">
+            <div class="mini-avatar">${BRAND_AVATAR}</div>
+            <span class="name">${username}</span>
+          </div>
+          <div class="card-like">${HEART_SVG}<span>10万+</span></div>
+        </div>
+      </div>
+    </div>`;
+
+  function ghostCard(g) {
+    return `
+    <div class="feed-card ghost">
+      <div class="cover" style="aspect-ratio:${g.ratio}"></div>
+      <div class="feed-card-body">
+        <div class="ghost-line"></div>
+        <div class="ghost-line short"></div>
+        <div class="card-foot">
+          <div class="card-user"><div class="mini-avatar"></div><span class="name" style="color:#ccc">${g.name}</span></div>
+          <div class="card-like">${HEART_OUTLINE_SVG}<span>${g.likes}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const leftCol = `<div class="feed-col col-left">
+    ${ghostCard(GHOST_CARDS_LEFT[0])}
+    ${primaryCard}
+    ${GHOST_CARDS_LEFT.slice(1).map(g => ghostCard(g)).join('')}
+  </div>`;
+
+  const rightCol = `<div class="feed-col col-right">
+    ${GHOST_CARDS_RIGHT.map(g => ghostCard(g)).join('')}
+  </div>`;
+
+  grid.innerHTML = leftCol + rightCol;
+}
+
+function render() {
+  if (IS_FEED) { renderFeed(); return; }
+  if (DATA.images.length === 0) {
+    wrapper.style.display = 'none';
+    return;
+  }
+
+  slideCount = DATA.images.length;
+  carousel.innerHTML = DATA.images.map((src, i) =>
+    `<div class="carousel-slide" data-index="${i}"><img src="${src}" alt="图片${i+1}" onerror="this.style.display='none';this.parentElement.innerHTML='<div class=placeholder>图片 ${i+1}</div>'"></div>`
+  ).join('');
+
+  // 页码数字 "1/N"
+  if (slideCount > 1) {
+    indicator.textContent = `1/${slideCount}`;
+  } else {
+    indicator.style.display = 'none';
+  }
+
+  // 圆点指示器
+  if (slideCount > 1) {
+    renderDots();
+  } else {
+    dotsContainer.style.display = 'none';
+  }
+
+  document.getElementById('postTitle').textContent = DATA.title;
+  document.getElementById('postBody').textContent = DATA.body;
+  document.getElementById('postTags').textContent = DATA.tags.join(' ');
+}
+
+// 动态圆点：≤5 等大显示，>5 显示5个带缩放的滑动窗口
+function renderDots() {
+  if (slideCount <= 5) {
+    dotsContainer.innerHTML = Array.from({ length: slideCount }, (_, i) =>
+      `<div class="dot${i === currentIndex ? ' active' : ''}"></div>`
+    ).join('');
+  } else {
+    updateDynamicDots();
+  }
+}
+
+function updateDynamicDots() {
+  if (slideCount <= 5) {
+    dotsContainer.querySelectorAll('.dot').forEach((d, k) =>
+      d.classList.toggle('active', k === currentIndex)
+    );
+    return;
+  }
+
+  // >5张：显示5个点，当前居中，边缘缩小
+  const maxVisible = 5;
+  let start = currentIndex - Math.floor(maxVisible / 2);
+  start = Math.max(0, Math.min(start, slideCount - maxVisible));
+
+  let html = '';
+  for (let i = start; i < start + maxVisible; i++) {
+    const dist = Math.abs(i - currentIndex);
+    let scale = 1;
+    if (dist === 1) scale = 0.8;
+    else if (dist >= 2) scale = 0.6;
+    const active = i === currentIndex ? ' active' : '';
+    html += `<div class="dot${active}" style="transform:scale(${scale})"></div>`;
+  }
+  dotsContainer.innerHTML = html;
+}
+
+render();
+
+// IntersectionObserver 同步页码和圆点
+if (slideCount > 1) {
+  const io = new IntersectionObserver(entries => {
+    let maxRatio = 0;
+    let visibleIndex = currentIndex;
+    entries.forEach(e => {
+      if (e.isIntersecting && e.intersectionRatio > maxRatio) {
+        maxRatio = e.intersectionRatio;
+        visibleIndex = +e.target.dataset.index;
+      }
+    });
+    if (maxRatio > 0) {
+      currentIndex = visibleIndex;
+      indicator.textContent = `${visibleIndex + 1}/${slideCount}`;
+      updateArrows();
+      if (slideCount <= 5) {
+        dotsContainer.querySelectorAll('.dot').forEach((d, k) =>
+          d.classList.toggle('active', k === visibleIndex)
+        );
+      } else {
+        updateDynamicDots();
+      }
+    }
+  }, { root: carousel, threshold: 0.6 });
+  document.querySelectorAll('.carousel-slide').forEach(el => io.observe(el));
+  updateArrows();
+}
+
+// 键盘左右切换
+document.addEventListener('keydown', e => {
+  if (slideCount <= 1) return;
+  if (e.key === 'ArrowLeft') prevSlide();
+  if (e.key === 'ArrowRight') nextSlide();
+});
+
+function prevSlide() {
+  if (currentIndex > 0) {
+    const slideWidth = carousel.offsetWidth;
+    carousel.scrollTo({ left: (currentIndex - 1) * slideWidth, behavior: 'smooth' });
+  }
+}
+function nextSlide() {
+  if (currentIndex < slideCount - 1) {
+    const slideWidth = carousel.offsetWidth;
+    carousel.scrollTo({ left: (currentIndex + 1) * slideWidth, behavior: 'smooth' });
+  }
+}
+function updateArrows() {
+  const leftBtn = document.getElementById('arrowLeft');
+  const rightBtn = document.getElementById('arrowRight');
+  if (slideCount <= 1) { leftBtn.classList.remove('visible'); rightBtn.classList.remove('visible'); return; }
+  leftBtn.classList.toggle('visible', currentIndex > 0);
+  rightBtn.classList.toggle('visible', currentIndex < slideCount - 1);
+}
+
+// === 一键复制 ===
+function copyAllText() {
+  const fullText = `${DATA.title}\n\n${DATA.body}\n\n${DATA.tags.join(' ')}`;
+
+  navigator.clipboard.writeText(fullText).then(() => {
+    showToast('已复制文案到剪贴板');
+    const btn = document.querySelector('.copy-btn');
+    btn.classList.add('copied');
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    }, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = fullText;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('已复制文案到剪贴板');
+  });
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 1500);
+}
+</script>
+</body>
+</html>

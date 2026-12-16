@@ -4,9 +4,9 @@ slug: learn-then-drop
 displayName: 学完就删·本事留下
 display_name: "学完就删·本事留下"
 display_name_en: "Learn, Distill, Then Drop"
-version: 1.0.0
+version: 1.0.2
 license: MIT
-description: "课买了一堆、工具装了一排，能力好像没涨？走一遍学—蒸—忘循环：蒸三条精华+一条本周行动，写进自己的笔记后，外部躯壳（工具、订阅、课程）能删就删——能力留在身上，负担不留在盘上。来自真实一人公司的学习方法。"
+description: "After learning anything, distill three takeaways plus one action into your own notes, then drop the external shell — tools, subscriptions, courses. Keep the ability, lose the burden."
 description_zh: "学完蒸三条精华+一条行动写进自己笔记，外部躯壳能删就删——本事留下，负担清零。"
 description_en: "After learning anything, distill three takeaways plus one action into your own notes, then drop the external shell — tools, subscriptions, courses. Keep the ability, lose the burden."
 summary: "学完蒸三条精华+一条行动，躯壳可删本事留下。"

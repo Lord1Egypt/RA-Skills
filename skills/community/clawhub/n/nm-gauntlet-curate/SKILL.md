@@ -1,7 +1,7 @@
 ---
 name: curate
 description: Adds developer-authored annotations to the gauntlet knowledge base
-version: 1.10.3
+version: 1.10.6
 triggers:
   - capturing tribal knowledge or rationale not visible in code
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}

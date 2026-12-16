@@ -2,7 +2,7 @@
 name: claim-to-source-auditor
 slug: claim-to-source-auditor-skill
 displayName: Claim-to-Source Auditor
-version: "1.0.12"
+version: "1.0.13"
 description: When the user asks to audit, fact-check, verify, or cross-check an
   article, report, draft, or series. Triggered by
   审稿/审计/核验/事实检查/来源追溯/查一下这个数据/核对/审查/跨平台一致性/三平台统一/回归检查/有没有事实错误/这个引用对不对/跟上次比有没有退化.
@@ -171,6 +171,7 @@ Output a structured report containing:
 | Previously verified claim now fails | Flag as gold-set regression; escalate to P0 review |
 | A cited figure appears only in a screenshot or image | Mark as 缺证 until the figure is located in extractable text; do not transcribe it by visual reading alone |
 | Source gives a rounded figure but the article adds unsupported precision | Mark the added precision as 偏差 and retain the source rounding in the recommended correction |
+| The URL is valid but the source reports a different denominator or population | Mark the claim as 偏差 and state both denominators; the same percentage does not pass if the populations differ |
 
 ## Verification
 

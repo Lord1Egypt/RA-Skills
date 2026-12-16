@@ -6,9 +6,9 @@ Only the endpoints used by this workflow. Call them via `scripts/crawlora.sh` (s
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**22 endpoints across 2 platform group(s).**
+**24 endpoints across 2 platform group(s).**
 
-## Greystar (11)
+## Greystar (13)
 
 ### `greystar_article`
 
@@ -51,6 +51,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /greystar/newsroom/{slug}`
 - **What:** Get a Greystar newsroom release. Retrieves one Greystar newsroom release: title, type (for example Press Release), publish date, lead image, and body paragraphs. Older news stubs carry only a title and date, so the body can be empty. Get slugs from /greystar/newsroom.
 - **Params:** `slug` (string, **required**) — Newsroom slug from /greystar/newsroom
+
+### `greystar_people`
+
+- **HTTP:** `GET /greystar/people`
+- **What:** List Greystar people profiles. Lists the leadership and staff profile cards published on greystar.com/contact-us/our-people (about 270): name, profile slug and URL, headshot, job title and role, lines of business, departments, territories, and whether the profile publishes an email or a biography. The response also returns the complete value space of the three filters (lines of business with their departments, and territories), taken from the page itself. Filters are validated against that list and an unknown id returns 400. Every other member of each card is returned in extras. Use a slug with /greystar/person for the biography and contact links.
+- **Params:** `department` (string, optional) — Department id from the filters block, e.g. investment; `line_of_business` (string, optional) — Line of business id from the filters block, e.g. investmentmanagement; `page` (integer, optional) — 1-based page; `per_page` (integer, optional) — Profiles per page, 1-300; `query` (string, optional) — Text matched against name, job title and job role; `territory` (string, optional) — Territory id from the filters block, e.g. northamerica
+
+### `greystar_person`
+
+- **HTTP:** `GET /greystar/person`
+- **What:** Get a Greystar people profile. Retrieves one profile from greystar.com/contact-us/our-people by slug: name, job title and role, headshot, address, every link of the contact block with the email, phone and LinkedIn URL when the profile publishes them, the biography as ordered blocks and as the page's HTML, and the breadcrumbs. Get slugs from /greystar/people. An unknown slug returns 404.
+- **Params:** `slug` (string, **required**) — Profile slug from /greystar/people
 
 ### `greystar_property`
 

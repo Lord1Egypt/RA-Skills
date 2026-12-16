@@ -42,7 +42,7 @@
     {
       "path": "indeed/job.js",
       "base_sha256": "8182e944812107c5eaf5216cf7ed9eba64156e4c0cabb4bbdefe72094b893878",
-      "patched_sha256": "c1e116b4e3ac192c4a62af7c68a311000a82f0d34945659da1710efd23bdaa85",
+      "patched_sha256": "a1da7e56afc168e8f0f5513c8a3350db81b10cd19973f65d0c7c30241dec1cb2",
       "replacements": [
         {
           "old": "const location = document.querySelector('[data-testid=\"jobsearch-JobInfoHeader-companyLocation\"] div, [data-testid=\"inlineHeader-companyLocation\"]')?.textContent?.trim() ?? '';",
@@ -62,7 +62,7 @@
         },
         {
           "old": "                let ready = !!document.querySelector('#jobDescriptionText, h1, [data-testid=\"error-page\"]');\n                for (let i = 0; i < 30; i++) {\n                    if (ready) break;\n                    await new Promise(r => setTimeout(r, 500));\n                    ready = !!document.querySelector('#jobDescriptionText, h1, [data-testid=\"error-page\"]');\n                }",
-          "new": "                const readDescription = () => {\n                    const body = document.querySelector('#jobDescriptionText')\n                        || document.querySelector('[data-testid=\"vj-job-description-heading\"]')?.nextElementSibling;\n                    return (body?.innerText || '').trim();\n                };\n                const isReady = () => !!readDescription()\n                    || !!document.querySelector('[data-testid=\"error-page\"], [id^=\"cf-\"]')\n                    || window.location.hostname === 'secure.indeed.com'\n                    || /Just a moment|Sign In.*Indeed Accounts/i.test(document.title || '')\n                    || /Page Not Found|not found/i.test(document.querySelector('h1')?.textContent || '');\n                let ready = isReady();\n                for (let i = 0; i < 30; i++) {\n                    if (ready) break;\n                    await new Promise(r => setTimeout(r, 500));\n                    ready = isReady();\n                }"
+          "new": "                const readDescription = () => {\n                    const next = document.querySelector('[data-testid=\"vj-job-description-heading\"]')?.nextElementSibling;\n                    const body = document.querySelector('#jobDescriptionText')\n                        || (next?.matches('[data-testid=\"vj-rcv-flag-sentinel-jobDescriptionTitleSeen\"]')\n                            ? next.parentElement.querySelector(':scope > .simple-job-description-html') : next);\n                    return (body?.innerText || '').trim();\n                };\n                const isReady = () => !!readDescription()\n                    || !!document.querySelector('[data-testid=\"error-page\"], [id^=\"cf-\"]')\n                    || window.location.hostname === 'secure.indeed.com'\n                    || /Just a moment|Sign In.*Indeed Accounts/i.test(document.title || '')\n                    || /Page Not Found|not found/i.test(document.querySelector('h1')?.textContent || '');\n                let ready = isReady();\n                for (let i = 0; i < 30; i++) {\n                    if (ready) break;\n                    await new Promise(r => setTimeout(r, 500));\n                    ready = isReady();\n                }"
         },
         {
           "old": "const title = document.querySelector('h1')?.textContent?.trim() ?? '';",
@@ -79,7 +79,8 @@
       ],
       "previous_patched_sha256": [
         "31d8e4d433d85cdcbff09ea9ea3bbd5b28268648431cc7829f4dc33ecfe34a04",
-        "3b7f830d28d2b80d60cb2970ad7f9cafee204a70426e67351ec3e0e855115a55"
+        "3b7f830d28d2b80d60cb2970ad7f9cafee204a70426e67351ec3e0e855115a55",
+        "c1e116b4e3ac192c4a62af7c68a311000a82f0d34945659da1710efd23bdaa85"
       ]
     },
     {
@@ -160,12 +161,23 @@
     {
       "path": "linkedin/search.js",
       "base_sha256": "d06229e85d586203a42cd1552d41bf8f1c70302ab37e9bc7882545de2eb5cd1f",
-      "patched_sha256": "d1375c4826bc5aac2adfb13d170c01324bbb8c613f3ae6e58d56d7af84b95bc3",
+      "patched_sha256": "4fcb740e0c4bad2ee88d834bf8ef1d66c3157cd8f5a8cf5bfc9dabdda8d584a2",
       "replacements": [
         {
           "old": "function buildVoyagerSearchQuery(input) {\n    const hasFilters = input.companyIds.length ||\n        input.experienceLevels.length ||\n        input.jobTypes.length ||\n        input.datePostedValues.length ||\n        input.remoteTypes.length;\n    const parts = [\n        'origin:' + (hasFilters ? 'JOB_SEARCH_PAGE_JOB_FILTER' : 'JOB_SEARCH_PAGE_OTHER_ENTRY'),\n        'keywords:' + input.keywords,\n    ];\n    if (input.location) {\n        parts.push('locationUnion:(seoLocation:(location:' + input.location + '))');\n    }\n    const filters = [];\n    if (input.companyIds.length)\n        filters.push('company:List(' + input.companyIds.join(',') + ')');\n    if (input.experienceLevels.length)\n        filters.push('experience:List(' + input.experienceLevels.join(',') + ')');\n    if (input.jobTypes.length)\n        filters.push('jobType:List(' + input.jobTypes.join(',') + ')');\n    if (input.datePostedValues.length)\n        filters.push('timePostedRange:List(' + input.datePostedValues.join(',') + ')');\n    if (input.remoteTypes.length)\n        filters.push('workplaceType:List(' + input.remoteTypes.join(',') + ')');\n    if (filters.length)\n        parts.push('selectedFilters:(' + filters.join(',') + ')');\n    parts.push('spellCorrectionEnabled:true');\n    return '(' + parts.join(',') + ')';\n}\nfunction buildVoyagerUrl(input, offset, count) {\n    const params = new URLSearchParams({\n        decorationId: 'com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-220',\n        count: String(count),\n        q: 'jobSearch',\n    });\n    const query = encodeURIComponent(buildVoyagerSearchQuery(input))\n        .replace(/%3A/gi, ':')\n        .replace(/%2C/gi, ',')\n        .replace(/%28/gi, '(')\n        .replace(/%29/gi, ')');\n    return '/voyager/api/voyagerJobsDashJobCards?' + params.toString() + '&query=' + query + '&start=' + offset;\n}\n",
           "new": "// Encode leaf values before adding Rest.li's structural punctuation. Encoding\n// the completed query and then restoring every comma corrupts e.g. Shanghai, China.\nfunction encodeRestliValue(value) {\n    return encodeURIComponent(String(value)).replace(/[!'()*]/g,\n        char => '%' + char.charCodeAt(0).toString(16).toUpperCase());\n}\nfunction buildVoyagerSearchQuery(input) {\n    const hasFilters = input.companyIds.length ||\n        input.experienceLevels.length ||\n        input.jobTypes.length ||\n        input.datePostedValues.length ||\n        input.remoteTypes.length;\n    const parts = [\n        'origin:' + (hasFilters ? 'JOB_SEARCH_PAGE_JOB_FILTER' : 'JOB_SEARCH_PAGE_OTHER_ENTRY'),\n        'keywords:' + encodeRestliValue(input.keywords),\n    ];\n    if (input.location) {\n        parts.push('locationUnion:(seoLocation:(location:' + encodeRestliValue(input.location) + '))');\n    }\n    const filters = [];\n    if (input.companyIds.length)\n        filters.push('company:List(' + input.companyIds.join(',') + ')');\n    if (input.experienceLevels.length)\n        filters.push('experience:List(' + input.experienceLevels.join(',') + ')');\n    if (input.jobTypes.length)\n        filters.push('jobType:List(' + input.jobTypes.join(',') + ')');\n    if (input.datePostedValues.length)\n        filters.push('timePostedRange:List(' + input.datePostedValues.join(',') + ')');\n    if (input.remoteTypes.length)\n        filters.push('workplaceType:List(' + input.remoteTypes.join(',') + ')');\n    if (filters.length)\n        parts.push('selectedFilters:(' + filters.join(',') + ')');\n    parts.push('spellCorrectionEnabled:true');\n    return '(' + parts.join(',') + ')';\n}\nfunction buildVoyagerUrl(input, offset, count) {\n    const params = new URLSearchParams({\n        decorationId: 'com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-221',\n        count: String(count),\n        q: 'jobSearch',\n    });\n    const query = buildVoyagerSearchQuery(input);\n    return '/voyager/api/voyagerJobsDashJobCards?' + params.toString() + '&query=' + query + '&start=' + offset;\n}\n"
+        },
+        {
+          "old": "async function fetchJobCards(page, input) {",
+          "new": "function readLinkedInCards() {\n    const rows = [], seen = new Set();\n    for (const card of document.querySelectorAll('[role=\"button\"][componentkey^=\"job-card-component-ref-\"]')) {\n        const id = card.getAttribute('componentkey').match(/^job-card-component-ref-([0-9]+)$/)?.[1];\n        const fields = Array.from(card.querySelectorAll('p'), p => p.innerText.trim());\n        const [title, company, location] = fields;\n        if (!id || seen.has(id) || !title || !company || !location) continue;\n        seen.add(id);\n        const listed = fields.slice(3).find(s => /^(?:Reposted|Posted) /i.test(s)) || '';\n        rows.push({rank: rows.length + 1, title, company, location, listed: listed.split(String.fromCharCode(10))[0],\n            salary: '', url: 'https://www.linkedin.com/jobs/view/' + id + '/'});\n    }\n    return rows;\n}\n\nasync function fetchJobCards(page, input) {"
+        },
+        {
+          "old": "        const data = await fetchJobCards(page, input);",
+          "new": "        // The first screen already contains these jobs. Advanced filters\n        // and pagination must still use the requested search parameters.\n        const simple = !start && !companyIds.length && !input.experienceLevels.length &&\n            !input.jobTypes.length && !input.datePostedValues.length && !input.remoteTypes.length;\n        const visible = simple ? await page.evaluate('(' + readLinkedInCards.toString() + ')()') : null;\n        const data = Array.isArray(visible) && visible.length\n            ? visible.slice(0, limit) : await fetchJobCards(page, input);"
         }
+      ],
+      "previous_patched_sha256": [
+        "d1375c4826bc5aac2adfb13d170c01324bbb8c613f3ae6e58d56d7af84b95bc3"
       ]
     },
     {
@@ -193,37 +205,59 @@
     {
       "path": "nowcoder/experience.js",
       "base_sha256": "48e9750a6f809d938c68a57f53999f7235c5d54ab2ffbc608f5015a04a8690ae",
-      "patched_sha256": "eb6f5dac4fb4a9227664211e6a4e6322b54b7a27dcf7ed7dd1494414ceebd973",
+      "patched_sha256": "4399f66b9a3c66ae459f521cb3fb242179b5d767f9b6d3d0ba65d532826c3ab7",
       "replacements": [
         {
           "old": "item.contentData?.uuid || item.contentData?.id || item.contentId || ''",
           "new": "item.contentData?.id || item.contentId || ''"
+        },
+        {
+          "old": "{ navigate: 'https://www.nowcoder.com' },",
+          "new": "{ navigate: 'https://www.nowcoder.com/interview/center' },\n        { wait: 2 },"
+        },
+        {
+          "old": "  const limit = \\${{ args.limit }};",
+          "new": "  const limit = \\${{ args.limit }};\n  if (page === 1) {\n    const rows = [], ids = new Set();\n    for (const link of document.querySelectorAll('a.feed-text[href]')) {\n      if (link.hostname !== 'www.nowcoder.com') continue;\n      const id = link.pathname.match(/^[/]discuss[/]([0-9]+)[/]?$/)?.[1] ||\n                 link.pathname.match(/^[/]feed[/]main[/]detail[/]([a-f0-9]{32})[/]?$/i)?.[1];\n      const title = link.parentElement?.previousElementSibling?.innerText?.trim();\n      if (!title || !id || ids.has(id)) continue;\n      ids.add(id);\n      rows.push({rank: rows.length + 1, title, id, url: link.origin + link.pathname});\n      if (rows.length >= limit) break;\n    }\n    if (rows.length) return rows;\n  }\n"
         }
+      ],
+      "previous_patched_sha256": [
+        "eb6f5dac4fb4a9227664211e6a4e6322b54b7a27dcf7ed7dd1494414ceebd973"
       ]
     },
     {
       "path": "nowcoder/search.js",
       "base_sha256": "a28538255b0c8693e746a25f2ab24b04d79d58f898ff0bd8f2eeb644b36969c1",
-      "patched_sha256": "dee09defd05110bdd2b2877e916aea6820d7890c112654427be7a1454b226c15",
+      "patched_sha256": "fa67c24324c8cecec4911191925e72511b84f00f94c5f545e3a6cbf881dd45ee",
       "replacements": [
         {
           "old": "const uuid = moment.uuid || contentData.uuid || '';\n    const id = data.contentId || '';",
           "new": "const uuid = moment.uuid || '';\n    const id = contentData.id || data.contentId || '';"
+        },
+        {
+          "old": "const data = item.data || {};",
+          "new": "const data = item.data || item;"
+        },
+        {
+          "old": "}).filter(r => r.title);",
+          "new": "}).filter(r => r.title && r.id);"
         }
+      ],
+      "previous_patched_sha256": [
+        "dee09defd05110bdd2b2877e916aea6820d7890c112654427be7a1454b226c15"
       ]
     },
     {
       "path": "linkedin/job-detail.js",
       "base_sha256": "8f0cdc3619aeb8b4d74806cf226fb2a5f77c5fd4e1594f3d894f0dd1171dc2b9",
-      "patched_sha256": "15a2f8db8209b212ff578c1c19b63a271b4349a798f7ace86896f37296c516a7",
+      "patched_sha256": "03c52ad0eb04f0362cb5c149cfa84f10dd9b0e97d3bcadd4abc2b89164a1f70e",
       "replacements": [
         {
           "old": "function buildExtractionScript() {\n  return String.raw`(() => {",
-          "new": "function buildExtractionScript(requestedId) {\n  return String.raw`(() => {\n    const requestedId = ${JSON.stringify(String(requestedId || ''))};"
+          "new": "function buildExtractionScript(requestedId) {\n  return String.raw`(() => {\n    const requestedId = ${JSON.stringify(String(requestedId || ''))};\n    const viewId = path => path.match(/^\\/jobs\\/view\\/(?:[^/]+-)?(\\d+)\\/?$/)?.[1];\n    const pageId = location.pathname.startsWith('/jobs/view/') ? viewId(location.pathname)\n      : new URL(location.href).searchParams.get('currentJobId');\n    if (requestedId && pageId !== requestedId) {\n      return { landed_on: pageId || '', requested: requestedId };\n    }"
         },
         {
           "old": "      const codes = Array.from(document.querySelectorAll('code[id^=\"bpr-guid-\"]'));\n      for (const code of codes) {\n        let payload;\n        try { payload = JSON.parse(code.textContent || '{}'); } catch { continue; }\n        const included = Array.isArray(payload.included) ? payload.included : [];\n        const topCard = included.find((item) => item && (item.jobPostingTitle || item.primaryDescription || item.tertiaryDescription));\n        if (!topCard) continue;\n        const apply = included.find((item) => item && item.companyApplyUrl);\n        const workplace = included.find((item) => item && (item.workplaceTypeEnum || item.localizedName));\n        const company = included.find((item) => item && item.name && /company/i.test(String(item.entityUrn || item.$type || '')));",
-          "new": "      const pageId = new URL(location.href).searchParams.get('currentJobId')\n        || location.pathname.match(/^\\/jobs\\/view\\/(\\d+)/)?.[1];\n      const jobId = requestedId || pageId;\n      const jobUrn = 'urn:li:fsd_jobPosting:' + jobId;\n      const included = Array.from(document.querySelectorAll('code[id^=\"bpr-guid-\"]')).flatMap((code) => {\n        try {\n          const payload = JSON.parse(code.textContent || '{}');\n          return Array.isArray(payload.included) ? payload.included : [];\n        } catch { return []; }\n      });\n      const postings = included.filter((item) => item?.entityUrn === jobUrn);\n      const posting = postings.find((item) => item.description?.text);\n      const topCard = included.find((item) => item?.jobPostingTitle && item['*jobPosting'] === jobUrn);\n      if (topCard) {\n        const apply = included.find((item) => item?.companyApplyUrl\n          && (item.entityUrn === jobUrn || item.entityUrn === 'urn:li:fsd_jobSeekerApplicationDetail:' + jobId));\n        const workplaceUrns = postings.flatMap((item) => item['*jobWorkplaceTypes'] || item['*workplaceTypesResolutionResults'] || []);\n        const workplace = included.find((item) => workplaceUrns.includes(item?.entityUrn));\n        const companyUrn = postings.map((item) => item.companyDetails?.jobCompany?.['*company']).find(Boolean);\n        const company = included.find((item) => item?.entityUrn === companyUrn);"
+          "new": "      const jobId = requestedId || pageId;\n      const jobUrn = 'urn:li:fsd_jobPosting:' + jobId;\n      const included = Array.from(document.querySelectorAll('code[id^=\"bpr-guid-\"]')).flatMap((code) => {\n        try {\n          const payload = JSON.parse(code.textContent || '{}');\n          return Array.isArray(payload.included) ? payload.included : [];\n        } catch { return []; }\n      });\n      const postings = included.filter((item) => item?.entityUrn === jobUrn);\n      const posting = postings.find((item) => item.description?.text);\n      const topCard = included.find((item) => item?.jobPostingTitle && item['*jobPosting'] === jobUrn);\n      if (topCard) {\n        const apply = included.find((item) => item?.companyApplyUrl\n          && (item.entityUrn === jobUrn || item.entityUrn === 'urn:li:fsd_jobSeekerApplicationDetail:' + jobId));\n        const workplaceUrns = postings.flatMap((item) => item['*jobWorkplaceTypes'] || item['*workplaceTypesResolutionResults'] || []);\n        const workplace = included.find((item) => workplaceUrns.includes(item?.entityUrn));\n        const companyUrn = postings.map((item) => item.companyDetails?.jobCompany?.['*company']).find(Boolean);\n        const company = included.find((item) => item?.entityUrn === companyUrn);"
         },
         {
           "old": "          description: '',",
@@ -231,7 +265,7 @@
         },
         {
           "old": "if (inline && inline.title) return { ...inline, description: clean(inline.description || renderedDescription) };",
-          "new": "const pageId = new URL(location.href).searchParams.get('currentJobId')\n      || location.pathname.match(/^\\/jobs\\/view\\/(\\d+)/)?.[1];\n    if (requestedId && String(pageId || '') !== String(requestedId)) {\n      return { landed_on: String(pageId || ''), requested: String(requestedId) };\n    }\n    if (inline && inline.title) return { ...inline,\n      description: inline.description || (inline.has_posting_record ? '' : renderedDescription) };"
+          "new": "if (inline?.title && (clean(inline.description) || !resultsPane)) return { ...inline,\n      description: inline.description || (inline.has_posting_record ? '' : renderedDescription) };"
         },
         {
           "old": "  if (!title) throw new CommandExecutionError('LinkedIn job detail could not find a job title');",
@@ -243,12 +277,29 @@
         },
         {
           "old": "    await assertLinkedInAuthenticated(page, 'LinkedIn job-detail');\n    const row = unwrapEvaluateResult(await page.evaluate(buildExtractionScript()));\n    return [normalizeDetail(row)];",
-          "new": "    const requestedId = String(jobUrl.match(/\\/jobs\\/view\\/(\\d+)/)?.[1]\n      || new URL(jobUrl).searchParams.get('currentJobId') || '');\n    let row;\n    for (let attempt = 0; attempt < 6; attempt++) {\n      await assertLinkedInAuthenticated(page, 'LinkedIn job-detail');\n      row = unwrapEvaluateResult(await page.evaluate(buildExtractionScript(requestedId)));\n      if (normalizeWhitespace(row?.title) && normalizeWhitespace(row?.description)) break;\n      if (attempt < 5) await page.wait(2);\n    }\n    return [normalizeDetail(row)];"
+          "new": "    const requestedId = new URL(jobUrl).searchParams.get('currentJobId');\n    let row;\n    for (let attempt = 0; attempt < 6; attempt++) {\n      await assertLinkedInAuthenticated(page, 'LinkedIn job-detail');\n      row = unwrapEvaluateResult(await page.evaluate(buildExtractionScript(requestedId)));\n      if (normalizeWhitespace(row?.title) && normalizeWhitespace(row?.description)) break;\n      if (attempt < 5) await page.wait(2);\n    }\n    return [normalizeDetail(row)];"
         },
         {
           "old": "export const __test__ = {\n",
           "new": "export const __test__ = {\n  buildExtractionScript,\n"
+        },
+        {
+          "old": "    const renderedDescription = readRenderedDescription();",
+          "new": "    const resultsPane = /^\\/jobs\\/search(?:-results)?\\/?$/.test(location.pathname);\n    const renderedDescription = resultsPane ? '' : readRenderedDescription();"
+        },
+        {
+          "old": "    const text = document.body ? document.body.innerText || '' : '';",
+          "new": "    // Both search layouts can put the title in a job link, with the\n    // description in a sibling of the heading's wrapper. Ignore list cards.\n    if (resultsPane) {\n      const heading = Array.from(document.querySelectorAll('h2'))\n        .find(h => /^(?:About the job|职位简介|职位描述|关于此职位|職位簡介|職缺說明|Over de vacature)$/i.test(clean(h.innerText)));\n      const section = heading?.parentElement?.parentElement\n        || document.querySelector('.jobs-description-content__text, .jobs-box__html-content, .jobs-description__content');\n      if (!section) return inline;\n      for (let node = section; node && node !== document.body; node = node.parentElement) {\n        const links = node.querySelectorAll('a[href*=\"/jobs/view/\"]');\n        if (!links.length) continue;\n        if (links.length !== 1 || !pageId || viewId(links[0].pathname) !== pageId) break;\n        const employer = node.querySelector('a[href*=\"/company/\"]');\n        const title = clean(links[0].innerText);\n        if (!title || !employer) break;\n        const more = /^(?:…|\\.{3})?\\s*(?:(?:see |show )?more|更多|查看更多|显示更多|展开|顯示更多|展開|Meer weergeven|Meer tonen)$/i;\n        const expand = Array.from(section.querySelectorAll('button, [role=\"button\"]'))\n          .find(el => more.test(clean(el.innerText)));\n        if (expand) {\n          expand.click();\n          return { title, description: '' };\n        }\n        const text = section.innerText.trim();\n        const label = heading?.innerText.trim();\n        const description = label && text.startsWith(label) ? text.slice(label.length).trim() : text;\n        const tail = description.match(/(?:…|\\.{3})\\s*[^….\\n]*$/)?.[0];\n        const metadata = node.innerText.split(title)[1]?.trim().split('\\n')[0] || '';\n        return { url: location.href, title, company: clean(employer.innerText),\n          company_url: employer.href, location: clean(metadata.split('·')[0]),\n          listed: clean(metadata.match(/\\d+\\s+\\w+\\s+ago/i)?.[0]),\n          applicants: clean(metadata.match(/\\d+\\s+applicants?/i)?.[0]),\n          description: tail && more.test(tail) ? '' : description };\n      }\n      return null;\n    }\n    const text = document.body ? document.body.innerText || '' : '';"
+        },
+        {
+          "old": "  const match = parsed.pathname.match(/^\\/jobs\\/view\\/(\\d+)/) || parsed.search.match(/[?&]currentJobId=(\\d+)/);",
+          "new": "  const match = parsed.pathname.startsWith('/jobs/view/')\n    ? parsed.pathname.match(/^\\/jobs\\/view\\/(?:[^/]+-)?(\\d+)\\/?$/)\n    : parsed.searchParams.get('currentJobId')?.match(/^(\\d+)$/);"
         }
+      ],
+      "previous_patched_sha256": [
+        "15a2f8db8209b212ff578c1c19b63a271b4349a798f7ace86896f37296c516a7",
+        "cc3a848b9747981f0a746b44fd45245088424fd1c08cb4270c45b89f6228ec15",
+        "3dceac14498d011fed3d9bfb31228e4a27a30548536880d03305566b7f0a1a13"
       ]
     },
     {
@@ -285,7 +336,7 @@
     {
       "path": "boss/detail.js",
       "base_sha256": "240ab62655cc14edd0293a352bcce9bb8d5b1d95c88b6d3e2ad2037207ec4153",
-      "patched_sha256": "1162359688f9c4213f2102a3384eaa23493bd42fd09d24bb5f67d052b795788e",
+      "patched_sha256": "b809cbebe5a7f14ab08238590f76f3004ac01819aadd344fed608fab743a9645",
       "replacements": [
         {
           "old": "const element = root.querySelector(selector);",
@@ -305,11 +356,33 @@
         },
         {
           "old": "                return !!document.querySelector('.sign-form, .login-card, [class*=\"login-register\"]');",
-          "new": "                return [...document.querySelectorAll('.sign-form, .login-card, [class*=\"login-register\"]')]\n                    .some(element => element.getClientRects().length\n                        && getComputedStyle(element).visibility !== 'hidden'\n                        && getComputedStyle(element).visibility !== 'collapse');"
+          "new": "                if (document.body?.innerText?.includes('登录查看完整内容')) return true;\n                return [...document.querySelectorAll('.sign-form, .login-card, [class*=\"login-register\"]')]\n                    .some(element => element.getClientRects().length\n                        && getComputedStyle(element).visibility !== 'hidden'\n                        && getComputedStyle(element).visibility !== 'collapse');"
         },
         {
           "old": "const sideFacts = texts('.job-sider p, .job-sider a[href^=\"/i\"]')",
           "new": "const companyBlock = document.querySelector('.job-sider .sider-company');\n    const sideFacts = texts('p, a[href^=\"/i\"]', companyBlock)"
+        }
+      ],
+      "previous_patched_sha256": [
+        "1162359688f9c4213f2102a3384eaa23493bd42fd09d24bb5f67d052b795788e"
+      ]
+    },
+    {
+      "path": "upwork/search.js",
+      "base_sha256": "9f93ebd5d13d372410025eebee28cf74d100f354a92beacaddad36dd43d95fd1",
+      "patched_sha256": "2ed5752a7cf87826cedb9950c9678dcc30bb13f93924b4f6e9440e497c888854",
+      "replacements": [
+        {
+          "old": "cli({",
+          "new": "function readUpworkTiles() {\n    const jobs = [], seen = new Set();\n    for (const tile of document.querySelectorAll('article[data-test=\"JobTile\"]')) {\n        const a = tile.querySelector('h2 a[href*=\"/jobs/\"]');\n        if (!a || a.hostname !== 'www.upwork.com' || !a.pathname.startsWith('/jobs/')) continue;\n        const ciphertext = a.pathname.match(/(~0[12][0-9]+)\\/?$/)?.[1];\n        const title = a.innerText.trim();\n        if (!ciphertext || !title || seen.has(ciphertext)) continue;\n        seen.add(ciphertext);\n        const field = key => tile.querySelector('[data-test=\"' + key + '\"]')?.innerText.trim() || '';\n        const label = field('job-type-label');\n        jobs.push({ciphertext, title,\n            type: /hourly/i.test(label) ? 2 : /fixed/i.test(label) ? 1 : null,\n            tierText: field('experience-level'),\n            publishedOn: field('job-pubilshed-date').replace(/^(?:usnuxt_Posted_[0-9]+|Posted)\\s*/i, ''),\n            attrs: Array.from(tile.querySelectorAll('[data-test=\"token\"]'), t => ({prettyName: t.innerText.trim()}))});\n    }\n    return jobs;\n}\n\ncli({"
+        },
+        {
+          "old": "const haveState = () => !!(window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch);",
+          "new": "const haveState = () => !!(window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch) ||\n                    !!document.querySelector('article[data-test=\"JobTile\"] h2 a[href*=\"/jobs/\"]');"
+        },
+        {
+          "old": "const state = window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch;",
+          "new": "const state = window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch;\n                const tiles = !onLogin && !challenge && !state?.jobs?.length\n                    ? (${readUpworkTiles.toString()})() : [];\n                if (tiles.length) return {ready: true, onLogin, challenge, jobsPresent: true, jobs: tiles};"
         }
       ]
     }

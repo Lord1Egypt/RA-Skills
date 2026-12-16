@@ -4,9 +4,9 @@ slug: batch-dispatch
 displayName: 攒单批量派发·不再返工
 display_name: "攒单批量派发·不再返工"
 display_name_en: "Batch Dispatch: Stop the Rework Loop"
-version: 1.0.2
+version: 1.0.1
 license: MIT
-description: "发现问题就立刻派活，结果派完又发现问题、前面的活返工？这套「攒单批量派发法」教你：问题先挂账不急着派，聊透为准不数个数，攒够了主动问一句确认，一声令下统一派发，派后不再追加。专为管着多个执行岗的一人公司老板设计，来自真实参谋岗位的派工实战。"
+description: "Log problems first instead of dispatching instantly, batch them until the discussion matures, confirm with one question, dispatch once — and never retrofit dispatched work. Ends the dispatch-rework loop for solo founders."
 description_zh: "问题先挂账聊透不急派、攒够主动确认、一声令下统一派发、派后不追加——杜绝「派完又发现→再派→前面返工」。"
 description_en: "Log problems first instead of dispatching instantly, batch them until the discussion matures, confirm with one question, dispatch once — and never retrofit dispatched work. Ends the dispatch-rework loop for solo founders."
 summary: "攒单聊透再统一派发，杜绝派完又返工的来回折腾。"
@@ -47,3 +47,18 @@ agent_created: true
 ---
 
 想把「攒单派发」嵌进一套**完整的指挥体系**（分诊四问＋派单盯守＋多线防跑偏）？在 WorkBuddy 搜「一人公司智能指挥操作系统」（花名：OPC指挥官），一个人也要有个指挥部。
+
+---
+
+## 结果示例（客户输入 → 交付输出）
+
+> 给客户看的真实产出样例——一眼看懂"这是什么、能拿到什么、是不是我的痛点"。内容为脱敏示例，实际输出依输入与规则表而定。
+
+**客户输入**：「我手上攒了5个同类单，怎么一起派出去」
+
+**交付输出**：
+
+```
+拆成5张工单、定统一契约版本、批量派发+回执核对，一次性发完，附批次号与逐单路径。
+```
+

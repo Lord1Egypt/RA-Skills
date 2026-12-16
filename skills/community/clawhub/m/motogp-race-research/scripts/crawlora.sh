@@ -72,7 +72,6 @@ case "$path" in
   /motogp/riders) route_allowed=true ;;
   /motogp/seasons) route_allowed=true ;;
   /motogp/sessions) route_allowed=true ;;
-  /motogp/standings) route_allowed=true ;;
   /motogp/standings-files) route_allowed=true ;;
   /motogp/starting-grid) route_allowed=true ;;
   /motogp/teams) route_allowed=true ;;

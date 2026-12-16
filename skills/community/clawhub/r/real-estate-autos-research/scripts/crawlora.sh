@@ -56,7 +56,10 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
+  /autotrader/makes) route_allowed=true ;;
+  /autotrader/models) route_allowed=true ;;
   /autotrader/search) route_allowed=true ;;
+  /autotrader/trims) route_allowed=true ;;
   /carmax/search) route_allowed=true ;;
   /carmax/search/suggestions) route_allowed=true ;;
   /carmax/shop-by-brand) route_allowed=true ;;

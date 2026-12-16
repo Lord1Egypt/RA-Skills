@@ -3,7 +3,6 @@ name: mcp-validation
 description: Monitor MECW compliance and hallucination prevention
   with validation checks.
 location: plugin
-token_budget: 150  # Streamlined validation focus
 progressive_loading: true
 dependencies:
   hub: [mcp-code-execution]
@@ -22,7 +21,7 @@ with real-time risk assessment.
 - **Post-Execution**: After completing transformations
 - **Continuous Monitoring**: During long-running workflows
 
-## Required TodoWrite Items
+## Required Progress Items
 1. `mcp-validation:assess-mecw-risk`
 2. `mcp-validation:monitor-compliance`
 3. `mcp-validation:validate-hallucination-prevention`

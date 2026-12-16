@@ -27,7 +27,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -39,7 +38,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -149,14 +147,15 @@ Content planning before production:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for YouTube video production.** Long-form video needs script craft, pacing, and multi-segment production.
+**Use `chat_mode="agent"` (the default `"core"` tier) for YouTube video production.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Full videos, documentaries, video essays | `chat_mode="agent", chat_tier="max"` |
+| Full videos, documentaries, video essays | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Quick shorts or tests | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — YouTube video production runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — YouTube video production runs in Agent mode.
 
 ---
 

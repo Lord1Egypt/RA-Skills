@@ -8,9 +8,11 @@ import re
 import shlex
 import subprocess
 import sys
+from urllib.parse import urlsplit
 import uuid
 
 import journal
+from fs_paths import ensure_directory
 
 ACTION = 'search_call'
 
@@ -66,9 +68,9 @@ def validate_record(record, workspace):
     return []
 
 
-def preflight(workspace, site, url=''):
+def preflight(workspace, site, url='', command=None, query=None):
     """Check the owning round before a network read, not only at delivery."""
-    from check_search_coverage import FILE, _plan, _registrations
+    from check_search_coverage import FILE, _plan, _registrations, check_source_request, wechat_fallback_queries
     from record_browser_capture import read_retrieval_calls, check_stop_order, validate_record as browser_record
     root = Path(workspace).resolve()
     if journal.corrupt_lines(root):
@@ -78,8 +80,18 @@ def preflight(workspace, site, url=''):
     except journal.YamlUnreadable as exc:
         raise ValueError(f'missing or unreadable search plan: {exc}') from exc
     _registrations(root, plan)
-    if site not in {s['site'] for s in plan['sources']}:
+    source = next((s for s in plan['sources'] if s['site'] == site), None)
+    if source is None:
+        if site == 'douyin':
+            raise ValueError('UNPLANNED_SOURCE: skip Douyin unless the user explicitly asks to search it')
         raise ValueError(f'UNPLANNED_SOURCE: register {site} in this round before reading')
+    host = (urlsplit(url).hostname or '').rstrip('.')
+    if (host == 'douyin.com' or host.endswith('.douyin.com')) and site != 'douyin':
+        raise ValueError('UNPLANNED_SOURCE: a Douyin URL requires the requested douyin source')
+    check_source_request(source)
+    if source['method'] == 'article' and command != 'download':
+        if command != 'search' or query not in wechat_fallback_queries(plan, source['id']).values():
+            raise ValueError('Use weixin download for originals or register the exact fallback query before weixin search')
     calls = read_retrieval_calls(root)
     if check_stop_order(calls + [dict(action=ACTION, site=site, url=url)]):
         raise ValueError('READ_AFTER_STOP: resolve the source refusal before resuming')
@@ -101,7 +113,7 @@ def preflight(workspace, site, url=''):
     return calls
 
 
-def run(workspace, command, arguments, env):
+def run(workspace, command, arguments, env, *, execute=None):
     root = Path(workspace).resolve()
     if not arguments or arguments[0] != 'search':
         raise ValueError('Recorded AnySearch reads require one search query per invocation')
@@ -132,10 +144,11 @@ def run(workspace, command, arguments, env):
     requested = limits[0] if limits else 10
     if not 1 <= requested <= min(10, remaining):
         raise ValueError(f'SEARCH_BUDGET: request at most {min(10, max(0, remaining))} remaining rows')
-    (root / 'raw').mkdir(exist_ok=True)
+    ensure_directory(root / 'raw')
     prefix = 'anysearch-' + uuid.uuid4().hex
     out, err = root / 'raw' / (prefix + '.json'), root / 'raw' / (prefix + '.stderr.txt')
-    result = subprocess.run(command + arguments + ['--format', 'json'], env=env, capture_output=True)
+    execute = subprocess.run if execute is None else execute
+    result = execute(command + arguments + ['--format', 'json'], env=env, capture_output=True)
     out.write_bytes(result.stdout)
     err.write_bytes(result.stderr)
     stdout, stderr = (p.read_text(encoding='utf-8', errors='replace') for p in (out, err))

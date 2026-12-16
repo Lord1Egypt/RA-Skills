@@ -1,7 +1,7 @@
 ---
 name: vhs-recording
-description: Generates terminal recordings using VHS tape scripts and produces GIF outputs
-version: 1.10.3
+description: Records terminal sessions to GIF with VHS tape scripts
+version: 1.10.6
 triggers:
   - vhs
   - terminal
@@ -9,7 +9,7 @@ triggers:
   - gif
   - demo
   - tutorial
-  - creating demo GIFs or documenting CLI workflows for tutorials
+  - creating demo GIFs or documenting CLI workflows
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/scry", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: scry

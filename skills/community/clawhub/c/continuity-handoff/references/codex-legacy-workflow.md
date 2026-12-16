@@ -229,3 +229,7 @@ A handoff passes only when:
 - source and repo state remain unchanged;
 - one bounded exact-source recall and Project Binding validation pass;
 - destination persisted size stays materially below the source.
+
+When `scope.truncated` is true, the returned windows cover only the first
+matches. Narrow the date or query before claiming the latest decision.
+`matching_messages` includes matching messages outside the returned windows.

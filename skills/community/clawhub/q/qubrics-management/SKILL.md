@@ -1,7 +1,7 @@
 ---
 name: "qubrics-management"
 description: "Manage Qubrics domains, mailboxes, API keys, sending accounts, webhooks, logs, billing, and account-level setup."
-version: "2.0.21"
+version: "2.0.25"
 metadata:
   openclaw:
     skillKey: "qubrics-management"

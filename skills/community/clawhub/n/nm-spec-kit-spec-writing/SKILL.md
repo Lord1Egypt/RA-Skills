@@ -1,15 +1,14 @@
 ---
 name: spec-writing
-description: |
-  Creates clear, testable specifications from feature descriptions with user stories
-version: 1.10.3
+description: Writes testable specifications with user stories from a feature description
+version: 1.10.6
 triggers:
   - speckit
   - specification
   - requirements
   - user-stories
   - acceptance-criteria
-  - starting a new feature and needing a spec before planning
+  - a new feature needs a spec before planning
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/spec-kit", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.superpowers:brainstorming"]}}}
 source: claude-night-market
 source_plugin: spec-kit

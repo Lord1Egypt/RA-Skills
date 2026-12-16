@@ -2371,6 +2371,143 @@ def lollipop_alt(data, t=""):
             + ("等" if len(vals) > 8 else "") + f"。{t}")
 
 
+
+# ── v8.4.1：beeswarm（蜂群散点）与 bump（排名变迁） ─────────────────────
+def validate_beeswarm(data):
+    """beeswarm 数据校验（fatal 列表）。契约：groups={组名: [数值...]}。"""
+    fatal = []
+    g = data.get("groups") or data.get("series")
+    if not isinstance(g, dict) or not g:
+        fatal.append("beeswarm: 需要 'groups'（组名→数值数组）")
+        return fatal
+    for name, vals in g.items():
+        if not isinstance(vals, (list, tuple)) or not vals:
+            fatal.append(f"beeswarm: 组 {name!r} 的值为空或非数组")
+            continue
+        for v in vals:
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                fatal.append(f"beeswarm: 组 {name!r} 含非数值 {v!r}")
+                break
+    return fatal
+
+
+def gen_beeswarm(data, ax, theme, cjk_fp, **kwargs):
+    """Beeswarm 蜂群散点（v8.4.1）：每组一列，点按数值排布、水平错位避免重叠；
+    中位数短横线；适合小样本分布对比（比箱线更保留原始点）。"""
+    groups = data.get("groups") or data.get("series")
+    fatal = validate_beeswarm(data)
+    if fatal:
+        raise ValueError("；".join(fatal))
+    names = list(groups.keys())
+    colors = theme["colors"]
+    _med = bool(data.get("show_median", True))
+    _srt = str(data.get("sort", "median") or "median").strip().lower()
+    order = list(range(len(names)))
+    meds = {k: float(np.median(np.array(groups[k], dtype=float))) for k in names}
+    if _srt == "median":
+        order.sort(key=lambda i: meds[names[i]])
+    elif _srt == "name":
+        order.sort(key=lambda i: str(names[i]))
+    y_all = [float(v) for k in names for v in groups[k]]
+    y0, y1 = min(y_all), max(y_all)
+    span = (y1 - y0) or 1.0
+    dy = span * 0.020          # 垂直近邻阈值（≈标记直径）
+    step = 0.050               # 水平错位步长（≈1.6×标记直径）
+    for xi, gi in enumerate(order):
+        name = names[gi]
+        vals = sorted(float(v) for v in groups[name])
+        placed = []
+        for v in vals:
+            off = 0.0
+            k = 0
+            # 交替 ±k 尝试，直到与已放点的距离同时满足 dx/dy
+            while any(abs(v - pv) < dy and abs(off - po) < step * 0.85 for pv, po in placed):
+                k += 1
+                off = (k + 1) // 2 * step * (1 if k % 2 else -1)
+                if k > 60:
+                    break
+            placed.append((v, off))
+            ax.scatter([xi + off], [v], s=24, color=colors[names.index(name) % len(colors)],
+                       edgecolors="white", linewidths=0.6, zorder=3)
+        if _med:
+            ax.plot([xi - 0.28, xi + 0.28], [meds[name]] * 2,
+                    color="#555555", lw=1.2, zorder=2,
+                    solid_capstyle="butt")
+    ax.set_xticks(range(len(order)))
+    ax.set_xticklabels([names[i] for i in order], fontsize=theme["font_size"],
+                       fontproperties=cjk_fp if cjk_fp and any(_has_cjk(str(names[i])) for i in order) else None)
+    ax.set_xlim(-0.6, len(order) - 0.4)
+    pad = span * 0.06
+    ax.set_ylim(y0 - pad, y1 + pad)
+    yl = str(data.get("y_label", "") or ("数值" if cjk_fp else "Value"))
+    ax.set_ylabel(yl, fontsize=theme["font_size"],
+                  fontproperties=cjk_fp if cjk_fp and _has_cjk(yl) else None)
+    ax._af_category_axis = True
+
+
+def validate_bump(data):
+    fatal = []
+    r = data.get("ranks") or data.get("series")
+    if not isinstance(r, dict) or not r:
+        fatal.append("bump: 需要 'ranks'（系列名→每期名次数组）")
+        return fatal
+    n = len(data.get("labels") or data.get("x") or [])
+    for name, arr in r.items():
+        if n and len(arr) != n:
+            fatal.append(f"bump: 系列 {name!r} 长度 {len(arr)} ≠ labels 长度 {n}")
+        for v in arr:
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                fatal.append(f"bump: 系列 {name!r} 含非数值名次 {v!r}")
+                break
+    return fatal
+
+
+def gen_bump(data, ax, theme, cjk_fp, **kwargs):
+    """Bump 排名变迁图（v8.4.1）：横轴时间点、纵轴名次（1=顶部），
+    折线+圆点，首末两端直标系列名；适合排名/榜单变化叙事。"""
+    ranks = data.get("ranks") or data.get("series")
+    fatal = validate_bump(data)
+    if fatal:
+        raise ValueError("；".join(fatal))
+    labels = [str(x) for x in (data.get("labels") or data.get("x") or [])]
+    names = list(ranks.keys())
+    n = len(labels) or max(len(v) for v in ranks.values())
+    if not labels:
+        labels = [str(i + 1) for i in range(n)]
+    rmax = max(float(v) for arr in ranks.values() for v in arr)
+    colors = theme["colors"]
+    try:
+        from af_shared import stroke_safe   # 线/标签同色：先过白底对比门，防 AF93 单改线
+    except Exception:
+        stroke_safe = lambda _c, **_k: _c
+    for si, name in enumerate(names):
+        arr = [float(v) for v in ranks[name]]
+        # 2pt 线 + 小字直标：按文本 AA 4.5:1 选色（线与标签同色，灰度/对比一致）
+        c = stroke_safe(colors[si % len(colors)], min_ratio=4.5, max_l=50.0)
+        xs = list(range(len(arr)))
+        ax.plot(xs, arr, color=c, lw=2.0, marker="o", markersize=6,
+                markerfacecolor=c, markeredgecolor="white", markeredgewidth=1.0,
+                zorder=3, solid_capstyle="round")
+        # 两端直标（避免图例）：左端右对齐、右端左对齐
+        ax.text(-0.12, arr[0], name, ha="right", va="center",
+                fontsize=theme["font_size"] - 0.5, color=c, fontweight="bold",
+                fontproperties=cjk_fp if cjk_fp and _has_cjk(str(name)) else None)
+        ax.text(len(arr) - 1 + 0.12, arr[-1], name, ha="left", va="center",
+                fontsize=theme["font_size"] - 0.5, color=c, fontweight="bold",
+                fontproperties=cjk_fp if cjk_fp and _has_cjk(str(name)) else None)
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, fontsize=theme["font_size"],
+                       fontproperties=cjk_fp if cjk_fp and any(_has_cjk(x) for x in labels) else None)
+    ax.set_yticks(range(1, int(rmax) + 1))
+    ax.set_yticklabels([str(i) for i in range(1, int(rmax) + 1)], fontsize=theme["font_size"])
+    ax.set_ylim(int(rmax) + 0.5, 0.5)     # 名次 1 在顶部
+    ax.set_xlim(-0.55, len(labels) - 0.45)
+    ax.set_ylabel(str(data.get("y_label", "") or ("名次" if cjk_fp else "Rank")),
+                  fontsize=theme["font_size"],
+                  fontproperties=cjk_fp if cjk_fp and _has_cjk(str(data.get("y_label", ""))) else None)
+    ax._af_category_axis = True
+
+
 EXTRA_GENERATORS = {
     "funnel": gen_funnel,
     "galbraith": gen_galbraith,
@@ -2384,11 +2521,21 @@ EXTRA_GENERATORS = {
     "venn": gen_venn,
     "cluster_heatmap": gen_cluster_heatmap,
     "lollipop": gen_lollipop,
+    "beeswarm": gen_beeswarm,
+    "bump": gen_bump,
 }
 
 
 
 EXTRA_DEMO_DATA = {
+    "beeswarm": {"groups": {"Control": [22, 23, 24.5, 25, 27, 29, 31],
+                            "Dose A": [28, 30, 31, 33.5, 35, 38, 42],
+                            "Dose B": [35, 37, 38, 40, 43, 47, 52]},
+                 "y_label": "Response (%)"},
+    "bump": {"labels": ["2022", "2023", "2024", "2025"],
+             "ranks": {"Tool A": [2, 1, 1, 1], "Tool B": [1, 2, 3, 2],
+                       "Tool C": [3, 3, 2, 3], "Tool D": [4, 4, 4, 4]},
+             "y_label": "Rank"},
     "funnel": {"studies": [
         {"name": "Smith 2020", "effect": 0.69, "se": 0.12},
         {"name": "Lee 2021", "effect": 0.55, "se": 0.20},
@@ -2532,6 +2679,10 @@ def validate_extra(chart_type, data):
                          "（可加 --downsample 2000 等距采样后重试）")
     elif chart_type == "lollipop":
         fatal.extend(validate_lollipop(data))
+    elif chart_type == "beeswarm":
+        fatal.extend(validate_beeswarm(data))
+    elif chart_type == "bump":
+        fatal.extend(validate_bump(data))
     return fatal, warns
 
 
@@ -2543,6 +2694,16 @@ def alt_extra(chart_type, data, title=""):
         return f"{t}漏斗图，含 {n} 个研究的效应值散点、DerSimonian-Laird 合并效应线与 95% 伪置信漏斗线。"
     if chart_type == "lollipop":
         return lollipop_alt(data, t)
+    if chart_type == "beeswarm":
+        g = data.get("groups") or data.get("series") or {}
+        _n = sum(len(v) for v in g.values() if isinstance(v, (list, tuple)))
+        return (f"{t}蜂群散点图（beeswarm）：{len(g)} 组共 {_n} 个观测，"
+                "同组内点按数值排布、近邻水平错位避免重叠，深色短横线为组中位数。")
+    if chart_type == "bump":
+        r = data.get("ranks") or data.get("series") or {}
+        return (f"{t}排名变迁图（bump chart）：{len(r)} 个系列 × "
+                f"{len(data.get('labels') or [])} 个时间点，纵轴名次 1 在顶部，"
+                "两端直接标注系列名。")
     if chart_type == "galbraith":
         n = len(data.get("studies", data.get("effects", [])) or [])
         return (f"{t}Galbraith 径向图，{n} 个研究按精度（1/SE）与标准化效应排布，"

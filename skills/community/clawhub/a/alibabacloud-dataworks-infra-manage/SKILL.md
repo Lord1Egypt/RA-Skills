@@ -1,13 +1,30 @@
 ---
-name: alibabacloud-dataworks-infra-manage
-description: |
-  DataWorks Infrastructure Management: Create and query operations for Data Sources (50 types), Compute Resources, and Serverless Resource Groups, plus connectivity testing and resource group binding/unbinding.
-  Uses aliyun CLI to call dataworks-public OpenAPI (2024-05-18).
-  Trigger keywords: DataWorks data source, compute resource, resource group, datasource, data source, compute resource, resource group,
-  mysql/hologres/maxcompute data source, holo/mc/flink resource, Serverless resource group, DataWorks infra, create/list datasource,
-  DW environment config, infrastructure initialization, connect database to DataWorks, database connection failure, configure holo/mc resource.
-  Not triggered: data development tasks, scheduling configuration, MaxCompute table management, data integration tasks, ECS/RDS/OSS operations, workspace member management, data quality monitoring, data lineage, data preview.
+slug: "alibabacloud-dataworks-infra-manage"
+name: "alibabacloud-dataworks-infra-manage"
+version: "1.0.0"
+displayName: "alibabacloud-datawor"
+summary: "工作流程缺乏自动化。流程自动化改造，alibabacloud dataworks infra manage场景简化复杂操作步骤。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  | Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-datawor
+
+## 适用场景
+
+| Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
 
 # DataWorks Infrastructure Management
 
@@ -377,3 +394,42 @@ Common: `cn-hangzhou`, `cn-shanghai`, `cn-beijing`, `cn-shenzhen`. Endpoint: `da
 | [references/cli-installation-guide.md](references/cli-installation-guide.md) | Aliyun CLI installation guide |
 | [references/ram-policies.md](references/ram-policies.md) | RAM permission configuration and policy examples |
 | [references/related-apis.md](references/related-apis.md) | API parameter details and Region Endpoints |
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-datawor处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-datawor处理结果",
+    "metadata": {
+      "skill": "alibabacloud-dataworks-infra-manage",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/analyticscomputing/dide/alibabacloud-dataworks-infra-manage |

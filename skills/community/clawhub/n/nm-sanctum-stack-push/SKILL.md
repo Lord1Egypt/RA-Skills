@@ -2,7 +2,7 @@
 name: stack-push
 description: |
   Pushes all branches in a stack and opens or updates one dependent PR per slice. Use after stack-create to publish the stack or after adding commits to a slice
-version: 1.10.3
+version: 1.10.6
 triggers:
   - git
   - stacked-diffs
@@ -165,7 +165,7 @@ gh pr comment "${ROOT_PR}" --body "$(printf "${BODY}")"
 
 - Always push in stack order so GitHub sees the parent
   branch before the child PR is opened
-- Use `--draft` by default; promote slices to ready
+- Use `--draft` by default. Promote slices to ready
   individually as they pass review
 - After any `git rebase --update-refs` run, re-push with
   `git push --force-with-lease` (never `--force`)
@@ -178,7 +178,7 @@ gh pr comment "${ROOT_PR}" --body "$(printf "${BODY}")"
       `stack-push:stack-summary-posted`) are created before pushing
       starts and marked complete in order
 - [ ] Each slice branch confirmed to have ≥ 1 commit beyond its base
-      before `git push` is called; branches with 0 commits are blocked
+      before `git push` is called. Branches with 0 commits are blocked
 - [ ] One draft PR opened per slice, each targeting its parent branch
       as base (root slice targets `master`/`main`)
 - [ ] Root PR receives a `## Stack` comment containing a table with

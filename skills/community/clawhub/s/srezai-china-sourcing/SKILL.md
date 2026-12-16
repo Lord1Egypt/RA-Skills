@@ -27,6 +27,27 @@ metadata:
 
 Каналы и таблица — [references/how-to-call.md](references/how-to-call.md).
 
+## Проверка установки (safe-режим)
+
+Рассчитан на пакет `0.12.0`. Не уверен, что установлен:
+
+- один дешёвый вызов (1 кредит) из таблицы ниже; сработал — работай дальше;
+- нет — **safe-режим**: только `web_search` + `read_url`, шаги навыка пропусти,
+  причину скажи пользователю. Не долби сломанный вызов и не выдумывай параметры.
+
+## Карта справок
+
+Найди нужное слово задачи, открой один файл - остальные не читай.
+
+| Спросили про | Файл |
+|---|---|
+| каналы и площадки: 1688, alibaba, yiwu, гуанчжоу, рынки, фабрика | [channels.md](references/channels.md) |
+| как строить запрос: перевод, EN, ZH, иероглифы, поиск по-китайски | [query-patterns.md](references/query-patterns.md) |
+| карточка поставщика: MOQ, FOB, адрес, контакты, цена | [supplier-card.md](references/supplier-card.md) |
+| чек-лист отбора: риски, юрлицо, трейдер, проверка | [checklist.md](references/checklist.md) |
+
+Машинный индекс: `index.json` (слово → файл).
+
 ## Порядок
 
 1. **Разложить запрос.** Товар, материал, город/провинция, объём, MOQ, бюджет.
@@ -71,6 +92,12 @@ metadata:
 | [`srezai-eval`](../srezai-eval/SKILL.md) | воспроизводимая оценка качества поиска |
 | [`srezai-china-sourcing`](../srezai-china-sourcing/SKILL.md) | поставщики и закупки в Китае |
 | [`srezai-visibility`](../srezai-visibility/SKILL.md) | видимость в ответах AI: AEO/GEO-аудит |
+| [`srezai-workflow`](../srezai-workflow/SKILL.md) | навигатор: какой сценарий под какую задачу |
+| [`srezai-workflow-seo-audit`](../srezai-workflow-seo-audit/SKILL.md) | технический SEO-аудит с доказательствами |
+| [`srezai-workflow-competitors`](../srezai-workflow-competitors/SKILL.md) | матрица конкурентов с источниками |
+| [`srezai-workflow-lead-gen`](../srezai-workflow-lead-gen/SKILL.md) | компании и публичные контакты |
+| [`srezai-job-search`](../srezai-job-search/SKILL.md) | поиск работы: вакансии, отбор, сопроводительное |
+| [`srezai-job-market`](../srezai-job-market/SKILL.md) | рынок труда: спрос и зарплаты по срезу |
 
 ## Передача
 
@@ -82,4 +109,4 @@ metadata:
 
 ## Версия
 
-Скиллы 0.8.2.
+Скиллы 0.12.0.

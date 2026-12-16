@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-microservices
 description: Applies microservices for independent deployment and per-service scaling
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - microservices

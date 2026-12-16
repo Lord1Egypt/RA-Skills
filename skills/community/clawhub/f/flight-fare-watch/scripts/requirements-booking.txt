@@ -1,0 +1,4 @@
+# Optional dependency for the booking adapter.
+# Install these only when you plan to use --source booking.
+# The skill also needs a Chromium binary. Use a system one, or run: playwright install chromium
+playwright>=1.40

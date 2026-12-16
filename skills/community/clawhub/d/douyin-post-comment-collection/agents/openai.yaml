@@ -1,0 +1,12 @@
+interface:
+  display_name: "抖音评论采集｜短视频 / 图文 / 作品评论 / 一级评论 / 楼中楼回复 / 评论 ID / 评论时间 / 点赞数 / 关键词筛选 / 高频问题 / 用户需求 / CSV 导出 / 竞品评论调研"
+  short_description: "采集抖音一级评论与附带回复，去重筛选后导出文件或写入飞书钉钉表格"
+  default_prompt: "用 $douyin-post-comment-collection 采集这些抖音作品的评论，确认数量和筛选条件后导出 CSV，并说明回复覆盖范围。"
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "ai-tool-center"
+      description: "小题 MCP：抖音作品解析与公开评论采集"
+      transport: "streamable_http"
+      url: "https://middle-aitool.gbotai.cn/mcp"

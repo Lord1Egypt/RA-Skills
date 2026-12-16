@@ -75,8 +75,8 @@ that only matter once a skill has 5+ modules.
 
 ### Rule 1: the hub never loads more than two spokes
 
-If your SKILL.md routinely says "for X, see module-a; for Y, see
-module-b; for Z, see module-c," the hub is doing too much. Either
+If your SKILL.md routinely says "for X, see module-a. For Y, see
+module-b. For Z, see module-c," the hub is doing too much. Either
 collapse the three modules into one, or split the hub into
 multiple skills. A reader who must load four files to start
 working has lost progressive disclosure.
@@ -231,7 +231,7 @@ wc -l plugins/<plugin>/skills/<skill>/SKILL.md
 
 # Confirm the auditor sees no shared/ regressions
 python plugins/abstract/scripts/skills_auditor.py \
-  --skill plugins/<plugin>/skills/<skill>/SKILL.md
+  plugins/<plugin>/skills/<skill>
 ```
 
 Cross-reference: see `Skill(abstract:modular-skills)` for the

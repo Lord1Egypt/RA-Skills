@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deliver a client consultation report and requested application documents.
 
-Default destination: ~/Downloads/<workspace-name>/. Use the same explicit --to
+Default destination: <configured delivery folder>/<workspace-name>/. Use the same explicit --to
 folder for all workspaces answering one consultation: a manifest in that folder
 records which workspace and mode wrote each file, so a second workspace (or a
 second mode of the same workspace) goes to its own subfolder instead of
@@ -37,6 +37,9 @@ import vocab
 from render_cv import has_rtl
 from pdf_glyphs import glyph_findings
 from docx_content import docx_findings
+from delivery_paths import prepare_delivery_directory
+from runtime_config import default_root, read_runtime
+from fs_paths import ensure_directory
 
 SKIP_DIRS = {"raw"}
 SKIP_NAMES = {"journal.jsonl", ".DS_Store", "master-fingerprint.json"}
@@ -90,6 +93,15 @@ MODE_FOLDERS_BY_LANG = {
     "es": {"discover": "Búsqueda de empleo", "assess": "Evaluación de la oferta",
            "apply": "Paquete de candidatura", "interview": "Entrevista simulada",
            "prepare": "Plan de preparación", "": "Otras entregas"},
+    "nl": {"discover": "Vacatures zoeken", "assess": "Vacaturebeoordeling",
+           "apply": "Sollicitatiepakket", "interview": "Proefgesprek",
+           "prepare": "Voorbereidingsplan", "": "Overige levering"},
+    "de": {"discover": "Stellensuche", "assess": "Bewertung der Stellenanzeige",
+           "apply": "Bewerbungsunterlagen", "interview": "Probeinterview",
+           "prepare": "Vorbereitungsplan", "": "Sonstige Lieferung"},
+    "fr": {"discover": "Recherche d'emploi", "assess": "Évaluation de l'offre",
+           "apply": "Dossier de candidature", "interview": "Entretien simulé",
+           "prepare": "Plan de préparation", "": "Autres livrables"},
     "ja": {"discover": "求人探し", "assess": "求人評価", "apply": "応募書類一式",
            "interview": "模擬面接", "prepare": "面接準備プラン", "": "その他"},
     "ko": {"discover": "채용 탐색", "assess": "공고 평가", "apply": "지원 서류 일체",
@@ -99,10 +111,10 @@ MODE_FOLDERS = {k: v for k, v in MODE_FOLDERS_BY_LANG["zh"].items() if k}
 
 
 def report_audience_findings(source: str) -> list[str]:
-    """Keep fixture provenance in the private audit, not the client report.
+    """Keep fixture provenance and technical review notes in the private audit.
 
-    Match fixture provenance only, not words such as '测试' or '模拟面试':
-    those are ordinary job requirements and preparation advice. Practice scope
+    Words such as '测试' or '模拟面试' are ordinary job requirements and
+    preparation advice. Practice scope
     ('本轮只练了技术面', 'a mock is not a real interview') is normal advice to a
     real client, and 'synthetic candidate' is chemistry vocabulary.
     """
@@ -114,8 +126,25 @@ def report_audience_findings(source: str) -> list[str]:
     # A Markdown line break must not split a marker.
     folded = re.sub(r"\s+", " ", source.casefold())
     folded = re.sub(r"(?<=[^\x00-\x7f]) (?=[^\x00-\x7f])", "", folded)
-    return [f"REPORT_INTERNAL_NARRATION: {marker!r}; move test-process notes to the private audit and write advice for the client"
-            for marker in markers if marker in folded]
+    findings = [f"REPORT_INTERNAL_NARRATION: {marker!r}; move test-process notes to the private audit and write advice for the client"
+                for marker in markers if marker in folded]
+    # A checklist can also be embedded in the middle of a review paragraph.
+    # Require a completed audit, not a job requirement about rendering quality.
+    if re.search(r"(?:版式|排版)[^。！？；]{0,32}(?:溯源|篇幅|分页)[^。！？；]{0,20}"
+                 r"渲染一致性(?:均已?|都已?|已)?(?:复核|检查|校验)通过", folded):
+        findings.append("REPORT_INTERNAL_NARRATION: move the inline rendering checklist "
+                        "to the private layout review; retain the candidate advice")
+    sections = re.split(r"(?m)^ {0,3}#{1,6}[ \t]+", source.casefold())
+    for section in sections[1:]:
+        heading, _, body = section.partition("\n")
+        heading = heading.rstrip(" \t\r#")
+        if re.fullmatch(r"排版(?:检查|复核)(?:结果|记录)?|"
+                        r"(?:layout|formatting) (?:check|review)(?: results?| log)?", heading):
+            if re.search(r"\b(?:\d+\s*dpi|twips?|sha-?256|layout-review\.yaml|check_layout\.py)\b",
+                         body, re.ASCII):
+                findings.append(f"REPORT_INTERNAL_NARRATION: {heading!r}; move layout measurements "
+                                "and verification records to the private layout review")
+    return findings
 
 
 def _replace_unsupported_pdf_symbols(document: object) -> bool:
@@ -185,6 +214,32 @@ _SPANISH = re.compile(r"\b(?:tus|candidaturas?|experiencia|puestos?|evidencia|"
                       r"entrevistas?|necesidades|usuarios?|requisitos|"
                       r"curr[ií]culum|trabajo|responsabilidades|confirma|"
                       r"solicitud|puedes)\b")
+# Function words only one of the three languages uses. Two Spanish nouns also
+# turn up in an English report that quotes a Madrid posting, and in a Portuguese
+# one (requisitos, entrevistas, candidatura are spelled alike); both then
+# arrived in Informe/ with a Spanish footer. The small words say which language
+# the sentences themselves are written in.
+_WORD = re.compile(r"[^\W\d_]+")
+_SPANISH_ONLY = frozenset("el la los las del y en un una con al lo tu más pero muy "
+                          "también está son hay".split())
+_ENGLISH_ONLY = frozenset("the and of to is you your that with for this are it be "
+                          "on in".split())
+_DUTCH_ONLY = frozenset("het een niet voor zijn wordt je jouw bij ook deze naar maar "
+                        "worden heeft hebt kun kunt wat dat van op".split())
+_GERMAN_ONLY = frozenset("und der das nicht ist mit für sie ein eine auf wird auch dem "
+                         "den sich ihre ihr sind".split())
+_FRENCH_ONLY = frozenset("les des une est pour avec pas vous dans sur qui que votre "
+                         "aux du au sont cette".split())
+_PORTUGUESE_ONLY = frozenset("os do da dos das em um uma com ao não você são na nas "
+                             "e é seu sua".split())
+# Words that are Spanish and not French, Italian, Portuguese or Dutch. The shared
+# small words (la, un, en, con, de) cannot tell those apart, which is why the
+# vocabulary above is asked for first; but a short Spanish report that happens to
+# use none of those nouns was named and footed in English. Three different ones
+# of these, in sentences where Spanish function words outnumber the others', are
+# Spanish prose.
+_SPANISH_DISTINCT = frozenset("el los las y muy pero hay también más está estás eres "
+                              "tienes usted años empresa equipo puesto".split())
 _REPORT_STYLES = {
     "ja": {"font": "japan", "footer": "キャリア相談レポート",
            "page": "{number} ページ", "link": "リンク：", "separator": "："},
@@ -194,13 +249,19 @@ _REPORT_STYLES = {
            "page": "第 {number} 页", "link": "链接：", "separator": "："},
     "es": {"font": "helv", "footer": "Informe de orientación profesional",
            "page": "Página {number}", "link": "Enlace: ", "separator": ": "},
+    "nl": {"font": "helv", "footer": "Loopbaanadviesrapport",
+           "page": "Pagina {number}", "link": "Link: ", "separator": ": "},
+    "de": {"font": "helv", "footer": "Bericht zur Karriereberatung",
+           "page": "Seite {number}", "link": "Link: ", "separator": ": "},
+    "fr": {"font": "helv", "footer": "Rapport de conseil en carrière",
+           "page": "Page {number}", "link": "Lien : ", "separator": " : "},
     "en": {"font": "helv", "footer": "Career consultation report",
            "page": "Page {number}", "link": "Link: ", "separator": ": "},
 }
 
 
 def text_language(text: str) -> str:
-    """zh, ja, ko, es or en: the language of the dominant prose.
+    """zh, ja, ko, es, nl, de, fr or en: the language of the dominant prose.
 
     The report's PDF labels and the delivered file and folder names both come
     from this, so a Spanish report never arrives in a folder called 报告/."""
@@ -221,9 +282,64 @@ def text_language(text: str) -> str:
     # Articles and prepositions such as de/la/un also occur in Dutch, French,
     # Italian and people's names. Require distinct Spanish vocabulary before
     # replacing the documented English fallback for other Latin languages.
-    if len(set(_SPANISH.findall(text.casefold()))) >= 2:
-        return "es"
+    folded = text.casefold()
+    words = Counter(_WORD.findall(folded))
+    if (len(set(_SPANISH.findall(folded))) >= 2
+            or sum(1 for word in _SPANISH_DISTINCT if words[word]) >= 3):
+        spanish, english, portuguese = (sum(words[word] for word in group) for group in (
+            _SPANISH_ONLY, _ENGLISH_ONLY, _PORTUGUESE_ONLY))
+        # A tie (a table of labels with no sentences) keeps the vocabulary's answer.
+        if spanish >= english and spanish >= portuguese:
+            return "es"
+    # Dutch, German and French by their own function words against English's.
+    # Only words no other of the four uses as a word: `de` (Dutch, French) and
+    # `die` (German, English) count for nobody.
+    counts = {lang: sum(words[word] for word in group)
+              for lang, group in (("en", _ENGLISH_ONLY), ("nl", _DUTCH_ONLY),
+                                  ("de", _GERMAN_ONLY), ("fr", _FRENCH_ONLY))}
+    best = max(("nl", "de", "fr"), key=counts.get)
+    if counts[best] >= 5 and counts[best] > 1.5 * counts["en"]:
+        return best
     return "en"
+
+
+def report_language(markdown: str) -> str:
+    """text_language of a Markdown document's own prose: the one rule behind both
+    the PDF's footer labels and the delivered file and folder names.
+
+    Measured before the two shared it: a Chinese assessment whose links and stack
+    names outnumbered its Han characters went out as Report/…Job assessment.pdf
+    with a 职业咨询报告 footer, because the names counted the URLs and the footer
+    did not.
+    """
+    # Code blocks, comments and link destinations are not the client's narrative.
+    prose = "\n".join(line for line, literal in _report_lines(markdown) if not literal)
+    prose = _RAW_ANGLE_URL.sub("", _MD_LINK.sub(r"\1", prose))
+    prose = _MD_CODE.sub("", prose)
+    # Tables and block quotes often hold the posting's own words verbatim: a
+    # Chinese report quoting an English requirements table went out as
+    # Report/…Career consultation report.pdf. The language is the narrative's,
+    # so they are left out whenever a paragraph of narrative remains.
+    narrative = "\n".join(line for line in prose.splitlines()
+                          if not line.lstrip().startswith(("|", ">")))
+    if any(re.search(r"[^\W\d_]", line) for line in narrative.splitlines()
+           if not line.lstrip().startswith("#")):
+        prose = narrative
+    # An unambiguous local-language title is stronger evidence than repeated
+    # English skill names. Mixed titles can contain a person's or employer's
+    # name, so let the narrative decide instead of counting title letters.
+    title = next((line[2:].strip() for line in prose.splitlines()
+                  if line.startswith("# ") and has_cjk(line)
+                  and not re.search(r"[A-Za-zÀ-ɏ]", line)), "")
+    if not title:
+        return text_language(prose)
+    if _JAPANESE.search(title) or _KOREAN.search(title):
+        return text_language(title)
+    # A title in Han alone (応募書類, 面接準備) is as Japanese as it is Chinese, and
+    # read on its own it put a 职业咨询报告 footer on a Japanese report. It says the
+    # report is not English; the body's own script, Latin names aside, says which.
+    body = text_language(re.sub(r"[A-Za-zÀ-ɏ]", "", prose))
+    return body if body in {"ja", "ko"} else "zh"
 
 
 def _portable_report_style(text: str) -> dict[str, str] | None:
@@ -367,6 +483,15 @@ CLIENT_NAMES_BY_LANG = {
            "letter": "Carta de presentación", "rirekisho": "Rirekisho",
            "supporting-statement": "Declaración de méritos",
            "interview-brief": "Guía para la entrevista"},
+    "nl": {"report": "Loopbaanadviesrapport", "cv": "CV", "letter": "Motivatiebrief",
+           "rirekisho": "Rirekisho", "supporting-statement": "Onderbouwing",
+           "interview-brief": "Gespreksvoorbereiding"},
+    "de": {"report": "Bericht zur Karriereberatung", "cv": "Lebenslauf", "letter": "Anschreiben",
+           "rirekisho": "Rirekisho", "supporting-statement": "Eignungsdarstellung",
+           "interview-brief": "Gesprächsvorbereitung"},
+    "fr": {"report": "Rapport de conseil en carrière", "cv": "CV", "letter": "Lettre de motivation",
+           "rirekisho": "Rirekisho", "supporting-statement": "Exposé des compétences",
+           "interview-brief": "Préparation à l'entretien"},
     "ja": {"report": "キャリア相談レポート", "cv": "職務経歴書", "letter": "カバーレター",
            "rirekisho": "履歴書", "supporting-statement": "志望動機書",
            "interview-brief": "面接準備メモ"},
@@ -378,6 +503,9 @@ CLIENT_FOLDERS_BY_LANG = {
     "zh": {"report": "报告", "interview-brief": "面试准备", "": "简历"},
     "en": {"report": "Report", "interview-brief": "Interview prep", "": "Application"},
     "es": {"report": "Informe", "interview-brief": "Entrevista", "": "Candidatura"},
+    "nl": {"report": "Rapport", "interview-brief": "Gespreksvoorbereiding", "": "Sollicitatie"},
+    "de": {"report": "Bericht", "interview-brief": "Gesprächsvorbereitung", "": "Bewerbung"},
+    "fr": {"report": "Rapport", "interview-brief": "Préparation entretien", "": "Candidature"},
     "ja": {"report": "レポート", "interview-brief": "面接準備", "": "応募書類"},
     "ko": {"report": "보고서", "interview-brief": "면접 준비", "": "지원 서류"},
 }
@@ -397,7 +525,7 @@ def delivery_language(workspace: pathlib.Path) -> str:
         except (OSError, UnicodeError):
             continue
         if text.strip():
-            return text_language(text)
+            return report_language(text)
     return "zh"
 
 
@@ -443,7 +571,12 @@ def _client_tail_ok(tail: str) -> bool:
             and path.suffix in {".md", ".pdf", ".docx"}
             and not any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in path.name)
             and len(path.stem.encode("utf-8")) <= 200
-            and path.stem == path.stem.strip().strip(".")
+            # ASCII space and dot only. Before 1.5.1 a name pasted with an
+            # ideographic or no-break space kept it in the stem; stripping every
+            # kind of space here refused the manifest that recorded such a file,
+            # and that folder then stopped every later delivery. Read, the entry
+            # is cleaned up like any other and replaced under the trimmed name.
+            and path.stem == path.stem.strip(" .")
             and not re.search(r'[\x00-\x1f\x7f<>:"/\\|?*]', path.name)
             and any(path.stem.endswith("－" + suffix) and len(path.stem) > len(suffix) + 1
                     for suffix in _report_suffixes()))
@@ -458,24 +591,6 @@ def is_deliverable(path: pathlib.Path, workspace: pathlib.Path,
             and len(rel.parts) == 1 and rel.stem in {
         "report", "cv", "letter", "rirekisho", "supporting-statement", "interview-brief"
     } and rel.suffix in {".md", ".pdf", ".docx"})
-
-
-def writable(directory: pathlib.Path) -> tuple[bool, str]:
-    """Can we actually create a file here?
-
-    Not `os.access` and not `is_dir()`. On macOS `~/Downloads` sits behind TCC:
-    the directory exists, `os.access` says yes, and the write still fails — and
-    it can start failing part-way through a session. The only honest test is to
-    write something.
-    """
-    try:
-        directory.mkdir(parents=True, exist_ok=True)
-        probe = directory / ".jobhunt-write-probe"
-        probe.write_text("", encoding="utf-8")
-        probe.unlink()
-        return True, ""
-    except OSError as exc:
-        return False, str(exc)
 
 
 # ---- one client folder, several workspaces --------------------------------
@@ -612,24 +727,82 @@ def legacy_twins(root: pathlib.Path, deliveries: list[dict], workspace: pathlib.
     """Unrecorded Chinese-named copies of the documents this round delivers under
     its own language's names (简历/简历.pdf for Application/CV.pdf, ...).
 
-    Call it only when the round lands in `root` itself, which means every
-    unrecorded file there was proven this workspace's own (see foreign_files).
-    The old names were overwritten in place; with new names they are removed
-    instead, so a stale CV or brief never sits beside the current one. The
-    generic report is left alone, as it always was."""
+    Call it only when the round lands in `root` itself. The old names were
+    overwritten in place; with new names they are removed instead, so a stale CV
+    or brief never sits beside the current one. The generic report is left
+    alone, as it always was.
+
+    Each one has to be proven this workspace's own, exactly as foreign_files
+    proves it: byte-identical to what this round copies, or `root` is the
+    default folder named after this workspace. Landing in `root` is not that
+    proof. A workspace the manifest already places there skips foreign_files, and
+    a 简历/简历.pdf the user put in the folder afterwards was deleted under a
+    notice calling it this workspace's earlier copy (measured 2026-11-20)."""
     unaccounted = set(unaccounted_files(root, deliveries))
     if not unaccounted:
         return []
     planned = planned_copies(workspace, make_pdf, include_applications)
-    stems = {src.stem for src in planned.values() if src.stem != "report"}
+    sources = {src.name: src for src in planned.values() if src.stem != "report"}
+    own_folder = root == (DEFAULT_ROOT / workspace.name).resolve()
     twins = []
-    for stem in sorted(stems):
+    for stem in sorted({src.stem for src in sources.values()}):
         for suffix in (".md", ".pdf", ".docx"):
             legacy = client_path(pathlib.Path(stem + suffix)).as_posix()
             current = client_path(pathlib.Path(stem + suffix), workspace).as_posix()
-            if legacy != current and legacy in unaccounted:
-                twins.append(legacy)
+            if legacy == current or legacy not in unaccounted:
+                continue
+            if not own_folder:
+                try:
+                    if (root / legacy).read_bytes() != sources[stem + suffix].read_bytes():
+                        continue
+                except (KeyError, OSError):
+                    continue  # nothing this round copies under that name vouches for it
+            twins.append(legacy)
     return twins
+
+
+def _same_file(one: pathlib.Path, other: pathlib.Path) -> bool:
+    """Two spellings of one file: a case-insensitive or normalising volume
+    (macOS, Windows) answers to both, and a string comparison cannot know."""
+    try:
+        return one.samefile(other)
+    except OSError:
+        return False
+
+
+def unowned_targets(out: pathlib.Path, previous: dict, root: pathlib.Path,
+                    workspace: pathlib.Path, make_pdf: bool,
+                    include_applications: bool | None) -> list[str]:
+    """Files this round would write into its recorded folder `out` over a file
+    its own manifest entry never recorded and whose bytes it cannot match.
+
+    The manifest sends a redelivery back to its folder without asking what else
+    is there, which was safe while the names never changed. They now follow the
+    report's language: after the upgrade an English report's CV lands on
+    Application/CV.pdf, and a client who kept their own Application/CV.pdf in
+    that shared folder had it overwritten without a word (measured 2026-11-20).
+    """
+    _, sources = _delivery_sources(workspace, make_pdf, include_applications)
+    copies = planned_copies(workspace, make_pdf, include_applications)
+    targets = set(copies)
+    for src in sources:
+        if make_pdf and src.suffix == ".md" and src.stem in REPORT_RENDERED:
+            # Rendered here, so there are no bytes to compare in advance.
+            targets.add(client_path(src.relative_to(workspace), workspace)
+                        .with_suffix(".pdf").as_posix())
+    recorded = [root / rel for rel in previous["files"]]
+    unowned = []
+    for tail in sorted(targets):
+        path = out / tail
+        if not path.is_file() or any(_same_file(path, known) for known in recorded):
+            continue
+        try:
+            if tail in copies and path.read_bytes() == copies[tail].read_bytes():
+                continue
+        except OSError:
+            pass
+        unowned.append(path.relative_to(root).as_posix())
+    return unowned
 
 
 def _safe_folder_name(text: str) -> str:
@@ -651,7 +824,7 @@ def _posting_label(workspace: pathlib.Path) -> str:
 
 
 def choose_folder(root: pathlib.Path, deliveries: list[dict], workspace: pathlib.Path,
-                  mode: str, foreign: list[str] | tuple = ()
+                  mode: str, foreign: list[str] | tuple = (), unowned=None
                   ) -> tuple[str, dict | None, dict | None]:
     """(folder, this owner's previous entry, the entry it had to step around).
 
@@ -659,16 +832,25 @@ def choose_folder(root: pathlib.Path, deliveries: list[dict], workspace: pathlib
     `foreign` (see foreign_files) holds the destination's top level like a
     recorded delivery would; the entry stepped around is then
     `{"unaccounted": foreign}`.
+
+    `unowned`, when given, is called with this owner's previous entry and returns
+    the files in its folder this round would overwrite without owning them (see
+    unowned_targets). Any such file moves the round to a fresh subfolder; the
+    previous entry is still returned, so its own recorded files are cleaned up.
     """
     live = [entry for entry in deliveries if _alive(root, entry)]
     own = next((entry for entry in live if entry["workspace"] == str(workspace)
                 and entry["mode"] == mode), None)
-    if own is not None:
+    blocked = list(unowned(own)) if own is not None and unowned is not None else []
+    if own is not None and not blocked:
         return own["folder"], own, None
     taken = {entry["folder"]: entry for entry in live}
-    if "" not in taken and foreign:
-        taken[""] = {"unaccounted": list(foreign)}
-    if "" not in taken:
+    stepped_around = taken.get("")
+    if blocked:
+        stepped_around = {"unaccounted": blocked}
+    elif "" not in taken and foreign:
+        stepped_around = taken[""] = {"unaccounted": list(foreign)}
+    if stepped_around is None:
         return "", None, None
     labels = MODE_FOLDERS_BY_LANG[delivery_language(workspace)]
     mode_label = labels.get(mode, labels[""])
@@ -693,7 +875,7 @@ def choose_folder(root: pathlib.Path, deliveries: list[dict], workspace: pathlib
                 continue  # somebody else's folder, or files no manifest accounts for
         except OSError:
             continue
-        return candidate, None, taken[""]
+        return candidate, own, stepped_around
     raise ManifestError(f"no free subfolder name for {workspace.name} in {root}")
 
 
@@ -714,6 +896,11 @@ def finish_manifest(root: pathlib.Path, deliveries: list[dict], workspace: pathl
         path = root / rel
         try:
             if not path.is_file():
+                continue
+            # A report renamed in case only (acme bv -> Acme BV) is, on macOS and
+            # Windows, the file this run just wrote: removing the old spelling
+            # removed the delivery itself while the run said Delivered.
+            if any(_same_file(path, new) for new in written):
                 continue
             if journal.sha256_file(path) != sha:
                 notices.append(
@@ -1021,6 +1208,11 @@ def _wrap_report_text(value, size, width, text_width, literal=False):
                     high = middle - 1
             end = low
             if not literal:
+                # Give a tiny last line some context. Move only CJK text,
+                # never a piece of a salary, URL or Latin word.
+                if (end >= 12 and 0 < len(rest) - end <= 3
+                        and re.fullmatch(r"[\u3040-\u30ff\u3400-\u9fff]{4}", rest[end - 4:end])):
+                    end -= 4
                 while True:
                     previous = end
                     if end < len(rest) and word.fullmatch(rest[end - 1]) and word.fullmatch(rest[end]):
@@ -1048,12 +1240,83 @@ def _wrap_report_text(value, size, width, text_width, literal=False):
     return result or [""]
 
 
+# Report typography. One place, because report_requirements.py states these
+# values to the layout gate and a test measures a rendered page against them.
+REPORT_SIZES = {"title": 18, "heading": 15, "subheading": 13, "body": 12,
+                "table": 11.5, "contents": 10.5, "meta": 10.5, "footer": 8}
+REPORT_BODY_LEADING = REPORT_SIZES["body"] * 1.5
+REPORT_TABLE_LEADING = 17
+REPORT_INK = (26 / 255, 26 / 255, 28 / 255)   # #1a1a1c, all text: the CV's black
+REPORT_MUTED = (0.42, 0.42, 0.44)      # metadata line, footer
+REPORT_RULE = (0.80, 0.80, 0.80)       # table row rules
+_INLINE = re.compile(
+    r"\[(?P<label>[^\]]+)]\((?:<)?(?P<url>[^\s)>]+)(?:>)?\)"
+    r"|<(?P<raw>https?://[^\s>]+)>"
+    r"|\*\*(?P<bold>.+?)\*\*"
+    r"|`(?P<code>[^`]+)`")
+_META_LINE = re.compile(r"[｜|·•]")
+
+
+def _report_dateline(line):
+    return (not line.startswith(("#", "- ", "* ")) and _META_LINE.search(line)
+            and not re.search(r"[。！？]|[.!?](?:\s|$)", line))
+
+
+def _inline_runs(value: str):
+    """One Markdown line as the PDF prints it, and where its links are.
+
+    Returns `(display, links)`; `links` is `(start, end, url)` ranges in
+    `display` offsets, recorded where the text is produced, so a label that
+    occurs twice in a line is linked where it was written. Emphasis marks are
+    dropped: the report is set in one weight.
+    """
+    out: list[str] = []
+    links: list[tuple[int, int, str]] = []
+    length = 0
+
+    def put(text: str, url: str | None) -> None:
+        nonlocal length
+        if not text:
+            return
+        if url:
+            links.append((length, length + len(text), url))
+        out.append(text)
+        length += len(text)
+
+    def emit(text: str, url: str | None) -> None:
+        position = 0
+        for match in _INLINE.finditer(text):
+            put(text[position:match.start()], url)
+            position = match.end()
+            if match.group("label") is not None:
+                emit(match.group("label"), html.unescape(match.group("url")))
+            elif match.group("raw") is not None:
+                target = html.unescape(match.group("raw"))
+                put(urlsplit(target).netloc.removeprefix("www.") or target, target)
+            elif match.group("bold") is not None:
+                emit(match.group("bold"), url)
+            else:
+                put(match.group("code"), url)
+        put(text[position:], url)
+
+    emit(value.replace("⚠️", "[!]").replace("⚠", "[!]"), None)
+    return "".join(out), links
+
+
 def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
                             style: dict[str, str]) -> tuple[bool, str]:
     """Render a supported LTR report with a bundled, extractable PDF font.
 
     This avoids host-installed fonts and TeX font discovery for the five report
     languages the skill localizes: Chinese, English, Japanese, Korean, Spanish.
+
+    The page is a plain document: black ink in one weight, headings told apart
+    by size and the space above them, one light rule under a table's column
+    labels. It was navy on a pale blue band, which the user called ugly and
+    hard to scan (2026-11-20). Two redraws were rejected the same day: rules
+    under every heading and row with bold labels ("too many lines", "not so
+    much bold"), then bold headings with a grey conclusion box ("no bold
+    needed", "looks AI-made"). Do not bring back bold, boxes or accent bars.
     """
     try:
         import pymupdf
@@ -1062,9 +1325,15 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
 
     page_width, page_height = 595.28, 841.89  # A4 in PDF points
     left, right, top, bottom = 56, 539, 64, 770
-    body_color = (0.09, 0.10, 0.13)
-    heading_color = (23 / 255, 54 / 255, 93 / 255)
-    link_color = heading_color
+    sizes = REPORT_SIZES
+    # More space between lines of prose. Keep the one-page brief at its
+    # measured leading without reducing any type sizes.
+    brief = md.stem == "interview-brief"
+    body = sizes["body"]
+    body_leading = body * 1.35 if brief else REPORT_BODY_LEADING
+    table_size = sizes["table"]
+    table_leading = 15.5 if brief else REPORT_TABLE_LEADING
+    ink, muted = REPORT_INK, REPORT_MUTED
     font = pymupdf.Font(style["font"])
     document = pymupdf.open()
     page = None
@@ -1080,69 +1349,77 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
     def wrap(value: str, size: float, width: float, literal: bool = False) -> list[str]:
         return _wrap_report_text(value, size, width, text_width, literal)
 
+    def place_link(rect, url: str) -> None:
+        assert page is not None
+        if url.startswith("#"):
+            internal_links.append((page.number, rect, unquote(url[1:])))
+        else:
+            page.insert_link({"kind": pymupdf.LINK_URI, "from": rect, "uri": url})
+
     def write_lines(lines: list[str], x: float, size: float,
                     color: tuple[float, float, float], leading: float,
                     link: str | None = None, allow_split: bool = False,
-                    inline: list[tuple[str, str]] | None = None) -> bool:
+                    runs=None) -> bool:
         """Paint text through TextWriter, whose CJK metrics stay compact.
 
-        `inline` holds section links to make clickable where their label is
-        printed; each one placed is removed from the list, so the caller can
-        fall back to a separate link line for a label that wrapped. Each
-        entry is `(label, target, occurrence)`: the label's index among its
-        equal strings in the block, so `结论很简单：见[结论](#结论)` links the
-        second `结论`, not the first.
+        `runs` is `_inline_runs` output for the text these lines were wrapped
+        from. Each line is found again in that text, so a link label is
+        clickable where it is printed. `link` makes the whole block one link
+        instead.
         """
-        inline_seen: dict[str, int] = {}
         nonlocal cursor
+        display, link_ranges = runs or ("", [])
+        target = [-1] * len(display)
+        for number, (start, end, _) in enumerate(link_ranges):
+            target[start:end] = [number] * (end - start)
+        offsets, position = [], 0
+        for line in lines:
+            found = display.find(line, position) if runs and line else -1
+            offsets.append(found)
+            if found >= 0:
+                position = found + len(line)
         height = len(lines) * leading
         if not allow_split and height <= bottom - top and cursor + height > bottom:
             new_page()
-        remaining = lines[:]
+        remaining = list(zip(lines, offsets))
         while remaining:
             count = min(len(remaining), int((bottom - cursor) / leading))
             if count < 1:
                 new_page()
                 continue
+            if count >= 3 and len(remaining) - count == 1:
+                count -= 1  # Don't leave one line of a long paragraph on the next page.
             chunk, remaining = remaining[:count], remaining[count:]
             assert page is not None
             writer = pymupdf.TextWriter(page.rect)
             start = cursor
-            for line in chunk:
-                writer.append(pymupdf.Point(x, cursor + size), line, font=font,
-                              fontsize=size)
-                for pending in list(inline or []):
-                    label, target, occurrence = pending
-                    found, seen = -1, inline_seen.get(label, 0)
-                    position = line.find(label) if label else -1
-                    while position >= 0:
-                        if seen == occurrence:
-                            found = position
-                            break
-                        seen += 1
-                        position = line.find(label, position + len(label))
-                    if found < 0:
-                        continue
-                    x0 = x + text_width(line[:found], size)
-                    x1 = x0 + text_width(label, size)
-                    internal_links.append((page.number, pymupdf.Rect(x0, cursor, x1, cursor + leading),
-                                           unquote(target[1:])))
-                    page.draw_line(pymupdf.Point(x0, cursor + size + 2),
-                                   pymupdf.Point(x1, cursor + size + 2),
-                                   color=link_color, width=0.5)
-                    inline.remove(pending)
-                for label in {item[0] for item in inline or []} | set(inline_seen):
-                    if label:
-                        inline_seen[label] = inline_seen.get(label, 0) + line.count(label)
+            for line, offset in chunk:
+                writer.append(pymupdf.Point(x, cursor + size), line, font=font, fontsize=size)
+                index = 0
+                while offset >= 0 and index < len(line):
+                    number = target[offset + index]
+                    stop = index + 1
+                    while stop < len(line) and target[offset + stop] == number:
+                        stop += 1
+                    if number >= 0:
+                        x0 = x + text_width(line[:index], size)
+                        x1 = x0 + text_width(line[index:stop], size)
+                        place_link(pymupdf.Rect(x0, cursor, x1, cursor + leading), link_ranges[number][2])
+                        page.draw_line(pymupdf.Point(x0, cursor + size + 2.2),
+                                       pymupdf.Point(x1, cursor + size + 2.2),
+                                       color=muted, width=0.45)
+                    index = stop
                 cursor += leading
             writer.write_text(page, color=color)
             if link:
-                width = min(right - x, max(text_width(line, size) for line in chunk))
+                width = min(right - x, max(text_width(line, size) for line, _ in chunk))
                 rect = pymupdf.Rect(x, start, x + width, cursor)
-                if link.startswith("#"):
-                    internal_links.append((page.number, rect, unquote(link[1:])))
-                else:
-                    page.insert_link({"kind": pymupdf.LINK_URI, "from": rect, "uri": link})
+                place_link(rect, link)
+                if not link.startswith("#"):
+                    for row, (line, _) in enumerate(chunk):
+                        y = start + row * leading + size + 2.2
+                        page.draw_line(pymupdf.Point(x, y), pymupdf.Point(x + text_width(line, size), y),
+                                       color=muted, width=0.45)
             if remaining:
                 new_page()
         return True
@@ -1151,31 +1428,15 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         nonlocal page, cursor
         page = document.new_page(width=page_width, height=page_height)
         page.draw_line(pymupdf.Point(left, 790), pymupdf.Point(right, 790),
-                       color=(0.85, 0.89, 0.93), width=0.5)
+                       color=REPORT_RULE, width=0.5)
         footer = pymupdf.TextWriter(page.rect)
-        footer.append(pymupdf.Point(left, 811), style["footer"], font=font, fontsize=8)
-        footer.write_text(page, color=(0.38, 0.49, 0.60))
+        footer.append(pymupdf.Point(left, 811), style["footer"], font=font, fontsize=sizes["footer"])
+        footer.write_text(page, color=muted)
         cursor = top
 
     def text_and_links(value: str) -> tuple[str, list[tuple[str, str]]]:
-        links: list[tuple[str, str]] = []
-
-        def markdown_link(match: re.Match) -> str:
-            label, url = match.group(1), html.unescape(match.group(2))
-            links.append((label, url))
-            return label
-
-        def raw_link(match: re.Match) -> str:
-            url = html.unescape(match.group(1))
-            label = urlsplit(url).netloc.removeprefix("www.") or url
-            links.append((label, url))
-            return label
-
-        value = value.replace("⚠️", "[!]").replace("⚠", "[!]")
-        value = _MD_LINK.sub(markdown_link, value)
-        value = _RAW_ANGLE_URL.sub(raw_link, value)
-        value = _MD_BOLD.sub(r"\1", value)
-        return _MD_CODE.sub(r"\1", value), links
+        display, links = _inline_runs(value)
+        return display, [(display[start:end], url) for start, end, url in links]
 
     def only_a_link(value: str) -> bool:
         """Whether this whole value is one link, so its label needs painting once.
@@ -1192,85 +1453,144 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         stripped = value.strip().rstrip("。．.,，、;；:：!！?？ \t")
         return bool(_MD_LINK.fullmatch(stripped) or _RAW_ANGLE_URL.fullmatch(stripped))
 
+    def links_in_place(lines: list[str], runs):
+        """Split a block's links into those linked where printed and the rest."""
+        display, link_ranges = runs
+        external = [item for item in link_ranges if not item[2].startswith("#")]
+        spans, position = [], 0
+        for line in lines:
+            found = display.find(line, position) if line else -1
+            if found >= 0:
+                spans.append((found, found + len(line)))
+                position = found + len(line)
+        kept, below = [], []
+        for start, end, url in link_ranges:
+            whole = any(a <= start and end <= b for a, b in spans)
+            if whole and (url.startswith("#") or len(external) == 1):
+                kept.append((start, end, url))
+            else:
+                below.append((display[start:end], url))
+        return (display, kept), below
+
     def add_block(value: str, size: float, color: tuple[float, float, float], gap: float,
-                  allow_split: bool = False) -> bool:
+                  allow_split: bool = False, indent: float = 0,
+                  leading: float | None = None) -> bool:
         nonlocal cursor
-        display, links = text_and_links(value)
+        leading = leading or size * 1.35
         # A list item that is nothing but a link (a contents entry) is a
         # standalone link too: painting `- 结论` and then a clickable `结论`
         # under it printed every contents entry twice.
         standalone_link = only_a_link(value) or (
             value.startswith("- ") and only_a_link(value[2:]))
-        if not standalone_link:
-            # A section link inside prose is clickable where it is printed;
-            # only a label that wrapped across lines still gets its own line.
-            inline = []
-            for match in _MD_LINK.finditer(value):
-                label, url = text_and_links(match.group(1))[0], html.unescape(match.group(2))
-                if url.startswith("#"):
-                    before, _ = text_and_links(value[:match.start()])
-                    inline.append((label, url, before.count(label)))
-            links = [(label, url) for label, url in links if not url.startswith("#")]
-            if not write_lines(wrap(display, size, right - left), left, size, color,
-                               size * 1.35, allow_split=allow_split, inline=inline):
-                return False
-            links = [(label, url) for label, url, _ in inline] + links
-            cursor += gap
-        for label, url in links:
+        if standalone_link:
+            for label, url in text_and_links(value)[1]:
+                link_label = label if url.startswith("#") else f"{style['link']}{label}"
+                if not write_lines(wrap(link_label, sizes["contents"], right - left - indent),
+                                   left + indent, sizes["contents"], ink, 14.5, url):
+                    return False
+                cursor += 3
+            return True
+        # A link inside prose is clickable where it is printed. It keeps a
+        # line of its own beneath the paragraph in two cases only: its label
+        # wrapped (one link, one target), or the paragraph holds several
+        # postings, which are told apart and clicked more easily as a list.
+        # Until 1.6.0 every external link was printed twice, so a paragraph
+        # with one link ran a line longer and read as two things.
+        runs = _inline_runs(value)
+        lines = wrap(runs[0], size, right - left - indent)
+        runs, below = links_in_place(lines, runs)
+        if not write_lines(lines, left + indent, size, color, leading,
+                           allow_split=allow_split, runs=runs):
+            return False
+        cursor += gap
+        for label, url in below:
             link_label = label if url.startswith("#") else f"{style['link']}{label}"
-            if not write_lines(wrap(link_label, 10.5, right - left), left,
-                               10.5, link_color, 14.5, url):
+            if not write_lines(wrap(link_label, sizes["contents"], right - left - indent),
+                               left + indent, sizes["contents"], ink, 14.5, url):
                 return False
             cursor += 3
         return True
 
     def entry_start_height(title: str) -> float:
         title_display, _ = text_and_links(title)
-        return len(wrap(title_display, 12.6, right - left)) * 17 + 36
+        size = sizes["subheading"]
+        return len(wrap(title_display, size, right - left)) * size * 1.35 + 4 + 2 * body_leading
 
     def add_entry(title: str, fields: list[tuple[str, str]]) -> bool:
         """Flow a wide table entry as labeled paragraphs, without a card frame."""
         nonlocal cursor
         if cursor + entry_start_height(title) > bottom:
             new_page()
-        if not add_block(title, 12.6, heading_color, 5):
+        if not add_block(title, sizes["subheading"], ink, 4):
             return False
         for label, value in fields:
+            prefix = f"{_inline_runs(label)[0]}{style['separator']}"
             if only_a_link(value):
                 # The field label already says what the link is, so paint one
                 # clickable `原链接：打开职位` instead of that line plus a
                 # `链接：打开职位` copy of it.
-                _, links = text_and_links(value)
-                for link_label, url in links:
-                    if not write_lines(
-                            wrap(f"{label}{style['separator']}{link_label}", 12,
-                                 right - left), left, 12, link_color, 16.2, url):
+                for link_label, url in text_and_links(value)[1]:
+                    if not write_lines(wrap(f"{prefix}{link_label}", body, right - left),
+                                       left, body, ink, body_leading, url):
                         return False
-                    cursor += 4
+                    cursor += 3
                 continue
-            if not add_block(f"{label}{style['separator']}{value}", 12, body_color, 4):
+            display, link_ranges = _inline_runs(value)
+            shift = len(prefix)
+            runs = (prefix + display,
+                    [(a + shift, b + shift, url) for a, b, url in link_ranges])
+            lines = wrap(runs[0], body, right - left)
+            runs, below = links_in_place(lines, runs)
+            if not write_lines(lines, left, body, ink, body_leading, runs=runs):
                 return False
+            cursor += 4
+            for link_label, url in below:
+                if not write_lines(wrap(f"{style['link']}{link_label}", sizes["contents"], right - left),
+                                   left, sizes["contents"], ink, 14.5, url):
+                    return False
+                cursor += 3
         cursor += 6
         return True
 
     def table_layout(header, rows):
         """Use the same wrapped cell heights for lookahead and painting."""
-        widths = ([0.32, 0.68] if len(header) == 2 else
-                  [1 / len(header)] * len(header))
-        widths = [fraction * (right - left) for fraction in widths]
-        size = 11.5
+        # Width follows content: a column of two-word labels beside a column of
+        # sentences used to get the same third of the page, so the labels sat
+        # in white space and the sentences wrapped into a tall ribbon.
+        columns = [[text_and_links(value)[0] for value in column] for column in zip(header, *rows)]
+        longest = [max(map(len, column)) for column in columns]
+        weights = [min(max(length, 6), 60) ** 0.6 for length in longest]
+        floor = 0.16 if len(header) > 2 else 0.24
+        fractions = [max(weight / sum(weights), floor) for weight in weights]
+        widths = [fraction / sum(fractions) * (right - left) for fraction in fractions]
+
+        # Reuse the space beside a short field (e.g. a district) for labels
+        # that nearly fit. Keep both 6 pt gutters and leave prose its width.
+        measured = [[text_width(value, table_size) + 12 for value in column] for column in columns]
+        needed = [max(column) for column in measured]
+        labels = {i for i, w in enumerate(widths) if w < needed[i] <= 2 * w - 12}
+        if labels:
+            share = sum(max(0, w - n) for w, n in zip(widths, needed)) / len(labels)
+            # Keep the original breaks unless a label actually gains a line.
+            if any(widths[i] < n <= widths[i] + share for i in labels for n in measured[i]):
+                widths = [min(w, needed[i]) + (share if i in labels else 0)
+                          for i, w in enumerate(widths)]
 
         def cell_data(values):
             cells = []
             for value, width in zip(values, widths):
-                display, links = text_and_links(value)
-                # A cell that is nothing but a link gets the clickable line
-                # alone; anything else keeps its prose and appends the link.
-                entries = [] if only_a_link(value) else [
-                    (wrap(display, size, width - 12), None)]
-                entries.extend((wrap(f"{style['link']}{label}", size, width - 12), url)
-                               for label, url in links)
-                cells.append(entries or [(wrap(display, size, width - 12), None)])
+                if only_a_link(value):
+                    # The underline and column heading already mark the link.
+                    # Adding a prefix can force even a short action onto two lines.
+                    cells.append([(wrap(label, table_size, width - 12), url, None)
+                                  for label, url in text_and_links(value)[1]])
+                    continue
+                runs = _inline_runs(value)
+                lines = wrap(runs[0], table_size, width - 12)
+                runs, below = links_in_place(lines, runs)
+                cells.append([(lines, None, runs)] + [
+                    (wrap(f"{style['link']}{label}", table_size, width - 12), url, None)
+                    for label, url in below])
             return cells
 
         header_cells = cell_data(header)
@@ -1278,14 +1598,14 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         return widths, header_cells, prepared, [table_row_height(cells) for cells in prepared]
 
     def table_row_height(cells):
-        return max(sum(len(lines) * 15.5 for lines, _ in entries)
+        return max(sum(len(lines) * table_leading for lines, _, _ in entries)
                    for entries in cells) + 10
 
     def table_start_height(block: list[str], available: float) -> float:
         rows = [_table_cells(line) for line in block]
         if len(rows) < 3 or not _is_table_rule(rows[1]):
             display, _ = text_and_links(" | ".join(rows[0]))
-            return len(wrap(display, 12, right - left)) * 16.2
+            return len(wrap(display, body, right - left)) * body_leading
         header, rows = rows[0], [row for row in rows[2:] if len(row) == len(rows[0])]
         if not rows:
             return 0
@@ -1295,17 +1615,19 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         start = table_row_height(header_cells) + heights[0]
         if start > available:
             return entry_start_height(rows[0][0])
-        # The renderer keeps the final two rows together when they fit. At
-        # the start of a two-row table the heading must reserve that pair too.
-        if len(rows) == 2 and start + heights[1] <= available:
-            start += heights[1]
+        # A compact three-row directory would otherwise leave one role above
+        # the page break, since the final two rows already move together.
+        complete = start + sum(heights[1:])
+        if complete <= available and (len(rows) == 2 or
+                                      (len(rows) == 3 and complete <= (bottom - top) / 2)):
+            return complete
         return start
 
     def add_table(block: list[str], keep_heading: bool = False) -> bool:
         nonlocal cursor
         rows = [_table_cells(line) for line in block]
         if len(rows) < 3 or not _is_table_rule(rows[1]):
-            return all(add_block(" | ".join(row), 12, body_color, 6) for row in rows)
+            return all(add_block(" | ".join(row), body, ink, 6, leading=body_leading) for row in rows)
         header, rows = rows[0], rows[2:]
         rows = [row for row in rows if len(row) == len(header)]
         if len(header) > 4:
@@ -1319,29 +1641,29 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
 
         widths, header_cells, prepared, heights = table_layout(header, rows)
         header_height = table_row_height(header_cells)
-        size, leading = 11.5, 15.5
 
         def draw_row(cells, heading=False):
             nonlocal cursor
             assert page is not None
             start, height, x = cursor, table_row_height(cells), left
-            if heading:
-                page.draw_rect(pymupdf.Rect(left, start, right, start + height),
-                               fill=(245 / 255, 247 / 255, 253 / 255), color=None)
             for entries, width in zip(cells, widths):
                 cursor = start + 5
-                for lines, url in entries:
-                    if not write_lines(lines, x + 6, size,
-                                       link_color if url else body_color, leading, url):
+                for lines, url, runs in entries:
+                    if not write_lines(lines, x + 6, table_size, muted if heading else ink,
+                                       table_leading, url, runs=runs):
                         return False
                 x += width
             cursor = start + height
-            page.draw_line(pymupdf.Point(left, cursor), pymupdf.Point(right, cursor),
-                           color=(197 / 255, 210 / 255, 227 / 255), width=0.5)
+            # One rule under the column labels and none between rows: the
+            # space between rows separates them, and a line under every row
+            # made a page of stripes (user report, 2026-11-20).
+            if heading:
+                page.draw_line(pymupdf.Point(left, cursor), pymupdf.Point(right, cursor),
+                               color=REPORT_RULE, width=0.6)
             return True
 
         complete_height = header_height + sum(heights)
-        if (not keep_heading and len(rows) <= 2 and complete_height <= (bottom - top) / 2
+        if (not keep_heading and len(rows) <= 3 and complete_height <= (bottom - top) / 2
                 and cursor + complete_height > bottom):
             new_page()
         needs_header = True
@@ -1367,26 +1689,67 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
                 needs_header = False
             if not draw_row(cells):
                 return False
-        cursor += 6
+        cursor += 8
         return True
+
+    def add_callout(paragraphs: list[str]) -> bool:
+        """A quoted block is ordinary text set in from the margin."""
+        return all(add_block(text, body, ink, 6, leading=body_leading, indent=14)
+                   for text in paragraphs)
+
+    def following_height(start: int, available: float, role: bool) -> float:
+        """Keep a section with its first role and a short role with its advice."""
+        height = first = 0
+        for pos in range(start, len(lines)):
+            raw, literal = lines[pos]
+            text = raw.strip()
+            if not text:
+                height += 2
+                continue
+            if not literal and text.startswith("#"):
+                if not first and not role and text.startswith("### "):
+                    size = sizes["subheading"]
+                    height += len(wrap(_inline_runs(text[4:])[0], size, right - left)) * size * 1.35 + 4
+                    role = True
+                    continue
+                break
+            if not literal and text.startswith("|"):
+                if first:
+                    break
+                table = []
+                while pos < len(lines) and not lines[pos][1] and lines[pos][0].strip().startswith("|"):
+                    table.append(lines[pos][0].strip())
+                    pos += 1
+                return height + table_start_height(table, available - height)
+            item = not literal and text.startswith(("- ", "* "))
+            quote = not literal and text.startswith("> ")
+            width = right - left - (13 if item else 14 if quote else 0)
+            display = raw if literal else _inline_runs(text[2:] if item or quote else text)[0]
+            block = len(wrap(display, body, width, literal)) * body_leading
+            if not first:
+                first = height + min(block, 2 * body_leading) if height + block > available else height + block
+            if not role or literal or height + block > (bottom - top) / 3:
+                return first
+            height += block + (3 if item else 6)
+        return max(first, height - 6) if first else height
 
     try:
         pdf.unlink(missing_ok=True)
         new_page()
         lines, index = list(_report_lines(md.read_text(encoding="utf-8"))), 0
-        after_heading = False
+        after_heading = after_title = False
         while index < len(lines):
             raw_line, literal = lines[index]
             line = raw_line.strip()
             index += 1
             if literal:
-                if not write_lines(wrap(raw_line, 12, right - left, literal=True),
-                                   left, 12, body_color, 16.2, allow_split=after_heading):
+                if not write_lines(wrap(raw_line, body, right - left, literal=True),
+                                   left, body, ink, body_leading, allow_split=after_heading):
                     return False, "report code block does not fit on a page"
-                after_heading = False
+                after_heading = after_title = False
                 continue
             if not line:
-                cursor += 4
+                cursor += 2
                 continue
             if line.startswith("|"):
                 table = [line]
@@ -1396,68 +1759,79 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
                     index += 1
                 if not add_table(table, keep_heading=after_heading):
                     return False, "report block does not fit on a page"
-                after_heading = False
+                after_heading = after_title = False
                 continue
+            if line == ">" or line.startswith("> "):
+                quote = [line[2:].strip()] if line[2:].strip() else []
+                while (index < len(lines) and not lines[index][1]
+                       and (lines[index][0].strip() == ">" or lines[index][0].strip().startswith("> "))):
+                    piece = lines[index][0].strip()[2:].strip()
+                    if piece:
+                        quote.append(piece)
+                    index += 1
+                if quote and not add_callout(quote):
+                    return False, "report block does not fit on a page"
+                after_heading = after_title = False
+                continue
+            options = {"leading": body_leading}
             if line.startswith("# "):
-                value, size, color, gap = line[2:], 18, heading_color, 8
+                value, size, gap, options = line[2:], sizes["title"], 8, {}
             elif line.startswith("## "):
-                value, size, color, gap = line.lstrip("# "), 14, heading_color, 6
+                value, size, gap, options = line.lstrip("# "), sizes["heading"], 6, {}
             elif line.startswith("### "):
-                value, size, color, gap = line.lstrip("# "), 12.6, heading_color, 5
+                value, size, gap, options = line.lstrip("# "), sizes["subheading"], 4, {}
             elif line.startswith(("- ", "* ")):
-                value, size, color, gap = "- " + line[2:], 12, body_color, 5
-            elif line.startswith("> "):
-                value, size, color, gap = line[2:], 12, body_color, 5
+                value, size, gap = line[2:], body, 3
+                options = {"leading": body_leading, "indent": 13}
             else:
-                value, size, color, gap = line, 12, body_color, 6
+                value, size, gap = line, body, 6
+            color = ink
+            if after_title and _report_dateline(line):
+                # `2026年9月11日｜北京｜…` under the title is a dateline, not a sentence.
+                size, color, gap, options = sizes["meta"], muted, 8, {"leading": sizes["meta"] * 1.4}
             if line.startswith("#"):
                 heading_text, _ = text_and_links(value)
-                heading_height = len(wrap(heading_text, size, right - left)) * size * 1.35
-                # The writer normally keeps a paragraph together. Reserve its
-                # actual height before painting the heading, or it can move to
-                # the next page alone despite the old two-line reservation.
-                following_height, blank_height = 32.4, 0
-                for next_index in range(index, len(lines)):
-                    next_line, next_literal = lines[next_index]
-                    next_line = next_line.strip()
-                    if not next_line:
-                        blank_height += 4
-                        continue
-                    if not next_literal and next_line.startswith("|"):
-                        table = []
-                        while (next_index < len(lines) and not lines[next_index][1]
-                               and lines[next_index][0].strip().startswith("|")):
-                            table.append(lines[next_index][0].strip())
-                            next_index += 1
-                        following_height = table_start_height(
-                            table, bottom - top - heading_height - gap - blank_height)
-                    elif not next_literal and not next_line.startswith("#"):
-                        if next_line.startswith(("- ", "* ", "> ")):
-                            next_line = next_line[2:]
-                        next_text, _ = text_and_links(next_line)
-                        following_height = len(wrap(next_text, 12, right - left)) * 16.2
-                    break
-                if heading_height + gap + blank_height + following_height > bottom - top:
-                    following_height = 32.4  # A long first paragraph must flow.
-                if cursor + heading_height + gap + blank_height + following_height > bottom:
+                if cursor > top and not after_heading:
+                    if line.startswith("## "):
+                        cursor += 12 if brief else 16
+                    elif line.startswith("### "):
+                        cursor += 4 if brief else 10
+                reserved = len(wrap(heading_text, size, right - left)) * size * 1.35 + gap
+                following = following_height(index, bottom - top - reserved, line.startswith("### "))
+                if cursor > top and cursor + reserved + following > bottom:
                     new_page()
                 slug = re.sub(r"[^\w -]", "", heading_text.lower()).replace(" ", "-")
                 duplicate = anchor_counts.get(slug, 0)
                 anchor_counts[slug] = duplicate + 1
                 anchor = f"{slug}-{duplicate}" if duplicate else slug
                 anchors[anchor] = (page.number, cursor)
-                if line.startswith("## "):
-                    outline.append([1, heading_text, page.number + 1])
+                if line.startswith(("## ", "### ")):
+                    level = 2 if outline and line.startswith("### ") else 1
+                    outline.append([level, heading_text, page.number + 1, max(top, cursor - 6)])
+            if line.startswith(("- ", "* ")) and not only_a_link(value):
+                # The mark sits in the margin of its item, so wrapped lines
+                # align with the text and not with the mark.
+                height = len(wrap(_inline_runs(value)[0], body, right - left - options["indent"])) * body_leading
+                if height > bottom - top or after_heading:
+                    height = min(height, 2 * body_leading)
+                if cursor + height > bottom:
+                    new_page()
+                mark = pymupdf.TextWriter(page.rect)
+                mark.append(pymupdf.Point(left + 2, cursor + body), "•", font=font, fontsize=body)
+                mark.write_text(page, color=ink)
+            elif line.startswith(("- ", "* ")):
+                value, options = "- " + value, {}
             if not add_block(value, size, color, gap,
-                             allow_split=after_heading and not line.startswith("#")):
+                             allow_split=after_heading and not line.startswith("#"), **options):
                 return False, "report block does not fit on a page"
+            after_title = line.startswith("# ")
             after_heading = line.startswith("#")
         for number, current_page in enumerate(document, start=1):
             footer = pymupdf.TextWriter(current_page.rect)
             label = style["page"].format(number=number)
-            footer.append(pymupdf.Point(right - text_width(label, 8), 811), label,
-                          font=font, fontsize=8)
-            footer.write_text(current_page, color=(0.38, 0.49, 0.60))
+            footer.append(pymupdf.Point(right - text_width(label, sizes["footer"]), 811), label,
+                          font=font, fontsize=sizes["footer"])
+            footer.write_text(current_page, color=muted)
         for page_number, rect, anchor in internal_links:
             if anchor not in anchors:
                 return False, f"unresolved report section link: #{anchor}"
@@ -1664,20 +2038,11 @@ def _render_pdf(md: pathlib.Path, pdf: pathlib.Path,
 
     style = _portable_report_style(source)
     if style:
-        # Counts blocks and source URLs are not the client's narrative language.
-        prose = "\n".join(line for line, literal in _report_lines(link_source) if not literal)
-        prose = _RAW_ANGLE_URL.sub("", _MD_LINK.sub(r"\1", prose))
-        prose = _MD_CODE.sub("", prose)
-        # An unambiguous local-language title is stronger evidence than repeated
-        # English skill names. Mixed titles can contain a person's or employer's
-        # name, so let the narrative decide instead of counting title letters.
-        local_title = next((line[2:].strip() for line in prose.splitlines()
-                            if line.startswith("# ") and has_cjk(line)
-                            and not re.search(r"[A-Za-zÀ-ɏ]", line)), "")
-        language_style = _portable_report_style(local_title or prose)
-        if language_style:
-            for key in ("footer", "page", "link", "separator"):
-                style[key] = language_style[key]
+        # The labels follow the narrative (report_language, which also names the
+        # delivered files); the font above still covers every quoted glyph.
+        language_style = _REPORT_STYLES[report_language(link_source)]
+        for key in ("footer", "page", "link", "separator"):
+            style[key] = language_style[key]
     # Without an explicit selection, prefer bundled, embedded report fonts.
     # This keeps Chinese, English, Japanese, Korean and Spanish layout identical
     # across machines, while the explicit RTL refusal above remains unchanged.
@@ -1764,9 +2129,33 @@ def _delivery_sources(workspace: pathlib.Path, make_pdf: bool,
                       and not (make_pdf and p.name == "report.pdf")]
 
 
+def _unchanged_brief(root, deliveries, workspace, make_pdf):
+    """Reuse the apply copy only for the same application in the same consultation."""
+    source = workspace / "interview-brief.md"
+    if not source.is_file():
+        return None
+    entry = next((d for d in reversed(deliveries)
+                  if d["workspace"] == str(workspace) and d["mode"] == "apply"), None)
+    if not entry:
+        return None
+    try:
+        for suffix in ((".md", ".pdf") if make_pdf else (".md",)):
+            current = source.with_suffix(suffix)
+            relative = pathlib.Path(entry["folder"]) / client_path(pathlib.Path(current.name), workspace)
+            prior = root / relative
+            digest = entry["files"].get(relative.as_posix())
+            if (not digest or not prior.is_file() or prior.is_symlink()
+                    or journal.sha256_file(prior) != digest
+                    or (current.is_file() and journal.sha256_file(current) != digest)):
+                return None
+        return prior
+    except OSError:
+        return None
+
+
 def deliver(workspace: pathlib.Path, dest: pathlib.Path, slug: str,
             make_pdf: bool = True, include_applications: bool | None = None,
-            notices: list[str] | None = None
+            notices: list[str] | None = None, prior_brief: pathlib.Path | None = None
             ) -> tuple[list[pathlib.Path], list[str]]:
     """Copy and render into `dest`. Returns (written, notes).
 
@@ -1810,6 +2199,9 @@ def deliver(workspace: pathlib.Path, dest: pathlib.Path, slug: str,
                 report_font, font_origin = meta["cjk_font"], name
                 break
     applying, sources = _delivery_sources(workspace, make_pdf, include_applications)
+    if prior_brief is not None:
+        sources = [p for p in sources if p.stem != "interview-brief"]
+        notices.append(f"NOTICE_BRIEF_UNCHANGED: the interview brief is unchanged. Use {prior_brief}")
 
     # Validate all requested Word files before copying anything. This also covers
     # hand-authored reports/statements and formatting split across Word runs.
@@ -1845,7 +2237,7 @@ def deliver(workspace: pathlib.Path, dest: pathlib.Path, slug: str,
                 notes.extend(problems)
                 continue
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
+            ensure_directory(target.parent, parents=True)
             shutil.copy2(src, target)
         except OSError as exc:
             # One unreadable file, or a name past the OS limit, must not abandon
@@ -1956,7 +2348,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--workspace", required=True, type=pathlib.Path)
     ap.add_argument("--to", type=pathlib.Path, default=None,
-                    help=f"destination directory (default: {DEFAULT_ROOT})")
+                    help="destination directory (default: a workspace-named folder "
+                         "under the delivery root saved by setup or doctor)")
     ap.add_argument("--no-pdf", action="store_true",
                     help="do not render new PDFs; existing deliverable files are still copied")
     ap.add_argument("--include-applications", action="store_true",
@@ -1968,7 +2361,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"DELIVER_NO_WORKSPACE: {ws} is not a directory", file=sys.stderr)
         return 2
 
-    dest = (args.to.expanduser() if args.to else DEFAULT_ROOT / ws.name).resolve()
+    try:
+        if args.to:
+            dest = args.to.expanduser().resolve()
+        else:
+            configured = read_runtime(default_root()).get("delivery_root")
+            root = pathlib.Path(configured).expanduser() if configured else DEFAULT_ROOT
+            dest = (root / ws.name).resolve()
+    except (OSError, TypeError, ValueError) as exc:
+        print(f"DELIVER_DEST_UNAVAILABLE: {exc}. Run doctor.py, or use --to to choose "
+              "a writable folder.", file=sys.stderr)
+        return 2
     if dest == ws or ws in dest.parents:
         print(f"DELIVER_DEST_INSIDE_WORKSPACE: {dest} is the workspace or inside "
               "it; delivering there would copy the round into itself",
@@ -2000,19 +2403,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"DELIVER_DISCOVER_INCOMPLETE: {discover_problem}", file=sys.stderr)
         return 2
 
-    ok, why = writable(dest)
-    if not ok:
-        print(f"DELIVER_DEST_UNWRITABLE: cannot write to {dest}: {why}. On macOS "
-              "this is usually TCC blocking ~/Downloads for this process; grant "
-              "access, or pass --to with a directory that works. Nothing was "
-              "copied and the workspace is untouched.", file=sys.stderr)
+    try:
+        prepare_delivery_directory(dest)
+    except OSError as exc:
+        print(f"DELIVER_DEST_UNWRITABLE: cannot write to {dest}: {exc}. Run doctor.py "
+              "to choose a new default, or specify a writable folder with --to. "
+              "No files were copied.", file=sys.stderr)
         return 2
 
     include_applications = True if args.include_applications else None
     try:
         deliveries = read_manifest(dest)
         foreign = foreign_files(dest, deliveries, ws, not args.no_pdf, include_applications)
-        folder, previous, displaced = choose_folder(dest, deliveries, ws, mode, foreign)
+        folder, previous, displaced = choose_folder(
+            dest, deliveries, ws, mode, foreign,
+            lambda own: unowned_targets(dest / own["folder"] if own["folder"] else dest, own,
+                                        dest, ws, not args.no_pdf, include_applications))
     except ManifestError as exc:
         print(f"DELIVER_MANIFEST_UNREADABLE: {exc}. It records which workspace wrote "
               "each file here, so nothing was copied rather than risk overwriting "
@@ -2024,9 +2430,11 @@ def main(argv: list[str] | None = None) -> int:
              if not folder else [])
 
     notices: list[str] = []
+    prior_brief = (_unchanged_brief(dest, deliveries, ws, not args.no_pdf)
+                   if mode == "interview" and not include_applications else None)
     written, notes = deliver(ws, out, ws.name, make_pdf=not args.no_pdf,
                              include_applications=include_applications,
-                             notices=notices)
+                             notices=notices, prior_brief=prior_brief)
     if not written:
         for note in notes:
             print(f"DELIVER_LAYOUT_OR_INPUT_REFUSED: {note}", file=sys.stderr)

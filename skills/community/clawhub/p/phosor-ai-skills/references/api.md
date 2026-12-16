@@ -47,7 +47,7 @@ MiniMax H3 / H3 Turbo video and H3 Image task queries expose top-level `usage` a
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/api/v1/chat/completions` | OpenAI-compatible chat completions for `qwen3.8-27b` (alias `/v1/chat/completions`). Synchronous or SSE streaming — no `request_id` polling |
+| POST | `/api/v1/chat/completions` | OpenAI-compatible chat completions for `qwen4-35b-a3b` (alias `/v1/chat/completions`). Synchronous or SSE streaming — no `request_id` polling |
 
 ### Storage — Image / Audio
 
@@ -480,7 +480,7 @@ GPT Image 2 and FLUX.2-dev are fixed at one image per request. For batch-capable
 
 | Model | Input | Output | Input credits | Output credits |
 |-------|-------|--------|---------------|----------------|
-| `qwen3.8-27b` | $0.2125 | $1.275 | 212.5 | 1275 |
+| `qwen4-35b-a3b` | $0.03 | $0.18 | 30 | 180 |
 
 Cached input is billed as input; thinking tokens are billed as output. A reservation for estimated input + `max_tokens` is placed when the request starts and settled to actual `usage` when it ends. Each response reports `usage.credits_charged`.
 
@@ -591,17 +591,17 @@ For HTTP 429, distinguish `capacity`, `quota` and `queue-depth` using
 
 ## Chat Completions (LLM)
 
-`POST https://phosor.ai/api/v1/chat/completions` — OpenAI Chat Completions format. OpenAI SDKs: `base_url="https://phosor.ai/api/v1"`, `api_key=<Phosor key>`, `model="qwen3.8-27b"`.
+`POST https://phosor.ai/api/v1/chat/completions` — OpenAI Chat Completions format. OpenAI SDKs: `base_url="https://phosor.ai/api/v1"`, `api_key=<Phosor key>`, `model="qwen4-35b-a3b"`.
 
 **Auth:** `X-API-Key: <key>` or `Authorization: Bearer <key>`. The account email must be verified.
 
-**Model:** `qwen3.8-27b` (Qwen3.8 27B) — text + up to 2 images in, text out; 48K-token context; `max_tokens` 1–8192 (default 1024).
+**Model:** `qwen4-35b-a3b` (Qwen4-35B-A3B) — official unquantized BF16 weights, text + up to 2 images in, text out; 64K-token context; `max_tokens` 1–8192 (default 1024).
 
 **Accepted fields (anything else → 400 `invalid_request`):**
 
 | Field | Notes |
 |-------|-------|
-| `model` | required, `qwen3.8-27b` |
+| `model` | required, `qwen4-35b-a3b` |
 | `messages` | required; roles `system` / `user` / `assistant` / `tool`; `content` is a string or parts `[{"type":"text","text":...}, {"type":"image_url","image_url":{"url":...}}]` |
 | `max_tokens` | 1–8192, default 1024; `max_completion_tokens` is an alias |
 | `temperature`, `top_p`, `seed`, `presence_penalty`, `frequency_penalty`, `user` | standard |
@@ -635,7 +635,7 @@ For HTTP 429, distinguish `capacity`, `quota` and `queue-depth` using
 ```bash
 curl https://phosor.ai/api/v1/chat/completions \
   -H "X-API-Key: $PHOSOR_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model":"qwen3.8-27b","messages":[{"role":"user","content":"Hello"}],"max_tokens":256}'
+  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"Hello"}],"max_tokens":256}'
 ```
 
 ## MiniMax H3 prompt and dialogue preparation

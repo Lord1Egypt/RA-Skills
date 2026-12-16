@@ -1,7 +1,7 @@
 ---
 name: memory-clarity-probe
 description: "Probe memory/summary clarity via dual anchor questions: task progress, info gaps"
-version: 1.10.3
+version: 1.10.6
 triggers:
   - memory-quality
   - anchor-questions
@@ -161,7 +161,7 @@ summarization attempts):
 
 To generate N candidates, invoke a summarization skill N times with
 varied prompts or temperatures, then pass all results to this probe.
-Typical N=3 gives a useful signal; N=5 matches the paper's Best-of-5
+Typical N=3 gives a useful signal. N=5 matches the paper's Best-of-5
 finding (Figure 3c).
 
 ## Output Format

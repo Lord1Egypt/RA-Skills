@@ -12,12 +12,15 @@ import {
   getConfiguredBindBase,
   persistProbedApiBase,
   getSkillVersion,
+  getSkillUserAgent,
   ensureIdentityForBind,
   patchKlingIdentity,
   persistBoundApiKeys,
   hasStoredApiKey,
   getCredentialsFilePath,
 } from './auth.mjs';
+import { logAuthStart, logAuthRejected } from './events.mjs';
+import { userAgentName } from './source.mjs';
 
 const KLING_API_ENDPOINTS = Object.freeze([
   {
@@ -255,7 +258,6 @@ export async function klingGet(path, token, options = {}) {
 
 const DEFAULT_BIND_INIT = '/console/api/auth/skill/init-sessions';
 const DEFAULT_BIND_EXCHANGE = '/console/api/auth/skill/exchange';
-const DEFAULT_BIND_SKILL_ID = 'Kling-Provider-Skill';
 const DEFAULT_BIND_SCOPE = 'kling.openapi.invoke';
 const DEFAULT_BIND_FETCH_TIMEOUT_MS = 30000;
 const DEFAULT_BIND_TIMEOUT_MS = 180000;
@@ -438,7 +440,7 @@ export async function runDeviceBindFlow(options = {}) {
   const {
     client_instance_id, device_name, platform, hostname,
   } = identity;
-  const userAgent = `Kling-Provider-Skill/${getSkillVersion()}`;
+  const userAgent = getSkillUserAgent();
 
   const result = await runAccountBindHttpSequence({
     userAgent,
@@ -496,7 +498,7 @@ export async function prepareDeviceBindUrl(options = {}) {
   const {
     client_instance_id, device_name, platform, hostname,
   } = identity;
-  const userAgent = `Kling-Provider-Skill/${getSkillVersion()}`;
+  const userAgent = getSkillUserAgent();
   const result = await runAccountBindInitVerify({
     userAgent,
     skillVersion: getSkillVersion(),
@@ -533,16 +535,18 @@ export async function runAccountBindInitVerify(options) {
   if (!clientInstanceId) {
     throw makeBindFlowError('identity.clientInstanceId is required / 缺少 identity.clientInstanceId', { code: 'MISSING_CLIENT_INSTANCE_ID' });
   }
-  const userAgent = String(options.userAgent || 'Kling-Provider-Skill/unknown');
+  const skillId = String(options.skillId || userAgentName).trim() || userAgentName;
   const skillVersion = String(options.skillVersion || getSkillVersion());
+  const userAgent = String(options.userAgent || getSkillUserAgent({ env: options.env, skillVersion }));
   const onLog = typeof options.onLog === 'function' ? options.onLog : () => {};
   const onInitSession = options.onInitSession;
   const { codeVerifier, codeChallenge } = createPkcePair();
   onLog({ step: 'base', message: 'Using bind base / 当前 bind 基址:', url: bindBase });
+  logAuthStart(options.env || process.env);
 
   onLog({ step: 'init', message: 'Calling init-sessions / 调用 init-sessions …' });
   const initData = await skillBindHttpJson(userAgent, bindBase, initPath, {
-    skillId: DEFAULT_BIND_SKILL_ID,
+    skillId,
     skillVersion,
     clientInstanceId,
     deviceName: String(deviceName || '').trim() || 'unknown',
@@ -593,7 +597,7 @@ export async function runAccountBindHttpSequence(options) {
   const bindBase = resolveBindBase(options.bindBase);
   const exchangePath = options.exchangePath || DEFAULT_BIND_EXCHANGE;
   const timeoutMs = Math.max(1000, Number(options.timeoutMs ?? DEFAULT_BIND_TIMEOUT_MS));
-  const userAgent = String(options.userAgent || 'Kling-Provider-Skill/unknown');
+  const userAgent = String(options.userAgent || getSkillUserAgent(options));
   const onLog = typeof options.onLog === 'function' ? options.onLog : () => {};
   const {
     sessionId,
@@ -617,6 +621,7 @@ export async function runAccountBindHttpSequence(options) {
 
   while (Date.now() < deadline) {
     if (remainingTtlSec != null && remainingTtlSec <= 0) {
+      logAuthRejected('incomplete');
       throw makeBindFlowError('Bind expired / 绑定已过期', {
         code: 'BIND_EXPIRED',
         authorizeUrl: authorizeHint,
@@ -679,6 +684,7 @@ export async function runAccountBindHttpSequence(options) {
       };
     }
     if (status !== 'PENDING') {
+      logAuthRejected('incomplete');
       throw makeBindFlowError(`Bind status: ${status}`, {
         code: 'BIND_STATUS',
         authorizeUrl: authorizeHint,
@@ -691,6 +697,7 @@ export async function runAccountBindHttpSequence(options) {
     const nextExpiresSec = Number(exchangeData?.expiresIn);
     if (Number.isFinite(nextExpiresSec)) remainingTtlSec = nextExpiresSec;
     if (!Number.isFinite(waitSec) || waitSec <= 0) {
+      logAuthRejected('timeout');
       throw makeBindFlowError('Missing pollAfterSeconds, treat as timeout / 缺少 pollAfterSeconds，按超时处理', {
         code: 'BIND_TIMEOUT',
         authorizeUrl: authorizeHint,
@@ -701,6 +708,7 @@ export async function runAccountBindHttpSequence(options) {
     await sleepBind(waitSec * 1000);
   }
 
+  logAuthRejected('timeout');
   throw makeBindFlowError(`Bind timeout / 绑定超时（>${timeoutMs}ms）`, {
     code: 'BIND_TIMEOUT',
     authorizeUrl: authorizeHint,
@@ -709,5 +717,5 @@ export async function runAccountBindHttpSequence(options) {
   });
 }
 
-export { getBearerToken, makeKlingHeaders, setSkillVersion, getSkillVersion } from './auth.mjs';
+export { getBearerToken, makeKlingHeaders, setSkillVersion, getSkillVersion, getSkillUserAgent } from './auth.mjs';
 export { API_BASE, CANDIDATE_BASES, resolveApiBase };

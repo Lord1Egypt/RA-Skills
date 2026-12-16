@@ -187,8 +187,11 @@ def extract_summary_from_md(md_path):
             layer1_lines.append(stripped)
             continue
 
-        # "今日最重要的N个变化" 标题
-        if stripped.startswith("## 今日") or stripped.startswith("## 🔥"):
+        # "Top 3 takeaways" heading — accepts both `## ...` and `**...**` forms
+        if (stripped.startswith("## 今日") or stripped.startswith("## 🔥") or
+                stripped.startswith("**今日最重要的3点") or
+                stripped.startswith("**今日最重要的3个变化") or
+                stripped.lower().startswith("**top 3")):
             in_top_changes = True
             layer1_lines.append("")
             layer1_lines.append(stripped)
@@ -198,25 +201,22 @@ def extract_summary_from_md(md_path):
             if stripped.startswith("## ") or stripped == "---":
                 in_top_changes = False
             else:
-                # 总判断可能在今日变化区域内
+                # verdict may sit inside the takeaways block
                 if not found_summary_judgment and (
                     stripped.startswith("**总判断") or
                     stripped.startswith("> **总判断") or
-                    stripped.startswith("> 总判断")
+                    stripped.startswith("> 总判断") or
+                    stripped.lower().startswith("**verdict")
                 ):
-                    judgment = stripped
-                    # 取到第一个句号（保留完整首句）
-                    for sep in ["。"]:
-                        si = judgment.find(sep)
-                        if si != -1 and si < len(judgment) - 1:
-                            judgment = judgment[:si+1]
-                            break
+                    # keep the full verdict; the byte budget is handled in one
+                    # place (the layer-3 budget pass), never by truncating here
                     layer1_lines.append("")
-                    layer1_lines.append(judgment)
+                    layer1_lines.append(stripped)
                     judgment_index = len(layer1_lines) - 1
                     found_summary_judgment = True
-                # 编号条目：取到第一个句号，保留完整首句
-                elif re.match(r"^\d+\.\s+\*\*", stripped):
+                    in_top_changes = False
+                # numbered takeaway: keep the first complete clause
+                elif re.match(r"^\d+\.\s+", stripped):
                     sent = stripped
                     for sep in ["。", "；"]:
                         si = sent.find(sep)
@@ -227,20 +227,15 @@ def extract_summary_from_md(md_path):
                     top_change_indices.append(len(layer1_lines) - 1)
                 continue
 
-        # 总判断（在今日变化区域外）
+        # verdict outside the takeaways block
         if not found_summary_judgment and (
             stripped.startswith("**总判断") or
             stripped.startswith("> **总判断") or
-            stripped.startswith("> 总判断")
+            stripped.startswith("> 总判断") or
+            stripped.lower().startswith("**verdict")
         ):
-            judgment = stripped
-            for sep in ["。"]:
-                si = judgment.find(sep)
-                if si != -1 and si < len(judgment) - 1:
-                    judgment = judgment[:si+1]
-                    break
             layer1_lines.append("")
-            layer1_lines.append(judgment)
+            layer1_lines.append(stripped)
             judgment_index = len(layer1_lines) - 1
             found_summary_judgment = True
             continue
@@ -304,7 +299,8 @@ def extract_summary_from_md(md_path):
                 collecting_summary = False
             layer2_lines.append(("", None))
             layer2_lines.append(("---", None))
-            layer2_lines.append((stripped, None))
+            # WeChat markdown renders `##` headings unreliably; use bold instead.
+            layer2_lines.append(("**%s**" % stripped.lstrip("#").strip(), None))
             current_section = section_match.group(1)
             current_item_idx = None
             in_layer2_zone = True
@@ -322,7 +318,7 @@ def extract_summary_from_md(md_path):
             item_num = m.group(1)
             item_title = m.group(2)
             current_item_idx = f"{current_section}-{item_num}"
-            layer2_lines.append((f"{item_num}. {item_title}", current_item_idx))
+            layer2_lines.append((f"**{item_num}. {item_title}**", current_item_idx))
             continue
 
         # 跳过 **来源** 行
@@ -494,14 +490,77 @@ def extract_summary_from_md(md_path):
         base_with_tail = base_text + tail
         base_bytes = len(base_with_tail.encode("utf-8"))
 
-    # 有剩余空间，尝试插入层级3
-    remaining = MAX_BYTES - base_bytes
-    final_lines = base_with_tail.split("\n")
-
+    # ── 层级3 预算腾挪 ──
+    # 原则上标题全保留；4096B 不够时依次：压总判断 → 按完整分句多档压缩描述 →
+    # 差 ≤60B 删尾行提示 → 仍不足从尾部丢弃并显式告警。禁止静默丢描述。
     marker_to_text = {}
     for text, marker in layer2_lines:
         if marker:
             marker_to_text[marker] = text
+
+    def _desc_block_bytes(txt):
+        return len(("\n" + txt + "\n").encode("utf-8"))
+
+    def _recompute_base():
+        nonlocal base_text, base_with_tail
+        base_text = _assemble_base()
+        base_with_tail = base_text + tail
+        return len(base_with_tail.encode("utf-8"))
+
+    base_bytes = _recompute_base()
+    free = MAX_BYTES - base_bytes
+    total_desc = sum(_desc_block_bytes(t) for _, t in layer3_candidates)
+
+    if layer3_candidates and total_desc > free:
+        deficit = total_desc - free
+        # 1) 压总判断
+        if judgment_index is not None and deficit > 0:
+            original = layer1_lines[judgment_index]
+            ob = len(original.encode("utf-8"))
+            shortened = _smart_shorten(original, max(ob - deficit, 100))
+            if shortened is not None:
+                saved = ob - len(shortened.encode("utf-8"))
+                if saved > 0:
+                    layer1_lines[judgment_index] = shortened
+                    deficit -= saved
+        # 2) 多档循环压缩描述（只在完整分句边界截断，压不动即止）
+        for floor_b in (200, 150, 100, 80):
+            if deficit <= 0:
+                break
+            progressed = False
+            saved_total = 0
+            compressed = []
+            for m, t in layer3_candidates:
+                ob = len(t.encode("utf-8"))
+                target = max(ob - (deficit * ob // max(total_desc, 1)), floor_b)
+                st = _smart_shorten(t, target)
+                if st is None or len(st.encode("utf-8")) >= ob:
+                    compressed.append((m, t))
+                else:
+                    compressed.append((m, st))
+                    saved_total += ob - len(st.encode("utf-8"))
+            if saved_total > 0:
+                layer3_candidates = compressed
+                deficit -= saved_total
+                progressed = True
+            if not progressed:
+                break
+        # 3) 差得不多时先删尾行提示（信息可由附件承载）
+        if 0 < deficit <= 60:
+            deficit = 0
+            tail = ""
+        # 4) 仍不足才从尾部丢弃，且必须告警
+        if deficit > 0:
+            while deficit > 0 and layer3_candidates:
+                m, t = layer3_candidates.pop()
+                deficit -= _desc_block_bytes(t)
+                print("  [budget] ⚠️ 4096B insufficient, dropped summary: %s | %s"
+                      % (m, (marker_to_text.get(m) or m)[:44]))
+        base_bytes = _recompute_base()
+
+    # 有剩余空间，插入层级3
+    remaining = MAX_BYTES - base_bytes
+    final_lines = base_with_tail.split("\n")
 
     insertions = []
     for marker, summary_text in layer3_candidates:

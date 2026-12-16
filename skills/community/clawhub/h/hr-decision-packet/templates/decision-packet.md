@@ -7,11 +7,11 @@ Use concise paragraphs or bullets. The fields below are a coverage checklist, no
 - **Ask now:** the decision, approval, or input needed; accountable human owner; required reviewer; timing if supplied; readiness status.
 - **Problem and ownership:** requester’s proposed solution, supported business problem and desired outcome; any framing mismatch; business / People / joint ownership.
 - **Decision state:** already decided, still open, and information only. Say “not supplied” rather than inventing a prior decision.
-- **Evidence and uncertainty:** source-linked verified facts; attributed statements; interpretations; missing or conflicting evidence that matters.
+- **Evidence and uncertainty:** source-linked verified facts scoped to supplied content; source dates and access limits; attributed statements; interpretations; missing or conflicting evidence that matters.
 - **Options and recommendation:** viable alternatives and tradeoffs; bounded recommendation or no recommendation; what would change it. Separate the smallest useful move from a longer-term intervention.
-- **Next action and receipt:** action, owner, reviewer, due point if supplied; sources used, unresolved gaps, human decision status, and prohibited agent actions.
+- **Next action and receipt:** action, owner, reviewer, due point if supplied; sources used and access limits, unresolved gaps, human decision status, supplied human rationale, and prohibited agent actions.
 
-If blocked, explain the minimum evidence or clarification needed and its owner instead of completing an unsupported recommendation. A short brief still preserves every material uncertainty and safeguard.
+If blocked, explain the minimum evidence or clarification needed and its owner instead of completing an unsupported recommendation. A short brief still preserves every material uncertainty and safeguard. Record a human choice and its stated reason only when supplied; otherwise say “decision not observed” or “rationale not supplied,” as appropriate. Keep the agent recommendation separate.
 
 ---
 
@@ -37,8 +37,8 @@ If blocked, explain the minimum evidence or clarification needed and its owner i
 
 ### Verified facts
 
-| Fact | Exact source | Source date/version | Relevance |
-|---|---|---|---|
+| Fact | Exact source / section | Source date/version / effective date | Content supplied / access limit | Relevance |
+|---|---|---|---|---|
 
 ### Stakeholder statements or allegations
 
@@ -99,9 +99,11 @@ If blocked, explain the minimum evidence or clarification needed and its owner i
 
 ## 8. Receipt
 
-- Sources used:
+- Sources used, content scope and access limits:
 - Unresolved gaps:
-- Human decision status: pending | approved | revised | returned | discarded
+- Human decision status: pending / not observed | approved | revised | returned | discarded
+- Human choice, decision-maker and source/date, if supplied:
+- Human-stated rationale and accepted tradeoff, or “rationale not supplied”:
 - Agent role: prepared packet only
 
 Use the appendix selectively; do not repeat the short brief or fill empty tables just to complete the form.

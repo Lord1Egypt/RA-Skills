@@ -87,7 +87,7 @@ All server-side (set at `docker run` time). Everything defaults sensibly; the tw
 |---|---|---|
 | `FLICKIES_ENGINES_FILE` | `/app/engines.json` | Path to the engine registry JSON. Override to ship a custom subset. |
 | `FLICKIES_MODEL_DOWNLOAD` | unset | Set `startup` to fetch missing weights before serving or `on-demand` to skip boot downloads. |
-| `FLICKIES_ENABLED_ENGINES` | (empty = none at boot) | Comma-separated engine slugs to prefetch at boot. Empty: each engine downloads on its first request. It does not limit which engines can be used. |
+| `FLICKIES_ENABLED_ENGINES` | (empty = none at boot) | Comma-separated engine slugs to prefetch at boot. Empty: each engine downloads on its first request. Set `none` to disable lipsync and face restoration entirely. Editing and YuNet face tracking stay available. |
 | `FLICKIES_PREFETCH_ALL` | (unset) | `1` → prefetch every engine in `engines.json` at boot (CUDA engines only when the device is CUDA). |
 | `FLICKIES_OFFLINE` | (unset) | `1` → skip prefetch; weights must be staged manually. |
 | `FLICKIES_IDLE_UNLOAD_SECS` | `600` | Idle seconds before the background sweeper unloads a resident engine from VRAM. Set high to keep a model warm. |

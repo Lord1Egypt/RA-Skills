@@ -2,7 +2,7 @@
 name: tiered-audit
 description: |
   Runs a three-tier codebase audit (git history, targeted scans, full review) with gating
-version: 1.10.3
+version: 1.10.6
 triggers:
   - audit
   - git-history
@@ -186,7 +186,7 @@ the verifier rejects.
 
 - [ ] Tier 1 findings file exists at
       `.coordination/agents/tier1-audit.findings.md` and contains
-      at least 3 evidence entries (`[E1]`–`[E3]`).
+      at least 3 evidence entries (`[E1]` to `[E3]`).
 - [ ] Tier 2 is only started for areas explicitly flagged by Tier 1
       escalation criteria.
 - [ ] Every reported finding carries a `Location` + verbatim `Anchor`

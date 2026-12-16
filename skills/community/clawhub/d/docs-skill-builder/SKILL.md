@@ -5,6 +5,12 @@ description: "Build or refresh a local documentation skill from selected officia
 
 # Docs Skill Builder
 
+Test what a reader can answer from the generated folder alone. Pick a question
+with a source passage and one outside the selected paths. The first answer
+must cite the right revision and page. The second must name the gap. On
+refresh, check a changed or removed page against the new manifest so an
+old answer cannot survive just because the file was copied successfully.
+
 Try `/skill docs-skill-builder Build a local reference for this SDK from its official docs.`
 
 Create a source bundle with a repeatable generator. Install only the generated

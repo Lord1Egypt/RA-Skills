@@ -52,25 +52,29 @@
 
 2. 筛稿：`grep -E "^(📌|📝)"`，剔除旧闻（出现"农历新年""QE4""熔断"等直接丢）。
 
-3. 写稿到 `/tmp/pod/script.txt`，3000–4500 字（english 2200–3000 字）。
-   骨架：开场 → 今日热点速览 → 主题板块 → 数字回顾 → 呼吸放松引导 → 晚安。
+3. 写稿到 `/tmp/pod/script.txt`。**字数按 270 字/分钟估算**：10 分钟≈2700 字，15 分钟≈4000 字，20 分钟≈5400 字。先写够再合成。
+   骨架：开场 → 今日热点速览 → 主题板块 → 数字回顾 → 一句「今晚就到这儿」+ 晚安。
+   **不做呼吸放松引导、不做身体扫描**（用户明确不要）。
+   英语场景单词模式：5 场景 × 10 词，每场景「英文慢读 → 中文释义 → 再读」+ 一段迷你对话，结尾整串 50 词。
    英文段落用标记切换音色：
    ```
    [VOICE:en-US-AriaNeural|-20%]
    English paragraph.
-   [VOICE:zh-CN-YunxiNeural|-12%]
+   [VOICE:zh-CN-XiaoxiaoNeural|-12%]
    中文讲解……
    ```
 
-4. 合成（脚本已在此目录）：
+4. 合成（必须用本目录 `scripts/tts.py`，支持 `[VOICE:]` 标记；旧版会把标记当正文念出来，出现「VOICE … 百分之十二」反复重复）：
    ```bash
    pip install -q edge-tts
-   mkdir -p /tmp/pod && cp ~/.openclaw/workspace/sleepcast/tts.py /tmp/pod/
-   cd /tmp/pod && python3 tts.py
+   mkdir -p /tmp/pod && cp ~/.openclaw/workspace/sleepcast/scripts/tts.py /tmp/pod/
+   cd /tmp/pod && python3 tts.py script.txt --chunk 700
    ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -c copy podcast.mp3
    ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 podcast.mp3
    ```
-   目标 1200–1800 秒。不足补深度段落，过长删最弱一条。
+   目标 600–1800 秒（用户指定 20 分钟则 1100–1300 秒）。不足 70% 补段落重合成，过长删最弱一条。
+   合成后核对日志：`segs` 应大于 1（纯中文稿可为 1），每行 `ok pXX.mp3 <音色名> <字数>`，末尾 `TOTAL_CHARS … EST_MIN …` 可核对时长。
+   脚本会自动清理旧的 `p*.mp3`/`list.txt`，长段落按句切分，单段失败重试 3 次，空稿或语速格式错误会直接报错。
 
 5. 交付：文件命名 `睡前电台_MMDD_<主题>.mp3`，再 `send_file_to_user`。
    回复：时长 + 热点 3 条 + 主题要点 + 晚安。凌晨从简。

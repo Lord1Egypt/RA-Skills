@@ -20,7 +20,9 @@ const HELP = `html-shot icons — build a favicon/app icon set
 Usage: node icons.mjs <source.svg|html|png|url> <existing-outdir> [options]
   --preset web|docusaurus|next|electron|tauri (default: web)
   --only ico,svg,apple,pwa  Web outputs; app outputs: ico,icns,png
-  --pwa --bg COLOR --small SOURCE
+  --pwa                   Add 192/512 PNGs for web or docusaurus
+  --bg COLOR              Opaque Apple touch background (default #ffffff)
+  --small SOURCE          Local alternate artwork for 16/32 ICO entries
   --allow-upscale         Explicitly allow undersized raster sources
   --url-prefix /PATH      Public URL directory for printed HTML/manifest snippets
   --scale N --wait MS --base DIR --style CSS --channel C --executable PATH

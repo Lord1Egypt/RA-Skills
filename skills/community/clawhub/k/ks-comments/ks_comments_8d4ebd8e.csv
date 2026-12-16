@@ -1,0 +1,8 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+8d4ebd8e385047a79539301971c9bb78,3xrucnwx66yjsu4,凯斯4088，4099，迪尔230，gk120等车型配套700宽三角履带半链轨 #瑞扬半链轨  #三角履带半链轨  #防陷履带半链轨 #收割机改装三角履带半链轨,4,47,,5060,瑞扬防陷半链轨,1,2,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xrucnwx66yjsu4,1185653798609,,满满云中,3xbvc2arvfwqmk6,,买履带选瑞扬[赞],0,2026-10-12 07:38:20
+3xrucnwx66yjsu4,1185545984263,,平安健康,3xf87rcatczecgc,,[赞][赞][赞],0,2026-10-11 20:01:07

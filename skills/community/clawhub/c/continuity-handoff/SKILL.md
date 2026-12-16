@@ -5,6 +5,15 @@ description: "Prepare a compact handoff to another OpenClaw session or agent. Us
 
 # Continuity Handoff
 
+Start with the decision the next person faces. Use the latest verified
+checkpoint to give them one safe first check and the result that would
+change their next move. If they cannot reach the source, include the
+smallest permitted evidence needed to make that decision.
+
+For example, after a publish command succeeds but the registry still lists
+the old version, check the public version and archive before retrying.
+A fresh session should be able to do that without the original chat.
+
 Try `/skill continuity-handoff Prepare a handoff for the next session. Keep this one open.`
 
 Give the receiving agent enough information to verify the current state and

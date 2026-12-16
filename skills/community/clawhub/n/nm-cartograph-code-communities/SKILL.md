@@ -2,7 +2,7 @@
 name: code-communities
 description: |
   Detects architectural clusters and coupling boundaries via community detection on the code graph
-version: 1.10.3
+version: 1.10.6
 triggers:
   - identifying module groupings or refactoring targets
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}

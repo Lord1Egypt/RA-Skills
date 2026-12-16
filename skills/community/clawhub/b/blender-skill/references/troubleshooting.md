@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Error table for the official Blender MCP add-on (v1.0.3) — last updated 2026-12-01 (skill v4.0.1) and the pinned server package. Issue numbers refer to https://projects.blender.org/lab/blender_mcp.
+Error table for the official Blender MCP add-on (v1.0.3) — last updated 2026-12-14 (skill v4.1.0) and the pinned server package. Issue numbers refer to https://projects.blender.org/lab/blender_mcp.
 
 ## Troubleshooting
 
@@ -10,12 +10,13 @@ Error table for the official Blender MCP add-on (v1.0.3) — last updated 2026-1
 | `ConnectionRefusedError`（Blender 开着也没反应） | **Auto Start 只在 Blender 启动时触发** —— 刚装完 add-on 时状态仍是 "Server is stopped" | 手动点一次 **Start MCP Bridge Server**（之后 Auto Start 才会生效） |
 | 端口被占 / 连上却不是自己的 Blender | **两个 MCP add-on 不能同时启用**（官方 Lab add-on 与社区 `blender-mcp` 都监听 **9876**） | 只留一个：Preferences → Add-ons 里禁用另一个；或改端口并同步 `BLENDER_MCP_PORT` |
 | `Online access must be enabled in the system preferences` | Blender 的全局联网开关（官方 add-on 遵守该开关） | Preferences → **System → Network → Allow Online Access** |
+| **命令行/无头起服务时同样报 `Error: Online access must be enabled in the system preferences`，随后进程直接退出、服务没起来** | add-on 在 `bpy.app.online_access` 为 False 时**拒绝启动 server**，background 模式还会额外打印提示行。**源码实证**（本机 5.3 扩展 `lab_blender_org/mcp/__init__.py` 的 `_State.startup_online_ok_or_error()`）：`if bpy.app.online_access: return True`；否则 `print("Error: <msg>")` + `print("  Use --online-mode to enable online access from the command line")` + `return False`（4 个调用点直接跳过启动）。官方 issue **#82** 的附带发现（2026-12-14，报告者实测、维护者未回复），我方**已在源码层独立核实** | 起服务的命令行**显式加 `--online-mode`**：`blender --background --online-mode --command blender_mcp`。⚠️ 该开关同时放行 Blender 的其它联网行为，跑不可信脚本时别顺手加；GUI 下则仍是 Preferences → System → Network → Allow Online Access |
 | 装完在 Add-ons 里找不到 | 拖拽安装**需要拖两次**（第一次只加了 Blender Lab 仓库） | 再拖一次；或改用 Install from Disk |
 | `ConnectionError: Empty response` | Network timeout or Addon crashed | Check Blender console output, verify port |
 | `result is not JSON-serializable` | Returned a Blender object | Use `strict_json=False` or manually convert to dict |
 | `Blender executable not found` | Blender command not found | Set `BLENDER_PATH` environment variable |
 | `Deferred responses not supported` | Background mode doesn't support deferred responses | Use synchronous code or switch to GUI mode |
-| **`*_for_cli` 工具在 Windows + stdio 下 120s 超时挂死** | `run_blender_cli()` 调 `subprocess.run()` 未传 `stdin` → 子进程继承 MCP 的 stdio 管道，Windows 上死锁（官方 issue **#58** / **#60**，修复 PR **#48 未合并**） | 仍有问题：给该处补 `stdin=subprocess.DEVNULL`（本地打补丁），或改用非 `*_for_cli` 的交互工具 |
+| **`*_for_cli` 工具在 Windows + stdio 下 120s 超时挂死** | `run_blender_cli()` 调 `subprocess.run()` 未传 `stdin` → 子进程继承 MCP 的 stdio 管道，Windows 上死锁（官方 issue **#58** / **#60**，修复 PR **#48 未合并**）。**2026-12-14 官方 issue #82（`George-Levi`，Win11 Pro + Blender 5.2.3 LTS + `blender-mcp` 1.0.2 main + Python 3.13 + Claude Code stdio）复现并给出验证过的补丁，同时确认截至当日 1.0.2 main 仍未修**：同一 `run_blender_cli()` 直接调 **≈1.5 s 返回**，经 MCP server 调则恒 120 s 超时 → 瓶颈在「子进程继承了 server 正在读的 stdio 管道」，不是 Blender 慢、不是锁文件 | 仍有问题：给该处补 **`stdin=subprocess.DEVNULL`**（本地打补丁；报告者实测补后 `execute_blender_code_for_cli` 与 `get_blendfile_summary_datablocks_for_cli` 均正常）。Windows 可另加 `creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)` 免控制台闪窗（非必需，其它平台为 0）。或改用非 `*_for_cli` 的交互工具 |
 | **`*_for_cli` 恒报 `Blender CLI timed out after 120s`，且一执行就打断正在跑的交互 Blender** | **另一套根因（官方 issue #72，2026-11-09，报告者推断、官方未确认）**：MCP add-on **在 background 模式也会启动 server**，与占用 **9876** 的交互实例**抢端口**，且**留非守护线程**使子进程跑完不退出。对照实验：`blender -b` 普通偏好 → 打印结果但**进程不退出**；`--factory-startup` → **≈1.8 s 正常退出**；`--factory-startup` + 约 55 个其他 add-on（不含 MCP）→ **≈5 s 正常**；`--factory-startup` + `bl_ext.lab_blender_org.mcp` 且交互实例占 9876 → **挂住 + 打断交互实例**。⚠️ 与 #58/#60（`stdin` 未传）、#69（Store 版 launcher 丢 stdout）**是三套不同根因，别混判** | ① 先**停掉交互 Blender 的 MCP server**（或临时禁用 MCP add-on / 改端口）再跑 `*_for_cli`；② 能不用 `*_for_cli` 就用交互式 `execute_blender_code`；③ `*_for_cli` **无法传 `--factory-startup`** → 要干净环境得自己起 `blender -b --factory-startup --python <script>` |
 | `NameError: name 'bpy' is not defined` / 上次的变量不见了 | **`execute_blender_code` 每次调用都是全新 Python 命名空间**（`bpy` 不预导入、局部变量不跨调用保留；官方 issue **#55**/#53） | 每次调用**都写 `import bpy`**；需要跨调用状态就显式写回 `bpy` 数据或文件 |
 | `get_objects_summary` 把上下文撑爆 | 输出随场景复杂度递归增长（1670 对象 ≈ 904 KB ≈ 15.5k+ tokens；官方 issue **#54**） | 大场景先用更轻的检查方式；必要时按集合分批查询 |

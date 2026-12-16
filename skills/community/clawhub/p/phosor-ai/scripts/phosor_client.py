@@ -115,7 +115,7 @@ def _http_error(error):
     raise SystemExit(1)
 
 
-VERSION = "1.4.6"   # keep equal to the VERSION file shipped in this package
+VERSION = "1.4.7"   # keep equal to the VERSION file shipped in this package
 DEFAULT_BASE_URL = "https://phosor.ai"
 WORKSPACE_DIR = Path.home() / ".openclaw" / "workspace"
 PENDING_FILE = WORKSPACE_DIR / "phosor-pending.json"
@@ -149,7 +149,7 @@ _CHAT_FIELDS = (
     "stream_options", "response_format", "tools", "tool_choice", "enable_thinking",
     "seed", "presence_penalty", "frequency_penalty", "n", "user",
 )
-CHAT_MODEL = "qwen3.8-27b"
+CHAT_MODEL = "qwen4-35b-a3b"
 CHAT_MAX_IMAGES = 2
 CHAT_MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
@@ -599,13 +599,13 @@ MODELS = {
         },
     },
     "llm": {
-        "qwen3.8-27b": {
-            "id": "qwen3.8-27b", "name": "Qwen3.8 27B", "type": "llm",
+        "qwen4-35b-a3b": {
+            "id": "qwen4-35b-a3b", "name": "Qwen4-35B-A3B", "type": "llm",
             "endpoint": "POST /api/v1/chat/completions (OpenAI-compatible, synchronous or streaming)",
             "input": "text + up to 2 images per request (https or data:image/png|jpeg|webp;base64, <= 4 MB each)",
-            "context_window": "48K tokens", "max_tokens": {"default": 1024, "min": 1, "max": 8192},
+            "context_window": "64K tokens", "max_tokens": {"default": 1024, "min": 1, "max": 8192},
             "features": ["streaming", "json_mode", "tool_calling", "enable_thinking (default off)"],
-            "billing": "per token: USD 0.2125 / 1M input, USD 1.275 / 1M output (212.5 / 1275 credits)",
+            "billing": "per token: USD 0.03 / 1M input, USD 0.18 / 1M output (30 / 180 credits)",
             "rate_limit": "60 requests/min per API key",
         },
     },
@@ -1053,7 +1053,7 @@ class PhosorClient:
         return self._send_files("/api/v1/storage/lora/upload",
                                 [("high_noise_file", high_noise_path), ("low_noise_file", low_noise_path)],
                                 {"name": name} if name else None,
-                                max_bytes=2048 * 1024 * 1024)
+                                max_bytes=2064 * 1024 * 1024)
 
     def import_lora(self, high_noise_url, low_noise_url=None, name=None):
         """Import a LoRA model from remote URLs (HTTPS .safetensors).
@@ -1418,7 +1418,7 @@ def build_parser():
     p.add_argument("--avoid-model-limitations", action="store_true", default=None,
                    help="H3: allow model-limit adaptation during mandatory prompt processing (default off)")
     p.add_argument("--unrestricted-enhancement", action="store_true", default=None,
-                   help="H3: run prompt processing on an open model that does not refuse mature themes (default off)")
+                   help="H3 legacy option. When its enhancement mode is unavailable, use the original prompt.")
     p.add_argument("--duration", type=float, default=None,
                    help="Output length in seconds, 4-15 (MiniMax H3; billed per output second)")
     p.add_argument("--resolution-tier", default=None, dest="resolution_tier",
@@ -1494,7 +1494,7 @@ def build_parser():
     p.add_argument("--model", default=None, help="Override the TTS model id")
 
     # ── chat ───────────────────────────────────────────────────────────
-    p = sub.add_parser("chat", help="Chat with the Qwen3.8 27B LLM (OpenAI-compatible /api/v1/chat/completions)")
+    p = sub.add_parser("chat", help="Chat with the Qwen4-35B-A3B LLM (OpenAI-compatible /api/v1/chat/completions)")
     p.add_argument("prompt", nargs="?", default=None, help="User message (omit when using --messages)")
     p.add_argument("--system", default=None, help="System message")
     p.add_argument("--messages", default=None,

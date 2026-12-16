@@ -1,6 +1,6 @@
 # Crew Handoff
 
-Crew Handoff is one piece of Multi-Agent App Design, the full GitHub workflow a crew of AI agents used to build and ship a real app: $49 one time at https://www.josephvoelbel.com/multi-agent-app-design/
+Crew Handoff is the free piece of Multi-Agent App Design, the full GitHub workflow a crew of AI agents used to build and ship Drawbridge (drawbridge.free): $49 one time at https://www.josephvoelbel.com/multi-agent-app-design/
 
 A free, complete skill for handing work between AI agents in a GitHub repo.
 Everything described in SKILL.md works as written. Nothing is held back or
@@ -59,4 +59,4 @@ Published on ClawHub under the registry's MIT-0 license.
 
 ---
 
-Crew Handoff is one piece of Multi-Agent App Design, the full GitHub workflow a crew of AI agents used to build and ship a real app: $49 one time at https://www.josephvoelbel.com/multi-agent-app-design/
+More from this publisher: Multi-Agent App Design (https://www.josephvoelbel.com/multi-agent-app-design/)

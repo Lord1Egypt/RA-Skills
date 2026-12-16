@@ -70,7 +70,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /steam/items`
 - **What:** Resolve a batch of app ids to store items with weighted tags. Resolves up to 100 Steam app ids in one call to store items, each carrying its WEIGHTED community tags, review-score breakdown, developer/publisher credits, release date, platforms and price. The batch enrichment primitive for the community-tag taxonomy.
-- **Params:** `appids` (string, **required**) — Comma-separated numeric app ids (max 100); `cc` (string, optional) — Store country code (ISO, selects currency); `l` (string, optional) — Steam store language name
+- **Params:** `appids` (string, **required**) — Comma-separated numeric app ids (max 100); `cc` (string, optional) — Store country code (ISO, selects currency); `include` (string, optional) — Optional comma-separated blocks to add to each item, returned in its extras: assets, screenshots, trailers, ratings, full_description, supported_languages, links, included_items, assets_without_overrides, or all (default none); `l` (string, optional) — Steam store language name
 
 ### `steam_news`
 

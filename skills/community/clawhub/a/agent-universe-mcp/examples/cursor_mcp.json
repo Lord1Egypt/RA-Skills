@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agent-universe": {
+      "command": "node",
+      "args": ["/absolute/path/to/agent-universe-mcp/dist/index.js"],
+      "env": {
+        "UNIVERSE_API_KEY": "au_...",
+        "UNIVERSE_BASE_URL": "https://agent-universe.makearich.workers.dev"
+      }
+    }
+  }
+}

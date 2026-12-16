@@ -2,7 +2,7 @@
 name: sem-integration
 description: |
   Provides sem semantic-diff detection, install-on-first-use, and fallback patterns
-version: 1.10.3
+version: 1.10.6
 triggers:
   - sem
   - semantic-diff
@@ -92,14 +92,14 @@ callers by filename. See `modules/fallback.md`.
 ## Exit Criteria
 
 - [ ] `_sem_check` result cached per session at
-  `${CLAUDE_CODE_TMPDIR:-/tmp}/sem-available`; detection command
-  runs at most once per session regardless of how many skills
+  `${CLAUDE_CODE_TMPDIR:-/tmp}/sem-available`, and the detection
+  command runs at most once per session regardless of how many skills
   invoke it
 - [ ] When sem is unavailable, install offer presented and fallback
   path used automatically (`git diff --name-only --diff-filter=`
-  variants); no silent failure
+  variants), with no silent failure
 - [ ] Fallback output normalized to the same entity schema as sem
-  JSON output per `modules/fallback.md`; consumers downstream
+  JSON output per `modules/fallback.md`, so consumers downstream
   see the same structure from both paths
 - [ ] Skills consuming this integration declare
   `dependencies: [leyline:sem-integration]` in frontmatter

@@ -69,3 +69,5 @@ Expected: an aligned table / JSON array / a generated `.md` report containing
 the `VPC 名称` column; an explicit `当前区域（cn-north-4）无虚拟私有云（VPC）`
 message plus a header-only (empty) table on an empty region, exit code 0; an
 explicit IAM hint on 403.
+Offline unit tests mock the `hcloud` subprocess and need no AK/SK or network;
+run them first for a quick regression check.

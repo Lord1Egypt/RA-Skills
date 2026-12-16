@@ -1,17 +1,17 @@
 ---
-summary: 小红薯公开数据可视化报表接口（只读）：笔记详情、评论舆情、博主作品与粉丝获赞收藏、关键词搜笔记、爆款选题，把抓取结果整理成图表化报表与趋势对比数据，输出可对接 Excel / BI 的结构化数据集。触发词：小红薯数据图表、小红薯互动趋势图、小红薯笔记分布图表、xhs charts、rednote data viz。
-displayName: 小红薯可视化报表｜图表·互动趋势图·评论分布图·图表化交付
 slug: xhs-charts
 name: xhs-charts
-description: "小红薯公开数据可视化报表（只读）：关键词搜笔记、爆款选题、笔记详情、评论舆情、博主作品、粉丝获赞与收藏，输出 JSON，不登录不发布。触发词：小红书、小红薯、xhs、rednote、笔记链接、博主主页、竞品监控、KOL筛选、评论分析。用户要查小红书笔记、评论、选题、竞品或舆情时使用；抖音、快手、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.2.4
+displayName: 小红薯可视化报表｜图表·互动趋势图·评论分布图·图表化交付
 display_name: "小红薯可视化报表｜图表·互动趋势图·评论分布图·图表化交付"
 display_name_en: "Xiaohongshu Charts"
-description_zh: "小红薯可视化报表数据源（只读）：关键词搜索笔记（类型全部/视频/图文、排序综合/最新/最多点赞/最多评论/最多收藏、时间全部/一天内/一周内/半年内、条数 1–10000 多维筛选）、单篇笔记详情（标题/正文/图片/互动/作者，不含评论）、笔记评论舆情（可按近 N 天或指定时间点过滤）、博主作品列表与粉丝/获赞/收藏画像（limit=0 只取账号数据）；支持 explore、discovery/item、xhslink 短链与 24 位笔记 id / 24·29 位 user_id，可整段粘贴 App 分享文案自动抽链并保留 xsec_token。抓取结果整理成图表化报表与趋势对比数据（互动趋势图、评论分布图）。成功/无结果/失败统一 JSON 信封，stdout 纯 JSON、stderr 日志，零第三方依赖，国内直连。不登录、不发布、不点赞、不评论、不关注。按量单次最多 1 万条；包月搜索≤40、作品≤30、评论≤20，超限返回 PLAN_LIMIT（退出码 1）可降 limit 或升级套餐，须用户同意后再跑。适用于选题对比、竞品互动趋势、评论分布分析与可交付的图表化报告。"
+summary: 小红书公开数据可视化报表接口（只读）：笔记详情、评论舆情、博主作品与粉丝获赞收藏、关键词搜笔记、爆款选题，把抓取结果整理成图表化报表与趋势对比数据，输出可对接 Excel / BI 的结构化数据集。触发词：小红书数据图表、小红书互动趋势图、小红书笔记分布图表、xhs charts、rednote data viz。
+description: "小红书公开数据可视化报表（只读）：关键词搜笔记、爆款选题、笔记详情、评论舆情、博主作品、粉丝获赞与收藏，输出 JSON，不登录不发布。触发词：小红书、小红书、xhs、rednote、笔记链接、博主主页、竞品监控、KOL筛选、评论分析。用户要查小红书笔记、评论、选题、竞品或舆情时使用；抖音、快手、B站、微博、公众号不要用本技能。"
+description_zh: "小红书可视化报表数据源（只读）：关键词搜索笔记（类型全部/视频/图文、排序综合/最新/最多点赞/最多评论/最多收藏、时间全部/一天内/一周内/半年内、条数 1–10000 多维筛选）、单篇笔记详情（标题/正文/图片/互动/作者，不含评论）、笔记评论舆情（可按近 N 天或指定时间点过滤）、博主作品列表与粉丝/获赞/收藏画像（limit=0 只取账号数据）；支持 explore、discovery/item、xhslink 短链与 24 位笔记 id / 24·29 位 user_id，可整段粘贴 App 分享文案自动抽链并保留 xsec_token。抓取结果整理成图表化报表与趋势对比数据（互动趋势图、评论分布图）。成功/无结果/失败统一 JSON 信封，stdout 纯 JSON、stderr 日志，零第三方依赖，国内直连。不登录、不发布、不点赞、不评论、不关注。按量单次最多 1 万条；包月搜索≤40、作品≤30、评论≤20，超限返回 PLAN_LIMIT（退出码 1）可降 limit 或升级套餐，须用户同意后再跑。适用于选题对比、竞品互动趋势、评论分布分析与可交付的图表化报告。"
 description_en: "Read-only Xiaohongshu visual-report data source. Note search with type/sort/time filters (all, video, image-text; latest, most-liked; day, week, half-year) up to 10,000 items. Note details with body, images and engagement. Comment sentiment by last N days or cutoff date. Creator note lists plus follower/like/collection stats (limit=0 = stats only). Accepts explore, discovery/item and xhslink links, note/user ids, pasted share text with auto extraction (xsec_token kept). Results become chart-ready reports: title formulas, hit-post attribution, comment clustering, posting rhythm, engagement trend and comment distribution charts. One JSON envelope for success/empty/failure; stdout pure JSON, logs to stderr; zero deps; mainland direct access. No login, publish, like, comment, follow. Pay-per-use caps 10,000 items; monthly caps search/notes/comments 40/30/20, PLAN_LIMIT (exit 1) on breach - lower --limit or upgrade with consent. For topic comparison, competitor trends and chart reports."
-author: "新郑市怪奇信息技术工作室"
+license: MIT
+version: 1.2.5
 homepage: https://www.guaikei.com
+author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
     primaryEnv: GUAIKEI_API_TOKEN
@@ -33,6 +33,8 @@ metadata:
     - "竞品分析"
     - "KOL筛选"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "xhs"
     - "rednote"
     - "xiaohongshu"
@@ -62,9 +64,9 @@ metadata:
     - "分析这篇小红书爆款笔记为什么火 → node \"<SKILL_ROOT>/src/xiaohongshu/detail-cli.js\" --url \"https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy\""
 ---
 
-# 📕 小红薯可视化报表 · 功能列表 (XHS Data Charts)
+# 📕 小红薯可视化报表 · 小红薯可视化报表｜图表·互动趋势图·评论分布图·图表化交付 (XHS Data Charts)
 
-小红书公开数据只读：关键词搜笔记、笔记详情、评论、博主作品与粉丝数据；输出结构化 JSON。适用于选题、竞品、KOL、舆情。
+小红书公开数据只读：关键词搜笔记、笔记详情、评论、博主作品与粉丝数据；输出结构化 JSON。适用于公开内容研究、选题洞察、对标账号分析、评论区观点归纳、竞品与 KOL、舆情。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**；结果里没有的字段不要编造。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 ## 1. ⚠️ 执行前置（每次必过）
 
@@ -73,8 +75,9 @@ metadata:
 3. **一次只跑一条命令，等进程自己结束**。查询最多约 20 次退避，只算等待大约 15 分钟。stderr「处理中」不是失败。**未退出前不要判定失败，不要并发/重复同一命令。**
 4. **必填参数不齐先追问**（话术见 [ask.md](references/ask.md)），禁止猜测关键词或链接。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
-> 开通[小红书数据可视化图表分析API](https://www.guaikei.com) TOKEN。配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
+> 开通[小红书可视化报表](https://www.guaikei.com) TOKEN。配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
 
 ## 2. 💎 价值与典型场景（10 秒判断该不该用）
 
@@ -92,7 +95,7 @@ metadata:
 
 **为什么用它**：只读、不登录；零第三方依赖；按量单次最多 1 万条；stdout 纯 JSON、日志走 stderr。
 
-> **合规**：调用会把关键词/链接发到 `www.guaikei.com`。不上传本地文件。仅公开数据，限个人/团队内部分析。
+> **合规**：调用会把关键词/链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件、不登录小红书、无写操作。仅公开数据，限个人/团队内部分析；不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 ## 3. 🎯 识别卡（选命令，命中即停）
 
@@ -182,7 +185,7 @@ node "<SKILL_ROOT>/src/xiaohongshu/search-cli.js" --keyword "露营装备" --typ
 - 不得未征得同意就自动改搜索条件重试；不得编造关键词或链接。
 - `AUTH_*` / `PLAN_LIMIT` / `INSUFFICIENT_BALANCE` / `RATE_LIMITED` / `DAILY_LIMIT` 后不得同参或立即重试。
 - 不得把 stderr 原文转述给用户；不得整份 JSON 贴回对话。
-- 不得做登录态/私密获取或任何写操作。
+- 不得做登录态/私密获取或任何写操作；不得编造手机号/微信号或骚扰脚本。
 - 相对路径 `node src/xiaohongshu/*.js` 仅在已处于 `<SKILL_ROOT>` 时可用；否则必须用 `node "<SKILL_ROOT>/src/xiaohongshu/….js"`。
 - 24 位 id / 短链类型不明时，不得两个命令都试。
 
@@ -196,6 +199,7 @@ node "<SKILL_ROOT>/src/xiaohongshu/search-cli.js" --keyword "露营装备" --typ
 | 完整错误表 | [errors.md](references/errors.md) |
 | 缺参追问话术 | [ask.md](references/ask.md) |
 | 环境 / FAQ | [faq.md](references/faq.md) |
+| 安全与隐私 | [SECURITY.md](SECURITY.md) |
 | 逐步排障问答 | [troubleshooting.md](references/troubleshooting.md) |
 | 版本变更 | [changelog.md](references/changelog.md) |
 | 技术人员总览 | [readme.md](readme.md) |

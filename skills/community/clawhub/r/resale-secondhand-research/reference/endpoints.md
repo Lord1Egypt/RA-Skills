@@ -50,7 +50,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /poshmark/search`
 - **What:** Search Poshmark listings. Searches Poshmark for clothing, shoes, and accessory listings, returning listing summaries (title, price, brand, size, condition, seller, images) plus the total matching count and an opaque pagination cursor. Pass a previous response's next_max_id back as max_id to fetch the next page.
-- **Params:** `department` (string, optional) — Department filter, e.g. Women, Men, Kids; `max_id` (string, optional) — Opaque pagination cursor from a previous response's next_max_id. Omit for the first page; `query` (string, **required**) — Free-text keyword search
+- **Params:** `department` (string, optional) — Department filter, e.g. Women, Men, Kids; `max_id` (string, optional) — Opaque pagination cursor from a previous response's next_max_id. Omit for the first page; `price` (array, optional) — Price range in whole dollars as min-max, repeatable (price=0-25&price=25-50). First page only: with max_id it returns 400 because the pagination API ignores price; `query` (string, **required**) — Free-text keyword search; `size` (array, optional) — Size filter, repeatable (size=M&size=L matches either), using the size labels listings carry (XS, S, M, L, XL, OS, 6, 10). An unknown label matches nothing. Applies to the first page and to max_id pages
 
 ### `poshmark_trend`
 
@@ -143,7 +143,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `vinted_member`
 
 - **HTTP:** `GET /vinted/member`
-- **What:** A Vinted seller's public storefront profile. Returns a Vinted seller's public storefront profile: username, self-disclosed coarse location, rating, and follower/following counts. Deliberately excludes online-presence and activity data (last-seen timestamps, upload-frequency badges) present on the live page. Public data, sourced from Vinted's own server-rendered member page.
+- **What:** A Vinted seller's public storefront profile. Returns a Vinted seller's public storefront profile: username, self-disclosed coarse location, rating, follower/following counts, the last-seen text and the seller badges (for example Frequent Uploads). Public data, sourced from Vinted's own server-rendered member page.
 - **Params:** `id` (string, **required**) — Numeric Vinted member ID, from a /vinted/item result's seller link
 
 ## StockX (5)
@@ -208,7 +208,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /mercari/search`
 - **What:** Search Mercari listings. Searches Mercari's live resale marketplace by free-text keyword, returning listing summaries (title, price, thumbnail, condition, seller) plus the total matching count.
-- **Params:** `query` (string, **required**) — Free-text keyword search
+- **Params:** `brand_ids` (string, optional) — Comma-separated brand ids (at most 10), from /mercari/master brands[].id; several match any; `category_ids` (string, optional) — Comma-separated category ids (at most 10), from /mercari/master categories[].id; several match any; `max_price_cents` (integer, optional) — Keep listings priced at or below this many cents, 0 to 100000000; `query` (string, **required**) — Free-text keyword search
 
 ## Depop (10)
 
@@ -391,7 +391,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `reverb_makes`
 
 - **HTTP:** `GET /reverb/makes`
-- **What:** List Reverb's manufacturer/make list. Returns Reverb's full manufacturer/make list -- the value space reverb-search's own make parameter accepts (2,795 values as of 2026-10-15). Does not include a model list -- Reverb's own /api/listings silently ignores a model filter value, so reverb-search has no Model parameter and a model list would have no corresponding filter to use it with.
+- **What:** List Reverb's manufacturer/make list. Returns Reverb's full manufacturer/make list -- the value space reverb-search's own make parameter accepts (2,795 values as of 2026-10-15). The upstream models list (12,764 values) is returned in extras.models; Reverb's own /api/listings silently ignores a model filter value, so reverb-search has no Model parameter and the list is not a filter value space.
 - **Params:** _none_
 
 ### `reverb_price_guide`

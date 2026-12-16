@@ -1,0 +1,1325 @@
+{
+  "collected_at": "2026-10-19",
+  "summary": {
+    "case_count": 13,
+    "image_count": 82,
+    "image_failed": 0,
+    "video_resources": 6,
+    "video_saved": 6,
+    "video_unique_files": 3,
+    "screenshots_saved": 13,
+    "frame_count": 8
+  },
+  "cases": [
+    {
+      "id": "food-01",
+      "category": "food",
+      "title": "姑苏区外卖美食9件套",
+      "source_url": "https://www.xiaohongshu.com/explore/6a6c5375000000002403d2ea",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "姑苏区外卖美食9件套",
+      "declared_image_count": 10,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a6g5pn7m343cuc7dn6cd8o",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-01.webp",
+          "bytes": 168788,
+          "sha256": "e9087090b4b9655b137370abbd3c18204df67fc6f57b35fb9c1043b385d53c21"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a205pn7m343cuc7eshpvag",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-02.webp",
+          "bytes": 76132,
+          "sha256": "137dd3f4ded4f1ba9df7c188b6f62c0fbf61e665e7d8cdedb71167a15cc5c9d1"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a1g5pn7m343cuc7lkdn4s8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-03.webp",
+          "bytes": 92104,
+          "sha256": "efbd67842aae516fe088c331a512d5c5d5d2b8173b688c418bf012c643e92526"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a0g5pn7m343cuc7itv3h90",
+          "status": "saved",
+          "width": 576,
+          "height": 769,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-04.webp",
+          "bytes": 136104,
+          "sha256": "70e1c5bbd59d2ced683bfe33c8215665173af42c6e1b798d52e55f3d75307d7c"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a4g5pn7m343cuc7epm451g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-05.webp",
+          "bytes": 139220,
+          "sha256": "f110cc7bf95f717a7b88c059909ba086849978fd049dc0bf20bb99a61ec5cdd6"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a2g5pn7m343cuc76o2csd8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-06.webp",
+          "bytes": 86070,
+          "sha256": "0c4c7cde0d6b86a7b73d6522c4c77cf900b37cc2db4ee0f0621ff631c2c0302b"
+        },
+        {
+          "source_index": 7,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a3g5pn7m343cuc760d5m2o",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-07.webp",
+          "bytes": 71582,
+          "sha256": "5eef599022299d665957af7576daf7be2464eafbd43b6ea6b0041c94fe48155b"
+        },
+        {
+          "source_index": 8,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a505pn7m343cuc7e3dr558",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-08.webp",
+          "bytes": 60734,
+          "sha256": "6f5c83d14e3698402ccd4e8adc3d516b544970e0f4e3b787f15b59da2264166f"
+        },
+        {
+          "source_index": 9,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a605pn7m343cuc7m96nktg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-09.webp",
+          "bytes": 111888,
+          "sha256": "ddc2cf04a9801cbfd7fff5dd43f40a213c52db1fe2540885cd1879127d7eebba"
+        },
+        {
+          "source_index": 10,
+          "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a5g5pn7m343cuc722g0eto",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-01/page-10.webp",
+          "bytes": 71774,
+          "sha256": "801c08229061c18958a06afa8333d7448155cf084e59ae6a0ee3ce83726f64c3"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/food-01/source-screenshot.png",
+        "status": "saved",
+        "bytes": 1534674
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "food-02",
+      "category": "food",
+      "title": "静安寺牛马发现了前任留的隐藏文件",
+      "source_url": "https://www.xiaohongshu.com/explore/6a7da334000000003302e623",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "静安寺牛马发现了前任留的隐藏文件",
+      "declared_image_count": 5,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo605pnfhntnc3rc88rhud0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-02/page-01.webp",
+          "bytes": 94384,
+          "sha256": "623cc087a46771131a706c1ccc6aaa61c21b7d5bc34706ba96812cbcfd76931f"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo4g5pnfhntnc3rck261cq0",
+          "status": "saved",
+          "width": 576,
+          "height": 769,
+          "format": "webp",
+          "path": "assets/cases/food-02/page-02.webp",
+          "bytes": 125294,
+          "sha256": "95d32e1169b650bec0922e60ffd9d02a00ead170900d92747e8cb5b94795df2a"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo5g5pnfhntnc3rcl2u9cu0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-02/page-03.webp",
+          "bytes": 132268,
+          "sha256": "69d3b4f6624cb9ac73fc9e28d5f9c4dd0f41c944db454c3c107a29f83547e6cc"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo505pnfhntnc3rcvkvfnq0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-02/page-04.webp",
+          "bytes": 65388,
+          "sha256": "dea4108cb34a198c924083af08da1d8711b5262e5ce3c84cb475fa68c73abe1e"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo6g5pnfhntnc3rc73dv0gg",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/food-02/page-05.webp",
+          "bytes": 80406,
+          "sha256": "93a82e710b319d215a3ab1997fa7bb814b628a2b2c0d19efac0ebf3a4813cf76"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/food-02/source-screenshot.png",
+        "status": "saved",
+        "bytes": 955492
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "food-03",
+      "category": "food",
+      "title": "TF四代五公青岛（吃好喝好版）",
+      "source_url": "https://www.xiaohongshu.com/explore/6a76cc6a0000000025005d8a",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "TF四代五公青岛（吃好喝好版）",
+      "declared_image_count": 5,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu5g5ocovu740h84chse440",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-03/page-01.webp",
+          "bytes": 119436,
+          "sha256": "2f41ef444e1352dea929b874892b26e4e6c9cae039af106cd3ca819a3a72f49a"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu6g5ocovu740h84bf1m7lo",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-03/page-02.webp",
+          "bytes": 94680,
+          "sha256": "872385a5796f8d5353d791215298830552a7483f8dce6f3e5b37bf022b107cdf"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu605ocovu740h84hce60q8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-03/page-03.webp",
+          "bytes": 128944,
+          "sha256": "352097dbdef02dfa9f97302d514bc11b0a9283cd24c17e42eeed878ee0bdf32d"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu405ocovu740h84bqfhmn0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-03/page-04.webp",
+          "bytes": 68696,
+          "sha256": "199deeedd37a2cc6d80f6d0a3e95b32dbb69e45765a9da93a15f0bb2acea8643"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323jmll9hnu505ocovu740h84alu04do",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/food-03/page-05.webp",
+          "bytes": 125156,
+          "sha256": "09384afba4caedee6a3bf63e75d39a2864f0f1a36ad0eb82cd98232b460ff8c0"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/food-03/source-screenshot.png",
+        "status": "saved",
+        "bytes": 1169126
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "regional-01",
+      "category": "regional",
+      "title": "当你成为江苏的孩子： - 小红书",
+      "source_url": "https://www.xiaohongshu.com/explore/6a7afffa0000000025007eb7",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "当你成为江苏的孩子：",
+      "declared_image_count": 11,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7acg5oe1mgck1hrmsromesg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-01.webp",
+          "bytes": 48142,
+          "sha256": "eeb199c0e52ba69de7ab38e6b1782049cac20895182e9bf62082eb894b740d17"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7a9g5oe1mgck1hrms6v3g1g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-02.webp",
+          "bytes": 50372,
+          "sha256": "f7b98c52be583edf09dfa6c10499d883e1ba58ac1b9456871471cc320c4aa8fb"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7abg5oe1mgck1hrmb9n5n18",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-03.webp",
+          "bytes": 65346,
+          "sha256": "572d2bc941fb684a9d7dda60783139ac2f185f0717a449b0c2ec34d693c7fb77"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7ad05oe1mgck1hrmim4d108",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-04.webp",
+          "bytes": 59226,
+          "sha256": "84c98fa720be01bd2c2c209c74657452b15a5e503decd1fed5f38350e96afa6e"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7aa05oe1mgck1hrmbpcfq40",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-05.webp",
+          "bytes": 28192,
+          "sha256": "a32396a84ea0b3aa92fd979a07ac7000374121baa2138502883a2a87bee20966"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7aag5oe1mgck1hrmt2q7t20",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-06.webp",
+          "bytes": 66740,
+          "sha256": "c39f90415d3efa0a6429cafe6776f97cfd0c0caf0c20d813f0aadfffdc094f61"
+        },
+        {
+          "source_index": 7,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7ab05oe1mgck1hrmasmuq8g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-07.webp",
+          "bytes": 53828,
+          "sha256": "52e40d27fa5d908874f6d374f920595a89830996d9ff498a1a14794d79714e49"
+        },
+        {
+          "source_index": 8,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7ac05oe1mgck1hrm7grj480",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-08.webp",
+          "bytes": 68660,
+          "sha256": "611795be50ad3c07ecef3c559672e889a9e93a33b10c347f3007a10351d30624"
+        },
+        {
+          "source_index": 9,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008323rhabrink605oe1mgck1hrmcc20dig",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-09.webp",
+          "bytes": 80262,
+          "sha256": "cb7a320891dc4c3e6a4a86c1f6d74f5691f137315eebeabca8e50897a9b6f5e0"
+        },
+        {
+          "source_index": 10,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008323rhabrink4g5oe1mgck1hrmfv7m1jo",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-10.webp",
+          "bytes": 86798,
+          "sha256": "cbf165ecbb99b5fbf72b03bcace9998b43d022081bd26fe53458af6f274c04a3"
+        },
+        {
+          "source_index": 11,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008323rhabrink2g5oe1mgck1hrmbffp0q8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-01/page-11.webp",
+          "bytes": 129970,
+          "sha256": "6e3f42fa9ee6c5cd3115a8d470f53750c75c036e456d40c21b0e969d52a766af"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/regional-01/source-screenshot.png",
+        "status": "saved",
+        "bytes": 400855
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "regional-02",
+      "category": "regional",
+      "title": "温州人一生要守护的东西……",
+      "source_url": "https://www.xiaohongshu.com/explore/6abde42f000000000202a220",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "温州人一生要守护的东西……",
+      "declared_image_count": 5,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg325pe03pd4qg05pt7asv3lu7pdboquoo",
+          "status": "saved",
+          "width": 576,
+          "height": 843,
+          "format": "webp",
+          "path": "assets/cases/regional-02/page-01.webp",
+          "bytes": 48138,
+          "sha256": "bdbb15021f85b7059051b72a4f690e03836c78e2fbe15cdf9224a2acb1f4fe75"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325p47bab5g4g5pt7asv3lu7p99n4s78",
+          "status": "saved",
+          "width": 576,
+          "height": 843,
+          "format": "webp",
+          "path": "assets/cases/regional-02/page-02.webp",
+          "bytes": 39058,
+          "sha256": "25d944dc4fb20bc938c1eaed029d4db741b6682dd941f91a7dd3140dc75aa511"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325p47bab5g005pt7asv3lu7pm8lvp98",
+          "status": "saved",
+          "width": 576,
+          "height": 843,
+          "format": "webp",
+          "path": "assets/cases/regional-02/page-03.webp",
+          "bytes": 37470,
+          "sha256": "92b328ff3108939e5f3ec2e6a32c1cc94c3f0df99a4cf9d27b08800249fea651"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg325pe03pd4qig5pt7asv3lu7p8k1o5og",
+          "status": "saved",
+          "width": 576,
+          "height": 843,
+          "format": "webp",
+          "path": "assets/cases/regional-02/page-04.webp",
+          "bytes": 71776,
+          "sha256": "69527a832ab5cce36fac259bc5d9ec51f043815582739adc8dedb62026857a98"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325p47bab5g205pt7asv3lu7p0kib2ug",
+          "status": "saved",
+          "width": 576,
+          "height": 843,
+          "format": "webp",
+          "path": "assets/cases/regional-02/page-05.webp",
+          "bytes": 49412,
+          "sha256": "91edda093d75fdb089194fbd020cac5d15197b4ceb52d63893cb3380900f1c16"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/regional-02/source-screenshot.png",
+        "status": "saved",
+        "bytes": 407558
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "regional-03",
+      "category": "regional",
+      "title": "当开局出生在广东be like： - 小红书",
+      "source_url": "https://www.xiaohongshu.com/explore/6a82dffb0000000025006768",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "当开局出生在广东be like：",
+      "declared_image_count": 6,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u505o88vv3gbk0m14tsqu8",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/regional-03/page-01.webp",
+          "bytes": 46418,
+          "sha256": "afd824bc72a183bd6211eaa753cf4dc25469bc97aa06bd839fd91b86a047d067"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u105o88vv3gbk0m7vsvt08",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/regional-03/page-02.webp",
+          "bytes": 47198,
+          "sha256": "f56b9aab251bb71a358f46c72f1d98cc0dc7601d6f24bda57370d78025e01d75"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u3g5o88vv3gbk0mmhs07ro",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/regional-03/page-03.webp",
+          "bytes": 62068,
+          "sha256": "5ec55f487a1546c42651b4ea76e44eafe5e82662b5ff5b9386ef2f029b19fc56"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u4g5o88vv3gbk0m67e7apg",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/regional-03/page-04.webp",
+          "bytes": 56102,
+          "sha256": "a89620b28f1f4f5f1a1962707babdab36bdf678c770a64dee2dfb88ad37fdeb0"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u1g5o88vv3gbk0m1mph6ag",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/regional-03/page-05.webp",
+          "bytes": 59962,
+          "sha256": "832e6535a414e4157f27bdf5cb8b7b429901bc934dc2fe6aa4b2bbf36e1300ae"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u605o88vv3gbk0m09t8vko",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/regional-03/page-06.webp",
+          "bytes": 67512,
+          "sha256": "2613c81db06be48626a6c380fb9844e4e02f537e79b987360233eec996a4ddad"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/regional-03/source-screenshot.png",
+        "status": "saved",
+        "bytes": 349725
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "regional-04",
+      "category": "regional",
+      "title": "属于上海人的小时候",
+      "source_url": "https://www.xiaohongshu.com/explore/6ac9f5060000000012035ae0",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "属于上海人的小时候",
+      "declared_image_count": 1,
+      "declared_video_count": 6,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg3264t861ekac05p1pdfcjjleghf5tee8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-04/page-01.webp",
+          "bytes": 10018,
+          "sha256": "a97e5a840031298786e699d75234191f355aa47f6cacedb1ffeea33b9c1df659"
+        }
+      ],
+      "videos": [
+        {
+          "source_index": 1,
+          "source_url": "http://sns-v11.rednotecdn.com/stream/1/110/86/01eac9f506244e8d01037001a126da6baa_86.mp4",
+          "status": "saved",
+          "path": "assets/cases/regional-04/video-01.mp4",
+          "bytes": 668298,
+          "sha256": "f495f782f5e56787b88e5383ab8f1e6e3e3137e9c1deb7b7d3c3a3e9ce115f85",
+          "width": 720,
+          "height": 960,
+          "duration_seconds": 16.275737
+        },
+        {
+          "source_index": 2,
+          "source_url": "http://sns-v27.rednotecdn.com/stream/1/110/86/01eac9f506244e8d01037001a126da6baa_86.mp4",
+          "status": "saved",
+          "path": "assets/cases/regional-04/video-01.mp4",
+          "bytes": 668298,
+          "sha256": "f495f782f5e56787b88e5383ab8f1e6e3e3137e9c1deb7b7d3c3a3e9ce115f85",
+          "duplicate_of": "assets/cases/regional-04/video-01.mp4"
+        },
+        {
+          "source_index": 3,
+          "source_url": "http://sns-v11.rednotecdn.com/stream/1/110/521/01eac9f506244e8d01037001a124e753ba_521.mp4",
+          "status": "saved",
+          "path": "assets/cases/regional-04/video-03.mp4",
+          "bytes": 1161097,
+          "sha256": "f2491ba8b4a48685997ea9887f88734516dff4c2b9a3c0502ed24cbe298aeef5",
+          "width": 1080,
+          "height": 1440,
+          "duration_seconds": 16.275737
+        },
+        {
+          "source_index": 4,
+          "source_url": "http://sns-v27.rednotecdn.com/stream/1/110/521/01eac9f506244e8d01037001a124e753ba_521.mp4",
+          "status": "saved",
+          "path": "assets/cases/regional-04/video-03.mp4",
+          "bytes": 1161097,
+          "sha256": "f2491ba8b4a48685997ea9887f88734516dff4c2b9a3c0502ed24cbe298aeef5",
+          "duplicate_of": "assets/cases/regional-04/video-03.mp4"
+        },
+        {
+          "source_index": 5,
+          "source_url": "http://sns-v11.rednotecdn.com/stream/1/110/258/01eac9f506244e8d01037001a124e53250_258.mp4",
+          "status": "saved",
+          "path": "assets/cases/regional-04/video-05.mp4",
+          "bytes": 649759,
+          "sha256": "f5668982e5c49c122dc38a571d921821ea030938ef0ea1ba3a303e0f34bca396",
+          "width": 720,
+          "height": 960,
+          "duration_seconds": 16.275737
+        },
+        {
+          "source_index": 6,
+          "source_url": "http://sns-v27.rednotecdn.com/stream/1/110/258/01eac9f506244e8d01037001a124e53250_258.mp4",
+          "status": "saved",
+          "path": "assets/cases/regional-04/video-05.mp4",
+          "bytes": 649759,
+          "sha256": "f5668982e5c49c122dc38a571d921821ea030938ef0ea1ba3a303e0f34bca396",
+          "duplicate_of": "assets/cases/regional-04/video-05.mp4"
+        }
+      ],
+      "screenshot": {
+        "path": "assets/cases/regional-04/source-screenshot.png",
+        "status": "saved",
+        "bytes": 176498
+      },
+      "frames": [
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-01.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 0.0,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "03b2f720b466f43f210936fd77c6f618861c7ec6ed22f22e9d7286de0328253c"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-02.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 2.304,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "707ccb5743238a1c4f19e6671e8299fc86180fc4e15df52b20c0bef68186e082"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-03.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 4.607,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "6035158a072dc7235f2e273dce965f2912010b279ab12edd1e0b7a195d732244"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-04.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 6.911,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "4bf07a28f4310e2cdd461b5e891a10a62e294d84aa38fd5b8e5e51fdff7563e3"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-05.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 9.215,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "fb89de1b71fba7bdcf1ca32a4d9cd71985a43601dce80f6e4c9fb0d85eb6f6d5"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-06.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 11.518,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "915086ba582b89f0806116bfebb5b0d8adaa19f71c32db383af9a637891e94ed"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-07.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 13.822,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "6d511bb7bd8c4b086b46b47898e89f17cf46ff0e55b0169809a6e011e4a99d31"
+        },
+        {
+          "status": "saved",
+          "path": "assets/cases/regional-04/frames/frame-08.jpg",
+          "source_video": "assets/cases/regional-04/video-03.mp4",
+          "timestamp_seconds": 16.126,
+          "width": 1080,
+          "height": 1440,
+          "sha256": "41b390bccc2ca407cbebcdbc719b7936772525158e335ee06c631073b9de2683"
+        }
+      ],
+      "video_note": "6个资源地址去除字节级重复后保留3个编码文件；来自同一笔记，不代表6条独立视频。关键帧从像素最高的一份提取。",
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "regional-05",
+      "category": "regional",
+      "title": "深圳每个月固定支出4000算高吗？",
+      "source_url": "https://www.xiaohongshu.com/explore/6a7b086e000000002701ebab",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "深圳每个月固定支出4000算高吗？",
+      "declared_image_count": 4,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnuk05pefcv53clsg2e0e02g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-05/page-01.webp",
+          "bytes": 58608,
+          "sha256": "a766204220a9ee6e747045cf4e7f85ece94cd2ea002c7bb89b14ed73e768348b"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnui05pefcv53clsgpukcfo0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-05/page-02.webp",
+          "bytes": 106134,
+          "sha256": "678dd3a0462d4554f6818dc0407c71c66373662d96788858fadd50cc22391a33"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnuh05pefcv53clsge8ttpag",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-05/page-03.webp",
+          "bytes": 115676,
+          "sha256": "eddccd4490eeed4138323c63a083ce8ba842c0ccd7ec379bbe51f0fae9896b84"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnuhg5pefcv53clsg2luog80",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-05/page-04.webp",
+          "bytes": 98190,
+          "sha256": "f20daa3fe4ae77628ff246488ab4137e2886dd12e7caf589a2014886862fcc50"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/regional-05/source-screenshot.png",
+        "status": "saved",
+        "bytes": 283097
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "regional-06",
+      "category": "regional",
+      "title": "这是只有闽南人才懂笑点在哪的一集：",
+      "source_url": "https://www.xiaohongshu.com/explore/6abde36f000000000200d40a",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "这是只有闽南人才懂笑点在哪的一集：",
+      "declared_image_count": 4,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325p2iudel6605np505508j1m1m6hsdo",
+          "status": "saved",
+          "width": 576,
+          "height": 766,
+          "format": "webp",
+          "path": "assets/cases/regional-06/page-01.webp",
+          "bytes": 30856,
+          "sha256": "67afff162f1fa00e2849e95ee0be49ce2b73ba7366c771d4e7f054bf6d26b06e"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325qac94vkq205np505508j1majp0rf8",
+          "status": "saved",
+          "width": 576,
+          "height": 760,
+          "format": "webp",
+          "path": "assets/cases/regional-06/page-02.webp",
+          "bytes": 15154,
+          "sha256": "6fc155acf9c81edd0c883e19fd9a82e67e83f0d989a201a37acf2174d78a94b5"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325p2iudel66g5np505508j1m7pf4rao",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-06/page-03.webp",
+          "bytes": 98196,
+          "sha256": "d8e7d768a7e8b2658e4d75efb3fcd2a7e9ff8885175a52d31fb2e6891842486e"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g008325qao7ejlg005np505508j1mjp99rlo",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/regional-06/page-04.webp",
+          "bytes": 53102,
+          "sha256": "c8e3f9335678e75b07714a83bc305e201b05c5ce299116f1d08b327dbb5770fb"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/regional-06/source-screenshot.png",
+        "status": "saved",
+        "bytes": 317981
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "guide-01",
+      "category": "guide",
+      "title": "对自己的南京穷游攻略满意到睡不着觉。。。",
+      "source_url": "https://www.xiaohongshu.com/explore/69d8a6ff0000000023005234",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "对自己的南京穷游攻略满意到睡不着觉。。。",
+      "declared_image_count": 6,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg321i0elmfna6g5nr5bk00bm5iq0r0pbg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-01/page-01.webp",
+          "bytes": 138508,
+          "sha256": "65427069da314eb34899ad63b2ac5999451702f06e708e1e4631b902001b1c07"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjqcg5nr5bk00bm5i193rmho",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-01/page-02.webp",
+          "bytes": 131930,
+          "sha256": "87424c143898219e5f3947bd7a681281e47392abdcaef1712e6a331b7895fb58"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjqb05nr5bk00bm5iefgf7a0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-01/page-03.webp",
+          "bytes": 111552,
+          "sha256": "223698fc034aaa1a281055f72af8194851b7c9914bbf000a656928fd3cb16225"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjq9g5nr5bk00bm5irpqj2so",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-01/page-04.webp",
+          "bytes": 139248,
+          "sha256": "8ebda89792ab9637d557c17ce84f107923a31e5a7da7fecd799e730b642368f1"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg321i0elmfna605nr5bk00bm5invkc7t8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-01/page-05.webp",
+          "bytes": 61872,
+          "sha256": "443b1be73440223df77bd00c6959b3e39d78e9cbfd084d1aa25efa15d6ab4d94"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g2sg31up8it1gjqbg5nr5bk00bm5iid7bm10",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-01/page-06.webp",
+          "bytes": 88054,
+          "sha256": "6873b77c36cedd7dcda23cfa1a1f433dc00703bffc6b734ec06ecd69d01ff342"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/guide-01/source-screenshot.png",
+        "status": "saved",
+        "bytes": 1433275
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "guide-02",
+      "category": "guide",
+      "title": "落地南京72小时吃了10顿！！！附店名",
+      "source_url": "https://www.xiaohongshu.com/explore/69df39a0000000001b020388",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "落地南京72小时吃了10顿！！！附店名",
+      "declared_image_count": 9,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii6g5nr5bk00bm5ioonkvfo",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-01.webp",
+          "bytes": 163484,
+          "sha256": "b67c2db6118c8783ba2c1537d25d7163abb02b5c770af552b876a7791fe53618"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii5g5nr5bk00bm5i0inft5g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-02.webp",
+          "bytes": 104796,
+          "sha256": "893ede5b92e96dfe593bf6ee8bf474640c7922922a11e665e4c12b5b91673844"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii005nr5bk00bm5iqbv2ea0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-03.webp",
+          "bytes": 108520,
+          "sha256": "99567c2f0362f13b72321a090636cd0ebec134b36b034a9494b9ae7519dfd683"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii305nr5bk00bm5i1pt4ldg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-04.webp",
+          "bytes": 113080,
+          "sha256": "3666533a88d2d318be3eb352ece0f2e6b6a3a117b910b72e387e9f332cee451b"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii105nr5bk00bm5i0tq6id0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-05.webp",
+          "bytes": 130566,
+          "sha256": "eae3872f09c8d210e032bc4ffee20f2547c29b35411da213e93d4423a89ac5af"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii405nr5bk00bm5iclhobp8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-06.webp",
+          "bytes": 76914,
+          "sha256": "b78a32a441ee6ae7b83ce0db5dfea62096bdb3dc28d88ac55c6b998d6b7ee1c1"
+        },
+        {
+          "source_index": 7,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii4g5nr5bk00bm5ienv0o5o",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-07.webp",
+          "bytes": 74044,
+          "sha256": "bb98bd40a831256547a5894cb08748ebefac594d6e8ff707359e1b06b77f68f2"
+        },
+        {
+          "source_index": 8,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii505nr5bk00bm5i9u6t0dg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-08.webp",
+          "bytes": 85002,
+          "sha256": "9079fd42b9139b189eb9628cf2d793ea3069df7cbe8690d1f2dfd082c21e2fdd"
+        },
+        {
+          "source_index": 9,
+          "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii205nr5bk00bm5i2ahu2v8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-02/page-09.webp",
+          "bytes": 80132,
+          "sha256": "ca7389fb323063fbc60e2b7d04cb2474a3961772608adfcfb7a6967ad0b340fb"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/guide-02/source-screenshot.png",
+        "status": "saved",
+        "bytes": 1610898
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "guide-03",
+      "category": "guide",
+      "title": "春节下一站📍福州｜我的两日旅游攻略",
+      "source_url": "https://www.xiaohongshu.com/explore/69898347000000000d009d22",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "春节下一站📍福州｜我的两日旅游攻略（纯",
+      "declared_image_count": 10,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2605nr5bk00bm5ij6khugg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-01.webp",
+          "bytes": 165296,
+          "sha256": "239642406f687d019a636245d51ff796f24fcfb70325d2b78c945e976a137c9f"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom25g5nr5bk00bm5iht7su30",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-02.webp",
+          "bytes": 149498,
+          "sha256": "51141d46413e6757fcf777e4e20f42023728b1d4c51df316cb68ca26a490c5c6"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2005nr5bk00bm5i06me0mg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-03.webp",
+          "bytes": 95372,
+          "sha256": "b20e69f18e94249fb16ab0fd6a25cdd851dee518278d14ef18354789f7c766fb"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2205nr5bk00bm5iu9chg7g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-04.webp",
+          "bytes": 131486,
+          "sha256": "b7a183eb2511d377834adcb3da93da1353f92ecb0144784c69001b2cb9911452"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom22g5nr5bk00bm5ihdm9tsg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-05.webp",
+          "bytes": 95776,
+          "sha256": "2bda9d3b289e27e0f5ef9b24f77ac760ad69c2e4c5827b08abf2876cc57f1c7a"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2305nr5bk00bm5ilcsrhgo",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-06.webp",
+          "bytes": 125396,
+          "sha256": "66562e3e1009f94c93e94c0be829d16399be11bcfd4950b68dc7a48476a1f269"
+        },
+        {
+          "source_index": 7,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2405nr5bk00bm5i59npig8",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-07.webp",
+          "bytes": 150798,
+          "sha256": "5e4a28d14212f00b8d4e674510e26625444e6c0555c370ada57c1436b3659ad7"
+        },
+        {
+          "source_index": 8,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom2505nr5bk00bm5ik7acscg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-08.webp",
+          "bytes": 76922,
+          "sha256": "dc36441267053d1f251a65ebfadd15869469b5f75e5d52fe52bfe47fe6d22338"
+        },
+        {
+          "source_index": 9,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom23g5nr5bk00bm5ieo7lh4g",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-09.webp",
+          "bytes": 93028,
+          "sha256": "80b83561a8d8d16f3c38449281f0b32d9588f0a005fd758a08671a0da9890447"
+        },
+        {
+          "source_index": 10,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k031sbvfloom26g5nr5bk00bm5isrkun70",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-03/page-10.webp",
+          "bytes": 94206,
+          "sha256": "84ee4ed50a4257406bc711b4023b17959fab2adf3fd9baec1b2eaa075c31633a"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/guide-03/source-screenshot.png",
+        "status": "saved",
+        "bytes": 1610235
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    },
+    {
+      "id": "guide-04",
+      "category": "guide",
+      "title": "南京两日游省钱旅游攻略🈶️！懒人直接抄",
+      "source_url": "https://www.xiaohongshu.com/explore/6aa8f6da0000000026032bc5",
+      "snapshot_date": "2026-10-19",
+      "detail_fetched": true,
+      "title_from_detail": "南京两日游省钱旅游攻略🈶️！懒人直接抄",
+      "declared_image_count": 6,
+      "declared_video_count": 0,
+      "images": [
+        {
+          "source_index": 1,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1g1juig5os9fh18t9irv82mjtg",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-04/page-01.webp",
+          "bytes": 65066,
+          "sha256": "3cc082dc0f5f82d8e38588ba78d168e89a9b32f67ec279c01e7cec66e0be3597"
+        },
+        {
+          "source_index": 2,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u6g5os9fh18t9ir3a7l9fo",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-04/page-02.webp",
+          "bytes": 53164,
+          "sha256": "643e045618b60326294d8efd09eb2fa7247c1a12240fd63715a120998452023d"
+        },
+        {
+          "source_index": 3,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u505os9fh18t9ir2kpo7o0",
+          "status": "saved",
+          "width": 576,
+          "height": 768,
+          "format": "webp",
+          "path": "assets/cases/guide-04/page-03.webp",
+          "bytes": 56594,
+          "sha256": "0e6ca00fb373da5b853dcd038259bbb5de2a598b86e568f4e75a42c457e92e9b"
+        },
+        {
+          "source_index": 4,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u3g5os9fh18t9ir850fioo",
+          "status": "saved",
+          "width": 576,
+          "height": 769,
+          "format": "webp",
+          "path": "assets/cases/guide-04/page-04.webp",
+          "bytes": 152304,
+          "sha256": "3b196823d4a69c65ee4b81191d0574529e2fb092b75f6432ff6f6746b294545c"
+        },
+        {
+          "source_index": 5,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u4g5os9fh18t9irr3tflj0",
+          "status": "saved",
+          "width": 576,
+          "height": 766,
+          "format": "webp",
+          "path": "assets/cases/guide-04/page-05.webp",
+          "bytes": 58946,
+          "sha256": "0acbeb96e4a64db5035284828c7e92e9d141bf776f8c00af4ccb177df6e88736"
+        },
+        {
+          "source_index": 6,
+          "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u605os9fh18t9irhevolko",
+          "status": "saved",
+          "width": 576,
+          "height": 767,
+          "format": "webp",
+          "path": "assets/cases/guide-04/page-06.webp",
+          "bytes": 45906,
+          "sha256": "cdedcfd1083fd4c9bb19e3ce4551713fc534cccd34d65febf7461a9ad664416d"
+        }
+      ],
+      "videos": [],
+      "screenshot": {
+        "path": "assets/cases/guide-04/source-screenshot.png",
+        "status": "saved",
+        "bytes": 472729
+      },
+      "frames": [],
+      "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+    }
+  ]
+}

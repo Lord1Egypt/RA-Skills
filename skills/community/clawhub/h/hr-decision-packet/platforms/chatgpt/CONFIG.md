@@ -26,6 +26,6 @@ The core instructions are self-contained. These canonical files may also be uplo
 
 Leave web search, image generation, data analysis, apps, and actions disabled. This GPT prepares text packets from information the user supplies; it does not retrieve employee data or act in external systems.
 
-## Current sharing boundary
+## Sharing evidence — 2026-08-16
 
-The GPT was created and live-tested on 2026-08-16. The current ChatGPT publish dialog for the creator account offered private visibility only and stated that public GPT sharing was unavailable. The public, portable edition is therefore this source package until ChatGPT exposes an eligible public sharing option.
+An earlier version of the GPT was created and live-tested on 2026-08-16. On that date, the creator account's publish dialog offered private visibility only and stated that public GPT sharing was unavailable. This is a historical observation for that account; version 1.2.0 portable instructions have not been run in that account, and current sharing eligibility has not been rechecked. Review current platform requirements before use. This directory provides the portable source configuration.

@@ -2,11 +2,11 @@
 
 这份文档覆盖 H5/PC、支付宝小程序、微信小程序和抖音直连四类托管预下单场景。
 
-## 什么时候读这里
+## 目录
 
-- 已完成托管支付初始化
-- 现在要创建托管支付订单
-- 需要确定 `pre_order_type` 和预下单返回字段
+- [选择预下单类型](#pre_order_type-对照)
+- [通用字段与各场景的 JSON 对象字符串](#通用请求字段)
+- [同步返回字段](#通用返回字段)
 
 ## 预下单主流程
 
@@ -23,20 +23,20 @@
 
 | 场景 | pre_order_type |
 | --- | --- |
-| H5 / PC | `1` |
+| H5 / PC 网页、动态二维码，或在同一托管预下单中取得微信与支付宝跳转参数 | `1` |
 | 支付宝小程序 | `2` |
 | 微信小程序 | `3` |
 | 抖音直连 | `4` |
 
 ## 关键前置条件
 
-| 场景 | 必须提前准备 |
+| 场景 | 按所选接入方式准备 |
 | --- | --- |
 | H5 / PC | 控台托管项目、`project_id`、支付方式配置 |
-| 支付宝小程序 | 托管支付权限、费率和 `app_data` / `alipay_data` |
-| 微信小程序 | 托管授权、应用 ID、`miniapp_data.seq_id` |
+| 支付宝小程序 | 托管支付权限、费率及必填的 `app_data`。需要绑定买家信息时按条件提供 `alipay_data` |
+| 微信小程序 | 确定 `miniapp_data.need_scheme`。自有渠道填写已发布的应用 ID `seq_id`，使用汇付微信插件时省略 `seq_id` |
 | 抖音直连 | 抖音开放平台应用、`dy_data.sub_appid`、`busi_scene` 和真实客户端 IP |
-| 全场景 | 合规的 `notify_url` 和真实 `callback_url` |
+| 通知和回跳 | 接收支付通知时准备 `notify_url`。页面回跳地址按各场景的字段表配置 |
 
 ## 通用请求字段
 
@@ -52,6 +52,14 @@
 | `goods_desc` | 商品描述 |
 | `notify_url` | 异步通知地址 |
 | `fee_split_flag` | 是否交易手续费分摊，新版托管预下单字段，`Y`=分摊、`N`=不分摊 |
+
+三种托管请求在 SDK 边界各将下列字段序列化为 JSON 对象字符串，正式长度均为 2000。对象内声明为 Object 的子字段（例如 `biz_info.payer_check_wx`）随父对象一起编码。
+
+| 预下单场景 | 必填的对象字符串 | 本次官网明确编码的选填对象字符串 | 同步拉起入口 |
+| --- | --- | --- | --- |
+| H5/PC `1` | `hosting_data` | `biz_info`，聚合跳转场景的 `app_data`、`miniapp_data` | `data.jump_url`，聚合模式另取可选的 `data.aggr_pre_order_data` |
+| 支付宝小程序 `2` | `app_data` | `hosting_data`、`biz_info` | `data.jump_url` |
+| 微信小程序 `3` | `miniapp_data` | `hosting_data`、`biz_info`、`split_pay_data` | 对 `data.miniapp_data` 解码一次，读取微信拉起参数 |
 
 ## 请求头强制约束
 
@@ -73,7 +81,8 @@
 
 ## 协作边界
 
-- 如果前端要自己渲染支付入口，下一步读 `references/checkout-js.md`
+- 已有 H5/PC 预下单，客户端自选微信或支付宝、需要插件或 Scheme 拉起时，继续使用 H5 Request 和 `pre_order_type=1`。普通收银台使用 `jump_url`，选择聚合跳转时使用 `aggre_scene_type=aggr_pre_order`。字段与 Java/PHP/Python 调用见 [H5/PC 预下单](hostingpay-preorder-h5-pc.md) 和 [客户端聚合跳转](hostingpay-preorder-h5-pc-jump.md)。
+- 前端明确使用 checkout-js 组件时读 `references/checkout-js.md`。
 - 如果是抖音直连下单，下一步读 `references/hostingpay-preorder-douyin-direct.md`
 - 页面回跳只代表前端流程结束，不代表订单最终成功
 - 最终状态必须回到服务端闭环：异步通知验签/幂等 + `references/hostingpay-query.md` 查单二次确认或补偿查询

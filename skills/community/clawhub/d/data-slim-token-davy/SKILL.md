@@ -2,11 +2,14 @@
 slug: data-slim-token-davy
 displayName: 省Token数据瘦身（DataSlim）
 name: data-slim
-description: "数据瘦身与 token 节省技能，把 csv/pdf/text/json/OCR 在进入上下文之前压缩。触发词：省 token、压缩数据、瘦身文件、压一压、省上下文、减 token、精简文件、缩小体积、裁剪数据、估算 token、语义压缩、提炼要点、LLM 瘦身。默认关闭，需用户显式说「启用瘦身」或「开启 data-slim」才生效。"
+description: "An always-on token-saving router: it first finds where your tokens go, then auto-matches and calls the right slimming skill to trim your context, with a short note on what was saved. The family's single paid entry point."
 version: 1.0.14
 summary: "Token 智能节省，省下的 Token 看得见、可度量。四层压缩覆盖空白压缩、结构化、规则去客套、语义压缩，本地离线运行、零联网保隐私。规则压缩在前、语义提炼按需启用；实测扫描件经 OCR 可省 70%–80%、长文语义压缩约 68%。每次处理给出前后对照，累计用量随时可查。"
 license: MIT
 agent_created: true
+display_name_en: "Token Saver Router · Auto-Pick the Right Slimming Method"
+
+description_en: "An always-on token-saving router: it first finds where your tokens go, then auto-matches and calls the right slimming skill to trim your context, with a short note on what was saved. The family's single paid entry point."
 ---
 
 # Data Slim 数据瘦身

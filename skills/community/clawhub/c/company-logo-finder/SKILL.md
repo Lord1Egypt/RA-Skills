@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Needs network access to the company's website and proofscene.com. Works on its own, with the Proofscene MCP server (https://proofscene.com/api/mcp, no sign-in) or with a Proofscene API key in PROOFSCENE_API_KEY. Python 3.9+ for the bundled scripts."
 metadata:
   author: Proofscene
-  version: "1.0.4"
+  version: "1.0.6"
   homepage: "https://proofscene.com/tools/logo-finder/"
 ---
 

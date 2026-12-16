@@ -1,0 +1,694 @@
+{
+ "source": "传染病学（第10版）",
+ "total_terms": 172,
+ "terms": [
+  {
+   "term": "诊断",
+   "frequency": 14
+  },
+  {
+   "term": "诊断标准",
+   "frequency": 9
+  },
+  {
+   "term": "预防",
+   "frequency": 9
+  },
+  {
+   "term": "治疗",
+   "frequency": 6
+  },
+  {
+   "term": "梅毒",
+   "frequency": 5
+  },
+  {
+   "term": "抗病毒治疗",
+   "frequency": 5
+  },
+  {
+   "term": "传播途径",
+   "frequency": 4
+  },
+  {
+   "term": "脊髓灰质炎",
+   "frequency": 4
+  },
+  {
+   "term": "鉴别诊断",
+   "frequency": 4
+  },
+  {
+   "term": "隔离",
+   "frequency": 4
+  },
+  {
+   "term": "临床分型",
+   "frequency": 3
+  },
+  {
+   "term": "分期",
+   "frequency": 3
+  },
+  {
+   "term": "抗菌治疗",
+   "frequency": 3
+  },
+  {
+   "term": "人工肝",
+   "frequency": 3
+  },
+  {
+   "term": "用药方案",
+   "frequency": 3
+  },
+  {
+   "term": "肾综合征出血热",
+   "frequency": 3
+  },
+  {
+   "term": "抗菌药物",
+   "frequency": 3
+  },
+  {
+   "term": "传染病",
+   "frequency": 3
+  },
+  {
+   "term": "传染病预防",
+   "frequency": 3
+  },
+  {
+   "term": "立克次体病",
+   "frequency": 3
+  },
+  {
+   "term": "恙虫病",
+   "frequency": 3
+  },
+  {
+   "term": "疟疾",
+   "frequency": 3
+  },
+  {
+   "term": "弓形虫病",
+   "frequency": 3
+  },
+  {
+   "term": "寄生虫病",
+   "frequency": 3
+  },
+  {
+   "term": "钩虫病",
+   "frequency": 3
+  },
+  {
+   "term": "感染微生态学",
+   "frequency": 3
+  },
+  {
+   "term": "HIV",
+   "frequency": 2
+  },
+  {
+   "term": "高危人群",
+   "frequency": 2
+  },
+  {
+   "term": "消毒",
+   "frequency": 2
+  },
+  {
+   "term": "医院感染控制",
+   "frequency": 2
+  },
+  {
+   "term": "结核病",
+   "frequency": 2
+  },
+  {
+   "term": "肝衰竭",
+   "frequency": 2
+  },
+  {
+   "term": "适应证",
+   "frequency": 2
+  },
+  {
+   "term": "血液净化",
+   "frequency": 2
+  },
+  {
+   "term": "青霉素",
+   "frequency": 2
+  },
+  {
+   "term": "流感",
+   "frequency": 2
+  },
+  {
+   "term": "念珠菌病",
+   "frequency": 2
+  },
+  {
+   "term": "病原学检查",
+   "frequency": 2
+  },
+  {
+   "term": "疗程",
+   "frequency": 2
+  },
+  {
+   "term": "流行病学",
+   "frequency": 2
+  },
+  {
+   "term": "实验室诊断",
+   "frequency": 2
+  },
+  {
+   "term": "治疗原则",
+   "frequency": 2
+  },
+  {
+   "term": "手足口病",
+   "frequency": 2
+  },
+  {
+   "term": "霍乱",
+   "frequency": 2
+  },
+  {
+   "term": "麻疹",
+   "frequency": 2
+  },
+  {
+   "term": "伤寒",
+   "frequency": 2
+  },
+  {
+   "term": "巨细胞病毒",
+   "frequency": 2
+  },
+  {
+   "term": "血清学诊断",
+   "frequency": 2
+  },
+  {
+   "term": "炭疽",
+   "frequency": 2
+  },
+  {
+   "term": "绦虫病",
+   "frequency": 2
+  },
+  {
+   "term": "鉴别要点",
+   "frequency": 2
+  },
+  {
+   "term": "药物治疗",
+   "frequency": 2
+  },
+  {
+   "term": "影像学检查",
+   "frequency": 2
+  },
+  {
+   "term": "阿昔洛韦",
+   "frequency": 2
+  },
+  {
+   "term": "泡型棘球蚴病",
+   "frequency": 2
+  },
+  {
+   "term": "感染性休克",
+   "frequency": 2
+  },
+  {
+   "term": "并殖吸虫病",
+   "frequency": 2
+  },
+  {
+   "term": "用药",
+   "frequency": 2
+  },
+  {
+   "term": "原虫病",
+   "frequency": 2
+  },
+  {
+   "term": "阿米巴病",
+   "frequency": 2
+  },
+  {
+   "term": "性传播疾病",
+   "frequency": 2
+  },
+  {
+   "term": "HIV感染",
+   "frequency": 1
+  },
+  {
+   "term": "实验室检测",
+   "frequency": 1
+  },
+  {
+   "term": "儿科",
+   "frequency": 1
+  },
+  {
+   "term": "艾滋病期",
+   "frequency": 1
+  },
+  {
+   "term": "机会性感染",
+   "frequency": 1
+  },
+  {
+   "term": "CD4计数",
+   "frequency": 1
+  },
+  {
+   "term": "暴露风险",
+   "frequency": 1
+  },
+  {
+   "term": "灭活",
+   "frequency": 1
+  },
+  {
+   "term": "免疫学检查",
+   "frequency": 1
+  },
+  {
+   "term": "分子生物学诊断",
+   "frequency": 1
+  },
+  {
+   "term": "耐药检测",
+   "frequency": 1
+  },
+  {
+   "term": "康复",
+   "frequency": 1
+  },
+  {
+   "term": "疫苗",
+   "frequency": 1
+  },
+  {
+   "term": "细菌性腹泻",
+   "frequency": 1
+  },
+  {
+   "term": "禁忌证",
+   "frequency": 1
+  },
+  {
+   "term": "并发症",
+   "frequency": 1
+  },
+  {
+   "term": "疫源地",
+   "frequency": 1
+  },
+  {
+   "term": "感染控制",
+   "frequency": 1
+  },
+  {
+   "term": "二期",
+   "frequency": 1
+  },
+  {
+   "term": "皮疹",
+   "frequency": 1
+  },
+  {
+   "term": "肝炎",
+   "frequency": 1
+  },
+  {
+   "term": "分类",
+   "frequency": 1
+  },
+  {
+   "term": "钩体病治疗",
+   "frequency": 1
+  },
+  {
+   "term": "肺弥漫性出血型",
+   "frequency": 1
+  },
+  {
+   "term": "糖皮质激素",
+   "frequency": 1
+  },
+  {
+   "term": "补液管理",
+   "frequency": 1
+  },
+  {
+   "term": "钩体病预防",
+   "frequency": 1
+  },
+  {
+   "term": "预防接种",
+   "frequency": 1
+  },
+  {
+   "term": "药物预防",
+   "frequency": 1
+  },
+  {
+   "term": "一期梅毒",
+   "frequency": 1
+  },
+  {
+   "term": "硬下疳",
+   "frequency": 1
+  },
+  {
+   "term": "诊断要点",
+   "frequency": 1
+  },
+  {
+   "term": "潜伏梅毒",
+   "frequency": 1
+  },
+  {
+   "term": "诊断分期",
+   "frequency": 1
+  },
+  {
+   "term": "血清学",
+   "frequency": 1
+  },
+  {
+   "term": "慢性乙肝",
+   "frequency": 1
+  },
+  {
+   "term": "核苷类似物",
+   "frequency": 1
+  },
+  {
+   "term": "丙型肝炎",
+   "frequency": 1
+  },
+  {
+   "term": "疗效判断",
+   "frequency": 1
+  },
+  {
+   "term": "抗真菌治疗",
+   "frequency": 1
+  },
+  {
+   "term": "细菌性痢疾",
+   "frequency": 1
+  },
+  {
+   "term": "粪便培养",
+   "frequency": 1
+  },
+  {
+   "term": "中毒型菌痢",
+   "frequency": 1
+  },
+  {
+   "term": "急救识别",
+   "frequency": 1
+  },
+  {
+   "term": "流行过程",
+   "frequency": 1
+  },
+  {
+   "term": "防控原则",
+   "frequency": 1
+  },
+  {
+   "term": "隔离防护",
+   "frequency": 1
+  },
+  {
+   "term": "流行病学调查",
+   "frequency": 1
+  },
+  {
+   "term": "抗体检测",
+   "frequency": 1
+  },
+  {
+   "term": "败血症",
+   "frequency": 1
+  },
+  {
+   "term": "血培养",
+   "frequency": 1
+  },
+  {
+   "term": "降阶梯治疗",
+   "frequency": 1
+  },
+  {
+   "term": "重症预警",
+   "frequency": 1
+  },
+  {
+   "term": "实验室确诊",
+   "frequency": 1
+  },
+  {
+   "term": "肠道病毒",
+   "frequency": 1
+  },
+  {
+   "term": "血清群鉴定",
+   "frequency": 1
+  },
+  {
+   "term": "脱水评估",
+   "frequency": 1
+  },
+  {
+   "term": "补钾原则",
+   "frequency": 1
+  },
+  {
+   "term": "细菌感染",
+   "frequency": 1
+  },
+  {
+   "term": "传染源",
+   "frequency": 1
+  },
+  {
+   "term": "抗病毒",
+   "frequency": 1
+  },
+  {
+   "term": "H7N9禽流感",
+   "frequency": 1
+  },
+  {
+   "term": "传染病防控",
+   "frequency": 1
+  },
+  {
+   "term": "隔离消毒",
+   "frequency": 1
+  },
+  {
+   "term": "暴露预防",
+   "frequency": 1
+  },
+  {
+   "term": "SARS",
+   "frequency": 1
+  },
+  {
+   "term": "流行病学史",
+   "frequency": 1
+  },
+  {
+   "term": "诊断线索",
+   "frequency": 1
+  },
+  {
+   "term": "呼吸道传染病",
+   "frequency": 1
+  },
+  {
+   "term": "甲型肝炎",
+   "frequency": 1
+  },
+  {
+   "term": "抗体意义",
+   "frequency": 1
+  },
+  {
+   "term": "乙型肝炎",
+   "frequency": 1
+  },
+  {
+   "term": "消毒灭活",
+   "frequency": 1
+  },
+  {
+   "term": "猩红热",
+   "frequency": 1
+  },
+  {
+   "term": "A组链球菌",
+   "frequency": 1
+  },
+  {
+   "term": "流行性脑脊髓膜炎",
+   "frequency": 1
+  },
+  {
+   "term": "脑脊液检查",
+   "frequency": 1
+  },
+  {
+   "term": "病原学诊断",
+   "frequency": 1
+  },
+  {
+   "term": "细菌培养",
+   "frequency": 1
+  },
+  {
+   "term": "布鲁菌病",
+   "frequency": 1
+  },
+  {
+   "term": "联合用药",
+   "frequency": 1
+  },
+  {
+   "term": "艾滋病",
+   "frequency": 1
+  },
+  {
+   "term": "暴露后预防",
+   "frequency": 1
+  },
+  {
+   "term": "职业暴露",
+   "frequency": 1
+  },
+  {
+   "term": "SFTS",
+   "frequency": 1
+  },
+  {
+   "term": "预防防护",
+   "frequency": 1
+  },
+  {
+   "term": "囊尾蚴病预防",
+   "frequency": 1
+  },
+  {
+   "term": "侵袭性曲霉病",
+   "frequency": 1
+  },
+  {
+   "term": "GM试验",
+   "frequency": 1
+  },
+  {
+   "term": "侵袭性肺曲霉病",
+   "frequency": 1
+  },
+  {
+   "term": "胸部CT",
+   "frequency": 1
+  },
+  {
+   "term": "水痘",
+   "frequency": 1
+  },
+  {
+   "term": "带状疱疹",
+   "frequency": 1
+  },
+  {
+   "term": "手术治疗",
+   "frequency": 1
+  },
+  {
+   "term": "免疫学诊断",
+   "frequency": 1
+  },
+  {
+   "term": "DIC防治",
+   "frequency": 1
+  },
+  {
+   "term": "预防措施",
+   "frequency": 1
+  },
+  {
+   "term": "疫苗接种",
+   "frequency": 1
+  },
+  {
+   "term": "登革热",
+   "frequency": 1
+  },
+  {
+   "term": "病原检查",
+   "frequency": 1
+  },
+  {
+   "term": "临床特点",
+   "frequency": 1
+  },
+  {
+   "term": "疫情报告",
+   "frequency": 1
+  },
+  {
+   "term": "易感人群保护",
+   "frequency": 1
+  },
+  {
+   "term": "螺旋体病",
+   "frequency": 1
+  },
+  {
+   "term": "蜱传疾病",
+   "frequency": 1
+  },
+  {
+   "term": "重症",
+   "frequency": 1
+  },
+  {
+   "term": "复发",
+   "frequency": 1
+  },
+  {
+   "term": "先天性",
+   "frequency": 1
+  },
+  {
+   "term": "手术预防用药",
+   "frequency": 1
+  },
+  {
+   "term": "淋病",
+   "frequency": 1
+  },
+  {
+   "term": "伴侣管理",
+   "frequency": 1
+  }
+ ]
+}

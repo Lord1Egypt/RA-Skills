@@ -6,7 +6,7 @@ display_name: "该自己干还是外包？30秒分诊"
 display_name_en: "Do It or Outsource? 30-Second Triage"
 version: 1.0.0
 license: MIT
-description: "一件事纠结该自己做还是交出去？过一遍四问：耗时、专业度、重复度、心态成本——30 秒给出三选一结论：自干、外包、还是做成工具。结论带理由和外包验收标准，不和稀泥。来自一人公司参谋实战。"
+description: "Triage one task in 30 seconds with four questions (time cost, expertise, repeatability, mental burden) and get a clear verdict: do it yourself, outsource it, or turn it into a tool."
 description_zh: "四问分诊一件事该自干、外包还是工具化：耗时/专业度/重复度/心态成本，30秒出三选一结论带理由。"
 description_en: "Triage one task in 30 seconds with four questions (time cost, expertise, repeatability, mental burden) and get a clear verdict: do it yourself, outsource it, or turn it into a tool."
 summary: "四问分诊：该自己干、外包还是工具化，30秒出结论。"

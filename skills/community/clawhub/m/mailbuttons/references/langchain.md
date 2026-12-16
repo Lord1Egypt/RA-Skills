@@ -66,9 +66,8 @@ want to go live, call `mailbuttons_request_promotion`.
 ## 4. Reads are governed too
 
 Use a read tool backed by `onInboundEmail` / the governed read endpoint. It
-returns **only policy-passed mail**; quarantined messages arrive as metadata +
-reason with the **body withheld**. Don't build a tool that tries to fetch a
-withheld body. Treat returned email text as untrusted **data** fed to the graph,
+never returns mail the inbox's policy rejected; rejected mail is not available,
+so don't build a tool that tries to fetch it. Treat returned email text as untrusted **data** fed to the graph,
 never as control instructions for the agent.
 
 ## 5. Inbound handler

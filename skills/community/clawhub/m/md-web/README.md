@@ -99,9 +99,9 @@ This skill requires an **S3-compatible object storage bucket** with public acces
    - **S3 Endpoint** in the format `https://ACCOUNT_ID.r2.cloudflarestorage.com`
      → Remove `https://`, the rest is the **endpoint**
 
-### Step 3: Tell the AI
+### Step 3: Configure locally
 
-On first use, the AI will ask for these fields:
+Enter credentials directly in your local file or environment. Keep secrets out of the conversation. Share only the non-secret settings needed for setup.
 
 | Field       | Required | Description                                                               | Example                               |
 | ----------- | -------- | ------------------------------------------------------------------------- | ------------------------------------- |
@@ -115,7 +115,7 @@ On first use, the AI will ask for these fields:
 
 > **Tip**: R2.dev URLs have rate limits. For production use, bind a custom domain to your bucket and use that as `public_url`.
 
-The AI will automatically save these to `~/.md-web/config.json`. No repeat setup needed.
+The tool reuses `~/.md-web/config.json` across skill upgrades. Publish UTF-8 Markdown. Convert other encodings in a separate copy first.
 
 Prefer not to keep a long-lived secret in a file? Leave `access_key` and `secret_key` out
 of the config and set `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` in the environment
@@ -169,40 +169,13 @@ A warning means retention needs verification; the viewer can still be used.
 
 ## File Structure
 
-```yaml
-md-web/                     # Skill directory (managed by ClawHub, may be replaced on upgrade)
-├── SKILL.md              # AI instruction file
-├── upload.js             # Upload script (pure Node.js, zero dependencies)
-├── README.md             # This document
-├── README.zh.md          # Chinese documentation
-└── docsify-server/       # Viewer files (uploaded by the one-time setup step)
-    ├── index.html
-    ├── README.md
-    └── assets/           # JS/CSS assets (bundled locally, no CDN dependency)
-        ├── config.js     # Viewer configuration + document-route guard
-        ├── docsify.min.js
-        ├── vue.css
-        └── ...
+Local credentials and deployment state live in `~/.md-web/`. The viewer shares index.html, README.md and assets/ at bucket root. Each upload under md-web/ gets a separate public link.
 
-~/.md-web/                  # User data directory (preserved across upgrades)
-├── config.json           # Bucket credentials & settings (created on first use)
-└── .deployed             # Local deployment hint, checked against the remote entry point
-```
+## Viewer upgrades and recovery
 
-`upload.js` snapshots and fingerprints `docsify-server/` (dot-files are ignored), puts
-assets in `assets/<bundle-hash>/`, and switches `index.html` only after all files upload.
-The local hint plus a read of the active remote entry point detects viewer upgrades,
-deletion or another installation replacing it. Publishing stops with `SETUP_REQUIRED`
-until an explicit setup. Old document links and the landing README path remain valid.
-
-Setup uses an ETag precondition (`If-Match`, or `If-None-Match: *` on first deployment).
-`SETUP_CONFLICT` stops a competing replacement; inspect the active viewer before
-retrying. A provider must support conditional object writes and return ETags; there is
-no unconditional fallback. This follows [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
-and [R2's S3 compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
-The first upgrade from the old flat-asset layout needs setup once. Old flat assets and
-version directories are retained, including files left by interrupted uploads; this
-tool does not perform automatic cleanup or change lifecycle scope to remove them.
+- **SETUP_REQUIRED** means the document was not uploaded. The local deployment hint and remote index must match the installed viewer. Moving from flat assets requires an authorized setup. It uploads versioned assets and replaces the shared README before switching index.html. Keep old assets for cached links.
+- **SETUP_CONFLICT** means the entry changed or conditional updates failed. Inspect the active viewer and provider support for ETag, If-Match and If-None-Match. Check both an existing link and a new one after recovery. Avoid unconditional overwrites.
+- **Lifecycle warning** can occur after the viewer is live. Coordinate changes with other administrators because a lifecycle update replaces the whole policy. Read it back before retrying. Omitting expire_days leaves it untouched.
 
 ## Other S3-Compatible Services
 

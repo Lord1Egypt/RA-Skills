@@ -10,7 +10,7 @@ stdout 只有一份 JSON。日志在 stderr。
   "timestamp": "2026-11-25 21:40:00",
   "request": {},
   "metadata": {
-    "skill_version": "1.0.0",
+    "skill_version": "1.0.1",
     "runtime_version": "v22.0.0",
     "execution_time": 1200,
     "total": 50

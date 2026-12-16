@@ -35,12 +35,12 @@ const fixture = (name, content) => {
   return p;
 };
 const output = (name) => join(dir, name);
-function run(script, args, render = true) {
+function run(script, args, render = true, env = process.env) {
   return new Promise((ok, no) => {
     const c = spawn(
       process.execPath,
       [join(ROOT, script), ...args, ...(render ? browser : [])],
-      { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] },
     );
     let stdout = "",
       stderr = "";
@@ -173,6 +173,17 @@ test("CLI help/version works without opening a browser", async () => {
     good(await run(cli, ["--help"], false));
     assert.equal((await run(cli, ["--version"], false)).stdout.trim(), version);
   }
+});
+test("renderer validates HTML_SHOT_EXECUTABLE unless a browser flag overrides it", async () => {
+  const env = { ...process.env, HTML_SHOT_EXECUTABLE: output("missing-chromium") };
+  const args = [card, output("browser-choice.png")];
+  const result = await run("render.mjs", args, false, env);
+  bad(result);
+  assert.match(result.stderr, /HTML_SHOT_EXECUTABLE/);
+  const channel = await run("render.mjs", [...args, "--channel", "invalid"], false, env);
+  bad(channel);
+  assert.match(channel.stderr, /--channel accepts/);
+  if (browser.length) good(await run("render.mjs", args, true, env));
 });
 test("HTML automatic CSS dimensions and file URLs", async () => {
   good(await shot(card, "auto.png"));
@@ -939,6 +950,8 @@ test("credential-less fetches and sandboxed iframes still reach local files", as
     ),
   );
   const r = await shot(src, "token-host.png", [
+    // Sample at native density so nested frame compositing does not depend on supersampling.
+    "--scale", "1",
     "--wait-for",
     'body[data-status="200"]',
   ]);

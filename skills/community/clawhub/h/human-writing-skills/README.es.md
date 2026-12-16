@@ -1,6 +1,6 @@
 # Advanced Human Writing & AI Humanizer
 
-<p align="center"><img src="assets/logo.png" width="320" alt="Human Writing: escritura con pluma y código de terminal sobre fondo blanco cálido"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="320" alt="Human Writing: escritura con pluma y código de terminal sobre fondo blanco cálido"></p>
 
 > Escritura con IA más natural: edición multilingüe, colaboración por secciones y revisión de la coherencia en textos largos, mediante Skills y un plugin para DSH.
 
@@ -96,4 +96,4 @@ El proyecto no carga todos los módulos a la vez:
 
 ## Licencia
 
-MIT. Consulte [LICENSE](LICENSE).
+MIT. Consulte [LICENSE](LICENSE.md).

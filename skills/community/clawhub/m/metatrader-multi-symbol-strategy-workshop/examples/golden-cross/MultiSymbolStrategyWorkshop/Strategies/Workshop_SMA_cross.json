@@ -1,0 +1,67 @@
+{
+  "name": "Workshop SMA cross",
+  "oppositeSide": "refuse",
+  "size": {
+    "mode": "balance_percent",
+    "value": 0.5
+  },
+  "limits": {
+    "maxTrades": 5,
+    "maxPerSymbol": 1,
+    "maxOpenRiskPercent": 3,
+    "maxPerDay": 3,
+    "maxSpreadPips": 0,
+    "dailyLossStopPercent": 0,
+    "stopMinSpreads": 2,
+    "stopMaxAtr": 10,
+    "days": "Mo,Tu,We,Th,Fr",
+    "from": "",
+    "to": ""
+  },
+  "setups": [
+    {
+      "name": "Golden cross buy",
+      "side": "long",
+      "enabled": true,
+      "symbols": [
+        "EURUSD",
+        "USDJPY"
+      ],
+      "signal": "Workshop SMA cross up",
+      "stop": "Workshop long ATR stop",
+      "target": "Workshop long 2R target",
+      "trail": {
+        "enabled": false,
+        "startAtR": 0,
+        "level": "",
+        "update": "bar_close",
+        "minStepAtr": 0,
+        "moveBack": false
+      },
+      "exits": [],
+      "exitsCheckOn": "bar_close"
+    },
+    {
+      "name": "Death cross sell",
+      "side": "short",
+      "enabled": true,
+      "symbols": [
+        "EURUSD",
+        "USDJPY"
+      ],
+      "signal": "Workshop SMA cross down",
+      "stop": "Workshop short ATR stop",
+      "target": "Workshop short 2R target",
+      "trail": {
+        "enabled": false,
+        "startAtR": 0,
+        "level": "",
+        "update": "bar_close",
+        "minStepAtr": 0,
+        "moveBack": false
+      },
+      "exits": [],
+      "exitsCheckOn": "bar_close"
+    }
+  ]
+}

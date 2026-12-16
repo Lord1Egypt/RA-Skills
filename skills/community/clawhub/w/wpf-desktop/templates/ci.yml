@@ -80,14 +80,19 @@ jobs:
         shell: pwsh
         run: |
           $v = $env:TAG.Substring(1)
-          foreach ($p in 'win-x64', 'win-x64-needs-dotnet10', 'win-arm64', 'win-arm64-needs-dotnet10') {
+          foreach ($spec in 'win-x64 win-x64 true', 'win-x64-needs-dotnet10 win-x64 false', 'win-arm64 win-arm64 true', 'win-arm64-needs-dotnet10 win-arm64 false') {
+            $parts = $spec.Split(' ')
+            $p = $parts[0]
+            $rid = $parts[1]
+            $selfContained = $parts[2]
             $settings = dotnet msbuild src/Xxx.App/Xxx.App.csproj -p:Configuration=Release -p:PublishProfile=$p -p:Version=$v '-getProperty:TargetFramework,RuntimeIdentifier,SelfContained'
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            $props = (ConvertFrom-Json -InputObject ($settings -join [char]10)).Properties
-            $rid = $p -replace '-needs-dotnet10$', ''
-            $selfContained = if ($p -eq $rid) { 'true' } else { 'false' }
-            if ($props.TargetFramework -notmatch '^net10\.0-windows(?:\d+(?:\.\d+)*)?$' -or
-                $props.RuntimeIdentifier -ne $rid -or $props.SelfContained -ne $selfContained) {
+            $json = $settings -join [char]10
+            $parsed = ConvertFrom-Json -InputObject $json
+            $props = $parsed.Properties
+            $badFramework = $props.TargetFramework -notmatch '^net10\.0-windows(?:\d+(?:\.\d+)*)?$'
+            $badProfile = $badFramework -or $props.RuntimeIdentifier -ne $rid -or $props.SelfContained -ne $selfContained
+            if ($badProfile) {
               throw "Profile $p must target .NET 10 Windows with RID $rid and SelfContained=$selfContained. Evaluated properties: $settings"
             }
             dotnet publish src/Xxx.App/Xxx.App.csproj -c Release -p:PublishProfile=$p -p:Version=$v --nologo

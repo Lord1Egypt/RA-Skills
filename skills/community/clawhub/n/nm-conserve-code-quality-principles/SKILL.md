@@ -1,7 +1,7 @@
 ---
 name: code-quality-principles
 description: Applies KISS, YAGNI, and SOLID principles for clean code with reduced complexity
-version: 1.10.3
+version: 1.10.6
 triggers:
   - design
   - principles

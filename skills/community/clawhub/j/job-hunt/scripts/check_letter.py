@@ -232,7 +232,10 @@ def findings_for(letter: dict, posting: dict, workspace=None) -> list:
     joined = " ".join(str(p) for p in body)
     if not cjk_dominant(joined, _letter_language(letter)):
         words = sum(len(str(p).split()) for p in body)
-        if not (WORD_MIN <= words <= WORD_MAX):
+        # Only the ceiling is a rule (motivation-letter.md §2); 250–350 is the
+        # optimum, and failing a concise letter made the agent pad it with the
+        # filler the reference tells it to cut. Short is a notice, below.
+        if words > WORD_MAX:
             out.append(f"WORD_COUNT: the body is {words} words; the target is "
                        f"{WORD_MIN}–350 with {WORD_MAX} as the hard ceiling")
     if not (PARA_MIN <= len(body) <= PARA_MAX):
@@ -325,8 +328,13 @@ def notices_for(letter: dict) -> list:
     body = letter.get("body") or []
     body = [body] if isinstance(body, str) else body
     joined = " ".join(str(p) for p in body)
-    if not joined.strip() or not cjk_dominant(joined, _letter_language(letter)):
+    if not joined.strip():
         return []
+    if not cjk_dominant(joined, _letter_language(letter)):
+        words = sum(len(str(p).split()) for p in body)
+        return [f"NOTICE_SHORT_LETTER: the body is {words} words, under the "
+                f"{WORD_MIN}–350 optimum. Not a finding: add substance if the "
+                f"posting gives you more to answer, never filler"] if words < WORD_MIN else []
     return [
         f"NOTICE_CJK_LENGTH_UNSCORED: the body is {_cjk_count(joined)} CJK "
         f"characters in {len(body)} paragraphs. The {WORD_MIN}-350 band is an "

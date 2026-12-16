@@ -1,0 +1,56 @@
+{
+  "status": "success",
+  "error_code": "OK",
+  "message": "内容广场查询成功",
+  "timestamp": "2026/12/14 17:00:00",
+  "request": {
+    "command": "content-square",
+    "type": 2,
+    "keyword": "",
+    "sort": 0,
+    "time": 0,
+    "category": "",
+    "industry": "美妆个护",
+    "note_type": 0,
+    "content_type": 0,
+    "author_type": 0,
+    "placement": 0,
+    "marketing_target": 0,
+    "theme": "",
+    "sub_biz_type": 0,
+    "price_kind": 0,
+    "price_min": 0,
+    "price_max": 0,
+    "fans_min": 0,
+    "fans_max": 0,
+    "limit": 10
+  },
+  "metadata": {
+    "skill_version": "1.0.0",
+    "runtime_version": "22.23.4",
+    "execution_time": 12840
+  },
+  "cost": 0,
+  "results": [
+    {
+      "title": "[脱敏示例] 某面霜测评笔记标题",
+      "author_name": "示例博主A",
+      "note_type": "视频",
+      "like_count": 12000,
+      "collect_count": 3400,
+      "comment_count": 560,
+      "read_count": 89000,
+      "note_url": "https://example.invalid/note/redacted-001"
+    },
+    {
+      "title": "[脱敏示例] 某防晒种草合集",
+      "author_name": "示例博主B",
+      "note_type": "图文",
+      "like_count": 8600,
+      "collect_count": 2100,
+      "comment_count": 310,
+      "read_count": 54000,
+      "note_url": "https://example.invalid/note/redacted-002"
+    }
+  ]
+}

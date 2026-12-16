@@ -1,5 +1,5 @@
 ---
-version: 0.39.0
+version: 0.44.0
 name: aesthete-agent
 description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻灯片、视频封面、图表、海报输出机械验证过的颜色方案。119 板实证库按语域自动匹配,OKLCH 谐和生成、明度阶梯、图像取色;60-30-10 角色化含语义色;五维评分卡、WCAG 对比度、色盲模拟、AI-slop 检测四重机械验证;card 上下文预览+六场景 visualizer+五镜自审;偏好学习档案随你的每次裁决进化。内置命名主题包、全对对比度矩阵、色盲安全数据色、五镜报告生成器与 APCA(WCAG 3 草案)感知对比度。纯标准库离线可用。Skip when:纯文字排版、翻译润色、文案写作、与配色和前端美学无关的任务。Aesthete Agent。触发词:配色、调色板、配色方案、颜色搭配、前端美学、UI配色、设计美学、color palette、color scheme、WCAG、色盲、视觉审美、visualizer、aesthete-agent。
 ---
@@ -78,9 +78,13 @@ description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻
 | typography 排印体系 | `references/typography-system.md` — 中西文 display 级排印法则:排印底座一行生效/字距字号律/行高对比律/眉题·巨标·导语配方/可变字体加载纪律/数字排印;`typescale --fluid` 出流体字阶+排印底座 CSS | 规则即代码不是散文;渐进项自动降级 | cjk-typography.md |
 | layout 布局组合 | `references/layout-composition.md` — 12 列底座/跨度词汇表(连续禁重复·4+4+4 每页一次)/不对称三比 7:5·8:4·5:8/间距三级 96-64-40/明暗逐幕翻转/装饰剂量上限;`scaffold --recipe` 一键产出五套参数化整页(EDIT-SPLIT/BLUEPRINT/SWISS-POSTER/EDITORIAL-MAG/DARK-FOUR-ACT) | 配方是起点——替换内容后过闸 | layout-composition.md |
 | 动效语法 | `references/motion.md` —— 进入编排(错峰 60-120ms,终态=无动效版像素级实证)/悬停反馈(translateY ≤4px+阴影,150-220ms,禁 scale/rotate)/滚动驱动(仅 @supports 内,基础态=完整功能)/剂量学;audit 有 motion_scale_hover/motion_lag 检查 | 静态截图只验证终态;时序参数来自渲染实验 | motion.md |
+| 平台 2026 / 渐进增强 | `references/platform-2026.md` —— Baseline 分级:widely 进默认,newly/limited 必须 `@supports`+回退。anchor positioning 仍被 Firefox 阻断(2026-11)、类型化 attr() 被 Safari 阻断、calc-size() FF/Safari 不支持、masonry 已更名 Grid Lanes、滚动驱动需 @supports、跨文档 VT 渐进;`lint_page` 平台闸执法 | 静态代理;最终以目标浏览器矩阵为准 | platform-2026.md |
+| 无障碍 2.2 硬闸 | `references/a11y-2026.md` —— WCAG 2.2 AA 是合规硬基线(WCAG 3 仍草案;APCA 只做建议)。静态判:img alt/:focus-visible/autocomplete/禁粘贴/OTP one-time-code/24px 目标/粘性头 scroll-padding;渲染级(焦点遮挡/对比实测/拖拽替代)出报告 | 硬基线=2.2;APCA 是建议,不能单独作为合规证明 | a11y-2026.md |
+| 令牌 / DTCG 2025.10 | `references/tokens-2026.md` —— `tokens` 一次产出 CSS+JSON+`.dtcg.json`(color/dimension/duration/cubicBezier 组、语义别名、`$extensions` 证据);`tokencheck` 校验结构/类型/别名/循环;组件层必须别名引用语义令牌,禁裸 hex | DTCG 2025.10 是稳定契约;Style Dictionary v5 兼容性=待探测 GAP | tokens-2026.md |
+| 排印 2026 | `references/typography-2026.md` —— clreq 2026-11 断行/标点规则(草案)、text-autospace/hanging-punctuation、字体度量覆盖防 CLS、CJK 子集化、禁合成 800/900;`lint_page` 排印闸:break-all P2、缺 CJK 回退 P2、正文负字距 P1、@font-face 缺度量 P2 | clreq 是草案,引用标非规范;闸门是静态代理 | typography-2026.md |
 | 字体美学 | `references/typography-aesthetics.md` —— 字体气质光谱、中西文配对表(每对渲染实证)、假粗禁令(无 @font-face 用 800/900 即 FAIL,宁细勿假粗降级链)、排印戏剧(1.414 甜点比率/巨标三位一体)与 --fonts 资产管线规范 | 卫生学在 cjk-typography.md;这里决定页面的讲究程度 | cjk-typography.md |
 | narrate 量化叙事 | `narrate --palette/--theme` 把 report 实测闸门(对比对/色盲模拟/slop 扫描/评分/指纹)转成双语纯数字说明,可直接转发 | 每个数字都可溯源到 report;模板不加形容词 | critique.md |
-| exemplar 范例注入 | `exemplar --kind landing --register light` 检索一份渲染评审+过闸的范例页(五配方×五色板,头部带 kind/register 元数据),按"色值换令牌、内容换真实"规则模仿改造 | 范例教的是结构与剂量;检索零命中显式报错,绝不猜 | layout-composition.md |
+| 审美参考(从这里开始) | `docs/demo/showcase.html` —— 十幕 showcase 级场景(设备框/证据徽章/真实内容密度/设计过的构图)。**这是设计标尺**:从这一档手艺或 `scene` 起步再设计;新验收的优秀方案持续并入 showcase | 无样张库:照抄任何闸门样张都会产出平庸页面;审美参考是 showcase | critique.md |
 | patch 定点修改 | `patch page.html --palette ... [--apply]` 把审计结果变成字面替换对(脏色大底 tint/字号下限/中文负字距/对比对);--apply 字节级备份 .bak 后直修并复检 | 字面补丁只在原文真实存在处生效——其余一律降级 manual 指引 | render-loop.md |
 | loop 渲染闭环清单 | `loop page.html --palette ...` 产出可执行评审闭环:渲染前机械预检、整视口逐屏截图三铁律、qc 对账命令、五镜自审、停止条件(最多 5 轮) | 闸门绿≠完成;闭环是工作单元,不是单次渲染 | render-loop.md |
 | Visualizer 场景+变体+SVG 重着色 | 10 类真实场景(手机应用/落地页/仪表盘/品牌/字阶/图案/数据图表/商品卡/邮件/编辑页),角色派生+可读性闸门+文字阶梯;--variants N 同场景×N 次色板排列;SVG 槽位清单重着色(按设计自身颜色秩映射,纯黑白保留),--shuffle N 出多排列对比网格 | 场景样张是决策辅助,不是生产 UI | critique.md |
@@ -159,7 +163,7 @@ python "$SDIR/scripts/lint_page.py" page.html --palette <声明色板> --floor 1
 |---|---|---|
 | 1 色板 | `score` | 五维+档案违例 |
 | 2 构建 | 任意 | — |
-| 3 HTML 纪律 | `lint_page` | 漂移/黑名单/字号/剂量 |
+| 3 HTML 纪律 | `lint_page` | 漂移/黑名单/字号/剂量/a11y/性能/动效/平台/a11y2.2 |
 | 4 渲染证据 | `render_probe.js` + `lint_page --render` | 主题/剂量/对比/字号实测 |
 | 5 候选 | `make_variants` | ≥2 候选对比页 |
 | 6 五镜截图 | 人+agent | 视线顺序/密度/构图 |

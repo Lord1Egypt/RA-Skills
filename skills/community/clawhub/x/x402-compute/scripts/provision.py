@@ -11,15 +11,15 @@ Usage:
   python provision.py <plan_id> <region> [--months N | --days N] [--os-id ID] [--label NAME] [--network base|solana] [--ssh-public-key KEY | --ssh-key-file PATH] [--model-id ID --mode private|grid]
 
 Example:
-  python provision.py vcg-a100-1c-2g-6gb lax --months 1 --label "my-gpu"
-  python provision.py vc2-1c-1gb ewr --days 1 --label "test-daily"
+  python provision.py sgl-gpu-a100-1c-2g-6gb lax --months 1 --label "my-gpu"
+  python provision.py sgl-std-1c-1gb ewr --days 1 --label "test-daily"
 
 AI Machine (one-click GPU running an LLM). Add --model-id and --mode:
   # Private OpenAI-compatible endpoint (returns endpoint URL + API key)
-  python provision.py vcg-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
+  python provision.py sgl-gpu-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
       --model-id llama-3.2-3b --mode private
   # Join the grid & earn (serve as a node; requires 50k SGL staked to the wallet)
-  python provision.py vcg-a100-1c-2g-6gb lax --months 1 --label "grid-node" \
+  python provision.py sgl-gpu-a100-1c-2g-6gb lax --months 1 --label "grid-node" \
       --model-id llama-3.2-3b --mode grid
 
 AI Machines are the Standard tier (not confidential/TEE). See references/ai-machines.md.
@@ -34,6 +34,7 @@ from typing import Dict, Optional
 import requests
 
 import x402_wire
+from compute_names import plan_id_input, public_plan_id, region_input
 from solana_signing import create_solana_payment_header, ensure_solana_destination_ready
 from wallet_signing import EVM_ASSETS, create_compute_auth_headers, load_compute_chain, load_payment_signer
 
@@ -87,8 +88,9 @@ def provision_instance(
         prepaid_hours = max(1, months) * 720
         duration_label = f"{max(1, months)} month(s)"
     body = {
-        "plan": plan,
-        "region": region,
+        # Older plan id and region go out: accepted before and after the 2026-12 rename.
+        "plan": plan_id_input(plan),
+        "region": region_input(region),
         "os_id": os_id,
         "label": label,
         "prepaid_hours": prepaid_hours,
@@ -222,7 +224,7 @@ def provision_instance(
         print(f"✅ Instance provisioned!")
         print(f"   ID:      {order.get('id', 'N/A')}")
         print(f"   IP:      {order.get('ip_address', 'pending')}")
-        print(f"   Plan:    {order.get('plan', plan)}")
+        print(f"   Plan:    {public_plan_id(order.get('plan', plan))}")
         print(f"   Expires: {order.get('expires_at', 'N/A')}")
         # AI Machine (private mode): order.ai = {model_id, api_key, endpoint, ...}. `endpoint` is the
         # HTTPS base URL (already ending in /v1), e.g. https://ai.x402compute.cc/<order-id>/v1. Never
@@ -256,7 +258,7 @@ def provision_instance(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Provision a compute instance")
-    parser.add_argument("plan", help="Plan ID (e.g. vcg-a100-1c-2g-6gb)")
+    parser.add_argument("plan", help="Plan ID (e.g. sgl-gpu-a100-1c-2g-6gb)")
     parser.add_argument("region", help="Region ID (e.g. lax)")
     duration = parser.add_mutually_exclusive_group()
     duration.add_argument("--months", type=int, default=0, help="Duration in months (default: 1 if --days not set)")

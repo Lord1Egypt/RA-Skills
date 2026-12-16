@@ -1,0 +1,6 @@
+checkout replay ledger extract
+run_id: replay-2026-12-02-001
+attempts: 100
+duplicate_charges: 0
+oracle: independent ledger count
+result: one settled charge per admitted checkout

@@ -1,0 +1,65 @@
+{
+  "id": "regional-05",
+  "category": "regional",
+  "title": "深圳每个月固定支出4000算高吗？",
+  "source_url": "https://www.xiaohongshu.com/explore/6a7b086e000000002701ebab",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "深圳每个月固定支出4000算高吗？",
+  "declared_image_count": 4,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnuk05pefcv53clsg2e0e02g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-05/page-01.webp",
+      "bytes": 58608,
+      "sha256": "a766204220a9ee6e747045cf4e7f85ece94cd2ea002c7bb89b14ed73e768348b"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnui05pefcv53clsgpukcfo0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-05/page-02.webp",
+      "bytes": 106134,
+      "sha256": "678dd3a0462d4554f6818dc0407c71c66373662d96788858fadd50cc22391a33"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnuh05pefcv53clsge8ttpag",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-05/page-03.webp",
+      "bytes": 115676,
+      "sha256": "eddccd4490eeed4138323c63a083ce8ba842c0ccd7ec379bbe51f0fae9896b84"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg323nqvgbbnuhg5pefcv53clsg2luog80",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-05/page-04.webp",
+      "bytes": 98190,
+      "sha256": "f20daa3fe4ae77628ff246488ab4137e2886dd12e7caf589a2014886862fcc50"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/regional-05/source-screenshot.png",
+    "status": "saved",
+    "bytes": 283097
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

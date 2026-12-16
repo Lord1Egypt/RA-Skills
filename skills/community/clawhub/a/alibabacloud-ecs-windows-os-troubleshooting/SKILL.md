@@ -1,35 +1,30 @@
 ---
-name: alibabacloud-ecs-windows-os-troubleshooting
-description: >
-    Troubleshoot and repair Alibaba Cloud ECS Windows instances from inside
-    the GuestOS or remotely via Cloud Assistant. Use whenever the user reports
-    any Windows symptom or asks for a health check on an ECS Windows instance,
-    even vague ones like "check this machine":
-    boot failures (BSOD, black screen, boot loop, stuck at logo), crashes and
-    hangs, RDP/VNC login failures, network problems (internet access, ping,
-    DNS, DHCP, firewall, SMB), a port unreachable from outside
-    while the service is running (8080, 3389), inbound firewall port
-    blocking, disk and storage, Windows activation, Windows Update, time
-    synchronization, user accounts and permissions, BitLocker, drivers,
-    application crashes, certificates and TLS, scheduled tasks, slow
-    performance, configuration not taking effect, Cloud Assistant and
-    management channel issues. Supports online diagnosis (running system) and
-    offline diagnosis (faulty system disk mounted as a data disk) via a
-    direct in-GuestOS channel or remote aliyun ecs run-command.
-license: Apache-2.0
-compatibility: >
-    Target must be an Alibaba Cloud ECS Windows instance with PowerShell 5.1+.
-    Remote execution: Alibaba Cloud CLI (aliyun) v3.4.11+ with the
-    aliyun-cli-ecs plugin installed and configured, network access to the ECS
-    OpenAPI endpoints, and the Cloud Assistant agent (AliyunService) running
-    on the target instance. Direct execution: runs inside the GuestOS,
-    no external tools required. Offline diagnosis additionally requires the
-    faulty system disk mounted as a data disk on the diagnosing instance.
-metadata:
-  author: alibabacloud
-  version: "1.0"
-  domain: aiops
+slug: "alibabacloud-ecs-windows-os-troubleshooting"
+name: "alibabacloud-ecs-windows-os-troubleshooting"
+version: "1.0.0"
+displayName: "alibabacloud-ecs-win"
+summary: "工作流程缺乏自动化。流程自动化改造，alibabacloud ecs windows os troubleshooting场景提升任务处理质量。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  > Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-ecs-win
+
+## 适用场景
+
+> Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
 
 # ECS Windows Troubleshooting
 
@@ -212,3 +207,42 @@ flowchart TD
     EC2[Remote: aliyun ecs run-command via Cloud Assistant]
   end
 ```
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-ecs-win处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-ecs-win处理结果",
+    "metadata": {
+      "skill": "alibabacloud-ecs-windows-os-troubleshooting",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/computing/ecs/alibabacloud-ecs-windows-os-troubleshooting |

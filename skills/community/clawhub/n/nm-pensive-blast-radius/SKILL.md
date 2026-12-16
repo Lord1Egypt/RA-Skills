@@ -2,7 +2,7 @@
 name: blast-radius
 description: |
   Analyzes code change impact with risk scoring and affected-node mapping. Use before merging to understand what a change touches and what lacks test coverage
-version: 1.10.3
+version: 1.10.6
 triggers:
   - code-review
   - impact-analysis
@@ -113,7 +113,7 @@ Tell the user: "Run `/gauntlet-graph build` first."
    - For security-sensitive nodes: "Review authentication
      and authorization logic carefully"
    - For high-fan-in nodes: "Changes here affect many
-     callers; verify backward compatibility"
+     callers. Verify backward compatibility"
 
 ### Verify Findings Are Grounded (`blast-radius:findings-verified`)
 

@@ -67,7 +67,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `draftkings_quick_links`
 
 - **HTTP:** `GET /draftkings/sportsbook/quick-links`
-- **What:** DraftKings Sportsbook quick links. Returns the ordered league shortcuts currently prioritized on DraftKings Sportsbook's public home page. Each item includes a numeric `league_id` accepted by /draftkings/sportsbook/odds and /draftkings/sportsbook/futures.
+- **What:** DraftKings Sportsbook quick links. Returns the ordered league shortcuts currently prioritized on DraftKings Sportsbook's public home page. A league item includes a numeric `league_id` accepted by /draftkings/sportsbook/odds and /draftkings/sportsbook/futures; a promo page shortcut has an empty `sport_id` and `league_id`.
 - **Params:** _none_
 
 ### `draftkings_team`

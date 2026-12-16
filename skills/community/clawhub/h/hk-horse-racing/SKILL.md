@@ -9,7 +9,7 @@ This skill provides three core functions:
 - **Recommended picks** - Analyzes the field and returns up to 4 recommended horses per race with reasoning (win odds, barrier, weight, recent form, gear), plus an estimated win probability.
 - **Official race results** - Reads official placings, final win odds, and dividends from HKJC's public results page.
 
-English output only. Additional features: exclude by horse number or barrier, single-race fetch (`raceNo`), 15-minute caching, and a 60-second cooldown between fresh requests. Advanced scoring includes trainer/jockey bonuses, barrier effectiveness, and weight penalty.
+Traditional Chinese (`zh-HK`), English (`en`), and bilingual output are supported. English remains the default for backward compatibility. Additional features: exclude by horse number or barrier, single-race fetch (`raceNo`), 15-minute caching, and a 60-second cooldown between fresh requests. Advanced scoring includes trainer/jockey bonuses, barrier effectiveness, and weight penalty.
 
 **Repository:** https://github.com/StevenHo1394/openclaw/tree/main/skills/hk-horse-racing
 
@@ -21,6 +21,7 @@ Fetch race card for a given date (default: today in HKT). Reads runner details f
 
 **Parameters (object):**
 - `date` (string, optional): Date in `YYYY-MM-DD` format. Default: today (HKT).
+- `locale` (string, optional): `zh-HK`, `en`, or `bilingual`. Aliases include `zh`, `tc`, `traditional-chinese`, `english`, and `en-US`. Default: `en`.
 - `classFilter` (array of strings, optional): Filter races by class (e.g., `["Class 4"]`).
 - `excludeHorseNos` (array of numbers, optional): List of horse numbers to exclude from the `horses` array and from recommendations (e.g., `[7]`).
 - `excludeBarriers` (array of numbers, optional): List of barrier numbers to exclude from the `horses` array and from recommendations (e.g., `[7]`).
@@ -88,7 +89,7 @@ Fetch race card for a given date (default: today in HKT). Reads runner details f
 - `recommendations` are derived from win odds and recent form; only horses with both are considered.
 - Probabilities are normalized implied probabilities from market odds, adjusted by form.
 - When `advancedScoring=true`, additional bonuses may be applied: top jockey + top trainer combo (+tjBonusWeight), barrier effectiveness (+/- depending on distance class), and weight penalty for horses carrying significantly above average weight.
-- **Chinese names**: Chinese horse/trainer/jockey names (name_ch fields) may be present in the source data but are not guaranteed to exist. The skill returns English names by default; if an English name is missing, the field shows `(no English name)`. Chinese names are not used in output.
+- **Localized names**: Structured `name`, `jockeyName`, and `trainerName` fields contain the available Chinese and English values. Legacy `horseName`, `jockey`, and `trainer` fields show the requested locale; missing Chinese names are not invented. English remains the default.
 - Race cards come from HKJC's public server-rendered page at `racing.hkjc.com`; a date with no published card returns an empty `races` array.
 - Live WIN/PLA odds are requested from the HKJC odds API first using the ISO race date and meeting venue. If it is unavailable or returns no odds, the skill falls back to odds present in the public race-card page. Race-card pages may omit odds columns; in that case, the odds API can still supply them. Missing odds remain `null`; the skill does not estimate them. `oddsSource` reports `hkjc-api`, `hkjc-public-racecard-page`, `mixed`, or `unavailable`. API request failures are listed in `oddsErrors` and logged rather than silently reported as a successful odds fetch.
 
@@ -99,8 +100,16 @@ Fetch official results for a date or the latest available meeting. If `raceNo` i
 **Parameters (object):**
 - `date` (string, optional): Date in `YYYY-MM-DD` format. Omit to use the latest results available on HKJC's public page.
 - `raceNo` (number, optional): Return only the specified race.
+- `locale` (string, optional): `zh-HK`, `en`, or `bilingual`. Default: `en`.
 
 The result includes each runner's placing, final win odds, and official dividends by betting pool. These are final results, not live odds.
+
+Traditional Chinese query examples:
+- 「聽日跑馬地第5場排位」
+- 「潘頓今日有咩坐騎？」
+- 「飛馬座最新賠率」
+- 「第9場邊注位置Q最抵？」
+- 「用繁體中文列出第4場推薦馬」
 
 ## Prerequisites
 
@@ -137,6 +146,11 @@ If the skill fails to install or run:
 - Check agent logs for errors.
 
 ## Version History
+
+### v1.2.6
+- Added Traditional Chinese, English, and bilingual locale support.
+- Added locale-aware HKJC race-card and results parsing, structured localized names, stable runner merging, and locale-specific cache keys.
+- Added localized recommendation reason codes and Traditional Chinese rendering while preserving the English default.
 
 ### v1.2.5
 - Report odds as unavailable when neither source returns usable values, and expose API errors in `oddsErrors` instead of silently reporting an API source.

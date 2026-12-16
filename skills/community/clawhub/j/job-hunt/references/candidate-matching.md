@@ -18,8 +18,11 @@ Use only `candidate-profile.yaml` as CV evidence in the round. Never update it a
 matching begins. A changed CV belongs in a new round.
 
 Use only a successful, journaled `detail` retrieval or an intact browser-detail
-capture as job evidence. Search cards establish a lead, source identity, and direct
-URL; they do not establish an exhaustive requirement set. Do not derive requirements
+capture as job evidence. If a redirect lands on a different job ID, discard it.
+For a Xiaohongshu recruitment note, keep the original `note` request and quote
+the saved `content` field. An unreadable note stays a lead.
+Search cards establish a lead, source identity, and direct URL. They do not
+establish an exhaustive requirement set. Do not derive requirements
 from a title, salary, company, tag list, or an unstated assumption.
 
 ## Mapping Each Detail
@@ -122,11 +125,14 @@ explicitly requested preliminary delivery and collection manifests.
 Run the render form before writing the shortlist:
 
 ```bash
-python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es>
+python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es|nl|de|fr>
 ```
 
 Copy the exact localized line beside its direct posting link in `shortlist.md`. Then
 run the normal gate, followed by `lint_no_prediction.py` and `check_shortlist.py`.
+For a CV metric in the report, quote its surrounding words from the snapshot.
+The lint accepts the checked profile only while the latest match receipt passes
+and the snapshot still has the recorded hash. A copied number alone is insufficient.
 The normal gate verifies the evidence, ordering, localized summary, review cap, and
 receipt inputs.
 

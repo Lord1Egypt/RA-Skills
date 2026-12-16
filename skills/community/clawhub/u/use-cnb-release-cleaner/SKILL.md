@@ -6,7 +6,7 @@ slug: use-cnb-release-cleaner
 
 displayName: CNB Release / Tag 清理插件使用
 
-version: '1.2.1'
+version: '1.2.2'
 
 summary: "在 CNB 流水线中配置、预演和清理 Release，并可独立清理 Git Tag。"
 
@@ -50,6 +50,7 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 | `days`           | `30`               | `by_days` 下保留多少天内的版本，非负整数          |
 | `regex`          | 空                 | `regex` 模式下必填，匹配要删除的版本名            |
 | `protect`        | `^(v\d+\.\d+\.\d+` | `latest`                                          |
+| `prefix`         | 空                 | 版本名称前缀，非空时只处理该前缀的 Release / Tag  |
 | `delete_git_tag` | `false`            | 是否同时独立清理 Git Tag                          |
 | `dry_run`        | `true`             | 是否只输出计划、不执行删除                        |
 
@@ -59,7 +60,7 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 
 - 全局配置直接写在顶层；`modes` 下按 `by_count` / `by_days` / `regex` 细分，覆盖全局同名参数。
 - 优先级：CI settings > `modes` 中当前模式 > 全局配置 > 内置默认值。
-- 可配置项：`keep`、`days`、`regex`、`protect`、`delete_git_tag`、`dry_run`。
+- 可配置项：`keep`、`days`、`regex`、`protect`、`prefix`、`delete_git_tag`、`dry_run`；`prefix` 只支持全局配置，写在 `modes` 下会报错。
 - 配置文件不是必需的：默认文件或显式指定的文件不存在都只提示、不报错，直接按内置默认值继续。
 - 只识别 `.yml` / `.yaml` 后缀，显式指定其他后缀会报错。
 - 未知字段和未知模式名会报错；执行日志会标注每个参数的实际来源。
@@ -69,6 +70,7 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 - `by_count`：保留最近 N 个未受保护版本，删除更早版本；受保护版本不占用保留名额。
 - `by_days`：保留 N 天内的未受保护版本，删除更早版本。
 - `regex`：删除名称匹配 `regex` 且未命中 `protect` 的版本，不依赖版本时间。
+- `prefix`：非空时只处理该前缀的 Release 和 Git Tag（如 `lib-`），且 `protect` 与 `regex` 匹配去掉前缀后的名称部分；`by_count` / `by_days` 只统计前缀内的版本，前缀外的版本缺时间不会报错。prefix 为空时，`by_count` / `by_days` 自动跳过「前缀-v版本号」形式的子项目版本（如 `lib-v1.0.0`）并在日志标注；`regex` 模式按显式正则匹配、不跳过。
 - `protect` 始终优先，匹配的 Release 和 Tag 都不会删除。
 - Release 与 Git Tag 分别筛选，先删 Release 再删 Git Tag。
 - 同名 Release 删除失败时，对应 Git Tag 会跳过删除并在日志中标注，避免留下 Release 还在、Tag 已删的不一致状态；其余 Tag 不受影响。
@@ -84,7 +86,7 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 ## 预演与真实删除
 
 1. 使用 `dry_run: true` 运行流水线。
-2. 执行前会把解析后的输入参数打印到标准错误输出（Token 已脱敏，每个参数标注来源），先核对 `mode`、`keep`/`days`、`protect`、`delete_git_tag` 和 `dry_run` 是否按预期优先级生效。
+2. 执行前会把解析后的输入参数打印到标准错误输出（Token 已脱敏，每个参数标注来源），先核对 `mode`、`keep`/`days`、`protect`、`prefix`、`delete_git_tag` 和 `dry_run` 是否按预期优先级生效。
 3. 查看日志中的“共发现”和“计划删除”，核对每个候选 Release 和 Tag。
 4. 向用户展示候选清单，确认目标仓库、规则和是否删除 Tag。
 5. 用户明确确认后，仅将 `dry_run` 改为 `false`，不要同时修改其他参数。

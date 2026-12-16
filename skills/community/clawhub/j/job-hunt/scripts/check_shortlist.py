@@ -36,7 +36,7 @@ import json
 import pathlib
 import re
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -356,6 +356,10 @@ def _check_provenance(label, row, site, raw_texts):
             findings.append(
                 f"BAD_POSTING_URL: {label} url {url!r} is not an absolute HTTP(S) "
                 "posting URL.")
+        elif is_douyin_video(parsed):
+            findings.append(
+                f"VIDEO_NOT_POSTING: {label} links to a Douyin video. Use the original "
+                "written job posting and its own capture.")
         else:
             stem = url.split("?", 1)[0].split("#", 1)[0]
             if not any(stem in text for text in captures.values()):
@@ -392,6 +396,45 @@ def _check_provenance(label, row, site, raw_texts):
                 "acts on, and the capture this row cites does not support it — "
                 "copy what the adapter returned, or leave it empty.")
     return findings
+
+
+def is_douyin_video(url):
+    """OpenCLI search returns a video permalink alongside the author's caption."""
+    return ((url.hostname or "").removeprefix("www.") == "douyin.com"
+            and re.fullmatch(r"/video/[0-9]+/?", url.path) is not None)
+
+
+def linkedin_posting_id(url):
+    """Return the selected job, including LinkedIn's human-readable view URLs."""
+    if url.netloc.lower().removeprefix("www.") != "linkedin.com":
+        return None
+    if url.path.rstrip("/") in ("/jobs/search", "/jobs/search-results"):
+        job = next((v for k, v in parse_qsl(url.query, keep_blank_values=True) if k == "currentJobId"), "")
+        return job if job.isascii() and job.isdecimal() else None
+    match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?([0-9]+)/?", url.path)
+    return match[1] if match else None
+
+
+def posting_url_key(value):
+    """Compare posting destinations across captures, shortlist rows and reports."""
+    try:
+        url = urlsplit(str(value or "").strip())
+    except ValueError:
+        return None
+    if not url.netloc:
+        return None
+    host = url.netloc.lower()
+    if job := linkedin_posting_id(url):
+        return "linkedin", job
+    # Only the known referral parameters are disposable. Other queries and
+    # fragments can identify different openings on the same page.
+    tracking = {"trackingid", "gclid"}
+    if host == "jobs.51job.com" and re.search(r"/\d+\.html$", url.path):
+        tracking.update(("s", "t", "req", "source"))
+    params = parse_qsl(url.query, keep_blank_values=True)
+    query = tuple(sorted((k, v) for k, v in params if not k.lower().startswith("utm_")
+                         and k.lower() not in tracking and (k.lower(), v.lower()) != ("src", "linkedin")))
+    return host, url.path, query, url.fragment
 
 
 def check_rows(shortlist, raw_texts):
@@ -460,6 +503,7 @@ def check_rows(shortlist, raw_texts):
     # conservation is decorative: the source report can honestly say "2 rows
     # returned" while the shortlist below it lists the same posting three times.
     seen = {}
+    postings = {}
     for index, row in enumerate(shortlist.get("rows") or []):
         if not isinstance(row, dict):
             continue
@@ -474,6 +518,14 @@ def check_rows(shortlist, raw_texts):
                 "retrieved row became two shortlist rows")
         else:
             seen[key] = index
+            link = posting_url_key(row.get("url"))
+            if link is not None:
+                role = tuple(" ".join(str(row.get(k) or "").casefold().split())
+                             for k in ("company", "title", "location"))
+                prior = postings.setdefault((link, role), index)
+                if prior != index:
+                    findings.append(f"DUPLICATE_POSTING: row {index} repeats the role and direct link "
+                                    f"from row {prior}. Keep the better source once.")
     return findings
 
 
@@ -681,8 +733,12 @@ def _check_listing_sources(workspace, rows, calls):
         site = str(call.get("site") or "").strip().casefold()
         if name and site and call.get("command"):
             key = str(name).replace("\\", "/")
-            by_capture.setdefault(site, {}).setdefault(key, set()).add(
-                str(call["command"]))
+            command = str(call["command"])
+            # The browser importer has only search/detail. Translate its detail
+            # label to LinkedIn's catalogue spelling, never an adapter command.
+            if call.get("action") == ACTION and site == "linkedin" and command == "detail":
+                command = "job-detail"
+            by_capture.setdefault(site, {}).setdefault(key, set()).add(command)
     texts = {}
     for captures in by_capture.values():
         for name in captures:
@@ -1202,6 +1258,18 @@ def _check_browser_rows(workspace, rows, calls, brief, exceptions=()):
         data = json.loads((workspace / call["rows_file"]).read_text(encoding="utf-8"))
         if call["command"] == "detail":
             detail_ids.update((call["site"], r["source_id"]) for r in data)
+            # Some detail panes put the employer on its own line immediately
+            # above the title. Accept that longer verbatim excerpt only when
+            # both values were captured together on this very detail page.
+            if len(data) == 1 and isinstance(data[0].get("company"), str):
+                card = data[0]
+                company = card["company"].strip()
+                if (company and len(company.splitlines()) == 1
+                        and card["raw_text"].startswith(card["title"])):
+                    snapshot = json.loads((workspace / call["snapshot_file"]).read_text(encoding="utf-8"))
+                    excerpt = company + "\n" + card["raw_text"]
+                    if "\n" + excerpt in "\n" + snapshot["text"]:
+                        data.append(dict(card, raw_text=excerpt))
         evidence.setdefault(call["site"], []).extend(
             dict(row, retrieved_at=call["retrieved_at"]) for row in data)
     for row in rows:

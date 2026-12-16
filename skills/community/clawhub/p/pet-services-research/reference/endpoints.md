@@ -6,9 +6,15 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**4 endpoints across 1 platform group(s).**
+**5 endpoints across 1 platform group(s).**
 
-## Rover (4)
+## Rover (5)
+
+### `rover_reviews`
+
+- **HTTP:** `GET /rover/reviews`
+- **What:** Get a Rover member's review history. Returns one page of a Rover sitter's or trainer's public review history, newest first as Rover orders it: each review with its star rating, text, date, service, reviewer name and link, the pets, and the provider's reply, plus the member's rating distribution and review totals. Every other member of the upstream review (image sets, profile counters, conversation links) is returned in extras. Use the person_opk of a rover sitter or trainer search result; the sitter profile route only carries a handful of excerpts.
+- **Params:** `page` (integer, optional) — 1-based review page. Defaults to 1. A page past the last one is a 404.; `page_size` (integer, optional) — Reviews per page, 1 to 50. Rover's own default of 10 applies when omitted.; `person_opk` (string, **required**) — Rover's opaque person key: the `person_opk` field of a rover sitter search or trainer search result.
 
 ### `rover_sitter_profile`
 

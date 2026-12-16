@@ -1,8 +1,8 @@
 ---
 name: Privora · 实时监控 for AI Agents
 title: 🔔 Privora · 实时监控 / 黄金实时监控 · 基金净值监控 · 股价预警（越线即飞书/微信 Webhook · 黄金/基金/港股/美股/A股 · AI Agent）
-version: 1.0.8
-updatedAt: 2026-10-10
+version: 1.0.9
+updatedAt: 2026-12-15
 keywords:
   - 实时监控
   - 黄金实时监控
@@ -107,6 +107,8 @@ metadata:
 2. **Token 上有 `realtime-alerting` preset**——去 `/profile/tokens` 创建/编辑 Token 时勾选这个 preset（对应 18 个 scope，见 [§7](#7-本包-20-个-skill-速查)）。
 3. **至少一个可见的数据资产**——本包不做资产接入；[§3 步骤 1](#3-完整流程11-步) 会检查，没有就 ⛔ STOP。
 4. **一个 WEBHOOK 数据源，或一个能贴的 webhook URL**（飞书群机器人 / 微信群机器人 / 通用 webhook 均可）——没有就在 [§3 步骤 3](#3-完整流程11-步) 用 `alert.channel.create` 建一个。
+
+**客户端升级提示**：随包脚本每次请求会带 `X-Privora-Client: privora-alert/<本包版本>` 头（只用于提示，不是身份或权限输入）。看到 stderr 里的 `[privora] 客户端可升级` 这一行时，**在本会话中向用户转述一次**，并给出其中的升级命令（`clawhub update privora-alert`；如果用户曾 `clawhub pin` 过本包，要先 unpin）。同一会话里不要重复转述，也**不要因此中断或重试**当前任务。**成功的调用**也可能在 stderr 带这一行建议，它不代表调用失败：**不要把 stderr 合并进 stdout**（不要写 `2>&1`）再交给 `jq`，需要时单独重定向，例如 `2>err.log`。
 
 ⛔ **STOP — 缺 scope**：如果任何调用返回 `403` 且 `message` 提到 `scope_insufficient` / 类似字样，不要猜测原因、不要重试——直接告诉用户：*"你的 Token 缺 `realtime-alerting` 这套权限，去 `/profile/tokens` 给这个 Token 补上 `realtime-alerting` preset（或者新建一个带这个 preset 的 Token）。"* 只在这时才调 `auth.token.introspect`（`GET /api/public/agent/token-introspect`，无参数）确认到底缺哪个 scope——它是 403 的诊断工具，不是每次调用前都要跑的仪式。
 

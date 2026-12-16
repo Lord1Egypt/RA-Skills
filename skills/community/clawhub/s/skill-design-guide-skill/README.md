@@ -1,8 +1,8 @@
 
 > **Before you write a single line of SKILL.md code — know which architecture you're building.**
 
-[![ClawHub](https://img.shields.io/badge/ClawHub-skill--design--guide--skill-blue)](https://clawhub.ai/haiyangchenbj/skill-design-guide-skill)
-[![GitHub](https://img.shields.io/badge/GitHub-haiyangchenbj-black)](https://github.com/haiyangchenbj/skill-design-guide-skill)
+[![ClawHub](https://img.shields.io/badge/ClawHub-skill--design--guide--skill-blue)](https://clawhub.ai/skills/skill-design-guide-skill)
+
 
 ---
 
@@ -98,7 +98,7 @@ clawhub install skill-design-guide-skill
 Or manually:
 
 ```bash
-git clone https://github.com/haiyangchenbj/skill-design-guide-skill.git
+# Download the verified skill package from ClawHub and extract it.
 # Move to your skills directory:
 # User-level (all projects): ~/.workbuddy/skills/
 # Project-level: .workbuddy/skills/
@@ -107,7 +107,7 @@ git clone https://github.com/haiyangchenbj/skill-design-guide-skill.git
 ### Claude Code
 
 ```bash
-git clone https://github.com/haiyangchenbj/skill-design-guide-skill.git ~/.claude/skills/skill-design-guide
+# Copy the verified skill folder to ~/.claude/skills/skill-design-guide
 ```
 
 ---

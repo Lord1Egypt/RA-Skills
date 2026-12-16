@@ -1,8 +1,8 @@
 ---
 name: stewardship
 description: |
-  Applies stewardship virtues (Care, Curiosity, Humility, Diligence) to plugin work
-version: 1.10.3
+  Applies five stewardship virtues (Care, Curiosity, Humility, Diligence, Foresight) to plugin work
+version: 1.10.6
 triggers:
   - stewardship
   - quality
@@ -143,7 +143,7 @@ a brief self-assessment grounded in the five virtues. See
 ## Exit Criteria
 
 - [ ] All five "Is This a Stewardship Moment?" questions checked
-  before completing work on any plugin; any triggered question
+  before completing work on any plugin. Each triggered question
   results in the corresponding small action (comment, README
   update, typo fix, abstraction reconsidered)
 - [ ] Each small action taken is recorded with
@@ -151,10 +151,10 @@ a brief self-assessment grounded in the five virtues. See
   `.claude/stewardship/actions.jsonl`
 - [ ] Layer-specific guidance applied: foundation plugins (leyline,
   sanctum, imbue) use additive changes with migration guides for
-  breaking changes; domain plugins include examples alongside
+  breaking changes, and domain plugins include examples alongside
   references
 - [ ] Reflection checklist from `modules/reflection.md` completed
-  at the pre-commit boundary; output is a brief self-assessment
+  at the pre-commit boundary. The output is a brief self-assessment
   against the five virtues (Care, Curiosity, Humility, Diligence,
   Foresight)
 - [ ] No clever abstraction accepted without the "seven iterations"

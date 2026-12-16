@@ -14,10 +14,10 @@ Target file: `article.md`
 ![Existing](https://img.example.com/already-public.png)
 ```
 
-Run the first inspection without external writes:
+Place three real PNG files at the referenced paths. No R2 settings are needed. To try diagnostics, leave one out, run the check and then restore the missing file.
 
 ```bash
-./run.sh article.md
+bash ./run.sh article.md
 ```
 
 For a reviewed local replacement test, create `replacements.json`:
@@ -30,8 +30,14 @@ For a reviewed local replacement test, create `replacements.json`:
 }
 ```
 
-Then apply only after reviewing that map:
+Preview the destinations offline. Inspect the source lines and destinations before approving a write.
 
 ```bash
-./run.sh article.md --apply --confirm-write --url-map replacements.json
+bash ./run.sh article.md --url-map replacements.json
+```
+
+After explicit confirmation, apply the reviewed map.
+
+```bash
+bash ./run.sh article.md --apply --confirm-write --url-map replacements.json
 ```

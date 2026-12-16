@@ -1,75 +1,161 @@
 # API reference (agent surface)
 
-Base: `https://fless.io` · MCP: `https://mcp.fless.io/mcp` (Streamable HTTP,
-JSON-RPC 2.0, no auth for read-only tools; `https://www.fless.io/mcp` also works).
+Base: `https://fless.io` -- MCP: `https://mcp.fless.io/mcp` (Streamable HTTP,
+JSON-RPC 2.0; `https://www.fless.io/mcp` also works).
 
-## MCP tools (preferred)
+## Auth
 
-| Tool | In → Out |
+- Read/research tools and the three onboarding tools (`create_account`,
+  `request_login_code`, `verify_login_code`) are anonymous: no key needed.
+- Every other consumer tool is authenticated: send
+  `Authorization: Bearer fless_ak_...` on the HTTP request (MCP or REST).
+  MCP tools ALSO accept `api_key` in their arguments for clients that cannot
+  set HTTP headers mid-chat. Missing/invalid/revoked keys return the
+  structured `UNAUTHORIZED` error. Admin accounts can never authenticate
+  with a key.
+- Keys come from `create_account` (new email, key shown exactly once),
+  `verify_login_code` (existing email, fresh key), or the renter's Settings
+  page on fless.io. Licensed realtors use the same Bearer scheme with the
+  `realtor_*` tools (see the `fless-realtor` skill).
+
+## MCP tools: research + links (anonymous)
+
+| Tool | In -> Out |
 |---|---|
 | `search_cities` `{query?}` | live + coming-soon cities with `id`, `slug`, `hunt_ready` |
 | `get_city_overview` `{city}` | neighborhoods with 1BR/2BR medians, walk/transit/bike scores |
 | `get_neighborhood` `{city, neighborhood}` | full detail + POI counts + descriptions |
 | `get_hunt_requirements` `{city?}` | field rules, canonical amenities, restrictions, pricing (includes `realtor_plan` for licensed agents) |
-| `build_hunt_link` `{hunt_params, channel?}` | validated `{url, token, missing_fields, issues, complete}` |
-| `check_hunt_link` `{token}` | `{status: created\|opened\|started}` |
 | `search` `{query}` | citable ids for `fetch` (ChatGPT deep-research compat) |
 | `fetch` `{id}` | markdown content + canonical URL |
-| `request_city` `{city, state}` | records a city request (first non-read-only tool) |
+| `request_city` `{city, state}` | records a city request (write tool) |
 | `get_city_request_stats` `{}` | top requested cities |
 | `submit_error_report` `{error_type, tool_name, what_happened, ...}` | `{report_token}` |
 
-Licensed realtors on a Fless for Realtors account additionally get 8
-authenticated `realtor_*` tools (Bearer API key; see the `fless-realtor`
-skill). Anonymous callers see them in tools/list with the auth note, and calls
-without a key return a structured UNAUTHORIZED error.
+## MCP tools: the consumer journey (19)
 
-Tool errors come back as `isError: true` results whose `structuredContent`
-carries `{error: {code, message, hint, docs_url, retryable}}`.
+Research the city and places, connect the renter's account, run the hunt,
+screen, approve outreach, then manage replies and tours. REST twins below.
 
-## REST equivalents
+| Tool | Auth | In -> Out |
+|---|---|---|
+| `search_places` `{query?, city?, lat?, lng?, radius?}` | public | Fless's own POI inventory, distance-sorted `{places[]}` (pick one, pass its lat/lng as `proximity_criteria`) |
+| `create_account` `{email, first_name?, last_name?, channel?}` | public | `{user_id, api_key (shown exactly once), trial_days_left: 15, credits_balance}`; skips email verification; `ACCOUNT_EXISTS` if the email is taken |
+| `request_login_code` `{email, channel?}` | public | emails a 6-digit sign-in code to an existing user |
+| `verify_login_code` `{email, code, channel?}` | public | `{user_id, api_key (fresh)}`; `CODE_EXPIRED` / `INVALID_CODE` on bad codes |
+| `get_account_status` `{}` | Bearer | `{email, credits_balance, trial: {active, days_left, ends_at}, hunt_count}` |
+| `create_credit_invoice` `{package_id, return_url?}` | Bearer | BitCart `{checkout_url, amount_usd, credits_to_grant}`; the renter pays in their browser |
+| `create_hunt` `{city_id, min_price?, max_price?, bedrooms?, move_in_date?, proximity_criteria?, amenities?, additional_questions?, tour_preference?, calendar_availability_mode?, channel?}` | Bearer | `{hunt_id, matched_count, near_miss_count, buildings[], review_state}`; parks at `awaiting_user_approval`, nothing contacted |
+| `get_hunt_matches` `{hunt_id}` | Bearer | one hunt's current match list with per-building `screening_policies`, distances, and near_miss close-match proposals |
+| `add_building_to_hunt` `{hunt_id, query}` | Bearer | inventory search by name; adds the one unambiguous match (`AMBIGUOUS_MATCH` names the top 3 and adds nothing; `ALREADY_IN_HUNT` when every match is already in) |
+| `approve_hunt_outreach` `{hunt_id, approve_building_ids?, remove_buildings?, approve_all_matches?, channel?}` | Bearer | `{released, approved, removed, outreach_dispatched, email_outreach_dispatched, form_jobs_created, skipped_no_channel}`; FAIL-CLOSED: unapproved buildings are REMOVED |
+| `list_hunts` `{}` | Bearer | the renter's hunts with status, review_state, closure info |
+| `get_hunt_updates` `{hunt_id}` | Bearer | `{review_state, counts, threads[], pending_questions[]}` |
+| `answer_building_question` `{question_id, answer, send_now?}` | Bearer | records the answer; `send_now` emails the thread once every question on it is answered |
+| `get_calendar_and_tours` `{hunt_id?, start_date?, end_date?}` | Bearer | calendar events (tours, busy blocks) + the hunt's tour threads |
+| `set_busy_times` `{blocks: [{title?, start_time, end_time}]}` | Bearer | busy blocks so tours avoid those windows (max 50 per call) |
+| `add_calendar_feed` `{name, ics_url}` | Bearer | external ICS feed; its events count as busy |
+| `reschedule_tour` `{thread_id, preferred_times[], reason?}` | Bearer | asks the building to reschedule; first time is requested, rest go in the message |
+| `cancel_tour` `{thread_id, reason?}` | Bearer | cancels a scheduled tour; the building is emailed |
+| `close_hunt` `{hunt_id, reason}` | Bearer | reason `signed_lease \| found_elsewhere \| taking_break \| other`; non-destructive |
 
-- `GET /api/v1/cities/listing`: live + coming-soon cities
-- `GET /api/v1/cities/directory`: live cities grouped by US state (state code+name, cities with id/name/slug/default coords/active_buildings_count) + coming_soon_states — one request for state→city questions.
-- `GET /api/v1/cities/{city_slug}/neighborhoods`: rents + scores
-- `GET /api/v1/cities/{city_slug}/neighborhoods/{nb_slug}/landing`: full payload
-- `GET /api/v1/map/search?query=&lat=&lng=&radius=`: POI search
-- `POST /api/v1/agent/hunt-links` `{"hunt_params": {...}, "channel": "..."}` → 201 `{token, url, missing_fields, issues, complete}`
-- `GET /api/v1/agent/hunt-links/{token}`: resolve (marks opened)
-- `GET /api/v1/agent/hunt-links/{token}/status`: `created|opened|started`
-- `GET /api/v1/hunts/{id}/review`: full approval-gate payload (hunt owner; requires signin)
-- `GET /api/v1/hunts/{id}/review/status`: lightweight `{review_state, counts}` polling payload
-- `POST /api/v1/hunts/{id}/review/decision`: the explicit decision that releases outreach (hunt owner; requires signin). The dashboard calls this for the human; agents never call it on the human's behalf.
-- `GET /api/v1/openapi.json`: curated public spec
+Legacy link flow (BACKUP only): `build_hunt_link` `{hunt_params, channel?}`
+-> validated `{url, token, missing_fields, issues, complete}` and
+`check_hunt_link` `{token}` -> `{status: created|opened|started}`. Use these
+only when the renter specifically asks to finish on the website.
 
-## Hunt creation response (2.0.0 approval gate)
+## REST: `/api/v1/agent/*` (same contract, Bearer auth)
 
-`POST /api/v1/hunts/` (authenticated users) and the guest conversion flow
-return the hunt PLUS the instant matched list:
+Public:
 
-- `matched_count`: eligible matched buildings right now (after the initial filter)
-- `matched_buildings`: array of `{building_id, name, address, latitude, longitude}` (eligible survivors only, capped at 500); `null` when the inline filter could not run
-- `review_state`: `awaiting_user_approval` (individual hunts) or `awaiting_realtor_curation` (realtor hunts); the workflow sets it asynchronously, so a just-created hunt may report `null` until processing runs
+- `POST /api/v1/agent/accounts` `{email, first_name?, last_name?, channel?}` -> 201 `{user_id, api_key, ...}`
+- `POST /api/v1/agent/accounts/login-code` `{email}` -> 200
+- `POST /api/v1/agent/accounts/verify-code` `{email, code}` -> 200 `{user_id, api_key, ...}`
+- `GET /api/v1/agent/places?query=&city=&lat=&lng=&radius=` -> 200 `{places[], count, ...}`
 
-NO outreach is dispatched at creation. The hunt parks at the gate until the
-human's explicit decision. Guest flow parity: guests who start a hunt from a
-pending-hunt verify link get the same instant matched list and gate; their
-hunt parks at `awaiting_user_approval`.
+Authenticated (`Authorization: Bearer fless_ak_...`):
 
-## Review endpoints (approval gate)
+- `GET /api/v1/agent/me` -> account summary (identity, credits, trial, hunt count)
+- `POST /api/v1/agent/credits/invoice` `{package_id, return_url?}` -> 201 BitCart invoice
+- `POST /api/v1/agent/hunts` `{...brief}` -> 201 `{hunt_id, matched_count, near_miss_count, buildings[], review_state}`
+- `GET /api/v1/agent/hunts` -> the renter's hunts
+- `GET /api/v1/agent/hunts/{hunt_id}/matches` -> the screening list
+- `POST /api/v1/agent/hunts/{hunt_id}/buildings` `{query}` -> 201 added building
+- `POST /api/v1/agent/hunts/{hunt_id}/approve` `{approve_building_ids?, remove_buildings?, approve_all_matches?, channel?}` -> 200 decision result
+- `GET /api/v1/agent/hunts/{hunt_id}/updates` -> review_state, counts, threads, pending questions
+- `POST /api/v1/agent/hunts/{hunt_id}/close` `{reason}` -> 200 closed hunt
+- `POST /api/v1/agent/questions/{question_id}/answer` `{answer, send_now?}` -> 200
+- `GET /api/v1/agent/calendar?hunt_id=&start_date=&end_date=` -> events + tour threads
+- `POST /api/v1/agent/calendar/busy` `{blocks}` -> 201
+- `POST /api/v1/agent/calendar/feeds` `{name, ics_url}` -> 201
+- `POST /api/v1/agent/tours/{thread_id}/reschedule` `{preferred_times, reason?}` -> 200
+- `POST /api/v1/agent/tours/{thread_id}/cancel` `{reason?}` -> 200
 
-Reads require the hunt owner's session (the human is signed in; agents never
-hold a user session):
+Legacy link flow: `POST /api/v1/agent/hunt-links` `{"hunt_params": {...},
+"channel": "..."}` -> 201 `{token, url, missing_fields, issues, complete}`;
+`GET /api/v1/agent/hunt-links/{token}` resolves (marks opened);
+`GET /api/v1/agent/hunt-links/{token}/status` -> `created|opened|started`.
 
-- `GET /api/v1/hunts/{id}/review` → `{hunt_id, hunt_name, review_state, processing_status, mode, counts: {total, eligible, contacted, near_miss}, buildings: [...], realtor_branding?}`. Buildings carry `{id, building_id, name, address, eligible, ineligibility_reason, contacted, matched_criteria, distance_to_poi, realtor_status, client_status, client_notes, website, phone, email_present, best_image_url, screenshot_url, added_source, match_tier ("match" | "near_miss"), near_miss_detail, price_range, bedroom_options, top_amenities, ...}`. `match_tier: "near_miss"` rows are Close-match PROPOSALS (excluded by strict filters but within tolerance): untouched at decision time they are NOT added, and `approve_all_remaining` never adds them; an explicit id in `approvals` adds one. Realtor-private `internal_notes` are only in `mode: "realtor"` payloads. **409 for legacy hunts** created before the gate: `review_state` is NULL because outreach was already dispatched by the old workflow at creation time, so there is nothing to review.
-- `GET /api/v1/hunts/{id}/review/status` → `{review_state, counts, mode}`; NOT an error for legacy hunts (reports `review_state: null`) so polling after creation stays stable.
-- `POST /api/v1/hunts/{id}/review/decision` body `{approve_all_remaining?: bool, approvals?: [hunt_building_ids], removals?: [{id, reason?}], confirm: true}` → `{released: true, approved: n, removed: n, outreach_dispatched: n, email_outreach_dispatched: n, form_jobs_created: n, skipped_no_channel: n, form_job_outcomes?: {...}}`. Outreach channel: approved buildings with an email on file get email outreach; approved buildings without one (but with a website) get a website contact-form inquiry; no email and no website is counted in `skipped_no_channel`. FAIL-CLOSED: buildings the body does not explicitly approve are removed with reason "not approved" (for near-miss rows "removed" means "not added"). Only `awaiting_user_approval` hunts decide here (or client-decided `awaiting_client_approval` for realtor hunts; the realtor cannot approve for the client). Wrong state → 409; `confirm` must be true → else 400.
+## The screening list (`create_hunt` / `get_hunt_matches`)
+
+Every building row carries:
+
+- Identity + location: `hunt_building_id`, `building_id`, `name`, `address`,
+  `address_city`, `address_state`, `zip_code`, `latitude`, `longitude`,
+  `distance_miles`, `website`, `contact_available`
+- Fit: `match_tier` ("match" or "near_miss"; near_miss rows carry
+  `near_miss_detail`), `price_range`, `bedroom_options`
+- `screening_policies`: the renter-safe screening fields, whitelisted:
+  - restrictions: `age` (55+/62+ rules), `income_restriction` / `income_limit`
+    / `income`, `animal_types`, `dog_breeds`, `smoking`
+  - policies: every building policy key EXCEPT keys containing
+    email/phone/source/internal (values clamped to 200 chars)
+  - fees: `pet_fee`, `application_fee`
+  - A building with nothing on file yields `{}` (absent means unknown, never
+    "allowed" -- confirm via `additional_questions` at hunt creation).
+- Raw emails, tags, source URLs, internal notes, and full amenity dumps never
+  cross this layer.
+
+`create_hunt` / `get_hunt_matches` also return `matched_count`,
+`near_miss_count`, `review_state` (NULL briefly right after creation, then
+`awaiting_user_approval`), and a `next_step` hint.
+
+## Approval-gate / review endpoints (dashboard + legacy)
+
+The dashboard's own surfaces (owner session required; agents never hold a
+user session):
+
+- `GET /api/v1/hunts/{id}/review` -> full approval-gate payload (`counts`,
+  per-building eligibility, near-miss proposals, realtor branding). 409 for
+  legacy hunts created before the gate (`review_state` NULL).
+- `GET /api/v1/hunts/{id}/review/status` -> lightweight
+  `{review_state, counts, mode}` polling payload.
+- `POST /api/v1/hunts/{id}/review/decision` `{approve_all_remaining?,
+  approvals?, removals?, confirm: true}` -> `{released, approved, removed,
+  outreach_dispatched, email_outreach_dispatched, form_jobs_created,
+  skipped_no_channel, ...}`. FAIL-CLOSED: buildings the body does not
+  explicitly approve are removed. Only `awaiting_user_approval` hunts decide
+  here; wrong state -> 409; `confirm` must be true -> else 400.
+- Agent tools wrap these same handlers: `approve_hunt_outreach` /
+  `POST /api/v1/agent/hunts/{id}/approve` is the agent path; the dashboard
+  decision endpoint stays with the human's browser session.
+
+`GET /api/v1/openapi.json`: curated public spec.
 
 ## Limits
 
-Anonymous: ~120 requests/min/IP (429 + `Retry-After`). Hunt links live 7 days.
+Anonymous: ~120 requests/min/IP (429 + `Retry-After`). Hunt links live 7
+days. `create_account` is rate-limited per IP (15/day); login codes are
+5 attempts per code and 15 minutes per code.
 
 ## Rate of data
 
 Rents/scores refresh with each city's data pipeline; treat any single value as
 "as published by Fless" and prefer the API over memory when dates matter.
+
+## Errors
+
+Tool errors come back as `isError: true` results whose `structuredContent`
+carries `{error: {code, message, hint, docs_url, retryable}}`; the REST
+endpoints return the same body with a matching HTTP status. Full catalog and
+recovery per code: references/ERRORS.md.

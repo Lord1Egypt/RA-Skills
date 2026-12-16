@@ -1,5 +1,5 @@
 interface:
   icon_small: assets/icon.png
   display_name: "Video Frame Review"
-  short_description: "Timestamped local video contact sheets and full-dimension frames"
-  default_prompt: "Use $video-frame-review to inspect this local video visually, recording coverage, PTS timestamps, selected full-size evidence, and audio limitations."
+  short_description: "Review picture and sound, spot glitches and verify edits"
+  default_prompt: "Use $video-frame-review to review this export. Show the moments worth checking, separate bugs from creative choices and state what you saw and heard."

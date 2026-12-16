@@ -26,6 +26,27 @@ metadata:
 
 Каналы и таблица — [references/how-to-call.md](references/how-to-call.md).
 
+## Проверка установки (safe-режим)
+
+Рассчитан на пакет `0.12.0`. Не уверен, что установлен:
+
+- один дешёвый вызов (1 кредит) из таблицы ниже; сработал — работай дальше;
+- нет — **safe-режим**: только `web_search` + `read_url`, шаги навыка пропусти,
+  причину скажи пользователю. Не долби сломанный вызов и не выдумывай параметры.
+
+## Карта справок
+
+Найди нужное слово задачи, открой один файл - остальные не читай.
+
+| Спросили про | Файл |
+|---|---|
+| конкуренты и тарифы: сравни, конкуренты, тарифы, цены | [competitive-matrix.md](references/competitive-matrix.md) |
+| компания: компания, юрлицо, поставщик, бренд | [company-research.md](references/company-research.md) |
+| рынок: рынок, ниша, обзор, тренды | [market-scan.md](references/market-scan.md) |
+| поставщики: поставщики, закупки, Китай, Турция | [suppliers-and-sourcing.md](references/suppliers-and-sourcing.md) |
+
+Машинный индекс: `index.json` (слово → файл).
+
 ## Когда брать
 
 - «сравни конкурентов / тарифы» — матрица; «изучи компанию» — карточка;
@@ -104,6 +125,12 @@ metadata:
 | [`srezai-eval`](../srezai-eval/SKILL.md) | воспроизводимая оценка качества поиска |
 | [`srezai-china-sourcing`](../srezai-china-sourcing/SKILL.md) | поставщики и закупки в Китае |
 | [`srezai-visibility`](../srezai-visibility/SKILL.md) | видимость в ответах AI: AEO/GEO-аудит |
+| [`srezai-workflow`](../srezai-workflow/SKILL.md) | навигатор: какой сценарий под какую задачу |
+| [`srezai-workflow-seo-audit`](../srezai-workflow-seo-audit/SKILL.md) | технический SEO-аудит с доказательствами |
+| [`srezai-workflow-competitors`](../srezai-workflow-competitors/SKILL.md) | матрица конкурентов с источниками |
+| [`srezai-workflow-lead-gen`](../srezai-workflow-lead-gen/SKILL.md) | компании и публичные контакты |
+| [`srezai-job-search`](../srezai-job-search/SKILL.md) | поиск работы: вакансии, отбор, сопроводительное |
+| [`srezai-job-market`](../srezai-job-market/SKILL.md) | рынок труда: спрос и зарплаты по срезу |
 
 ## Передача
 
@@ -115,4 +142,4 @@ metadata:
 
 ## Версия
 
-Скиллы 0.8.2.
+Скиллы 0.12.0.

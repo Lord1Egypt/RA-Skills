@@ -1,5 +1,42 @@
 # 礼品运营工作流
 
+## 下单总表流程
+
+运营头像选择「管理项目」可准备锁量，不必查看个人资料。「协助运营」另含人员明细和部门权限待办。机器只准备，勿代点。返回 link_holder 时原样私发链接，持有人可免登录核对本笔。否则按页面要求登录。用实际编号和目标替换以下示例。仅在明确要求锁量时创建待办。
+
+```sh
+node scripts/gift-mcp.mjs preview_order_lock '{"total":1500}'
+```
+
+停止等待。管理员确认后回查待办及锁量快照，再执行最后一行。禁止用当前预留池余额回填旧项目。下单总表仅供运营，分送改用部门锁量表，不加 --order-total。
+
+```sh
+node scripts/gift-mcp.mjs get_operation_status '{"id":"REQUEST_ID"}'
+node scripts/gift-mcp.mjs get_team_progress '{"basis":"locked"}'
+node scripts/gift-mcp.mjs report --project PROJECT_ID --basis locked --order-total 1500 --out order.pdf
+```
+
+- preview_reserve 传 reserve 目标预留份数，不锁量。锁量后改用调拨。
+- preview_project_draft 传 projectId、name、year、occasion。只复制投票目录，生成未发布草稿。核对项目设置，新项目另接入，不沿用原授权。
+- preview_stage 传 operations.nextStages 内的 stage，进入 intent 另传带时区的未来 intentDeadlineAt，提示员工默认入口可能变化。进入锁量用专用待办。
+- get_department_roles 先核对部门编码、同名人员和原授权。preview_department_role 明确 nodeCode、memberId、role（team_admin 或 team_lead）、operation（set 或 remove）、scope（direct 或 subtree）。撤销直接授权可能仍有继承权限，回查实际结果。不自动扩大范围。
+
+## 团队使用流程
+
+在员工端点头像进入「AI 接入与授权」，或从「本组需求 → 接入我的 AI」创建团队密钥。本人核对待办，保留完整片段。若启用数量委托，持完整链接者可直接核对该批，助手不得代点或转发。遇到验证提示请让本人操作，验证后核对结果再决定是否提交。每个设备一把，私密设置保存 GIFT_MCP_URL 和 GIFT_MCP_KEY。安装后先确认项目、组织范围和当前阶段。团队端可直接执行以下命令。取数时间、当前总份数、提单人和待核实部门优先，数量阶段不堆叠地址统计。团队领导简报默认省略人员明细。
+
+```sh
+node scripts/gift-mcp.mjs get_context '{}'
+node scripts/gift-mcp.mjs report --project PROJECT_ID --out 本组进度.html
+node scripts/gift-mcp.mjs report --project PROJECT_ID --code DEPT_CODE --people --reference PRIOR_ID --out 本组核对.pdf
+```
+
+可选的 Mac/Linux 只读接入使用本机指纹。由本人在可信设备执行 `node scripts/gift-mcp.mjs team-device "$HOME/.gift-team-device"`，仅显示指纹，私密文件禁止放入同步目录和仓库。本人在员工端「登记本机只读申请」逐字核对指纹，确认后可读本项目团队汇总 7 天。绝不登记别人或聊天发来的指纹。客户端设置 GIFT_MCP_URL 和 GIFT_MCP_KEY_FILE（文件绝对路径），不要再设 GIFT_MCP_KEY。该模式适用于随包 CLI 和 stdio，要求客户端允许文件配置。不可读取或打印密钥内容。撤销后重新生成新文件。
+
+## 截止核对和分发
+
+优先使用系统配套报告程序。quantityReview 为真时，PDF、HTML 和 PNG 按部门分组，去掉地址进度，区分有记录零份、无记录和确认无需求。只有明确授权时才加 --people，按接收人权限单独出稿。--reference 只取已获授权的历史项目；只对部门编码和名称均一致的行显示往期完成量。没有明确可比项目就省略此参数。未见记录不等于漏报，按需、仅汇总和不参与的零需求部门不作强制催报。核对反馈 pending / changed / adjust / waiting 分别为未核对、数据变化、需调整、仍待补；verified / none 为数量无误、无需求。核对反馈和锁量相互独立。
+
 ## 三阶段取数和临时变更
 
 进度与逐人查询的 `basis` 默认 current，查当前在册归属；locked 只用锁量快照，不含公共池，不随调拨、增补、取消变化；shipping、pickup 分别按实时有效明细和费用部门列出状态份数。后面三种可能同人跨费用部门，按提单人次而非全公司去重人数，人员姓名和角色按当前资料。没有锁量快照就停止，不能换用实时数据。先确认是否需要个人明细，默认不带。内部总表不要群发。部门 PDF 不等于已发邮件，如需全项目锁量告知，查批次再准备 quantity 模板。
@@ -55,6 +92,31 @@
 
 通知创建前先用 get_notice_status 核实历史批次。两种模板在运营中心核对题目、各角色样例、去重后收件人、跳过对象和缺失联系人。固定通知可能包含提单人、对应二级管理员与团队领导，不能用来替代未提交人员定向催报。不要将模板的示例人数当作收件人总数。已有批次时只查原记录。
 
-生成待办后，告知用户“已准备，待本人确认”，附上摘要、操作编号、有效期和可信运营中心的入口。仅向当前操作者展示入口。管理员自行登录并核对最终数据。参数变动或过期后，重新核对并征得新的操作意图。失败、撤销、拒绝及结果不明均不得当作已完成。
+若 confirmation 为 link_holder，按 SKILL.md 提供完整可转交链接，不提示登录。其他待办生成后，告知用户“已准备，待本人确认”，附上摘要、操作编号、有效期和可信运营中心的入口。仅向当前操作者展示入口。管理员自行登录并核对最终数据。参数变动或过期后，重新核对并征得新的操作意图。失败、撤销、拒绝及结果不明均不得当作已完成。
 
 获得批准后，用同一连接的 get_operation_status 和对应查询核验保存结果。邮件按批次号与通知类型回读 recipients、accepted、pending、failed。以“系统记录已发、仍待发送、失败”展示，不能声称已读。未能判定是否已经发出时先对账。已入队或暂未回执都不重复创建待办。
+
+## 组织变动后的历史比较
+
+默认只对编码与名称均一致的部门显示历史。用户确认拆分或合并后，在数量 PDF、HTML、PNG 命令追加 `--reference prior --mapping ./verified.json`。仅从受控本地路径读取 JSON。示例为原甲组已完成的 8 份拆到两个组。
+
+```json
+{"from":"prior","to":"home","rows":[
+  {"oldCode":"A","oldName":"甲组","code":"B","name":"乙组","completed":5},
+  {"oldCode":"A","oldName":"甲组","code":"C","name":"丙组","completed":3}
+]}
+```
+
+from 和 to 必须对应两期项目 ID。每个涉及的旧部门须分完全部已签收和已领取份数，禁止重复来源目标对和超出本次报告范围的目标。不能按人数猜测比例。资料不齐时去掉映射，保留无法匹配的空缺。不得将内部映射表发给收件人。
+
+## 锁量调拨
+
+preview_quota_transfer 仅给一级管理员的人员加待办权限。每批 1 至 100 笔，一次确认。expectedPool 填本次查询的运营预留。moves 中 from 和 to 填 memberId 或 pool，quantity 是移动份数，expectedFrom 和 expectedTo 均为整批开始前相应人员的 pending 或 pool 的余额。将目标总量换算为与 allocated 的差额。原因不含地址等敏感信息。
+
+例如预留 12，某人原有待补 3，增加 2 时提交以下参数。员工编号按实际结果替换。
+
+```json
+{"expectedPool":12,"reason":"按核对结果补充分配","moves":[{"from":"pool","to":"member-id","quantity":2,"expectedFrom":12,"expectedTo":3}]}
+```
+
+同一人不能在一批同时转入和转出。相同方向合并，同批不能既回收又分配预留。跨部门转移后续费用归接手人所在部门。余额、人员或阶段变化时重新核对，不自动重提。

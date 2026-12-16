@@ -31,7 +31,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `kick_channel_videos`
 
 - **HTTP:** `GET /kick/channel-videos`
-- **What:** List a Kick channel's recent past broadcasts. Returns a Kick channel's recent past broadcasts (VODs), newest first: id, uuid, title, start time, duration in milliseconds, views, language, mature flag, tags, categories, thumbnail and the kick.com video link. Kick returns a fixed window of recent videos (26 at the time of writing) with no paging, so this call takes only the channel slug. Playable stream sources are never returned. An unknown channel returns not found.
+- **What:** List a Kick channel's recent past broadcasts. Returns a Kick channel's recent past broadcasts (VODs), newest first: id, uuid, legacy_uuid, title, start and end time, expiry, duration in milliseconds, views, language, mature flag, tags, categories, thumbnail and the kick.com video link. uuid is the id kick-video accepts; Kick replaced its video ids on 2026-12-01, and legacy_uuid holds the older one. Kick returns a fixed window of recent videos with no paging, so this call takes only the channel slug. Other upstream fields, including stream sources, are in extras. An unknown channel returns not found.
 - **Params:** `slug` (string, **required**) — Channel slug from kick.com/{slug}, case-insensitive; a kick.com URL is also accepted
 
 ### `kick_clip`
@@ -73,5 +73,5 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `kick_video`
 
 - **HTTP:** `GET /kick/video`
-- **What:** Get a Kick video by its uuid. Returns one Kick (kick.com) past broadcast looked up by its recording's uuid, without needing the channel: uuid, title, start time, duration in milliseconds, the viewer count Kick reports, views, status, language, mature flag, tags, categories, thumbnail, the owning channel and the kick.com video link. id is the uuid from kick-channel-videos or kick-channel-streams, or a kick.com video URL. Only public data is read and no playable media is returned. An unknown video returns not found.
-- **Params:** `id` (string, **required**) — Video uuid (36 characters) from kick-channel-videos or kick-channel-streams, or a kick.com video URL
+- **What:** Get a Kick video by its uuid. Returns one Kick (kick.com) past broadcast looked up by its video uuid, without needing the channel: uuid, title, start and end time, expiry, duration in milliseconds, the viewer count Kick reports, status, language, mature flag, live flag, categories, thumbnail, the owning channel and the kick.com video link. Views, the numeric id, legacy_uuid and tags are included when the broadcast is in the channel's recent list. id is the uuid from kick-channel-videos, or a kick.com video URL. Ids issued before 2026-12-01 no longer resolve. Only public data is read; other upstream fields are in extras. An unknown video returns not found.
+- **Params:** `id` (string, **required**) — Video uuid (36 characters) from kick-channel-videos, or a kick.com video URL

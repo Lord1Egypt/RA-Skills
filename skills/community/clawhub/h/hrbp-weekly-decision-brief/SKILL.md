@@ -1,6 +1,9 @@
 ---
 name: "hrbp-weekly-decision-brief"
-description: "Create source-grounded weekly HRBP decision briefs for accountable human review."
+description: "Draft a weekly HRBP decision brief from approved material and check a supplied Markdown draft for missing sections before human review."
+license: MIT-0
+metadata:
+  version: "1.0.1"
 ---
 
 # HRBP Weekly Decision Brief
@@ -10,6 +13,10 @@ Prepare a weekly HRBP decision brief from an explicitly approved source packet. 
 ## Invariant
 
 The brief prepares human review. It never makes, approves, communicates, or executes an employment decision.
+
+## What the checker can access
+
+The assistant drafts the brief. The bundled Python 3 script reads one Markdown file selected by the user and reports missing sections, placeholders and the required draft label. It uses the standard library and needs no account, network access or write permission. It cannot check the underlying evidence or approve a decision.
 
 ## Workflow
 
@@ -31,7 +38,7 @@ The brief prepares human review. It never makes, approves, communicates, or exec
    - label confidence and its basis.
 6. Add manager follow-ups and watchlist items with owner, timing, and source references.
 7. Write the draft with [templates/weekly-decision-brief.md](templates/weekly-decision-brief.md).
-8. Run `python3 scripts/check-hrbp-weekly-decision-brief.py <brief.md>`. A pass proves structural completeness only.
+8. For a local check, ask for the exact draft path if the user has not supplied it. Run `python3 scripts/check-hrbp-weekly-decision-brief.py "brief.md"` from the skill directory, substituting the approved draft path. If the user provided only text, review it against the template and state that the script was not run. Never save a sensitive draft just to run the check.
 9. Perform an independent source comparison using only the approved source packet, the draft, and this procedure. Do not accept the worker's confidence labels as proof. Return the draft if a claim lacks support, a source conflicts, a missing fact is hidden, or law/policy/practice are conflated.
 10. Leave the brief marked `DRAFT — HUMAN REVIEW REQUIRED`. Record verifier findings and stop for human disposition.
 

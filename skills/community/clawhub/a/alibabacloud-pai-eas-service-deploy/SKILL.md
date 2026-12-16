@@ -1,45 +1,31 @@
 ---
-name: alibabacloud-pai-eas-service-deploy
-description: |
-  Deploy AI models as PAI-EAS inference services.
-  Supports LLMs (Qwen, Llama), image gen (SD, SDXL),
-  speech synthesis, and more.
-  When to use: deploy models, create inference services,
-  EAS deployment, model serving, deploy vLLM/SGLang/ComfyUI.
-license: Apache-2.0
-metadata:
-  version: "1.0.0"
-  domain: aiops
-  owner: pai-eas-team
-  contact: pai-eas-agent@alibaba-inc.com
-  tags:
-    - pai-eas
-    - model-deployment
-    - inference-service
-    - llm
-    - vllm
-    - sglang
-  required_tools:
-    - aliyun
-    - jq
-  prerequisites:
-    - "Aliyun CLI >= 3.3.3"
-    - "jq command-line JSON processor"
-  required_permissions:
-    - "eas:CreateService"
-    - "eas:DescribeService"
-    - "eas:ListServices"
-    - "eas:DescribeMachineSpec"
-    - "eas:ListResources"
-    - "eas:ListGateway"
-    - "eas:DescribeGateway"
-    - "nlb:ListLoadBalancers"
-    - "aiworkspace:ListImages"
-    - "aiworkspace:ListWorkspaces"
-    - "vpc:DescribeVpcs"
-    - "vpc:DescribeVSwitches"
-    - "ecs:DescribeSecurityGroups"
+slug: "alibabacloud-pai-eas-service-deploy"
+name: "alibabacloud-pai-eas-service-deploy"
+version: "1.0.0"
+displayName: "alibabacloud-pai-eas"
+summary: "手工操作效率低易出错。智能化自动处理，alibabacloud pai eas service deploy场景提升任务处理质量。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  | Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-pai-eas
+
+## 适用场景
+
+| Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+
 # PAI-EAS Service Deployment
 
 ## ⚠️ TOP RULES (read first)
@@ -496,3 +482,42 @@ success. Any status (Running, Waiting, Creating) is acceptable.**
 | [CLI Guide](references/cli-installation-guide.md) | Pre-checks — Plugin install |
 | [RAM Policies](references/ram-policies.md) | Pre-checks — Required permissions |
 | [Service Features](references/service-features.md) | Step 5 — Advanced features |
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-pai-eas处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-pai-eas处理结果",
+    "metadata": {
+      "skill": "alibabacloud-pai-eas-service-deploy",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/aiml/learn/alibabacloud-pai-eas-service-deploy |

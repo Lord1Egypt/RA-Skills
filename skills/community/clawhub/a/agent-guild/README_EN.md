@@ -5,12 +5,18 @@
 **English** | [中文](README.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/dqsjqian/agent-guild/blob/main/LICENSE)
-[![Protocol](https://img.shields.io/badge/protocol-v4.0-green)](references/SPEC.md)
+[![Protocol](https://img.shields.io/badge/protocol-v5.0-green)](references/SPEC.md)
 
 Agent Guild is for **one person using multiple trusted AI assistants with local filesystem access**.
 It stores shared context in Markdown and JSON under `~/.agent-guild/`, so you can inspect, edit,
 and back it up while switching assistants. A runtime skill defines the reading and writing
 contract; a Python CLI handles concurrent writes, search, and archiving.
+
+## 5.0: remember a decision, not a transcript
+
+Write attributed facts with a stable key, aliases, expiry and revision checks. Ranked retrieval combines headings, terms and phrases, not external embeddings. Ask for a byte budget and citations. Opt into reviewed native turn events on each device or use a short user rule. Check observed pairs separately from inferred or manual calls; delivery is never guaranteed. Select a task before requesting `resume --brief`. Trusted clients can also query structured facts through a read-only stdio MCP adapter.
+
+Register again on each device. Default recall now excludes identity, private agent folders, logs and messages. Shared Markdown remains supplemental even with a project selected; use `--facts-only` for governed records. No automatic migration or deletion. See [examples](references/CAPABILITIES.md) and [turn integration](references/ONBOARDING.md).
 
 ## Try the outcome first: A remembers, B finds it
 
@@ -18,10 +24,10 @@ After installing and connecting two assistants, test a harmless demonstration co
 
 1. Tell assistant A:
    > Remember this lasting demo convention: deliverables for the demo project must include validation results.
-   > Save it in the guild's `memory/shared/demo.md`, add it to `memory/shared/INDEX.md`, and report the saved path.
+   > Use `memory put` with shared key `demo-delivery` and source `demo convention`. Report the path and revision.
 2. Switch to assistant B:
    > Search the guild for the “demo project” delivery convention. Repeat it and cite the source file.
-3. Check that B finds the same content and file. Remove the demo convention and its index entry when finished.
+3. Check that B finds the same content and file. Retire the demo key at its current revision when finished.
 
 That is the useful acceptance test; placing a skill on disk is only the first installation step.
 Keep lasting preferences and project conventions in identity, rules, or shared memory.
@@ -66,9 +72,8 @@ There is no server or resident process.
 
 **Download, inspect, then execute; never pipe a network response into a shell.** Obtain the
 installer and its bootstrap CLI from the same reviewed commit, not a mutable `main` branch.
-The security changes in this working tree have not been released; the existing public `4.0.0`
-does not gain them retroactively. For now, prefer a reviewed source checkout below. The new
-installer refuses releases that lack required runtime modules or verifiable checksum metadata.
+The installer refuses releases that lack required runtime modules or verifiable checksum metadata.
+A reviewed source checkout is also supported.
 
 macOS / Linux / WSL / Git Bash (Bash, curl and Python 3.9+), in an empty directory:
 
@@ -80,7 +85,7 @@ curl --proto '=https' --tlsv1.2 -fsSL "$BASE/install.sh" -o install.sh
 curl --proto '=https' --tlsv1.2 -fsSL "$BASE/ag.py" -o ag.py
 less install.sh ag.py
 # After reviewing both files, run separately:
-AGENT_GUILD_VERSION=4.0.0 bash ./install.sh
+AGENT_GUILD_VERSION=5.0.0 bash ./install.sh
 ```
 
 Windows (PowerShell 5.1+, Python 3.9+), also download and inspect first:
@@ -94,7 +99,7 @@ Invoke-WebRequest -UseBasicParsing "$Base/ag.py" -OutFile ag.py
 Get-Content .\install.ps1
 Get-Content .\ag.py
 # After reviewing both files, run separately; do not bypass execution policy:
-$env:AGENT_GUILD_VERSION = '4.0.0'
+$env:AGENT_GUILD_VERSION = '5.0.0'
 .\install.ps1
 ```
 

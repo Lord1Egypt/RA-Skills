@@ -1,6 +1,6 @@
 # Platform-Specific Configs Reference
 
-Platform configs are passed as arrays in both `POST /social-posts` and `POST /social-posts/bulk` request bodies (`googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs` and `redditConfigs` included), except `linkedinConfigs`, which only `POST /social-posts` and `PATCH /social-posts/:id` take. Each config object is tied to a specific connection via `connectionId` (or `pageId` for Facebook — set it to the same value you put in the top-level `pageIds` array, i.e. the Facebook account's `id` from `/social-accounts`).
+Platform configs are passed as arrays in both `POST /social-posts` and `POST /social-posts/bulk` request bodies (`googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs` and `snapchatConfigs` included), except `linkedinConfigs`, which only `POST /social-posts` and `PATCH /social-posts/:id` take. Each config object is tied to a specific connection via `connectionId` (or `pageId` for Facebook — set it to the same value you put in the top-level `pageIds` array, i.e. the Facebook account's `id` from `/social-accounts`).
 
 For bulk scheduling, configs can be set at two levels:
 - **Batch-level** (top-level request body) — applied to all posts as the default
@@ -490,6 +490,39 @@ The platform entry reads them back as `redditSubreddit`, `redditTitle`, `redditF
 - JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB, 4 seconds to 15 minutes long
 - Pick a subreddit whose `allowImages`, `allowVideos` or `allowGalleries` fits the media; a `null` flag means Reddit does not say
 - No first comments, threads or analytics
+
+## Snapchat — `snapchatConfigs`
+
+```json
+{
+  "platforms": ["SNAPCHAT"],
+  "snapchatConnectionIds": ["snapchat-connection-id"],
+  "snapchatConfigs": [
+    {
+      "connectionId": "snapchat-connection-id",
+      "postType": "STORY",
+      "storyDuration": "THREE_DAYS"
+    }
+  ]
+}
+```
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connectionId` | string | **yes** | Snapchat account `id` from `/social-accounts`, also in `snapchatConnectionIds` |
+| `postType` | string | no | `STORY` (default) posts a Public Story. `SPOTLIGHT` posts the video to Spotlight with the post text as its description; Snapchat reviews a Spotlight before it goes live. A Spotlight on a post without a video returns `400` `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED` |
+| `storyDuration` | string | no | How long a story stays up: `ONE_DAY` (default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`. Ignored for a Spotlight |
+
+An account without an entry posts a Public Story that stays up for one day. The platform entry reads them back as `snapchatPostType` and `snapchatStoryDuration`.
+
+**Media notes:**
+
+- Posts go to the account's Snapchat Public Profile, the only kind of Snapchat profile AdaptlyPost can post to. One post can go to several Snapchat accounts
+- `contentType` `IMAGE` or `VIDEO`: exactly one JPEG or PNG image up to 100 MB, or one MP4 video up to 400 MB, 5 seconds to 5 minutes long. No carousels and no text-only posts
+- A story carries no text; Snapchat drops the caption
+- A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description
+- `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED` comes back on every retry of the same request, so switch that account to `STORY` or attach a video
+- No first comments, threads, link cards or analytics
 
 ## Platforms Without Config Objects
 

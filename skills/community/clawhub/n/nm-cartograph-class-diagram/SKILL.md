@@ -1,7 +1,7 @@
 ---
 name: class-diagram
 description: Generates a Mermaid class diagram showing types, inheritance, and composition
-version: 1.10.3
+version: 1.10.6
 triggers:
   - visualizing class hierarchies or documenting a module public API
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}

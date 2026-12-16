@@ -1,10 +1,10 @@
 ---
 name: skillguard
-description: "使用场景: 平台默认停用，仅在验收开放且账号已开通后，用户要求审计第三方 Agent Skill 或进行安装前安全扫描时。"
+description: "使用场景: 仅在产品当前开放且账号已开通时，用户要求审计第三方 Agent Skill 或进行安装前安全扫描时。"
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.9.0",
+        "packageVersion": "1.9.1",
         "openclaw": {
             "emoji": "🛡️",
             "homepage": "https://ai-skills.open-idea.net",
@@ -29,9 +29,11 @@ metadata:
 
 ## Skill 简介
 
-**暂缓使用**　平台默认停用本产品。须由平台完成真实环境和授权样本验收、重新开放，且当前账号在产品管理中显示已开通，才能按下文操作。未开放或无法确认时，说明暂不可用，停止上传和调用，不用真实资料或付费请求试探。
+**使用条件**　请先在[产品管理](https://ai-skills.open-idea.net/dashboard/products)确认产品当前开放且账号已开通。此前停用期间失效的授权与密钥不会自动恢复。未开放或无法确认时，说明暂不可用，停止上传和调用，不用真实资料或付费请求试探。
 
 SkillGuard 用于在安装第三方 Agent Skill 前审计其 SKILL.md、脚本和参考文件，识别提示词注入、敏感数据访问、危险命令及供应链风险，并提供可解释的风险结论。
+
+**数据授权**　发送前向用户说明，所选 Skill 的文件内容将提交至 AI Skills，分析可能使用外部模型。先排除密钥和无关的私有配置。 仅在用户同意发送范围和可能的费用后执行；未授权时只提供本地准备建议。
 
 ## 任务示例
 
@@ -47,6 +49,8 @@ SkillGuard 用于在安装第三方 Agent Skill 前审计其 SKILL.md、脚本�
 2. 登录后进入 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys) 创建密钥。
 
 ## Skill 安装与配置
+
+**仅由用户手动配置。** 以下是首次连接 AI Skills 的操作说明，日常任务不需要修改环境。Agent 不得自行修改配置或重启 Gateway。已配置时跳过；重启会中断其他会话，须由管理员选择合适的时间。密钥请在受信任的本地环境中安全输入，避免写入共享命令历史。
 
 当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 

@@ -1,3 +1,5 @@
-pydash==8.0.6
-SQLAlchemy==2.0.46
-yaml==6.0.3
+Pillow==12.3.0
+mediapipe==0.10.32
+imageio-ffmpeg==0.6.0
+-r skills/phone_vision_runtime/requirements.txt
+-r skills/video_review_runtime/requirements.txt

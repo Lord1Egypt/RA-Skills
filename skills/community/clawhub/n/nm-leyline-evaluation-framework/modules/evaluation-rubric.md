@@ -27,7 +27,7 @@ them and reviewers drift.
 | Aggregation rule | How parts combine | Different reviewers compute differently |
 | Decision mapping | What the score triggers | Score with no consequence is theatre |
 
-The first four are below; decision mapping is in
+The first four are below. Decision mapping is in
 `modules/decision-thresholds.md`.
 
 ## Picking a Scale
@@ -58,10 +58,10 @@ with a worked example.
 
 | Score | Meaning |
 |-------|---------|
-| 5 | Exemplary; reference for others |
-| 4 | Above bar; minor gaps |
+| 5 | Exemplary, a reference for others |
+| 4 | Above bar, minor gaps |
 | 3 | Meets bar |
-| 2 | Below bar; named gaps |
+| 2 | Below bar, named gaps |
 | 1 | Does not meet bar |
 
 Best for: skill quality, doc quality, code review.
@@ -224,7 +224,7 @@ can name the dimension that should be allowed to veto.
 ## Worked Example: Scoring a Skill
 
 A reviewer applies the skill-quality rubric to a fictional
-`tome:research` skill.
+`tome:research-playbook` skill.
 
 ```text
 activation_clarity:  4   (3+ trigger phrases; no subagent test)
@@ -246,7 +246,7 @@ Decision mapping (per `decision-thresholds.md`):
 | Range | Action |
 |-------|--------|
 | 4.5-5.0 | Promote to exemplar set |
-| 3.5-4.4 | Ship; track top gap |
+| 3.5-4.4 | Ship, and track the top gap |
 | 2.5-3.4 | Iterate before next release |
 | < 2.5 | Block release |
 

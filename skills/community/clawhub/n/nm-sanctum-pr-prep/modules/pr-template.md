@@ -127,7 +127,8 @@ Three rows, always present. A row that does not apply states that
 (`external: none`, `on merge`) instead of being deleted, because a
 reader cannot tell a missing blast radius from a blast radius of none.
 
-**Who**: who feels this change. Name the audience, not the author.
+**Who**: who feels this change. Name the person or team affected,
+regardless of who wrote the diff.
 Codeowners handle routine reviewer assignment, so only name a person
 when the change needs routing they would not get automatically
 (security review, a docs owner, a downstream team, or an author
@@ -155,6 +156,17 @@ reconstruct from the diff.
 Ground it. "Three bug reports traced to this" beats "improves
 consistency".
 
+When the change was discussed before the PR, link where the need and
+the approach were agreed: the issue, ADR, RFC, design doc, or pairing
+note. A reviewer then checks the diff against that decision instead of
+reopening it. With no such record, the Why carries the argument itself.
+
+The Why is thinking text. Writing it is how the engineer finds out
+whether the change is worth merging. The engineer writes it or confirms
+it sentence by sentence, and the same holds for the how when it names
+a tradeoff. An agent may draft the What and the test plan, which report
+work already done.
+
 ### What and how
 
 What changed, in the reader's terms rather than a restatement of the
@@ -163,7 +175,12 @@ a non-obvious approach, a tradeoff, or an alternative someone will
 predictably ask about. Naming the rejected alternative pre-empts the
 review comment that would otherwise cost a round trip.
 
-Mechanical changes skip the how entirely.
+Mechanical changes skip the how entirely. When the approach was
+agreed elsewhere, the how covers only where the code departs from it.
+
+End with a **Where to look** line: the one or two places this change
+could be wrong, such as a boundary, a migration, or a concurrency path.
+The author knows them best, and a reviewer reads them first.
 
 ## Manual test plans
 

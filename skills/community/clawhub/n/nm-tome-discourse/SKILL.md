@@ -1,7 +1,7 @@
 ---
 name: discourse
 description: Scans HN, Lobsters, Reddit, and tech blogs for community experience reports
-version: 1.10.3
+version: 1.10.6
 triggers:
   - hackernews
   - reddit

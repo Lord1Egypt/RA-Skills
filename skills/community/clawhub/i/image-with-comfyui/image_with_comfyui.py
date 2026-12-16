@@ -737,6 +737,51 @@ def submit_workflow_with_errors(cfg: dict, workflow: dict, timeout: int = 30, re
     error_msg = result.get("error", {}).get("message", "") if "error" in result else ""
     return job_id, error_msg if error_msg else None, warnings
 
+def free_vram(cfg: dict, reason: str = "") -> None:
+    """Best-effort POST /free {"unload_models": true} — VRAM-release fallback.
+
+    The workflows carry UnloadModel/UnloadAllModels sink nodes that release
+    VRAM on a *successful* run. When a job ends in an error, or the client
+    gives up on a timeout, those sink nodes may never execute and models stay
+    resident in VRAM. This helper asks the server to unload all models anyway.
+    Never raises: cleanup must not mask the original failure.
+    """
+    try:
+        data = json.dumps({"unload_models": True}).encode("utf-8")
+        req = urllib.request.Request(
+            api_url(cfg, "/free"),
+            data=data,
+            headers=_merge_headers(auth_headers(cfg), {"Content-Type": "application/json"}),
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp.read()
+        note = f": {reason}" if reason else ""
+        print(f"   (VRAM released via /free{note})")
+    except Exception as e:
+        print(f"   (warn: /free fallback failed: {e})", file=sys.stderr)
+
+
+def _job_still_queued(cfg: dict, job_id: str) -> bool:
+    """True when job_id is still running/pending in the server queue.
+
+    Used to avoid freeing models out from under a job that is still actively
+    computing (e.g. client-side timeout while the server keeps generating).
+    On any lookup error, returns False (assume the job is done → safe to free).
+    """
+    try:
+        req = urllib.request.Request(api_url(cfg, "/queue"), headers=auth_headers(cfg))
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            q = json.loads(resp.read().decode())
+        ids = set()
+        for item in list(q.get("queue_running", [])) + list(q.get("queue", [])):
+            if isinstance(item, (list, tuple)) and len(item) > 1:
+                ids.add(str(item[1]))
+        return str(job_id) in ids
+    except Exception:
+        return False
+
+
 def wait_for_completion(cfg: dict, job_id: str, timeout: int = 120) -> dict:
     start = time.time()
     poll_interval = cfg.get("poll_interval_seconds", 10)
@@ -757,6 +802,8 @@ def wait_for_completion(cfg: dict, job_id: str, timeout: int = 120) -> dict:
         if status_str == "error":
             # ComfyUI reported an error — return immediately so caller
             # can inspect the error messages instead of waiting for timeout.
+            # VRAM fallback: the workflow's unload sink nodes never ran.
+            free_vram(cfg, f"job {job_id} errored")
             return history
         if status.get("completed"):
             # SECURITY: capture every server-side artifact under this job_id
@@ -770,6 +817,14 @@ def wait_for_completion(cfg: dict, job_id: str, timeout: int = 120) -> dict:
                       file=sys.stderr)
             return history
         time.sleep(poll_interval)
+    # Client gave up. If the server is still computing this job, leave it
+    # alone — it will run its own unload nodes when it finishes. Otherwise
+    # (job gone/failed server-side) release any models it left resident.
+    if _job_still_queued(cfg, job_id):
+        print(f"   (job {job_id} still running server-side after client timeout; "
+              f"its unload nodes will run on completion)")
+    else:
+        free_vram(cfg, f"job {job_id} timed out")
     raise TimeoutError(f"Generation timed out after {timeout}s (job_id={job_id})")
 
 def sanitize_filename(filename: str, output_dir: Path) -> str | None:

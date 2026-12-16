@@ -1,13 +1,13 @@
 ---
 name: second-brain-visualizer
-version: 1.6.4
+version: 1.6.5
 description: "Unload your cognitive baggage. Drop ideas anywhere, find the signal later."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/second-brain-visualizer
 license: MIT-0
 credentials:
   - name: "openclaw-gateway.json"
-    description: "Required. Create at ~/.openclaw/credentials/openclaw-gateway.json with fields: host (default: 127.0.0.1), port (default: 18789), key (your OpenClaw gateway auth key). Keep host set to 127.0.0.1 to ensure atom corpus stays on-machine."
+    description: "Required. You create this file yourself at ~/.openclaw/credentials/openclaw-gateway.json with fields: host (default: 127.0.0.1), port (default: 18789), key (your OpenClaw gateway auth key). Keep host set to 127.0.0.1 to ensure atom corpus stays on-machine."
     required: true
   - name: "slack-sb.json"
     description: "Optional. Slack bot API key for automated ingestion from a private Slack channel. Format: { apiKey: string }"
@@ -44,6 +44,16 @@ metadata:
 ---
 
 # Second Brain Visualizer
+
+## Tool scope
+
+What this skill uses, and nothing more:
+
+- **Files:** reads your atom ledger (`OPENCLAW_VAULT/memory/second-brain.md`) and the credential files you create under `~/.openclaw/credentials/` (gateway, and optionally Slack or Telegram). Writes only the parsed atoms and cluster JSON files, plus the starter ledger during setup, which never overwrites an existing ledger. It sets up no cron job, startup script or background service by itself.
+- **Environment variables (all optional):** `OPENCLAW_VAULT`, `SBV_MODEL`, `SBV_ALLOW_REMOTE`, `SBV_ATOMS_FILE`, `SBV_CLUSTERS_FILE`.
+- **Network:** the clustering and insight scripts send your atom text to the OpenClaw gateway named in `openclaw-gateway.json`, which is `127.0.0.1` by default. `cluster.js` refuses any other host unless you set `SBV_ALLOW_REMOTE=1`, and then uses HTTPS only. The component talks only to your own app routes (`/api/second-brain/...`). Optional ingestion from Slack or Telegram calls those providers' APIs with your own bot key, only if you set that up.
+- **Commands:** `node` runs the two reference scripts. No shell pipelines, no downloads of code.
+- **Never:** no credential is sent anywhere except to the service it belongs to.
 
 Your brain wasn't designed to hold data. It was designed to produce it.
 
@@ -226,3 +236,5 @@ MIT-0. Copyright (c) 2026 @highnoonoffice. No attribution required.
 ---
 
 Built by Joseph Voelbel / High Noon Office. Questions or want to build on this? josephvoelbel.com/contact
+
+More from this publisher: Multi-Agent App Design (https://www.josephvoelbel.com/multi-agent-app-design/)

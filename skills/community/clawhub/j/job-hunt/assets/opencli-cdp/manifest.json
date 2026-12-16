@@ -1,7 +1,7 @@
 {
   "package": "@jackwener/opencli",
   "version": "1.8.7",
-  "description": "Local CDP-only routing and daily-Chrome owned-tab support",
+  "description": "Local CDP-only routing, daily-Chrome owned tabs and Sogou Weixin search",
   "files": [
     {
       "path": "dist/src/runtime.js",
@@ -11,9 +11,12 @@
     {
       "path": "dist/src/browser/cdp.js",
       "original": "d740bf357327a9ffcedb06aca3ac7384f9f56aa96bb72c8f42716e14b347d4b6",
-      "patched": "6e84eec068defdc764d244ce8f350ac20f4cdc596965f12d94edc6f3028a2110",
+      "patched": "91398a5835d3baa2a56d648b87f3a77804a1478575fdf2239cf866be36b2d015",
       "previous_patched": [
-        "ba21bb84eb8a8fd6bb2e9f1bac035fa0a09fb1145d4f78f5c85f64405ec59624"
+        "ba21bb84eb8a8fd6bb2e9f1bac035fa0a09fb1145d4f78f5c85f64405ec59624",
+        "6e84eec068defdc764d244ce8f350ac20f4cdc596965f12d94edc6f3028a2110",
+        "494d29dc75c47411c01565ba616ea2fc375bf5442e7f6dad0530caa57d6ef85a",
+        "495c4b6fd2ef0b1e686f775fc5300d8f4bbbeae580fd57982515ae08209775f8"
       ]
     },
     {
@@ -25,6 +28,15 @@
       "path": "dist/src/update-check.js",
       "original": "2a187e20ecb9f94d66cc037b950405a7457a654321eb8640cc388fbe7338f0dd",
       "patched": "466710d2d1b1313c1d380e9be6b317d5aefb78d5e63a79aa58cbe0793aa53bc8"
+    },
+    {
+      "path": "clis/weixin/search.js",
+      "original": "2b75a2a7b78af38c86c229a57ec86b420b9eb209a5bab564f0ef65587eca7ea9",
+      "patched": "80151b1ab16a950054631139bc50fa4e588c1732e55ed9999d45a54c9e789487",
+      "previous_patched": [
+        "4dd2c3aec8cd8b3611141c330e4ce0325758a0f4f8e71b2869d5e5ef9305ae55",
+        "fd407a0898c8a4e5aa79eb281099a748aa9679ce0783730276ed9f6d448ae175"
+      ]
     }
   ]
 }

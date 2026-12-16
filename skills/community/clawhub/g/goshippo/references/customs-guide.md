@@ -217,13 +217,17 @@ Most carriers require tariff_number for customs clearance. If omitted, the shipm
 Under-declaring item values is illegal and can result in fines or seizure. Ensure `value_amount` reflects the actual market value of the goods.
 
 ### EEL/PFC for US Exports
-Use `NOEEI_30_36` (Canada) or `NOEEI_30_37_a` (other destinations) by default, without asking the user about export filing. Raise it only when one of these applies:
+The `eel_pfc` code is part of the declaration the shipper certifies, so propose a code and let the user confirm it before any purchase.
+
+Propose `NOEEI_30_36` (Canada) or `NOEEI_30_37_a` (other destinations), unless one of these applies:
 
 - A single Schedule B code is valued over $2,500. The test is per code, not per shipment: add up the items that share a code. Schedule B codes have 10 digits; if you only have shorter codes, group the items by the code you have, and if a group is over $2,500, ask the user for the full code or treat the shipment as needing EEI.
 - The destination is Cuba, Iran, North Korea or Syria.
 - The user says the goods need an export license, or the shipment goes to Canada only to be stored there or moved on to another country.
 
-Then explain that EEI must be filed in AES before shipping, ask the user for the ITN, set `eel_pfc` to `AES_ITN`, and put the ITN in `aes_itn`. Whether a shipment needs EEI is the exporter's responsibility, not Shippo's; the cases above are the common ones, not the full list.
+If one applies, explain that EEI must be filed in AES before shipping, ask the user for the ITN, set `eel_pfc` to `AES_ITN`, and put the ITN in `aes_itn`.
+
+In the purchase confirmation, name the code and what it claims (for example, `NOEEI_30_37_a`: no EEI filing, because no Schedule B code in the shipment is valued over $2,500), and ask the user to confirm that the goods need no export license and that no other EEI requirement applies. Buy the label only after that yes. If the user changes the code, rebuild the declaration and create a new shipment. Whether a shipment needs EEI is the exporter's responsibility, not Shippo's, and the cases above are the common ones, not the full list: if the user is unsure, suggest they ask a customs broker before buying.
 
 Sources (official text on eCFR; Cornell's LII at law.cornell.edu/cfr/text/15 has the same text in an easier layout):
 - [15 CFR 30.37(a)](https://www.ecfr.gov/current/title-15/part-30/section-30.37#p-30.37(a)): the low-value exemption, per Schedule B or HTS code, whatever the shipment's total (`NOEEI_30_37_a`)

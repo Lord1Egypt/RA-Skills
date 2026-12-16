@@ -183,11 +183,14 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 
 ### Remove photo metadata (location, device, time)
 
-- URL: `/tools/metadata-remover?img={img}&mode={mode}&agent={agent}&download={download}`
+- URL: `/tools/metadata-remover?img={img}&mode={mode}&fmt={fmt}&ai={ai}&view={view}&agent={agent}&download={download}`
 - Example: https://pixvibe.ai/tools/metadata-remover?img=https://pixvibe.ai/agents/sample-candle.jpg&mode=gps
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
   - `mode`: Remove all private metadata, or only location (`all` | `gps`)
+  - `fmt`: Output format. source (default) keeps the original format; jpg and tif are also accepted (`source` | `jpeg` | `png` | `webp` | `avif` | `tiff` | `bmp` | `gif` | `ico`)
+  - `ai`: Also remove the AI-generated label. The page asks the user to confirm before removing it; without confirmation the label is kept (`remove`)
+  - `view`: How the before/after metadata table is shown: grouped by category (default) or listed by original field name (`category` | `fields`)
 - To finish: Results download through the page's download button. Batch processing needs the user to sign in.
 
 ### Compress a video to a target size

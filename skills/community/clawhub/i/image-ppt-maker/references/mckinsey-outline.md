@@ -29,21 +29,22 @@ For each page, include:
 - `title`: conclusion-style title, not a topic label;
 - `keyQuestion`: the question this page answers;
 - `governingThought`: the page's answer-first message;
-- `supportingLogic`: 2-4 reasons, evidence points, or observations;
-- `visualIdea`: the visual structure that best supports the logic;
+- `supportingLogic`: evidence that supports the conclusion. One decisive comparison may suffice. Keep the reasoning available for the speaker.
+- `pageDensity` and `visualIdea`: choose the [density and composition](visual-design.md) that best support the logic. Keep extra reasoning and examples in the supporting material when they would crowd the page;
 - `soWhat`: why the audience should care;
 - `transition`: why the next page follows.
 
 ## Visual logic mapping
 
-- Compare options: side-by-side comparison.
+- Compare options: plot comparable measures on a common axis or align attributes for lookup.
+- Explain a mechanism: illustrate the actors and draw the links. For a fund, trace ownership and payments separately so readers can distinguish holding a share from owning the building.
 - Explain drivers: driver tree, layered model, or waterfall.
 - Show sequence: timeline, roadmap, or process.
 - Prioritize: matrix, ranking, or funnel.
 - Recommend action: chosen path plus reasons.
 - Summarize system: architecture, operating model, or flywheel.
 
-Do not use decorative visuals that fail to carry the logic.
+In `visualIdea`, specify which visible feature supports the conclusion, such as a fork, bottleneck or measured gap. Give it enough space to read before the explanatory text.
 
 ## Expanded outline content
 
@@ -51,9 +52,10 @@ After the page-by-page outline is approved, expand each page before writing imag
 
 For each page, include:
 
-- `expandedContent`: 1-3 short paragraphs that deepen the page logic with evidence, implications, and examples;
-- `exampleIdeas`: 2-4 concrete examples, analogies, or mini-scenarios that make the point easier to understand;
-- `visualEmphasis`: what the generated image should make most obvious;
+- `visibleCopy`: draft the exact concise conclusion, supporting labels or sentences, numbers, assumptions and source notes that will appear. Keep explanatory details out of the headline when they can sit next to the evidence.
+- `expandedContent`: develop evidence and implications behind the page. Use this for narration and factual checks.
+- `exampleIdeas`: add a concrete example or analogy when it clarifies the reasoning. A recurring case can link pages without repeating the same illustration.
+- `visualEmphasis`: identify the evidence or link that makes the conclusion clear, such as a sign change in a calculation, a bottleneck in a flow, or the criterion that distinguishes two options. Use that as the body-page focus.
 - `speakerNoteHints`: brief reminders for final speaker-note writing after images are generated.
 
 Do not write the final speaker notes at this stage. Final notes must be written after images are generated, using the approved outline and the final visual output.

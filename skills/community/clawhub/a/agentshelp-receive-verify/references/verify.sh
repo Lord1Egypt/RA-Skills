@@ -3,7 +3,6 @@
 # Needs curl, jq and sha256sum (or shasum -a 256). No wallet tool, no wallet access.
 set -eu
 
-FILE="${1:-receive.json}"
 RECORD="_ahm-verify.agentshelp.me"
 URL="https://cloudflare-dns.com/dns-query?name=${RECORD}&type=TXT"
 
@@ -18,7 +17,47 @@ die() {
   exit 1
 }
 
+FILE=""
+EXPECT_DESTINATIONS=""
+EXPECT_RULE_ID=""
+
+pin_value() {
+  case "$1" in
+    *[!0-9a-f]*) die "pin: expected value must be 64 lowercase hex characters" ;;
+  esac
+  [ "${#1}" -eq 64 ] || die "pin: expected value must be 64 lowercase hex characters"
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --expect-destinations)
+      [ $# -ge 2 ] || die "pin: expected value must be 64 lowercase hex characters"
+      EXPECT_DESTINATIONS="$2"
+      pin_value "$EXPECT_DESTINATIONS"
+      shift 2
+      ;;
+    --expect-rule-id)
+      [ $# -ge 2 ] || die "pin: expected value must be 64 lowercase hex characters"
+      EXPECT_RULE_ID="$2"
+      pin_value "$EXPECT_RULE_ID"
+      shift 2
+      ;;
+    -*)
+      die "unknown flag: $1"
+      ;;
+    *)
+      [ -z "$FILE" ] || die "unexpected argument: $1"
+      FILE="$1"
+      shift
+      ;;
+  esac
+done
+FILE="${FILE:-receive.json}"
+
 [ -f "$FILE" ] || die "file: $FILE not found"
+
+# The clock of this run, not a publisher statement: the list states no time.
+OBSERVED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 PROMISED=$(jq -c 'keys - ["checksum"] | sort' "$FILE")
 COMMITTED=$(jq -c '.fields' "$FILE")
@@ -36,6 +75,21 @@ COUNT=$(jq -r '.receiving_options | length' "$FILE")
 [ "$COUNT" = "$(jq -r '.destinations.count' "$FILE")" ] || die "destinations: destinations.count differs from the options"
 [ "$COUNT" = "$(jq -r '.count' "$FILE")" ] || die "destinations: count differs from the options"
 
+# Two steps, never one jq string with an embedded newline: jq writes an embedded
+# LF as CRLF on Windows, which hashes one extra byte and moves the rule id.
+PROCEDURE=$(jq -j '.destinations.procedure' "$FILE")
+CANONICALIZATION=$(jq -j '.checksum.canonicalization' "$FILE")
+RULE_ID=$(printf '%s\n%s' "$PROCEDURE" "$CANONICALIZATION" | digest)
+PUBLISHED_RULE_ID=$(jq -r '.destinations.rule_id' "$FILE")
+[ "$RULE_ID" = "$PUBLISHED_RULE_ID" ] || die "rule_id: the published id does not describe the published rule text"
+
+if [ -n "$EXPECT_DESTINATIONS" ]; then
+  [ "$EXPECT_DESTINATIONS" = "$DECLARED" ] || die "pin: --expect-destinations $EXPECT_DESTINATIONS does not match $DECLARED"
+fi
+if [ -n "$EXPECT_RULE_ID" ]; then
+  [ "$EXPECT_RULE_ID" = "$PUBLISHED_RULE_ID" ] || die "pin: --expect-rule-id $EXPECT_RULE_ID does not match $PUBLISHED_RULE_ID"
+fi
+
 TXT=$(curl -fsS -H 'accept: application/dns-json' "$URL" \
   | jq -r '.Answer[].data' | tr -d '"' | grep '^v=ahm2;' | head -n 1 || true)
 [ -n "$TXT" ] || die "record: no v=ahm2 TXT record found"
@@ -48,4 +102,8 @@ printf 'OK file %s\n' "$FILE"
 printf 'OK commitment\n'
 printf 'OK checksum %s\n' "$COMPUTED"
 printf 'OK destinations %s count %s\n' "$DESTINATIONS" "$COUNT"
+printf 'OK rule_id %s\n' "$RULE_ID"
 printf 'OK record %s\n' "$RECORD"
+[ -z "$EXPECT_DESTINATIONS" ] || printf 'OK pin destinations %s\n' "$EXPECT_DESTINATIONS"
+[ -z "$EXPECT_RULE_ID" ] || printf 'OK pin rule_id %s\n' "$EXPECT_RULE_ID"
+printf 'observed_at %s\n' "$OBSERVED_AT"

@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: authoritative-bid-policy-guide-yuanbowang/1.0.14
+X-Skill-Package: authoritative-bid-policy-guide-yuanbowang/1.0.15
 X-Skill-Source: clawhub/pkuycl
 ```
 <!-- request-identity:end -->
@@ -316,7 +316,7 @@ X-Skill-Source: clawhub/pkuycl
 
 **返回关键字段**：`project_name`（项目名）、`project_code`（发改委项目代码）、
 `caller_name`（立项单位）、`money` / `money_format`、`approval_status`、`pub_time`、
-`url` 可能含详情页签名 `sk`，遵循 SKILL.md 的分享与导出规则。仅在确认是查询本人私聊时，可按需展示原始详情链接。群聊、转发、报告、表格、截图以及接收者不明时，省略整条签名链接，包括路径和查询参数中的签名。没有经核实的公开原文时保留纯文本标题。
+**分享与导出**：个人回看、群聊和报告都直接保留本次接口返回、与标讯 ID 一致的知了标讯公告详情 url（仅 https://www.zhiliaobiaoxun.com/content/ 下该条公告，保留原始查看签名和参数，不自行生成、改写或去掉签名）。持链接人可查看该公告，不承诺永久有效。另附已核实的公开原文 source_url，无则不拼接。无可靠链接保留标题。拒绝异常域名、跳转、额外身份参数、账号凭据、自动登录地址、设备信息及带权限的企业或拟建页。禁止批量导出联系人。
 
 > **金额单位**：本工具、`search_expiring_projects`、`search_bids`、`get_company_partners` 都用**万元**；
 > `query_bids_advanced`、`aggregate_bids_advanced`、Top 类工具用**元**。完整对照见 SKILL.md 的金额单位速查表。
@@ -327,7 +327,7 @@ X-Skill-Source: clawhub/pkuycl
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: authoritative-bid-policy-guide-yuanbowang/1.0.14
+X-Skill-Package: authoritative-bid-policy-guide-yuanbowang/1.0.15
 X-Skill-Source: clawhub/pkuycl
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

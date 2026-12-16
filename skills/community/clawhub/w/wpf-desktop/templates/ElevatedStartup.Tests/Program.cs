@@ -196,7 +196,7 @@ Test("privilege, logon, battery and lifetime changes fail readback", () =>
         ("RunOnlyIfIdle", "true"), ("RunOnlyIfNetworkAvailable", "true") })
         Check(!ElevatedStartup.Matches(Changed(desired, name, value), target), name);
 });
-Test("registered XML may omit default enabled, network and idle flags", () =>
+Test("registered XML may leave out default enabled, network and idle flags", () =>
 {
     var xml = XDocument.Parse(desired);
     string[] defaults = ["Enabled", "RunOnlyIfNetworkAvailable", "RunOnlyIfIdle"];
@@ -241,13 +241,13 @@ Test("registered account names and omitted defaults preserve SID isolation", () 
         Check(!ElevatedStartup.Matches(xml.ToString(), current));
     }
 });
-Test("install verifies the task before removing plain startup", () =>
+Test("install verifies the task before clearing plain startup", () =>
 {
     var store = new MemoryStore { Run = "old ordinary startup" };
     var result = ElevatedStartup.Apply(StartupOperation.Install, target, store);
     Check(result.Outcome == StartupOutcome.Applied && store.Run is null);
     Check(ElevatedStartup.Matches(store.Task, target));
-    Check(store.Trace.IndexOf("ReadTask:verified") < store.Trace.IndexOf("WriteRun:remove"));
+    Check(store.Trace.IndexOf("ReadTask:verified") < store.Trace.IndexOf("WriteRun:clear"));
 });
 Test("repair repoints a moved portable exe", () =>
 {
@@ -636,7 +636,7 @@ sealed class MemoryStore : IStartupStore
     public void WriteRun(string valueName, string? command)
     {
         Writes++;
-        Trace.Add("WriteRun:" + (command ?? "remove"));
+        Trace.Add("WriteRun:" + (command ?? "clear"));
         if (valueName == "Legacy.Tests")
         {
             Legacy = command;
@@ -655,7 +655,7 @@ sealed class MemoryStore : IStartupStore
     {
         Writes++;
         ShortcutWrites++;
-        Trace.Add("WriteShortcut:" + (shortcut is not null ? "create" : "remove"));
+        Trace.Add("WriteShortcut:" + (shortcut is not null ? "create" : "clear"));
         if (ShortcutWrites == CorruptShortcutWorkingDirectoryAtWrite && shortcut is not null)
             shortcut = shortcut with { WorkingDirectory = @"C:\wrong-directory" };
         if (ShortcutFiles is not null) ShortcutFiles.Write(name, shortcut);

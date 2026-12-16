@@ -1,4 +1,4 @@
 interface:
-  display_name: "FastGPT工作流生成助手 v3.0.6"
-  short_description: "v3.0.6｜多表文件完整性、分组查询与整批确认，支持工作流设计和日志排障"
+  display_name: "FastGPT工作流生成助手 v3.0.7"
+  short_description: "v3.0.7｜多表文件完整性、分组查询与整批确认，支持工作流设计和日志排障"
   default_prompt: "使用 $fastgpt-workflow-assistant 为明确的 LeapRAG/FastGPT 需求生成并验证可导入工作流。"

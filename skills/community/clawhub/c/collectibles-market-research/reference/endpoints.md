@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**91 endpoints across 10 platform group(s).**
+**95 endpoints across 10 platform group(s).**
 
 ## Alt (9)
 
@@ -258,7 +258,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Goldin's search suggestions for a keyword. Goldin's own search-suggestions/autocomplete for a partial keyword, matching the site's own search box typeahead. keyword is optional -- when omitted, returns Goldin's current trending/popular searches instead of an error.
 - **Params:** `keyword` (string, optional) — Partial search query, e.g. \; `limit` (integer, optional) — Max suggestions to return, defaults to 8, capped at 20
 
-## PSA (20)
+## PSA (24)
 
 ### `psa_autographfacts_categories`
 
@@ -284,6 +284,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** List PSA AutographFacts subjects in a category. Every autograph subject PSA AutographFacts lists for one category, each with the numeric subject_id to pass to psa-autographfacts-subject for that subject's full profile and price guide.
 - **Params:** `category_id` (integer, **required**) — Category id, from psa-autographfacts-categories
 
+### `psa_cardfacts_card`
+
+- **HTTP:** `GET /psa/cardfacts/card`
+- **What:** Get a PSA CardFacts card's full reference record. One card's full public CardFacts record: its name, set, category, PSA spec number, front image, PSA's written player/card profile, PSA's own price-by-grade table for this exact card (most-recent, average and price-guide values per grade, plus that grade's population and pop-higher counts), and every realized auction sale PSA lists for the card (date, price, grade, lot, auction house, seller, sale type and the PSA cert number of the example sold, which can be passed to psa-cert-lookup). card_id is the numeric id CardFacts card links and checklists carry; PSA resolves it from any cardfacts path and redirects to the canonical slug.
+- **Params:** `card_id` (string, **required**) — Numeric CardFacts card id, e.g. 48881
+
 ### `psa_cardfacts_categories`
 
 - **HTTP:** `GET /psa/cardfacts/categories`
@@ -295,6 +301,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /psa/cardfacts/checklist`
 - **What:** Get a PSA CardFacts set's card checklist. One set's full card checklist: every card's name and printed number (number is empty for sets PSA lists without one, e.g. many autograph/player-only card sets). set_id is the numeric id from a psa-cardfacts-sets result.
 - **Params:** `set_id` (string, **required**) — Numeric set id, from a psa-cardfacts-sets result
+
+### `psa_cardfacts_population`
+
+- **HTTP:** `GET /psa/cardfacts/population`
+- **What:** Get a PSA CardFacts card's grade-by-grade population census. One card's complete grade census as PSA's own card page charts it: how many examples PSA has graded at every grade bucket -- authentic, each whole grade, the half grades and each grade's qualified variant -- plus PSA's own grade, half-grade and qualified totals. Every bucket PSA reports is returned; buckets PSA did not send are absent rather than zero-filled. This is the per-grade population data PSA's standalone Population Report keeps behind an account login.
+- **Params:** `id` (string, **required**) — Numeric CardFacts card id, e.g. 48881
 
 ### `psa_cardfacts_sets`
 
@@ -367,6 +379,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /psa/ticketfacts/gallery`
 - **What:** Get a PSA TicketFacts event's exemplar image gallery. One event's full exemplar image gallery: real, captioned examples of authenticated tickets from this event PSA keeps on file, used as authentication reference material. subject_id is the numeric id from a psa-ticketfacts-subjects result.
 - **Params:** `subject_id` (string, **required**) — Numeric subject id, from a psa-ticketfacts-subjects result
+
+### `psa_ticketfacts_population`
+
+- **HTTP:** `GET /psa/ticketfacts/population`
+- **What:** Get a PSA TicketFacts event's grade-by-grade population census. One ticket event's complete grade census as PSA's own event page charts it: how many examples PSA has graded at every grade bucket -- authentic, each whole grade, the half grades and each grade's qualified variant. A ticket event can carry several varieties, so each variety is returned as its own record. This is the per-grade population data PSA's standalone Population Report keeps behind an account login.
+- **Params:** `id` (string, **required**) — Numeric TicketFacts event id, e.g. 1147 (Super Bowl I)
+
+### `psa_ticketfacts_prices`
+
+- **HTTP:** `GET /psa/ticketfacts/prices`
+- **What:** Get a PSA TicketFacts event's grade-by-grade price chart. One ticket event's per-grade price chart as PSA's own event page draws it: every ticket type PSA prices for the event (e.g. White, Blue, Stub), each with its full grade ladder and PSA's price at every grade. PSA's ticket subject pages carry no price table at all, so this chart is the only public per-grade price PSA publishes for tickets. A grade PSA has no price for yet is returned with a price of 0, exactly as PSA publishes it.
+- **Params:** `id` (string, **required**) — Numeric TicketFacts event id, e.g. 1147 (Super Bowl I)
 
 ### `psa_ticketfacts_subject`
 

@@ -1,0 +1,87 @@
+{
+  "id": "regional-03",
+  "category": "regional",
+  "title": "当开局出生在广东be like： - 小红书",
+  "source_url": "https://www.xiaohongshu.com/explore/6a82dffb0000000025006768",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "当开局出生在广东be like：",
+  "declared_image_count": 6,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u505o88vv3gbk0m14tsqu8",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/regional-03/page-01.webp",
+      "bytes": 46418,
+      "sha256": "afd824bc72a183bd6211eaa753cf4dc25469bc97aa06bd839fd91b86a047d067"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u105o88vv3gbk0m7vsvt08",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/regional-03/page-02.webp",
+      "bytes": 47198,
+      "sha256": "f56b9aab251bb71a358f46c72f1d98cc0dc7601d6f24bda57370d78025e01d75"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u3g5o88vv3gbk0mmhs07ro",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/regional-03/page-03.webp",
+      "bytes": 62068,
+      "sha256": "5ec55f487a1546c42651b4ea76e44eafe5e82662b5ff5b9386ef2f029b19fc56"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u4g5o88vv3gbk0m67e7apg",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/regional-03/page-04.webp",
+      "bytes": 56102,
+      "sha256": "a89620b28f1f4f5f1a1962707babdab36bdf678c770a64dee2dfb88ad37fdeb0"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u1g5o88vv3gbk0m1mph6ag",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/regional-03/page-05.webp",
+      "bytes": 59962,
+      "sha256": "832e6535a414e4157f27bdf5cb8b7b429901bc934dc2fe6aa4b2bbf36e1300ae"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323vg2l507u605o88vv3gbk0m09t8vko",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/regional-03/page-06.webp",
+      "bytes": 67512,
+      "sha256": "2613c81db06be48626a6c380fb9844e4e02f537e79b987360233eec996a4ddad"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/regional-03/source-screenshot.png",
+    "status": "saved",
+    "bytes": 349725
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

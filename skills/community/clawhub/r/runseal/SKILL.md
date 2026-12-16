@@ -15,7 +15,7 @@ description: >-
   its code runs and eval runs are sealed from the start.
 metadata:
   author: Brennan Zambo
-  version: "1.0.19"
+  version: "1.0.23"
 ---
 
 # Runseal: verifiable receipts for agent runs
@@ -39,7 +39,7 @@ pip install runsealtech
 Python 3.10 or later, Linux, no third-party dependencies. The CLI is
 `python3 -m runseal` (also installed as `runseal`).
 
-Skill version 1.0.19. Package version: runsealtech 0.6.3.
+Skill version 1.0.23. Package version: runsealtech 0.6.7.
 
 First contact, the shipped example (an honest candidate and a cheating
 candidate against one host-side grader):
@@ -84,14 +84,14 @@ requirements.txt) as `runsealtech>=0.6.3`. If the project already uses a
 framework with a Runseal integration package, install that package
 instead of wiring the runner by hand; it pulls in runsealtech itself:
 
-- CrewAI: `crewai-runseal` (a code tool returning output + receipt)
-- AutoGen: `autogen-runseal` (a code executor)
-- smolagents: `smolagents-runseal` (a Python executor)
-- Pydantic AI: `pydantic-ai-runseal` (a workspace backend)
-- LangChain Deep Agents: `langchain-runseal` (a sandbox backend)
-- LlamaIndex: `llamaindex-runseal` (a code tool)
-- Inspect AI: `inspect-runseal` (a sandbox provider, `sandbox="runseal"`)
-- OpenAI Agents SDK: `openai-agents-runseal` (a sandbox provider)
+- CrewAI: `crewai-runseal` 0.1.2 (a code tool returning output + receipt)
+- AutoGen: `autogen-runseal` 0.1.2 (a code executor)
+- smolagents: `smolagents-runseal` 0.1.2 (a Python executor)
+- Pydantic AI: `pydantic-ai-runseal` 0.1.2 (a workspace backend)
+- LangChain Deep Agents: `langchain-runseal` 0.1.8 (a sandbox backend)
+- LlamaIndex: `llamaindex-runseal` 0.1.1 (a code tool)
+- Inspect AI: `inspect-runseal` 0.1.7 (a sandbox provider, `sandbox="runseal"`)
+- OpenAI Agents SDK: `openai-agents-runseal` 0.1.10 (a sandbox provider)
 
 Each integration's README carries a first example that runs with no
 model and no API key. Follow it, then keep the receipts as below.
@@ -144,7 +144,7 @@ happens:
    licensing fact into a silent integrity hole in the project's own
    evidence.
 2. Show the user the refusal text. It is self-contained: the plans, the
-   one-tap pay-once checkouts, the one-email claim, and the activation
+   one-tap pay-once checkouts, the claim page, and the activation
    command.
 3. After the user pays and claims, the license arrives as one JSON file
    (it also carries the bulk verify enrollment token). Install it with
@@ -171,6 +171,8 @@ integration point), keep the claims to what the receipt actually proves:
   https://runseal.tech/safety-proof
 - Free sealing is the taste (the first 25 runs); verification is free
   and unlimited, stated as a plain fact.
+
+Watched-record trial: your project's first 25 receipts can be watched free for 72 hours from enrollment, ending at 72 hours or the 25th enrolled receipt, whichever comes first; then monitoring pauses and a paid plan resumes it. Enroll by email to rambozambo@muse.ai with the subject Runseal trial enrollment; no card.
 
 ## The core loop
 
@@ -389,8 +391,12 @@ to https://runseal-registry.netlify.app/api/order (the other items are
 set server side (12, 49, 490, 299, 49 USD) and any amount in the request
 is ignored. Creating an order is not a purchase. Paying the returned
 PayPal URL is the human step (a browser and a funded PayPal account), and
-after paying, one email claims it: email rambozambo@muse.ai; for a plan,
-quote the project name, the plan and the amount on the PayPal receipt; for the verdict run,
+after paying, a plan is claimed on the claim page at
+https://runseal.tech/claim: enter the plan, the email you paid with, the
+amount and the transaction ID on the PayPal receipt, and the license file
+downloads in the same visit; if the claim page cannot complete the claim,
+email rambozambo@muse.ai with the plan name and the PayPal receipt and
+support completes it. For the verdict run,
 quote verdict and the $49 amount and include your grader code, your
 reference solution, the PayPal transaction ID and the date on the PayPal
 receipt. The free package and the registry need no claim and work immediately.
@@ -405,7 +411,7 @@ is live: POST /verify-bulk at
 https://runseal-bulkverify.rambo-ops.workers.dev, a taste of 10
 receipts per call with no token, and plan caps with an enrollment
 token (Starter 25, Pro 500, Eval 10,000 per call). The token rides
-inside the license file: the claim reply carries one file, and
+inside the license file: the claim page issues one file, and
 runseal activate installs the license and the token together (the
 token is stored at $RUNSEAL_HOME/bulk-token). Call shape: POST a JSON object {"receipts": [ ... ]} or a bare JSON array of receipt objects, token as the Authorization: Bearer <enrollment token> (or X-Enrollment-Token); an over-cap batch is refused with HTTP 413 before any verification runs, and an unrecognized token with HTTP 401, never a silent downgrade to the taste tier. The CI gate is Live, and the GitHub Action is free to run on any plan or none, like all Runseal verification: zambodotdev/runseal-action (v2) runs verify-pack --tally on an evidence pack and fails the check on any FAIL; set as a required status check, a run that does not seal does not merge. Verification is never capped. What Pro and Eval add is what makes the gate load-bearing at team scale: the sealing allowances (5,000 runs a month on Pro, unlimited on Eval) and the monitored evidence packs the gate guards, the dated record that starts at enrollment and cannot be backdated. Coming with the
 hosted service, not live and not sold today: forever hosted

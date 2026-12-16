@@ -1,15 +1,15 @@
 ---
-summary: TikTok公开数据采集接口（只读）：作品详情、视频评论、博主作品、关键词搜视频，批量抓取并输出原始结构化JSON，作为海外选题、舆情、竞品、榜单等下游分析的数据底座。触发词：TikTok数据采集、TikTok评论抓取、TikTok批量采集、tiktok harvest、tiktok data collection。
-displayName: TikTok数据采集｜评论抓取·主页作品·搜视频·批量导出
 slug: tt-harvest
 name: tt-harvest
-description: "TikTok公开数据采集（只读）：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.4
+displayName: TikTok数据采集｜评论抓取·主页作品·搜视频·批量导出
 display_name: "TikTok数据采集｜评论抓取·主页作品·搜视频·批量导出"
 display_name_en: "TikTok Harvest"
+summary: TikTok公开数据采集接口（只读）：作品详情、视频评论、博主作品、关键词搜视频，批量抓取并输出原始结构化JSON，作为海外选题、舆情、竞品、榜单等下游分析的数据底座。触发词：TikTok数据采集、TikTok评论抓取、TikTok批量采集、tiktok harvest、tiktok data collection。
+description: "TikTok公开数据采集（只读）：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
 description_zh: "TikTok公开数据采集（只读）：关键词搜视频支持相关度／最多点赞排序与 0/1/7/30/90/180 天时间窗，博主主页作品支持最新／最热排序，视频评论可拉互动数据，批量抓取后输出原始结构化 JSON，不登录、不发布、零依赖 Node 16.14+。适合跨境选题、竞品内容策略、KOL 筛选、评论舆情与周报底稿；包月 Token 搜索／作品单次最多 30 条、评论最多 40 条，按量 Token 单次最多 10000 条，超限返回 PLAN_LIMIT（退出码 1），需配置 GUAIKEI_API_TOKEN（guaikei.com 自助开通）。"
 description_en: "TikTok public data collection (read-only). Keyword search with relevance or most-liked sorting and 0/1/7/30/90/180-day windows, creator post lists (latest or hottest), and video comments with engagement metrics. Every command prints raw structured JSON on stdout, so an agent can chain it into topic research, competitor content analysis, KOL shortlisting, comment sentiment review and weekly reports. No login, no posting, zero npm dependencies, Node 16.14+. Monthly tokens cap searches and post lists at 30 results and comments at 40; pay-as-you-go tokens allow up to 10000, with PLAN_LIMIT returned beyond that. Requires GUAIKEI_API_TOKEN from guaikei.com."
+license: MIT
+version: 1.1.5
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -32,6 +32,8 @@ metadata:
     - "爆款选题"
     - "竞品分析"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "KOL筛选"
     - "tiktok"
   schemas:
@@ -55,9 +57,9 @@ metadata:
     - "这条 TikTok 视频评论区在说什么，帮我归纳舆情 → node \"<SKILL_ROOT>/scripts/tiktok/comment-cli.js\" --url \"https://www.tiktok.com/@username/video/1234567890123456789\" --limit 40"
 ---
 
-# 🎵 TikTok数据采集 · 功能列表 (TikTok Data Harvest)
+# 🎵 TikTok数据采集 · TikTok数据采集｜评论抓取·主页作品·搜视频·批量导出 (TikTok Data Harvest)
 
-给一个关键词或一条链接，拿回 TikTok 公开视频和评论。不登录，不发布。结果是一份 JSON。
+给一个关键词或一条链接，拿回 TikTok 公开视频和评论。不登录，不发布。结果是一份 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 | 你要做的事 | 用哪个命令 | 你拿到什么 |
 | --- | --- | --- |
@@ -71,11 +73,12 @@ metadata:
 
 ## 0. 🧭 每次按这个顺序执行
 
-1. 确认环境变量 `GUAIKEI_API_TOKEN` 已配置。没有配置时直接告诉用户去 [TikTok 素材批量采集分析API](https://www.guaikei.com) 开通，不要先跑一遍试探。
+1. 确认环境变量 `GUAIKEI_API_TOKEN` 已配置。没有配置时直接告诉用户去 [TikTok数据采集](https://www.guaikei.com) 开通，不要先跑一遍试探。
 2. **用绝对路径执行**：`node "<SKILL_ROOT>/scripts/tiktok/<命令>.js" …`。`<SKILL_ROOT>` = 含本 `SKILL.md` 的那一层真实目录（以当前会话为准；勿套用其它宿主示例路径，勿用 frontmatter `name` 冒充目录名）。已 `cd` 到技能根时可用相对路径 `node scripts/tiktok/…`（见 [references/faq.md](references/faq.md)）。
 3. stderr 出现「处理中」表示任务还在跑。等进程自己退出，再读 stdout 的最后一份 JSON。不要把 stderr 或整份 JSON 念给用户。
 4. 按「4. 📦 读结果」的退出码表决定：改参数再试、告诉用户，或停止。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 查询最多 20 次。间隔从 2 秒起按 2、4、8、16、32 秒增加，之后每次 60 秒，只算等待大约 15 分钟。每次请求本身还有最多 20 秒超时。宿主如果更早结束进程，按超时处理，不要立刻用同一组参数连打。
 
@@ -179,7 +182,7 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "AI", "sort": 1, "time": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.4", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "aweme_id": "123", "desc": "...", "digg_count": 100 }],
   "cost": 0.08
 }
@@ -212,8 +215,8 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
 
 ## 5. 🔒 合规
 
-只处理 TikTok 公开数据。调用时会把关键词或链接发到 `www.guaikei.com`。不上传本地文件，不登录，不发布，不下载视频文件。
+只处理 TikTok 公开数据。调用时会把关键词或链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件，不登录，不发布，不下载视频文件。不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 成功结果默认不写文件。需要留底时加 `--save`，或设置 `GUAIKEI_ENABLE_LOG=1`，文件写到系统临时目录的 `tiktok-guaikei/logs/`。POSIX 上权限是仅当前用户可读写；Windows 不使用这组权限位，靠临时目录本身的用户隔离。旧变量 `TT_GUAIKEI_ENABLE_LOG` 已废弃。
 
-开通 token 或更多帮助：[TikTok 素材批量采集数据接口](https://www.guaikei.com)。
+开通 token 或更多帮助：[TikTok数据采集](https://www.guaikei.com)。

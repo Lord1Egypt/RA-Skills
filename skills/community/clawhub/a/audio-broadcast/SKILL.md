@@ -292,7 +292,7 @@ python scripts/xiaoboshu.py files
 
 ```bash
 # 登录
-python scripts/xiaoboshu.py login 127.0.0.1:12080 admin 123123123
+python scripts/xiaoboshu.py login <host> <username> <password>
 
 # 查看设备
 python scripts/xiaoboshu.py devices

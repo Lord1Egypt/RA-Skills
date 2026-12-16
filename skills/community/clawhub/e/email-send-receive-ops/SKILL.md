@@ -6,7 +6,7 @@ display_name: "邮件收发处置"
 display_name_en: "Email Send & Receive Ops"
 version: 1.0.3
 license: MIT
-description: 邮箱配置参谋的配套执行技能。邮箱接入完成后，替用户发邮件、收邮件、收发附件并主动回告执行结果。只做动作执行，不做邮箱选路排障、不代写正文、不判断送达结果、不碰机器人通道。
+description: "Sends and receives email with attachments through your configured mailbox and reports back after every action. Execution only - no mailbox troubleshooting, no drafting, no delivery verdicts."
 description_zh: "配好邮箱后替你发信、收信、收发附件，做完主动回告；只管动手，不排障、不代写正文、不下送达结论。"
 description_en: "Sends and receives email with attachments through your configured mailbox and reports back after every action. Execution only - no mailbox troubleshooting, no drafting, no delivery verdicts."
 summary: 邮箱配好后，替你发信、收信、收发附件，做完主动回告。

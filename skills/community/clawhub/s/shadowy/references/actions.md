@@ -27,3 +27,7 @@ Use `createInboxClient()` with the pinned local `/inbox/crypto`, `/inbox/core`, 
 Use `createPrivateSwapClient()` in Node with [private-swaps.md](private-swaps.md). It retains the protocol cookie in the operator runtime, validates the login challenge, preserves original funding/recovery leases, and exposes prepare/preflight/submitted/status/recover. Exported `/private-swaps/core` and `/private-swaps/funding` preserve funding checks. Verify route/amount/fees/recipient/refund/privacy limitations before funding. Never substitute the general action receipt for provider settlement success.
 
 Run `examples/agent/action-dry-run.mjs` without a signer first. The explicit `submit-action.mjs` runner requires an operator runtime module, reviewed action, stable job and journal. No guide, SDK installation or dry run activates a fleet or grants launch authority.
+
+## Full identity setup and wrapped recovery (SDK 0.4.0)
+
+Use [registration.md](registration.md): `actions.identity.setup` returns the next required step; `prepareNext` requires the expected step and returns no transaction when it changed or completed; `recover` preserves exact receipt checks and can separately confirm current Adapter-link state. Never mark `state-confirmed` as matched execution or restart a pending job. These additions do not start or alter an operator's dSwarm.

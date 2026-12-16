@@ -76,6 +76,36 @@ MATCH_TEXT = {
                    "{responsibilities} de {responsibility_total} funciones principales "
                    "acreditadas."),
     },
+    "nl": {
+        "detail_unmapped": ("Volledige vacaturetekst gelezen; het cv is nog niet per eis "
+                            "vergeleken. Dit is nog geen sollicitatieadvies."),
+        "card": ("Cv-vergelijking: alleen gegevens van de vacaturekaart; de volledige eisen "
+                 "zijn niet gelezen. Dit is een aanknopingspunt om te bekijken, geen aanbeveling."),
+        "detail": ("Cv-vergelijking (details bekeken): {strong} van {must_total} harde eisen "
+                   "met sterk bewijs (gedeeltelijk {partial}, tekort {gap}, geen bewijs "
+                   "{no_evidence}); {responsibilities} van {responsibility_total} kerntaken aangetoond."),
+    },
+    "de": {
+        "detail_unmapped": ("Vollständige Stellenbeschreibung gelesen; der Lebenslauf wurde noch "
+                            "nicht Anforderung für Anforderung abgeglichen. Das ist noch keine "
+                            "Bewerbungsempfehlung."),
+        "card": ("Lebenslauf-Abgleich: nur Daten der Stellenkarte; die vollständigen Anforderungen "
+                 "wurden nicht gelesen. Ein Hinweis zum Prüfen, keine Empfehlung."),
+        "detail": ("Lebenslauf-Abgleich (Details geprüft): {strong} von {must_total} "
+                   "Muss-Anforderungen mit starkem Nachweis (teilweise {partial}, Lücke {gap}, "
+                   "kein Nachweis {no_evidence}); {responsibilities} von {responsibility_total} "
+                   "Kernaufgaben nachgewiesen."),
+    },
+    "fr": {
+        "detail_unmapped": ("Description complète lue ; le CV n'a pas encore été comparé exigence "
+                            "par exigence. Ce n'est pas encore une recommandation de candidature."),
+        "card": ("Correspondance avec le CV : données de la fiche uniquement ; les exigences "
+                 "complètes n'ont pas été lues. C'est une piste à examiner, pas une recommandation."),
+        "detail": ("Correspondance avec le CV (détail examiné) : {strong} exigences obligatoires "
+                   "sur {must_total} solidement étayées (partiel {partial}, lacune {gap}, sans "
+                   "preuve {no_evidence}) ; {responsibilities} missions principales sur "
+                   "{responsibility_total} démontrées."),
+    },
 }
 
 

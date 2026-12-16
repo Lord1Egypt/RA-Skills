@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**35 endpoints across 3 platform group(s).**
+**42 endpoints across 3 platform group(s).**
 
-## Steam (21)
+## Steam (28)
 
 ### `steam_achievements`
 
@@ -64,11 +64,53 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Steam top sellers, new releases, specials and coming soon. Returns the storefront merchandising buckets for a region: specials, top_sellers, new_releases, and coming_soon, each with its item list.
 - **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `l` (string, optional) — Language code
 
+### `steam_guide`
+
+- **HTTP:** `GET /steam/guides/{id}`
+- **What:** Get a public Steam Community Guide. Returns a public web guide's title, author, rendered description, sections, tags, and page metadata from its Steam Community page.
+- **Params:** `id` (string, **required**) — Numeric Steam published guide id
+
+### `steam_guide_comments`
+
+- **HTTP:** `GET /steam/guides/{id}/comments`
+- **What:** List public comments on a Steam Community Guide. Returns one read-only page of public comments for a guide. Steam's public comment route requires both the guide owner SteamID and published guide id; the guide detail response supplies the owner_id.
+- **Params:** `count` (integer, optional) — Comments per page (maximum 100); `id` (string, **required**) — Numeric Steam published guide id; `owner_id` (string, **required**) — Numeric SteamID of the guide owner; `start` (integer, optional) — Comment offset
+
+### `steam_guides`
+
+- **HTTP:** `GET /steam/guides`
+- **What:** Browse public Steam Community Guides. Browses or searches one app's public Steam Guides page. An optional term is sent to Steam's searchText filter; sort, language, category, tag, page size, and pagination follow the public page.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id; `category` (array, optional) — Steam Guides category labels; repeat to select multiple; `language` (string, optional) — Steam Guides language value; `locale` (string, optional) — Steam Community interface locale; does not filter guide language; `page` (integer, optional) — Upstream page number; `page_size` (integer, optional) — Steam page-size option; the home sort may ignore it; `sort` (string, optional) — Steam browse sort; `tag` (array, optional) — App-specific guide tags or topics; repeat to select multiple, values discovered from /steam/guides/discovery; `term` (string, optional) — Optional search text passed to Steam's searchText filter
+
+### `steam_guides_author`
+
+- **HTTP:** `GET /steam/guides/authors/{profile}`
+- **What:** Browse public guides on a Steam profile. Lists the public Guides tab for a numeric SteamID or vanity profile. view=items lists guides published by the profile; view=favorited lists public guides it favorited. Discovery provides the profile's public game filters.
+- **Params:** `appid` (string, optional) — Game app id from /steam/guides/authors/{profile}/discovery; 0 selects all games; `locale` (string, optional) — Steam Community interface locale; does not filter guides; `page` (integer, optional) — Upstream page number; `page_size` (integer, optional) — Steam page-size choice; `profile` (string, **required**) — Numeric SteamID or vanity profile name; `view` (string, optional) — Profile guide list
+
+### `steam_guides_author_discovery`
+
+- **HTTP:** `GET /steam/guides/authors/{profile}/discovery`
+- **What:** Discover profile Guides views and game filters. Returns the public Items/Favorited views, app IDs and game names, Steam Community interface locale choices, and page-size values displayed on one Steam profile's Guides tab.
+- **Params:** `profile` (string, **required**) — Numeric SteamID or vanity profile name
+
+### `steam_guides_discovery`
+
+- **HTTP:** `GET /steam/guides/discovery`
+- **What:** Discover Steam Community Guides filters. Returns the live per-app Guides categories, languages, app-specific tags, and browse sorts from the Steam Guides filter form.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id
+
+### `steam_guides_featured`
+
+- **HTTP:** `GET /steam/guides/featured`
+- **What:** List featured Steam Community Guides. Returns Steam's curated example guides and the total guide count displayed on the global Guides landing page.
+- **Params:** _none_
+
 ### `steam_items`
 
 - **HTTP:** `GET /steam/items`
 - **What:** Resolve a batch of app ids to store items with weighted tags. Resolves up to 100 Steam app ids in one call to store items, each carrying its WEIGHTED community tags, review-score breakdown, developer/publisher credits, release date, platforms and price. The batch enrichment primitive for the community-tag taxonomy.
-- **Params:** `appids` (string, **required**) — Comma-separated numeric app ids (max 100); `cc` (string, optional) — Store country code (ISO, selects currency); `l` (string, optional) — Steam store language name
+- **Params:** `appids` (string, **required**) — Comma-separated numeric app ids (max 100); `cc` (string, optional) — Store country code (ISO, selects currency); `include` (string, optional) — Optional comma-separated blocks to add to each item, returned in its extras: assets, screenshots, trailers, ratings, full_description, supported_languages, links, included_items, assets_without_overrides, or all (default none); `l` (string, optional) — Steam store language name
 
 ### `steam_news`
 
@@ -134,21 +176,21 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /steam/top-sellers`
 - **What:** Get Steam's weekly top-sellers chart for a country. Returns the store's weekly top-sellers chart for a country, each rank carrying the full store item (name, price, weighted community tags, review summary, platforms). cc selects the country whose sales ranking and currency are returned.
-- **Params:** `cc` (string, optional) — Country code (ISO) whose weekly sales ranking is returned; `l` (string, optional) — Steam store language name
+- **Params:** `cc` (string, optional) — Country code (ISO) whose weekly sales ranking is returned; `count` (integer, optional) — Page size, 1-100 (Steam page_count); omit for Steam's default page of 20 ranks; `l` (string, optional) — Steam store language name; `start` (integer, optional) — Zero-based rank offset of the page (Steam page_start); the next_page_start value in extras is the following page; `start_date` (integer, optional) — Unix seconds inside the weekly chart you want; Steam snaps it to that chart week and returns the latest week for a future value
 
 ## PlayStation (10)
 
 ### `playstation_browse`
 
 - **HTTP:** `GET /playstation/browse`
-- **What:** Browse the PlayStation Store all-games grid. Returns a page of the PlayStation Store "all games" grid with per-item price, platforms, and media, plus the available filter facets (price, genre, platform, subscription, content type, etc.) with value counts. Pass page to advance; next_page is set when more results exist. cc selects the store region (and price currency); l accepts a language code or locale such as en or en-US, with the locale's primary language used for text.
-- **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `l` (string, optional) — Language code; `page` (integer, optional) — 1-based page number
+- **What:** Browse the PlayStation Store all-games grid. Returns a page of the PlayStation Store "all games" grid with per-item price, platforms, and media, plus the available filter facets (price, genre, platform, subscription, content type, etc.) with value counts. Pass page to advance; next_page is set when more results exist. Pass filter (repeatable facet:key values taken from the returned facets) and sort to narrow and order the grid. cc selects the store region (and price currency); l accepts a language code or locale such as en or en-US, with the locale's primary language used for text.
+- **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `filter` (array, optional) — Repeatable facet:key filter taken from the grid facets, for example conceptGenres:ACTION or targetPlatforms:PS5. Values of one facet are OR-ed, different facets are AND-ed. Facet names: ageRating, conceptCompatibilityNotices, conceptGenres, conceptReleaseDate, productGenres, productReleaseDate, productVrCompatibility, storeDisplayClassification, targetPlatforms, webBasePrice; `l` (string, optional) — Language code; `page` (integer, optional) — 1-based page number; `sort` (string, optional) — Sort order; omit for the store default
 
 ### `playstation_category`
 
 - **HTTP:** `GET /playstation/category`
-- **What:** Browse a PlayStation Store category grid. Returns a page of a specific PlayStation Store category grid (by category UUID) with per-item price, platforms, and media, plus the available filter facets with value counts. Pass page to advance; next_page is set when more results exist. cc selects the store region (and price currency); l accepts a language code or locale such as en or en-US, with the locale's primary language used for text.
-- **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `id` (string, **required**) — Category UUID; `l` (string, optional) — Language code; `page` (integer, optional) — 1-based page number
+- **What:** Browse a PlayStation Store category grid. Returns a page of a specific PlayStation Store category grid (by category UUID) with per-item price, platforms, and media, plus the available filter facets with value counts. Pass page to advance; next_page is set when more results exist. Pass filter (repeatable facet:key values taken from the returned facets) and sort to narrow and order the grid. cc selects the store region (and price currency); l accepts a language code or locale such as en or en-US, with the locale's primary language used for text.
+- **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `filter` (array, optional) — Repeatable facet:key filter taken from the grid facets, for example conceptGenres:ACTION or targetPlatforms:PS5. Values of one facet are OR-ed, different facets are AND-ed. Facet names: ageRating, conceptCompatibilityNotices, conceptGenres, conceptReleaseDate, productGenres, productReleaseDate, productVrCompatibility, storeDisplayClassification, targetPlatforms, webBasePrice; `id` (string, **required**) — Category UUID; `l` (string, optional) — Language code; `page` (integer, optional) — 1-based page number; `sort` (string, optional) — Sort order; omit for the store default
 
 ### `playstation_concept`
 

@@ -99,20 +99,7 @@ For a split preview, a before-and-after card, a transparent badge or an app icon
 
 ## Usage
 
-| Flag | What it does |
-| --- | --- |
-| `--selector CSS` | Capture one element instead of the body |
-| `--full` | Capture the whole scrollable page |
-| `--dpr N` | Output density, default 1; output pixels = CSS size × dpr |
-| `--scale N` | Render supersampling, default 2; does not change the output size |
-| `--transparent` | Drop the browser's white backdrop |
-| `--palette`, `--colors N` | Indexed PNG up to 256 colours; `--colors` selects 2/4/16/256 (implies palette) — lossy |
-| `--wait-for CSS` | Wait for a readiness marker instead of a fixed sleep |
-| `--offline` | Refuse every request except those to the render's own local server |
-| `--timeout MS`, `--max-pixels N` | Stop a runaway capture; 60 s and 64 MP by default |
-| `--executable PATH`, `--channel NAME` | Use a browser that is already installed |
-
-Full flag list in [references/cli.md](references/cli.md) · icon presets in [references/icons.md](references/icons.md) · starter templates in [references/templates.md](references/templates.md) · trust model in [references/security.md](references/security.md)
+Run `node render.mjs --help` or `node icons.mjs --help`. See [rendering](references/cli.md), [icons](references/icons.md), [templates](references/templates.md) and [security](references/security.md).
 
 ## Limits
 

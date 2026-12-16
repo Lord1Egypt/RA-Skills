@@ -75,6 +75,10 @@ def main():
                     help="entries to fetch; must cover a full day of "
                          "submissions in the categories (default 200)")
     ap.add_argument("--keywords", default="agent,llm,harness,safety,memory")
+    ap.add_argument("--keywords-file", default=None,
+                    help="file with one keyword group per line (comma groups, "
+                         "| synonyms); overrides --keywords and persists a "
+                         "per-project profile so daily runs share one file")
     ap.add_argument("--exclude", default="")
     ap.add_argument("--snippets", type=int, default=110)
     a = ap.parse_args()
@@ -83,7 +87,14 @@ def main():
     if not cats:
         sys.stderr.write("empty categories\n")
         sys.exit(2)
-    groups = [g for g in a.keywords.split(",") if g.strip()]
+    if a.keywords_file:
+        with open(a.keywords_file, encoding="utf-8") as f:
+            groups = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+        if not groups:
+            sys.stderr.write("keywords file is empty\n")
+            sys.exit(2)
+    else:
+        groups = [g for g in a.keywords.split(",") if g.strip()]
     excludes = [g for g in a.exclude.split(",") if g.strip()]
 
     entries = parse(fetch(cats, a.maxi))

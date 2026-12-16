@@ -1,0 +1,120 @@
+{
+  "id": "guide-02",
+  "category": "guide",
+  "title": "落地南京72小时吃了10顿！！！附店名",
+  "source_url": "https://www.xiaohongshu.com/explore/69df39a0000000001b020388",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "落地南京72小时吃了10顿！！！附店名",
+  "declared_image_count": 9,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii6g5nr5bk00bm5ioonkvfo",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-01.webp",
+      "bytes": 163484,
+      "sha256": "b67c2db6118c8783ba2c1537d25d7163abb02b5c770af552b876a7791fe53618"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii5g5nr5bk00bm5i0inft5g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-02.webp",
+      "bytes": 104796,
+      "sha256": "893ede5b92e96dfe593bf6ee8bf474640c7922922a11e665e4c12b5b91673844"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii005nr5bk00bm5iqbv2ea0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-03.webp",
+      "bytes": 108520,
+      "sha256": "99567c2f0362f13b72321a090636cd0ebec134b36b034a9494b9ae7519dfd683"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii305nr5bk00bm5i1pt4ldg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-04.webp",
+      "bytes": 113080,
+      "sha256": "3666533a88d2d318be3eb352ece0f2e6b6a3a117b910b72e387e9f332cee451b"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii105nr5bk00bm5i0tq6id0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-05.webp",
+      "bytes": 130566,
+      "sha256": "eae3872f09c8d210e032bc4ffee20f2547c29b35411da213e93d4423a89ac5af"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii405nr5bk00bm5iclhobp8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-06.webp",
+      "bytes": 76914,
+      "sha256": "b78a32a441ee6ae7b83ce0db5dfea62096bdb3dc28d88ac55c6b998d6b7ee1c1"
+    },
+    {
+      "source_index": 7,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii4g5nr5bk00bm5ienv0o5o",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-07.webp",
+      "bytes": 74044,
+      "sha256": "bb98bd40a831256547a5894cb08748ebefac594d6e8ff707359e1b06b77f68f2"
+    },
+    {
+      "source_index": 8,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii505nr5bk00bm5i9u6t0dg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-08.webp",
+      "bytes": 85002,
+      "sha256": "9079fd42b9139b189eb9628cf2d793ea3069df7cbe8690d1f2dfd082c21e2fdd"
+    },
+    {
+      "source_index": 9,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g00831uvlvtbmii205nr5bk00bm5i2ahu2v8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-02/page-09.webp",
+      "bytes": 80132,
+      "sha256": "ca7389fb323063fbc60e2b7d04cb2474a3961772608adfcfb7a6967ad0b340fb"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/guide-02/source-screenshot.png",
+    "status": "saved",
+    "bytes": 1610898
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

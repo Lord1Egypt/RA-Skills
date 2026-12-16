@@ -248,6 +248,7 @@ async function scanRollout({ rolloutPath, threadId, query, date, before, after, 
   let embeddedId = null;
   let lineNumber = 0;
   let messageCount = 0;
+  let matchingMessages = 0;
 
   for await (const line of lines) {
     lineNumber += 1;
@@ -275,7 +276,9 @@ async function scanRollout({ rolloutPath, threadId, query, date, before, after, 
     const matchIndex = record.fullText.toLocaleLowerCase().indexOf(needle);
     const queryMatches = matchIndex !== -1;
     const roleMatches = matchRole === "any" || message.role === matchRole;
-    if (captures.length < maxMatches && dateMatches && queryMatches && roleMatches) {
+    const matches = dateMatches && queryMatches && roleMatches;
+    if (matches) matchingMessages += 1;
+    if (matches && captures.length < maxMatches) {
       captures.push({
         matchLine: message.line,
         remaining: after,
@@ -296,6 +299,7 @@ async function scanRollout({ rolloutPath, threadId, query, date, before, after, 
     embedded_thread_id: embeddedId,
     lines_scanned: lineNumber,
     messages_scanned: messageCount,
+    matching_messages: matchingMessages,
     match_count: captures.length,
     captures: captures.map(({ matchLine, messages }) => ({ match_line: matchLine, messages })),
   };
@@ -381,6 +385,8 @@ export async function run(argv) {
       lines_scanned: scan.lines_scanned,
       messages_scanned: scan.messages_scanned,
       matched_windows: scan.match_count,
+      matching_messages: scan.matching_messages,
+      truncated: scan.matching_messages > scan.match_count,
     },
     evidence: scan.captures,
     logical_codex_state_mutated: false,

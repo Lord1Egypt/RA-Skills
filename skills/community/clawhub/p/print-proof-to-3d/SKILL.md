@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Publishing needs network access to proofscene.com and a Proofscene API key in PROOFSCENE_API_KEY (Settings > API keys); the proof check runs on the computer with neither. Python 3.9+ for the bundled scripts."
 metadata:
   author: Proofscene
-  version: "1.0.4"
+  version: "1.0.6"
   homepage: "https://proofscene.com/developers/"
 ---
 

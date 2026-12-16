@@ -7,11 +7,13 @@ Paid endpoints support both protocols:
 - **x402**: server returns JSON `accepts[]` (v1) and, where enabled, a `PAYMENT-REQUIRED` header (v2, base64 JSON). Client retries with `PAYMENT-SIGNATURE` (v2) or `X-Payment` (v1). Both carry the same signed payload.
 - **MPP**: server returns `WWW-Authenticate: Payment`; client retries with `Authorization: Payment ...`; success includes `Payment-Receipt`.
 
-Compute plans can be backed by multiple providers:
+Compute plans come from several capacity pools. Each plan, OS image and instance names its pool in `provider`:
 
-- `provider: "vultr"` uses existing Vultr plan IDs, regions, OS images, and password fallback support.
-- `provider: "digitalocean"` uses DigitalOcean Droplet sizes prefixed as `do:<size_slug>`.
-- DigitalOcean instances require SSH key access because the DigitalOcean API does not expose initial root passwords.
+- `provider: "cloud-a"`: plan ids `sgl-std-…`, `sgl-hp-…`, `sgl-hf-…`, `sgl-oc-…`, `sgl-ded-…`, `sgl-gpu-…`. Supports the one-time root password fallback.
+- `provider: "cloud-b"`: plan ids `sgl-cs-…`. These machines require SSH key access: there is no initial root password.
+- `provider: "gpu-pool"`: plan ids `sgl-cgpu-…`, container GPUs for AI machines only, region `gpu-pool` (picked for you).
+
+Names changed in 2026-12 (neutral plan ids, pool names, `instance_ref`, `base_*` prices). Older ids and values are still accepted on input, so existing clients keep working.
 
 ## Endpoints
 
@@ -75,13 +77,15 @@ List available compute plans with pricing.
 {
   "plans": [
     {
-      "id": "vcg-a100-1c-2g-6gb",
+      "id": "sgl-gpu-a100-1c-2g-6gb",
       "vcpu_count": 12,
       "ram": 120832,
       "disk": 1600,
       "bandwidth": 10240,
-      "monthly_cost": 90,
-      "type": "GPU",
+      "our_monthly": 90,
+      "base_monthly": 69.23,
+      "type": "vcg",
+      "provider": "cloud-a",
       "gpu_vram_gb": 80,
       "gpu_type": "NVIDIA A100",
       "locations": ["lax", "ewr", "ord"]
@@ -194,13 +198,13 @@ Provision a new compute instance. Returns `402 Payment Required` with x402 and, 
 **Request Body:**
 ```json
 {
-  "plan": "vc2-1c-1gb",
+  "plan": "sgl-std-1c-1gb",
   "region": "ewr",
   "os_id": 2284,
   "label": "my-daily-instance",
   "prepaid_hours": 24,
   "ssh_public_key": "ssh-ed25519 AAAA... user@host",
-  "provider": "vultr",
+  "provider": "cloud-a",
   "network": "base",
   "use_credits": false
 }
@@ -212,8 +216,7 @@ Provision a new compute instance. Returns `402 Payment Required` with x402 and, 
 - `max_total_usd` (optional): the most you agree to pay. A higher price is refused with `409` and `quote_usd`, nothing charged.
 - Provide `ssh_public_key` to enable SSH access. Passwords are not returned by the API.
 - If you do not provide an SSH key, use one-time fallback endpoint `POST /compute/instances/:id/password`.
-- For DigitalOcean plans, `ssh_public_key` or existing `ssh_key_id(s)` is required. Password fallback is Vultr-only.
-- DigitalOcean plan IDs are prefixed, for example `do:s-1vcpu-1gb`.
+- For `cloud-b` plans (ids starting `sgl-cs-`, for example `sgl-cs-s-1vcpu-1gb`), `ssh_public_key` or existing `ssh_key_id(s)` is required. The password fallback is `cloud-a` only.
 - Set `use_credits: true` to deduct from pre-loaded credit balance instead of requiring x402/MPP payment. Auth is required for the credit path. If balance is insufficient, returns `402` with the shortfall.
 - `network` also accepts `"arc"` (USDC on Arc, EIP-3009 chainId 5042). **Direct Arc payments carry a $5 minimum** — Arc gas is USDC and comes off the sale — so a 24-hour micro-instance is refused with a pointer to credits; `use_credits: true` with an Arc-funded balance has no floor. Same for `/compute/instances/:id/extend`.
 - **AI Machine:** add a **nested** object to deploy a GPU that comes up running an LLM. The two are mutually exclusive:
@@ -249,7 +252,7 @@ For Solana challenges, `network` may be `solana` (or facilitator-style `solana:*
 ```bash
 npx mppx https://compute.x402layer.cc/compute/provision \
   -X POST \
-  -J '{"plan":"vc2-1c-1gb","region":"ewr","os_id":2284,"label":"mpp-vps","prepaid_hours":24,"ssh_public_key":"ssh-ed25519 AAAA... agent"}'
+  -J '{"plan":"sgl-std-1c-1gb","region":"ewr","os_id":2284,"label":"mpp-vps","prepaid_hours":24,"ssh_public_key":"ssh-ed25519 AAAA... agent"}'
 ```
 
 If MPP provisioning is paid without wallet/API-key auth, the success response includes a one-time `management_api_key`. Store it and use it for `GET /compute/instances`, `POST /compute/instances/:id/resize`, `POST /compute/instances/:id/extend`, password retrieval, and destroy.
@@ -260,8 +263,8 @@ If MPP provisioning is paid without wallet/API-key auth, the success response in
   "success": true,
   "order": {
     "id": "uuid",
-    "vultr_instance_id": "...",
-    "plan": "vcg-a100-1c-2g-6gb",
+    "instance_ref": "...",
+    "plan": "sgl-gpu-a100-1c-2g-6gb",
     "region": "lax",
     "status": "active",
     "ip_address": "1.2.3.4",
@@ -372,14 +375,14 @@ Resize an active instance in place on its current provider.
 **Request Body:**
 ```json
 {
-  "plan": "vc2-2c-4gb"
+  "plan": "sgl-std-2c-4gb"
 }
 ```
 
 **Optional confirmation for irreversible disk growth:**
 ```json
 {
-  "plan": "do:s-2vcpu-4gb",
+  "plan": "sgl-cs-s-2vcpu-4gb",
   "confirm_disk_resize": true
 }
 ```
@@ -391,15 +394,15 @@ Resize an active instance in place on its current provider.
 - Resize is a management action only. It does **not** create a new x402 or MPP payment challenge.
 - The API preserves remaining prepaid dollar credit and recalculates `expires_at` for the target hourly rate.
 - Resize stays on the current provider and region.
-- Vultr is upgrade-only.
-- DigitalOcean disk increases are irreversible and require `confirm_disk_resize: true`.
+- `cloud-a` plans are upgrade-only.
+- `cloud-b` (`sgl-cs-…`) disk increases are irreversible and require `confirm_disk_resize: true`.
 
 **Example:**
 ```bash
 curl -X POST https://compute.x402layer.cc/compute/instances/<instance_id>/resize \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $COMPUTE_API_KEY" \
-  -d '{"plan":"vc2-2c-4gb"}'
+  -d '{"plan":"sgl-std-2c-4gb"}'
 ```
 
 ---

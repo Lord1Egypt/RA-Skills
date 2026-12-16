@@ -4,7 +4,7 @@
 
 ## 1. 选框架
 
-按 [框架选择](house-style.md#框架选择新应用) 和 [发布流程](release-flow.md#发布入口) 确定框架、打包器和更新协议。
+按 [框架选择](house-style.md#框架选择新应用) 和 [发布流程](#发布入口) 确定框架、打包器和更新协议。
 
 ## 2. 脚手架（npm）
 
@@ -35,18 +35,18 @@ Electron 新项目需要可执行入口：在 package.json 指定主进程文件
 
 新应用默认接入在线更新；明确离线或手动更新的产品保留其选择，不安装无用 updater 或新增网络请求。已有应用沿用实际 provider、渠道与已安装客户端的信任链。
 
-禁用在线更新时，按[离线／手动更新的发布适配](release-flow.md#无在线更新的产品)同步修改模板；仅删除前端检查或插件会留下不匹配的 feed 门禁。
+禁用在线更新时，按[离线／手动更新的发布适配](#无在线更新的产品)同步修改模板；仅删除前端检查或插件会留下不匹配的 feed 门禁。
 
 - **Tauri**：`npm run tauri -- signer generate -w ~/.tauri/<app>.key`；公钥写入 `plugins.updater.pubkey`，endpoint 用 `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`；`bundle.createUpdaterArtifacts: true`；私钥与密码存入 secrets `TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)`，离线备份——丢了旧用户就无法再更新。
 - **Electron**：electron-builder 配置 `publish: { provider: github }`；Windows target `nsis`，macOS `dmg`+`zip`，Linux `AppImage`+`deb`+`rpm`；主进程 `autoUpdater.checkForUpdatesAndNotify()`（electron-updater）。
 
 ## 5. 配置版本来源
 
-Tauri 新项目将 `tauri.conf.json` 的 `version` 设为 `"../package.json"`。tag、版本注入和 CI 定版见 [版本与重跑](release-flow.md#版本与重跑)。
+Tauri 新项目将 `tauri.conf.json` 的 `version` 设为 `"../package.json"`。tag、版本注入和 CI 定版见 [版本与重跑](#版本与重跑)。
 
 ## 6. 复制 CI 文件
 
-先按 [发布入口](release-flow.md#发布入口) 选择模板。Forge 和商店渠道使用各自的发布入口。采用本技能模板时，按下表一次复制工作流及其必需文件。
+先按 [发布入口](#发布入口) 选择模板。Forge 和商店渠道使用各自的发布入口。采用本技能模板时，按下表一次复制工作流及其必需文件。
 
 | 适用范围 | 技能文件 | 应用路径 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Tauri 新项目将 `tauri.conf.json` 的 `version` 设为 `"../package.json"`。
 
 ## 7. 验收首次发布
 
-按 [发布验收](release-flow.md#下载说明与发布验收) 核对托管构建、实际下载和安装升级。外部发布遵循 [任务入口的授权范围](../SKILL.md#任务入口)。
+按 [发布验收](#发布验收) 核对托管构建、实际下载和安装升级。外部发布遵循 [任务入口的授权范围](../SKILL.md#任务入口)。
 
 ## 适配已有应用的 workflow
 
@@ -72,6 +72,24 @@ Tauri 新项目将 `tauri.conf.json` 的 `version` 设为 `"../package.json"`。
 4. 把 lint/typecheck/test/build 换成已核实的项目命令。测试已含类型检查时复用它。承诺的检查缺失时明确补齐或报告缺口。需要启动 Electron 的测试先安装该应用实际解析到的 Electron 运行时。
 5. 核对输出目录、各架构命名、provider 与 channel。Electron 默认示例仅支持稳定版；采用 beta 时同步修改 tag 校验、清单生成、上传 glob、验证文件名和公开端点，确认稳定用户和 beta 用户各自能更新。
 6. 将 Electron 发布模板的检查指向实际生效的 builder 配置。从应用根目录运行会读取可选的 `.desktop-policy.json`，其他工作目录可用 `--policy <路径>` 指向同一文件。静态审计以该应用目录作为 `audit.mjs` 的项目参数。YAML 复用构建环境已安装的解析器。配置有继承或 hook 时，先导出实际生效的 builder JSON，再输入检查脚本。[安装包规范](house-style.md#平台与产物)
-7. 跑 `node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --ci-only`，在应用中检查 YAML、干净安装、构建、测试和工作流调用的脚本。发布说明和实际送达按 [发布验收](release-flow.md#下载说明与发布验收) 核对。
+7. 跑 `node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --ci-only`，在应用中检查 YAML、干净安装、构建、测试和工作流调用的脚本。发布说明和实际送达按 [发布验收](#发布验收) 核对。
 
-Tauri 模板共享 feed 的写入方式及并行改造条件见 [发布入口](release-flow.md#发布入口)。
+Tauri 模板共享 feed 的写入方式及并行改造条件见 [发布入口](#发布入口)。
+
+## 发布入口
+
+沿用已承诺的渠道、包型、签名身份、镜像和审批约定。PR 只读构建测试，签名与写权限限可信发布 job。默认可信 tag 先建草稿，全平台验证后公开。手动验证只产出构件。Tauri 多平台写同一 feed 时串行，改并行须分开产出并由单一任务合并和验证。
+
+### 版本与重跑
+
+同一 tag、SHA、版本贯穿安装、构建、清单与更新源。按 tag 串行，只复用归属明确的同版草稿，逐项对照本轮清单排除旧资产。已公开或 tag 移动即停。多应用固定各自源码 SHA，由一个协调任务汇总。
+
+### 无在线更新的产品
+
+确认无存量更新客户端后才移除 updater 依赖、权限、签名、feed 及专属门禁。保留包、版本与摘要检查，说明手动升级路径。
+
+## 发布验收
+
+平台与更新签名分别验，保留旧客户端的公钥、标识、渠道和 feed。各架构文件名不可冲突，核对 URL、签名和摘要，失败保留草稿。按[适配计划](../templates/release-plan.md)记录渠道差异与迁移方案。
+
+按架构、安装范围和运行时说明选包。公开后回读 tag、latest、附件及实际下载摘要，实测旧版升级、设置保留和再次更新。仅在授权内跟踪[winget](house-style.md#winget) 等渠道，标出实际到达阶段。

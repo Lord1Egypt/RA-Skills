@@ -14,9 +14,9 @@ do that on purpose to hide a plan's headline. So an act tool:
 - advertises ``additionalProperties: false``, so its schema says so too.
 
 The types are read from the tool's own advertised schema, so a tool that takes other
-arguments (7b's ``outlook_send``, ``outlook_carry_out_far_reaching``) only joins
-``EXACT_TOOLS``. What a value may then hold (a summary line, an item number) is the tool's
-own check, after this one.
+arguments (7b's ``outlook_send``) or the same ones (``outlook_carry_out_far_reaching``)
+only joins ``EXACT_TOOLS``. What a value may then hold (a summary line, an item number, a handle) is
+the tool's own check, after this one.
 """
 
 from __future__ import annotations
@@ -28,9 +28,10 @@ from mcp.server.mcpserver.tools.base import Tool
 
 from outlook_mcp.errors import ArgumentsNotExactError
 
-# The act tools: what they do is what the person approves on the prompt. 7b adds
-# outlook_send and outlook_carry_out_far_reaching.
-EXACT_TOOLS = frozenset({"outlook_carry_out"})
+# The act tools: what they do is what the person approves on the prompt. outlook_send
+# joined in 7b step 1 (its summary and handle), outlook_carry_out_far_reaching in step 2
+# (carry_out's summary, plan_id and skip; what it carries out keeps acting).
+EXACT_TOOLS = frozenset({"outlook_carry_out", "outlook_carry_out_far_reaching", "outlook_send"})
 
 _PLURAL = {"string": "strings", "integer": "whole numbers", "number": "numbers"}
 _SINGULAR = {

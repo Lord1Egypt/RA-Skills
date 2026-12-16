@@ -51,7 +51,8 @@ or delete, or what a Word, Excel or PowerPoint file says.
 The tools come from Diffoniq's MCP server. In OpenClaw their names carry the
 server's name in front: `diffoniq__compare_tree`, `diffoniq__compare_file`,
 `diffoniq__convert_file`, `diffoniq__sync_preview`, `diffoniq__verify_target`,
-`diffoniq__job_status`, `diffoniq__job_cancel`. Below they are named without
+`diffoniq__find_duplicates`, `diffoniq__job_status`, `diffoniq__job_cancel`,
+and on Windows `diffoniq__open_in_diffoniq`. Below they are named without
 it.
 
 When none of these tools is available, the server is not set up yet, or
@@ -170,9 +171,12 @@ together, not the files of one folder.
 
 ## The tools
 
-Diffoniq's MCP server offers seven tools. None of them changes the folders or
-files it is given: `sync_preview` only shows a plan and keeps it as a file
-in Diffoniq's own data folder (`plans`), `verify_target` only reads.
+Diffoniq's MCP server offers eight tools. None of them changes the folders
+or files it is given: `sync_preview` only shows a plan and keeps it as a
+file in Diffoniq's own data folder (`plans`), `verify_target` only reads,
+`find_duplicates` only lists. On Windows a ninth, `open_in_diffoniq`, shows
+a comparison to the user in a Diffoniq window; it changes no file either and
+gives you no result.
 
 | Question | Tool |
 |---|---|
@@ -181,14 +185,20 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
 | What does this Word, Excel or PowerPoint file say? | `convert_file` |
 | What would copying/mirroring this folder onto that one do? What would it delete? | `sync_preview` |
 | Is this backup still intact? Does every file read as it was written? (the target holds a `.diffoniq-manifest`) | `verify_target` |
+| Does this download, disk image or backup match its SHA256SUMS / .md5 list? | `verify_target` with `checksums` |
+| Which files lie here twice? How much space do the copies take? | `find_duplicates` |
 | How far has my background job got? What were its results? | `job_status` |
 | Stop a background job | `job_cancel` |
+| Show me this comparison (the user wants to look at it themselves) | `open_in_diffoniq` (Windows) |
 
 ## Rules
 
 - **Absolute paths only**: `C:\...` or `\\server\share\...` on Windows,
   `/...` on Linux. Resolve a relative path against the user's working folder
-  yourself before calling.
+  yourself before calling. Paths of the computer the server runs on: an
+  assistant in a sandbox or a container sees other paths (such as
+  `/workspace/...`), which the server cannot read - translate them first;
+  the error says so.
 - **Read the summary first.** Every answer starts with `summary` counting the
   whole comparison; the list (`entries`, `lines` or `actions`) is kept short
   (`limit`, and a size limit of about 20,000 characters). When
@@ -207,9 +217,12 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
   below it - zoom there directly.
 - **Long lists: page, filter, exclude.** The hint names the `offset` of the
   next page (same filter). `only: ["renamed"]` lists the moved and renamed
-  files. `summary.renamed` counts identical moved files too, which the
-  default list leaves out (`renamedUnlisted`) - never report it as the
-  number of listed pairs. `exclude` (like `["*.bak", ".obsidian"]`) leaves out noise on both
+  files. `summary.renamed` counts moved files that are no difference
+  too. Up to 10 of them come with the default list (status `identical`,
+  `textEqual`, `ignoreEqual` or `notCompared`, with `renamedTo`); more
+  than that the list leaves out
+  (`renamedUnlisted`) - then never report `renamed` as the number of
+  listed pairs. `exclude` (like `["*.bak", ".obsidian"]`) leaves out noise on both
   sides; it is counted nowhere, so tell the user what you left out.
 - **`notCompared` and `unverified` are not "identical".** Without
   `content: true`, files of equal size are not read and come back as
@@ -226,11 +239,22 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
   with a byte order mark) is `textEqual`, counted in `summary.textEqual`,
   and a folder whose files are all identical or equal as text in
   `summary.textEqualFolders`. Say "equal as text", never "identical": the
-  bytes differ. Use it when the user asks whether two checkouts or copies
+  bytes differ. With `text: true` the options `ignore_case`,
+  `ignore_trailing_blanks`, `ignore_whitespace`, `expand_tabs` and
+  `ignore_blank_lines` count too: a pair whose text differs only in what
+  they leave out is `ignoreEqual`, counted in `summary.ignoreEqual` and
+  `summary.ignoreEqualFolders`. Say "equal under the options you set", never
+  "identical" and never "equal as text"; `compare_file` with the same
+  options shows no difference for it. Use it when the user asks whether two checkouts or copies
   hold the same text; `sync_preview` with `text: true` keeps such a target
   file instead of copying it. When the user needs certainty ("is the backup really the
   same?"), call again with `content: true`; Diffoniq's hash cache makes a
   repeat run cheap.
+- **Equal lines do not make equal files.** `compare_file` says in
+  `bytesIdentical` whether the two files are equal byte for byte, and each
+  text side carries its `encoding`, `bom` and `lineEnds`. When no line
+  differs but `bytesIdentical` is false, say what differs (line ends,
+  encoding, a byte order mark) - never report the two as the same file.
 - **A name that is not valid text** (`notUtf8: true`, counted in
   `summary.namesNotUtf8`) shows each undecodable part as `\xNN` (Linux) or
   `\uD800` (Windows). Never pass that shown path back: pass the entry's
@@ -253,10 +277,40 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
   first. When the server's instructions say it is configured to read files
   kept online only (`DIFFONIQ_MCP_ONLINE=read`), the user allowed it once
   and for all: read them without asking.
+- **`open_in_diffoniq` is for the user's eyes, not for your answer.** Call
+  it only when the user asks to see a comparison. It opens a new Diffoniq
+  window with two folders, archives or files (absolute paths that exist; a
+  path may lead into an archive) and returns at once. You do not learn what
+  the window shows or what the user does in it - there they can edit and
+  synchronize, as in any Diffoniq window. For results call `compare_tree`
+  or `compare_file`. The window stays open after your session ends; it may
+  open behind other windows, so tell the user to look in the taskbar. At
+  most five such windows are open at a time. Files kept online only are
+  not downloaded for it unless `include_online_only: true`, after the user
+  agreed. The tool is not there on Linux.
 - **Archives are folders here.** A ZIP or 7z file can be either side of
   `compare_tree`, also against a plain folder; archives inside archives are
-  looked into. Not for `sync_preview`: its source and target are folders on
-  disk, never an archive or a folder inside one.
+  looked into. When `compare_tree` lists an archive that differs, its
+  `hint` names the call that looks into it, with both paths: make that call
+  instead of unpacking. Not for `sync_preview`: its source and target are folders on
+  disk, never an archive or a folder inside one. Not for `find_duplicates`
+  either: there an archive is a file, and its content is not looked at.
+- **`find_duplicates` lists, you do not decide.** Two files are duplicates
+  when their size and their content are the same; names play no part. Report
+  the groups and what they waste (`wastedBytes`), and leave the choice of
+  what to keep to the user - never propose a file to delete on your own, and
+  never delete by the list without the user saying so. Before anything is
+  deleted, call again with `verify: true`: the files of every group are then
+  compared byte by byte (`method` ends in `+bytes`). A file under
+  `notReadItems` was not read and may be a duplicate: while
+  `summary.notRead` is above 0, never say there are no further duplicates.
+  Hidden and system folders are not entered, and a link to a folder below
+  one of the folders is not followed: `summary.foldersNotEntered` counts
+  them, nothing below them was searched, and a copy may lie there. Say so
+  instead of "no further copies", or name such a folder in `paths` itself.
+  A name under `links` is the same file once more (a hard link): deleting it
+  frees nothing. `summary` counts the whole search; the list shows
+  `max_groups` groups (50 by default), the next ones come with `offset`.
 - **`sync_preview` defaults to `update`** (copy new and changed files, never
   delete). Use `mode: "mirror"` only when the user means an exact copy, and
   point out the `delete` count before anything else - those files would be
@@ -280,7 +334,8 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
   from the start.
 - **Long runs go to the background.** A `content` comparison of a large
   tree, a share or a stick can take an hour. Set `background: true` on
-  `sync_preview`, `compare_tree` or `verify_target`: the answer names a
+  `sync_preview`, `compare_tree`, `verify_target` or `find_duplicates`: the
+  answer names a
   `job` at once. Ask `job_status` with that job (`wait` up to 50 seconds)
   until it hands over the answer; tell the user how far it has got
   meanwhile. Lost the job? `job_status` without `job` lists the jobs of the
@@ -288,22 +343,25 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
   one. The job's answer is the first page; repeat the call with `offset`
   for the next. If your client runs MCP tasks (Claude Code does), the call
   comes back as a task instead: wait for its result, no `job_status` needed.
+  `checksums` reads every file back, which takes long for a large tree: use
+  `background`.
 - **What a sync would do comes only from `sync_preview`.** Never derive it
   from a `compare_tree` answer or from an earlier preview of other folders;
   call the tool and report its plan.
 - **Carrying a preview out is for the user, not for you.** A
   `sync_preview` with work in it names the plan file it left behind
-  (`planFile`, with its `planId`). Show the user what the plan does. If
-  they want it carried out, give them the command to run themselves on
-  the host: `diffoniq --sync --execute-plan "<planFile>"` (Windows:
-  `DiffoniqC /sync --execute-plan "<planFile>"`). Do not run it yourself.
-  That run does exactly what the preview showed and refuses, doing
-  nothing, when a file involved has changed since; then make a new
+  (`planFile`, with its `planId`). Show the user what the plan does,
+  deletions first. If they want it carried out, give them the command to
+  run themselves on the host: `diffoniq --sync --execute-plan "<planFile>"`
+  (Windows: `DiffoniqC /sync --execute-plan "<planFile>"`). Do not run it
+  yourself. That run does exactly what the preview showed and refuses,
+  doing nothing, when a file involved has changed since; then make a new
   preview and show it again. Never suggest `/sync --execute` with the
   folders instead: that plans anew and may do more than the user saw.
 - The tools use Diffoniq's factory settings plus what the call asks for, not
-  the user's window settings: `ignore_case`, `ignore_whitespace` and
-  `ignore_trailing_blanks` of `compare_file` are off unless set. The answer's
+  the user's window settings: `ignore_case`, `ignore_whitespace`,
+  `ignore_trailing_blanks`, `expand_tabs` and `ignore_blank_lines` of
+  `compare_file` are off unless set. The answer's
   `options` list says what was in effect.
 - **A `.diffoniqignore` file counts.** It is the user's own list of what
   never matters in that folder, so `compare_tree` and `sync_preview` honour
@@ -311,10 +369,24 @@ in Diffoniq's own data folder (`plans`), `verify_target` only reads.
   the hint names it. Tell the user that part of the tree was left out, and
   set `diffoniqignore` to false only when they want to see it.
 - `compare_file` cuts a line text at 400 characters (`leftChars`/`rightChars`
-  give the full length). `convert_file` cuts a paragraph only past 2000
+  give the full length). A `different` line names what changed in it:
+  `leftChanged`/`rightChanged` list the changed runs (`offset` and `length`
+  in Unicode code points from the start of the line, and their `text`), also
+  past the cut - tell the user the changed words, not the whole line. At
+  most 10 runs a side; `leftChangedOmitted`/`rightChangedOmitted` count the
+  rest. `convert_file` cuts a paragraph only past 2000
   (`chars`); name the sheet and row, the slide or the section it gives, not
   the line number, and page on with `offset` as its hint says. A binary file has a few info lines (size, hash,
   first differing offset) instead of text; an image has no lines at all.
+- **Where else do two binary files differ?** `compare_file` stops at the
+  first difference. Only when the user asks for every difference, call it
+  again with `all_differences: true`: it reads both files to their end
+  (minutes for files of many GB), and `byteDifferences` counts the differing bytes and lists the
+  ranges (offset, length; the rest of a longer file is the last range,
+  with `onlyIn`), page on with `offset`. The bytes are compared by
+  position: after one inserted or deleted byte everything that follows
+  can count as different, so a large count is no proof of a damaged file
+  - say so when the sizes differ.
 
 ## Typical calls
 
@@ -343,6 +415,12 @@ What a mirror would do:
 
 ```json
 { "source": "D:\\work", "target": "E:\\backup\\work", "mode": "mirror" }
+```
+
+Duplicates in the photos and their backup, files of 1 MB and more:
+
+```json
+{ "paths": ["D:\\Photos", "E:\\backup\\Photos"], "min_size": 1048576 }
 ```
 
 ## Reporting back

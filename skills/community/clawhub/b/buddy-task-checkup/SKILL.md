@@ -6,7 +6,7 @@ display_name: "你的Buddy定时任务体检了吗？"
 display_name_en: "Have You Checked Your Buddy's Scheduled Tasks?"
 version: 1.0.2
 license: MIT
-description: "你的定时任务定完就没人管了？空跑的、重复的、产出没人看的任务在悄悄烧掉时间和注意力。这套「定时任务体检法」五步照见现状：盘点列清单、三类逐条判、三色报告、空白清单发现有活没人接、处置落地。全程本地处理，数据不出你的机器。"
+description: "Audit your scheduled tasks in five steps: catch idle runs, duplicates and unread outputs, list uncovered gaps, then act — all processed locally, nothing leaves your machine."
 description_zh: "空跑、重复、没人看三类体检加空白任务清单，揪出悄悄浪费的定时任务，全程本地处理、数据不出你的机器。"
 description_en: "Audit your scheduled tasks in five steps: catch idle runs, duplicates and unread outputs, list uncovered gaps, then act — all processed locally, nothing leaves your machine."
 summary: "五步给定时任务做体检，揪出空跑重复没人看。"

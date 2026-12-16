@@ -1,19 +1,11 @@
 #!/usr/bin/env node
 
 const comment = require("../api/comment");
-const token = require("../utils/token");
 const utils = require("../utils/utils");
 const validator = require("../validate/url");
 const { assertIntegerRange } = require("../validate/keyword");
-const { parseCliArgs, buildHelp } = require("../utils/args");
-const {
-  emitError,
-  emitEmpty,
-  buildSuccessEnvelope,
-  finishSuccess,
-  emitUncaught,
-} = require("../utils/output");
-const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
+const { buildHelp } = require("../utils/args");
+const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
   flags: {
@@ -48,9 +40,6 @@ const SCHEMA = {
   positionalKey: "url",
 };
 
-const AUTH_MESSAGE =
-  "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符";
-
 function printHelp() {
   process.stderr.write(
     buildHelp(
@@ -69,148 +58,62 @@ function printHelp() {
   );
 }
 
-async function main() {
-  const startTime = Date.now();
-  const args = process.argv.slice(2);
-  if (await handleEarlyFlags(args, "comment")) return;
-  if (args.length === 0) {
-    printHelp();
-    emitError("comment", "INVALID_ARGS", "缺少命令参数", 2, startTime);
-    return;
-  }
+runCommand({
+  name: "comment",
+  schema: SCHEMA,
+  printHelp,
+  failLabel: "获取评论失败",
+  prepare(parsed) {
+    let { url, limit } = parsed;
+    const urlRaw = url;
 
-  let parsed;
-  try {
-    parsed = parseCliArgs(args, SCHEMA);
-  } catch (error) {
-    utils.printError(`参数解析错误: ${error.message}`);
-    printHelp();
-    emitError(
-      "comment",
-      "INVALID_ARGS",
-      `参数解析错误: ${error.message}`,
-      2,
-      startTime,
-    );
-    return;
-  }
-  if (parsed._help) {
-    printHelp();
-    return;
-  }
-
-  let { url, limit } = parsed;
-  const urlRaw = url;
-
-  utils.printBanner();
-  utils.printInfo(`原始链接: ${urlRaw}`);
-  try {
-    url = validator.resolveVideoUrl(url);
-  } catch (error) {
-    utils.printError(error.message);
-    emitError("comment", "INVALID_URL", error.message, 1, startTime, {
-      command: "comment",
-      url_raw: urlRaw,
-    });
-    return;
-  }
-  utils.printInfo(`规范后的链接: ${url}`);
-  try {
-    limit = assertIntegerRange(limit, 1, 10000, "评论数量 limit");
-  } catch (error) {
-    utils.printError(error.message);
-    emitError("comment", "INVALID_ARGS", error.message, 2, startTime, {
-      command: "comment",
-      url_raw: urlRaw,
-      url,
-      limit,
-    });
-    return;
-  }
-  utils.printInfo(`评论数量: ${limit}`);
-
-  if (parsed.dry_run === true) {
-    const dryRequest = { command: "comment" };
-    for (const [k, v] of Object.entries(parsed)) {
-      if (k.startsWith("_") || k === "dry_run" || k === "save") continue;
-      dryRequest[k] = v;
+    utils.printInfo(`原始链接: ${urlRaw}`);
+    try {
+      url = validator.resolveVideoUrl(url);
+    } catch (error) {
+      throw new CliFail("INVALID_URL", error.message, 1, {
+        command: "comment",
+        url_raw: urlRaw,
+      });
     }
-    if (typeof keyword !== "undefined") dryRequest.keyword = keyword;
-    if (typeof url !== "undefined") dryRequest.url = url;
-    if (typeof limit !== "undefined") dryRequest.limit = limit;
-    if (typeof category !== "undefined") dryRequest.category = category;
-    if (typeof type !== "undefined") dryRequest.type = type;
-    if (typeof sort !== "undefined") dryRequest.sort = sort;
-    if (typeof time !== "undefined") dryRequest.time = time;
-    if (typeof duration !== "undefined") dryRequest.duration = duration;
-    if (typeof content !== "undefined") dryRequest.content = content;
-    if (typeof publishTime !== "undefined") dryRequest.publishTime = publishTime;
-    emitDryRun("comment", dryRequest, startTime);
-    return;
-  }
+    utils.printInfo(`规范后的链接: ${url}`);
+    try {
+      limit = assertIntegerRange(limit, 1, 10000, "评论数量 limit");
+    } catch (error) {
+      throw new CliFail("INVALID_ARGS", error.message, 2, {
+        command: "comment",
+        url_raw: urlRaw,
+        url,
+        limit,
+      });
+    }
+    utils.printInfo(`评论数量: ${limit}`);
 
-  const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
-  if (tokenValue === "") {
-    emitError("comment", "AUTH_REQUIRED", AUTH_MESSAGE, 3, startTime, {
-      command: "comment",
-      url_raw: urlRaw,
-      url,
-      limit,
-    });
-    return;
-  }
-
-  const commentRequest = {
-    command: "comment",
-    url_raw: urlRaw,
-    url,
-    limit,
-  };
-  let commentTask = null;
-  let cost;
-  try {
-    const taskId = await comment.createCommentTask(tokenValue, url, limit);
+    return {
+      request: {
+        command: "comment",
+        url_raw: urlRaw,
+        url,
+        limit,
+      },
+      ctx: { url, limit },
+    };
+  },
+  async execute(token, prepared) {
+    const { url, limit } = prepared.ctx;
+    const taskId = await comment.createCommentTask(token, url, limit);
     utils.printSuccess("获取评论任务创建成功, 正在查询中...");
-    ({ results: commentTask, cost } = await comment.getCommentTask(
-      tokenValue,
-      url,
-      limit,
-      taskId,
-    ));
-  } catch (error) {
-    utils.printError(`获取评论失败: ${error.message}`);
-    emitError(
-      "comment",
-      error.code || "UNKNOWN",
-      error.message,
-      error.name === "AuthError" ? 3 : 1,
-      startTime,
-      commentRequest,
-    );
-    return;
-  }
-
-  if (!Array.isArray(commentTask) || commentTask.length === 0) {
-    utils.printInfo("没有找到匹配的评论");
-    emitEmpty("没有找到匹配的评论", startTime, commentRequest, cost);
-    return;
-  }
-
-  const finalOutput = buildSuccessEnvelope(
-    "获取评论任务完成",
-    startTime,
-    commentRequest,
-    commentTask,
-    cost,
-  );
-  await finishSuccess(finalOutput, {
-    logFilename: `${startTime}_${validator.url2Name(url)}_comment.json`,
-    stderrMessage: `获取评论任务完成, 共获取 ${commentTask.length} 条评论`,
-    save: parsed.save === true,
-  });
-}
-
-main().catch((error) => {
-  utils.printError(error.message || String(error));
-  emitUncaught("comment", error);
+    return comment.getCommentTask(token, url, limit, taskId);
+  },
+  isEmpty(results) {
+    return !Array.isArray(results) || results.length === 0;
+  },
+  emptyMessage: "没有找到匹配的评论",
+  successMessage: "获取评论任务完成",
+  logFilename(prepared, startTime) {
+    return `${startTime}_${validator.url2Name(prepared.ctx.url)}_comment.json`;
+  },
+  stderrMessage(_prepared, results) {
+    return `获取评论任务完成, 共获取 ${results.length} 条评论`;
+  },
 });

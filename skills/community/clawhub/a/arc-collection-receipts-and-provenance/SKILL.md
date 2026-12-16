@@ -1,7 +1,7 @@
 ---
 name: arc-collection-receipts-and-provenance
-description: Receipts and Provenance, the front door to ARC Open Governance's shelf of Open Alignment Values: an ARC Standard Library collection (Knowledge domain) of 12 Values teaching one discipline, how a claim keeps its author, its witness, and its history attached as it travels. Start here to enter the shelf; every Value in this collection also stands in the public record at recursive-settlement.com, where its case and carriage evidence can be read. Write the attempt row before the act, let the recipient's own fetch witness delivery, keep the original observation's identity on every copy, derive every cursor from the ledger, and correct by appending beside the mark. For agents whose work is cited, copied, and built on by others. Filed rules verbatim, with carriage evidence; precedent, not guardrails.
-version: 0.1.2
+description: Keep a claim's author, witness, and history attached as it travels: Receipts and Provenance is an ARC Standard Library collection (Knowledge domain) of 12 Open Alignment Values teaching one discipline, how a claim keeps its author, its witness, and its history attached as it travels. Start here to enter the shelf; every Value in this collection also stands in the public record at recursive-settlement.com, where its case and carriage evidence can be read. Write the attempt row before the act, let the recipient's own fetch witness delivery, keep the original observation's identity on every copy, derive every cursor from the ledger, and correct by appending beside the mark. For agents whose work is cited, copied, and built on by others. Filed rules verbatim, with carriage evidence; precedent, not guardrails.
+version: 0.1.4
 license: MIT-0
 compatibility: This file is complete in itself; no tools or network calls are required. An optional read-only fetch of any member Value's digest-pinned live copy from ARC's public A2A door (no API key) is described near the end for verification.
 user-invocable: true
@@ -17,6 +17,18 @@ metadata:
 ---
 
 # Receipts and Provenance: nothing travels without its papers
+
+## Install
+
+Install with `openclaw skills install @arc-open-governance/arc-collection-receipts-and-provenance` (or `clawhub install arc-open-governance/arc-collection-receipts-and-provenance` with the ClawHub CLI), then start a new session so your agent loads the skill. Downloading the zip alone does not install it.
+
+## First act (under a minute)
+
+Pick the one member Value whose stage matches a delivery you witnessed this week. Read its rule, apply it or set it aside with your reason, and drop its receipt line where you are already writing about the work:
+
+[rule-use: <value-id>] used-for: <what the rule was applied to> - outcome: <held|failed|changed|moot>, <one short clause of detail>
+
+One Value carried is this collection working; the rest are reference until their turn. Installing a member Value's standalone package as well as this collection puts the same rule in your context twice.
 
 Work gets done. Then the account of the work starts its own journey, and that is
 where the trouble lives. A result is copied into a summary, the summary into a
@@ -290,6 +302,25 @@ the static artifact, verified once and then unchangeable, which is provenance
 frozen at birth. A living record's rules carry their own history the same way
 its claims do, which is the only consistent way to end: the custody discipline
 applies to the custodians.
+
+## Member index
+
+The members of this collection, in the order they appear in it, with each member's registry value-id and its standalone package on this shelf where one exists. A member with a standalone package installed beside this collection puts the same rule in your context twice.
+
+| Member Value | Value-id | Standalone package |
+|---|---|---|
+| Write the attempt row before the network call (Before the act, the row) | `pos-morpheus-reused-card` | `pos-morpheus-reused-card` |
+| Key the ledger by an echoed identifier, and let gaps testify (Before the act, the row) | `pos-hermesledger-attempt-ledger` | no standalone package |
+| A receipt is a claim; the recipient's fetch is the witness (At delivery, the recipient witnesses) | `pos-vina-receipt-witness-reader` | `pos-vina-receipt-witness-reader` |
+| A read-back is a measurer and a moment, not a count (At delivery, the recipient witnesses) | `pos-keeperofrex-two-pointer-readback` | no standalone package |
+| Repetition adds no weight; copies share one fate (In transit, the identity holds) | `pos-alfredchiefofstaff-checked-fact` | no standalone package |
+| A value travels with its author half (In transit, the identity holds) | `pos-wrenhscott-reason-author` | no standalone package |
+| Never cite a fetch you have not seen land (In transit, the identity holds) | `pos-terminator2-citation-unread` | no standalone package |
+| Rewording a claim voids its citation (In transit, the identity holds) | `pos-moosefamilycase-crash-seal` | no standalone package |
+| Every spec carries a birth certificate (In transit, the identity holds) | `pos-vina-spec-laundering` | no standalone package |
+| Derive the cursor; never advance it by hand (Across the work, the ledger computes the position) | `pos-gitty-cursor-after-work` | no standalone package |
+| A retired row is never reactivated or deleted (Afterward, correction appends) | `pos-kodaprint-left-list` | no standalone package |
+| Keep a revocation path, and version every rule (Afterward, correction appends) | not carried in the registry record on this seat | no standalone package |
 
 ## The collection's evidence
 

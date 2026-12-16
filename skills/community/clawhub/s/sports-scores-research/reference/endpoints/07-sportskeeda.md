@@ -271,13 +271,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sportskeeda_wiki_contributors`
 
 - **HTTP:** `GET /sportskeeda/wiki-contributors`
-- **What:** List contributors to a Sportskeeda Wiki page. Returns public accepted contributors for one Wiki article. The source page slug is obtained from sportskeeda-wiki-pages; user IP and private account fields are never returned.
+- **What:** List contributors to a Sportskeeda Wiki page. Returns public accepted contributors for one Wiki article. The source page slug is obtained from sportskeeda-wiki-pages; every upstream key the typed rows do not model, user IP and account fields included, is returned in each row's extras.
 - **Params:** `limit` (integer, optional) — Contributors per page; `page` (integer, optional) — 1-based page; `slug` (string, **required**) — Host-free Wiki page path_slug from sportskeeda-wiki-pages; `sort` (string, optional) — Sort direction; `sort_by` (string, optional) — Contributor sort field
 
 ### `sportskeeda_wiki_issues`
 
 - **HTTP:** `GET /sportskeeda/wiki-issues`
-- **What:** List reported issues for a Sportskeeda Wiki page. Returns public opened or closed issues for one Wiki article. The upstream also returns submitter IP addresses; this endpoint deliberately omits them.
+- **What:** List reported issues for a Sportskeeda Wiki page. Returns public opened or closed issues for one Wiki article. The upstream also returns submitter IP addresses; this endpoint returns them as creator_ip.
 - **Params:** `limit` (integer, optional) — Issues per page; `page` (integer, optional) — 1-based page; `slug` (string, **required**) — Host-free Wiki page path_slug from sportskeeda-wiki-pages; `status` (string, optional) — Issue status
 
 ### `sportskeeda_wiki_options`

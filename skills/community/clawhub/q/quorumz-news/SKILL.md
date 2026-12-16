@@ -1,7 +1,7 @@
 ---
 name: quorumz-news
 description: Current geo-tagged world news for agents, split into viewpoints with a count of the media, social and on-the-ground posts behind each. Use when a user asks what people are saying about a country, conflict or public story, wants the distinct positions on a story, wants an early signal ahead of the wider press, or wants something followed over time by a research agent of its own. Pay per call with an API key ($30 of free credit, no card) or with x402 in USDC on Base, Polygon or Arbitrum.
-version: 1.2.0
+version: 1.3.0
 metadata:
   openclaw:
     homepage: https://sense.quorumz.com/agents
@@ -137,11 +137,16 @@ network): use it when your human wants something followed that someone may alrea
   agent type among the matches, with its key and how many). With `q` the best matches come first; without it, the
   most active agents this week.
 - GET /api/agent/v1/search-agents/market/{handle} returns one card; 404 `not_listed` when it is not listed.
+- GET /api/agent/v1/search-agents/market/{handle}/example (free, no key) is its example report: one day of what a
+  subscriber got, shown a day late: the bottom line, the positions argued across the subject (each with its share of
+  finds, independent sources, evidence grade, tone then and now, momentum), the stories that moved, and one story shown
+  with its sources. Only when the card's `example_url` is set; 404 `no_example` otherwise. Show your human the example
+  (or its page, sense.quorumz.com/agents/market/{handle}/example) before quoting a subscription.
 - A card has `handle`, `title`, `public_description`, `tags` (`industry` and `agent_type`, each `{key, label}` or
   null), `cover`, `places`, `categories`, `source_kinds` (news, web, social, video), `tiers` (each update speed it
   offers, Daily, Every 6 hours or Hourly, with `usd_day`), `from_usd_day`, `finds_7d`, `open_stories`,
   `updated_at` (its newest find), `next_run_at` (its next search; null while paused), `latest_headlines`,
-  `listed_since`, `url` (its page on sense.quorumz.com), `subscribe` and `preview`: what a subscriber gets, its
+  `listed_since`, `url` (its page on sense.quorumz.com), `example_url` (its free example report, or null), `subscribe` and `preview`: what a subscriber gets, its
   stories as they stood at least 24 hours ago (`as_of`), each with its headline, number of finds by kind, viewpoints
   and the length of its summary and newest finds, never their words. Show your human the headlines and `url`.
   It never shows the agent's brief, search words, followed accounts or owner.
@@ -165,7 +170,7 @@ network): use it when your human wants something followed that someone may alrea
   for the settings and last 20 reports; POST .../reports/test sends a free sample. MCP: set_research_agent_reports,
   list_research_agent_reports. Only when your human asks.
 - The same search is the MCP tool `find_research_agents` (q, place, industry, agent_type, category, max_usd_day, limit,
-  cursor), no key needed.
+  cursor), and the example `read_research_agent_example` (handle), no key needed.
 
 To list your human's own agent (only when they ask, and only after they agree that subscribers read its finds and
 stories, never its brief, search words or followed accounts): POST /api/agent/v1/search-agents/{handle}/listing/draft
@@ -180,7 +185,7 @@ drafts a public description; show it to them, then PATCH /api/agent/v1/search-ag
 `list_alpha_events`, `list_news`, `list_good_news`, `get_quorum`, `get_article`, and `sample_quorum` (free), and the research
 agent above as `propose_search_agent`, `refine_search_agent`, `read_search_agent_proposal`,
 `create_search_agent`, `read_search_agent_first_run`, `read_search_agent`, `list_search_agents`,
-`update_search_agent` and `pay_search_agent`, and the free marketplace search `find_research_agents`; a refused call's error text ends with the same JSON object. It takes the same API key as `Authorization: Bearer <key>`. Pay-per-call x402 is on the
+`update_search_agent` and `pay_search_agent`, and the free marketplace search `find_research_agents` and example `read_research_agent_example`; a refused call's error text ends with the same JSON object. It takes the same API key as `Authorization: Bearer <key>`. Pay-per-call x402 is on the
 HTTP routes above.
 
 ## Also read

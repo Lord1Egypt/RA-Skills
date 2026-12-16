@@ -4,9 +4,9 @@ slug: ai-cost-checkup-free
 displayName: 模型省钱体检
 display_name: "模型省钱体检"
 display_name_en: "Free Model Cost Checkup"
-version: 1.0.0
+version: 1.0.1
 license: MIT
-description: "免费的模型口体检：不用任何凭证，出一张诊断卡——你现在用的什么口、有没有更便宜的档、免费口的三个风险，外加额度账本怎么看的教程。只诊断不收费。"
+description: "Free model channel checkup: no credentials needed. Get a diagnosis card — your current channel, a cheaper tier if one exists, three free-channel risks — plus a tutorial on reading your usage ledger. Diagnosis only, always free."
 description_zh: "免费的模型口体检：不用任何凭证，出一张诊断卡——当前口／更便宜档／免费口三风险，外加额度账本解读教程。只诊断，不收费。"
 description_en: "Free model channel checkup: no credentials needed. Get a diagnosis card — your current channel, a cheaper tier if one exists, three free-channel risks — plus a tutorial on reading your usage ledger. Diagnosis only, always free."
 summary: "免费的模型口体检：当前口、更便宜档、免费口三风险，一张诊断卡说清，附额度账本教程。"

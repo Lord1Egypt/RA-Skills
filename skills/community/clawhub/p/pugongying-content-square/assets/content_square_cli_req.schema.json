@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "type": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "keyword": { "type": "string", "maxLength": 200 },
+    "sort": { "type": "integer", "minimum": 0, "maximum": 17 },
+    "time": { "type": "integer", "enum": [0, 3, 7, 14, 30] },
+    "category": { "type": "string" },
+    "industry": { "type": "string", "maxLength": 64 },
+    "note_type": { "type": "integer", "enum": [0, 1, 2] },
+    "content_type": { "type": "integer", "enum": [0, 1, 2, 3, 5, 6, 11, -1] },
+    "author_type": { "type": "integer", "enum": [0, 1, 2] },
+    "placement": { "type": "integer", "enum": [0, 1, 2, 3] },
+    "marketing_target": { "type": "integer", "enum": [0, 3, 8] },
+    "theme": { "type": "string" },
+    "sub_biz_type": { "type": "integer", "enum": [0, 1, 2, 3] },
+    "price_kind": { "type": "integer", "enum": [0, 1, 2] },
+    "price_min": { "type": "integer", "minimum": 0 },
+    "price_max": { "type": "integer", "minimum": 0 },
+    "fans_min": { "type": "integer", "minimum": 0 },
+    "fans_max": { "type": "integer", "minimum": 0 },
+    "limit": { "type": "integer", "minimum": 0, "maximum": 1000 }
+  }
+}

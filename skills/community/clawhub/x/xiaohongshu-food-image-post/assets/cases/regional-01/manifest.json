@@ -1,0 +1,142 @@
+{
+  "id": "regional-01",
+  "category": "regional",
+  "title": "当你成为江苏的孩子： - 小红书",
+  "source_url": "https://www.xiaohongshu.com/explore/6a7afffa0000000025007eb7",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "当你成为江苏的孩子：",
+  "declared_image_count": 11,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7acg5oe1mgck1hrmsromesg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-01.webp",
+      "bytes": 48142,
+      "sha256": "eeb199c0e52ba69de7ab38e6b1782049cac20895182e9bf62082eb894b740d17"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7a9g5oe1mgck1hrms6v3g1g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-02.webp",
+      "bytes": 50372,
+      "sha256": "f7b98c52be583edf09dfa6c10499d883e1ba58ac1b9456871471cc320c4aa8fb"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7abg5oe1mgck1hrmb9n5n18",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-03.webp",
+      "bytes": 65346,
+      "sha256": "572d2bc941fb684a9d7dda60783139ac2f185f0717a449b0c2ec34d693c7fb77"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7ad05oe1mgck1hrmim4d108",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-04.webp",
+      "bytes": 59226,
+      "sha256": "84c98fa720be01bd2c2c209c74657452b15a5e503decd1fed5f38350e96afa6e"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7aa05oe1mgck1hrmbpcfq40",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-05.webp",
+      "bytes": 28192,
+      "sha256": "a32396a84ea0b3aa92fd979a07ac7000374121baa2138502883a2a87bee20966"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7aag5oe1mgck1hrmt2q7t20",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-06.webp",
+      "bytes": 66740,
+      "sha256": "c39f90415d3efa0a6429cafe6776f97cfd0c0caf0c20d813f0aadfffdc094f61"
+    },
+    {
+      "source_index": 7,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7ab05oe1mgck1hrmasmuq8g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-07.webp",
+      "bytes": 53828,
+      "sha256": "52e40d27fa5d908874f6d374f920595a89830996d9ff498a1a14794d79714e49"
+    },
+    {
+      "source_index": 8,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k8323npvdqf7ac05oe1mgck1hrm7grj480",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-08.webp",
+      "bytes": 68660,
+      "sha256": "611795be50ad3c07ecef3c559672e889a9e93a33b10c347f3007a10351d30624"
+    },
+    {
+      "source_index": 9,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008323rhabrink605oe1mgck1hrmcc20dig",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-09.webp",
+      "bytes": 80262,
+      "sha256": "cb7a320891dc4c3e6a4a86c1f6d74f5691f137315eebeabca8e50897a9b6f5e0"
+    },
+    {
+      "source_index": 10,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008323rhabrink4g5oe1mgck1hrmfv7m1jo",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-10.webp",
+      "bytes": 86798,
+      "sha256": "cbf165ecbb99b5fbf72b03bcace9998b43d022081bd26fe53458af6f274c04a3"
+    },
+    {
+      "source_index": 11,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008323rhabrink2g5oe1mgck1hrmbffp0q8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-01/page-11.webp",
+      "bytes": 129970,
+      "sha256": "6e3f42fa9ee6c5cd3115a8d470f53750c75c036e456d40c21b0e969d52a766af"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/regional-01/source-screenshot.png",
+    "status": "saved",
+    "bytes": 400855
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

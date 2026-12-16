@@ -2,7 +2,7 @@
 name: response-compression
 description: |
   Compresses verbose responses by removing filler and framing to save 200-400 tokens
-version: 1.10.3
+version: 1.10.6
 triggers:
   - tokens
   - efficiency

@@ -1,7 +1,7 @@
 ---
 name: papers
 description: Searches academic literature via arXiv, Semantic Scholar, and open-access PDFs
-version: 1.10.3
+version: 1.10.6
 triggers:
   - arxiv
   - semantic-scholar

@@ -1,7 +1,7 @@
 ---
 name: gemini-delegation
 description: Delegates to the Gemini CLI
-version: 1.10.3
+version: 1.10.6
 triggers:
   - gemini
   - cli

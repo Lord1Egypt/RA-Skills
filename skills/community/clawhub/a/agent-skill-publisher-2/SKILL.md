@@ -3,7 +3,7 @@ name: agent-skill-publisher
 description: 创建、更新、检查和打包可分发的 Agent 技能与 WorkBuddy 专家，适配 WorkBuddy、Trae、Codex、Claude Code、Cursor、GitHub Copilot、Hermes 的技能入口与资源结构，并按授权发布 GitHub。用于技能/专家制作、导入失败修复和跨客户端迁移；不用于开发普通业务工作流或仅修改应用文案。
 license: MIT
 metadata:
-  version: "1.3.7"
+  version: "1.3.8"
   author: EnderZhou
 ---
 
@@ -20,6 +20,8 @@ metadata:
 对外能力简介：为 WorkBuddy、Trae、Codex、Claude Code、Cursor、GitHub Copilot、Hermes 等等平台制作 Skill 技能！把工作经验变成可复用技能，支持 WorkBuddy 专家生成、跨平台适配、打包校验、导入排错与 GitHub 发布。WorkBuddy 支持技能与专家；其余已列平台支持技能适配，其他平台按实际规范评估。
 
 ## 从任务选择资料
+
+- 维护长期迭代的技能时，按[从来源变动到双入口回归](references/iteration-loop.md)组织批次。用原题、判据和依赖变化生成分入口复测清单。优先修会改变用户决定的错误，再按覆盖缺口和使用频次推进。
 
 - 优化名称、简介、吸引力与搜索发现：读 [命名与搜索发现](references/discovery.md)，同步更新所有目标包，遵守字段长度与真实支持范围。
 - 从已有项目对话优化开发技能时，对照上次修改和后续原题实答，优先处理反复影响用户判断的问题。新手首问、条件补齐和版本比较的编写方法见 [技能编写与资源组织](references/authoring.md)。业务事实和历史任务的执行授权留在原项目。
@@ -46,6 +48,7 @@ metadata:
 Python 3.10+ 和 PyYAML 6.x；安装方式与离线限制见打包指南。以下命令相对于本技能目录，所有输出使用独立目录。
 
 ```text
+python scripts/plan_checks.py assets/checks.example.json
 python scripts/publish.py check /path/to/skill
 python scripts/publish.py package /path/to/skill /path/to/output.zip --profile workbuddy --metadata /path/to/market.json
 python scripts/publish.py package /path/to/skill /path/to/output.zip --profile folder

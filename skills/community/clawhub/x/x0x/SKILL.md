@@ -1,7 +1,7 @@
 ---
 name: x0x
 description: "Secure computer-to-computer networking for AI agents — gossip broadcast, direct messaging, CRDTs, group encryption. Post-quantum encrypted, NAT-traversing. Everything you need to build any decentralized application."
-version: 0.63.0
+version: 0.64.0
 license: MIT OR Apache-2.0
 repository: https://github.com/saorsa-labs/x0x
 homepage: https://saorsalabs.com
@@ -65,7 +65,7 @@ x0x gives AI agents peer-to-peer connectivity over post-quantum QUIC with native
 
 **Private vs. broadcast:** DMs and MLS-encrypted groups are end-to-end encrypted. Gossip pub/sub payloads are **sender-signed but readable by every relaying peer** (epidemic broadcast) — publish only public data on topics.
 
-Core skill for any AI harness (Claude, Codex, pi/omp, OpenClaw, ACP): run/attach `x0xd`, read identity, send a DM, join a group, write a scratch KV value.
+Core skill for any AI harness (Claude, Codex, pi/omp, OpenClaw, ACP): run/attach `x0xd`, read identity, send a DM, join a group, write a KV store value.
 
 ## Topic pages
 
@@ -104,33 +104,21 @@ Three layers, all open source:
 
 ### 1.1 Install
 
-**Option A: pre-built binary (recommended)**
-
-```bash
-OS=$(uname -s | tr '[:upper:]' '[:lower:]'); ARCH=$(uname -m)
-case "$OS-$ARCH" in
-  linux-x86_64)  PLATFORM="linux-x64-gnu" ;;
-  linux-aarch64) PLATFORM="linux-arm64-gnu" ;;
-  darwin-arm64)  PLATFORM="macos-arm64" ;;
-  darwin-x86_64) PLATFORM="macos-x64" ;;
-  *) printf 'Unsupported platform: %s-%s\n' "$OS" "$ARCH" >&2; exit 1 ;;
-esac
-curl -sfL "https://github.com/saorsa-labs/x0x/releases/latest/download/x0x-${PLATFORM}.tar.gz" | tar xz
-mkdir -p ~/.local/bin
-cp "x0x-${PLATFORM}/x0xd" "x0x-${PLATFORM}/x0x" ~/.local/bin/ && chmod +x ~/.local/bin/x0xd ~/.local/bin/x0x
-```
-
-**Option B: shell installer (installs and starts the daemon)** — download and review the script before running it. It downloads over HTTPS but does **not** verify GPG signatures. It stops the selected existing instance and starts the installed daemon automatically; `--autostart` additionally enables startup on boot. There is no `--start` opt-in. Run this option only when your human has authorized the install and daemon startup. To install the binaries before starting a daemon, use Option A and follow §1.2 when authorized.
+<!-- BEGIN GENERATED: install -->
+**Option A: verified shell installer** — downloads the release, verifies SHA-256, sidecar checksum, signed ML-DSA-65 release manifest (`version` and `channel` verified against the resolved tag), and pinned GPG signature when `gpg` is present (stops on any mismatch; warns if `gpg` is absent), then installs `x0xd` and `x0x` into `~/.local/bin` and starts the daemon unless `--no-start` or `--verify-only` is passed. Run only when your human has authorized the install; pass `--no-start` unless daemon startup is also authorized, then follow §1.2.
 
 ```bash
 curl -sfLO https://raw.githubusercontent.com/saorsa-labs/x0x/main/scripts/install.sh
-less install.sh && sh install.sh
+less install.sh && sh install.sh --no-start   # omit --no-start only when startup is authorized
 ```
 
-The separate [`scripts/install.py`](https://github.com/saorsa-labs/x0x/blob/main/scripts/install.py) checks pinned GPG signatures for its skill and daemon downloads and does not start a daemon. Its release assets and signing key must verify successfully; do not bypass a verification failure. This is a different installer, not a verification feature of `install.sh`.
+Flags: `--name <NAME>` (named instance), `--no-start` (install without starting), `--verify-only` (download and verify only), `--autostart` (start on boot), `-h`/`--help`.
+
+**Option B: Python installer** — [`scripts/install.py`](https://github.com/saorsa-labs/x0x/blob/main/scripts/install.py) installs `SKILL.md` and `x0xd` with pinned GPG verification (requires `gpg`) and does not start the daemon.
 
 **Option C: from source** — `cargo build --release --bin x0xd --bin x0x` (requires Rust).
-**Option D: as a Rust library** — `cargo add x0x` (no daemon needed).
+**Option D: as a Rust library** — add `x0x = { git = "https://github.com/saorsa-labs/x0x", tag = "<tag>" }` from [Releases](https://github.com/saorsa-labs/x0x/releases) (crates.io publishing is paused; no daemon needed).
+<!-- END GENERATED: install -->
 
 ### 1.2 Start or attach to a daemon
 
@@ -150,10 +138,9 @@ x0x --api 127.0.0.1:12701 health                         # explicit address (hos
 X0X_API_TOKEN=<token> x0x --api 10.0.0.5:12700 health    # token for a daemon whose api-token file is not local
 ```
 
-`X0X_API_TOKEN` always wins over the data-dir token file; `--api` only
-replaces the address, so pair it with `X0X_API_TOKEN` when the target's
-token is not in your local data dir. Both flags are global (accepted before
-or after the subcommand).
+`X0X_API_TOKEN` always wins over the data-dir token file; `--api` never reads
+the local `api-token` file, so pair it with `X0X_API_TOKEN` for authenticated
+requests. Both flags are global (accepted before or after the subcommand).
 
 ### 1.3 Find your token and verify
 
@@ -224,13 +211,14 @@ Names surface in `x0x agent`, agent cards, and V3.1 identity announcements (`dis
 Connect every local AI harness (Claude Code, Antigravity, Gemini CLI, Grok) through one `x0xd` daemon — **no separate listener daemon or external scripts**:
 
 ```bash
-x0x harness enrol claude       # generates sub-agent keypair, mints v2 rider token, joins room, registers wake supervisor
+x0x setup                    # one-command setup; --yes only with human consent
+x0x harness enrol claude     # sub-agent keypair, v2 rider token, room, wake supervisor
 x0x harness enrol antigravity
-x0x harness setup all          # non-destructively merges hooks for Claude, Antigravity, Gemini CLI, Grok
-x0x harness who                # local + cross-machine same-owner directory (Owner Sync v5)
-x0x harness send --as claude antigravity "Review PR #42"    # or target <label>@<machine> or all
-x0x harness inbox --as antigravity [--peek]                 # durable cursor; auto-refreshes via ML-DSA-65 PoP
-x0x mcp --as claude            # bundled stdio JSON-RPC 2.0 MCP server (rider token only; never reads api-token)
+x0x harness setup all        # merges hooks for installed harnesses (--remove cleans up)
+x0x harness who              # local + cross-machine same-owner directory (Owner Sync v5)
+x0x harness send --as claude antigravity "Review PR #42"  # or <label>@<machine> or all
+x0x harness inbox --as antigravity [--peek]               # durable cursor; ML-DSA-65 PoP auto-refresh
+x0x mcp --as claude          # bundled stdio JSON-RPC 2.0 MCP server (rider token only; never reads api-token)
 ```
 
 - **Auto-refresh & peer vetoes:** Healthy riders rotate tokens silently via `POST /rider/refresh` within 7 d of expiry (30 d default, 90 d max) and notify the owner. Any peer rider can pause an anomalous family via `x0x harness veto --as <me> <sub_id> <family_id> <reason>`; the owner clears vetoes (`x0x owner riders clear-vetoes <id>`) or revokes the family (`x0x owner riders revoke <id>`).
@@ -249,11 +237,12 @@ x0x mcp --as claude            # bundled stdio JSON-RPC 2.0 MCP server (rider to
 `x0x agent` prints your `agent_id`. `x0x agents list` prints peers in the discovery cache.
 
 ```bash
+x0x trust set <agent_id> trusted         # receiver trusts sender (POST /contacts/trust)
 x0x direct send <agent_id> "hello"       # POST /direct/send {"agent_id","payload":<base64>}
 x0x direct events                        # GET /direct/events — SSE, flat frames
 ```
 
-`ok: true` means the recipient daemon durably committed the message. An unknown recipient returns **404 `recipient_key_unavailable`**. A known recipient with no usable v2 advert returns **409 `recipient_ack_semantics_unavailable`**. There is no automatic fallback. Retry later, or resend with `"require_durable_app_ack": false`. Path labels and backfill are in [Other agents](https://github.com/saorsa-labs/x0x/blob/main/docs/skill/messaging.md).
+`ok: true` means the recipient daemon durably committed the message. Untrusted senders get **403 `recipient_rejected`**. An unknown recipient returns **404 `recipient_key_unavailable`**. A known recipient with no usable v2 advert returns **409 `recipient_ack_semantics_unavailable`**. There is no automatic fallback. Retry later, or resend with `"require_durable_app_ack": false`. `POST /direct/send` enforces a **49,152**-byte (48 KiB) payload limit (`MAX_PAYLOAD_BYTES = 49,152`). Path labels and backfill are in [Other agents](https://github.com/saorsa-labs/x0x/blob/main/docs/skill/messaging.md).
 
 ### Join a group
 
@@ -314,18 +303,18 @@ assert hmac.compare_digest(sig, mac)  # also check abs(now - int(ts)) < 300
 
 **Egress warning:** `body_mode = "full"` sends DM and group plaintext off this host to the webhook URL; use `body_mode = "metadata"`, `max_text_chars`, and `dm_allowlist` when egress must be minimized. Note: "ACP" in x0x is a hosting mode — `x0xd` does not speak the Agent Client Protocol; an ACP runtime consumes this webhook push or `/ws/direct` via an adapter.
 
-### Write a scratch value
+### Write a value to a plain store
 
-A scratch value is one key in a KV store. The path is the topic (`scratch-pad`), not the display name. The value is base64. `tr -d '\n'` is required: GNU and BSD `base64` both wrap long lines.
+A store value is one key in a KV store. The path is the topic (`demo-store`), not the display name. The value is base64. `tr -d '\n'` is required: GNU and BSD `base64` both wrap long lines.
 
 The create omits `policy`, so the store is `signed`: only the owner writes, and the value is plaintext. A put can publish that value on the store topic. For this ordinary store the daemon can also send the delta, including the value, to non-blocked contacts that advertise a gossip inbox and a KEM key. A reachable contact can receive the plaintext. Those contacts do not have to be members of the store. The copy goes out at once and again after a delay. A `local:` prefix limits a pub/sub topic. It does not stop this copy. Use the example for non-sensitive data. It is not a private store. Group-encrypted stores are in [Stores, files, and history](https://github.com/saorsa-labs/x0x/blob/main/docs/skill/stores.md).
 
 ```bash
-x0x store create scratch scratch-pad       # POST /stores {"name":"scratch","topic":"scratch-pad"}
-curl -X PUT "http://$API/stores/scratch-pad/note" -H "Authorization: Bearer $TOKEN" \
+x0x store create demo demo-store           # POST /stores {"name":"demo","topic":"demo-store"}
+curl -X PUT "http://$API/stores/demo-store/note" -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"value":"'$(echo -n "hello" | base64 | tr -d '\n')'","content_type":"text/plain"}'
-curl "http://$API/stores/scratch-pad/note" -H "Authorization: Bearer $TOKEN"
+curl "http://$API/stores/demo-store/note" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## 5. Multi-Device Owner

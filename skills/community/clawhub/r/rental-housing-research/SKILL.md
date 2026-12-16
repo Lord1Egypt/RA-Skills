@@ -1,9 +1,11 @@
 ---
 name: rental-housing-research
-description: Research public rental communities and NYC housing listings or market series through Crawlora StreetEasy and Greystar. Use to build a rental shortlist, inspect buildings or units, compare advertised housing offers, or put NYC asking prices in dated market context.
+description: Research public rental communities and NYC housing listings or market series through Crawlora StreetEasy and Greystar. Use to build a rental shortlist, inspect buildings or units, compare advertised housing offers, check published Greystar leadership, or put NYC asking prices in dated market context.
 ---
 
 # Rental housing and listing research
+
+For Greystar company context, use `greystar_people` and `greystar_person` for published leadership profiles. Keep corporate roles separate from property contacts.
 
 ## Access and contract
 

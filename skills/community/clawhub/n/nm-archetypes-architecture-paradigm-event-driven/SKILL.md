@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-event-driven
 description: Event-driven async messaging
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - event-driven

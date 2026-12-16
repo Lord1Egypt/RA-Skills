@@ -16,10 +16,15 @@ import argparse
 import zipfile
 import xml.etree.ElementTree as ET
 import itertools
+import re
+import shutil
 import tempfile
 from pathlib import Path
 
 NS = "http://www.vd.ch/fiscalite/vaudtax"
+# zipfile stops reading an entry at its declared size, so checking that size
+# bounds what an extraction can write.
+MAX_ATTACHMENT_SIZE = 100 << 20
 
 # Top-level XML sections that this script knows about (parsed, acknowledged, or intentionally skipped).
 # Any section found in the file that is not in this set is reported as unhandled.
@@ -148,9 +153,14 @@ def extract_attachments(vaudtax_path, keys, outdir=None):
     paths = []
     with zipfile.ZipFile(vaudtax_path) as z:
         for key in keys:
-            target = outdir / f"{key}_{index.get(key, key)}"
-            with z.open(key) as src:
-                target.write_bytes(src.read())
+            # Key and filename come from the file itself: keep the name to one
+            # path component so a crafted file cannot write outside outdir.
+            name = re.sub(r"[/\\]", "_", f"{key}_{index.get(key, key)}")
+            target = outdir / name
+            if z.getinfo(key).file_size > MAX_ATTACHMENT_SIZE:
+                raise ValueError(f"{key}: pièce jointe de plus de {MAX_ATTACHMENT_SIZE >> 20} Mo")
+            with z.open(key) as src, open(target, "wb") as dst:
+                shutil.copyfileobj(src, dst)
             paths.append(target.resolve())
     return paths
 

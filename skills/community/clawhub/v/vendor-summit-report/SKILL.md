@@ -3,7 +3,7 @@ name: vendor-summit-report
 description: Build an executive-oriented deep-dive industry report for a major data/AI vendor conference (e.g. Snowflake Summit, Databricks Data+AI Summit / DAIS, Microsoft Build, Google Cloud Next, AWS re:Invent). Use this when the user wants a "深度专题报告" / "专题报告" / "summit report" / "大会报告" for a vendor event, especially as a follow-up to a previous one (e.g. "等 databricks 大会过后用这个做报告"). Produces three aligned deliverables — light-theme HTML, full Markdown, and a WeCom (企微) push version — using a fixed 8-section structure optimized for an industry-insider / executive reader, held to Gartner/Forrester analyst-note standards (state-don't-instruct, vendor-data caveats, a role-based buyer-recommendations section, and confidence-tagged Strategic Planning Assumptions). The HTML follows a judgment-headline + lead + bullet-point reading contract and is optionally put through a reader-fit review. The STRUCTURE and VISUAL STYLE are the reusable asset; the CONTENT (insights, analysis frameworks, industry extension) must be freshly derived from the actual conference — never copy the previous report's specific analytical frameworks (e.g. a "七层治理生态") into a new vendor's report. Covers the proven workflow: research → core judgment → insights-first → product panorama as support → customer evidence → competitive landscape → buyer recommendations → conference-specific industry extension → summary.
 description_zh: 厂商大会深度专题报告
 description_en: Vendor summit deep-dive report
-version: "1.0.8"
+version: "1.0.9"
 agent_created: true
 ---
 
@@ -44,6 +44,8 @@ agent_created: true
 - **主文档只承载面向读者的内容、分析、结论、必要证据与实质限制**；沟通解释、研究过程、修改说明、审核往返、自我评价、完成状态、工具与执行信息一律不进三份报告，留在对话或单独成文。
 
 **定位复核的五条否决判据**（命中任一即回 Step 2 重写）：① 前三段未给命题；② 厂商自述定位被当成结论；③ 出现定价／横评／估值／法律尽调章节；④ 出现教读者怎么操作或怎么核验的段落；⑤ 出现元沟通语言、内部语境或过程信息。
+
+**同名功能跨场次复现时**：区分首次宣布、适用范围扩大和转为 GA 三种事实；仅把本场大会新增的状态或范围写入核心判断，原有功能只作背景。
 
 ## 核心设计哲学（务必遵守，这是反复打磨出来的）
 

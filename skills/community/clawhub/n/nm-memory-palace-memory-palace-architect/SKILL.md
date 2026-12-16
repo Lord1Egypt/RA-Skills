@@ -1,7 +1,7 @@
 ---
 name: memory-palace-architect
 description: Designs memory palace structures with spatial layouts and domain organization
-version: 1.10.3
+version: 1.10.6
 triggers:
   - memory
   - organization

@@ -1,7 +1,7 @@
 ---
 name: clear-context
 description: Manages context overflow by handing off to a fresh subagent at 80% usage
-version: 1.10.3
+version: 1.10.6
 triggers:
   - context pressure is critical and work must continue uninterrupted
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve", "emoji": "\ud83e\udd9e"}}
@@ -200,6 +200,9 @@ confidently-wrong state, so pair it with task-state verification for
 high-stakes handoffs.
 
 ### Step 3: Spawn Continuation Agent
+
+With no subagent tool, write `.claude/session-state.md` as in Step 2,
+then tell the user to start a fresh session that reads it.
 
 Use the Task tool to delegate. **Important**: Include execution mode in the task prompt:
 

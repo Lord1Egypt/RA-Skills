@@ -1,3 +1,7 @@
+# 1.4.7 (2026-12-13)
+
+- Update the public chat model to Qwen4-35B-A3B, its BF16 specifications and token prices.
+
 # 1.4.6 (2026-12-07)
 
 - Remove internal credit-version requirements from H3 billing guidance.

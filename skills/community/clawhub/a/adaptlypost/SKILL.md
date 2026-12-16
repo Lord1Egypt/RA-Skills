@@ -1,8 +1,8 @@
 ---
 name: adaptlypost
-description: Schedule, publish and review social posts through the AdaptlyPost API on Instagram, X (Twitter), Bluesky, Mastodon, TikTok, Threads, LinkedIn, Facebook, Pinterest, YouTube, Google Business Profile, Telegram, Tumblr, WordPress and Reddit accounts connected to AdaptlyPost, read their analytics, and read and answer the comments, mentions, direct messages and Google reviews they receive. Use only when the user has an AdaptlyPost account and asks to draft, schedule, publish, edit, label or delete a post on those accounts, add one to a posting queue, plan a post they publish by hand and mark it posted, upload media for such a post, pause, resume or delete a recurring post, list, re-check, disconnect or move the connected accounts to another workspace, check a post's status, create a link for someone else to connect an account, create or delete a workspace, list or remove members, send, list or revoke an invitation, register a webhook at a URL they give, ask about views, likes, comments, followers or top posts on them, or read, reply to, hide, like or delete comments, mentions, messages and reviews in the AdaptlyPost inbox. Every reply, message, review reply, hide, delete, disconnect, account move, connect link, webhook, workspace deletion, member removal and invitation needs the user's explicit yes first. Do not use for writing captions without posting, general social media advice, or accounts that are not connected to AdaptlyPost.
+description: Schedule, publish and review social posts through the AdaptlyPost API on Instagram, X (Twitter), Bluesky, Mastodon, TikTok, Threads, LinkedIn, Facebook, Pinterest, YouTube, Google Business Profile, Telegram, Tumblr, WordPress, Reddit and Snapchat accounts connected to AdaptlyPost, read their analytics, and read and answer the comments, mentions, direct messages and Google reviews they receive. Use only when the user has an AdaptlyPost account and asks to draft, schedule, publish, edit, label or delete a post on those accounts, add one to a posting queue, plan a post they publish by hand and mark it posted, upload media for such a post, pause, resume or delete a recurring post, list, re-check, disconnect or move the connected accounts to another workspace, check a post's status, create a link for someone else to connect an account, create or delete a workspace, list or remove members, send, list or revoke an invitation, register a webhook at a URL they give, ask about views, likes, comments, followers or top posts on them, or read, reply to, hide, like or delete comments, mentions, messages and reviews in the AdaptlyPost inbox. Every reply, message, review reply, hide, delete, disconnect, account move, connect link, webhook, workspace deletion, member removal and invitation needs the user's explicit yes first. Do not use for writing captions without posting, general social media advice, or accounts that are not connected to AdaptlyPost.
 homepage: https://adaptlypost.com
-version: 1.44.0
+version: 1.46.0
 required_environment_variables:
   - name: ADAPTLYPOST_API_KEY
     prompt: AdaptlyPost API key
@@ -17,7 +17,7 @@ metadata:
 
 # AdaptlyPost
 
-Schedule social media posts across 15 platforms from one API, plan the ones the user posts by hand, read the numbers back, and answer the comments, mentions, messages and reviews people send. AdaptlyPost is hosted, so there is nothing to install besides this skill.
+Schedule social media posts across 16 platforms from one API, plan the ones the user posts by hand, read the numbers back, and answer the comments, mentions, messages and reviews people send. AdaptlyPost is hosted, so there is nothing to install besides this skill.
 
 ## What this skill touches
 
@@ -87,7 +87,7 @@ Posts are public, carry the user's name, and are hard to take back. Treat every 
    - **Content** — exact text (and per-platform overrides), media filenames (and each platform's own media from `platformMedia`), first comments, thread replies with their images, Instagram collaborators, user tags and audio, Google Business Profile event, offer and button
    - **Platforms** — which networks and which connected accounts (by `displayName`/`username`, not just ID), and which ones the user posts to by hand (manual channels, `publishManuallyAccountIds`)
    - **Timing** — "now", a specific scheduled time, a posting queue (by name), or draft. For a recurring post, also how often it repeats and when it stops
-   - **Visibility** — TikTok `privacyLevel`, YouTube `privacyStatus`, Instagram `postType` and `shareToStory`, Facebook `shareToStory`, X `twitterKeepLinks`, the Pinterest board, the Reddit subreddit, title, flair and NSFW mark, etc.
+   - **Visibility** — TikTok `privacyLevel`, YouTube `privacyStatus`, Instagram `postType` and `shareToStory`, Facebook `shareToStory`, X `twitterKeepLinks`, the Pinterest board, the Reddit subreddit, title, flair and NSFW mark, the Snapchat story or Spotlight and how long a story stays up, etc.
      A previous "yes" does not authorize a new post. Re-confirm each one.
 2. **Prefer drafts when uncertain.** If the user has not run this skill before, or the content is sensitive, default to `saveAsDraft: true` and let them review in the AdaptlyPost UI before publishing.
 3. **Never batch without explicit batch consent.** If the user asks to schedule many posts in a row, ask them to confirm a **small first batch** (e.g. 1–3 posts) before scheduling the rest. A single typo or wrong connection ID will otherwise propagate to every queued post.
@@ -123,7 +123,7 @@ curl -s -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
 
 Returns `{ "accounts": [{ "id", "platform", "displayName", "username", "avatarUrl", "status" }] }`. Save the `id` — you'll use it as a connection ID when creating posts.
 
-A Reddit account has `platform: REDDIT`; its `id` goes in `redditConnectionIds` (see [Reddit](#reddit)). A manual channel has `platform: MANUAL` and `postingUrl` when one is set: a place AdaptlyPost cannot post to, such as a Substack, that the user posts to by hand (step 20). Manual channels are created in the AdaptlyPost app only.
+A Reddit account has `platform: REDDIT`; its `id` goes in `redditConnectionIds` (see [Reddit](#reddit)). A Snapchat account has `platform: SNAPCHAT` and is the member's Snapchat Public Profile; its `id` goes in `snapchatConnectionIds` (see [Snapchat](#snapchat)). When the member connects it, in the app or through a connect link, Snapchat asks them to approve bundle.social, the service AdaptlyPost connects Snapchat through. A manual channel has `platform: MANUAL` and `postingUrl` when one is set: a place AdaptlyPost cannot post to, such as a Substack, that the user posts to by hand (step 20). Manual channels are created in the AdaptlyPost app only.
 
 A Google Business Profile account (`platform: GOOGLE_BUSINESS`) is one business location: `displayName` is the location title and `username` is empty. Instagram accounts carry `supportsInstagramAudio`, true when the account was connected through Facebook, which Instagram audio on Reels needs. A Telegram channel or group (`platform: TELEGRAM`) has the chat title as `displayName`, its public @username without the `@` as `username` (empty for a private chat) and an empty `avatarUrl`. The API cannot connect a Telegram chat: the user does that in the AdaptlyPost app on the Connectors page, by adding the AdaptlyPost bot to the channel or group and sending it the connect code the page shows. A Tumblr blog (`platform: TUMBLR`) and a self-hosted WordPress site (`platform: WORDPRESS`) are also connected in the app, on the same page; for WordPress the user approves AdaptlyPost on the site's own wp-admin or pastes an application password.
 
@@ -249,7 +249,7 @@ curl -X POST https://post.adaptlypost.com/post/api/v1/social-posts \
 ```
 
 For video: use `mimeType: "video/mp4"`, `contentType: "VIDEO"`.
-For carousel: upload 2 or more files, include all public URLs in `mediaUrls`, use `contentType: "CAROUSEL"`. The most a platform takes is 4 on Bluesky and Mastodon, 5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on TikTok (JPEG or WebP only). Instagram and Threads mix images and videos; the others take images only, and YouTube has no carousel.
+For carousel: upload 2 or more files, include all public URLs in `mediaUrls`, use `contentType: "CAROUSEL"`. The most a platform takes is 4 on Bluesky and Mastodon, 5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on TikTok (JPEG or WebP only). Instagram and Threads mix images and videos; the others take images only, and YouTube and Snapchat have no carousel.
 For a LinkedIn document (PDF, slide deck or Word file shown as a swipeable document): upload the one file (keep its extension in `fileName`), use `contentType: "DOCUMENT"`, put that single URL in `mediaUrls`, target only `LINKEDIN`, and optionally name it with `"linkedinConfigs": [{ "connectionId": "LINKEDIN_ID", "documentTitle": "Q3 results" }]` (max 100 chars, defaults to the file name). DOCUMENT on another platform, a second file, or a document on a non-DOCUMENT post returns 400.
 For alt text: `mediaAltTexts` holds one entry per image, in the same order as `mediaUrls` (max 1000 characters; `""` skips an image). X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads get each image's alt; Pinterest uses the first, on image, carousel and video Pins alike; TikTok, YouTube, Google Business Profile, Telegram and videos on other platforms ignore it.
 For a different video thumbnail per platform: `platformThumbnails`, see [Per-platform extras](#per-platform-extras). For different media on one platform, such as a shorter cut of a video too long for TikTok or 4 images for X from a bigger carousel: `platformMedia`, same section. To reframe images to one shape on Instagram or TikTok: `platformAspectRatios`, same section.
@@ -500,7 +500,7 @@ The response contains a `whsec_` signing secret, and that is the only time it is
 
 ### 16. Read the numbers
 
-Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, YouTube, X, LinkedIn and Google Business Profile. Google Business Profile reports only how often the location was seen, so its posts have no numbers of their own. Mastodon, Telegram, Tumblr, WordPress and Reddit have no analytics and return nothing. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while it stays connected, so any range in that history can be queried. A post keeps refreshing for 180 days after it is published, then holds its last numbers. Every window endpoint takes `from` and `to` (ISO 8601) and an optional repeated `platforms` filter; metrics count posts published inside the window, and every value comes with the same metric for the window of equal length just before it.
+Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, YouTube, X, LinkedIn and Google Business Profile. Google Business Profile reports only how often the location was seen, so its posts have no numbers of their own. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics and return nothing. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while it stays connected, so any range in that history can be queried. A post keeps refreshing for 180 days after it is published, then holds its last numbers. Every window endpoint takes `from` and `to` (ISO 8601) and an optional repeated `platforms` filter; metrics count posts published inside the window, and every value comes with the same metric for the window of equal length just before it.
 
 ```bash
 curl -s -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
@@ -575,7 +575,7 @@ curl -s -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
   https://post.adaptlypost.com/post/api/v1/inbox/comments/COMMENT_ID
 ```
 
-`GET /inbox/comments`, `/inbox/mentions`, `/inbox/conversations` and `/inbox/reviews` list newest first and take `accountIds`, `platforms`, `statuses` (`UNREAD`, `READ`, `DONE`), `since`, `search`, `limit` (1-100, default 25) and `cursor` (the previous page's `nextCursor`). Comments also take `postId` and `platformPostId`; reviews take `ratings` and `replied`. `GET /inbox/comments/:id` returns the comment with its parent and replies, and `GET /inbox/conversations/:id` the conversation with its messages: read them before drafting an answer.
+`GET /inbox/comments`, `/inbox/mentions`, `/inbox/conversations` and `/inbox/reviews` list newest first and take `accountIds`, `platforms`, `statuses` (`UNREAD`, `READ`, `DONE`), `since`, `search`, `limit` (1-100, default 25) and `cursor` (the previous page's `nextCursor`). Comments also take `postId` and `platformPostId`; reviews take `ratings` and `replied`. `GET /inbox/comments/:id` returns the comment with its parent and replies; with `?includePostVideo=true` the `comment` also carries `postVideoUrl`, the video file of the commented Instagram or Facebook post: an expiring URL, or `null` when the post is not a single video or Meta returns no URL (copyrighted audio, a deleted post, a missing permission), and `GET /inbox/conversations/:id` the conversation with its messages: read them before drafting an answer.
 
 Answering:
 
@@ -708,6 +708,7 @@ Pass these as config arrays in the request body. See [references/platform-config
 | **Tumblr** | `tumblrConfigs` | `tags` (up to 30, each at most 140 characters, no commas), `title`, `sourceUrl` |
 | **WordPress** | `wordpressConfigs` | `title`, `excerpt`, `categoryIds` (from `GET /social-accounts/:id/wordpress-categories`), `tags`, `status` (`PUBLISH`, `DRAFT` or `PENDING`) |
 | **Reddit** | `redditConfigs` | `subreddit` and `title` (both needed unless the post is a draft), `flairId`, `link`, `nsfw`; subreddits and flairs from `GET /social-accounts/:id/reddit-subreddits` |
+| **Snapchat** | `snapchatConfigs` | `postType` (STORY/SPOTLIGHT, default STORY; a Spotlight needs a video), `storyDuration` (ONE_DAY/TWO_DAYS/THREE_DAYS/ONE_WEEK, default ONE_DAY, ignored for a Spotlight) |
 
 **Example with TikTok config:**
 
@@ -857,6 +858,28 @@ curl -X POST https://post.adaptlypost.com/post/api/v1/social-posts \
 ```
 
 `subreddit` is the `name` without `r/` (2-21 letters, digits or underscores) and `title` is up to 300 characters; the post text becomes the body. Both are needed unless the post is a draft, or the API returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. A subreddit with `isFlairRequired: true` needs a `flairId` from its `flairs`, so ask the user which one, or Reddit refuses the post. `link` (optional, a public http or https URL, max 2048) is sent with the post; a private or internal address returns `400` `REDDIT_LINK_NOT_PUBLIC`. `nsfw: true` marks the post NSFW (default `false`). Fix the config and send it again after any of these errors. Reddit takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. Reddit has no first comments, threads or analytics. The platform entry reads back `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink` and `redditNsfw`.
+
+### Snapchat
+
+Put the Snapchat account `id` in `snapchatConnectionIds`. Posts go to the account's Public Profile, the only kind of Snapchat profile AdaptlyPost can post to, and one post can go to several Snapchat accounts. A Snapchat post is exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5 minutes long); no carousels and no text-only posts. An account without a `snapchatConfigs` entry posts a Public Story that stays up for one day.
+
+```bash
+curl -X POST https://post.adaptlypost.com/post/api/v1/social-posts \
+  -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "platforms": ["SNAPCHAT"],
+    "contentType": "VIDEO",
+    "text": "Behind the scenes of the launch",
+    "mediaUrls": ["PUBLIC_URL_FROM_STEP_A"],
+    "timezone": "Europe/Berlin",
+    "scheduledAt": "2026-12-18T17:00:00.000Z",
+    "snapchatConnectionIds": ["SNAPCHAT_ID"],
+    "snapchatConfigs": [{ "connectionId": "SNAPCHAT_ID", "postType": "SPOTLIGHT" }]
+  }'
+```
+
+`postType` is `STORY` (the default, a Public Story) or `SPOTLIGHT`, which posts the video to Spotlight with the post text, up to 160 characters, as its description; Snapchat reviews a Spotlight before it goes live. A story carries no text, so Snapchat drops the caption. Tell the user when the post has one. `storyDuration` is how long a story stays up, `ONE_DAY` (the default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`, and is ignored for a Spotlight. A Spotlight on a post without a video returns `400` `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, and the same request fails again, so switch that account to `STORY` or attach a video first. Snapchat has no first comments, threads, link cards or analytics. The platform entry reads back `snapchatPostType` and `snapchatStoryDuration`.
 
 ### Instagram audio
 
@@ -1041,6 +1064,7 @@ Upload 1-20 files per request. Keep the file extension in `fileName`: a post rea
 | Tumblr | JPEG/PNG/GIF, ≤10MB each | One MP4, ≤500MB, up to 10 min | Up to 30 images |
 | WordPress | JPEG/PNG/WebP/GIF, ≤20MB each | One MP4/MOV, ≤500MB | Up to 20 images |
 | Reddit | JPEG/PNG/WebP/GIF, ≤20MB each | One MP4/MOV/WebM, ≤1GB, 4s-15min | 2-10 images |
+| Snapchat | One JPEG/PNG, ≤100MB | One MP4, ≤400MB, 5s-5min | Not supported |
 
 ## Tips for the Agent
 
@@ -1072,13 +1096,14 @@ Upload 1-20 files per request. Keep the file extension in `fileName`: a post rea
 - For media posts, complete the full 3-step upload flow (get upload URL → PUT file → create post with `mediaUrls`).
 - `scheduledAt` must be ISO 8601. A future value schedules; a past value publishes immediately, the same as omitting it. With `saveAsDraft: true` it is the draft's planned date and the post stays a draft.
 - `timezone` is stored for display and does not shift `scheduledAt`, so pass `scheduledAt` as an absolute instant (`Z` or an offset).
-- Each platform needs its connection IDs: `twitterConnectionIds`, `instagramConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `linkedinConnectionIds`, `tiktokConnectionIds`, `threadsConnectionIds`, `pinterestConnectionIds`, `youtubeConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, and `manualChannelIds` for manual channels. Facebook uses `pageIds`, filled with the Facebook account's `id` from `/social-accounts`.
+- Each platform needs its connection IDs: `twitterConnectionIds`, `instagramConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `linkedinConnectionIds`, `tiktokConnectionIds`, `threadsConnectionIds`, `pinterestConnectionIds`, `youtubeConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, `snapchatConnectionIds`, and `manualChannelIds` for manual channels. Facebook uses `pageIds`, filled with the Facebook account's `id` from `/social-accounts`.
 - Telegram takes text up to 4096 characters, up to 10 images or one video up to 50 MB; a caption over 1024 characters is sent as its own message after the media.
 - For a WordPress post, set the title with `wordpressConfigs` unless the first line of the text works as one. When the user names categories, list them with `GET /social-accounts/:id/wordpress-categories` and pass the ids as `categoryIds`. When the user wants to finish the post in WordPress, set `status: "DRAFT"`, or `"PENDING"` to submit it for review.
 - Google Business Profile takes `TEXT` or `IMAGE` only (one JPEG or PNG up to 5 MB, text up to 1500 characters).
 - TikTok configs **require** `privacyLevel` — always set it (e.g., `PUBLIC_TO_EVERYONE`).
 - For a Pinterest post, pass the board the user named as `boardName`. Otherwise list the account's boards with `GET /social-accounts/:id/pinterest-boards`, ask the user which board to use, and pass its `id` as `boardId`. Never send both. Leave both out only when the user is happy with the default "AdaptlyPost" board. When the user names a section of the board, pass it as `boardSectionName`.
 - For a Reddit post, list the account's subreddits with `GET /social-accounts/:id/reddit-subreddits`, ask the user which subreddit to post in unless they named one, and send its `name` with a `title` in `redditConfigs`. When the subreddit has `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`.
+- For a Snapchat post, send one image or one video. Each account posts a Public Story for one day without the text unless its `snapchatConfigs` entry sets a longer `storyDuration` or `postType: "SPOTLIGHT"`, which needs a video. On `400` `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, switch that account to `STORY` or attach a video before sending again.
 - To add a YouTube video to a playlist, list the channel's playlists with `GET /social-accounts/:id/youtube-playlists`, match the one the user named or ask which one, and pass its `id` as `playlistId` in `youtubeConfigs`.
 - To put a label on a post, list the labels with `GET /labels`, match the one the user named or ask which one, and pass its `id` in `labelIds`. To change the labels of an existing post in any status, send them to `PUT /social-posts/:id/labels`. When no label has that name, create it with `POST /labels`, asking the user for a color if they did not give one.
 - To mention a LinkedIn company page, call `GET /linkedin-organizations/lookup` with the page URL or vanity name and paste the `mention` it returns. Ask for the page URL when you don't know the vanity name, since a partial name finds nothing.

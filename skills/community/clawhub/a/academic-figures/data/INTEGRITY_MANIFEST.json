@@ -1,5 +1,9 @@
 {
  "files": {
+  "references/a11y-guide.md": {
+   "bytes": 2611,
+   "sha256": "6d00016693c1607d1a913704af34d7ca463bd3fa51b75d8d71ec0c2815a56a05"
+  },
   "references/advanced.md": {
    "bytes": 12579,
    "sha256": "973c23c938ae8615e45dae15bff0aa97ca6e251444ebf1e101a840f0abbfbce2"
@@ -9,32 +13,32 @@
    "sha256": "c36e81eaf56fe0229f4bf2fa69291b7dcb0cb4d46672b9bd602f7e57ab01a48a"
   },
   "references/case-gallery.md": {
-   "bytes": 52662,
-   "sha256": "aa6595a8cb69feafb3d9ed7c67ec9a178eb3f5335c382156d62eab7f2e6ccfac"
+   "bytes": 52675,
+   "sha256": "fa3ce98695dd315ff207defd272df1df7276631aaf6bc3a0c6362305ba397a79"
   },
   "references/changelog-full.md": {
-   "bytes": 189477,
-   "sha256": "953b9c7696b52f70f3b39b73435440e2bc2d00764315c047b4f21356c0618ec2"
+   "bytes": 197413,
+   "sha256": "f1f41103f50260aa45821d7d0b80cbc73c599e6e0bbfd2dff97186d4eb838deb"
   },
   "references/changelog.md": {
-   "bytes": 33533,
-   "sha256": "50fab8b93912b335a824a38c5bc23bce0735872df72b52e33afe309e96253784"
+   "bytes": 34114,
+   "sha256": "efc8d4be071248d34d06d8217c0ff8af12f3406cc4ee5e77aad9268fb856f9bd"
   },
   "references/chart-types.md": {
-   "bytes": 14522,
-   "sha256": "31e14ce0574d0703b2996e5bbcb4fb76dac9d15021cbe3e04e77cdc520de5014"
+   "bytes": 15071,
+   "sha256": "1ea0aea827df61bafc6283e6e828e49fe4a62421ce6950044c7725110ed8bf5b"
   },
   "references/cheatsheet.md": {
-   "bytes": 7023,
-   "sha256": "da431bf467c3e6c3ebb7d18a2b3fe43be64f57c7674a8d0a2a93b07aabe7840a"
+   "bytes": 7541,
+   "sha256": "33c4dd598b44d53039a3c506206b19aed70041366aa2957e25a2d50af3f109dc"
   },
   "references/clinical-lab-trends.md": {
    "bytes": 4209,
    "sha256": "51213551649578e6effc72ee05d3ebe87e29cb1e40fc64f283decd36da365ff6"
   },
   "references/color-guide.md": {
-   "bytes": 7471,
-   "sha256": "2496cc5281ded6953dad2455b525979378576ccb5aea4ac2142a62a094380e96"
+   "bytes": 7825,
+   "sha256": "58b9267a44b68d07447c9b52dec659137156f7fb9f77e4fd1b4ed1bb23525949"
   },
   "references/combo-guide.md": {
    "bytes": 4028,
@@ -52,9 +56,13 @@
    "bytes": 16765,
    "sha256": "3ef1f11e8befa3d901a309cd4e17c29aec7f5a20d035c15852766c134973a893"
   },
+  "references/layout-guide.md": {
+   "bytes": 2591,
+   "sha256": "4796a22a3f61e440e1c4c517a16d6914a39c5599c316c89880101847861082b2"
+  },
   "references/limits.md": {
-   "bytes": 17756,
-   "sha256": "e8144252b918fb969f6983a1677d0293caddb97d0c3c50bd4262f4ff1b46f514"
+   "bytes": 19085,
+   "sha256": "c9ed650a01d036b66afbbeef846d2b76c0f57514cdda6eae85f10caff1ae9a58"
   },
   "references/pitfalls.md": {
    "bytes": 22868,
@@ -69,8 +77,8 @@
    "sha256": "9b418f2bad75ed63c9afe95768615fa6029c46cea601eddd851ec14e76780a17"
   },
   "references/quickstart.md": {
-   "bytes": 5294,
-   "sha256": "5d3a89e22ee74f82d1abde1338380e794384f6b0e57eda8667f638ffb0d48c32"
+   "bytes": 5353,
+   "sha256": "e2ccd74d37c346f6f729076a0d324b3f04831185e6f5a1b12abcf2c4cd8f330b"
   },
   "references/reverse-engineering-colors.md": {
    "bytes": 3252,
@@ -84,11 +92,15 @@
    "bytes": 8864,
    "sha256": "64927d4c0855d19327a12934cdf0b4e27acf287a5602c966ca0c165d0d0387ac"
   },
+  "references/typography.md": {
+   "bytes": 2281,
+   "sha256": "3e92d2f8cc9c49d249cd4a2a5cf921fedf71d10b12bf86806a3110816cea7696"
+  },
   "references/v1.5-upgrade-analysis.md": {
    "bytes": 4725,
    "sha256": "5e901931348c7cb3510b3c1a1c8f112b85415a881cb7e996ed406b63251d251a"
   }
  },
- "generated_by": "af release pipeline v8.3.6",
+ "generated_by": "af release pipeline v8.4.1",
  "scope": "data/ + references/ only (v7.9.0 semantic lock)"
 }

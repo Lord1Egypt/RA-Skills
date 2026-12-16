@@ -10,10 +10,11 @@ ranking a shortlist is to let a person choose.
 
 **Write the shortlist in the user's language, one language end to end** (CVs follow the
 target market; shortlists, assessments and debriefs follow the user). English and Chinese
-literals are below, and the gate accepts all five report languages. **Writing the
+literals are below, and the gate accepts all eight report languages. **Writing the
 shortlist in Japanese, Korean or Spanish: read `references/report-localization.md`
 first** — it holds those languages' provisional stamps and disclosure templates. Fill
-them with real answers; never an invented retrieval or login state.
+them with real answers; never an invented retrieval or login state. Dutch, German and
+French shortlists read the same file first, for the same reason.
 
 ## A complete job-search consultation
 
@@ -24,8 +25,9 @@ of dozens of jobs may require multiple bounded rounds; never increase a site's
 read budget or invent listings to reach that target.
 
 Keep a collection manifest with the requested count, maximum rounds, completed
-round workspaces, deduplicated posting URLs/IDs, and shortfall reasons. Continue
-independent sources while a site awaits login or recovery. Refusal locks and
+round workspaces, deduplicated posting URLs/IDs, and shortfall reasons. When a
+site needs login, wait for the user. If they explicitly skip it, use sources
+that need no login and disclose the omitted sites. Refusal locks and
 per-consultation limits survive round changes; a new folder never resets them.
 Reaching the collection target does not end lead gathering: every registered
 source and direction still needs its result and every observed lead a
@@ -40,9 +42,10 @@ report combines unique roles across those verified rounds, explains priorities
 and tradeoffs, gives concrete application actions and role-specific interview
 preparation. A complete report contains detail-reviewed postings; a genuinely
 unavailable detail can remain only as an explicitly unresolved lead with a
-captured access failure and a visible reason. Unattempted cards belong in the
-research workspace, not a finished report. An explicitly requested preliminary
-shortlist may include them; record the user request as described below.
+captured access failure and a visible reason. Keep unread cards out of the
+recommendations. Show required `not_selected` links separately as summaries
+when only a card was read. An explicitly requested preliminary shortlist may
+include cards; record the user request as described below.
 Undisclosed or overlapping salary ranges are confirmation items, not proof that
 a pay floor is satisfied. Do not create a tailored CV for every lead by default.
 
@@ -275,16 +278,21 @@ it on the Red list: it is never run here. Ask the user to click Login/登录 on 
 page kept open in their daily browser, not to run a terminal command. Follow
 [user recovery](../references/user-recovery.md) and wait for their explicit reply.
 
-So say it plainly and wait:
-
-> `boss` needs a browser session. Click Login/登录 on the page already open in
-> your daily browser, finish login, and tell me when it's done — then I can search there.
-> It is a logged-in adapter, which `source-policy.md` puts in the yellow tier:
-> the search runs inside your own session, and account risk is not zero.
+Use the plain-language login message in
+[daily-browser.md](../references/daily-browser.md). Name the real site (for
+example BOSS直聘), name the browser window and ask for an “已登录” reply. Wait
+for the user. If they explicitly skip login, use sources that need no login,
+and record which sites were missed in the report.
+Apply the existing signed-in adapter rules in `references/source-policy.md`;
+account risk is not zero.
 
 **A quick `opencli auth status` probe can report `not_logged_in` for a live session.**
 Before asking the user to log into a site the quick probe called `not_logged_in`,
 re-probe it with `opencli auth status --site <site> --full`.
+When it confirms that a site needed for this search is logged out, the login
+handoff is the next message to the user. Wait for their reply before searching
+any other source. Continue with public sources if they explicitly ask to skip
+login. Send the Chrome connection request on its own and wait for the reply.
 
 Only once the region is fixed, the platforms are named, and the sessions the
 round needs are actually live, go on to the trigger reason and `brief.yaml`.
@@ -379,14 +387,14 @@ page or row caps, and it is not a target count.
 
 ## Retrieval backend — OpenCLI first; one-way built-in CDP fallback
 
-Before using OpenCLI for the first BOSS, Indeed, 51job, LinkedIn or Nowcoder read, follow `references/opencli-compat.md`:
+Before using OpenCLI for the first BOSS, Indeed, 51job, LinkedIn, Upwork or Nowcoder read, follow `references/opencli-compat.md`:
 check and automatically apply only the known version/hash-matched local repairs
 with `scripts/opencli_compat.py`. Do not overwrite custom edits or force a patch
 onto another version. This local preparation performs no site reads and cannot
 reset a site's refusal. Browser fallback can use the site's own search box;
 it is not limited to Google or other search engines.
 
-Before Step 1, run `python3 scripts/doctor.py` and inspect the adapter's
+Before Step 1, run `python3 scripts/doctor.py` with `--discovery` and inspect the adapter's
 read help and actual transport. **OpenCLI is the initial backend, in CDP mode
 only.** The diagnostic probes the installed website browser factory offline;
 it never connects to an extension. Verify the selected live CDP endpoint and
@@ -441,18 +449,27 @@ the user's explicit completion/continue reply before a new linked round.
 
 Every live OpenCLI or browser read goes through one persistent browser session, so
 start it once for the task as described in [daily-browser.md](../references/daily-browser.md).
+Start it only when the next command is a live read: after the brief and every
+question to the user are settled, never before asking them. A session with no
+reads expires after 30 idle minutes, and a user who takes longer than that to
+answer comes back to an expired session.
 In WorkBuddy, send the first command as a separate Bash call with
 `run_in_background: true`; it does not exit while the session lives. Check
 `browser-session status` before the second command. Run the auth probe through the wrapper **without**
-`--workspace` and save it into the round yourself:
+`--workspace` and save it into the round yourself. Set `sites` to the comma-separated
+login adapters needed for this search, such as `boss,linkedin`. Skip the probe
+when none are needed and save `[]` in the file. Never probe every adapter.
+Douyin's creator login is unrelated to public captions.
 
 ```bash
-python3 scripts/run_tool.py browser-session start
-python3 scripts/run_tool.py opencli auth status -f json > <ws>/raw/auth-status.json
+python3 scripts/run_tool.py browser-session start  # only if status calls for a fresh session
+python3 scripts/run_tool.py opencli auth status --site "$sites" -f json > <ws>/raw/auth-status.json  # once connected
 ```
 
 - `status: "logged_in"` — usable.
-- `status: "not_logged_in"` — usable only for adapters that do not need a session.
+- `status: "not_logged_in"` — confirm with `--full`. For a site that needs login
+  for this search, give the login handoff as your next message and wait. The
+  wrapper prints `SITE_LOGIN_HANDOFF` on stderr for confirmed logged-out sites.
 - `status: "unknown"` — **not the same as logged out.** Its `logged_in` field is an
   **EMPTY STRING**, not `false`, so `if (!row.logged_in)` misreads it. Re-probe:
   `opencli auth status --site <sites> --full --timeout 40 -f json`, which runs the
@@ -469,6 +486,10 @@ automatically before every recorded read; save it yourself only for a capture ma
 by another runner.
 
 ## Step 2 — choose sources
+
+Leave Douyin out of the plan unless the user explicitly asks to search it.
+Only then mark its source `requested_by_user: true`. Sparse results, an
+all-platform search or a role at Douyin do not turn it on.
 
 For domestic job discovery, read the WeChat coverage procedure in
 `references/supplementary-sources.md` now and include it in the source plan.
@@ -491,6 +512,14 @@ the region's other sources. Keep country-domain URLs for search and detail. Read
 every returned `location` against the requested country and city
 (`WARN_ROW_OUTSIDE_BRIEF_MARKET` only catches rows, not an empty result), and never
 turn a wrong-country or unreadable result into "no jobs in this market".
+
+For LinkedIn, include the target city and country in the registered keywords
+as well as `--location` when searching outside the browser's usual market.
+For example, use `Customer Success Associate in Amsterdam, Netherlands`.
+The results page can drop the location filter after a redirect. Compare each
+card and detail with the brief even when the command succeeds. If every card
+is elsewhere, report a location mismatch, preserve the evidence and use an
+available planned query or another bounded round. Never retry a stopped site.
 
 ## Step 3 — generate queries in BOTH languages
 
@@ -518,8 +547,16 @@ Before the first retrieval, follow [Search completion coverage](../references/se
 write `search-coverage.yaml` with the planned sources and directions and run
 `python3 scripts/check_search_coverage.py --workspace <ws> --record-plan`.
 Use a direction's `query_by_source` when a source needs more specific terms,
-such as employer, city and recruitment year for WeChat; keep the ordinary
-job-board query as its default. Preregister the actual terms before reading.
+such as employer, city and recruitment year for public recruitment notices.
+Register linked WeChat originals as `site: weixin`, `method: article` alongside
+the search source. Use OpenCLI `weixin download` on the observed links.
+If the user's links and public recruitment notices leave a specific WeChat
+lead missing, add the Sogou query to that direction's `query_by_source`
+under the article source ID and register the extension before running
+`weixin search`. Leave covered directions alone. For a challenge, follow
+[user recovery](../references/user-recovery.md) and resume the missing
+search or article after the user's confirmation.
+Preregister the actual search terms before reading.
 For a multi-round consultation, register at the collection owner before any
 round reads; register every round path there before using it. Scope can grow,
 but cannot shrink after reading begins. Keep the owner and its journal across
@@ -570,6 +607,7 @@ The wrapper returns one of five classifications, each with an action:
 | classification | what happened | what to do |
 |---|---|---|
 | `ok` | exit 0, JSON array parsed | continue to Step 5 |
+| `images_only` | WeChat exported posters with no readable body beyond credits | Read the saved images visually or with OCR. Cross-check important dates and requirements against the poster or source notice. Record any gaps and keep the article partial until checked. Do not repeat the download. |
 | `not_logged_in` | login wall, and auth says the session is absent or unknown | cross-check auth; ask the user to click Login/登录 on the page kept open in their daily browser. Pause for [user recovery](../references/user-recovery.md); no read retry while logged out. **Do not treat `strategy: public` as evidence that no login is needed**; classify the actual response. |
 | `no_auth_adapter` | login wall from an adapter without an auth command | no CLI login command is available. Pause and ask the user to inspect the browser page and complete login if it asks for it; do not invent a login command or infer a missing session from absent adapter metadata. |
 | `platform_limit` | a stop-signal from `references/risk-control-signals.yaml`, or a refusal while auth says logged in | **Stop immediately: no retry, parameter changes or bypass.** Pause this source, not the whole task. Explain whether it is verification, rate limiting or an unknown refusal; follow [user recovery](../references/user-recovery.md) before offering degraded output. |
@@ -626,8 +664,23 @@ nowhere else; `check_shortlist.py` requires all seventeen fields.
 - `verification`: `fresh_verified` only when a detail call in **this** session
   returned the posting; `collected_unverified` for a card; `stale_possible` when the
   source's own posting date is older than `brief.max_age_days`.
-- De-duplicate across platforms on company + normalised title + location; keep the
-  row with the higher `quality`.
+- Compare company, normalised title and location across platforms. Keep the
+  better source for a repost and record the duplicate. Preserve distinct
+  requisitions, cities and openings on shared pages. Reuse a current, complete
+  read of the same posting in this round. Tracking tags do not justify another
+  fetch. A new requisition or changed terms need a fresh check.
+- Check the actual detail for closure, the application deadline and explicit
+  demands for advance payment. Record `closed` or `upfront_payment` with the
+  original wording in private, and exclude the posting. A site's anti-fraud
+  reminder is not a fee demand. Describe observed facts without accusing an
+  employer. Keep older or unverified openings under review until reconfirmed.
+  Compare the matching card's date, the selected job header and dated notices
+  against the capture date and the client's limit. A 51job detail can omit
+  the card's `issueDate`. Check for conflicts in the city, degree, experience
+  or shift requirements too. Show the conflicting terms, ask the employer
+  which applies and withhold a default recommendation. A related job's
+  closure, a past event date or a warning against fees does not close this
+  opening. Keep unclear dates under review instead of guessing a year.
 
 **`check_shortlist.py` anchors each row to its capture.** `raw_text` is the card text
 **copied** — not summarised or translated — and most of it must be found in
@@ -655,7 +708,7 @@ The shared verdict vocabulary remains:
 
 `strong_apply` · `worth_applying` · `stretch` · `likely_screen_out` · `blocked`
 
-Promote a row to `worth_applying` or `strong_apply` only after its complete detail
+Promote a `fresh_verified` row to `worth_applying` or `strong_apply` only after its complete detail
 was fetched and its requirements were mapped to the frozen CV as described in
 `references/candidate-matching.md`. The gate enforces these practical conditions:
 
@@ -718,7 +771,7 @@ recency, effort and role alignment. Do not create requirement rows from card tex
 Run the renderer before authoring the reader-facing summary:
 
 ```bash
-python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es>
+python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es|nl|de|fr>
 ```
 
 Copy each rendered line beside that posting's direct link in `shortlist.md`; do not
@@ -903,16 +956,37 @@ offering it"). Set it up only on the user's yes.
 
 Follow SKILL.md "Client deliverables" (write `report.md` after reading
 `references/report-writing.md`, render and review it, run `lint_no_prediction.py`,
-then `python3 scripts/deliver.py --workspace <ws>` last (client files go to `~/Downloads/<workspace-name>/`)).
+then `python3 scripts/deliver.py --workspace <ws>` last. Use the delivery folder
+printed by the command.
 **Discover reports also read `references/discover/multi-posting-report.md`** before
 drafting: the job directory, city/ID grouping, company grouping and job identities
-across sections. An existing CV is source material and is not redelivered unless the
+across sections. Before scrolling, the applicant should see which employer and
+opening to choose, a direct link, whether to apply or ask first, and how to
+proceed. If none qualify, say so and give a useful alternative.
+An existing CV is source material and is not redelivered unless the
 user asks (`--include-applications`). For several rounds of one
 consultation pass the same `--to <consultation-folder>`; a later round lands in its own
 subfolder there instead of overwriting the first. If `deliver.py` refuses
 incomplete evidence, keep the draft and say what is missing; never copy files into
 the delivery by hand. A preliminary report needs `brief.preliminary_request`. Do not
 start a mock interview or another mode automatically.
+
+For the bundled report layout, use the PDF bookmarks for short reports. Use a
+linked contents list when the report is long enough to need one. Keep tables
+to four columns when readers need to compare rows side by side.
+
+Run these commands from the skill root to prepare the first visual review:
+
+```bash
+python3 scripts/run_tool.py python scripts/report_requirements.py --workspace <ws>
+python3 scripts/run_tool.py python scripts/render_report.py --workspace <ws>
+python3 scripts/run_tool.py python scripts/layout_pages.py --workspace <ws> --report
+```
+
+After re-rendering a revised report, run the last command again. Open each page
+listed under `review_required` and complete the new
+`report-layout-review.next.yaml`. Save the completed draft as
+`report-layout-review.yaml`, then run `check_layout.py --workspace <ws> --report`.
 
 ## Self-check before reporting the round
 
@@ -988,7 +1062,7 @@ Trigger strings are data in `references/risk-control-signals.yaml`. Always `-f j
 always `--window background`, and **always branch on the exit code before you read stdout**.
 Never run a command whose published `access:` is `write`.
 
-Begin every discovery round with OpenCLI's offline CDP routing check (`scripts/doctor.py`).
+Begin every discovery round with OpenCLI's offline CDP routing check (`scripts/doctor.py --discovery`).
 If the one-way browser fallback is unavailable too, disclose the gap; do not switch back to
 OpenCLI for the same round.
 **READ `references/source-policy.md` before the first live retrieval of any run** and

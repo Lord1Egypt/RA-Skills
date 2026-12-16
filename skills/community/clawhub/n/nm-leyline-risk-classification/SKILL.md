@@ -1,7 +1,7 @@
 ---
 name: risk-classification
 description: Classifies agent tasks into 4 risk tiers (GREEN/YELLOW/RED/CRITICAL)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - risk
   - classification
@@ -33,7 +33,8 @@ Provides inline risk classification for agent tasks using a 4-tier model (GREEN/
 ## When NOT To Use
 
 - Single-file trivial changes (assume GREEN)
-- Strategic architecture decisions (use full `Skill(attune:war-room)` instead)
+- Strategic architecture decisions (use full `Skill(attune:war-room-playbook)`
+  instead)
 - Non-code tasks (documentation-only, configuration comments)
 
 ## 4-Tier Risk Model
@@ -148,5 +149,5 @@ if task.risk_tier in ["RED", "CRITICAL"]:
 - [ ] RED/CRITICAL tasks have war-room-checkpoint RS scores
 - [ ] Verification gates passed for the assigned tier
 - [ ] No parallel execution of prohibited tier combinations
-- [ ] Each task carries an automation tier; downgrades are recorded
+- [ ] Each task carries an automation tier, and downgrades are recorded
   with a reason when a trigger fires

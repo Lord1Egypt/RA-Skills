@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>一次函数·二次函数 出题策略应用案例集</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Songti SC", "STSong", "SimSun", serif;
+    font-size: 14px; line-height: 1.75; color: #1a1a1a;
+    max-width: 820px; margin: 0 auto; padding: 28px 20px 60px;
+  }
+  h1, h2, h3, h4, .label, .figcap, table { font-family: "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  h1 { font-size: 24px; text-align: center; margin: 8px 0 4px; letter-spacing: 1px; }
+  .subtitle { text-align: center; color: #555; font-size: 12.5px; margin-bottom: 6px; font-family: "PingFang SC", sans-serif; }
+  .meta { text-align: center; color: #777; font-size: 11.5px; border-bottom: 2.5px solid #1a1a1a; padding-bottom: 12px; margin-bottom: 18px; font-family: "PingFang SC", sans-serif; }
+  h2 { font-size: 19px; border-left: 5px solid #1a5c8a; padding-left: 10px; margin: 34px 0 14px; page-break-after: avoid; }
+  h3 { font-size: 15.5px; margin: 22px 0 8px; color: #1a5c8a; page-break-after: avoid; }
+  p { margin: 6px 0; }
+  .notice {
+    background: #eef4fa; border: 1px solid #b9cfdf; border-radius: 4px;
+    padding: 10px 14px; font-size: 13px; margin-bottom: 20px; page-break-inside: avoid;
+  }
+  .step-tag {
+    display: inline-block; background: #1a5c8a; color: #fff; font-size: 12px;
+    padding: 1px 9px; border-radius: 3px; margin-right: 8px; vertical-align: 2px;
+  }
+  .box { border: 1px solid #ccc; border-radius: 4px; padding: 10px 16px; margin: 10px 0 14px; page-break-inside: avoid; }
+  .box.origin { border-left: 4px solid #999; background: #fafafa; }
+  .box.solution { background: #f6f8f6; border-left: 4px solid #2e7d4f; }
+  .box.newexam { border: 1.6px solid #1a1a1a; background: #fff; }
+  .box .label { font-size: 12px; color: #666; letter-spacing: 1px; }
+  .box.newexam .label { color: #1a1a1a; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 10px 0 14px; page-break-inside: avoid; }
+  th, td { border: 1px solid #999; padding: 5px 8px; text-align: left; vertical-align: top; line-height: 1.55; }
+  th { background: #edf1f5; font-weight: 600; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  figure { margin: 14px auto; text-align: center; page-break-inside: avoid; }
+  figure svg { max-width: 100%; height: auto; }
+  .figcap { font-size: 12px; color: #555; margin-top: 4px; }
+  .ans { color: #2e7d4f; font-weight: 700; }
+  .verify { background: #f3f7f3; border: 1px dashed #2e7d4f; border-radius: 4px; padding: 8px 14px; font-size: 12.5px; color: #2a5c3d; page-break-inside: avoid; }
+  .exam-no { font-weight: 700; }
+  .blank { display: inline-block; min-width: 64px; border-bottom: 1px solid #1a1a1a; }
+  .options { letter-spacing: 2px; }
+  .strategy { color: #8a3a1a; font-weight: 600; }
+  .footnote { font-size: 11.5px; color: #777; border-top: 1px solid #bbb; margin-top: 30px; padding-top: 10px; }
+  @media print {
+    body { padding: 0; max-width: none; }
+    .no-print { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>一次函数 · 二次函数<br>出题策略应用案例集</h1>
+<div class="subtitle">葛军出题人思维策略 × 北京中考数学风格</div>
+<div class="meta">依据：chuti-strategy-case-gen 策略库 ｜ 知识库：北京市-中考-数学 ｜ 2026-12-15 ｜ 所有新题答案经 sympy 独立验证 ｜ 文中分值为模拟编排，非真题原分值</div>
+
+<div class="notice">
+  <b>本案例集与《专题整理》分工不同</b>：《专题整理》是盘点（考点、题型、题库）；本文是<b>示范</b>——每个案例完整展示一道原题如何被某种出题策略"动手改"成一道新题。<br>
+  每个案例固定五步：<b>① 原题</b>（试卷格式，标出处）→ <b>② 原题解析</b>（先做明白，解题中间产物是变形原料）→ <b>③ 出题人思维拆解</b>（找锚点 → 选手法 → Before/After 改动）→ <b>④ 新题</b>（试卷格式，可直接排卷，配图）→ <b>⑤ 完整解析</b>。
+</div>
+
+<!-- ================= 专题一 ================= -->
+<h2>专题一 · 一次函数</h2>
+
+<h3>案例 1 · <span class="strategy">Ox 对象变化</span>：一道求参数填空题，怎么长成一道解答题</h3>
+
+<div class="box origin"><span class="label">第一步：原题</span>
+<p><b>（2025 · 广西 · 填空题，2 分）</b>　已知一次函数 y = −x + b 的图象经过点 P(4, 3)，则 b 的值为<span class="blank"></span>．</p>
+</div>
+
+<div class="box solution"><span class="label">第二步：原题解析</span>
+<p>点 P 在图象上，坐标代入解析式：3 = −4 + b，解得 <span class="ans">b = 7</span>．<br>
+这道题考的就一件事：<b>"点在图象上 ⇔ 坐标满足解析式"</b>。一步代入，区分度低，只适合当基础填空。</p>
+</div>
+
+<p><span class="step-tag">第三步</span><b>出题人思维拆解</b></p>
+<p><b>找锚点</b>——这道题里有三个可变的对象：① <b>点</b>（只给一个点，且坐标给全）；② <b>参数</b>（k 固定为 −1，只有 b 待求）；③ <b>结论类型</b>（"求值"，一步出答案）。</p>
+<p><b>选手法</b>——对象变化策略的三连问：把谁变？怎么变？变到什么程度？对三个锚点各做一次改动，每改一次，难度抬一级：</p>
+<table>
+  <tr><th style="width:9%">变形</th><th style="width:26%">改动动作</th><th style="width:27%">原题（Before）</th><th style="width:29%">新题（After）</th><th>难度</th></tr>
+  <tr><td>①</td><td><b>点从 1 个变 2 个</b>，k、b 都待定</td><td>过点 P(4,3)，求 b</td><td>过 A(1,5)、B(3,3)，求解析式</td><td>填空 → 解答题（待定系数法）</td></tr>
+  <tr><td>②</td><td><b>结论从"求"变"判断"</b></td><td>求 b 的值</td><td>另给一点 C，判断是否在图象上</td><td>加论证性设问</td></tr>
+  <tr><td>③</td><td><b>参数从"已给条件"变"只给性质"</b></td><td>给点的坐标（信息完全）</td><td>只给点 M(1,2) 和"k＞0"</td><td>信息不完全 → 推断</td></tr>
+</table>
+
+<div class="box newexam"><span class="label">第四步：新题（变形①＋②组合）</span>
+<p><span class="exam-no">【模拟题 21】</span>（本题满分 5 分）<br>
+在平面直角坐标系 xOy 中，一次函数 y = kx + b 的图象经过点 A(1, 5) 和点 B(3, 3)．<br>
+（1）求该一次函数的表达式；<br>
+（2）判断点 C(−2, 4) 是否在该一次函数的图象上，并说明理由．</p>
+<figure>
+  <div data-plot="c1"></div>
+  <div class="figcap">图 1　直线 y = −x + 6 与点 A、B（在图象上）、点 C（不在图象上）</div>
+</figure>
+</div>
+
+<div class="box solution"><span class="label">第五步：新题完整解析</span>
+<p><b>（1）</b>由题意，将 A、B 两点坐标代入 y = kx + b，得</p>
+<p style="text-align:center;">k + b = 5，　3k + b = 3．</p>
+<p>两式相减得 2k = −2，解得 k = −1，代回得 b = 6．<br>
+∴ 该一次函数的表达式为 <span class="ans">y = −x + 6</span>．</p>
+<p><b>（2）</b>不在．理由如下：<br>
+当 x = −2 时，y = −(−2) + 6 = 8 ≠ 4，即点 C 的坐标不满足解析式，<br>
+∴ 点 C(−2, 4) <span class="ans">不在</span>该一次函数的图象上．</p>
+<p><b>考查点</b>：待定系数法（二元一次方程组）｜点与图象位置关系的代数判断。</p>
+</div>
+
+<p><span class="step-tag">附</span><b>变形③的还原——2025 · 安徽真题就是这样造出来的</b></p>
+<p><b>Before</b>（广西题）：给点 P(4,3) 和解析式 y = −x + b → 求 b。信息完全，一步到位。<br>
+<b>出题人动作</b>：① 把"解析式给全"改成"只给 k＞0 这个性质"（信息抽掉一半）；② 把"求一个数"改成"从四个选项里判断哪个点可能在图象上"；③ 把单点代入升级成"代入 → 解 k → 用 k＞0 筛选项"的三步推理。<br>
+<b>After</b>（2025 · 安徽 · 选择）：已知 y = kx + b（k ≠ 0）的图象经过点 M(1, 2)，且 y 随 x 的增大而增大。若点 N 在该函数图象上，则点 N 的坐标可以是（<span class="options">A. (−2, 2)　B. (2, 1)　C. (−1, 3)　D. (3, 4)</span>）<br>
+<b>解</b>：由 M 得 b = 2 − k。逐项代入解 k：A 给 k = 0（舍）；B 给 k = −1；C 给 k = −1/2；D(3,4) 给 k = 1 ＞ 0 ✓。<span class="ans">答案：D</span>。</p>
+<div class="verify">✅ 验证记录：变形①②答案（k = −1, b = 6；C 点代入值 8 ≠ 4）经 sympy 确认；安徽题四个选项的 k 值逐项 sympy 确认（仅 D 满足 k ＞ 0）。</div>
+
+<h3>案例 2 · <span class="strategy">反过来 + G 图形</span>：从"给式求点"到"给点求式 + 看图写范围"（北京 T23 同构）</h3>
+
+<div class="box origin"><span class="label">第一步：原题</span>
+<p><b>（教材常规正向题 · 经典题，2 分）</b>　一次函数 y = −x + 3 的图象与正比例函数 y = 2x 的图象交于点 P，求点 P 的坐标．</p>
+</div>
+
+<div class="box solution"><span class="label">第二步：原题解析</span>
+<p>联立 y = −x + 3 与 y = 2x：−x + 3 = 2x，解得 x = 1，y = 2．∴ <span class="ans">P(1, 2)</span>．<br>
+正向题的"可变之处"：<b>两样东西（两条解析式）都摆在明面上</b>。</p>
+</div>
+
+<p><span class="step-tag">第三步</span><b>出题人思维拆解</b></p>
+<p><b>选手法一（反过来策略）</b>——把条件与结论<b>对调</b>：不给解析式，给交点（或交点的一部分信息），让求解析式。"求方程组"变成"待定系数法的逆向运用"。</p>
+<p><b>选手法二（G 图形策略）</b>——再加一问"比函数值大小"：<b>两个一次函数值的大小，就是图象谁在谁上面</b>，交点是分界。把"代数不等式"翻译成"看图象"。</p>
+<p><b>组合律</b>——反过来 + G 两个策略串联、一题两问，正是北京中考第 23 题的典型结构。北京卷的标准话术是：<b>"结合函数图象，……直接写出 x 的取值范围"</b>。</p>
+<table>
+  <tr><th style="width:16%">策略</th><th style="width:38%">Before</th><th>After</th></tr>
+  <tr><td>反过来</td><td>两解析式已知，求交点 P</td><td>交点 P(1, m) 已知（m 未知），求其中一条解析式</td></tr>
+  <tr><td>G 图形</td><td>（无此设问）</td><td>加问："当 y = kx + 3 的值大于 y = 2x 的值时，结合图象直接写出 x 的取值范围"</td></tr>
+</table>
+
+<div class="box newexam"><span class="label">第四步：新题</span>
+<p><span class="exam-no">【模拟题 23】</span>（本题满分 6 分）<br>
+在平面直角坐标系 xOy 中，一次函数 y = kx + 3（k ≠ 0）的图象与正比例函数 y = 2x 的图象交于点 P(1, m)．<br>
+（1）求 m 的值和这个一次函数的表达式；<br>
+（2）结合函数图象，当一次函数 y = kx + 3 的值大于 y = 2x 的值时，直接写出 x 的取值范围．</p>
+<figure>
+  <div data-plot="c2"></div>
+  <div class="figcap">图 2　两直线的交点 P(1, 2)；阴影部分为 x ＜ 1 时 y = −x + 3 位于 y = 2x 上方的区域</div>
+</figure>
+</div>
+
+<div class="box solution"><span class="label">第五步：新题完整解析</span>
+<p><b>（1）</b>∵ 点 P(1, m) 在正比例函数 y = 2x 的图象上，∴ m = 2 × 1 = <span class="ans">2</span>，即 P(1, 2)．<br>
+∵ 点 P(1, 2) 在一次函数 y = kx + 3 的图象上，∴ k + 3 = 2，解得 k = −1．<br>
+∴ 这个一次函数的表达式为 <span class="ans">y = −x + 3</span>．</p>
+<p><b>（2）</b><span class="ans">x ＜ 1</span>．理由要点：<br>
+两图象交于点 P(1, 2)，交点是两个函数值相等的唯一位置；直线 y = −x + 3 在<b>交点左侧</b>位于 y = 2x 的上方（代数核验：−x + 3 ＞ 2x ⇔ x ＜ 1）．<br>
+（评分视角：第(2)问若纯代数解不等式，用不到"结合图象"——图象答案与代数解集一致，两种路径等价，这正是 G 策略"由形帮数"的题面体现。）</p>
+<p><b>考查点</b>：交点即方程组的解（待定系数的逆向）｜两直线交点与"图象上下位置"的对应关系。</p>
+</div>
+
+<div class="verify">✅ 验证记录：m = 2、k = −1、不等式解集 x ＜ 1，sympy 确认；本素材原题即 2025 平谷区一模改编（万唯收录），此处还原其造题逻辑。</div>
+
+<!-- ================= 专题二 ================= -->
+<h2>专题二 · 二次函数</h2>
+
+<h3>案例 3 · <span class="strategy">G 图形（对称性比较）</span>：从"三点比大小"到北京 T26"含参求范围"</h3>
+
+<div class="box origin"><span class="label">第一步：原题</span>
+<p><b>（万唯《2026北京数学 · 第13课时》核心考点突破 · 例1(4)，3 分）</b>　已知二次函数 y = −x² + 2x + 3．点 A(−3/2, y₁)、B(−1/2, y₂)、C(3/2, y₃) 在该函数图象上，请用"＜"连接 y₁，y₂，y₃．</p>
+</div>
+
+<div class="box solution"><span class="label">第二步：原题解析（注意：这题本身就是 G 策略的产物）</span>
+<p>抛物线 y = −x² + 2x + 3 = −(x − 1)² + 4，开口向下，对称轴为直线 <b>x = 1</b>．<br>
+三点横坐标 −3/2、−1/2、3/2 <b>不都在对称轴同一侧</b>，直接按增减性排序会出错——必须先做<b>对称点转换</b>：<br>
+C(3/2) 在对称轴右侧，到对称轴距离为 1/2，在对称轴左侧的对称点为 C′(1/2, y₃)（由对称性 y₃ = y(1/2)）．转换后三点 −3/2、−1/2、1/2 全部落在对称轴左侧；开口向下时左侧 y 随 x 增大而增大，∴ 按横坐标排序即函数值排序：<span class="ans">y₁ ＜ y₂ ＜ y₃</span>．</p>
+<figure>
+  <div data-plot="c3"></div>
+  <div class="figcap">图 3　抛物线 y = −x² + 2x + 3：对称轴 x = 1（虚线），点 C 与其对称点 C′ 纵坐标相等</div>
+</figure>
+</div>
+
+<p><span class="step-tag">第三步</span><b>出题人思维拆解</b></p>
+<p><b>看清原题的"出题基因"</b>：它已经用了 <span class="strategy">G 图形策略</span>的核心动作——把"比较函数值"翻译成"比较到对称轴的距离"。这道题还能往上长，靠的是 <span class="strategy">Ox 对象变化</span>：</p>
+<p><b>找锚点</b>：三个点都是<b>具体点</b>（坐标全是数字）、结论是<b>排序</b>（定性的）。<br>
+<b>动作① 点参数化</b>：把"给三个具体点"改成"给含参解析式 + 两个固定点"——参数 m 一动，对称轴跟着动，"距离比较"从一次性计算变成<b>含参讨论</b>；<br>
+<b>动作② 结论反向化</b>：把"已知点，比大小"改成"已知大小关系，反求参数范围"——这是 <span class="strategy">反过来策略</span>在 G 策略骨架上的叠加。<br>
+<b>组合律：G + Ox + 反过来，三策略串联 = 压轴题难度</b>。</p>
+<table>
+  <tr><th style="width:14%">要素</th><th style="width:38%">Before（万唯例1(4)）</th><th>After（北京 T26 同构）</th></tr>
+  <tr><td>解析式</td><td>y = −x² + 2x + 3（固定）</td><td>y = x² − 2mx + m + 1（含参 m，对称轴 x = m 会动）</td></tr>
+  <tr><td>点</td><td>三个具体点</td><td>两个固定点 A(−1, y₁)、B(2, y₂)</td></tr>
+  <tr><td>结论</td><td>比较三个值的大小</td><td>已知 y₁ ＞ y₂，反求 m 的取值范围</td></tr>
+  <tr><td>方法</td><td>一次对称点转换</td><td>距离比较 + 解含参不等式（可双路径验证）</td></tr>
+</table>
+
+<div class="box newexam"><span class="label">第四步：新题</span>
+<p><span class="exam-no">【模拟题 26】</span>（本题满分 6 分）<br>
+在平面直角坐标系 xOy 中，抛物线 y = x² − 2mx + m + 1（m 为常数）．<br>
+（1）当 m = 1 时，求该抛物线的顶点坐标；<br>
+（2）已知点 A(−1, y₁) 和点 B(2, y₂) 在该抛物线上，若 y₁ ＞ y₂，求 m 的取值范围．</p>
+<figure>
+  <div data-plot="c4"></div>
+  <div class="figcap">图 4　m = 1 时的抛物线 y = x² − 2x + 2：对称轴 x = 1，A(−1, 5) 离轴距离 2 ＞ B(2, 2) 离轴距离 1，故 y₁ ＞ y₂</div>
+</figure>
+</div>
+
+<div class="box solution"><span class="label">第五步：新题完整解析（双路径）</span>
+<p><b>（1）</b>当 m = 1 时，抛物线为 y = x² − 2x + 2 = (x − 1)² + 1，∴ 顶点坐标为 <span class="ans">(1, 1)</span>．</p>
+<p><b>（2）方法一（对称性距离比较——G 策略正路）</b>：<br>
+抛物线 y = x² − 2mx + m + 1 开口向上，对称轴为直线 x = m．开口向上时，<b>点离对称轴越远，函数值越大</b>．<br>
+y₁ ＞ y₂ ⇔ |−1 − m| ＞ |2 − m|，两边平方：(m + 1)² ＞ (m − 2)²，展开得 m² + 2m + 1 ＞ m² − 4m + 4，即 6m ＞ 3，<br>
+∴ <span class="ans">m ＞ 1/2</span>．</p>
+<p><b>方法二（代数直算——验证路径）</b>：<br>
+y₁ − y₂ = [(−1)² − 2m(−1) + m + 1] − [2² − 2m·2 + m + 1] = (2 + 3m) − (5 − 3m) = 6m − 3．<br>
+y₁ ＞ y₂ ⇔ 6m − 3 ＞ 0 ⇔ <span class="ans">m ＞ 1/2</span>．两路径结果一致。</p>
+<p><b>考查点</b>：配方法求顶点｜对称轴与函数值大小的关系（数形结合核心动作）｜含参不等式。<br>
+<b>策略对应</b>：G（比大小 → 比距离）+ Ox（点与对称轴参数化）+ 反过来（由大小关系反求参数）——这正是北京中考第 26 题"对称性比较函数值"题型的生成配方。</p>
+</div>
+
+<div class="verify">✅ 验证记录：y₁ − y₂ = 6m − 3（sympy 符号展开）；(m + 1)² − (m − 2)² = 6m − 3（双路径恒等）；m = 1 时顶点 (1, 1)；边界抽样 m = 0（y₁ − y₂ = −3 ＜ 0）与 m = 1（y₁ − y₂ = 3 ＞ 0）均与结论一致；m = 1/2 时 y₁ = y₂，取不到"＞"，开区间正确。</div>
+
+<h3>案例 4 · <span class="strategy">反过来策略</span>：把"给式求性质"整体翻转成"给性质求式"</h3>
+
+<div class="box origin"><span class="label">第一步：原题</span>
+<p><b>（教材常规题 · 经典题，3 分）</b>　已知二次函数 y = x² − 2x + 3．（1）求该抛物线的对称轴；（2）求该函数的最小值．</p>
+</div>
+
+<div class="box solution"><span class="label">第二步：原题解析</span>
+<p>（1）配方：y = x² − 2x + 3 = (x − 1)² + 2，∴ 对称轴为直线 <b>x = 1</b>；（2）开口向上，x = 1 时取最小值 <b>2</b>．<br>
+解题过程中，学生实际算出了四个"中间产物"：<b>对称轴 x = 1、最小值 2、顶点 (1, 2)、图象过 (0, 3) 与 (2, 3) 两点</b>（代入可得）。——这些中间产物，就是变形的原料。</p>
+</div>
+
+<p><span class="step-tag">第三步</span><b>出题人思维拆解</b></p>
+<p><b>选手法（反过来策略）</b>：把中间产物<b>挑两个</b>当条件，把"求解析式"当结论。挑哪些有讲究，出题人自检两条：<br>
+① <b>信息量够不够</b>：二次函数三个未知系数，需要三个独立条件。"A(0, 3)"只给 c = 3（1 个），"最小值 2"只给 1 个，各自单独都不够；<b>但 A(0, 3) 与 B(2, 3) 纵坐标相等暗含对称轴 x = 1</b>（1 个），加"最小值 2"（1 个），再加 c = 3 本身——恰好三个，<b>够，且相容</b>。<br>
+② <b>条件是否相容</b>：解出来必须无矛盾（下面解析会验证）。</p>
+<table>
+  <tr><th style="width:44%">Before</th><th>After</th></tr>
+  <tr><td>给解析式 y = x² − 2x + 3<br>求：对称轴、最小值</td><td>不给解析式；给：图象过 A(0, 3)、B(2, 3)，最小值为 2<br>求：解析式</td></tr>
+</table>
+
+<div class="box newexam"><span class="label">第四步：新题</span>
+<p><span class="exam-no">【模拟题 24】</span>（本题满分 5 分）<br>
+已知一个二次函数图象经过点 A(0, 3) 和点 B(2, 3)，且该函数的最小值为 2．求这个二次函数的解析式．</p>
+<figure>
+  <div data-plot="c5"></div>
+  <div class="figcap">图 5　y = x² − 2x + 3：A(0, 3) 与 B(2, 3) 纵坐标相等 → 对称轴 x = 1，顶点 (1, 2)</div>
+</figure>
+</div>
+
+<div class="box solution"><span class="label">第五步：新题完整解析</span>
+<p>∵ 点 A(0, 3) 与点 B(2, 3) 的纵坐标相等，且都在抛物线上，<br>
+∴ 抛物线的对称轴为直线 x = (0 + 2) / 2 = <b>1</b>．<br>
+又∵ 该函数的最小值为 2，且开口向上（有最小值），∴ 抛物线的顶点为 <b>(1, 2)</b>．<br>
+设该二次函数的解析式为 y = a(x − 1)² + 2．<br>
+∵ 图象经过点 A(0, 3)，∴ a(0 − 1)² + 2 = 3，解得 a = 1．<br>
+∴ 该二次函数的解析式为 <span class="ans">y = (x − 1)² + 2，即 y = x² − 2x + 3</span>．</p>
+<p>（相容性自检：与原题"给式求性质"的答案完全互逆——说明条件给得不重不漏。）<br>
+<b>考查点</b>：对称性定轴（纵坐标相等的两点 ⇔ 对称轴为横坐标中点）｜顶点式设式｜待定系数法。</p>
+</div>
+
+<div class="verify">✅ 验证记录：a = 1, b = −2, c = 3（sympy 解方程组确认）；y(0) = 3, y(2) = 3, 顶点 y(1) = 2。本素材原题即万唯《北京试题研究》练习 3，此处还原其"反过来"造题逻辑。</div>
+
+<h3>案例 5 · <span class="strategy">Ox 对象变化 + 1即4</span>：换"条件的给法"——从三点定式到"两点 + 对称轴"</h3>
+
+<div class="box origin"><span class="label">第一步：原题</span>
+<p><b>（人教版九年级上册 · 教材题，4 分）</b>　一个二次函数的图象经过 (−1, 10)、(1, 4)、(2, 7) 三点，求这个二次函数的解析式．</p>
+</div>
+
+<div class="box solution"><span class="label">第二步：原题解析</span>
+<p>设 y = ax² + bx + c，三点代入得方程组：a − b + c = 10；a + b + c = 4；4a + 2b + c = 7．解得 a = 2，b = −3，c = 5，∴ <span class="ans">y = 2x² − 3x + 5</span>．（sympy 核验通过。）</p>
+</div>
+
+<p><span class="step-tag">第三步</span><b>出题人思维拆解</b></p>
+<p><b>选手法（Ox 对象变化——换条件的替身）</b>："三个点"只是给足三个独立条件的<b>一种给法</b>，条件本身可以换"替身"：<b>顶点 + 一个点</b>（2 + 1）；<b>两个点 + 对称轴</b>（2 + 1）；<b>两个点 + 与 y 轴交点</b>等。<br>
+<b>再叠加 1即4（命题拆解）</b>：原题条件包可拆成两个子命题——命题甲："图象过 A(−1, 10)、B(2, 7)"；命题乙："对称轴为直线 x = 1"。出题人自问：<b>"甲、乙单独都不够确定解析式，联合起来够不够？条件之间会不会打架？"</b>——验证确认：联立恰有一组解，且答案整齐。这个自检就是 1即4 的实战用法：把复合命题拆成子命题，逐一检查<b>充分性与相容性</b>。</p>
+
+<div class="box newexam"><span class="label">第四步：新题</span>
+<p><span class="exam-no">【模拟题 25】</span>（本题满分 5 分）<br>
+已知一个二次函数图象经过点 A(−1, 10) 和点 B(2, 7)，且对称轴为直线 x = 1．<br>
+（1）求这个二次函数的解析式；<br>
+（2）判断该抛物线与 x 轴的交点个数，并说明理由．</p>
+<figure>
+  <div data-plot="c6"></div>
+  <div class="figcap">图 6　y = x² − 2x + 7 = (x − 1)² + 6：顶点 (1, 6)，最小值 6 ＞ 0，抛物线与 x 轴没有交点</div>
+</figure>
+</div>
+
+<div class="box solution"><span class="label">第五步：新题完整解析</span>
+<p><b>（1）</b>由对称轴为直线 x = 1，得 −b / (2a) = 1，即 <b>b = −2a</b>．<br>
+把 A(−1, 10)、B(2, 7) 代入 y = ax² + bx + c：<br>
+a − b + c = 10；4a + 2b + c = 7．将 b = −2a 代入：3a + c = 10；c = 7．<br>
+代回得 3a = 3，<b>a = 1</b>，b = −2．∴ 这个二次函数的解析式为 <span class="ans">y = x² − 2x + 7</span>．<br>
+（核验：y(−1) = 1 + 2 + 7 = 10 ✓，y(2) = 4 − 4 + 7 = 7 ✓，对称轴 x = 1 ✓——三条件恰好相容，无多余矛盾。）</p>
+<p><b>（2）</b>与 x 轴交点个数由判别式决定：<br>
+Δ = b² − 4ac = (−2)² − 4 × 1 × 7 = 4 − 28 = <b>−24 ＜ 0</b>，<br>
+∴ 该抛物线与 x 轴<span class="ans">没有交点</span>．（代数旁证：y = x² − 2x + 7 = (x − 1)² + 6 ≥ 6 ＞ 0，抛物线整体在 x 轴上方。）</p>
+<p><b>考查点</b>：对称轴的代数表达（−b / 2a）｜条件的等价转化｜判别式与交点个数。<br>
+<b>策略对应</b>：Ox（条件换替身）+ 1即4（子命题拆解与相容性检查）+ 反过来的"判断题"表述（第(2)问）。</p>
+</div>
+
+<div class="verify">✅ 验证记录：a = 1, b = −2, c = 7（sympy 解方程组确认）；y(−1) = 10, y(2) = 7, 对称轴 x = 1；Δ = −24 ＜ 0，(x − 1)² + 6 ≥ 6 双路径确认无交点。</div>
+
+<!-- ================= 附录 ================= -->
+<h2>附：试卷格式编排规范（排卷时直接对照）</h2>
+<p>1．<b>选择 / 填空题</b>：陈述句 + 句号用"．"结尾；填空用下划线；选择题选项一行排开，每题 2 分（模拟值）。<br>
+2．<b>解答题</b>：坐标系统一开头交代"在平面直角坐标系 xOy 中"；函数带定义域声明（k ≠ 0 / m 为常数）；设问分（1）（2）编号，开放题加"直接写出"，图象题加"结合函数图象"——这些话术是北京卷的<b>判分约定信号</b>（"直接写出" = 不要求过程分，"结合图象" = 必须体现数形结合）。<br>
+3．<b>条件信息量的自检</b>（出题人红线）：待定系数类题，条件个数必须 = 未知量个数，且解出后必须<b>回代核验相容</b>——不相容的题是废题。<br>
+4．<b>含参题红线</b>：参数范围结论必须验证边界点开闭。<br>
+5．<b>图形红线</b>：题面出现"结合函数图象 / 观察图象 / 如图"字样的题，<b>必须配图</b>，且图中标注的坐标、位置须与解析数值一致。</p>
+
+<div class="footnote">本文件为可打印 HTML：浏览器打开后 Ctrl/Cmd + P 即可打印或另存为 PDF，版式已按 A4 固定。所有图象为按解析数值精确绘制的矢量图（SVG），打印不失真。</div>
+
+<script>
+(function () {
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, opts) {
+    opts = opts || {};
+    var t = el("text", { x: x, y: y, "font-size": opts.fs || 12,
+      fill: opts.fill || "#1a1a1a",
+      "text-anchor": opts.anchor || "middle",
+      "font-family": "PingFang SC, Hiragino Sans GB, sans-serif",
+      "font-weight": opts.fw || "normal" }, parent);
+    t.textContent = s;
+    return t;
+  }
+  // 主绘图函数
+  function draw(container, cfg) {
+    var W = cfg.w || 520, H = cfg.h || 400, pad = 30;
+    var xmin = cfg.xmin, xmax = cfg.xmax, ymin = cfg.ymin, ymax = cfg.ymax;
+    function sx(x) { return pad + (x - xmin) / (xmax - xmin) * (W - 2 * pad); }
+    function sy(y) { return H - pad - (y - ymin) / (ymax - ymin) * (H - 2 * pad); }
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H });
+    // 网格
+    var gx0 = Math.ceil(xmin), gx1 = Math.floor(xmax);
+    var gy0 = Math.ceil(ymin), gy1 = Math.floor(ymax);
+    for (var i = gx0; i <= gx1; i++) {
+      el("line", { x1: sx(i), y1: sy(ymin), x2: sx(i), y2: sy(ymax), stroke: "#e3e7ec", "stroke-width": 1 }, svg);
+    }
+    for (var j = gy0; j <= gy1; j++) {
+      el("line", { x1: sx(xmin), y1: sy(j), x2: sx(xmax), y2: sy(j), stroke: "#e3e7ec", "stroke-width": 1 }, svg);
+    }
+    // 阴影区域（两函数之间，x 从 a 到 b）
+    if (cfg.shade) {
+      var pts = [], s = cfg.shade, N = 120;
+      for (var q = 0; q <= N; q++) {
+        var xv = s.a + (s.b - s.a) * q / N;
+        pts.push(sx(xv) + "," + sy(s.f1(xv)));
+      }
+      for (var q2 = N; q2 >= 0; q2--) {
+        var xv2 = s.a + (s.b - s.a) * q2 / N;
+        pts.push(sx(xv2) + "," + sy(s.f2(xv2)));
+      }
+      el("polygon", { points: pts.join(" "), fill: "#7fb3d5", opacity: 0.25 }, svg);
+    }
+    // 对称轴虚线
+    if (cfg.axisDash !== undefined) {
+      el("line", { x1: sx(cfg.axisDash), y1: sy(ymin), x2: sx(cfg.axisDash), y2: sy(ymax),
+        stroke: "#888", "stroke-width": 1.2, "stroke-dasharray": "5,4" }, svg);
+      txt(svg, sx(cfg.axisDash) + 4, sy(ymax) + 12, "x = " + cfg.axisDashLabel, { fs: 11.5, fill: "#555", anchor: "start" });
+    }
+    // 曲线
+    cfg.fns.forEach(function (fn) {
+      var d = "", pen = false, N = 400;
+      for (var q = 0; q <= N; q++) {
+        var xv = xmin + (xmax - xmin) * q / N;
+        var yv = fn.f(xv);
+        if (!isFinite(yv) || yv < ymin - 1 || yv > ymax + 1) { pen = false; continue; }
+        d += (pen ? " L " : " M ") + sx(xv).toFixed(2) + " " + sy(yv).toFixed(2);
+        pen = true;
+      }
+      el("path", { d: d, fill: "none", stroke: fn.color, "stroke-width": 2 }, svg);
+      // 函数标签
+      if (fn.label) {
+        var lx = sx(fn.lx), ly = sy(fn.f(fn.lx));
+        txt(svg, lx, ly + (fn.dy || -8), fn.label, { fs: 12.5, fill: fn.color, anchor: fn.anchor || "start", fw: 600 });
+      }
+    });
+    // 坐标轴（带箭头）
+    var x0 = Math.max(xmin, Math.min(xmax, 0)), y0 = Math.max(ymin, Math.min(ymax, 0));
+    el("line", { x1: sx(xmin), y1: sy(y0), x2: sx(xmax) + 8, y2: sy(y0), stroke: "#1a1a1a", "stroke-width": 1.4 }, svg);
+    el("path", { d: "M " + (sx(xmax) + 8) + " " + sy(y0) + " l -8 -3.5 l 0 7 Z", fill: "#1a1a1a" }, svg);
+    el("line", { x1: sx(x0), y1: sy(ymax) + 8, x2: sx(x0), y2: sy(ymin) - 8, stroke: "#1a1a1a", "stroke-width": 1.4 }, svg);
+    el("path", { d: "M " + sx(x0) + " " + (sy(ymin) - 8) + " l -3.5 8 l 7 0 Z", fill: "#1a1a1a" }, svg);
+    txt(svg, sx(xmax) + 10, sy(y0) + 16, "x", { fs: 13, fw: 600, anchor: "start" });
+    txt(svg, sx(x0) + 14, sy(ymax) + 2, "y", { fs: 13, fw: 600, anchor: "start" });
+    txt(svg, sx(x0) - 10, sy(y0) + 14, "O", { fs: 12 });
+    // 刻度（跳过 0 与重叠）
+    for (var i2 = gx0; i2 <= gx1; i2++) {
+      if (i2 === 0) continue;
+      if (cfg.xticks && cfg.xticks.indexOf(i2) < 0) continue;
+      txt(svg, sx(i2), sy(y0) + 15, String(i2), { fs: 10.5, fill: "#555" });
+      el("line", { x1: sx(i2), y1: sy(y0) - 3, x2: sx(i2), y2: sy(y0) + 3, stroke: "#1a1a1a", "stroke-width": 1 }, svg);
+    }
+    for (var j2 = gy0; j2 <= gy1; j2++) {
+      if (j2 === 0) continue;
+      if (cfg.yticks && cfg.yticks.indexOf(j2) < 0) continue;
+      txt(svg, sx(x0) - 10, sy(j2) + 4, String(j2), { fs: 10.5, fill: "#555" });
+      el("line", { x1: sx(x0) - 3, y1: sy(j2), x2: sx(x0) + 3, y2: sy(j2), stroke: "#1a1a1a", "stroke-width": 1 }, svg);
+    }
+    // 标注点
+    (cfg.points || []).forEach(function (p) {
+      var px = sx(p.x), py = sy(p.y);
+      if (p.hollow) {
+        el("circle", { cx: px, cy: py, r: 4.5, fill: "#fff", stroke: p.color || "#1a1a1a", "stroke-width": 1.6 }, svg);
+      } else {
+        el("circle", { cx: px, cy: py, r: 4, fill: p.color || "#c0392b" }, svg);
+      }
+      if (p.label) {
+        txt(svg, px + (p.dx || 0), py + (p.dy || -10), p.label, { fs: 12, fill: p.color || "#1a1a1a", fw: 600 });
+      }
+      if (p.dashedToX) {
+        el("line", { x1: px, y1: py, x2: px, y2: sy(0), stroke: "#aaa", "stroke-width": 1, "stroke-dasharray": "3,3" }, svg);
+      }
+      if (p.dashedToY) {
+        el("line", { x1: px, y1: py, x2: sx(0), y2: py, stroke: "#aaa", "stroke-width": 1, "stroke-dasharray": "3,3" }, svg);
+      }
+    });
+    // 附加文字
+    (cfg.notes || []).forEach(function (n) {
+      txt(svg, sx(n.x), sy(n.y), n.s, { fs: n.fs || 11.5, fill: n.fill || "#555", anchor: n.anchor || "middle" });
+    });
+    container.appendChild(svg);
+  }
+
+  var plots = {
+    // 图1：案例1 新题21 y=-x+6, A(1,5) B(3,3) C(-2,4)
+    c1: {
+      w: 520, h: 380, xmin: -5, xmax: 8, ymin: -3, ymax: 9,
+      fns: [{ f: function (x) { return -x + 6; }, color: "#1a5c8a", label: "y = −x + 6", lx: 4.6, dy: -10, anchor: "start" }],
+      points: [
+        { x: 1, y: 5, label: "A(1, 5)", dx: -8, dy: -10, dashedToX: true, dashedToY: true },
+        { x: 3, y: 3, label: "B(3, 3)", dx: 14, dy: -8, dashedToX: true, dashedToY: true },
+        { x: -2, y: 4, label: "C(−2, 4)", dx: -14, dy: 18, color: "#c0392b" }
+      ],
+      notes: [{ x: -2.6, y: 4.9, s: "y(−2)=8≠4", fill: "#c0392b", fs: 11, anchor: "end" }]
+    },
+    // 图2：案例2 新题23 y=-x+3 与 y=2x, 阴影 x<1
+    c2: {
+      w: 520, h: 400, xmin: -2.5, xmax: 4.5, ymin: -4, ymax: 6,
+      fns: [
+        { f: function (x) { return 2 * x; }, color: "#c0392b", label: "y = 2x", lx: 3.2, dy: -8, anchor: "start" },
+        { f: function (x) { return -x + 3; }, color: "#1a5c8a", label: "y = −x + 3", lx: 3.4, dy: 18, anchor: "start" }
+      ],
+      shade: { a: -2.5, b: 1, f1: function (x) { return -x + 3; }, f2: function (x) { return 2 * x; } },
+      points: [{ x: 1, y: 2, label: "P(1, 2)", dx: 22, dy: -4 }],
+      notes: [
+        { x: -1.4, y: 3.4, s: "x＜1 时", fill: "#1a5c8a", fs: 11.5 },
+        { x: -1.4, y: 2.5, s: "−x+3 在 2x 上方", fill: "#1a5c8a", fs: 11.5 }
+      ]
+    },
+    // 图3：案例3 原题 y=-x²+2x+3, A(-1.5,-2.25) B(-0.5,1.75) C(1.5,2.25) C'(0.5,2.25)
+    c3: {
+      w: 540, h: 400, xmin: -3, xmax: 5, ymin: -4.5, ymax: 5.5,
+      fns: [{ f: function (x) { return -x * x + 2 * x + 3; }, color: "#1a5c8a", label: "y = −x² + 2x + 3", lx: 3.6, dy: -6, anchor: "start" }],
+      axisDash: 1, axisDashLabel: "1",
+      points: [
+        { x: -1.5, y: -2.25, label: "A(−3/2, y₁)", dx: -6, dy: 18 },
+        { x: -0.5, y: 1.75, label: "B(−1/2, y₂)", dx: -8, dy: -10 },
+        { x: 1.5, y: 2.25, label: "C(3/2, y₃)", dx: 10, dy: -10 },
+        { x: 0.5, y: 2.25, label: "C′(1/2, y₃)", dx: -6, dy: -12, hollow: true, color: "#2e7d4f" }
+      ],
+      notes: [{ x: 1, y: -3.4, s: "C 与 C′ 关于对称轴对称，y₃ = y(1/2)", fill: "#2e7d4f", fs: 11.5 }]
+    },
+    // 图4：案例3 新题26 m=1: y=x²-2x+2, A(-1,5) B(2,2)
+    c4: {
+      w: 520, h: 400, xmin: -3, xmax: 4.5, ymin: -1, ymax: 8,
+      fns: [{ f: function (x) { return x * x - 2 * x + 2; }, color: "#1a5c8a", label: "y = x² − 2x + 2（m = 1）", lx: 2.2, dy: 20, anchor: "start" }],
+      axisDash: 1, axisDashLabel: "1",
+      points: [
+        { x: -1, y: 5, label: "A(−1, 5)", dx: -10, dy: -10, dashedToX: true },
+        { x: 2, y: 2, label: "B(2, 2)", dx: 14, dy: -6, dashedToX: true }
+      ],
+      notes: [
+        { x: -1, y: 2.1, s: "距轴 2", fill: "#c0392b", fs: 11 },
+        { x: 1.6, y: 3.4, s: "距轴 1", fill: "#2e7d4f", fs: 11 }
+      ]
+    },
+    // 图5：案例4 新题24 y=x²-2x+3, A(0,3) B(2,3) 顶点(1,2)
+    c5: {
+      w: 520, h: 380, xmin: -1.8, xmax: 3.8, ymin: -1, ymax: 7,
+      fns: [{ f: function (x) { return x * x - 2 * x + 3; }, color: "#1a5c8a", label: "y = x² − 2x + 3", lx: 2.6, dy: 20, anchor: "start" }],
+      axisDash: 1, axisDashLabel: "1",
+      points: [
+        { x: 0, y: 3, label: "A(0, 3)", dx: -14, dy: -8, dashedToY: true },
+        { x: 2, y: 3, label: "B(2, 3)", dx: 14, dy: -8, dashedToX: true, dashedToY: true },
+        { x: 1, y: 2, label: "顶点(1, 2)", dx: 4, dy: 20 }
+      ],
+      notes: [{ x: 1.7, y: 4.6, s: "A、B 纵坐标相等 → 轴 x = 1", fill: "#2e7d4f", fs: 11.5 }]
+    },
+    // 图6：案例5 新题25 y=x²-2x+7 顶点(1,6) 无交点
+    c6: {
+      w: 520, h: 400, xmin: -1.5, xmax: 3.5, ymin: -2, ymax: 12,
+      xticks: [-1, 1, 2, 3], yticks: [2, 4, 6, 8, 10],
+      fns: [{ f: function (x) { return x * x - 2 * x + 7; }, color: "#1a5c8a", label: "y = x² − 2x + 7", lx: 2.4, dy: 16, anchor: "start" }],
+      axisDash: 1, axisDashLabel: "1",
+      points: [{ x: 1, y: 6, label: "顶点(1, 6)", dx: 6, dy: -8 }],
+      notes: [{ x: 0.1, y: 9.5, s: "(x−1)² + 6 ≥ 6 ＞ 0", fill: "#2e7d4f", fs: 11.5 },
+              { x: 2.4, y: 1.2, s: "Δ = −24 ＜ 0，与 x 轴无交点", fill: "#c0392b", fs: 11.5 }]
+    }
+  };
+
+  document.querySelectorAll("[data-plot]").forEach(function (div) {
+    var cfg = plots[div.getAttribute("data-plot")];
+    if (cfg) draw(div, cfg);
+  });
+})();
+</script>
+</body>
+</html>

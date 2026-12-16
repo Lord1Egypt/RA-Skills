@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "contract_version": "1.0",
-  "generated_at": "2026-12-06",
+  "generated_at": "2026-12-14",
   "sources": [
     {
       "source_id": "nist-nice-2-2-0",
@@ -107,7 +107,7 @@
       "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
       "published_at": null,
       "retrieved_at": "2026-12-06",
-      "last_verified_at": "2026-12-06",
+      "last_verified_at": "2026-12-14",
       "refresh_interval_days": 7,
       "stale_after_days": 14,
       "usage_policy": "facts_only",

@@ -2,7 +2,7 @@
 
 Read this when the user asks for a weekly job email, wants to change or stop it, or
 when a digest session starts you with this file. Design (and its 2026-11-02
-revision): `docs/superpowers/specs/2026-11-02-weekly-digest-design.md` (source repository).
+revision) is in the source repository, not in this package.
 
 Once a week, at the slot the user chose, an hourly check (`digest.py tick`) asks
 them in a dialog whether to run this week's digest. **Run now** opens a Terminal with

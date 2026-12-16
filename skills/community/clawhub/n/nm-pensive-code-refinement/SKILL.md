@@ -1,7 +1,7 @@
 ---
 name: code-refinement
 description: Improves code quality across duplication, efficiency, and architectural fit
-version: 1.10.3
+version: 1.10.6
 triggers:
   - refactoring
   - clean-code
@@ -10,7 +10,7 @@ triggers:
   - anti-slop
   - craft
   - code passes tests but quality is poor or before a major release
-metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/pensive", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.pensive:safety-critical-patterns", "night-market.imbue:proof-of-work", "night-market.imbue:justify", "night-market.imbue:review-core", "night-market.imbue:structured-output"]}}}
+metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/pensive", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.pensive:safety-critical-patterns", "night-market.imbue:proof-of-work", "night-market.imbue:justify-playbook", "night-market.imbue:review-core", "night-market.imbue:structured-output"]}}}
 source: claude-night-market
 source_plugin: pensive
 ---
@@ -20,7 +20,7 @@ source_plugin: pensive
 
 # Code Refinement Workflow
 
-Analyze and improve living code quality across six dimensions.
+Analyze and improve living code quality across eight dimensions.
 
 ## Quick Start
 
@@ -54,6 +54,7 @@ Analyze and improve living code quality across six dimensions.
 | 5 | Anti-Slop Patterns | `clean-code-checks` | Premature abstraction, enterprise cosplay, hollow patterns |
 | 6 | Error Handling | `clean-code-checks` | Bare excepts, swallowed errors, happy-path-only |
 | 7 | Additive Bias | `imbue:justify` | Workarounds over root fixes, test tampering, unnecessary additions |
+| 8 | Domain Terminology | `domain-terminology` | Home-grown words where the field has a standard term, overloads, synonyms |
 
 ## Plugin-Specific Patterns
 
@@ -95,6 +96,7 @@ Load modules based on refinement focus:
 - **`modules/algorithm-efficiency.md`** (~400 tokens): Complexity analysis and optimization
 - **`modules/clean-code-checks.md`** (~450 tokens): Clean code, anti-slop, error handling
 - **`modules/architectural-fit.md`** (~400 tokens): Paradigm alignment and coupling
+- **`modules/domain-terminology.md`** (~900 tokens): Field terms, safe renames
 
 Load all for thorough refinement. For focused work, load only relevant modules.
 
@@ -106,7 +108,7 @@ Load all for thorough refinement. For focused work, load only relevant modules.
 4. `refine:plan-generated`: Concrete refactoring plan with before/after
 5. `refine:evidence-captured`: Evidence appendix per `imbue:proof-of-work`
 6. `refine:findings-verified`: Citations confirmed by `citation_verifier.py`
-7. `refine:execution-complete`: All wave-listed candidates closed-or-rationale'd (only required when invocation includes "execute findings" or stronger; see Step 6)
+7. `refine:execution-complete`: All wave-listed candidates closed-or-rationale'd (only required when invocation includes "execute findings" or stronger. See Step 6.)
 
 ## Workflow
 
@@ -133,7 +135,7 @@ find . -not -path "*/.venv/*" -not -path "*/__pycache__/*" \
 ### Step 2: Dimensional Scan (`refine:scan-complete`)
 
 Load relevant modules and execute analysis per tier level.
-For dimension 7 (Additive Bias), run `Skill(imbue:justify)`
+For dimension 7 (Additive Bias), run `Skill(imbue:justify-playbook)`
 to compute the bias score, check Iron Law compliance,
 and flag unnecessary additions or workarounds.
 
@@ -144,7 +146,7 @@ Rank findings by:
 - **Effort**: Lines changed, files touched (SMALL/MEDIUM/LARGE)
 - **Risk**: Likelihood of introducing bugs (LOW/MEDIUM/HIGH)
 
-Priority = HIGH impact + SMALL effort + LOW risk first.
+Priority: HIGH impact, SMALL effort, and LOW risk first.
 
 ### Step 4: Generate Plan (`refine:plan-generated`)
 
@@ -183,6 +185,14 @@ Match the user's invocation phrasing against this table to determine execution s
 | "do not stop until complete" / "until ALL ... complete" | **No mid-task summaries** | Only declare done when synthesis has every wave-listed candidate closed-or-rationale'd |
 
 The triggers compose: `--tier 3 --execute all findings --ignore-scope-guard` means run every Wave 2 and Wave 3 candidate to closure regardless of branch size.
+
+#### Behavior check per closure
+
+A refinement claims to change no behavior. When a rewritten function's
+old version still runs, check that claim with the differential test in
+imbue's `proof-of-work/modules/verifier-integrity.md` (Guard 7): the
+differing set must be empty. The closure line records the check, or why
+none ran (a deletion, or no callable old version).
 
 #### Completion gate (when execution mode is active)
 

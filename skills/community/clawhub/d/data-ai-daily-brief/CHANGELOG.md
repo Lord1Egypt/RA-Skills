@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2026-12-15
+
+### Changed
+- **Item count 10–14 → 8–12 (Monday ≤12), with the reason stated in the skill.** The cap is derived from the WeChat Work 4096-byte message limit, not from an editorial preference: each item costs roughly 250–300 bytes for headline plus summary, so beyond ~14 items the channel truncates summaries. The skill now says so, which lets a reader retarget the number for a different channel instead of treating it as arbitrary.
+- **Pre-flight runs programmatically, not via shell `grep`.** Step 4.5 previously instructed `grep -c`, which fails on Windows hosts without coreutils and misreports Chinese filenames. Counts are now specified as Python `re` over the file.
+- **Pre-flight gained three real assertions:** per-section field-name check (a global existence check misses one section borrowing another's field names), source-URL reuse limits (≤3 items per section on a release-notes/roundup page, zero reuse across sections), and an actual WeChat byte-budget run instead of an estimate.
+- **`scripts/send_wecom.py` no longer loses item summaries silently.** Added a budget-negotiation pass: compress the verdict first, then truncate item summaries at complete clause boundaries through descending targets (200/150/100/80 bytes), then drop the footer line if the overage is ≤60 bytes, and only then drop summaries from the tail — printing a `[budget]` warning for each. Previously the script skipped any summary that did not fit, which on a 16-item day silently dropped most of the section content.
+- **`send_wecom.py` display fixes.** Section headers were emitted as raw `## A. ...` (unreliable in WeChat markdown) and item headlines were emitted unbolded; both now render as bold. The verdict was also truncated to its first sentence on every push — it is now kept whole and left to the budget pass.
+- **`send_wecom.py` accepts the current MD shape.** The takeaways block was only recognised as `## 今日...`, so a `**今日最重要的3点：**` heading caused the entire opening — takeaways and verdict both — to be dropped from the WeChat message. Both forms (and the English `**Top 3...**`/`**Verdict**` equivalents) are now recognised.
+- **WeChat-summary rule tightened.** Summaries must report the event rather than the artifact: opening with "the release notes state…" or "the official blog describes…" is now explicitly disallowed, since the source line above already carries provenance.
+
+### Added
+- **Hard Rule #11 (carried from 5.0.11): regeneration re-runs the full pre-flight.** Assertion output from a discarded draft does not carry over.
+- **Failure handling: push timeout is ambiguous, not a failure.** A timeout may mean delivery succeeded; reconcile the named channel before replaying, and treat 403 as a permission failure that should not be retried.
+- **Empty sections documented as correct output for C and D.** These boards run on a monthly cadence and are often empty in a 24h window. The skill now states that leaving them empty is right and that admission criteria are never relaxed to fill them.
+
+### Fixed
+- **Mother copy drifted behind the published version.** The local master sat at 5.0.8 while 5.0.11 was live, missing Hard Rule #11 and both failure-handling corrections. Resynced before this release.
+
 ## [5.0.0] - 2026-06-23
 
 ### Changed

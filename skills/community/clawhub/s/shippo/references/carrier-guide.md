@@ -65,7 +65,7 @@ Per-carrier nuances, requirements, and gotchas for the major carriers supported 
 
 ### Setup
 - Carrier token: `fedex`
-- Connect your own FedEx account in the Shippo dashboard or with `CreateCarrierAccount`. Call `ListCarrierAccounts` to see which FedEx accounts are active on the Shippo account.
+- Connect your own FedEx account in the Shippo dashboard. Call `ListCarrierAccounts` to see which FedEx accounts are active on the Shippo account.
 
 ### Key Details
 - **Supports DDP** via `duties_payor` field and `incoterm` = `DDP`.

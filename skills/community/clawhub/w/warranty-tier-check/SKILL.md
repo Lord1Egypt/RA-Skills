@@ -6,7 +6,7 @@ display_name: "质保档位速判"
 display_name_en: "Warranty Tier Quick Check"
 version: 1.0.0
 license: MIT
-description: 输送带投标的保固档位初判工具。你说清工况三要素（物料温度、物料类型、环境条件），本技能按四档框架（通用档/T1/T3/T4）给你「档位初判＋判定依据＋需人工确认项」三段式结论，并附可直接粘进标书的保固条款话术模板。只做初判，不做最终承诺，不替代合同评审。
+description: "Which warranty tier should your conveyor belt bid state? Give the three operating conditions and get a four-tier preliminary verdict with reasoning, clause templates, and a human-confirmation checklist."
 description_zh: "输送带投标时保固期写哪一档？报上工况三要素，30 秒给你四档初判＋依据＋话术模板，附人工确认清单防拍脑袋。"
 description_en: "Which warranty tier should your conveyor belt bid state? Give the three operating conditions and get a four-tier preliminary verdict with reasoning, clause templates, and a human-confirmation checklist."
 summary: 输送带投标保固档位初判：报工况，给档位、依据和话术模板。

@@ -1,6 +1,6 @@
 {
   "name": "weibo-diagnosis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "微博公开数据只读技能。热搜、关键词搜索、微博评论。输出结构化 JSON。",
   "keywords": [
     "weibo",
@@ -17,6 +17,21 @@
   "scripts": {
     "hot": "node scripts/weibo/hot-cli.js",
     "search": "node scripts/weibo/search-cli.js",
-    "comment": "node scripts/weibo/comment-cli.js"
-  }
+    "comment": "node scripts/weibo/comment-cli.js",
+    "test": "node --test tests/args.test.js tests/backendCodes.test.js tests/cli-gates.test.js",
+    "check-version": "node scripts/check-version.js",
+    "validate": "node scripts/pack-validate.js",
+    "check": "node scripts/pack-validate.js"
+  },
+  "files": [
+    "scripts",
+    "references",
+    "examples",
+    "tests",
+    "SKILL.md",
+    "readme.md",
+    "LICENSE",
+    "SECURITY.md",
+    "package.json"
+  ]
 }

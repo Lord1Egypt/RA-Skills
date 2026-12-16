@@ -31,7 +31,7 @@ writes it.
 
 Installing the *skill* does not install the *server*:
 `npx skills@1.9.1 add nithin554/code-crawler` delivers these instructions, and
-`npx add-mcp@2.6.1 @nithin554/code-crawler@0.1.108` — or the config below — registers the
+`npx add-mcp@2.6.1 @nithin554/code-crawler@0.1.111` — or the config below — registers the
 server that delivers the tools. Both are needed, and they are independent. The versions are
 pinned deliberately: an unpinned `npx` runs whatever the registry serves at that moment, so
 move a pin only to a release you have reviewed.
@@ -52,14 +52,14 @@ stdio MCP client takes the same command/args/env triple:
   "mcpServers": {
     "code-crawler": {
       "command": "npx",
-      "args": ["-y", "@nithin554/code-crawler@0.1.108", "serve"],
+      "args": ["-y", "@nithin554/code-crawler@0.1.111", "serve"],
       "env": { "CODECRAWLER_DB": "/absolute/path/to/index.db" }
     }
   }
 }
 ```
 
-`npx -y @nithin554/code-crawler@0.1.108` needs no prior install. If the package is already
+`npx -y @nithin554/code-crawler@0.1.111` needs no prior install. If the package is already
 installed globally, use `"command": "codecrawler"` with `"args": ["serve"]`. From a source
 checkout, point
 `"command": "node"` at `dist/index.js`, keeping `"args": ["serve"]`. `serve` is the default
@@ -69,7 +69,7 @@ Writing that JSON by hand is the slow way. `add-mcp` fills it in for whichever c
 name. Run it from inside the repository you want indexed:
 
 ```bash
-npx add-mcp@2.6.1 @nithin554/code-crawler@0.1.108 --args serve -a cursor
+npx add-mcp@2.6.1 @nithin554/code-crawler@0.1.111 --args serve -a cursor
 ```
 
 `add-mcp` writes client configuration, so run it only after the user approves the file and
@@ -117,7 +117,7 @@ missing.
 
 Once the tools appear, call `index_status` to confirm the server answers, then follow the
 bootstrap below. The CLI shares the database, so
-`npx -y @nithin554/code-crawler@0.1.108 crawl /path/to/repo` warms the index ahead of time
+`npx -y @nithin554/code-crawler@0.1.111 crawl /path/to/repo` warms the index ahead of time
 if you would rather not spend a turn on it.
 
 ## When to reach for it

@@ -8,11 +8,11 @@
 | --- | --- | --- |
 | 企业商户进件 | https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_qyshjbxxrz_kyc.md | `6606629100f94813a7a4238c8f1ffc970ec3b905d1af9487bb92baee6138822e` |
 | 个人商户进件 | https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_grshjbxxrz_kyc.md | `09862a3923b114abcf7dbc9e7545798481abc37f88b6eb64911ce7d53f9f5437` |
-| 商户业务开通 | https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_kyc.md | `42d692619bd409ae11b95b43a0badec25794316e8fa0fc6de3c02c5fa2ae4ddd` |
+| 商户业务开通 | https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_kyc.md | `3be5a32420ca837a959a269e3a8f51eaf338dd882af3406dbe69df89fe0dbc73` |
 | 图片上传 | https://paas.huifu.com/navigator/ossApi/api_shjj_shtpsc.json | `2fcb84dd1cfe0260cfa3d49b79174d2e7b8a287cdf860faa62011bfc1e8472dd` |
 | 商户详情查询 | https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_shxxxxcx_kyc.md | `3fb7115e030937181c3040f8d57c16ce8b44aa75fb78849d950af8816fc0a918` |
 | 申请状态查询 | https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_sqdztcx.md | `8c39b88e199d2c877267994172fa09de5130c47d38eb5f01147d2d1520c2bef4` |
-| 商户业务开通修改 | https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywktxg_kyc.md | `3f9e0e6b302807646b4a7a02830ef50ae4c6b90f5fab1ddea9eaeb72d12c5cf4` |
+| 商户业务开通修改 | https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywktxg_kyc.md | `7295612bcf1fbd2d982b764a8d937080608bf5608ab6133186eba3b2fe14038f` |
 | 商户基本信息修改 | https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_shjbxxxg_kyc.md | `f2146bc553eb4b1dc8c88d4487eb1b5c721468d6a8eec5be7d0ce9f086db4d6c` |
 | 商户费率信息查询 | https://paas.huifu.com/partners/api/doc/shgl/shjj/api_merchant_conf_search_cx.md | `20a3be9f505c542a716bbdad65da146f9089be05b206850c089c6df4e9ac050e` |
 | 商户状态变更 | https://paas.huifu.com/partners/api/doc/shgl/api_shgl_shztbg.md | `d2fe6ab4404abd79b3ac5f5eecffaaec9d61d245ac1a60ebccddee889535a07f` |
@@ -20,7 +20,7 @@
 | 商户多费率配置 | https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_dflpz.md | `e4b23cb9bfaf59e9a88448a890f539d7ee9cbf7002d763a7d078294053aa7473` |
 | 商户多费率配置查询 | https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_dflcx.md | `e2c0f53e77a1ef00827cc8be28ac688c068e5c8a4dc9f741845b841dcd16881a` |
 
-核验快照：`2026-11-09`。十三接口相对11-04快照有1页原文字节变化：业务开通修改的sign_start_date长度7修正为8；完整路径新增0、删除0、同路径属性变化1，总计2,258路径（请求1,301、响应777、异步180）。其余用户、扩展和子账户23份来源均未变。历史快照保持不可变。
+核验快照为 `2026-12-07`。商户业务开通与修改的请求各有两项条件说明变化。十三接口共有 2,258 条路径（请求 1,301、响应 777、异步 180）。
 
 辅助公共资料（不计入上述13个接口快照）：[基础参数汇总](https://paas.huifu.com/partners/api/doc/csfl/api_csfl.md)、[返回码](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md)、[名词解释](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_mcjs.md)。它们用于公共编码、返回码全集和术语释义，不能覆盖具体接口页的字段类型、长度、必填性、层级或通知结构。
 

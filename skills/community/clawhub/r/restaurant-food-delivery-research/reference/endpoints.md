@@ -207,25 +207,25 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `opentable_restaurant`
 
 - **HTTP:** `GET /opentable/restaurant`
-- **What:** Get an OpenTable restaurant's profile and live availability. Returns a restaurant's profile (location, cuisines, hours, price band, review summary) plus real-time bookable timeslots for the given date/time and party size.
+- **What:** Get an OpenTable restaurant's profile and, when served, live availability. Returns a restaurant's profile (location, cuisines, hours, price band, review summary). `source` says where it came from. `mobile_api` also carries bookable timeslots for the given date/time and party size. `public_page` is used when the mobile API does not serve the restaurant or does not answer within a few seconds: it has no timeslots (which says nothing about availability), ignores `date_time` and `party_size`, and has no `features` or `currency_code`. Every upstream field the typed members do not model is returned in `extras`.
 - **Params:** `date_time` (string, optional) — Reservation date/time, RFC3339-minute local format; defaults to now; `party_size` (integer, optional) — Party size, default 2; `restaurant_id` (string, **required**) — OpenTable restaurant id
 
 ### `opentable_restaurant_menus`
 
 - **HTTP:** `GET /opentable/restaurant/menus`
-- **What:** Get an OpenTable restaurant's menus. Returns the menus of one OpenTable restaurant, identified by the required `restaurant_id`. Each menu has a title, a currency and sections, and each section lists items with title, price and description. The price is returned as a string in the menu's currency, for example HK$.
+- **What:** Get an OpenTable restaurant's menus. Returns the menus of one OpenTable restaurant, identified by the required `restaurant_id`. Each menu has a title, a currency and sections, and each section lists items with title, price and description. The price is returned as a string in the menu's currency, for example HK$. Upstream fields not modelled by those members are returned in `extras`.
 - **Params:** `restaurant_id` (string, **required**) — OpenTable restaurant id
 
 ### `opentable_restaurant_reviews`
 
 - **HTTP:** `GET /opentable/restaurant/reviews`
-- **What:** Get a page of an OpenTable restaurant's diner reviews. Returns one page of diner reviews for an OpenTable restaurant, identified by the required `restaurant_id`. `page` defaults to 1 and `size` to 20. Each review has its id, author and author's metro area, reservation and posted dates, text, a recommended flag, and ratings for overall, food, service, ambience, value and noise.
+- **What:** Get a page of an OpenTable restaurant's diner reviews. Returns one page of diner reviews for an OpenTable restaurant, identified by the required `restaurant_id`. `page` defaults to 1 and `size` to 20. Each review has its id, author and author's metro area, reservation and posted dates, text, a recommended flag, and ratings for overall, food, service, ambience, value and noise. Upstream fields not modelled by those members are returned in `extras`.
 - **Params:** `page` (integer, optional) — Page number, default 1; `restaurant_id` (string, **required**) — OpenTable restaurant id; `size` (integer, optional) — Reviews per page, default 20
 
 ### `opentable_search`
 
 - **HTTP:** `GET /opentable/search`
-- **What:** Search OpenTable restaurants near a location. Searches restaurants by free-text term (cuisine, name, neighborhood) near a latitude/longitude, for a given date/time and party size, including inline live availability per result.
+- **What:** Search OpenTable restaurants near a location. Searches restaurants by free-text term (cuisine, name, neighborhood) near a latitude/longitude, for a given date/time and party size, including inline live availability per result. Upstream fields not modelled by those members are returned in `extras`.
 - **Params:** `date_time` (string, optional) — Reservation date/time, RFC3339-minute local format; defaults to now; `latitude` (number, **required**) — Search center latitude; `longitude` (number, **required**) — Search center longitude; `party_size` (integer, optional) — Party size, default 2; `size` (integer, optional) — Max results, default 10; `term` (string, **required**) — Free-text search term
 
 ## 7NOW (13)
@@ -281,8 +281,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sevennow_product`
 
 - **HTTP:** `GET /7now/product`
-- **What:** Get one 7NOW product's full reference record. Returns one product's complete reference record: description, the full nutrition panel (serving size, calories, fat, cholesterol, sodium, carbohydrates, protein, vitamins and allergen "contains" list), the declared ingredient list, the allergen statement, size and flavor variants, related products, and any attached promotions. product_id comes from GET /7now/search, /7now/catalog or /7now/category. This record is store-independent and deliberately carries no price, availability or stock -- use those three endpoints for per-store pricing and availability. An unknown product_id returns a 404.
-- **Params:** `product_id` (string, **required**) — 7NOW product id, from GET /7now/search, /7now/catalog or /7now/category.
+- **What:** Get one 7NOW product's full reference record. Returns one product's complete reference record: description, the full nutrition panel (serving size, calories, fat, cholesterol, sodium, carbohydrates, protein, vitamins and allergen "contains" list), the declared ingredient list, the allergen statement, size and flavor variants, related products, and any attached promotions. product_id comes from GET /7now/search, /7now/catalog or /7now/category. 7NOW serves product records per store, so the record also carries that store's price, availability and stock: store_id (from GET /7now/stores) picks the store and defaults to 39226. A product_id the store does not carry, or an unknown one, returns a 404.
+- **Params:** `product_id` (string, **required**) — 7NOW product id, from GET /7now/search, /7now/catalog or /7now/category.; `store_id` (string, optional) — 7NOW store id, from GET /7now/stores. Selects the store whose price, availability and promotions the record carries. Defaults to 39226.
 
 ### `sevennow_promotion`
 
@@ -433,7 +433,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `chipotle_menu`
 
 - **HTTP:** `GET /chipotle/menu`
-- **What:** Get Chipotle's national menu catalog. Returns Chipotle's restaurant-independent menu catalog -- every item it sells nationally, split into entrees, sides and drinks, with each item's category, type, primary filling and full customization tree. Takes no parameters. Prices are deliberately omitted from this response: Chipotle prices per restaurant, so the upstream returns every price as zero here, and surfacing a field of zeros would read as "free" rather than "unpriced". Use GET /chipotle/restaurant/menu for real prices.
+- **What:** Get Chipotle's national menu catalog. Returns Chipotle's restaurant-independent menu catalog -- every item it sells nationally, split into entrees, sides and drinks, with each item's category, type, primary filling and full customization tree. Takes no parameters. Prices are returned as the upstream gives them: Chipotle prices per restaurant, so every price is zero here, which means "not priced at this level", not free. Use GET /chipotle/restaurant/menu for real prices.
 - **Params:** _none_
 
 ### `chipotle_menu_metadata`
@@ -875,7 +875,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `kroger_product_reviews`
 
 - **HTTP:** `GET /kroger/product/reviews`
-- **What:** Get a Kroger product's customer reviews. Returns one page of a Kroger product's customer reviews -- review text, star rating, recommendation flag, helpful-vote counts, and customer photo URLs -- alongside the product's full star histogram. Customer display names are deliberately not returned.
+- **What:** Get a Kroger product's customer reviews. Returns one page of a Kroger product's customer reviews -- review text, star rating, recommendation flag, helpful-vote counts, and customer photo URLs -- alongside the product's full star histogram. Reviewer identity fields and every other upstream review key the typed fields do not model are returned in each review's extras.
 - **Params:** `page` (integer, optional) — One-based review page; `page_size` (integer, optional) — Reviews per page, 1-100; `upc` (string, **required**) — Kroger product UPC/id
 
 ### `kroger_products`
@@ -1447,14 +1447,14 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `starbucks_nutrition`
 
 - **HTTP:** `POST /starbucks/product/{product_number}/{form}/nutrition`
-- **What:** Recalculate nutrition for a customized Starbucks drink. Recalculates calories, fat, sugars, and protein for a customized build of a Starbucks beverage: swap the milk, change the number of espresso shots or syrup pumps, and get the real figures for that exact drink rather than the standard recipe. Starbucks only offers this for four hot espresso beverages; product_number and form must be one of 406/hot (Caffe Americano), 407/hot (Caffe Latte), 408/hot (Caffe Mocha), or 413/hot (Caramel Macchiato). Any other product returns an invalid-parameter error naming the four that work. size_sku comes from a /starbucks/product result's sizes[].sku. modifiers is the COMPLETE build, not a change-set: start from that size's default_recipe, adjust what you want, and send the whole list back; an empty list is rejected. Each modifier needs a sku, an optional quantity (defaults to 1, and is the dial that matters for countable modifiers like espresso shots), and an optional replaced_sku when substituting a pick-one slot such as the milk. This returns Starbucks' own four-value dynamic-nutrition panel, which is smaller than the full per-size panel /starbucks/product returns for the standard build.
+- **What:** Recalculate nutrition for a customized Starbucks drink. Recalculates calories, fat, sugars, and protein for a customized build of a Starbucks beverage: swap the milk, change the number of espresso shots or syrup pumps, and get the real figures for that exact drink rather than the standard recipe. Starbucks only offers this for four hot espresso beverages; product_number and form must be one of 406/hot (Caffe Americano), 407/hot (Caffe Latte), 408/hot (Caffe Mocha), or 413/hot (Caramel Macchiato). Any other product returns an invalid-parameter error naming the four that work. size_sku comes from a /starbucks/product result's sizes[].sku. modifiers is the COMPLETE build, not a change-set: start from that size's default_recipe, adjust what you want, and send the whole list back; an empty list is rejected. Each modifier needs a sku, an optional quantity (defaults to 1, and is the dial that matters for countable modifiers like espresso shots), and an optional replaced_sku when substituting a pick-one slot such as the milk. Milk temperature and milk foam entries (preparation_only in default_recipe) are accepted but not sent, because Starbucks' calculator rejects them and they do not change the figures; they come back in ignored_modifiers. A non-default milk needs replaced_sku set to the milk it replaces (e.g. 109841 for 2% Milk). Starbucks' calculator also rejects most sauces, drizzles, toppings, cold foams and powders, including the Mocha Sauce and Caramel Drizzle in the 408 and 413 default recipes; those builds return an invalid-parameter error naming the rejection rather than a 503. This returns Starbucks' own four-value dynamic-nutrition panel, which is smaller than the full per-size panel /starbucks/product returns for the standard build.
 - **Params:** `form` (string, **required**) — Product form. Only hot is supported for this endpoint; `product_number` (string, **required**) — Starbucks numeric product id. One of: 406, 407, 408, 413; `request` (object, **required**) — The size and the complete modifier build
 - **REST body:** Send the value of the MCP argument `request` directly as the JSON body; do not wrap it in a `request` property.
 
 ### `starbucks_product`
 
 - **HTTP:** `GET /starbucks/product/{product_number}/{form}`
-- **What:** Get one Starbucks product with nutrition. Returns one Starbucks product's full detail: name, description, product type, image, Rewards star cost, customization options, and every size with its own nutrition panel (serving size, calories, calories from fat, and per-fact values for total fat with saturated and trans fat subfacts, cholesterol, sodium, total carbohydrates, protein, and caffeine). product_number is the numeric id from a /starbucks/menu result or a product page URL. form is that product's form; allowed values are hot, iced, single, packaged, whole-bean, and via. store_number optionally scopes availability to one store. Starbucks does not expose dollar pricing on this surface, so no price is returned; star_cost is the Rewards star cost. market selects which country catalog to resolve against, one of us or ca, defaulting to us. Each size also carries its default_recipe, the standard build, which is the required starting point for the /starbucks/product/{product_number}/{form}/nutrition endpoint. An unknown product number, or a form that product is not sold in, returns not found.
+- **What:** Get one Starbucks product with nutrition. Returns one Starbucks product's full detail: name, description, product type, image, Rewards star cost, customization options, and every size with its own nutrition panel (serving size, calories, calories from fat, and per-fact values for total fat with saturated and trans fat subfacts, cholesterol, sodium, total carbohydrates, protein, and caffeine). product_number is the numeric id from a /starbucks/menu result or a product page URL. form is that product's form; allowed values are hot, iced, single, packaged, whole-bean, and via. store_number optionally scopes availability to one store. Starbucks does not expose dollar pricing on this surface, so no price is returned; star_cost is the Rewards star cost. market selects which country catalog to resolve against, one of us or ca, defaulting to us. Each size also carries its default_recipe, the standard build (each entry's sku is the option Starbucks flags as default, quantity is the count for countable modifiers such as espresso shots, and preparation_only marks milk temperature and foam), which is the required starting point for the /starbucks/product/{product_number}/{form}/nutrition endpoint. An unknown product number, or a form that product is not sold in, returns not found.
 - **Params:** `form` (string, **required**) — Product form. One of: hot, iced, single, packaged, whole-bean, via; `market` (string, optional) — Starbucks country site to read. One of: us, ca. Defaults to us; `product_number` (string, **required**) — Starbucks numeric product id; `store_number` (string, optional) — Starbucks store number to scope availability to, e.g. 101-54
 
 ### `starbucks_stores`

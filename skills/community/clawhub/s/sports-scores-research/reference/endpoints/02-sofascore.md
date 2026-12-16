@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**113 endpoints across 1 platform group(s).**
+**122 endpoints across 1 platform group(s).**
 
-## SofaScore (113)
+## SofaScore (122)
 
 ### `sofascore_categories`
 
@@ -21,6 +21,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sofascore/category-tournaments`
 - **What:** SofaScore competitions in a category. Returns the competitions (unique tournaments) inside one category, most followed first. Each `id` is the competition id the tournament-seasons, standings, tournament-rounds, and round-events endpoints take. Get the category `id` from the categories endpoint. An empty `tournaments` list is a valid response: some categories exist without any competitions. Returns 404 for an unknown category id.
 - **Params:** `id` (string, **required**) — Numeric SofaScore category id from the categories endpoint
+
+### `sofascore_daily_categories`
+
+- **HTTP:** `GET /sofascore/daily-categories`
+- **What:** SofaScore categories with matches on a date. Returns the categories (countries and international groupings) that have matches for a sport on a date, unchanged in `data.categories`: the category, `totalEvents`, `totalVideos`, `totalEventPlayerStatistics` and the `uniqueTournamentIds` playing that day. `timezone_offset` (UTC offset in seconds, -43200 to 50400) decides which matches fall on the date. Sport keys come from /sofascore/sports.
+- **Params:** `date` (string, **required**) — Calendar date as YYYY-MM-DD; `sport` (string, **required**) — Sport key from /sofascore/sports; `timezone_offset` (integer, optional) — UTC offset in seconds, -43200 to 50400; defaults to 0
+
+### `sofascore_default_tournaments`
+
+- **HTTP:** `GET /sofascore/default-tournaments`
+- **What:** SofaScore default competitions for a country and sport. Returns the competitions SofaScore lists by default for a country and sport, unchanged in `data.uniqueTournaments`: name, slug, colours, category, id and feature flags. `country` is a two-letter country code (GB, US, DE and other markets give different lists; an unrecognised code returns SofaScore's international default list). Sport keys come from /sofascore/sports.
+- **Params:** `country` (string, **required**) — Two-letter country code, for example GB, US, DE; `sport` (string, **required**) — Sport key from /sofascore/sports
 
 ### `sofascore_draft`
 
@@ -151,13 +163,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sofascore_event_player_statistics`
 
 - **HTTP:** `GET /sofascore/event-player-statistics`
-- **What:** SofaScore event player statistics. Returns one player's statistics inside one football match (minutes, rating, passes, duels, shots, expected goals, and more) as a snake_case metric map. The set of metrics depends on the player's position, so absent metrics are omitted rather than zero. Get `player_id` from event-lineups. Returns 404 when SofaScore has no statistics for that player in that match.
+- **What:** SofaScore event player statistics. Returns one player's statistics inside one football match (minutes, rating, passes, duels, shots, expected goals, and more) as a snake_case metric map. The set of metrics depends on the player's position, so a metric SofaScore did not record is absent rather than zero, and the player, team, root and non-numeric statistics fields the typed fields do not model are returned in `extras`. Get `player_id` from event-lineups. Returns 404 when SofaScore has no statistics for that player in that match.
 - **Params:** `id` (string, **required**) — Numeric SofaScore event (match) id; `player_id` (string, **required**) — Numeric SofaScore player id that took part in the match
 
 ### `sofascore_event_point_by_point`
 
 - **HTTP:** `GET /sofascore/event-point-by-point`
-- **What:** SofaScore event point-by-point. Returns a racket-sport match's point-by-point timeline, with sets and games in play order. Tennis sets list games and each game lists every point with the running score (`0`, `15`, `30`, `40`, `A`, or a plain count in a tie-break), the server, the game winner, a `description` of `ace` or `double_fault` where SofaScore flags it, and break point (`break_point`) or set or match point (`set_or_match_point`) markers per player. Table tennis and badminton sets list their points directly. The ace flag is a lower bound of the match's real ace count. Darts matches are not covered. Returns 404 when SofaScore has no point-by-point data for the match, which includes matches that have not started and sports without it.
+- **What:** SofaScore event point-by-point. Returns a racket-sport match's point-by-point timeline, with sets and games in play order. Tennis sets list games and each game lists every point with the running score (`0`, `15`, `30`, `40`, `A`, or a plain count in a tie-break), the server, the game winner, a `description` of `ace` or `double_fault` where SofaScore flags it, and break point (`break_point`) or set or match point (`set_or_match_point`) markers per player. Table tennis and badminton sets list their points directly. The ace flag is a lower bound of the match's real ace count. Darts matches return each set with its `legs` (every throw and score) in the set `extras`, and every level carries an `extras` object with the upstream keys the typed fields do not model. Returns 404 when SofaScore has no point-by-point data for the match, which includes matches that have not started and sports without it.
 - **Params:** `id` (string, **required**) — Numeric SofaScore event (match) id
 
 ### `sofascore_event_pregame_form`
@@ -211,7 +223,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sofascore_event_votes`
 
 - **HTTP:** `GET /sofascore/event-votes`
-- **What:** SofaScore event votes. Returns a match's community vote tallies: the match result vote (`match_result` with `home`, `away`, `total` and `draw`, where `draw` is absent for two-way sports such as basketball and tennis), both teams to score, which team scores first and who should have won (when SofaScore has opened that vote). A block that holds no votes is omitted. Returns 404 when SofaScore has no votes for the match.
+- **What:** SofaScore event votes. Returns a match's community vote tallies: the match result vote (`match_result` with `home`, `away`, `total` and `draw`, where `draw` is absent for two-way sports such as basketball and tennis), both teams to score, which team scores first and who should have won (when SofaScore has opened that vote). A block that holds no votes has no typed form and is returned verbatim in `extras`, together with every other upstream key the typed fields do not model. Returns 404 when SofaScore has no votes for the match.
 - **Params:** `id` (string, **required**) — Numeric SofaScore event (match) id
 
 ### `sofascore_live_events`
@@ -232,6 +244,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** SofaScore manager recent matches. Returns a page of the matches a manager (coach) has recently taken charge of, newest first, across all clubs they managed. Only past matches are available; SofaScore publishes no upcoming list for managers. Returns 404 for a page past the end of the manager's history.
 - **Params:** `id` (string, **required**) — Numeric SofaScore manager id; `page` (integer, optional) — Zero-based page number
 
+### `sofascore_media`
+
+- **HTTP:** `GET /sofascore/media`
+- **What:** SofaScore media for a player, team or event. Returns the media list SofaScore shows on a player, team or event page, unchanged in `data.media`: title, subtitle, video URL, thumbnail, publish time and any country restriction. `entity` selects player, team or event and `id` is the matching numeric SofaScore id. An entity without media returns 404.
+- **Params:** `entity` (string, **required**) — Entity type; `id` (string, **required**) — Numeric SofaScore id of the player, team or event
+
 ### `sofascore_mma_card`
 
 - **HTTP:** `GET /sofascore/mma-card`
@@ -243,6 +261,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sofascore/mma-schedule`
 - **What:** SofaScore MMA schedule. Returns the main event of every fight card an MMA organisation holds in one calendar month, with the card id and name, fighters (country, nickname, ranking where 0 is the champion, record), weight class, scheduled rounds, status, and for finished fights the winner, win type and final round. Find organisation ids (UFC 19906, PFL 19910, ONE 20269, Rizin 19905, Fight Nation Championship 20463, KSW 19946, OKTAGON 20258, Absolute Championship Akhmat 20254, Cage Warriors 19909, Dana White's Contender Series 20264, Brave CF 20267, Jungle Fight 20253) with sofascore-categories (sport `mma`) and sofascore-category-tournaments (category 1708). Use the `card_id` with sofascore-mma-card to read every bout. Returns 404 when the organisation has no card in that month or the id is not an MMA organisation.
 - **Params:** `month` (string, **required**) — Calendar month as YYYY-MM; `org_id` (string, **required**) — Numeric SofaScore MMA organisation id
+
+### `sofascore_newly_added_events`
+
+- **HTTP:** `GET /sofascore/newly-added-events`
+- **What:** SofaScore newly added events. Returns the events SofaScore added recently, unchanged in `data.events`: `eventId`, `homeTeamId`, `awayTeamId` and `uniqueTournamentId` for each. Use the ids with /sofascore/event, /sofascore/team and /sofascore/tournament-info to resolve names. The list is large (hundreds of entries) and changes through the day.
+- **Params:** _none_
+
+### `sofascore_news_posts`
+
+- **HTTP:** `GET /sofascore/news-posts`
+- **What:** SofaScore editorial news posts. Returns one page of SofaScore's English editorial posts, unchanged in `data` (a JSON array): id, slug, date, title, excerpt, imageUrl, `tags` and `categories` with their ids, slugs and levels. `page` is 1-based (0 is read as 1) and `per_page` is 1 to 100. `category` filters by a category slug taken from the `categories` array of a post (for example football, tennis, premier-league); an unknown slug returns an empty list. Only the English edition exists upstream.
+- **Params:** `category` (string, optional) — Category slug from the categories array of a post, for example football, tennis, premier-league; `page` (integer, optional) — 1-based page; defaults to 1; `per_page` (integer, optional) — Posts per page; defaults to 10
 
 ### `sofascore_odds_dropping`
 
@@ -421,7 +451,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sofascore_stage`
 
 - **HTTP:** `GET /sofascore/stage`
-- **What:** SofaScore motorsport and cycling stage. Returns one stage from SofaScore's stage hierarchy: a season (Formula 1 2026), an event (a Grand Prix weekend, a NASCAR race, a rally, a cycling race), a session (practice, qualifying, sprint, race) or a cycling stage. The response has its type (`Season`, `Event`, `Practice`, `Qualifying`, `Qualifying part`, `Race`, `Sprint race`, `Sprint qualifying`, `Practice part`, `Stage`), status (`finished`, `notstarted`, `canceled`), start time, country, competition, parent stage (the season of an event, the event of a session), the winner once decided, and circuit, weather and race facts where published (laps, race distance, lap record, safety car, NASCAR cautions, rally special stages, cycling route). `info` fields are omitted when not published, never zero. A season has no status. Stage ids and competition ids are different id spaces. Returns 404 for an unknown stage id.
+- **What:** SofaScore motorsport and cycling stage. Returns one stage from SofaScore's stage hierarchy: a season (Formula 1 2026), an event (a Grand Prix weekend, a NASCAR race, a rally, a cycling race), a session (practice, qualifying, sprint, race) or a cycling stage. The response has its type (`Season`, `Event`, `Practice`, `Qualifying`, `Qualifying part`, `Race`, `Sprint race`, `Sprint qualifying`, `Practice part`, `Stage`), status (`finished`, `notstarted`, `canceled`), start time, country, competition, parent stage (the season of an event, the event of a session), the winner once decided, and circuit, weather and race facts where published (laps, race distance, lap record, safety car, NASCAR cautions, rally special stages, cycling route). `info` fields are absent when SofaScore publishes none (never zero); an `info` value that is not a number, and every other upstream key the typed fields do not model (description, flag, country alpha3 and translations, competition, parent and winner details), is returned in `extras`. A season has no status. Stage ids and competition ids are different id spaces. Returns 404 for an unknown stage id.
 - **Params:** `id` (string, **required**) — Numeric SofaScore stage id from stage-schedule, stage-seasons or stage-substages
 
 ### `sofascore_stage_categories`
@@ -457,7 +487,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sofascore_stage_standings`
 
 - **HTTP:** `GET /sofascore/stage-standings`
-- **What:** SofaScore motorsport and cycling stage standings. Returns one classification of a stage. For a race or sprint it is the result (position, grid, race time, gap, interval, laps, laps led, pit stops, tyre stints, fastest lap, points, retirement status); for practice and qualifying the timing order (`time` is the best lap); for a cycling stage the stage result with time gaps; for an event the event aggregate; for a season the championship table (points, victories, races started, pole positions, podiums, fastest laps; NASCAR adds top 5, top 10 and races not finished). `competitor` returns drivers and riders, `team` returns constructors and teams, which only some seasons and events publish (verified for the Formula 1 and MotoGP seasons and the Formula 1 event; races, NASCAR, WRC and cycling return 404 for `team`). Rows are in upstream order. `position` is omitted for competitors who did not finish or set no time, and `gap` is `DNF` for a retirement. The parent session of a split qualifying has no standings; use the ids of its parts from stage-substages. Fields a classification does not publish are omitted. Returns 404 for an unknown id, a stage that has no results yet, or a kind of stage without that classification. The `type` enum accepts `competitor` and `team`.
+- **What:** SofaScore motorsport and cycling stage standings. Returns one classification of a stage. For a race or sprint it is the result (position, grid, race time, gap, interval, laps, laps led, pit stops, tyre stints, fastest lap, points, retirement status); for practice and qualifying the timing order (`time` is the best lap); for a cycling stage the stage result with time gaps; for an event the event aggregate; for a season the championship table (points, victories, races started, pole positions, podiums, fastest laps; NASCAR adds top 5, top 10 and races not finished). `competitor` returns drivers and riders, `team` returns constructors and teams, which only some seasons and events publish (verified for the Formula 1 and MotoGP seasons and the Formula 1 event; races, NASCAR, WRC and cycling return 404 for `team`). Rows are in upstream order. `position` is absent for competitors who did not finish or set no time, and `gap` is `DNF` for a retirement. The parent session of a split qualifying has no standings; use the ids of its parts from stage-substages. Fields a classification does not publish are absent, and every row, the competitor and the response carry the other upstream keys in `extras`. Returns 404 for an unknown id, a stage that has no results yet, or a kind of stage without that classification. The `type` enum accepts `competitor` and `team`.
 - **Params:** `id` (string, **required**) — Numeric SofaScore stage id of a season, event, session or cycling stage; `type` (string, **required**) — Classification kind
 
 ### `sofascore_stage_substages`
@@ -550,6 +580,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** SofaScore team season statistics. Returns a team's statistics for one competition season (goals, shots, passing, duels, discipline, and the matching conceded-side metrics) as a snake_case metric map. The `type` enum accepts `overall`, `home`, `away`, `regular_season`, and `playoffs` and defaults to `overall`; only the types listed for that season by team-statistics-seasons exist (football teams have `overall` only; basketball, ice hockey and baseball teams have `regular_season` and `playoffs`). Returns 404 when SofaScore has no statistics of that type for the combination.
 - **Params:** `id` (string, **required**) — Numeric SofaScore team id; `season` (string, **required**) — Numeric SofaScore season id from team-statistics-seasons; `tournament_id` (string, **required**) — Numeric SofaScore unique-tournament (competition) id from team-statistics-seasons; `type` (string, optional) — Statistics view
 
+### `sofascore_team_stage_races`
+
+- **HTTP:** `GET /sofascore/team-stage-races`
+- **What:** SofaScore races a stage team entered in a season. Returns the races a motorsport or cycling team entered in one stage season, unchanged in `data.races` (the stage, its status and the team's result entries). `id` is the stage-sport team id and `season` the stage season id from /sofascore/team-stage-seasons. A season the team did not take part in returns an empty `races` list.
+- **Params:** `id` (string, **required**) — Numeric SofaScore stage-sport team id; `season` (string, **required**) — Numeric stage season id from /sofascore/team-stage-seasons
+
+### `sofascore_team_stage_seasons`
+
+- **HTTP:** `GET /sofascore/team-stage-seasons`
+- **What:** SofaScore stage seasons of a motorsport or cycling team. Returns the stage seasons (for example Formula 1 2026) a motorsport or cycling team took part in, unchanged in `data.stageSeasons`: the unique stage, description, slug, year, status and dates. `id` is a stage-sport team id from /sofascore/stage-standings (type team), such as 214910 for Mercedes; football and other event-sport team ids are rejected by the upstream. Use a returned stage season id with /sofascore/team-stage-races.
+- **Params:** `id` (string, **required**) — Numeric SofaScore stage-sport team id
+
 ### `sofascore_team_statistics_seasons`
 
 - **HTTP:** `GET /sofascore/team-statistics-seasons`
@@ -585,6 +627,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sofascore/tournament-cuptree`
 - **What:** SofaScore competition knockout tree. Returns the knockout tree(s) of a cup or playoff competition season: every round with its ties, each tie's participants (team or player, seed, winner flag, the earlier tie it advanced from), result and score strings (a shoot-out is appended, such as `1 (4)`), match ids and start time, plus the final and third-place tie. Tennis competitions return two trees (main draw and qualifying). League seasons have no tree and answer 404, as does a season id that does not belong to the competition. Get `id` from search or tournaments-with-feature and `season` from tournament-seasons; pass the returned `event_ids` to the event endpoints.
 - **Params:** `id` (string, **required**) — Numeric SofaScore unique-tournament (competition) id of a cup or playoff competition; `season` (string, **required**) — Numeric SofaScore season id
+
+### `sofascore_tournament_featured_events`
+
+- **HTTP:** `GET /sofascore/tournament-featured-events`
+- **What:** SofaScore featured matches of a competition. Returns the matches SofaScore features for a competition, unchanged in `data.featuredEvents` (full event objects with tournament, teams, scores and status). `id` is the numeric unique-tournament id from /sofascore/tournaments-with-feature, /sofascore/category-tournaments or /sofascore/search-typed. An unknown competition returns 404.
+- **Params:** `id` (string, **required**) — Numeric SofaScore unique-tournament id
 
 ### `sofascore_tournament_info`
 
@@ -663,6 +711,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sofascore/tournaments-with-feature`
 - **What:** SofaScore competitions that carry a feature. Returns SofaScore's short list (up to 10) of the most followed competitions of a sport that carry one feature. The `feature` enum accepts `cuptree` (knockout tree, for tournament-cuptree), `standings` (league table), `totw` (team of the week) and `power_rankings`. The `sport` enum accepts `american-football`, `aussie-rules`, `badminton`, `bandy`, `baseball`, `basketball`, `beach-volley`, `cricket`, `darts`, `esports`, `floorball`, `football`, `futsal`, `handball`, `ice-hockey`, `minifootball`, `rugby`, `snooker`, `table-tennis`, `tennis`, `volleyball` and `waterpolo` (`mma` and `padel` are not supported). The list is fixed by SofaScore and cannot be paged or searched; a sport with no such competition returns an empty list. Use search-typed with `type` `unique_tournaments` to find other competitions.
 - **Params:** `feature` (string, **required**) — Competition feature; `sport` (string, **required**) — Sport key
+
+### `sofascore_transfer_feed`
+
+- **HTTP:** `GET /sofascore/transfer-feed`
+- **What:** SofaScore global transfer feed. Returns one page (50) of SofaScore's global transfer feed, unchanged in `data.transfers`: the player, the clubs moved from and to, the transfer type, the fee (`transferFee`, `transferFeeRaw`, `transferFeeDescription`) and the transfer date, newest first by default. Page with `page` (1-based; the upstream rejects 0). `sort=-transferFee` lists the largest fees first; no other sort is accepted. Use /sofascore/player-transfers or /sofascore/team-transfers for one player or club.
+- **Params:** `page` (integer, optional) — 1-based page of 50 transfers; defaults to 1; `sort` (string, optional) — Sort order. Empty keeps the default (newest first); -transferFee lists the largest fees first
 
 ### `sofascore_trending_events`
 

@@ -6,7 +6,7 @@ display_name: "AI 生产力体检"
 display_name_en: "AI Productivity Checkup"
 version: 1.0.0
 license: MIT
-description: "免费的 AI 生产力体检：说你每周在重复干的活，出一份体检报告——哪些环节该交给 AI、哪些别交、算力账怎么省，按优先级排好。只诊断不开药不收费。"
+description: "Free AI productivity checkup: describe your weekly routine work and get a checkup report — which steps to hand to AI, which to keep, and how to keep the compute bill lean, ranked by priority. Diagnosis only, always free."
 description_zh: "免费的 AI 生产力体检：说你每周重复干的活，出一份体检报告——哪些环节该交给 AI、哪些别交、算力账怎么省，按优先级排好。只诊断，不收费。"
 description_en: "Free AI productivity checkup: describe your weekly routine work and get a checkup report — which steps to hand to AI, which to keep, and how to keep the compute bill lean, ranked by priority. Diagnosis only, always free."
 summary: "免费的 AI 生产力体检：哪些活该交给 AI、哪些别交、算力账怎么省，一张体检报告说清。"

@@ -4,6 +4,18 @@ Version history of this skill. Current version is recorded in SKILL.md front mat
 
 ## Changelog
 
+### v4.1.0 (2026-12-14) — 新增第 5 条可溯源排障项：无头 `--command blender_mcp` 必须 `--online-mode`
+
+- 🟡 **新知识（官方 issue #82，2026-12-14T01:42+01:00，`George-Levi`，Win11 Pro + Blender 5.2.3 LTS + `blender-mcp` **1.0.2 main** + Python 3.13 + Claude Code stdio，0 评论）**，两件事都进了排障表：
+  1. **`*_for_cli` Windows stdio 挂死（#58/#60 族）在 `1.0.2 main` 上仍未修** —— 同一 `run_blender_cli()` **直接调 ≈1.5 s 返回**、**经 MCP server 调恒 120 s 超时**，报告者定位到 `mcp/blmcp/tools_helpers/blender_cli.py` 里 `subprocess.run()` **未传 `stdin=`**，子进程继承 server 正在读的 stdio 管道。给了**验证过的补丁**：`stdin=subprocess.DEVNULL`（必需）+ `creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)`（可选，免 Windows 控制台闪窗；非 Windows 为 0）。补后 `execute_blender_code_for_cli` / `get_blendfile_summary_datablocks_for_cli` 均正常。
+  2. **无头起服务必须 `--online-mode`**：background 模式下 `blender --background --command blender_mcp` 直接 `Error: Online access must be enabled in the system preferences` + `Use --online-mode …` 然后**不启动 server**。
+     - 🔬 **我方独立核实（源码层，非照抄 issue）**：本机 5.3 扩展 `lab_blender_org/mcp/__init__.py` 的 `_State.startup_online_ok_or_error()` = `if bpy.app.online_access: return True`，否则 `print("Error: …")` + `print("  Use --online-mode …")` + `return False`；4 个调用点据此跳过启动。→ **结论成立**，正解 `blender --background --online-mode --command blender_mcp`。
+     - ⚠️ 反向提醒：`--online-mode` 同时放行 Blender 其它联网行为，跑不可信脚本别顺手加。
+- 📌 **MCP 仓库快照（2026-12-14 10:0x，逐字段）**：stars **44**（43→44）/ forks **55**（54→55）/ watchers **16** / `open_issues_count` **37**（35→37，新增 **#81** + **#82**）/ `open_pr_counter` **5**（全未合并：`#48`/`#66`/`#68` mergeable、`#43`/`#47` 否）/ releases **6**（最新仍 **v1.0.3**，无 v1.0.4）/ `updated_at` 2026-09-29 / `licenses ['GPL-3.0']`。
+  - **#81「Instruction might be outdated」（2026-12-13，`Collins-5`，0 评论）不采信**：只有一句「9876 端口也许变了、我连不上」，无日志无环境；已核对本机 `mcp_to_blender_server.py` 的 `DEFAULT_HOST = "localhost"` / `DEFAULT_PORT = 9876` → **端口事实未变，零可执行信息**。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.1.0**
+- 依据：`raw/_out_i8182_1215.txt`、`raw/_mcp_issue82_1215.json`、本机扩展源码 `__init__.py:76-86`。
+
 ### v4.0.4 (2026-12-10) — 运行态事实订正（**无新增 MCP 知识**）：Blender 补丁线与 5.4 API 面快照
 
 - 🔧 **订正过期事实（2 处）**：技能里长期写「生产基准 = 5.3.0 / 兼容下限 = 5.2.4」，实际已推进 ——

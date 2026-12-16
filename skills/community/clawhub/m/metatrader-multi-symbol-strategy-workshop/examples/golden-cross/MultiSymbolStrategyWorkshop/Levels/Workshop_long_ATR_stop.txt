@@ -1,0 +1,1 @@
+position.entry - 2 * D1.atr.value

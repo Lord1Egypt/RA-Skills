@@ -1,0 +1,738 @@
+{
+ "source": "急诊与灾难医学（第4版）",
+ "total_terms": 183,
+ "terms": [
+  {
+   "term": "急诊处理",
+   "frequency": 9
+  },
+  {
+   "term": "诊断标准",
+   "frequency": 9
+  },
+  {
+   "term": "急诊",
+   "frequency": 8
+  },
+  {
+   "term": "鉴别诊断",
+   "frequency": 6
+  },
+  {
+   "term": "急救处理",
+   "frequency": 5
+  },
+  {
+   "term": "现场急救",
+   "frequency": 5
+  },
+  {
+   "term": "用药方案",
+   "frequency": 4
+  },
+  {
+   "term": "MODS",
+   "frequency": 4
+  },
+  {
+   "term": "诊断",
+   "frequency": 4
+  },
+  {
+   "term": "灾难医学",
+   "frequency": 4
+  },
+  {
+   "term": "心血管",
+   "frequency": 3
+  },
+  {
+   "term": "心肺复苏",
+   "frequency": 3
+  },
+  {
+   "term": "急救",
+   "frequency": 3
+  },
+  {
+   "term": "创伤急救",
+   "frequency": 2
+  },
+  {
+   "term": "挤压伤",
+   "frequency": 2
+  },
+  {
+   "term": "院前急救",
+   "frequency": 2
+  },
+  {
+   "term": "批量伤员",
+   "frequency": 2
+  },
+  {
+   "term": "心律失常",
+   "frequency": 2
+  },
+  {
+   "term": "液体复苏",
+   "frequency": 2
+  },
+  {
+   "term": "发热",
+   "frequency": 2
+  },
+  {
+   "term": "眩晕",
+   "frequency": 2
+  },
+  {
+   "term": "抽搐",
+   "frequency": 2
+  },
+  {
+   "term": "咯血",
+   "frequency": 2
+  },
+  {
+   "term": "毒蛇咬伤",
+   "frequency": 2
+  },
+  {
+   "term": "消化道出血",
+   "frequency": 2
+  },
+  {
+   "term": "呼吸困难",
+   "frequency": 2
+  },
+  {
+   "term": "肺栓塞",
+   "frequency": 2
+  },
+  {
+   "term": "急性中毒",
+   "frequency": 2
+  },
+  {
+   "term": "有机磷",
+   "frequency": 2
+  },
+  {
+   "term": "治疗原则",
+   "frequency": 2
+  },
+  {
+   "term": "室性心动过速",
+   "frequency": 2
+  },
+  {
+   "term": "血尿",
+   "frequency": 2
+  },
+  {
+   "term": "预防",
+   "frequency": 2
+  },
+  {
+   "term": "禁忌证",
+   "frequency": 2
+  },
+  {
+   "term": "肾内科",
+   "frequency": 2
+  },
+  {
+   "term": "危重症",
+   "frequency": 2
+  },
+  {
+   "term": "内分泌",
+   "frequency": 2
+  },
+  {
+   "term": "低血糖",
+   "frequency": 2
+  },
+  {
+   "term": "传染病防控",
+   "frequency": 2
+  },
+  {
+   "term": "公共卫生",
+   "frequency": 2
+  },
+  {
+   "term": "急性腹痛",
+   "frequency": 2
+  },
+  {
+   "term": "呕吐",
+   "frequency": 2
+  },
+  {
+   "term": "烧伤",
+   "frequency": 1
+  },
+  {
+   "term": "复合伤",
+   "frequency": 1
+  },
+  {
+   "term": "筋膜隔室综合征",
+   "frequency": 1
+  },
+  {
+   "term": "创伤评分",
+   "frequency": 1
+  },
+  {
+   "term": "分诊",
+   "frequency": 1
+  },
+  {
+   "term": "分拣",
+   "frequency": 1
+  },
+  {
+   "term": "急诊用药",
+   "frequency": 1
+  },
+  {
+   "term": "缓慢性心律失常",
+   "frequency": 1
+  },
+  {
+   "term": "起搏器",
+   "frequency": 1
+  },
+  {
+   "term": "社区获得性肺炎",
+   "frequency": 1
+  },
+  {
+   "term": "胸部影像学",
+   "frequency": 1
+  },
+  {
+   "term": "CAP",
+   "frequency": 1
+  },
+  {
+   "term": "病原体",
+   "frequency": 1
+  },
+  {
+   "term": "经验性治疗",
+   "frequency": 1
+  },
+  {
+   "term": "暴露史",
+   "frequency": 1
+  },
+  {
+   "term": "食物中毒",
+   "frequency": 1
+  },
+  {
+   "term": "病原学诊断",
+   "frequency": 1
+  },
+  {
+   "term": "肉毒中毒",
+   "frequency": 1
+  },
+  {
+   "term": "抗毒素",
+   "frequency": 1
+  },
+  {
+   "term": "感染性休克",
+   "frequency": 1
+  },
+  {
+   "term": "过敏性休克",
+   "frequency": 1
+  },
+  {
+   "term": "肾上腺素",
+   "frequency": 1
+  },
+  {
+   "term": "退热",
+   "frequency": 1
+  },
+  {
+   "term": "对症治疗",
+   "frequency": 1
+  },
+  {
+   "term": "抗感染",
+   "frequency": 1
+  },
+  {
+   "term": "经验治疗",
+   "frequency": 1
+  },
+  {
+   "term": "中枢性",
+   "frequency": 1
+  },
+  {
+   "term": "鉴别",
+   "frequency": 1
+  },
+  {
+   "term": "周围性",
+   "frequency": 1
+  },
+  {
+   "term": "HINTS",
+   "frequency": 1
+  },
+  {
+   "term": "抗癫痫",
+   "frequency": 1
+  },
+  {
+   "term": "气道",
+   "frequency": 1
+  },
+  {
+   "term": "持续状态",
+   "frequency": 1
+  },
+  {
+   "term": "抢救",
+   "frequency": 1
+  },
+  {
+   "term": "止血",
+   "frequency": 1
+  },
+  {
+   "term": "鉴别要点",
+   "frequency": 1
+  },
+  {
+   "term": "现场评估",
+   "frequency": 1
+  },
+  {
+   "term": "抗蛇毒血清",
+   "frequency": 1
+  },
+  {
+   "term": "失血量评估",
+   "frequency": 1
+  },
+  {
+   "term": "活动性出血",
+   "frequency": 1
+  },
+  {
+   "term": "内镜检查",
+   "frequency": 1
+  },
+  {
+   "term": "心电图诊断",
+   "frequency": 1
+  },
+  {
+   "term": "电复律",
+   "frequency": 1
+  },
+  {
+   "term": "尿常规",
+   "frequency": 1
+  },
+  {
+   "term": "尿三杯试验",
+   "frequency": 1
+  },
+  {
+   "term": "淹溺",
+   "frequency": 1
+  },
+  {
+   "term": "热射病",
+   "frequency": 1
+  },
+  {
+   "term": "降温治疗",
+   "frequency": 1
+  },
+  {
+   "term": "循环支持",
+   "frequency": 1
+  },
+  {
+   "term": "呼吸支持",
+   "frequency": 1
+  },
+  {
+   "term": "氧代谢",
+   "frequency": 1
+  },
+  {
+   "term": "应激性溃疡",
+   "frequency": 1
+  },
+  {
+   "term": "胃肠保护",
+   "frequency": 1
+  },
+  {
+   "term": "营养支持",
+   "frequency": 1
+  },
+  {
+   "term": "哮喘",
+   "frequency": 1
+  },
+  {
+   "term": "肺功能",
+   "frequency": 1
+  },
+  {
+   "term": "哮喘急性发作",
+   "frequency": 1
+  },
+  {
+   "term": "支气管扩张剂",
+   "frequency": 1
+  },
+  {
+   "term": "糖皮质激素",
+   "frequency": 1
+  },
+  {
+   "term": "急性尿潴留",
+   "frequency": 1
+  },
+  {
+   "term": "导尿",
+   "frequency": 1
+  },
+  {
+   "term": "膀胱造瘘",
+   "frequency": 1
+  },
+  {
+   "term": "尿潴留",
+   "frequency": 1
+  },
+  {
+   "term": "无尿",
+   "frequency": 1
+  },
+  {
+   "term": "膀胱超声",
+   "frequency": 1
+  },
+  {
+   "term": "腰背痛",
+   "frequency": 1
+  },
+  {
+   "term": "体格检查",
+   "frequency": 1
+  },
+  {
+   "term": "腰椎间盘突出症",
+   "frequency": 1
+  },
+  {
+   "term": "高原脑水肿",
+   "frequency": 1
+  },
+  {
+   "term": "转运",
+   "frequency": 1
+  },
+  {
+   "term": "氧疗",
+   "frequency": 1
+  },
+  {
+   "term": "高原病",
+   "frequency": 1
+  },
+  {
+   "term": "药物预防",
+   "frequency": 1
+  },
+  {
+   "term": "辐射事故",
+   "frequency": 1
+  },
+  {
+   "term": "分级标准",
+   "frequency": 1
+  },
+  {
+   "term": "卫生应急",
+   "frequency": 1
+  },
+  {
+   "term": "去污洗消",
+   "frequency": 1
+  },
+  {
+   "term": "核辐射救援",
+   "frequency": 1
+  },
+  {
+   "term": "少尿无尿",
+   "frequency": 1
+  },
+  {
+   "term": "高血钾",
+   "frequency": 1
+  },
+  {
+   "term": "治疗",
+   "frequency": 1
+  },
+  {
+   "term": "救援分期",
+   "frequency": 1
+  },
+  {
+   "term": "应急管理",
+   "frequency": 1
+  },
+  {
+   "term": "培训",
+   "frequency": 1
+  },
+  {
+   "term": "评分",
+   "frequency": 1
+  },
+  {
+   "term": "胸痛",
+   "frequency": 1
+  },
+  {
+   "term": "ACS",
+   "frequency": 1
+  },
+  {
+   "term": "肾功能监护",
+   "frequency": 1
+  },
+  {
+   "term": "尿量评估",
+   "frequency": 1
+  },
+  {
+   "term": "肾功能监测",
+   "frequency": 1
+  },
+  {
+   "term": "钠排泄分数",
+   "frequency": 1
+  },
+  {
+   "term": "炎症性腹痛",
+   "frequency": 1
+  },
+  {
+   "term": "危重评估",
+   "frequency": 1
+  },
+  {
+   "term": "化学烧伤",
+   "frequency": 1
+  },
+  {
+   "term": "皮肤损伤",
+   "frequency": 1
+  },
+  {
+   "term": "现场处理",
+   "frequency": 1
+  },
+  {
+   "term": "消化道灼伤",
+   "frequency": 1
+  },
+  {
+   "term": "强酸强碱",
+   "frequency": 1
+  },
+  {
+   "term": "矿难救援",
+   "frequency": 1
+  },
+  {
+   "term": "瓦斯爆炸",
+   "frequency": 1
+  },
+  {
+   "term": "安全监测",
+   "frequency": 1
+  },
+  {
+   "term": "现场撤离",
+   "frequency": 1
+  },
+  {
+   "term": "踩踏事件",
+   "frequency": 1
+  },
+  {
+   "term": "个人避险",
+   "frequency": 1
+  },
+  {
+   "term": "预防措施",
+   "frequency": 1
+  },
+  {
+   "term": "灾难伦理",
+   "frequency": 1
+  },
+  {
+   "term": "检伤分类",
+   "frequency": 1
+  },
+  {
+   "term": "资源分配",
+   "frequency": 1
+  },
+  {
+   "term": "突发公共卫生事件",
+   "frequency": 1
+  },
+  {
+   "term": "事件分级",
+   "frequency": 1
+  },
+  {
+   "term": "应急报告",
+   "frequency": 1
+  },
+  {
+   "term": "公共卫生应急",
+   "frequency": 1
+  },
+  {
+   "term": "止血带",
+   "frequency": 1
+  },
+  {
+   "term": "灾难救援",
+   "frequency": 1
+  },
+  {
+   "term": "伤员转运",
+   "frequency": 1
+  },
+  {
+   "term": "院间转运",
+   "frequency": 1
+  },
+  {
+   "term": "安全评估",
+   "frequency": 1
+  },
+  {
+   "term": "灾难心理救援",
+   "frequency": 1
+  },
+  {
+   "term": "心理干预",
+   "frequency": 1
+  },
+  {
+   "term": "精神卫生",
+   "frequency": 1
+  },
+  {
+   "term": "危机干预",
+   "frequency": 1
+  },
+  {
+   "term": "自杀预防",
+   "frequency": 1
+  },
+  {
+   "term": "社区心理服务",
+   "frequency": 1
+  },
+  {
+   "term": "海啸救援",
+   "frequency": 1
+  },
+  {
+   "term": "创伤救治",
+   "frequency": 1
+  },
+  {
+   "term": "预警疏散",
+   "frequency": 1
+  },
+  {
+   "term": "交通事故",
+   "frequency": 1
+  },
+  {
+   "term": "创伤评估",
+   "frequency": 1
+  },
+  {
+   "term": "急诊原则",
+   "frequency": 1
+  },
+  {
+   "term": "生命支持",
+   "frequency": 1
+  },
+  {
+   "term": "病情评估",
+   "frequency": 1
+  },
+  {
+   "term": "急诊流程",
+   "frequency": 1
+  },
+  {
+   "term": "动态评估",
+   "frequency": 1
+  },
+  {
+   "term": "灾难分拣",
+   "frequency": 1
+  },
+  {
+   "term": "地震救援",
+   "frequency": 1
+  },
+  {
+   "term": "自救互救",
+   "frequency": 1
+  },
+  {
+   "term": "创伤防护",
+   "frequency": 1
+  },
+  {
+   "term": "现场救援",
+   "frequency": 1
+  },
+  {
+   "term": "脊柱损伤",
+   "frequency": 1
+  },
+  {
+   "term": "伤员搬运",
+   "frequency": 1
+  },
+  {
+   "term": "病史采集",
+   "frequency": 1
+  }
+ ]
+}

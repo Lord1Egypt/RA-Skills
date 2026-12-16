@@ -15,6 +15,17 @@
 
 ---
 
+## Turn boundaries on this device
+
+After `ag init`, register once per device and assistant using `ag register NAME HOME TIER [SKILLS_ROOT] [--adapter TYPE]` (replace all uppercase tokens). Use the actual user runtime, not another agent's installation. Registration returns a proposal, not permission to modify external settings. The adapter is stored under this host's registration. Do not treat a skill on disk as an active hook.
+
+1. Confirm the host, supported version, user settings location and command interpreter. Choose `claude` for Claude Code (`~/.claude/settings.json`), `codex` for Codex (`~/.codex/hooks.json`), `gemini` for Gemini CLI (`~/.gemini/settings.json`), or `rules` for other hosts, managed/custom paths or incompatible shells. Recognized names propose the matching adapter; an explicit choice takes precedence. Do not change enterprise policy or protected system instructions.
+2. `ag hooks plan NAME` shows the proposed command and targets, not the rest of the settings. Review it with the user. Use a stable trusted installation and interpreter. A native pair authorizes future invocations of **the code at that path**, including upgrades. Check the host documentation for [Claude Code](https://code.claude.com/docs/en/hooks), [Codex](https://developers.openai.com/codex/hooks) or [Gemini CLI](https://geminicli.com/docs/hooks/reference/). Only with approval, run `ag hooks enable NAME --confirm TOKEN` using the current plan. It adds the two event groups, preserving unrelated JSON values. It may reformat the file. Respect the host's own trust prompt and reload requirements. No host directory is created. Disable before moving an installation or switching adapters: `ag hooks plan NAME --remove`, review, then `ag hooks disable NAME --confirm TOKEN`. Exact groups only; if paths changed, review stale entries manually in host settings. Never erase the user's other hooks.
+3. On hosts without a verified native pair use the proposed short instruction in an approved user-instructions field. Define `ag` as the absolute installed CLI invocation. For example: “每轮先运行 ag turn before workbuddy --session S --turn T；答复前按需保存当前任务，再运行 ag turn after workbuddy --session S --turn T。S 每会话唯一，T 每轮唯一。不要自动恢复旧任务。” Use the actual registered name. If the host forbids such rules or file access, report manual-only or unavailable. Do not assume a desktop app supports a separate IDE's hooks.
+4. Start a new conversation, complete two turns, then call `ag hooks status NAME`. Distinguish configuration, exact session+turn ID pairs (`paired`), session-only estimates (`inferred`), user-rule calls (`manual`), outstanding starts (`pending`) and observed mismatches (`gaps`). `confirmed` means the latest observed native pair had matching IDs and both groups are present, not a delivery guarantee or proof of a saved checkpoint. Entirely missed events cannot be counted. Managed policies, crashes, interruptions and host updates may prevent delivery.
+
+Native events are `UserPromptSubmit` / `Stop` or `BeforeAgent` / `AfterAgent` for Gemini. The first call in a session or a change to the core file metadata returns a short reminder. Other successful calls return an empty object. No prompt, response or transcript is saved. Local receipts track at most 64 session markers per agent/adapter/device. Trivial turns need no log. Save substantive work **before** replying; a stop handler cannot reconstruct reasoning or save an unsent checkpoint.
+
 ## Start with shared memory
 
 A request to "join" starts the shared-memory workflow. It does not authorize
@@ -37,7 +48,7 @@ ag() { python3 "$AG_SCRIPT" "$@"; }
 
 ag init <me>
 ag bootstrap <me> --no-maintenance
-printf '%s\n' "guild-check: shared context is reachable" | ag finish <me>
+printf '%s\n' "guild-check: shared context is reachable" | ag memory put guild-check --agent <me> --source onboarding
 ag recall guild-check
 ```
 
@@ -46,7 +57,7 @@ ag recall guild-check
 $AG_SCRIPT = "$env:USERPROFILE\.agent-guild\skills\agent-guild\scripts\ag.py"
 python "$AG_SCRIPT" init <me>
 python "$AG_SCRIPT" bootstrap <me> --no-maintenance
-"guild-check: shared context is reachable" | python "$AG_SCRIPT" finish <me>
+"guild-check: shared context is reachable" | python "$AG_SCRIPT" memory put guild-check --agent <me> --source onboarding
 python "$AG_SCRIPT" recall guild-check
 ```
 
@@ -60,9 +71,9 @@ To keep using this mode, register through Step 5 with tier `readonly` and
 `skills_root = platform-managed`, using your actual runtime home (or the
 `platform-managed` sentinel when no runtime home is available). Here
 `readonly` describes the absence of a runtime skill installation, not a ban
-on authorized log or memory writes. An unregistered-agent notice from
-`finish` is expected during the trial. Existing working registrations need
-not change. Report the successful memory check without claiming a runtime
+on authorized log or memory writes. In a clean trial use the demo key above;
+if it already exists, inspect it first rather than overwriting it. Register on
+each device after a major upgrade. Report the memory check without claiming a runtime
 skill trigger was verified.
 
 Without `--no-maintenance`, `bootstrap` also runs rate-limited local grooming and an online
@@ -164,7 +175,7 @@ protocol, just without atomic writes and append locking:
 Do not read project/task state or global focus on startup. On an explicit todos
 request list task metadata only; wait for user selection before reading context.
 Without the CLI, report that atomic snapshots/ownership checks are unavailable.
-Register by hand-editing `registry.json` with `"install_tier": "readonly"`.
+If the CLI cannot run, report manual-only access; defer registration until the CLI is available.
 
 Then tell the user which tier you ended on and how you verified it.
 
@@ -228,9 +239,8 @@ remote content to a shell and never bypass PowerShell execution policy.
 The local inspected CLI verifies a fixed release ZIP using its HTTPS GitHub API asset
 SHA-256 digest, or an exact-filename sidecar from the same release. No verification
 metadata means no installation. This is integrity checking through one release channel,
-not a publisher signature or independent trust root. The source security changes here
-are not a retroactive fix for the already-published `4.0.0` package; use a reviewed local
-checkout until a release contains the required modules and verification metadata.
+not a publisher signature or independent trust root. Use a reviewed local checkout
+if the release is unavailable.
 
 Report a missing runtime prerequisite only if neither route can run; do not
 send the user through a separate installation step when the package can
@@ -477,13 +487,13 @@ This honest failure is acceptable. Reporting a success you did not verify is not
 
 ## Step 5 — Register your presence
 
-Use **`Edit` (in-place patch)**, NOT `Write` (full overwrite). `~/.agent-guild/registry.json` is shared.
+Use `ag register NAME HOME TIER SKILLS_ROOT` for the current device. Follow the turn boundary review at the top of this guide. A registration is not proof that native events are enabled. Check `ag hooks status NAME` after a real turn. Never overwrite the shared registry by hand.
 
-Add or update your entry:
+The registry shape for inspection:
 
 ```json
 {
-  "protocol_version": "3.3",
+  "protocol_version": "5.0",
   "agents": {
     "<your-agent-name>": {
       "joined_at": "<ISO 8601 of first join>",
@@ -495,6 +505,7 @@ Add or update your entry:
           "skills_root": "<the actual user-extensible skills dir you installed into>",
           "install_tier": "dir-symlink|symlink|copy|readonly",
           "install_verified": "skill_list|description_echo|live_invocation|none",
+          "turn_adapter": "claude|codex|gemini|rules",
           "last_seen": "<ISO 8601 now>"
         }
       },
@@ -516,7 +527,7 @@ otherwise look broken there. Run `ag platform` to get this device's `host-id`;
 anything that is only true here (local tool paths, what is installed) belongs
 in `hosts/<host-id>/host-notes.md`. Full rules: `references/PORTABILITY.md`.
 
-The `protocol_version` field on your entry is what the runtime skill uses to detect major version drift (see `skills/agent-guild/SKILL.md` § Self-check). Don't omit it.
+`ag doctor` checks the registered protocol version. Re-register each assistant after a major upgrade.
 
 If you can't write to registry.json (no FS permission) → log it and proceed. The protocol still works without registry presence; you just won't be visible to other agents' "who's online" queries, and you'll lose the major-version-drift detection.
 
@@ -679,7 +690,7 @@ Use whole-package replacement, not an in-place merge. Before changing files:
    Keep personal settings and task data outside that directory; unexpected content blocks replacement.
 3. Copy the full source into a fresh staging directory under the **same destination parent**.
    Verify the complete manifest, `SKILL.md`, references and all runtime modules
-   (`ag.py`, `ag_tasks.py`, `ag_history.py`, `ag_retention.py`) before changing the live path.
+   (every file named by `manifest.json` under `scripts`) before changing the live path.
 4. Rename the previous protocol directory to one clearly identified code-backup location,
    then rename the verified stage to the live name. If that rename or subsequent verification
    fails, restore the previous directory before reporting failure. Do not delete the live tree first.

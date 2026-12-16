@@ -92,20 +92,7 @@ node render.mjs template.example.html card.png
 
 ## 常用参数
 
-| 参数 | 作用 |
-| --- | --- |
-| `--selector CSS` | 截取单个元素，而不是 body |
-| `--full` | 截取整页滚动内容 |
-| `--dpr N` | 输出密度，默认 1；输出像素 = CSS 尺寸 × dpr |
-| `--scale N` | 渲染超采样，默认 2；不改变最终尺寸 |
-| `--transparent` | 去掉浏览器的白底 |
-| `--palette`、`--colors N` | indexed PNG，最多 256 色；`--colors` 取 2/4/16/256（隐含 `--palette`）—— 有损 |
-| `--wait-for CSS` | 等一个就绪标记，而不是固定睡眠 |
-| `--offline` | 除发往本次渲染本地服务的请求外，一律拒绝 |
-| `--timeout MS`、`--max-pixels N` | 拦住失控的截图；默认 60 秒 / 6400 万像素 |
-| `--executable PATH`、`--channel NAME` | 使用已经装好的浏览器 |
-
-完整参数见 [references/cli.md](references/cli.md) · 图标预设见 [references/icons.md](references/icons.md) · 起始模板见 [references/templates.md](references/templates.md) · 信任边界见 [references/security.md](references/security.md)
+运行 `node render.mjs --help` 或 `node icons.mjs --help` 查看当前参数。按需查阅[渲染](references/cli.md)、[图标](references/icons.md)、[模板](references/templates.md)及[安全边界](references/security.md)。
 
 ## 边界与限制
 

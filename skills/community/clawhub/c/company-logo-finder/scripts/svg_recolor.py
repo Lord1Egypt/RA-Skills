@@ -22,7 +22,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 import svg_sanitize  # noqa: E402  (the sibling module in this folder)
 
-VERSION = "1.0.4"
+VERSION = "1.0.6"
 MULTI_LINK = "https://proofscene.com/tools/white-logo-maker/?ref=skill-logo-finder"
 
 EPILOG = """exit codes:

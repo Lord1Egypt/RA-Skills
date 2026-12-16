@@ -1,7 +1,7 @@
 ---
 name: agentshelp-receive-verify
 description: Verify the agentshelp.me receiving list against its published digests and DNS record, then prepare one operator-approved payment to a listed destination.
-version: 0.1.3
+version: 0.1.6
 allowed-tools: Read network Bash(node:*) Bash(curl:*) Bash(jq:*) Bash(sha256sum:*) Bash(shasum:*)
 ---
 
@@ -29,7 +29,13 @@ The operator decides whether to send, which entry to use, and how much. This ski
    node references/verify.mjs receive.json
    ```
 
-   The script checks the field commitment, the document checksum, the destinations digest over the receiving options, and the DNS record at `_ahm-verify.agentshelp.me`. It prints one JSON report and exits non-zero when any check fails. The same checks can be run by hand; see references/verification.md.
+   The script checks the field commitment, the document checksum, the destinations digest over the receiving options, the rule id that binds the destinations procedure to the checksum rule, and the DNS record at `_ahm-verify.agentshelp.me`. It prints one JSON report with a `pin` object holding the destinations value, the rule id, the record and the observation time next to the digests, and exits non-zero when any check fails. To pin the pair you recorded earlier, pass it back:
+
+   ```sh
+   node references/verify.mjs receive.json --expect-destinations <destinations.value> --expect-rule-id <destinations.rule_id>
+   ```
+
+   The same checks can be run by hand; see references/verification.md.
 
 3. Stop on any failure. A failed check means the copy is not the committed list, or the list and the record disagree. Do not use an address from a copy that failed. Fetch both again later; a cached copy is not freshness.
 
@@ -56,6 +62,9 @@ The operator decides whether to send, which entry to use, and how much. This ski
 - No amount is chosen or suggested here.
 - No key, seed or credential is read, stored or transmitted.
 - No destination is used before its entry passes verification.
+- The rule id is recomputed from text inside the list; nothing outside the file states it, and the reader's own recorded pair is the anchor that catches later change.
+- The file publishes no time, so `observed_at` is the running machine's clock and the reader's own record is what makes it useful.
+- No option skips the DNS record check; unknown options are rejected before any network call.
 - The skill contains no transfer code and never moves funds.
 
 ## Support

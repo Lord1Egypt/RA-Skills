@@ -1,0 +1,12 @@
+interface:
+  display_name: "【小题出海】海外B2B客户开发"
+  short_description: "按产品和市场筛选海外渠道伙伴，核对业务与资质，交付带证据、评分和核验建议的名单"
+  default_prompt: "使用 $overseas-b2b-customer-prospecting-public 根据我的产品、目标国家和渠道条件，寻找并核验海外候选公司，区分优先联系名单与复核池，交付带来源和评分依据的报告。"
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "ai-tool-center"
+      description: "小题工具中心：collect_overseas 的 Google 搜索、地图、LinkedIn 公司与岗位能力"
+      transport: "streamable_http"
+      url: "https://middle-aitool.gbotai.cn/mcp"

@@ -1,0 +1,649 @@
+{
+ "slug": "stomatology-pmph-10edition",
+ "book": "口腔科学（第10版）",
+ "version": "1.0.0",
+ "total_skills": 14,
+ "total_skus": 62,
+ "themes": [
+  {
+   "slug": "oral-anatomy-imaging",
+   "title": "口腔解剖、美学与影像检查",
+   "keywords": [
+    "口腔颌面",
+    "面神经",
+    "解剖",
+    "手术",
+    "影像学",
+    "CBCT",
+    "MRI",
+    "PET-CT",
+    "口腔美学",
+    "牙齿分析",
+    "修复",
+    "牙龈",
+    "评估"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c008_01",
+    "sku_c008_02",
+    "sku_c009_01",
+    "sku_c009_02",
+    "sku_c011_01",
+    "sku_c011_02"
+   ]
+  },
+  {
+   "slug": "dental-anesthesia",
+   "title": "口腔临床麻醉与并发症",
+   "keywords": [
+    "口腔",
+    "麻醉",
+    "解剖",
+    "口腔麻醉",
+    "晕厥",
+    "防治",
+    "过敏"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c007_02",
+    "sku_c012_01",
+    "sku_c012_02"
+   ]
+  },
+  {
+   "slug": "oral-surgery-extraction",
+   "title": "牙拔除与牙槽外科",
+   "keywords": [
+    "口腔颌面外科",
+    "牙拔除",
+    "适应证",
+    "禁忌证",
+    "口腔外科",
+    "牙根拔除",
+    "并发症防治"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c024_01",
+    "sku_c024_02",
+    "sku_c025_02"
+   ]
+  },
+  {
+   "slug": "oral-maxillofacial-infection",
+   "title": "口腔颌面部感染",
+   "keywords": [
+    "口腔颌面外科",
+    "骨坏死",
+    "诊断",
+    "感染",
+    "治疗"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c026_01",
+    "sku_c026_02"
+   ]
+  },
+  {
+   "slug": "oral-maxillofacial-trauma",
+   "title": "口腔颌面部创伤",
+   "keywords": [
+    "颌面外伤",
+    "挫伤",
+    "血肿",
+    "咬伤",
+    "感染预防",
+    "口腔颌面外科",
+    "颌面创伤",
+    "诊断",
+    "治疗"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c027_01",
+    "sku_c027_02",
+    "sku_c028_01",
+    "sku_c028_02"
+   ]
+  },
+  {
+   "slug": "maxillofacial-nerve",
+   "title": "颌面部神经疾病",
+   "keywords": [
+    "口腔颌面",
+    "神经疾病",
+    "诊断",
+    "鉴别诊断",
+    "神经科",
+    "三叉神经痛",
+    "体格检查",
+    "面瘫",
+    "治疗",
+    "手术"
+   ],
+   "sku_count": 8,
+   "skus": [
+    "sku_c031_01",
+    "sku_c031_02",
+    "sku_c031_03",
+    "sku_c031_04",
+    "sku_c031_05",
+    "sku_c031_06",
+    "sku_c032_01",
+    "sku_c032_02"
+   ]
+  },
+  {
+   "slug": "oral-cyst-salivary",
+   "title": "口腔颌面部囊肿与唾液腺疾病",
+   "keywords": [
+    "口腔颌面外科",
+    "囊肿",
+    "手术",
+    "先天性囊肿",
+    "唾液腺疾病",
+    "治疗",
+    "鉴别诊断"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c030_01",
+    "sku_c030_02",
+    "sku_c029_01",
+    "sku_c029_02"
+   ]
+  },
+  {
+   "slug": "prosthodontics-implant",
+   "title": "口腔修复与种植",
+   "keywords": [
+    "牙体缺损",
+    "修复原则",
+    "组织保护",
+    "全冠",
+    "铸造金属",
+    "适应证",
+    "种植义齿",
+    "禁忌证",
+    "口腔修复",
+    "可摘局部义齿",
+    "患者教育",
+    "全口义齿",
+    "设计",
+    "口腔外科",
+    "牙根拔除",
+    "修复"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c018_01",
+    "sku_c018_02",
+    "sku_c020_01",
+    "sku_c020_02",
+    "sku_c019_01",
+    "sku_c019_02",
+    "sku_c025_01"
+   ]
+  },
+  {
+   "slug": "periodontal-disease",
+   "title": "牙周疾病",
+   "keywords": [
+    "坏死性牙周病",
+    "急性期",
+    "治疗",
+    "鉴别诊断",
+    "牙周疾病",
+    "龈炎",
+    "妊娠期龈炎"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c016_01",
+    "sku_c016_02",
+    "sku_c015_01",
+    "sku_c015_02"
+   ]
+  },
+  {
+   "slug": "endodontics-dental-trauma",
+   "title": "牙体牙髓病与牙体非龋性疾病",
+   "keywords": [
+    "牙体",
+    "用药",
+    "预防",
+    "牙外伤",
+    "急诊",
+    "治疗",
+    "口腔",
+    "牙体牙髓",
+    "诊断"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c013_01",
+    "sku_c013_02",
+    "sku_c014_01",
+    "sku_c014_02"
+   ]
+  },
+  {
+   "slug": "oral-mucosa",
+   "title": "口腔黏膜病",
+   "keywords": [
+    "口腔黏膜病",
+    "口腔白斑病",
+    "治疗",
+    "口腔扁平苔藓"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c017_01",
+    "sku_c017_02"
+   ]
+  },
+  {
+   "slug": "orthodontics",
+   "title": "口腔正畸与儿童牙列问题",
+   "keywords": [
+    "口腔",
+    "牙列",
+    "儿童",
+    "正畸",
+    "错畸形",
+    "诊断",
+    "功能矫治",
+    "适应证",
+    "Angle III"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c007_01",
+    "sku_c021_01",
+    "sku_c021_02",
+    "sku_c022_01",
+    "sku_c022_02"
+   ]
+  },
+  {
+   "slug": "tmd",
+   "title": "颞下颌关节疾病",
+   "keywords": [
+    "口腔科",
+    "TMD",
+    "诊断",
+    "治疗",
+    "咀嚼肌",
+    "关节盘"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c023_01",
+    "sku_c023_02",
+    "sku_c023_03",
+    "sku_c023_04",
+    "sku_c023_05",
+    "sku_c023_06"
+   ]
+  },
+  {
+   "slug": "oral-prevention-systemic",
+   "title": "口腔预防与全身疾病口腔表现",
+   "keywords": [
+    "口腔保健",
+    "预防",
+    "检查",
+    "妊娠期",
+    "治疗时机",
+    "全身系统性疾病",
+    "口腔治疗",
+    "出血性疾病",
+    "内分泌疾病",
+    "感染预防"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c010_01",
+    "sku_c010_02",
+    "sku_c033_01",
+    "sku_c033_02"
+   ]
+  }
+ ],
+ "term_index": {
+  "口腔颌面": [
+   "oral-anatomy-imaging",
+   "maxillofacial-nerve"
+  ],
+  "面神经": [
+   "oral-anatomy-imaging"
+  ],
+  "解剖": [
+   "oral-anatomy-imaging",
+   "dental-anesthesia"
+  ],
+  "手术": [
+   "oral-anatomy-imaging",
+   "maxillofacial-nerve",
+   "oral-cyst-salivary"
+  ],
+  "影像学": [
+   "oral-anatomy-imaging"
+  ],
+  "CBCT": [
+   "oral-anatomy-imaging"
+  ],
+  "MRI": [
+   "oral-anatomy-imaging"
+  ],
+  "PET-CT": [
+   "oral-anatomy-imaging"
+  ],
+  "口腔美学": [
+   "oral-anatomy-imaging"
+  ],
+  "牙齿分析": [
+   "oral-anatomy-imaging"
+  ],
+  "修复": [
+   "oral-anatomy-imaging",
+   "prosthodontics-implant"
+  ],
+  "牙龈": [
+   "oral-anatomy-imaging"
+  ],
+  "评估": [
+   "oral-anatomy-imaging"
+  ],
+  "口腔解剖、美学与影像检查": [
+   "oral-anatomy-imaging"
+  ],
+  "口腔": [
+   "dental-anesthesia",
+   "endodontics-dental-trauma",
+   "orthodontics"
+  ],
+  "麻醉": [
+   "dental-anesthesia"
+  ],
+  "口腔麻醉": [
+   "dental-anesthesia"
+  ],
+  "晕厥": [
+   "dental-anesthesia"
+  ],
+  "防治": [
+   "dental-anesthesia"
+  ],
+  "过敏": [
+   "dental-anesthesia"
+  ],
+  "口腔临床麻醉与并发症": [
+   "dental-anesthesia"
+  ],
+  "口腔颌面外科": [
+   "oral-surgery-extraction",
+   "oral-maxillofacial-infection",
+   "oral-maxillofacial-trauma",
+   "oral-cyst-salivary"
+  ],
+  "牙拔除": [
+   "oral-surgery-extraction"
+  ],
+  "适应证": [
+   "oral-surgery-extraction",
+   "prosthodontics-implant",
+   "orthodontics"
+  ],
+  "禁忌证": [
+   "oral-surgery-extraction",
+   "prosthodontics-implant"
+  ],
+  "口腔外科": [
+   "oral-surgery-extraction",
+   "prosthodontics-implant"
+  ],
+  "牙根拔除": [
+   "oral-surgery-extraction",
+   "prosthodontics-implant"
+  ],
+  "并发症防治": [
+   "oral-surgery-extraction"
+  ],
+  "牙拔除与牙槽外科": [
+   "oral-surgery-extraction"
+  ],
+  "骨坏死": [
+   "oral-maxillofacial-infection"
+  ],
+  "诊断": [
+   "oral-maxillofacial-infection",
+   "oral-maxillofacial-trauma",
+   "maxillofacial-nerve",
+   "endodontics-dental-trauma",
+   "orthodontics",
+   "tmd"
+  ],
+  "感染": [
+   "oral-maxillofacial-infection"
+  ],
+  "治疗": [
+   "oral-maxillofacial-infection",
+   "oral-maxillofacial-trauma",
+   "maxillofacial-nerve",
+   "oral-cyst-salivary",
+   "periodontal-disease",
+   "endodontics-dental-trauma",
+   "oral-mucosa",
+   "tmd"
+  ],
+  "口腔颌面部感染": [
+   "oral-maxillofacial-infection"
+  ],
+  "颌面外伤": [
+   "oral-maxillofacial-trauma"
+  ],
+  "挫伤": [
+   "oral-maxillofacial-trauma"
+  ],
+  "血肿": [
+   "oral-maxillofacial-trauma"
+  ],
+  "咬伤": [
+   "oral-maxillofacial-trauma"
+  ],
+  "感染预防": [
+   "oral-maxillofacial-trauma",
+   "oral-prevention-systemic"
+  ],
+  "颌面创伤": [
+   "oral-maxillofacial-trauma"
+  ],
+  "口腔颌面部创伤": [
+   "oral-maxillofacial-trauma"
+  ],
+  "神经疾病": [
+   "maxillofacial-nerve"
+  ],
+  "鉴别诊断": [
+   "maxillofacial-nerve",
+   "oral-cyst-salivary",
+   "periodontal-disease"
+  ],
+  "神经科": [
+   "maxillofacial-nerve"
+  ],
+  "三叉神经痛": [
+   "maxillofacial-nerve"
+  ],
+  "体格检查": [
+   "maxillofacial-nerve"
+  ],
+  "面瘫": [
+   "maxillofacial-nerve"
+  ],
+  "颌面部神经疾病": [
+   "maxillofacial-nerve"
+  ],
+  "囊肿": [
+   "oral-cyst-salivary"
+  ],
+  "先天性囊肿": [
+   "oral-cyst-salivary"
+  ],
+  "唾液腺疾病": [
+   "oral-cyst-salivary"
+  ],
+  "口腔颌面部囊肿与唾液腺疾病": [
+   "oral-cyst-salivary"
+  ],
+  "牙体缺损": [
+   "prosthodontics-implant"
+  ],
+  "修复原则": [
+   "prosthodontics-implant"
+  ],
+  "组织保护": [
+   "prosthodontics-implant"
+  ],
+  "全冠": [
+   "prosthodontics-implant"
+  ],
+  "铸造金属": [
+   "prosthodontics-implant"
+  ],
+  "种植义齿": [
+   "prosthodontics-implant"
+  ],
+  "口腔修复": [
+   "prosthodontics-implant"
+  ],
+  "可摘局部义齿": [
+   "prosthodontics-implant"
+  ],
+  "患者教育": [
+   "prosthodontics-implant"
+  ],
+  "全口义齿": [
+   "prosthodontics-implant"
+  ],
+  "设计": [
+   "prosthodontics-implant"
+  ],
+  "口腔修复与种植": [
+   "prosthodontics-implant"
+  ],
+  "坏死性牙周病": [
+   "periodontal-disease"
+  ],
+  "急性期": [
+   "periodontal-disease"
+  ],
+  "牙周疾病": [
+   "periodontal-disease"
+  ],
+  "龈炎": [
+   "periodontal-disease"
+  ],
+  "妊娠期龈炎": [
+   "periodontal-disease"
+  ],
+  "牙体": [
+   "endodontics-dental-trauma"
+  ],
+  "用药": [
+   "endodontics-dental-trauma"
+  ],
+  "预防": [
+   "endodontics-dental-trauma",
+   "oral-prevention-systemic"
+  ],
+  "牙外伤": [
+   "endodontics-dental-trauma"
+  ],
+  "急诊": [
+   "endodontics-dental-trauma"
+  ],
+  "牙体牙髓": [
+   "endodontics-dental-trauma"
+  ],
+  "牙体牙髓病与牙体非龋性疾病": [
+   "endodontics-dental-trauma"
+  ],
+  "口腔黏膜病": [
+   "oral-mucosa"
+  ],
+  "口腔白斑病": [
+   "oral-mucosa"
+  ],
+  "口腔扁平苔藓": [
+   "oral-mucosa"
+  ],
+  "牙列": [
+   "orthodontics"
+  ],
+  "儿童": [
+   "orthodontics"
+  ],
+  "正畸": [
+   "orthodontics"
+  ],
+  "错畸形": [
+   "orthodontics"
+  ],
+  "功能矫治": [
+   "orthodontics"
+  ],
+  "Angle III": [
+   "orthodontics"
+  ],
+  "口腔正畸与儿童牙列问题": [
+   "orthodontics"
+  ],
+  "口腔科": [
+   "tmd"
+  ],
+  "TMD": [
+   "tmd"
+  ],
+  "咀嚼肌": [
+   "tmd"
+  ],
+  "关节盘": [
+   "tmd"
+  ],
+  "颞下颌关节疾病": [
+   "tmd"
+  ],
+  "口腔保健": [
+   "oral-prevention-systemic"
+  ],
+  "检查": [
+   "oral-prevention-systemic"
+  ],
+  "妊娠期": [
+   "oral-prevention-systemic"
+  ],
+  "治疗时机": [
+   "oral-prevention-systemic"
+  ],
+  "全身系统性疾病": [
+   "oral-prevention-systemic"
+  ],
+  "口腔治疗": [
+   "oral-prevention-systemic"
+  ],
+  "出血性疾病": [
+   "oral-prevention-systemic"
+  ],
+  "内分泌疾病": [
+   "oral-prevention-systemic"
+  ],
+  "口腔预防与全身疾病口腔表现": [
+   "oral-prevention-systemic"
+  ]
+ }
+}

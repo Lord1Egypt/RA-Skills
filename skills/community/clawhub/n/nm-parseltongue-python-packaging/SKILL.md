@@ -2,7 +2,7 @@
 name: python-packaging
 description: |
   Python package creation and PyPI distribution via pyproject.toml and entry points
-version: 1.10.3
+version: 1.10.6
 triggers:
   - python
   - packaging

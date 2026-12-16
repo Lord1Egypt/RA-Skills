@@ -1,6 +1,6 @@
 # 支付接口完整字段路径目录
 
-> 生成来源：`payment-source-lock-2026-11-04.json` 锁定的 `2026-11-04` 官方快照；共 24 个 API、3,096 个接口内完整路径。
+> 生成来源：`payment-source-lock-2026-12-08.json` 锁定的 `2026-12-08` 官方快照；共 24 个 API、3,111 个接口内完整路径。
 
 ## 目录
 
@@ -54,7 +54,7 @@
 | 聚合交易退款 | 173 | 25 | 6 |
 | 聚合交易退款查询 | 42 | 5 | 6 |
 | 对账单-v2详细API | 31 | 2 | 4 |
-| H5/PC预下单 | 333 | 48 | 6 |
+| H5/PC预下单 | 348 | 52 | 6 |
 | 支付宝小程序预下单 | 169 | 20 | 5 |
 | 微信小程序预下单 | 222 | 30 | 6 |
 | 抖音直连下单 | 126 | 12 | 6 |
@@ -72,7 +72,7 @@
 | 余额支付发送短信验证码 | 14 | 0 | 3 |
 | 余额支付 | 90 | 7 | 5 |
 
-合计：`3,096` 个接口内完整字段路径。
+合计：`3,111` 个接口内完整字段路径。
 
 ## 聚合支付下单
 
@@ -1707,7 +1707,7 @@
 ## H5/PC预下单
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hosting.md>
-- SHA-256：`60381ee32ab1529d05b881b2c944f8c3f130de17a7ad35a44977b166a7986eec`
+- SHA-256：`155edf12edb912c278985b42d6aa3b7399d39eaca8a4f0d524e470ac21d3d46b`
 
 ### 请求信封
 
@@ -1715,7 +1715,7 @@
 | --- | --- | --- | --- | --- | ---: | :---: | --- | --- |
 | `request.sys_id` | `request.sys_id` | `—（直接 JSON 路径）` | 系统号 | `String` | `32` | `Y` | 已确认 | 渠道商/商户的huifu_id ；（1）当主体为渠道商时，此字段填写渠道商huifu_id；（2）当主体为直连商户时，此字段填写商户huifu_id；示例值：[官网示例已脱敏] |
 | `request.product_id` | `request.product_id` | `—（直接 JSON 路径）` | 产品号 | `String` | `32` | `Y` | 已确认 | 汇付分配的产品号，示例值：YYZY |
-| `request.sign` | `request.sign` | `—（直接 JSON 路径）` | 加签结果 | `String` | `512` | `Y` | 已确认 | 签名，对报文整体签名；[接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `request.sign` | `request.sign` | `—（直接 JSON 路径）` | 加签结果 | `String` | `512` | `Y` | 已确认 | 签名，对报文整体签名；[接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `request.data` | `request.data` | `—（直接 JSON 路径）` | 请求数据 | `JSON` | `—` | `Y` | N/A：结构字段长度 | 业务请求参数，具体值参考API文档 |
 
 ### 请求 data
@@ -1747,14 +1747,14 @@
 | `request.data.acct_split_bunch.acct_infos[].percentage_div` | `request.data.acct_split_bunch` | `$.acct_infos[].percentage_div` | 分账百分比% | `String` | `6` | `N` | 已确认 | 示例值：23.50，表示23.50%。仅在percentage_flag=Y时起作用；acct_infos中全部分账百分比只和必须为100.00%。 |
 | `request.data.acct_split_bunch.percentage_flag` | `request.data.acct_split_bunch` | `$.percentage_flag` | 百分比分账标志 | `String` | `1` | `N` | 已确认 | Y:使用百分比分账；示例值：Y |
 | `request.data.acct_split_bunch.is_clean_split` | `request.data.acct_split_bunch` | `$.is_clean_split` | 是否净值分账 | `String` | `1` | `N` | 已确认 | Y:使用净值分账，仅在交易手续费内扣且使用百分比分账时起作用；示例值：Y |
-| `request.data.hosting_data` | `request.data.hosting_data` | `—（String(JSON) 容器）` | 统一收银台扩展参数集合 | `String` | `2000` | `Y` | 已确认 | jsonObject统一收银台扩展参数集合 |
+| `request.data.hosting_data` | `request.data.hosting_data` | `—（String(JSON) 容器）` | 统一收银台扩展参数集合 | `String` | `2000` | `Y` | 已确认 | 统一收银台扩展参数集合，jsonObject字符串 |
 | `request.data.hosting_data.project_title` | `request.data.hosting_data` | `$.project_title` | 项目标题 | `String` | `64` | `Y` | 已确认 | 用于账单页面显示；示例值：汇付收银台 |
 | `request.data.hosting_data.project_id` | `request.data.hosting_data` | `$.project_id` | 项目号 | `String` | `32` | `Y` | 已确认 | 商户创建的项目号；示例值：PROJECTID[官网示例已脱敏] |
 | `request.data.hosting_data.private_info` | `request.data.hosting_data` | `$.private_info` | 商户私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：收取服务费 |
 | `request.data.hosting_data.callback_url` | `request.data.hosting_data` | `$.callback_url` | 回调地址 | `String` | `512` | `N` | 已确认 | 若不填，支付成功后停留在当前页面，填写后跳转回指定地址；示例值：https://paas.huifu.com |
 | `request.data.hosting_data.request_type` | `request.data.hosting_data` | `$.request_type` | 请求类型 | `String` | `1` | `C` | 已确认 | P:PC页面版，默认：P；M:H5页面版；指定交易类型时必填；示例值：M |
 | `request.data.time_expire` | `request.data.time_expire` | `—（直接 JSON 路径）` | 交易失效时间 | `String` | `14` | `N` | 已确认 | 请求格式：yyyyMMddHHmmss；示例值：20220912111230；注意:为空默认失效时间为10分钟；用户在交易失效时间后完成交易有可能被关单。最终结果以异步为准；建议商户在交易量大时，或在搞营销活动时将失效时间设置短一些。 |
-| `request.data.biz_info` | `request.data.biz_info` | `—（String(JSON) 容器）` | 业务信息 | `String` | `2000` | `N` | 已确认 | jsonObject格式；交易相关的信息 |
+| `request.data.biz_info` | `request.data.biz_info` | `—（String(JSON) 容器）` | 业务信息 | `String` | `2000` | `N` | 已确认 | 交易相关的信息，jsonObject字符串 |
 | `request.data.biz_info.payer_check_ali` | `request.data.biz_info` | `$.payer_check_ali` | 付款人验证（支付宝） | `Object` | `—` | `N` | N/A：结构字段长度 | 支付宝特殊交易需验证买家信息；如彩票行业等；当前只支持AT类交易有验证功能 |
 | `request.data.biz_info.payer_check_ali.need_check_info` | `request.data.biz_info` | `$.payer_check_ali.need_check_info` | 是否提供校验身份信息 | `String` | `1` | `N` | 已确认 | T：强制校验，需要填写person_payer字段；F：不强制；示例值：T |
 | `request.data.biz_info.payer_check_ali.min_age` | `request.data.biz_info` | `$.payer_check_ali.min_age` | 允许的最小买家年龄 | `String` | `3` | `N` | 已确认 | 买家年龄必须大于等于所传数值。示例值：18；注：1. need_check_info=T 时该参数才有效，；2. min_age 为整数，必须大于等于 0 |
@@ -1858,6 +1858,15 @@
 | `request.data.fee_flag` | `request.data.fee_flag` | `—（直接 JSON 路径）` | 手续费扣款标志 | `String` | `1` | `N` | 已确认 | 1: 外扣 2: 内扣 (默认取控台配置值)；示例值：1 |
 | `request.data.channel_no` | `request.data.channel_no` | `—（直接 JSON 路径）` | 渠道号 | `String` | `32` | `N` | 已确认 | 如果交易走自有渠道请联系联调群运维人员获取；示例值:10000001 |
 | `request.data.pay_scene` | `request.data.pay_scene` | `—（直接 JSON 路径）` | 场景类型 | `String` | `2` | `N` | 已确认 | 取值参见[微信业务开通类型](https://paas.huifu.com/open/doc/api/#/api_ggcsbm?id=%E5%BE%AE%E4%BF%A1%E4%B8%9A%E5%8A%A1%E5%BC%80%E9%80%9A%E7%B1%BB%E5%9E%8B)说明；示例值:02；pay_scene需和channel_no配合使用。在指定channel_no的情况下需要传入pay_scene取值；为空取默认配置 |
+| `request.data.aggre_scene_type` | `request.data.aggre_scene_type` | `—（直接 JSON 路径）` | 聚合跳转标记 | `String` | `16` | `N` | 已确认 | 枚举值：aggr_pre_order-聚合预下单；示例值：aggr_pre_order |
+| `request.data.app_data` | `request.data.app_data` | `—（String(JSON) 容器）` | app扩展参数集合 | `String` | `2000` | `N` | 已确认 | app扩展参数；聚合封装跳转标记时上送，jsonObject字符串 |
+| `request.data.app_data.appid` | `request.data.app_data` | `$.appid` | 支付宝小程序ID | `String` | `32` | `N` | 已确认 | 支付宝小程序appid，托管支付宝小程序时上送；示例值：2088xxxxxxxx |
+| `request.data.app_data.app_schema` | `request.data.app_data` | `$.app_schema` | 小程序返回码 | `String` | `100` | `N` | 已确认 | 小程序完成支付后需要返回所填写的AppScheme，返回App必填信息。；示例值：https://callback.service.com/xx注：参数过长容易导致浏览器截取跳转地址，无法唤起收银台，限100字符。 ；**如果地址中有“+/?%#&=”字符需要进行编码操作** |
+| `request.data.app_data.private_info` | `request.data.app_data` | `$.private_info` | 私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：收取服务费 |
+| `request.data.miniapp_data` | `request.data.miniapp_data` | `—（String(JSON) 容器）` | 微信小程序扩展参数集合 | `String` | `2000` | `N` | 已确认 | 微信小程序扩展参数集合；聚合封装跳转标记时上送，jsonObject字符串 |
+| `request.data.miniapp_data.seq_id` | `request.data.miniapp_data` | `$.seq_id` | 应用ID | `String` | `64` | `N` | 已确认 | 示例值：APP_[官网示例已脱敏]；不传默认使用斗拱收银台唤起支付。；如使用自有渠道时通过控台小程序托管功能上传同主体小程序并发布代码获取应用ID填写此处。[参见图片说明](https://cloudpnrcdn.oss-cn-shanghai.aliyuncs.com/opps/imgs/hosting/%E6%94%AF%E4%BB%98%E6%89%98%E7%AE%A1%E5%BA%94%E7%94%A8ID.png) ；如使用微信插件该参数不传值。 |
+| `request.data.miniapp_data.private_info` | `request.data.miniapp_data` | `$.private_info` | 私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：备注 |
+| `request.data.miniapp_data.need_scheme` | `request.data.miniapp_data` | `$.need_scheme` | 是否生成scheme_code | `String` | `1` | `Y` | 已确认 | Y；适用于APP、短信链接、邮件、外部网页、微信内等拉起汇付小程序的业务场景时需填Y；N；通过汇付微信插件支付填N |
 
 ### 同步响应信封
 
@@ -1887,6 +1896,12 @@
 | `response.data.hosting_data.private_info` | `response.data.hosting_data` | `$.private_info` | 商户私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：收取服务费 |
 | `response.data.hosting_data.callback_url` | `response.data.hosting_data` | `$.callback_url` | 回调地址 | `String` | `512` | `N` | 已确认 | 若不填，支付成功后停留在当前页面，填写后跳转回指定地址；示例值：https://paas.huifu.com |
 | `response.data.hosting_data.request_type` | `response.data.hosting_data` | `$.request_type` | 请求类型 | `String` | `1` | `C` | 已确认 | P:PC页面版，默认：P；M:H5页面版；指定交易类型时必填；示例值：M |
+| `response.data.aggr_pre_order_data` | `response.data.aggr_pre_order_data` | `—（String(JSON) 容器）` | 聚合预下单参数集合 | `String` | `2000` | `N` | 已确认 | jsonObject聚合预下单参数集合 |
+| `response.data.aggr_pre_order_data.alipay_jump_url` | `response.data.aggr_pre_order_data` | `$.alipay_jump_url` | 支付宝跳转链接 | `String` | `256` | `N` | 已确认 | 支付宝跳转链接；示例值：[示例 alipay_jump_url] |
+| `response.data.aggr_pre_order_data.miniapp_data` | `response.data.aggr_pre_order_data` | `$.miniapp_data（String(JSON) 容器）` | 微信小程序返回集合 | `String` | `2000` | `N` | 已确认 | object格式，用于app跳转微信支付 |
+| `response.data.aggr_pre_order_data.miniapp_data.gh_id` | `response.data.aggr_pre_order_data` | `$.miniapp_data => JSON decode => $.gh_id` | 小程序原始ID | `String` | `64` | `N` | 已确认 | 示例值：[示例 gh_id] |
+| `response.data.aggr_pre_order_data.miniapp_data.path` | `response.data.aggr_pre_order_data` | `$.miniapp_data => JSON decode => $.path` | 小程序页面支付路径 | `String` | `64` | `N` | 已确认 | 示例值：pages/cashier/cashier |
+| `response.data.aggr_pre_order_data.miniapp_data.scheme_code` | `response.data.aggr_pre_order_data` | `$.miniapp_data => JSON decode => $.scheme_code` | 小程序跳转码 | `String` | `64` | `N` | 已确认 | 示例值：[示例 scheme_code]；need_scheme=N时返回空 |
 | `response.data.current_time` | `response.data.current_time` | `—（直接 JSON 路径）` | 系统响应时间 | `String` | `14` | `Y` | 已确认 | 格式：yyyyMMddHHmmss示例值：20231215090052 |
 | `response.data.time_expire` | `response.data.time_expire` | `—（直接 JSON 路径）` | 交易失效时间 | `String` | `14` | `Y` | 已确认 | 格式：yyyyMMddHHmmss；示例值：20231215090052 |
 
@@ -2070,7 +2085,7 @@
 ## 支付宝小程序预下单
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_zfbpreorder.md>
-- SHA-256：`3082194cef49961ec70fde375efd96f8a36f9427d64f9a8cfef325c48a429ef5`
+- SHA-256：`d2828309d31065554a87921e9eac494c0b78d6f91cd71beff386d0e65d5d1597`
 
 ### 请求信封
 
@@ -2078,7 +2093,7 @@
 | --- | --- | --- | --- | --- | ---: | :---: | --- | --- |
 | `request.sys_id` | `request.sys_id` | `—（直接 JSON 路径）` | 系统号 | `String` | `32` | `Y` | 已确认 | 渠道商/商户的huifu_id ；（1）当主体为渠道商时，此字段填写渠道商huifu_id；（2）当主体为直连商户时，此字段填写商户huifu_id；示例值：[官网示例已脱敏] |
 | `request.product_id` | `request.product_id` | `—（直接 JSON 路径）` | 产品号 | `String` | `32` | `Y` | 已确认 | 汇付分配的产品号，示例值：YYZY |
-| `request.sign` | `request.sign` | `—（直接 JSON 路径）` | 加签结果 | `String` | `512` | `Y` | 已确认 | 签名，对报文整体签名；[接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `request.sign` | `request.sign` | `—（直接 JSON 路径）` | 加签结果 | `String` | `512` | `Y` | 已确认 | 签名，对报文整体签名；[接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `request.data` | `request.data` | `—（直接 JSON 路径）` | 请求数据 | `JSON` | `—` | `Y` | N/A：结构字段长度 | 业务请求参数，具体值参考API文档 |
 
 ### 请求 data
@@ -2109,14 +2124,14 @@
 | `request.data.acct_split_bunch.acct_infos[].percentage_div` | `request.data.acct_split_bunch` | `$.acct_infos[].percentage_div` | 分账百分比% | `String` | `6` | `N` | 已确认 | 示例值：23.50，表示23.50%。仅在percentage_flag=Y时起作用；acct_infos中全部分账百分比只和必须为100.00%。 |
 | `request.data.acct_split_bunch.percentage_flag` | `request.data.acct_split_bunch` | `$.percentage_flag` | 百分比分账标志 | `String` | `1` | `N` | 已确认 | Y:使用百分比分账；示例值：Y |
 | `request.data.acct_split_bunch.is_clean_split` | `request.data.acct_split_bunch` | `$.is_clean_split` | 是否净值分账 | `String` | `1` | `N` | 已确认 | Y:使用净值分账，仅在交易手续费内扣且使用百分比分账时起作用；示例值：Y |
-| `request.data.hosting_data` | `request.data.hosting_data` | `—（String(JSON) 容器）` | 统一收银台扩展参数集合 | `String` | `2000` | `N` | 已确认 | jsonObject统一收银台扩展参数集合 |
+| `request.data.hosting_data` | `request.data.hosting_data` | `—（String(JSON) 容器）` | 统一收银台扩展参数集合 | `String` | `2000` | `N` | 已确认 | 统一收银台扩展参数集合，jsonObject字符串 |
 | `request.data.hosting_data.project_id` | `request.data.hosting_data` | `$.project_id` | 项目号 | `String` | `32` | `N` | 已确认 | 商户创建的项目号；示例值：PROJECTID[官网示例已脱敏] |
-| `request.data.app_data` | `request.data.app_data` | `—（[需要官方确认]：String 子表编码）` | app扩展参数集合 | `String` | `2000` | `Y` | 已确认 | app扩展参数 |
-| `request.data.app_data.appid` | `request.data.app_data` | `—（[需要官方确认]：String 子表编码）` | 支付宝小程序ID | `String` | `32` | `N` | 已确认 | 支付宝小程序appid，托管支付宝小程序时上送；示例值：2088xxxxxxxx |
-| `request.data.app_data.app_schema` | `request.data.app_data` | `—（[需要官方确认]：String 子表编码）` | 小程序返回码 | `String` | `100` | `Y` | 已确认 | 小程序完成支付后需要返回所填写的AppScheme，返回App必填信息。；示例值：https://callback.service.com/xx注：参数过长容易导致浏览器截取跳转地址，无法唤起收银台，限100字符。 ；**如果地址中有“+/?%#&=”字符需要进行编码操作** |
-| `request.data.app_data.private_info` | `request.data.app_data` | `—（[需要官方确认]：String 子表编码）` | 私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：收取服务费 |
+| `request.data.app_data` | `request.data.app_data` | `—（String(JSON) 容器）` | app扩展参数集合 | `String` | `2000` | `Y` | 已确认 | app扩展参数，jsonObject字符串 |
+| `request.data.app_data.appid` | `request.data.app_data` | `$.appid` | 支付宝小程序ID | `String` | `32` | `N` | 已确认 | 支付宝小程序appid，托管支付宝小程序时上送；示例值：2088xxxxxxxx |
+| `request.data.app_data.app_schema` | `request.data.app_data` | `$.app_schema` | 小程序返回码 | `String` | `100` | `Y` | 已确认 | 小程序完成支付后需要返回所填写的AppScheme，返回App必填信息。；示例值：https://callback.service.com/xx注：参数过长容易导致浏览器截取跳转地址，无法唤起收银台，限100字符。 ；**如果地址中有“+/?%#&=”字符需要进行编码操作** |
+| `request.data.app_data.private_info` | `request.data.app_data` | `$.private_info` | 私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：收取服务费 |
 | `request.data.time_expire` | `request.data.time_expire` | `—（直接 JSON 路径）` | 交易失效时间 | `String` | `14` | `N` | 已确认 | 请求格式：yyyyMMddHHmmss；示例值：20220912111230；注意:为空默认失效时间为10分钟；用户在交易失效时间后完成交易有可能被关单。最终结果以异步为准；建议商户在交易量大时，或在搞营销活动时将失效时间设置短一些。 |
-| `request.data.biz_info` | `request.data.biz_info` | `—（String(JSON) 容器）` | 业务信息 | `String` | `2000` | `N` | 已确认 | jsonObject格式；交易相关的信息 |
+| `request.data.biz_info` | `request.data.biz_info` | `—（String(JSON) 容器）` | 业务信息 | `String` | `2000` | `N` | 已确认 | 交易相关的信息，jsonObject字符串 |
 | `request.data.biz_info.payer_check_ali` | `request.data.biz_info` | `$.payer_check_ali` | 付款人验证（支付宝） | `Object` | `—` | `N` | N/A：结构字段长度 | 支付宝特殊交易需验证买家信息；如彩票行业等；当前只支持AT类交易有验证功能 |
 | `request.data.biz_info.payer_check_ali.need_check_info` | `request.data.biz_info` | `$.payer_check_ali.need_check_info` | 是否提供校验身份信息 | `String` | `1` | `N` | 已确认 | T：强制校验，需要填写person_payer字段；F：不强制；示例值：T |
 | `request.data.biz_info.payer_check_ali.min_age` | `request.data.biz_info` | `$.payer_check_ali.min_age` | 允许的最小买家年龄 | `String` | `3` | `N` | 已确认 | 买家年龄必须大于等于所传数值。示例值：18；注：1. need_check_info=T 时该参数才有效，；2. min_age 为整数，必须大于等于 0 |
@@ -2269,7 +2284,7 @@
 ## 微信小程序预下单
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_wxpreorder.md>
-- SHA-256：`d2d91fb6b25a2f6477b5ca1531d7bc4349b4760f63c4033d6e1b307c31ba48f6`
+- SHA-256：`29c76e1da796be73a0059421ec8fcf1a3bcd51dad06401e53b4e3b90994e984c`
 
 ### 请求信封
 
@@ -2277,7 +2292,7 @@
 | --- | --- | --- | --- | --- | ---: | :---: | --- | --- |
 | `request.sys_id` | `request.sys_id` | `—（直接 JSON 路径）` | 系统号 | `String` | `32` | `Y` | 已确认 | 渠道商/商户的huifu_id ；（1）当主体为渠道商时，此字段填写渠道商huifu_id；（2）当主体为直连商户时，此字段填写商户huifu_id；示例值：[官网示例已脱敏] |
 | `request.product_id` | `request.product_id` | `—（直接 JSON 路径）` | 产品号 | `String` | `32` | `Y` | 已确认 | 汇付分配的产品号，示例值：YYZY |
-| `request.sign` | `request.sign` | `—（直接 JSON 路径）` | 加签结果 | `String` | `512` | `Y` | 已确认 | 签名，对报文整体签名；[接口加签验签说明](https://paas.huifu.com/open/doc/guide/#/api_v2jqyq) |
+| `request.sign` | `request.sign` | `—（直接 JSON 路径）` | 加签结果 | `String` | `512` | `Y` | 已确认 | 签名，对报文整体签名；[接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `request.data` | `request.data` | `—（直接 JSON 路径）` | 请求数据 | `JSON` | `—` | `Y` | N/A：结构字段长度 | 业务请求参数，具体值参考API文档 |
 
 ### 请求 data
@@ -2301,9 +2316,9 @@
 | `request.data.sub_orders_request[].delay_acct_flag` | `request.data.sub_orders_request` | `$[].delay_acct_flag` | 是否延迟交易 | `String` | `1` | `N` | 已确认 | Y 为延迟 N为不延迟，不传默认N；示例值：Y |
 | `request.data.sub_orders_request[].sub_remark` | `request.data.sub_orders_request` | `$[].sub_remark` | 子单备注 | `String` | `255` | `N` | 已确认 | 交易后原样返回；示例值：子单备注 |
 | `request.data.split_pay_flag` | `request.data.split_pay_flag` | `—（直接 JSON 路径）` | 是否拆单支付 | `String` | `1` | `N` | 已确认 | 拆单支付标识，Y：拆单支付，N：非拆单支付，不填默认为N。商户需预开通拆单支付权限后方可使用；示例值：N |
-| `request.data.split_pay_data` | `request.data.split_pay_data` | `—（[需要官方确认]：String 子表编码）` | 拆单支付参数集合 | `String` | `2000` | `N` | 已确认 | 拆单支付参数集合 |
-| `request.data.split_pay_data.fq_mer_discount_flag` | `request.data.split_pay_data` | `—（[需要官方确认]：String 子表编码）` | 商户贴息标记 | `String` | `1` | `N` | 已确认 | 花呗分期商户补贴活动，拆单支付时生效，Y：商户全额贴息，P：商户部分贴息，不传为非商户贴息（默认）；示例值：P；选择P：商户部分贴息活动，需同时在【ali_business_params：商户业务信息】中传入支付宝约定的活动参数，参数说明详见分期支付指引文档。 |
-| `request.data.split_pay_data.ali_business_params` | `request.data.split_pay_data` | `—（[需要官方确认]：String 子表编码）` | 商户业务信息 | `String` | `1` | `N` | 已确认 | 拆单支付时生效，商户传入业务信息，具体值要和支付宝约定将商户传入信息分发给相应系统，应用于安全，营销等参数直传场景，格式为JSONObject |
+| `request.data.split_pay_data` | `request.data.split_pay_data` | `—（String(JSON) 容器）` | 拆单支付参数集合 | `String` | `2000` | `N` | 已确认 | 拆单支付参数集合，jsonObject字符串 |
+| `request.data.split_pay_data.fq_mer_discount_flag` | `request.data.split_pay_data` | `$.fq_mer_discount_flag` | 商户贴息标记 | `String` | `1` | `N` | 已确认 | 花呗分期商户补贴活动，拆单支付时生效，Y：商户全额贴息，P：商户部分贴息，不传为非商户贴息（默认）；示例值：P；选择P：商户部分贴息活动，需同时在【ali_business_params：商户业务信息】中传入支付宝约定的活动参数，参数说明详见分期支付指引文档。 |
+| `request.data.split_pay_data.ali_business_params` | `request.data.split_pay_data` | `$.ali_business_params（String(JSON) 容器）` | 商户业务信息 | `String` | `1` | `N` | 已确认 | 拆单支付时生效，商户传入业务信息，具体值要和支付宝约定将商户传入信息分发给相应系统，应用于安全，营销等参数直传场景，格式为JSONObject |
 | `request.data.acct_split_bunch` | `request.data.acct_split_bunch` | `—（String(JSON) 容器）` | 分账对象 | `String` | `2000` | `N` | 已确认 | 分账对象，jsonObject字符串，拆单支付时该字段不生效 |
 | `request.data.acct_split_bunch.acct_infos[]` | `request.data.acct_split_bunch` | `$.acct_infos[]` | 分账明细 | `Array` | `—` | `N` | N/A：结构字段长度 | 分账明细 |
 | `request.data.acct_split_bunch.acct_infos[].div_amt` | `request.data.acct_split_bunch` | `$.acct_infos[].div_amt` | 分账金额 | `String` | `14` | `N` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00，最低传入0.01 |
@@ -2312,14 +2327,14 @@
 | `request.data.acct_split_bunch.acct_infos[].percentage_div` | `request.data.acct_split_bunch` | `$.acct_infos[].percentage_div` | 分账百分比% | `String` | `6` | `N` | 已确认 | 示例值：23.50，表示23.50%。仅在percentage_flag=Y时起作用；acct_infos中全部分账百分比只和必须为100.00%。 |
 | `request.data.acct_split_bunch.percentage_flag` | `request.data.acct_split_bunch` | `$.percentage_flag` | 百分比分账标志 | `String` | `1` | `N` | 已确认 | Y:使用百分比分账；示例值：Y |
 | `request.data.acct_split_bunch.is_clean_split` | `request.data.acct_split_bunch` | `$.is_clean_split` | 是否净值分账 | `String` | `1` | `N` | 已确认 | Y:使用净值分账，仅在交易手续费内扣且使用百分比分账时起作用；示例值：Y |
-| `request.data.hosting_data` | `request.data.hosting_data` | `—（String(JSON) 容器）` | 统一收银台扩展参数集合 | `String` | `2000` | `N` | 已确认 | jsonObject统一收银台扩展参数集合 |
+| `request.data.hosting_data` | `request.data.hosting_data` | `—（String(JSON) 容器）` | 统一收银台扩展参数集合 | `String` | `2000` | `N` | 已确认 | 统一收银台扩展参数集合，jsonObject字符串 |
 | `request.data.hosting_data.project_id` | `request.data.hosting_data` | `$.project_id` | 项目号 | `String` | `32` | `N` | 已确认 | 商户创建的项目号；示例值：PROJECTID[官网示例已脱敏] |
-| `request.data.miniapp_data` | `request.data.miniapp_data` | `—（[需要官方确认]：String 子表编码）` | 微信小程序扩展参数集合 | `String` | `2000` | `Y` | 已确认 | 微信小程序扩展参数集合 |
-| `request.data.miniapp_data.seq_id` | `request.data.miniapp_data` | `—（[需要官方确认]：String 子表编码）` | 应用ID | `String` | `64` | `N` | 已确认 | 示例值：APP_[官网示例已脱敏]；不传默认使用斗拱收银台唤起支付。；如使用自有渠道时通过控台小程序托管功能上传同主体小程序并发布代码获取应用ID填写此处。[参见图片说明](https://cloudpnrcdn.oss-cn-shanghai.aliyuncs.com/opps/imgs/hosting/%E6%94%AF%E4%BB%98%E6%89%98%E7%AE%A1%E5%BA%94%E7%94%A8ID.png) ；如使用微信插件该参数不传值。 |
-| `request.data.miniapp_data.private_info` | `request.data.miniapp_data` | `—（[需要官方确认]：String 子表编码）` | 私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：备注 |
-| `request.data.miniapp_data.need_scheme` | `request.data.miniapp_data` | `—（[需要官方确认]：String 子表编码）` | 是否生成scheme_code | `String` | `1` | `Y` | 已确认 | Y；适用于APP、短信链接、邮件、外部网页、微信内等拉起汇付小程序的业务场景时需填Y；N；通过汇付微信插件支付填N |
+| `request.data.miniapp_data` | `request.data.miniapp_data` | `—（String(JSON) 容器）` | 微信小程序扩展参数集合 | `String` | `2000` | `Y` | 已确认 | 微信小程序扩展参数集合，jsonObject字符串 |
+| `request.data.miniapp_data.seq_id` | `request.data.miniapp_data` | `$.seq_id` | 应用ID | `String` | `64` | `N` | 已确认 | 示例值：APP_[官网示例已脱敏]；不传默认使用斗拱收银台唤起支付。；如使用自有渠道时通过控台小程序托管功能上传同主体小程序并发布代码获取应用ID填写此处。[参见图片说明](https://cloudpnrcdn.oss-cn-shanghai.aliyuncs.com/opps/imgs/hosting/%E6%94%AF%E4%BB%98%E6%89%98%E7%AE%A1%E5%BA%94%E7%94%A8ID.png) ；如使用微信插件该参数不传值。 |
+| `request.data.miniapp_data.private_info` | `request.data.miniapp_data` | `$.private_info` | 私有信息 | `String` | `255` | `N` | 已确认 | 对应异步通知和主动查询接口中的remark字段；示例值：备注 |
+| `request.data.miniapp_data.need_scheme` | `request.data.miniapp_data` | `$.need_scheme` | 是否生成scheme_code | `String` | `1` | `Y` | 已确认 | Y；适用于APP、短信链接、邮件、外部网页、微信内等拉起汇付小程序的业务场景时需填Y；N；通过汇付微信插件支付填N |
 | `request.data.time_expire` | `request.data.time_expire` | `—（直接 JSON 路径）` | 交易失效时间 | `String` | `14` | `N` | 已确认 | 请求格式：yyyyMMddHHmmss；示例值：20220912111230；注意:为空默认失效时间为10分钟；用户在交易失效时间后完成交易有可能被关单。最终结果以异步为准；建议商户在交易量大时，或在搞营销活动时将失效时间设置短一些。 |
-| `request.data.biz_info` | `request.data.biz_info` | `—（String(JSON) 容器）` | 业务信息 | `String` | `2000` | `N` | 已确认 | jsonObject格式；交易相关的信息 |
+| `request.data.biz_info` | `request.data.biz_info` | `—（String(JSON) 容器）` | 业务信息 | `String` | `2000` | `N` | 已确认 | 交易相关的信息，jsonObject字符串 |
 | `request.data.biz_info.payer_check_wx` | `request.data.biz_info` | `$.payer_check_wx` | 付款人验证（微信） | `Object` | `—` | `N` | N/A：结构字段长度 | 微信实名支付需验证买家信息；如彩票行业等；当前只支持AT类交易有验证功能 |
 | `request.data.biz_info.payer_check_wx.limit_payer` | `request.data.biz_info` | `$.payer_check_wx.limit_payer` | 指定支付者 | `String` | `5` | `N` | 已确认 | 上传此参数，可限制用户只有是成年人才能支付，；值：ADULT；示例值：ADULT |
 | `request.data.biz_info.payer_check_wx.real_name_flag` | `request.data.biz_info` | `$.payer_check_wx.real_name_flag` | 微信实名验证 | `String` | `1` | `N` | 已确认 | Y/N；默认N；示例值：Y |
@@ -2383,9 +2398,9 @@
 | `response.data.trans_amt` | `response.data.trans_amt` | `—（直接 JSON 路径）` | 交易金额 | `String` | `12` | `Y` | 已确认 | 预下单时传入，原样返回；示例值：300.00 |
 | `response.data.pre_order_id` | `response.data.pre_order_id` | `—（直接 JSON 路径）` | 预下单订单号 | `String` | `64` | `Y` | 已确认 | 示例值：H[官网示例已脱敏] |
 | `response.data.miniapp_data` | `response.data.miniapp_data` | `—（String(JSON) 容器）` | 微信小程序返回集合 | `String` | `2000` | `Y` | 已确认 | json格式，用于app跳转微信支付 |
-| `response.data.miniapp_data.gh_id` | `response.data.miniapp_data` | `$.gh_id` | 小程序原始ID | `String` | `64` | `N` | 已确认 | 示例值：gh_1ad0a7231d39 |
+| `response.data.miniapp_data.gh_id` | `response.data.miniapp_data` | `$.gh_id` | 小程序原始ID | `String` | `64` | `N` | 已确认 | 示例值：[示例 gh_id] |
 | `response.data.miniapp_data.path` | `response.data.miniapp_data` | `$.path` | 小程序页面支付路径 | `String` | `64` | `N` | 已确认 | 示例值：pages/cashier/cashier |
-| `response.data.miniapp_data.scheme_code` | `response.data.miniapp_data` | `$.scheme_code` | 小程序跳转码 | `String` | `64` | `N` | 已确认 | 示例值：weixin://dl/business/?t=c1HAi9XnUnt；need_scheme=N时返回空 |
+| `response.data.miniapp_data.scheme_code` | `response.data.miniapp_data` | `$.scheme_code` | 小程序跳转码 | `String` | `64` | `N` | 已确认 | 示例值：[示例 scheme_code]；need_scheme=N时返回空 |
 
 ### 支付异步 resp_data
 

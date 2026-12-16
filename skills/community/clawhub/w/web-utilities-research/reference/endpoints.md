@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**19 endpoints across 6 platform group(s).**
+**21 endpoints across 6 platform group(s).**
 
 ## Numbeo (8)
 
@@ -78,7 +78,21 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Search Nominatim places. Searches OpenStreetMap places by address. Pass either free-text `q` or structured fields (`street`, `city`, `county`, `state`, `country`, `postalcode`), not both. `limit` defaults to 10 and is clamped to 20; `countrycodes` restricts by ISO 3166-1 alpha-2 country. Each result has its display name, coordinates, category, type, bounding box, importance and address parts. No match returns `404`.
 - **Params:** `accept_language` (string, optional) — Preferred result language, forwarded to Nominatim; `addressdetails` (boolean, optional) — Include address details, defaults to true; `city` (string, optional) — Structured city; `country` (string, optional) — Structured country; `countrycodes` (string, optional) — Comma-separated ISO 3166-1 alpha-2 country filters; `county` (string, optional) — Structured county; `extratags` (boolean, optional) — Include OSM extra tags; `limit` (integer, optional) — Maximum results, defaults to 10 and clamps to 20; `namedetails` (boolean, optional) — Include multilingual name details; `postalcode` (string, optional) — Structured postal code; `q` (string, optional) — Free-text search query; `state` (string, optional) — Structured state; `street` (string, optional) — Structured street or house number
 
-## Web (3)
+## Web (5)
+
+### `contact`
+
+- **HTTP:** `POST /contact`
+- **What:** Contact API — emails, socials and phones for a website. Crawls a public website URL (homepage plus contact/about/team/imprint pages; for a business page on a booking site, marketplace, directory or site builder, that page and the pages under it) and returns its public business contact details: emails — each tagged with a verification `status` (`verified`, `risky`, `unverified`, `invalid`) and a `type` (`generic`, `role`, `personal`) — plus social-media profiles and phone numbers. Intended for authorized public-business data only.
+- **Params:** `option` (object, **required**) — Website URL payload
+- **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
+
+### `email_verify`
+
+- **HTTP:** `POST /email/verify`
+- **What:** Email verification — deliverability status for a batch of addresses. Classifies up to 50 caller-supplied email addresses (one credit per distinct address checked) and returns each one's `status` (`verified` — the receiving server accepted this exact mailbox and the domain is not catch-all; `risky` — catch-all domain (such as Yahoo or AOL), a mailbox accepted by Outlook.com/Hotmail (which also accept some addresses that do not exist), role or disposable address; `invalid` — bad syntax, no MX, or the receiving server rejected the mailbox, role addresses included; `unverified` — the server could not be reached or would not answer) and `type` (`generic`, `role`, `personal`). Crawls nothing: pass the addresses you already hold. This is the same classifier the Contact API applies to addresses it discovers, so statuses are directly comparable. When `smtp_enabled` is false, mailbox probing was unavailable for the call and nothing can be reported `verified` — an honest `unverified` rather than a guess. A call answers within 45 seconds: when that budget runs out, `incomplete` is true and the addresses it did not finish are `unverified`, uncounted and not charged. An address that comes back `unverified` is never charged, and when no mailbox check completed in the call (`smtp_checked` false) the call is free; `charged` is the number of credits billed.
+- **Params:** `option` (object, **required**) — Addresses to verify
+- **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
 
 ### `extract`
 

@@ -1,7 +1,7 @@
 ---
 name: problem-bank
 description: Audits the DSA problem bank for coverage gaps and proposes new YAML entries
-version: 1.10.3
+version: 1.10.6
 triggers:
   - the problem bank needs a coverage review
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}

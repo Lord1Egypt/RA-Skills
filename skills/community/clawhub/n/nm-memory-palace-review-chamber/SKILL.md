@@ -2,8 +2,8 @@
 name: review-chamber
 description: |
   Captures and retrieves PR-review findings in memory palaces. Use after PR review to store architectural decisions, patterns, and standards for future reference
-version: 1.10.3
-metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/memory-palace", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.memory-palace:knowledge-intake", "night-market.sanctum:pr-review"]}}}
+version: 1.10.6
+metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/memory-palace", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.memory-palace:knowledge-intake", "night-market.sanctum:pr-review-playbook"]}}}
 source: claude-night-market
 source_plugin: memory-palace
 ---
@@ -258,7 +258,8 @@ python scripts/palace_manager.py search "authentication" \
 ## Exit Criteria
 
 - [ ] Knowledge detection checklist evaluated for each PR review
-      finding; findings scoring ≥ 60 are captured, < 60 are skipped
+      finding. Findings scoring ≥ 60 are captured, and findings
+      below 60 are skipped
 - [ ] Each captured finding is routed to the correct room:
       `decisions/`, `patterns/`, `standards/`, or `lessons/`
 - [ ] Every capture entry includes `source_pr`, `date`,

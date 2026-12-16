@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -73,6 +74,50 @@ SCREENSHOTS_SUBDIR_NAME = "screenshots"
 
 # Default idle-day threshold before marking an active task as stale
 DEFAULT_STALE_DAYS = 7
+
+# Default per-file size threshold (in MiB) before doctor flags oversized evidence (0 disables)
+DEFAULT_MAX_EVIDENCE_MB = 5.0
+
+# Default number of recent completed tasks displayed inline in INDEX.md before folding older months (0 disables)
+DEFAULT_INDEX_FOLD_AFTER = 20
+
+# Per-file size threshold (in bytes) above which collect/checkpoint prints a size hint (2 MiB)
+COLLECT_LARGE_FILE_HINT_BYTES = 2 * 1024 * 1024
+
+# Host environment variables auto-detected when --session-id / --agent are omitted
+HOST_SESSION_ENV_SOURCES: tuple[tuple[str, str], ...] = (
+    ("ANTIGRAVITY_CONVERSATION_ID", "Antigravity"),
+    ("CLAUDE_SESSION_ID", "ClaudeCode"),
+    ("CODEX_THREAD_ID", "Codex"),
+)
+
+# Canonical casing map for common AI agent platform names
+CANONICAL_AGENT_NAMES: dict[str, str] = {
+    "antigravity": "Antigravity",
+    "agy": "Antigravity",
+    "claudecode": "ClaudeCode",
+    "claude-code": "ClaudeCode",
+    "claude code": "ClaudeCode",
+    "codex": "Codex",
+    "cursor": "Cursor",
+    "copilot": "Copilot",
+    "workbuddy": "WorkBuddy",
+    "codebuddy": "CodeBuddy",
+    "qoder": "Qoder",
+}
+
+# Patterns matching explicit external reference identifiers on a single line in TASK.md prose
+UNTRACKED_REF_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("CL", re.compile(r"\b(?:CL|Changelist)[ \t:`#]+(\d{4,9})\b", re.IGNORECASE)),
+    ("Review", re.compile(r"\b(?:Swarm[ \t]+)?Review[ \t:`#]+(\d{4,9})\b", re.IGNORECASE)),
+    ("PR", re.compile(r"\bPR[ \t#]+(\d{1,7})\b")),
+)
+
+# Pattern unescaping CommonMark backslash-escaped ASCII punctuation inside link targets
+COMMONMARK_ESCAPE_PATTERN = re.compile(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])")
+
+# Strict YYYY-MM month prefix pattern for INDEX.md monthly folding
+STRICT_YEAR_MONTH_PATTERN = re.compile(r"^\d{4}-\d{2}\Z")
 
 # Default fallback language code when neither CLI nor archive config specifies one
 DEFAULT_LANG = "en"
@@ -249,6 +294,8 @@ LOCALES: dict[str, dict[str, Any]] = {
         "label_status": "Status",
         "label_module": "Module",
         "label_refs": "References",
+        "label_parent_task": "Parent Task",
+        "label_related_tasks": "Related Tasks",
         "label_created": "Created",
         "label_updated": "Last Updated",
         "label_related_docs": "Related Docs",
@@ -284,6 +331,7 @@ LOCALES: dict[str, dict[str, Any]] = {
         "changelog_intro": "Chronological record of plan revisions, review fixes, scope updates, and key decisions. Back to [{task_link}]({task_doc}).",
         "changelog_init_title": "Task Initialized",
         "changelog_init_default": "Initialized task archive folder.",
+        "changelog_milestone_title": "Milestone Update",
         "changelog_label_note": "Note",
         "changelog_label_changes": "Changes",
         "changelog_label_reason": "Reason and Decision",
@@ -304,6 +352,7 @@ LOCALES: dict[str, dict[str, Any]] = {
         "index_sec_malformed": "Malformed Task Directories",
         "index_headers": ("Task", "Status", "Module", "Refs", "Updated", "Summary"),
         "index_stale_suffix": " (stale {days}d)",
+        "index_older_month_summary": "Older completed tasks ({month}, {count})",
         "kind_dir": "dir",
         "kind_file": "file",
         "err_missing_meta": "missing {meta_file}",
@@ -341,6 +390,17 @@ LOCALES: dict[str, dict[str, Any]] = {
         "doctor_missing_header_anchors": "{task_doc} is missing paired metadata header anchors.",
         "doctor_missing_h1": "{task_doc} is missing a top-level `# <Title>` heading before the metadata header.",
         "doctor_invalid_task_dir": "Invalid task directory: {error}",
+        "doctor_broken_relation": "Task relation `{field}` references missing or invalid task `{target}`.",
+        "doctor_self_relation": "Task relation `{field}` cannot reference itself (`{target}`).",
+        "doctor_orphaned_evidence": "Evidence file `{path}` is not referenced in TASK.md, CHANGELOG.md, or SESSIONS.md.",
+        "doctor_oversized_evidence": "Evidence file `{path}` is {size_mb} MB (exceeds {limit_mb} MB threshold).",
+        "doctor_untracked_refs": "TASK.md mentions reference IDs not recorded in meta.json refs: {refs}.",
+        "doctor_fix_restored_h1": "Restored missing leading H1 heading in {task_doc}.",
+        "doctor_fix_closed_sessions": "Closed {count} open session(s) left active on `{status}` task.",
+        "doctor_fix_pruned_evidence": "Removed unreferenced evidence file `{path}`.",
+        "hint_root_resolved": "Resolved workspace root to existing archive directory `{resolved_root}`.",
+        "hint_changelog_skipped": "Updated task metadata without appending to CHANGELOG.md; pass --note or --change-title/--change-summary for meaningful milestones.",
+        "hint_large_evidence": "Evidence file `{path}` is {size_mb} MB; consider compressing or merging into a single comparison image and removing intermediate captures.",
         "rules_line_1": "- Before debugging, refactoring, designing, or reviewing a module, check `{root}/INDEX.md` (or use the `task-archive` skill to search prior tasks) if `{root}/` exists, and verify notes against live code.",
         "rules_line_2": "- For multi-session, multi-stage, `/plan`, review-heavy work (including plans or walkthroughs written to client artifacts), or quick edits that snowball into multi-round changes, use the `task-archive` skill to save plans, decisions, and verification results to `{root}/` at each milestone.",
         "hook_header": "[task-archive] Archive detected at `{root_name}/` ({active} active/draft/blocked, {done} done, {closed} abandoned/archived).",
@@ -349,6 +409,13 @@ LOCALES: dict[str, dict[str, Any]] = {
         "hook_more_tasks": "- ({remaining} more in `{root_name}/INDEX.md`)",
         "hook_malformed_notice": "Malformed task directories ({count}): {dirs} (run `task_archive.py doctor` to inspect).",
         "hook_footer": "Before debugging, editing, or reviewing a related module, check `{root_name}/INDEX.md` or use the `task-archive` skill to search prior notes; create or update a task archive at each milestone for `/plan`, multi-stage, or review-heavy work.",
+        "hook_pre_compact": "[task-archive] Compaction is about to run ({active} open task(s) in `{root_name}/`: {tasks}). Checkpoint any unsaved progress, decisions, or evidence first.",
+        "stats_title": "Archive Statistics",
+        "stats_tasks_summary": "Tasks: {total} total (active/draft/blocked: {active}, done: {done}, abandoned/archived: {closed}, stale: {stale}, malformed: {malformed})",
+        "stats_sessions_summary": "Sessions: {total} total ({active} active)",
+        "stats_disk_summary": "Disk usage: {total_mb} MB total (evidence: {evidence_files} files / {evidence_mb} MB, legacy: {legacy_files} files / {legacy_mb} MB)",
+        "stats_modules_heading": "Modules",
+        "list_empty": "No matching tasks.",
     },
 }
 
@@ -775,6 +842,204 @@ def resolve_effective_markdown_lint(archive_root: Path, cli_disabled: bool = Fal
     return True
 
 
+def is_valid_non_negative_number(raw_value: Any) -> bool:
+    """
+    Checks whether raw_value is a finite non-negative integer or float (excluding booleans).
+
+    :param raw_value: Candidate numeric value from CLI or config.json
+    :returns: True when raw_value is a finite number >= 0, False otherwise
+    """
+
+    if isinstance(raw_value, bool):
+        return False
+
+    if not isinstance(raw_value, (int, float)):
+        return False
+
+    return math.isfinite(float(raw_value)) and float(raw_value) >= 0.0
+
+
+def resolve_effective_max_evidence_mb(
+    archive_root: Path,
+    cli_max_evidence_mb: float | None,
+) -> float:
+    """
+    Resolves and validates the per-file evidence size threshold (in MiB) from CLI or config.json.
+
+    :param archive_root: Resolved archive root directory
+    :param cli_max_evidence_mb: Optional explicit CLI limit in MiB (0 disables oversized checks)
+    :returns: Non-negative float limit in MiB
+    """
+
+    if cli_max_evidence_mb is not None:
+        if not is_valid_non_negative_number(cli_max_evidence_mb):
+            raise ValueError(
+                f"--max-evidence-mb must be a finite non-negative number, got {cli_max_evidence_mb}."
+            )
+
+        return float(cli_max_evidence_mb)
+
+    config = load_archive_config(archive_root)
+    cfg_limit = config.get("max_evidence_mb", DEFAULT_MAX_EVIDENCE_MB)
+    if is_valid_non_negative_number(cfg_limit):
+        return float(cfg_limit)
+
+    return DEFAULT_MAX_EVIDENCE_MB
+
+
+def resolve_effective_index_fold_after(
+    archive_root: Path,
+    cli_fold_after: int | None,
+) -> int:
+    """
+    Resolves and validates the completed-task folding threshold for INDEX.md from CLI or config.json.
+
+    :param archive_root: Resolved archive root directory
+    :param cli_fold_after: Optional explicit CLI threshold (0 disables monthly folding)
+    :returns: Non-negative integer threshold
+    """
+
+    if cli_fold_after is not None:
+        if isinstance(cli_fold_after, bool) or cli_fold_after < 0:
+            raise ValueError(
+                f"--fold-after must be a non-negative integer, got {cli_fold_after}."
+            )
+
+        return cli_fold_after
+
+    config = load_archive_config(archive_root)
+    cfg_fold = config.get("index_fold_after", DEFAULT_INDEX_FOLD_AFTER)
+    if isinstance(cfg_fold, int) and not isinstance(cfg_fold, bool) and cfg_fold >= 0:
+        return cfg_fold
+
+    return DEFAULT_INDEX_FOLD_AFTER
+
+
+def validate_relation_target(
+    archive_root: Path,
+    raw_target: str,
+    field_label: str,
+    self_id: str = "",
+) -> str:
+    """
+    Validates that a parent or related task identifier is a safe existing sibling task and not self-referential.
+
+    :param archive_root: Resolved archive root directory
+    :param raw_target: Raw task ID string supplied by caller
+    :param field_label: CLI flag or field name for diagnostic messages
+    :param self_id: Current task ID to reject self-references
+    :returns: Validated single-segment task ID
+    """
+
+    safe_id = validate_safe_single_segment(raw_target, field_label)
+    if self_id and safe_id == self_id:
+        raise ValueError(f"{field_label} cannot reference the task itself ({safe_id}).")
+
+    tasks_root = (archive_root / TASKS_DIR_NAME).resolve()
+    target_dir = (tasks_root / safe_id).resolve()
+    if target_dir.parent != tasks_root or not (target_dir / META_FILE_NAME).is_file():
+        raise FileNotFoundError(f"Related task not found for {field_label}: {safe_id}")
+
+    return safe_id
+
+
+def normalize_agent_name(raw_agent: str | None) -> str:
+    """
+    Normalizes common AI agent platform names to canonical casing while preserving custom names.
+
+    :param raw_agent: Raw agent name from CLI or metadata
+    :returns: Normalized single-line agent name, or "Unknown" when empty
+    """
+
+    cleaned = collapse_single_line(raw_agent or "")
+    if not cleaned:
+        return "Unknown"
+
+    return CANONICAL_AGENT_NAMES.get(cleaned.lower(), cleaned)
+
+
+def detect_host_session_context(preferred_agent: str = "") -> tuple[str, str]:
+    """
+    Detects the active host conversation/session ID and canonical agent name from environment variables.
+
+    When preferred_agent is provided, checks the matching host variable first so multi-host nested
+    environments (such as Codex running inside an Antigravity terminal) pick the requested host ID.
+
+    :param preferred_agent: Optional canonical agent name to prefer when multiple host vars exist
+    :returns: Tuple of (session_id, canonical_agent), or ("", "") when no matching host variable is set
+    """
+
+    if preferred_agent and preferred_agent != "Unknown":
+        for env_key, agent_name in HOST_SESSION_ENV_SOURCES:
+            if agent_name != preferred_agent:
+                continue
+
+            cleaned = collapse_single_line(os.environ.get(env_key, ""))
+            if cleaned:
+                return (cleaned, agent_name)
+
+        return ("", "")
+
+    for env_key, agent_name in HOST_SESSION_ENV_SOURCES:
+        raw_val = os.environ.get(env_key, "")
+        cleaned = collapse_single_line(raw_val)
+        if cleaned:
+            return (cleaned, agent_name)
+
+    return ("", "")
+
+
+def resolve_session_identity(
+    explicit_agent: str | None,
+    explicit_session_id: str | None,
+) -> tuple[str, str, bool]:
+    """
+    Resolves effective agent name and session ID, falling back to host environment variables safely.
+
+    Environment session IDs are adopted only when --session-id is omitted and either --agent is
+    omitted ("Unknown") or matches the detected host agent, preventing cross-platform ID mixups.
+
+    :param explicit_agent: Agent platform name passed on CLI
+    :param explicit_session_id: Session ID passed on CLI
+    :returns: Tuple of (resolved_agent, resolved_session_id, used_env_session)
+    """
+
+    resolved_agent = normalize_agent_name(explicit_agent)
+    resolved_session_id = collapse_single_line(explicit_session_id or "")
+    used_env_session = False
+
+    preferred = resolved_agent if resolved_agent != "Unknown" else ""
+    env_session_id, env_agent = detect_host_session_context(preferred_agent=preferred)
+    if env_session_id and not resolved_session_id:
+        agent_matches_host = (resolved_agent == "Unknown") or (resolved_agent == env_agent)
+        if agent_matches_host:
+            resolved_session_id = env_session_id
+            if resolved_agent == "Unknown":
+                resolved_agent = env_agent
+
+            used_env_session = True
+
+    return (resolved_agent, resolved_session_id, used_env_session)
+
+
+def format_megabytes(size_mb: float) -> str:
+    """
+    Formats a megabyte figure compactly without trailing .0 for whole numbers, keeping 2 decimals below 0.1.
+
+    :param size_mb: Size value in MiB
+    :returns: Human-readable string (for example "5", "2.4", or "0.01")
+    """
+
+    if 0 < size_mb < 0.1:
+        return f"{size_mb:.2f}".rstrip("0").rstrip(".")
+
+    rounded = round(size_mb, 1)
+    if rounded == int(rounded):
+        return str(int(rounded))
+
+    return f"{rounded:.1f}"
+
+
 def validate_locale_override_template(
     base_template: str,
     candidate: str,
@@ -1182,6 +1447,54 @@ def resolve_archive_root(raw_root: str) -> Path:
     return Path(raw_root).expanduser().resolve()
 
 
+def has_archive_marker_at(directory: Path) -> bool:
+    """
+    Checks whether directory itself already looks like a task-archive root rather than a project workspace.
+
+    Avoids false positives from unrelated project config.json, tasks/, or docs index.md files by
+    requiring tasks/ to exist alongside either INDEX.md or at least one task folder with meta.json.
+
+    :param directory: Candidate directory path
+    :returns: True when directory appears to be a task-archive root directly
+    """
+
+    tasks_dir = directory / TASKS_DIR_NAME
+    if not tasks_dir.is_dir():
+        return False
+
+    if (directory / INDEX_FILE_NAME).is_file():
+        return True
+
+    try:
+        for child in tasks_dir.iterdir():
+            if child.is_dir() and (child / META_FILE_NAME).is_file():
+                return True
+    except OSError:
+        return False
+
+    return False
+
+
+def resolve_existing_archive_root(raw_root: str) -> tuple[Path, bool]:
+    """
+    Resolves an existing archive root, automatically stepping into a direct .agent-archive/ child
+    when a caller accidentally passes the enclosing workspace root directory.
+
+    :param raw_root: Raw archive root path from CLI
+    :returns: Tuple of (resolved_archive_root, auto_resolved_from_workspace)
+    """
+
+    resolved = resolve_archive_root(raw_root)
+    if has_archive_marker_at(resolved):
+        return (resolved, False)
+
+    nested_candidate = resolved / DEFAULT_ARCHIVE_ROOT
+    if (nested_candidate / TASKS_DIR_NAME).is_dir():
+        return (nested_candidate.resolve(), True)
+
+    return (resolved, False)
+
+
 def resolve_task_dir(archive_root: Path, task_id: str) -> Path:
     """
     Locates and validates an existing task directory by task ID.
@@ -1255,6 +1568,36 @@ def load_meta(task_dir: Path) -> dict[str, Any]:
     elif not isinstance(raw_sessions, list) or not all(isinstance(entry, dict) for entry in raw_sessions):
         raise ValueError(f"Invalid 'sessions' list in {meta_path}: every entry must be an object")
 
+    raw_parent = data.get("parent")
+    if isinstance(raw_parent, str):
+        clean_parent = collapse_single_line(raw_parent)
+        if clean_parent:
+            data["parent"] = clean_parent
+        else:
+            data.pop("parent", None)
+    else:
+        data.pop("parent", None)
+
+    raw_related = data.get("related_tasks")
+    if isinstance(raw_related, list):
+        clean_related: list[str] = []
+        seen_related: set[str] = set()
+        for item in raw_related:
+            if not isinstance(item, str):
+                continue
+
+            rel_text = collapse_single_line(item)
+            if rel_text and rel_text not in seen_related:
+                seen_related.add(rel_text)
+                clean_related.append(rel_text)
+
+        if clean_related:
+            data["related_tasks"] = clean_related
+        else:
+            data.pop("related_tasks", None)
+    else:
+        data.pop("related_tasks", None)
+
     return data
 
 
@@ -1301,11 +1644,34 @@ def build_task_header_block(meta: dict[str, Any], loc: dict[str, Any]) -> str:
         f"- **{loc['label_status']}**: {status_label} (`{status_key}`)",
         f"- **{loc['label_module']}**: {module_text}",
         f"- **{loc['label_refs']}**: {refs_text}",
+    ]
+
+    parent_id = collapse_single_line(str(meta.get("parent") or ""))
+    if parent_id:
+        encoded_parent = encode_markdown_link_path(parent_id)
+        safe_parent_label = escape_markdown_link_label(parent_id)
+        lines.append(
+            f"- **{loc['label_parent_task']}**: [{safe_parent_label}](../{encoded_parent}/{TASK_DOC_NAME})"
+        )
+
+    related_ids = [
+        collapse_single_line(str(item))
+        for item in (meta.get("related_tasks") or [])
+        if isinstance(item, str) and collapse_single_line(str(item))
+    ]
+    if related_ids:
+        related_links = [
+            f"[{escape_markdown_link_label(rel_id)}](../{encode_markdown_link_path(rel_id)}/{TASK_DOC_NAME})"
+            for rel_id in related_ids
+        ]
+        lines.append(f"- **{loc['label_related_tasks']}**: {', '.join(related_links)}")
+
+    lines.extend([
         f"- **{loc['label_created']}**: {created_at}",
         f"- **{loc['label_updated']}**: {updated_at}",
         f"- **{loc['label_related_docs']}**: [{loc['link_changelog']}]({CHANGELOG_DOC_NAME}) | [{loc['link_sessions']}]({SESSIONS_DOC_NAME})",
         TASK_HEADER_END,
-    ]
+    ])
     return "\n".join(lines)
 
 
@@ -1769,7 +2135,7 @@ def upsert_session_record(
     :returns: Tuple of (action: "added" | "updated", resolved_session_id)
     """
 
-    resolved_agent = collapse_single_line(agent) or "Unknown"
+    resolved_agent = normalize_agent_name(agent)
     clean_session_id = collapse_single_line(session_id or "")
     if clean_session_id:
         target_session_id = clean_session_id
@@ -2136,29 +2502,62 @@ def collect_evidence_files(
     return collected_links
 
 
-def close_active_sessions(meta: dict[str, Any], target_task_status: str, current_date: str) -> bool:
+def close_active_sessions(
+    meta: dict[str, Any],
+    target_task_status: str,
+    current_date: str,
+    updated_summary: str | None = None,
+    target_session_id: str = "",
+    fallback_sole_active: bool = True,
+) -> bool:
     """
     Transitions all currently active sessions to done or abandoned to match a closed task.
+
+    When updated_summary is provided, refreshes the summary of the matching active session
+    (or, when fallback_sole_active is True, the sole active session if no target_session_id matches)
+    so SESSIONS.md does not remain frozen on an outdated initial draft after task closure.
 
     :param meta: Task metadata dictionary to mutate in place
     :param target_task_status: Task status determining target session state
     :param current_date: ISO date string for updated_at
-    :returns: True if any session status changed
+    :param updated_summary: Optional latest task summary to sync into the closing session
+    :param target_session_id: Optional session ID to prioritize when syncing updated_summary
+    :param fallback_sole_active: Whether to fall back to the sole active session when target_session_id is absent or unmatched
+    :returns: True if any session entry changed
     """
 
     target_session_status = "abandoned" if target_task_status == "abandoned" else "done"
-    changed = False
-    for entry in meta["sessions"]:
-        if entry.get("status") == "active":
-            entry["status"] = target_session_status
-            entry["updated_at"] = resolve_monotonic_date(
-                current_date,
-                entry.get("started_at"),
-                entry.get("updated_at"),
-            )
-            changed = True
+    clean_summary = collapse_single_line(updated_summary or "")
+    clean_target_sid = collapse_single_line(target_session_id or "")
+    active_entries = [
+        entry for entry in meta["sessions"]
+        if isinstance(entry, dict) and entry.get("status") == "active"
+    ]
+    if not active_entries:
+        return False
 
-    return changed
+    summary_target: dict[str, Any] | None = None
+    if clean_summary:
+        if clean_target_sid:
+            for entry in active_entries:
+                if entry.get("session_id") == clean_target_sid:
+                    summary_target = entry
+                    break
+
+        if summary_target is None and fallback_sole_active and len(active_entries) == 1:
+            summary_target = active_entries[0]
+
+    for entry in active_entries:
+        entry["status"] = target_session_status
+        entry["updated_at"] = resolve_monotonic_date(
+            current_date,
+            entry.get("started_at"),
+            entry.get("updated_at"),
+        )
+        if summary_target is entry:
+            entry["summary"] = clean_summary
+
+    return True
 
 
 # endregion
@@ -2656,6 +3055,465 @@ def scan_task_markdown_issues(
     return all_issues
 
 
+def iter_safe_evidence_files(task_dir: Path) -> list[tuple[Path, str]]:
+    """
+    Collects all regular files inside task_dir/evidence/ without following symlinks outside task_dir.
+
+    :param task_dir: Task directory path
+    :returns: Sorted list of (absolute_file_path, task_relative_posix_path) tuples
+    """
+
+    evidence_root = task_dir / EVIDENCE_DIR_NAME
+    if evidence_root.is_symlink() or not evidence_root.is_dir():
+        return []
+
+    resolved_task_dir = task_dir.resolve()
+    resolved_evidence_root = evidence_root.resolve()
+    try:
+        resolved_evidence_root.relative_to(resolved_task_dir)
+    except ValueError:
+        return []
+
+    results: list[tuple[Path, str]] = []
+    for root_str, dir_names, file_names in os.walk(evidence_root, followlinks=False):
+        current_dir = Path(root_str)
+        # Skip symlinked subdirectories so walks stay confined within evidence/
+        dir_names[:] = sorted(
+            name for name in dir_names
+            if not (current_dir / name).is_symlink()
+        )
+        for file_name in sorted(file_names):
+            candidate = current_dir / file_name
+            if candidate.is_symlink() or not candidate.is_file():
+                continue
+
+            try:
+                resolved_file = candidate.resolve()
+                rel_posix = resolved_file.relative_to(resolved_task_dir).as_posix()
+            except (OSError, RuntimeError, ValueError):
+                continue
+
+            results.append((resolved_file, rel_posix))
+
+    results.sort(key=lambda item: item[1])
+    return results
+
+
+def scan_large_collected_links(
+    task_dir: Path,
+    collected_links: list[str],
+    loc: dict[str, Any],
+) -> list[str]:
+    """
+    Checks newly collected evidence files and returns localized hints for files exceeding 2 MiB.
+
+    :param task_dir: Task directory path
+    :param collected_links: Markdown links emitted by collect_evidence_files
+    :param loc: Resolved localization string catalog
+    :returns: List of formatted localized size hint strings
+    """
+
+    hints: list[str] = []
+    resolved_task_dir = task_dir.resolve()
+    for link in collected_links:
+        open_paren = link.rfind("](")
+        if open_paren < 0 or not link.endswith(")"):
+            continue
+
+        encoded_rel = link[open_paren + 2 : -1]
+        decoded_rel = unquote(encoded_rel)
+        candidate = (resolved_task_dir / decoded_rel).resolve()
+        try:
+            candidate.relative_to(resolved_task_dir)
+        except ValueError:
+            continue
+
+        if not candidate.is_file():
+            continue
+
+        try:
+            size_bytes = candidate.stat().st_size
+        except OSError:
+            continue
+
+        if size_bytes > COLLECT_LARGE_FILE_HINT_BYTES:
+            size_mb = size_bytes / (1024 * 1024)
+            hints.append(
+                loc["hint_large_evidence"].format(
+                    path=decoded_rel,
+                    size_mb=f"{size_mb:.1f}",
+                )
+            )
+
+    return hints
+
+
+def normalize_evidence_ref_candidate(raw_ref: str) -> str:
+    """
+    Normalizes a Markdown link destination or inline path into a clean task-relative POSIX path.
+
+    Strips angle brackets, query/fragment suffixes, leading ./, unescapes CommonMark punctuation
+    escapes, decodes percent-encoding, and normalizes path separators.
+
+    :param raw_ref: Raw link destination or inline path string
+    :returns: Normalized POSIX relative path
+    """
+
+    cleaned = raw_ref.strip()
+    if cleaned.startswith("<") and cleaned.endswith(">"):
+        cleaned = cleaned[1:-1].strip()
+    else:
+        # Strip optional CommonMark link title after whitespace (for example path "Title")
+        cleaned = cleaned.split(None, 1)[0] if cleaned else ""
+
+    # Unescape CommonMark backslash-escaped punctuation before converting path separators
+    cleaned = COMMONMARK_ESCAPE_PATTERN.sub(r"\1", cleaned)
+    cleaned = cleaned.split("#", 1)[0].split("?", 1)[0].strip()
+    cleaned = unquote(cleaned).replace("\\", "/")
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
+
+    return cleaned
+
+
+def scan_orphaned_evidence(
+    task_dir: Path,
+    loc: dict[str, Any],
+) -> list[tuple[Path, str, str]]:
+    """
+    Finds regular files under evidence/ that are never referenced by TASK.md, CHANGELOG.md, or SESSIONS.md.
+
+    Aborts cleanly (returns empty list) if any existing core document is symlinked or unreadable so
+    partial reads can never cause false orphan reports or accidental pruning.
+
+    :param task_dir: Task directory path
+    :param loc: Resolved localization string catalog
+    :returns: List of (absolute_file_path, rel_posix, localized_detail) tuples
+    """
+
+    evidence_files = iter_safe_evidence_files(task_dir)
+    if not evidence_files:
+        return []
+
+    raw_chunks: list[str] = []
+    for doc_name in (TASK_DOC_NAME, CHANGELOG_DOC_NAME, SESSIONS_DOC_NAME):
+        doc_path = task_dir / doc_name
+        if not doc_path.exists() and not doc_path.is_symlink():
+            continue
+
+        if doc_path.is_symlink() or not doc_path.is_file():
+            # Refuse to classify orphans when a core document cannot be verified safely
+            return []
+
+        try:
+            raw_chunks.append(doc_path.read_text(encoding="utf-8-sig"))
+        except (UnicodeDecodeError, OSError):
+            return []
+
+    combined_raw = "\n".join(raw_chunks)
+    case_insensitive = sys.platform in ("win32", "darwin")
+
+    # Collect exact normalized paths from Markdown link targets
+    referenced_paths: set[str] = set()
+    for line in combined_raw.splitlines():
+        for raw_target in iter_markdown_link_targets(line):
+            norm_target = normalize_evidence_ref_candidate(raw_target)
+            if norm_target:
+                referenced_paths.add(norm_target.casefold() if case_insensitive else norm_target)
+
+    # Normalize prose text for boundary-checked inline-code and plain-text references
+    normalized_prose = COMMONMARK_ESCAPE_PATTERN.sub(r"\1", combined_raw)
+    normalized_prose = unquote(normalized_prose).replace("\\", "/")
+    if case_insensitive:
+        normalized_prose = normalized_prose.casefold()
+
+    orphans: list[tuple[Path, str, str]] = []
+    for abs_path, rel_posix in evidence_files:
+        probe = rel_posix.casefold() if case_insensitive else rel_posix
+        is_referenced = probe in referenced_paths
+        if not is_referenced:
+            # Allow optional ./ prefixes and trailing sentence periods while blocking sibling prefixes or run.log.bak
+            boundary_pat = re.compile(
+                r"(?<![A-Za-z0-9_./-])(?:\./)*" + re.escape(probe) + r"(?![A-Za-z0-9_/-]|\.[A-Za-z0-9_-])"
+            )
+            is_referenced = boundary_pat.search(normalized_prose) is not None
+
+        if not is_referenced:
+            detail = loc["doctor_orphaned_evidence"].format(path=rel_posix)
+            orphans.append((abs_path, rel_posix, detail))
+
+    return orphans
+
+
+def scan_oversized_evidence(
+    task_dir: Path,
+    max_evidence_mb: float,
+    loc: dict[str, Any],
+) -> list[tuple[str, str]]:
+    """
+    Flags regular files under evidence/ exceeding max_evidence_mb MiB.
+
+    :param task_dir: Task directory path
+    :param max_evidence_mb: Per-file MiB threshold (0 disables checks)
+    :param loc: Resolved localization string catalog
+    :returns: List of (rel_posix, localized_detail) tuples
+    """
+
+    if max_evidence_mb <= 0:
+        return []
+
+    limit_bytes = int(max_evidence_mb * 1024 * 1024)
+    limit_label = format_megabytes(max_evidence_mb)
+    oversized: list[tuple[str, str]] = []
+    for abs_path, rel_posix in iter_safe_evidence_files(task_dir):
+        try:
+            size_bytes = abs_path.stat().st_size
+        except OSError:
+            continue
+
+        if size_bytes > limit_bytes:
+            size_mb = size_bytes / (1024 * 1024)
+            detail = loc["doctor_oversized_evidence"].format(
+                path=rel_posix,
+                size_mb=f"{size_mb:.1f}",
+                limit_mb=limit_label,
+            )
+            oversized.append((rel_posix, detail))
+
+    return oversized
+
+
+def scan_untracked_refs(
+    task_dir: Path,
+    meta: dict[str, Any],
+) -> list[str]:
+    """
+    Scans TASK.md prose outside code fences and the metadata header for CL/Review/PR IDs absent from meta.refs.
+
+    :param task_dir: Task directory path
+    :param meta: Loaded task metadata dictionary
+    :returns: Sorted list of untracked reference labels (for example ["CL:3632341", "Review:3635096"])
+    """
+
+    task_doc_path = task_dir / TASK_DOC_NAME
+    if task_doc_path.is_symlink() or not task_doc_path.is_file():
+        return []
+
+    try:
+        raw_text = task_doc_path.read_text(encoding="utf-8-sig")
+    except (UnicodeDecodeError, OSError):
+        return []
+
+    # Strip the auto-synced header block before scanning prose
+    hdr_start = find_marker_span(raw_text, TASK_HEADER_START, skip_fences=True)
+    if hdr_start is not None:
+        hdr_end = find_marker_span(
+            raw_text,
+            TASK_HEADER_END,
+            start_pos=hdr_start[1],
+            skip_fences=True,
+        )
+        if hdr_end is not None:
+            raw_text = raw_text[: hdr_start[0]] + raw_text[hdr_end[1] :]
+
+    # Skip fenced code blocks to avoid matching example commands or log dumps
+    prose_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for line in raw_text.splitlines():
+        if not in_fence:
+            open_match = FENCE_OPEN_PATTERN.match(line)
+            if open_match:
+                marker = open_match.group(1) or open_match.group(2)
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                continue
+
+            prose_lines.append(line)
+        else:
+            close_match = FENCE_CLOSE_PATTERN.match(line)
+            if close_match:
+                marker = close_match.group(1)
+                if marker[0] == fence_char and len(marker) >= fence_len:
+                    in_fence = False
+                    fence_char = ""
+                    fence_len = 0
+
+    prose = "\n".join(prose_lines)
+    existing_refs_blob = " ".join(normalize_refs(meta.get("refs")))
+    existing_digits = set(re.findall(r"\d+", existing_refs_blob))
+
+    missing: list[str] = []
+    seen: set[str] = set()
+    for prefix, pattern in UNTRACKED_REF_PATTERNS:
+        for match in pattern.finditer(prose):
+            num = match.group(1)
+            if num in existing_digits:
+                continue
+
+            label = f"PR#{num}" if prefix == "PR" else f"{prefix}:{num}"
+            if label not in seen:
+                seen.add(label)
+                missing.append(label)
+
+    return missing
+
+
+def remove_empty_evidence_dirs(evidence_root: Path) -> None:
+    """
+    Removes empty subdirectories inside evidence/ after pruning orphaned files without touching evidence_root itself.
+
+    :param evidence_root: Path to task_dir/evidence/
+    """
+
+    if evidence_root.is_symlink() or not evidence_root.is_dir():
+        return
+
+    for root_str, _, _ in os.walk(evidence_root, topdown=False, followlinks=False):
+        current = Path(root_str)
+        if current == evidence_root or current.is_symlink():
+            continue
+
+        try:
+            if not any(current.iterdir()):
+                current.rmdir()
+        except OSError:
+            continue
+
+
+def apply_doctor_fixes(
+    archive_root: Path,
+    tasks_root: Path,
+    loc: dict[str, Any],
+    today_iso: str,
+    prune_orphaned_evidence: bool,
+    dry_run: bool,
+) -> tuple[list[str], bool]:
+    """
+    Applies deterministic safe fixes across valid task directories: restoring missing H1 headings,
+    settling lingering active sessions on closed tasks, and optionally pruning unreferenced evidence.
+
+    :param archive_root: Resolved archive root directory
+    :param tasks_root: Resolved tasks/ subdirectory
+    :param loc: Archive-level localization string catalog
+    :param today_iso: Validated ISO reference date string
+    :param prune_orphaned_evidence: Whether to delete unreferenced files under evidence/
+    :param dry_run: When True, reports planned fixes without writing or deleting files
+    :returns: Tuple of (action_descriptions, any_archive_mutated)
+    """
+
+    actions: list[str] = []
+    mutated = False
+    if not tasks_root.is_dir():
+        return (actions, mutated)
+
+    resolved_tasks_root = tasks_root.resolve()
+    for child in sorted(tasks_root.iterdir(), key=lambda p: p.name):
+        if not child.is_dir():
+            continue
+
+        try:
+            if child.is_symlink() or child.resolve().parent != resolved_tasks_root:
+                continue
+
+            validate_safe_single_segment(child.name, "task id")
+        except (OSError, RuntimeError, ValueError):
+            continue
+
+        meta_path = child / META_FILE_NAME
+        if not meta_path.is_file():
+            continue
+
+        try:
+            meta = load_meta(child)
+        except Exception:
+            continue
+
+        dir_id = collapse_single_line(child.name)
+        task_lang = resolve_effective_lang(archive_root, task_meta=meta)
+        task_loc = get_locale_strings(archive_root, task_lang)
+        status_key = str(meta.get("status", "in_progress"))
+        meta_changed = False
+
+        # 1. Restore missing leading H1 heading on TASK.md when paired header anchors exist
+        task_doc_path = child / TASK_DOC_NAME
+        if not task_doc_path.is_symlink() and task_doc_path.is_file():
+            try:
+                task_doc_text = task_doc_path.read_text(encoding="utf-8-sig")
+            except (UnicodeDecodeError, OSError):
+                task_doc_text = None
+
+            if task_doc_text is not None:
+                hdr_start = find_marker_span(task_doc_text, TASK_HEADER_START, skip_fences=True)
+                hdr_end = (
+                    find_marker_span(
+                        task_doc_text,
+                        TASK_HEADER_END,
+                        start_pos=hdr_start[1],
+                        skip_fences=True,
+                    )
+                    if hdr_start is not None
+                    else None
+                )
+                if hdr_start is not None and hdr_end is not None:
+                    # Only report H1 restoration when sync_task_header will actually insert a missing H1
+                    if not has_h1_outside_fences(task_doc_text, before_offset=hdr_start[0]):
+                        if not dry_run:
+                            sync_task_header(child, meta, task_loc)
+                            mutated = True
+
+                        actions.append(
+                            f"{dir_id}: {loc['doctor_fix_restored_h1'].format(task_doc=TASK_DOC_NAME)}"
+                        )
+
+        # 2. Settle lingering active sessions on closed tasks
+        if status_key in CLOSED_TASK_STATUSES:
+            active_count = sum(
+                1 for entry in meta.get("sessions", [])
+                if isinstance(entry, dict) and entry.get("status") == "active"
+            )
+            if active_count > 0:
+                if not dry_run:
+                    if close_active_sessions(meta, status_key, today_iso):
+                        meta_changed = True
+                        render_sessions_markdown(child, meta, task_loc)
+
+                actions.append(
+                    f"{dir_id}: "
+                    f"{loc['doctor_fix_closed_sessions'].format(count=active_count, status=status_key)}"
+                )
+
+        if meta_changed and not dry_run:
+            save_meta(child, meta)
+            sync_task_header(child, meta, task_loc)
+            mutated = True
+
+        # 3. Optionally prune unreferenced files inside evidence/
+        if prune_orphaned_evidence:
+            orphans = scan_orphaned_evidence(child, loc)
+            for abs_path, rel_posix, _ in orphans:
+                if not dry_run:
+                    try:
+                        # Clear read-only attribute on Windows before deletion
+                        os.chmod(abs_path, stat.S_IWRITE | stat.S_IREAD)
+                    except OSError:
+                        pass
+
+                    abs_path.unlink()
+                    mutated = True
+
+                actions.append(
+                    f"{dir_id}: {loc['doctor_fix_pruned_evidence'].format(path=rel_posix)}"
+                )
+
+            if orphans and not dry_run:
+                remove_empty_evidence_dirs(child / EVIDENCE_DIR_NAME)
+
+    return (actions, mutated)
+
+
 def format_index_row(
     meta: dict[str, Any],
     today_date: date,
@@ -2708,6 +3566,7 @@ def render_index(
     stale_days: int | None = None,
     today_iso: str | None = None,
     lang: str | None = None,
+    fold_after: int | None = None,
 ) -> Path:
     """
     Scans all task metadata under tasks/ and regenerates the root INDEX.md.
@@ -2716,6 +3575,7 @@ def render_index(
     :param stale_days: Optional override for stale-day threshold
     :param today_iso: Optional reference date (YYYY-MM-DD)
     :param lang: Optional explicit language code
+    :param fold_after: Optional override for completed-task monthly folding threshold (0 disables)
     :returns: Path to the generated INDEX.md file
     """
 
@@ -2726,6 +3586,7 @@ def render_index(
     effective_lang = resolve_effective_lang(archive_root, cli_lang=lang)
     loc = get_locale_strings(archive_root, effective_lang)
     effective_stale_days = resolve_effective_stale_days(archive_root, stale_days)
+    effective_fold_after = resolve_effective_index_fold_after(archive_root, fold_after)
     today_date = parse_strict_iso_date(parse_iso_date(today_iso))
 
     # Collect valid task records paired with their actual directory names and surface malformed directories
@@ -2832,6 +3693,46 @@ def render_index(
     ])
     if not done_group:
         lines.append(empty_row)
+    elif effective_fold_after > 0 and len(done_group) > effective_fold_after:
+        # Display the most recent completed tasks inline and fold older ones by YYYY-MM month
+        inline_done = done_group[:effective_fold_after]
+        older_done = done_group[effective_fold_after:]
+        for dir_name, item in inline_done:
+            lines.append(format_index_row(item, today_date, effective_stale_days, loc, dir_name=dir_name))
+
+        month_buckets: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        month_order: list[str] = []
+        for dir_name, item in older_done:
+            upd_str = collapse_single_line(str(item.get("updated_at") or ""))
+            month_candidate = upd_str[:7]
+            month_key = month_candidate if STRICT_YEAR_MONTH_PATTERN.match(month_candidate) else "Other"
+            if month_key not in month_buckets:
+                month_buckets[month_key] = []
+                month_order.append(month_key)
+
+            month_buckets[month_key].append((dir_name, item))
+
+        for month_key in month_order:
+            bucket = month_buckets[month_key]
+            summary_label = loc["index_older_month_summary"].format(
+                month=month_key,
+                count=len(bucket),
+            )
+            lines.extend([
+                "",
+                "<details>",
+                f"<summary>{summary_label}</summary>",
+                "",
+                header_line,
+                divider_line,
+            ])
+            for dir_name, item in bucket:
+                lines.append(format_index_row(item, today_date, effective_stale_days, loc, dir_name=dir_name))
+
+            lines.extend([
+                "",
+                "</details>",
+            ])
     else:
         for dir_name, item in done_group:
             lines.append(format_index_row(item, today_date, effective_stale_days, loc, dir_name=dir_name))
@@ -3179,6 +4080,26 @@ def cmd_init(args: argparse.Namespace) -> int:
     should_persist_config = bool(normalized_cli_lang and not had_config)
     loc = get_locale_strings(archive_root, effective_lang)
 
+    validated_parent = ""
+    if args.parent and args.parent.strip():
+        validated_parent = validate_relation_target(
+            archive_root,
+            args.parent,
+            "--parent",
+            self_id=task_id,
+        )
+
+    validated_related: list[str] = []
+    for rel_item in parse_multi_values(args.related):
+        safe_rel = validate_relation_target(
+            archive_root,
+            rel_item,
+            "--related",
+            self_id=task_id,
+        )
+        if safe_rel not in validated_related:
+            validated_related.append(safe_rel)
+
     meta: dict[str, Any] = {
         "id": task_id,
         "title": title,
@@ -3192,14 +4113,26 @@ def cmd_init(args: argparse.Namespace) -> int:
         "summary": collapse_single_line(args.summary or ""),
         "sessions": [],
     }
+    if validated_parent:
+        meta["parent"] = validated_parent
 
-    # Register an initial session when session metadata or --auto-session is provided
+    if validated_related:
+        meta["related_tasks"] = validated_related
+
+    # Resolve host session context from environment when --session-id / --agent are omitted
+    resolved_agent, resolved_session_id, used_env_session = resolve_session_identity(
+        args.agent,
+        args.session_id,
+    )
+
+    # Register an initial session when session metadata, host env, or --auto-session is provided
     should_register_session = (
-        bool(args.session_id and args.session_id.strip()) or
+        bool(resolved_session_id) or
         bool(args.session_summary and args.session_summary.strip()) or
         args.session_status is not None or
         bool(args.auto_session) or
-        (args.agent.strip() != "" and args.agent.strip() != "Unknown")
+        used_env_session or
+        resolved_agent != "Unknown"
     )
     if args.status in CLOSED_TASK_STATUSES and args.session_status == "active":
         raise ValueError(
@@ -3225,8 +4158,8 @@ def cmd_init(args: argparse.Namespace) -> int:
         _, registered_session_id = upsert_session_record(
             meta=meta,
             current_date=created_at,
-            agent=args.agent,
-            session_id=args.session_id,
+            agent=resolved_agent,
+            session_id=resolved_session_id,
             status=initial_session_status,
             summary=initial_summary,
             supersede_active=False,
@@ -3280,7 +4213,7 @@ def cmd_log_session(args: argparse.Namespace) -> int:
     :returns: Process exit code (0 on success)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     summary = args.summary.strip()
     if not summary:
         raise ValueError("--summary cannot be empty or whitespace.")
@@ -3292,6 +4225,7 @@ def cmd_log_session(args: argparse.Namespace) -> int:
 
     effective_lang = resolve_effective_lang(archive_root, cli_lang=args.lang, task_meta=meta)
     loc = get_locale_strings(archive_root, effective_lang)
+    resolved_agent, resolved_input_sid, _ = resolve_session_identity(args.agent, args.session_id)
 
     task_status = str(meta.get("status", "in_progress"))
     if args.status == "active" and task_status in CLOSED_TASK_STATUSES:
@@ -3311,8 +4245,8 @@ def cmd_log_session(args: argparse.Namespace) -> int:
     action, resolved_session_id = upsert_session_record(
         meta=meta,
         current_date=current_date,
-        agent=args.agent,
-        session_id=args.session_id,
+        agent=resolved_agent,
+        session_id=resolved_input_sid,
         status=resolved_session_status,
         summary=summary,
         supersede_active=args.supersede_active,
@@ -3324,6 +4258,9 @@ def cmd_log_session(args: argparse.Namespace) -> int:
     render_sessions_markdown(task_dir, meta, loc)
     index_ref_date = resolve_index_reference_date(archive_root, next_updated_at)
     render_index(archive_root, today_iso=index_ref_date)
+
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
 
     print(f"SESSION_ACTION={action}")
     print(f"SESSION_ID={resolved_session_id}")
@@ -3339,7 +4276,7 @@ def cmd_log_change(args: argparse.Namespace) -> int:
     :returns: Process exit code (0 on success)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     title = args.title.strip()
     summary = args.summary.strip()
     if not title:
@@ -3376,6 +4313,9 @@ def cmd_log_change(args: argparse.Namespace) -> int:
     sync_task_header(task_dir, meta, loc)
     index_ref_date = resolve_index_reference_date(archive_root, next_updated_at)
     render_index(archive_root, today_iso=index_ref_date)
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
     print(f"CHANGELOG_DOC={changelog_path}")
     return 0
 
@@ -3388,7 +4328,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
     :returns: Process exit code (0 on success)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     task_dir = resolve_task_dir(archive_root, args.task)
     meta = load_meta(task_dir)
     current_date = parse_iso_date(args.date)
@@ -3410,8 +4350,14 @@ def cmd_collect(args: argparse.Namespace) -> int:
     index_ref_date = resolve_index_reference_date(archive_root, next_updated_at)
     render_index(archive_root, today_iso=index_ref_date)
 
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
     for link in collected_links:
         print(f"EVIDENCE_LINK={link}")
+
+    for hint in scan_large_collected_links(task_dir, collected_links, loc):
+        print(f"HINT [large_evidence] {hint}")
 
     return 0
 
@@ -3424,7 +4370,7 @@ def cmd_set_status(args: argparse.Namespace) -> int:
     :returns: Process exit code (0 on success)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     task_dir = resolve_task_dir(archive_root, args.task)
     meta = load_meta(task_dir)
     current_date = parse_iso_date(args.date)
@@ -3442,13 +4388,23 @@ def cmd_set_status(args: argparse.Namespace) -> int:
         meta["refs"] = merge_unique_strings(meta["refs"], parse_multi_values(args.ref))
 
     if args.close_sessions:
-        if close_active_sessions(meta, args.status, current_date):
+        _, env_sid, _ = resolve_session_identity("Unknown", "")
+        if close_active_sessions(
+            meta,
+            args.status,
+            current_date,
+            updated_summary=args.summary,
+            target_session_id=env_sid,
+        ):
             render_sessions_markdown(task_dir, meta, loc)
 
     save_meta(task_dir, meta)
     sync_task_header(task_dir, meta, loc)
     index_ref_date = resolve_index_reference_date(archive_root, next_updated_at)
     index_path = render_index(archive_root, today_iso=index_ref_date)
+
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
 
     print(f"TASK_ID={meta['id']}")
     print(f"STATUS={meta['status']}")
@@ -3496,7 +4452,7 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
     :returns: Process exit code (0 on success)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     task_dir = resolve_task_dir(archive_root, args.task)
     meta = load_meta(task_dir)
     current_date = parse_iso_date(args.date)
@@ -3512,12 +4468,23 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
     if args.change_summary is not None and not args.change_summary.strip():
         raise ValueError("--change-summary cannot be empty or whitespace.")
 
+    if args.note is not None and not args.note.strip():
+        raise ValueError("--note cannot be empty or whitespace.")
+
     if args.session_summary is not None and not args.session_summary.strip():
         raise ValueError("--session-summary cannot be empty or whitespace.")
 
     change_title = (args.change_title or "").strip()
     change_summary = (args.change_summary or "").strip()
+    note_text = (args.note or "").strip()
     session_summary = (args.session_summary or "").strip()
+
+    if note_text and (change_title or change_summary):
+        raise ValueError("--note cannot be combined with --change-title or --change-summary.")
+
+    if note_text:
+        change_title = loc["changelog_milestone_title"]
+        change_summary = note_text
 
     if change_title and not change_summary:
         raise ValueError("--change-summary is required when --change-title is provided.")
@@ -3526,24 +4493,31 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
         raise ValueError("--change-title is required when --change-summary is provided.")
 
     if (args.reason.strip() or args.verification.strip()) and not change_title:
-        raise ValueError("--change-title and --change-summary are required when using --reason or --verification.")
+        raise ValueError(
+            "--note or --change-title/--change-summary is required when using --reason or --verification."
+        )
 
-    has_session_options = (
+    resolved_agent, resolved_input_sid, used_env_session = resolve_session_identity(
+        args.agent,
+        args.session_id,
+    )
+    has_explicit_session_options = (
         bool(args.session_id and args.session_id.strip()) or
         bool(args.supersede_active) or
         args.session_status is not None or
         (args.agent.strip() != "" and args.agent.strip() != "Unknown")
     )
-    if has_session_options and not session_summary:
-        # Fall back to task summary, existing matching session summary, or changelog summary before failing
-        existing_session_summary = ""
-        clean_sid = collapse_single_line(args.session_id or "")
-        if clean_sid:
-            for entry in meta.get("sessions", []):
-                if entry.get("session_id") == clean_sid:
-                    existing_session_summary = collapse_single_line(str(entry.get("summary") or ""))
-                    break
+    existing_session_summary = ""
+    existing_session_status = ""
+    if resolved_input_sid:
+        for entry in meta.get("sessions", []):
+            if entry.get("session_id") == resolved_input_sid:
+                existing_session_summary = collapse_single_line(str(entry.get("summary") or ""))
+                existing_session_status = str(entry.get("status") or "")
+                break
 
+    if has_explicit_session_options and not session_summary:
+        # Fall back to task summary, existing matching session summary, or changelog summary before failing
         session_summary = (
             collapse_single_line(args.summary or "") or
             existing_session_summary or
@@ -3554,6 +4528,15 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
                 "--session-summary is required when using --session-id, --agent, --session-status, or --supersede-active "
                 "(unless --summary, --change-summary, or an existing session summary is available)."
             )
+    elif used_env_session and not session_summary:
+        # Implicit host-env sync only touches active or brand-new sessions (never resurrects superseded/closed rows)
+        can_auto_sync_session = existing_session_status in ("", "active")
+        if can_auto_sync_session:
+            session_summary = (
+                collapse_single_line(args.summary or "") or
+                collapse_single_line(change_summary) or
+                (existing_session_summary if existing_session_status == "active" else "")
+            )
 
     target_task_status = args.status or str(meta.get("status", "in_progress"))
     if args.session_status == "active" and args.close_sessions:
@@ -3563,6 +4546,37 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
         raise ValueError(
             f"--session-status active cannot be used with a closed task status ({target_task_status})."
         )
+
+    # Validate optional parent and related task IDs upfront against both meta["id"] and folder name
+    self_task_id = str(meta.get("id", task_dir.name))
+    self_ids = {self_task_id, task_dir.name}
+    validated_parent_update: str | None = None
+    if args.parent is not None:
+        if args.parent.strip():
+            validated_parent_update = validate_relation_target(
+                archive_root,
+                args.parent,
+                "--parent",
+                self_id=self_task_id,
+            )
+            if validated_parent_update in self_ids:
+                raise ValueError(f"--parent cannot reference the task itself ({validated_parent_update}).")
+        else:
+            validated_parent_update = ""
+
+    validated_related_additions: list[str] = []
+    for rel_item in parse_multi_values(args.related):
+        safe_rel = validate_relation_target(
+            archive_root,
+            rel_item,
+            "--related",
+            self_id=self_task_id,
+        )
+        if safe_rel in self_ids:
+            raise ValueError(f"--related cannot reference the task itself ({safe_rel}).")
+
+        if safe_rel not in validated_related_additions:
+            validated_related_additions.append(safe_rel)
 
     # Step 1: Collect evidence files first so any source/conflict error aborts cleanly
     collected_links: list[str] = []
@@ -3586,6 +4600,19 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
 
     if args.module is not None:
         meta["module"] = collapse_single_line(args.module)
+
+    if validated_parent_update is not None:
+        if validated_parent_update:
+            meta["parent"] = validated_parent_update
+        else:
+            meta.pop("parent", None)
+
+    if validated_related_additions:
+        existing_related = [
+            item for item in (meta.get("related_tasks") or [])
+            if isinstance(item, str)
+        ]
+        meta["related_tasks"] = merge_unique_strings(existing_related, validated_related_additions)
 
     if args.status:
         meta["status"] = args.status
@@ -3620,7 +4647,7 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
             resolved_session_status = args.session_status
         elif target_task_status == "abandoned":
             resolved_session_status = "abandoned"
-        elif target_task_status in CLOSED_TASK_STATUSES:
+        elif args.close_sessions or target_task_status in CLOSED_TASK_STATUSES:
             resolved_session_status = "done"
         else:
             resolved_session_status = "active"
@@ -3628,8 +4655,8 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
         session_action, resolved_session_id = upsert_session_record(
             meta=meta,
             current_date=current_date,
-            agent=args.agent,
-            session_id=args.session_id,
+            agent=resolved_agent,
+            session_id=resolved_input_sid,
             status=resolved_session_status,
             summary=session_summary,
             supersede_active=args.supersede_active,
@@ -3637,7 +4664,16 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
         sessions_dirty = True
 
     if args.close_sessions:
-        if close_active_sessions(meta, str(meta.get("status", "done")), current_date):
+        # Only let close_active_sessions refresh summary when Step 4a did not already upsert a session
+        close_summary = None if resolved_session_id else args.summary
+        if close_active_sessions(
+            meta,
+            str(meta.get("status", "done")),
+            current_date,
+            updated_summary=close_summary,
+            target_session_id=resolved_input_sid,
+            fallback_sole_active=not bool(resolved_session_id),
+        ):
             sessions_dirty = True
 
     if sessions_dirty:
@@ -3648,6 +4684,9 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
     header_synced = sync_task_header(task_dir, meta, loc)
     index_ref_date = resolve_index_reference_date(archive_root, next_updated_at)
     index_path = render_index(archive_root, today_iso=index_ref_date)
+
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
 
     print(f"TASK_ID={meta['id']}")
     print(f"STATUS={meta['status']}")
@@ -3662,7 +4701,13 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
     for link in collected_links:
         print(f"EVIDENCE_LINK={link}")
 
+    for hint in scan_large_collected_links(task_dir, collected_links, loc):
+        print(f"HINT [large_evidence] {hint}")
+
     print(f"INDEX_PATH={index_path}")
+
+    if (args.summary is not None or args.status is not None) and not changelog_updated:
+        print(f"HINT [changelog_skipped] {loc['hint_changelog_skipped']}")
 
     if meta["status"] in CLOSED_TASK_STATUSES:
         active_count = sum(
@@ -3705,9 +4750,12 @@ def cmd_index(args: argparse.Namespace) -> int:
     :returns: Process exit code (0 on success)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     if args.stale_days is not None and args.stale_days < 0:
         raise ValueError(f"--stale-days must be a non-negative integer, got {args.stale_days}.")
+
+    if args.fold_after is not None and args.fold_after < 0:
+        raise ValueError(f"--fold-after must be a non-negative integer, got {args.fold_after}.")
 
     # Validate --today and explicit --lang upfront before persisting config.json
     validated_today = parse_iso_date(args.today)
@@ -3743,6 +4791,9 @@ def cmd_index(args: argparse.Namespace) -> int:
         if args.stale_days is not None:
             config["stale_days"] = args.stale_days
 
+        if args.fold_after is not None:
+            config["index_fold_after"] = args.fold_after
+
         if "lang" not in config:
             config["lang"] = resolve_effective_lang(archive_root)
 
@@ -3753,7 +4804,13 @@ def cmd_index(args: argparse.Namespace) -> int:
         stale_days=args.stale_days,
         today_iso=validated_today,
         lang=normalized_lang or None,
+        fold_after=args.fold_after,
     )
+    if auto_resolved_root:
+        effective_lang = resolve_effective_lang(archive_root, cli_lang=normalized_lang or None)
+        loc = get_locale_strings(archive_root, effective_lang)
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
     print(f"INDEX_PATH={index_path}")
     return 0
 
@@ -3769,14 +4826,16 @@ def cmd_search(args: argparse.Namespace) -> int:
     if args.max_hits < 0:
         raise ValueError(f"--max-hits must be a non-negative integer, got {args.max_hits}.")
 
-    archive_root = resolve_archive_root(args.root)
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     effective_lang = resolve_effective_lang(archive_root, cli_lang=args.lang)
+    loc = get_locale_strings(archive_root, effective_lang)
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
     tasks_root = archive_root / TASKS_DIR_NAME
     if not tasks_root.is_dir():
         print("MATCHES=0")
         return 0
-
-    loc = get_locale_strings(archive_root, effective_lang)
 
     terms = [token.strip().casefold() for token in args.query if token.strip()]
     module_filter = (args.module or "").strip().casefold()
@@ -3873,13 +4932,54 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     :returns: Process exit code (1 when --strict is set and findings exist, otherwise 0)
     """
 
-    archive_root = resolve_archive_root(args.root)
+    if args.dry_run and not args.fix:
+        raise ValueError("--dry-run requires --fix.")
+
+    if args.prune_orphaned_evidence and not args.fix:
+        raise ValueError("--prune-orphaned-evidence requires --fix.")
+
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
     tasks_root = archive_root / TASKS_DIR_NAME
     effective_lang = resolve_effective_lang(archive_root, cli_lang=args.lang)
     loc = get_locale_strings(archive_root, effective_lang)
-    today_date = parse_strict_iso_date(parse_iso_date(args.today))
+    today_iso = parse_iso_date(args.today)
+    today_date = parse_strict_iso_date(today_iso)
+
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
+    # Validate --stale-days and --max-evidence-mb upfront before any fixes or scan
+    effective_stale_days = resolve_effective_stale_days(archive_root, args.stale_days)
+    effective_max_evidence_mb = resolve_effective_max_evidence_mb(
+        archive_root,
+        args.max_evidence_mb,
+    )
+
+    if args.fix:
+        fix_actions, mutated = apply_doctor_fixes(
+            archive_root=archive_root,
+            tasks_root=tasks_root,
+            loc=loc,
+            today_iso=today_iso,
+            prune_orphaned_evidence=args.prune_orphaned_evidence,
+            dry_run=args.dry_run,
+        )
+        if mutated and not args.dry_run:
+            index_ref_date = resolve_index_reference_date(archive_root, today_iso)
+            render_index(archive_root, today_iso=index_ref_date)
+
+        fix_mode = "dry-run" if args.dry_run else "apply"
+        print(f"FIX_MODE={fix_mode}")
+        if args.dry_run:
+            print(f"WOULD_FIX={len(fix_actions)}")
+        else:
+            print(f"FIXED_COUNT={len(fix_actions)}")
+
+        for action_text in fix_actions:
+            print(f"- [fix] {action_text}")
 
     findings: list[DoctorFinding] = []
+    advisories: list[DoctorFinding] = []
     scanned_tasks = 0
 
     # Audit archive-level config.json before resolving stale_days from it
@@ -3953,6 +5053,33 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                             task_id=CONFIG_FILE_NAME,
                             detail=loc["doctor_invalid_config"].format(
                                 error=f"markdown_lint must be a boolean, got {cfg_md_lint!r}"
+                            ),
+                        )
+                    )
+
+            if "max_evidence_mb" in raw_cfg:
+                cfg_max_mb = raw_cfg["max_evidence_mb"]
+                if not is_valid_non_negative_number(cfg_max_mb):
+                    findings.append(
+                        DoctorFinding(
+                            category="invalid_config",
+                            task_id=CONFIG_FILE_NAME,
+                            detail=loc["doctor_invalid_config"].format(
+                                error=f"max_evidence_mb must be a finite non-negative number, got {cfg_max_mb!r}"
+                            ),
+                        )
+                    )
+
+            if "index_fold_after" in raw_cfg:
+                cfg_fold = raw_cfg["index_fold_after"]
+                is_valid_fold = isinstance(cfg_fold, int) and not isinstance(cfg_fold, bool) and cfg_fold >= 0
+                if not is_valid_fold:
+                    findings.append(
+                        DoctorFinding(
+                            category="invalid_config",
+                            task_id=CONFIG_FILE_NAME,
+                            detail=loc["doctor_invalid_config"].format(
+                                error=f"index_fold_after must be a non-negative integer, got {cfg_fold!r}"
                             ),
                         )
                     )
@@ -4060,7 +5187,6 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                                         )
                                     )
 
-    effective_stale_days = resolve_effective_stale_days(archive_root, args.stale_days)
     markdown_lint_enabled = resolve_effective_markdown_lint(
         archive_root,
         cli_disabled=args.no_check_markdown,
@@ -4204,6 +5330,104 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                             detail=loc["doctor_invalid_field"].format(field="lang"),
                         )
                     )
+
+                # Validate optional parent and related_tasks relation fields and target existence
+                raw_parent = raw_meta.get("parent")
+                if raw_parent is not None:
+                    if not isinstance(raw_parent, str):
+                        findings.append(
+                            DoctorFinding(
+                                category="malformed_meta",
+                                task_id=dir_id,
+                                detail=loc["doctor_invalid_field"].format(field="parent"),
+                            )
+                        )
+                    elif raw_parent.strip():
+                        parent_val = collapse_single_line(raw_parent)
+                        if parent_val == dir_id or parent_val == task_id:
+                            findings.append(
+                                DoctorFinding(
+                                    category="broken_relation",
+                                    task_id=dir_id,
+                                    detail=loc["doctor_self_relation"].format(field="parent", target=parent_val),
+                                )
+                            )
+                        else:
+                            try:
+                                safe_parent = validate_safe_single_segment(parent_val, "parent")
+                                target_dir = (resolved_tasks_root / safe_parent).resolve()
+                                target_exists = (
+                                    target_dir.parent == resolved_tasks_root and
+                                    (target_dir / META_FILE_NAME).is_file()
+                                )
+                            except (ValueError, OSError, RuntimeError):
+                                target_exists = False
+
+                            if not target_exists:
+                                findings.append(
+                                    DoctorFinding(
+                                        category="broken_relation",
+                                        task_id=dir_id,
+                                        detail=loc["doctor_broken_relation"].format(
+                                            field="parent",
+                                            target=parent_val,
+                                        ),
+                                    )
+                                )
+
+                raw_related = raw_meta.get("related_tasks")
+                if raw_related is not None:
+                    has_bad_related = not isinstance(raw_related, list) or any(
+                        not isinstance(item, str) for item in raw_related
+                    )
+                    if has_bad_related:
+                        findings.append(
+                            DoctorFinding(
+                                category="malformed_meta",
+                                task_id=dir_id,
+                                detail=loc["doctor_invalid_field"].format(field="related_tasks"),
+                            )
+                        )
+                    else:
+                        for raw_rel_item in raw_related:
+                            rel_val = collapse_single_line(raw_rel_item)
+                            if not rel_val:
+                                continue
+
+                            if rel_val == dir_id or rel_val == task_id:
+                                findings.append(
+                                    DoctorFinding(
+                                        category="broken_relation",
+                                        task_id=dir_id,
+                                        detail=loc["doctor_self_relation"].format(
+                                            field="related_tasks",
+                                            target=rel_val,
+                                        ),
+                                    )
+                                )
+                                continue
+
+                            try:
+                                safe_rel = validate_safe_single_segment(rel_val, "related_tasks")
+                                target_dir = (resolved_tasks_root / safe_rel).resolve()
+                                target_exists = (
+                                    target_dir.parent == resolved_tasks_root and
+                                    (target_dir / META_FILE_NAME).is_file()
+                                )
+                            except (ValueError, OSError, RuntimeError):
+                                target_exists = False
+
+                            if not target_exists:
+                                findings.append(
+                                    DoctorFinding(
+                                        category="broken_relation",
+                                        task_id=dir_id,
+                                        detail=loc["doctor_broken_relation"].format(
+                                            field="related_tasks",
+                                            target=rel_val,
+                                        ),
+                                    )
+                                )
 
             parsed_dates: dict[str, date] = {}
             for date_field, date_value in (("created_at", created_raw), ("updated_at", updated_raw)):
@@ -4402,13 +5626,330 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                         )
                     )
 
+            # 6. Audit evidence/ for unreferenced orphan files and oversized artifacts
+            for _, _, orphan_detail in scan_orphaned_evidence(child, loc):
+                findings.append(
+                    DoctorFinding(
+                        category="orphaned_evidence",
+                        task_id=dir_id,
+                        detail=orphan_detail,
+                    )
+                )
+
+            for _, oversize_detail in scan_oversized_evidence(child, effective_max_evidence_mb, loc):
+                findings.append(
+                    DoctorFinding(
+                        category="oversized_evidence",
+                        task_id=dir_id,
+                        detail=oversize_detail,
+                    )
+                )
+
+            # 7. Advisory check for CL/Review/PR references mentioned in TASK.md but absent from meta.refs
+            missing_refs = scan_untracked_refs(child, meta)
+            if missing_refs:
+                advisories.append(
+                    DoctorFinding(
+                        category="untracked_ref",
+                        task_id=dir_id,
+                        detail=loc["doctor_untracked_refs"].format(refs=", ".join(missing_refs[:8])),
+                    )
+                )
+
     print(f"SCANNED_TASKS={scanned_tasks}")
     print(f"FINDINGS={len(findings)}")
     for item in findings:
         print(f"- [{item.category}] {item.task_id}: {item.detail}")
 
+    if advisories:
+        print(f"ADVISORIES={len(advisories)}")
+        for adv in advisories:
+            print(f"- [{adv.category}] {adv.task_id}: {adv.detail}")
+
     if args.strict and findings:
         return 1
+
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    """
+    Lists archived tasks with optional status, active-only, module, parent, limit, and JSON filters.
+
+    :param args: Parsed CLI arguments
+    :returns: Process exit code (0 on success)
+    """
+
+    if args.active and args.status:
+        raise ValueError("--active cannot be combined with --status.")
+
+    if args.limit is not None and args.limit < 0:
+        raise ValueError(f"--limit must be a non-negative integer, got {args.limit}.")
+
+    parent_filter = ""
+    if args.parent and args.parent.strip():
+        parent_filter = validate_safe_single_segment(args.parent, "--parent")
+
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
+    effective_lang = resolve_effective_lang(archive_root, cli_lang=args.lang)
+    loc = get_locale_strings(archive_root, effective_lang)
+    tasks_root = archive_root / TASKS_DIR_NAME
+    module_needle = args.module.strip().casefold() if args.module else ""
+
+    matched: list[dict[str, Any]] = []
+    if tasks_root.is_dir():
+        resolved_tasks_root = tasks_root.resolve()
+        for child in sorted(tasks_root.iterdir(), key=lambda p: p.name):
+            if not child.is_dir() or child.is_symlink():
+                continue
+
+            try:
+                if child.resolve().parent != resolved_tasks_root:
+                    continue
+
+                if not (child / META_FILE_NAME).is_file():
+                    continue
+
+                meta = load_meta(child)
+            except Exception:
+                continue
+
+            status_key = str(meta.get("status", "in_progress"))
+            if args.active and status_key not in ("draft", "in_progress", "blocked"):
+                continue
+
+            if args.status and status_key != args.status:
+                continue
+
+            module_val = str(meta.get("module") or "")
+            if module_needle and module_needle not in module_val.casefold():
+                continue
+
+            parent_val = str(meta.get("parent") or "")
+            if parent_filter and parent_val != parent_filter:
+                continue
+
+            sessions = meta.get("sessions", [])
+            active_sessions = sum(
+                1 for entry in sessions
+                if isinstance(entry, dict) and entry.get("status") == "active"
+            )
+            matched.append({
+                "id": child.name,
+                "title": str(meta.get("title") or child.name),
+                "status": status_key,
+                "module": module_val,
+                "parent": parent_val,
+                "related_tasks": list(meta.get("related_tasks") or []),
+                "refs": normalize_refs(meta.get("refs")),
+                "created_at": str(meta.get("created_at") or ""),
+                "updated_at": str(meta.get("updated_at") or ""),
+                "summary": str(meta.get("summary") or ""),
+                "sessions_count": len(sessions),
+                "active_sessions": active_sessions,
+            })
+
+    matched.sort(key=lambda item: (item["updated_at"], item["id"]), reverse=True)
+    if args.limit is not None:
+        matched = matched[: args.limit]
+
+    if args.json:
+        payload = {
+            "archive_root": str(archive_root),
+            "count": len(matched),
+            "tasks": matched,
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
+    print(f"COUNT={len(matched)}")
+    if not matched:
+        print(loc["list_empty"])
+        return 0
+
+    for item in matched:
+        status_label = collapse_single_line(str(loc["task_status"].get(item["status"], item["status"])))
+        meta_parts: list[str] = []
+        if item["module"]:
+            meta_parts.append(item["module"])
+
+        meta_parts.append(loc["hook_updated_prefix"].format(date=item["updated_at"] or "-"))
+        if item["parent"]:
+            meta_parts.append(f"parent={item['parent']}")
+
+        summary = collapse_single_line(item["summary"] or item["title"])
+        print(f"- `{item['id']}` [{status_label}] ({'; '.join(meta_parts)}): {summary}")
+
+    return 0
+
+
+def cmd_stats(args: argparse.Namespace) -> int:
+    """
+    Reports task counts, stale/malformed counts, session totals, module distribution, and disk usage.
+
+    :param args: Parsed CLI arguments
+    :returns: Process exit code (0 on success)
+    """
+
+    archive_root, auto_resolved_root = resolve_existing_archive_root(args.root)
+    effective_lang = resolve_effective_lang(archive_root, cli_lang=args.lang)
+    loc = get_locale_strings(archive_root, effective_lang)
+    effective_stale_days = resolve_effective_stale_days(archive_root, args.stale_days)
+    today_iso = parse_iso_date(args.today)
+    today_date = parse_strict_iso_date(today_iso)
+
+    tasks_root = archive_root / TASKS_DIR_NAME
+    active_count = 0
+    done_count = 0
+    closed_count = 0
+    stale_count = 0
+    malformed_count = 0
+    sessions_total = 0
+    sessions_active = 0
+    module_counts: dict[str, int] = {}
+
+    if tasks_root.is_dir():
+        resolved_tasks_root = tasks_root.resolve()
+        for child in sorted(tasks_root.iterdir(), key=lambda p: p.name):
+            if not child.is_dir():
+                continue
+
+            try:
+                if child.is_symlink() or child.resolve().parent != resolved_tasks_root:
+                    malformed_count += 1
+                    continue
+
+                if not (child / META_FILE_NAME).is_file():
+                    malformed_count += 1
+                    continue
+
+                meta = load_meta(child)
+            except Exception:
+                malformed_count += 1
+                continue
+
+            status_key = str(meta.get("status", "in_progress"))
+            if status_key in ("draft", "in_progress", "blocked"):
+                active_count += 1
+            elif status_key == "done":
+                done_count += 1
+            else:
+                closed_count += 1
+
+            if effective_stale_days > 0 and status_key in STALE_CHECK_STATUSES:
+                try:
+                    idle_days = (today_date - parse_strict_iso_date(meta.get("updated_at", ""))).days
+                    if idle_days >= effective_stale_days:
+                        stale_count += 1
+                except ValueError:
+                    pass
+
+            mod_name = collapse_single_line(str(meta.get("module") or "")) or "-"
+            module_counts[mod_name] = module_counts.get(mod_name, 0) + 1
+
+            sessions = meta.get("sessions", [])
+            sessions_total += len(sessions)
+            sessions_active += sum(
+                1 for entry in sessions
+                if isinstance(entry, dict) and entry.get("status") == "active"
+            )
+
+    # Walk archive_root safely without following symlinks to compute disk footprint
+    total_bytes = 0
+    evidence_files = 0
+    evidence_bytes = 0
+    legacy_files = 0
+    legacy_bytes = 0
+    if archive_root.is_dir():
+        resolved_archive = archive_root.resolve()
+        for root_str, dir_names, file_names in os.walk(resolved_archive, followlinks=False):
+            current_dir = Path(root_str)
+            dir_names[:] = [name for name in dir_names if not (current_dir / name).is_symlink()]
+            for file_name in file_names:
+                file_path = current_dir / file_name
+                if file_path.is_symlink() or not file_path.is_file():
+                    continue
+
+                try:
+                    size_bytes = file_path.stat().st_size
+                    rel_parts = file_path.relative_to(resolved_archive).parts
+                except (OSError, ValueError):
+                    continue
+
+                total_bytes += size_bytes
+                is_task_subpath = len(rel_parts) >= 4 and rel_parts[0] == TASKS_DIR_NAME
+                if is_task_subpath and rel_parts[2] == EVIDENCE_DIR_NAME:
+                    evidence_files += 1
+                    evidence_bytes += size_bytes
+                elif is_task_subpath and rel_parts[2] == "legacy":
+                    legacy_files += 1
+                    legacy_bytes += size_bytes
+
+    total_tasks = active_count + done_count + closed_count
+    sorted_modules = sorted(module_counts.items(), key=lambda pair: (-pair[1], pair[0].lower()))
+
+    if args.json:
+        payload = {
+            "archive_root": str(archive_root),
+            "reference_date": today_iso,
+            "stale_days": effective_stale_days,
+            "tasks": {
+                "total": total_tasks,
+                "active": active_count,
+                "done": done_count,
+                "closed": closed_count,
+                "stale": stale_count,
+                "malformed": malformed_count,
+            },
+            "sessions": {
+                "total": sessions_total,
+                "active": sessions_active,
+            },
+            "modules": {name: count for name, count in sorted_modules},
+            "disk": {
+                "total_bytes": total_bytes,
+                "total_mb": round(total_bytes / (1024 * 1024), 2),
+                "evidence_files": evidence_files,
+                "evidence_bytes": evidence_bytes,
+                "evidence_mb": round(evidence_bytes / (1024 * 1024), 2),
+                "legacy_files": legacy_files,
+                "legacy_bytes": legacy_bytes,
+                "legacy_mb": round(legacy_bytes / (1024 * 1024), 2),
+            },
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    if auto_resolved_root:
+        print(f"HINT [root_resolved] {loc['hint_root_resolved'].format(resolved_root=archive_root)}")
+
+    print(f"# {loc['stats_title']}")
+    print(
+        loc["stats_tasks_summary"].format(
+            total=total_tasks,
+            active=active_count,
+            done=done_count,
+            closed=closed_count,
+            stale=stale_count,
+            malformed=malformed_count,
+        )
+    )
+    print(loc["stats_sessions_summary"].format(total=sessions_total, active=sessions_active))
+    print(
+        loc["stats_disk_summary"].format(
+            total_mb=f"{total_bytes / (1024 * 1024):.2f}",
+            evidence_files=evidence_files,
+            evidence_mb=f"{evidence_bytes / (1024 * 1024):.2f}",
+            legacy_files=legacy_files,
+            legacy_mb=f"{legacy_bytes / (1024 * 1024):.2f}",
+        )
+    )
+    if sorted_modules:
+        mod_text = ", ".join(f"{name}: {count}" for name, count in sorted_modules)
+        print(f"{loc['stats_modules_heading']}: {mod_text}")
 
     return 0
 
@@ -4797,6 +6338,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="External reference ID (for example PR#42, JIRA-123, CL:12345), repeatable or comma-separated",
     )
     init_parser.add_argument("--tags", action="append", help="Tags, repeatable or comma-separated")
+    init_parser.add_argument("--parent", default="", help="Optional parent/epic task ID in this archive")
+    init_parser.add_argument(
+        "--related",
+        action="append",
+        help="Optional related task ID(s) in this archive, repeatable or comma-separated",
+    )
     init_parser.add_argument("--agent", default="Unknown", help="Agent platform name")
     init_parser.add_argument("--session-id", default="", help="Initial session ID (auto-generated if omitted with --agent/--auto-session)")
     init_parser.add_argument(
@@ -4920,10 +6467,25 @@ def build_parser() -> argparse.ArgumentParser:
     cp_parser.add_argument("--status", default=None, choices=TASK_STATUSES, help="Optional new task status")
     cp_parser.add_argument("--module", default=None, help="Optional updated subsystem or module name")
     cp_parser.add_argument("--tags", action="append", help="Additional tags, repeatable or comma-separated")
+    cp_parser.add_argument(
+        "--parent",
+        default=None,
+        help="Set or update parent task ID (pass empty string to clear)",
+    )
+    cp_parser.add_argument(
+        "--related",
+        action="append",
+        help="Additional related task ID(s) to link, repeatable or comma-separated",
+    )
     cp_parser.add_argument("--summary", default=None, help="Optional updated one-sentence task summary")
     cp_parser.add_argument("--ref", action="append", help="Additional reference IDs, repeatable or comma-separated")
     cp_parser.add_argument("--change-title", default=None, help="Optional changelog entry heading")
     cp_parser.add_argument("--change-summary", default=None, help="Changelog change summary (paired with --change-title)")
+    cp_parser.add_argument(
+        "--note",
+        default=None,
+        help="Shorthand milestone note appended to CHANGELOG.md with a localized default heading (mutually exclusive with --change-title/--change-summary)",
+    )
     cp_parser.add_argument("--reason", default="", help="Optional decision rationale for changelog entry")
     cp_parser.add_argument("--verification", default="", help="Optional verification note for changelog entry")
     cp_parser.add_argument("--agent", default="Unknown", help="Agent platform name for session update")
@@ -4976,7 +6538,7 @@ def build_parser() -> argparse.ArgumentParser:
     index_parser.add_argument(
         "--save-config",
         action="store_true",
-        help="Persist --lang and --stale-days into <root>/config.json",
+        help="Persist --lang, --stale-days, and --fold-after into <root>/config.json",
     )
     index_parser.add_argument(
         "--stale-days",
@@ -4984,8 +6546,49 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Idle-day threshold for marking active tasks as stale (0 disables stale warnings)",
     )
+    index_parser.add_argument(
+        "--fold-after",
+        type=int,
+        default=None,
+        help="Show this many recent completed tasks inline before folding older months (0 disables folding)",
+    )
     index_parser.add_argument("--today", default=None, help="Override reference date YYYY-MM-DD")
     index_parser.set_defaults(handler=cmd_index)
+
+    # list subcommand
+    list_parser = subparsers.add_parser("list", help="List archived tasks with compact filters and optional JSON output")
+    list_parser.add_argument("--root", default=DEFAULT_ARCHIVE_ROOT, help="Archive root directory")
+    list_parser.add_argument(
+        "--active",
+        action="store_true",
+        help="Show only open tasks (draft, in_progress, blocked)",
+    )
+    list_parser.add_argument(
+        "--status",
+        default="",
+        choices=("",) + TASK_STATUSES,
+        help="Filter by exact task status",
+    )
+    list_parser.add_argument("--module", default="", help="Filter by module substring")
+    list_parser.add_argument("--parent", default="", help="Filter by parent task ID")
+    list_parser.add_argument("--limit", type=int, default=None, help="Maximum number of tasks to display")
+    list_parser.add_argument("--lang", default=None, help="Optional language override")
+    list_parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
+    list_parser.set_defaults(handler=cmd_list)
+
+    # stats subcommand
+    stats_parser = subparsers.add_parser("stats", help="Summarize archive task counts, modules, sessions, and disk usage")
+    stats_parser.add_argument("--root", default=DEFAULT_ARCHIVE_ROOT, help="Archive root directory")
+    stats_parser.add_argument(
+        "--stale-days",
+        type=int,
+        default=None,
+        help="Override stale-day threshold (0 disables stale counting)",
+    )
+    stats_parser.add_argument("--today", default=None, help="Override reference date YYYY-MM-DD")
+    stats_parser.add_argument("--lang", default=None, help="Optional language override")
+    stats_parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
+    stats_parser.set_defaults(handler=cmd_stats)
 
     # search subcommand
     search_parser = subparsers.add_parser("search", help="Search archived tasks by keyword, module, status, or ref")
@@ -5031,6 +6634,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-check-markdown",
         action="store_true",
         help="Skip Markdown formatting checks on task documents",
+    )
+    doctor_parser.add_argument(
+        "--max-evidence-mb",
+        type=float,
+        default=None,
+        help="Per-file evidence size threshold in MiB (default: 5; 0 disables oversized evidence checks)",
+    )
+    doctor_parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Apply safe deterministic fixes (restore missing TASK.md H1, settle lingering active sessions on closed tasks, refresh INDEX.md)",
+    )
+    doctor_parser.add_argument(
+        "--prune-orphaned-evidence",
+        action="store_true",
+        help="When combined with --fix, delete unreferenced files under evidence/",
+    )
+    doctor_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="When combined with --fix, preview planned fixes without modifying files",
     )
     doctor_parser.add_argument(
         "--strict",

@@ -1,0 +1,81 @@
+name: Build Electron (Windows unpacked)
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+concurrency:
+  group: desktop-release-promotion
+  cancel-in-progress: false
+  queue: max
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ github.sha }}' }
+      # Pin the Node major; desktop-app-standard's audit checks nodejs/Release (verify Electron's floor with `npm view electron engines`).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: yarn
+      - name: Set the release version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+          npm pkg set version="${GITHUB_REF_NAME#v}"
+      - run: yarn install --frozen-lockfile
+      - run: yarn test:electron
+      - run: yarn electron:build
+      - name: Upload unpacked artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: TextDiff-unpacked
+          path: dist-electron/win-unpacked     # GitHub auto-zips a folder artifact
+          if-no-files-found: error
+      - name: Zip unpacked for release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: Compress-Archive -Path dist-electron/win-unpacked/* -DestinationPath "dist-electron/TextDiff-$env:GITHUB_REF_NAME-win.zip"
+      - name: Verify the draft assets and publish on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const { execFileSync } = require('node:child_process');
+          const { REPO, GITHUB_REF_NAME: tag } = process.env;
+          const commit = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
+          const gh = args => execFileSync('gh', args, {encoding: 'utf8'}).trim();
+          const api = endpoint => JSON.parse(gh(['api', endpoint]));
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          if (tag !== 'v' + pkg.version) throw new Error('version mismatch');
+          const releases = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${REPO}/releases?per_page=100`])).flat();
+          const matches = releases.filter(release => release.tag_name === tag);
+          if (matches.length > 1 || matches.some(release => !release.draft)) throw new Error('Release must be a unique draft');
+          if (!matches.length) gh(['release', 'create', tag, '-R', REPO, '--draft', '--verify-tag', '--generate-notes']);
+          const drafts = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${REPO}/releases?per_page=100`])).flat().filter(release => release.tag_name === tag);
+          if (drafts.length !== 1 || !drafts[0].draft) throw new Error('Release must remain a unique draft');
+          const draft = drafts[0];
+          const name = `TextDiff-${tag}-win.zip`;
+          const digest = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+          const zip = 'dist-electron/' + name;
+          const sums = 'dist-electron/SHA256SUMS';
+          fs.writeFileSync(sums, `${digest(zip)}  ${name}\n`);
+          gh(['release', 'upload', tag, '-R', REPO, zip, sums, '--clobber']);
+          const assets = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${REPO}/releases/${draft.id}/assets?per_page=100`])).flat();
+          const expected = new Map([[name, digest(zip)], ['SHA256SUMS', digest(sums)]]);
+          if (assets.length !== expected.size || assets.some(asset => asset.digest !== 'sha256:' + expected.get(asset.name))) {
+            throw new Error('Draft asset set or digest differs from this build');
+          }
+          if (api(`repos/${REPO}/commits/${tag}`).sha !== commit) throw new Error('Tag moved after checkout');
+          const newer = releases.some(release => !release.draft && !release.prerelease && /^v\d+\.\d+\.\d+$/.test(release.tag_name) && release.tag_name.localeCompare(tag, 'en', {numeric: true}) > 0);
+          gh(['api', '-X', 'PATCH', `repos/${REPO}/releases/${draft.id}`, '-F', 'draft=false', '-F', `prerelease=${tag.includes('-')}`, '-f', `make_latest=${!tag.includes('-') && !newer}`]);
+          if (!tag.includes('-') && !newer && api(`repos/${REPO}/releases/latest`).tag_name !== tag) throw new Error('Latest release mismatch');
+          NODE

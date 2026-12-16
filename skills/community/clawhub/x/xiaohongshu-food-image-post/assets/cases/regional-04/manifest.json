@@ -1,0 +1,167 @@
+{
+  "id": "regional-04",
+  "category": "regional",
+  "title": "属于上海人的小时候",
+  "source_url": "https://www.xiaohongshu.com/explore/6ac9f5060000000012035ae0",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "属于上海人的小时候",
+  "declared_image_count": 1,
+  "declared_video_count": 6,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg3264t861ekac05p1pdfcjjleghf5tee8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/regional-04/page-01.webp",
+      "bytes": 10018,
+      "sha256": "a97e5a840031298786e699d75234191f355aa47f6cacedb1ffeea33b9c1df659"
+    }
+  ],
+  "videos": [
+    {
+      "source_index": 1,
+      "source_url": "http://sns-v11.rednotecdn.com/stream/1/110/86/01eac9f506244e8d01037001a126da6baa_86.mp4",
+      "status": "saved",
+      "path": "assets/cases/regional-04/video-01.mp4",
+      "bytes": 668298,
+      "sha256": "f495f782f5e56787b88e5383ab8f1e6e3e3137e9c1deb7b7d3c3a3e9ce115f85",
+      "width": 720,
+      "height": 960,
+      "duration_seconds": 16.275737
+    },
+    {
+      "source_index": 2,
+      "source_url": "http://sns-v27.rednotecdn.com/stream/1/110/86/01eac9f506244e8d01037001a126da6baa_86.mp4",
+      "status": "saved",
+      "path": "assets/cases/regional-04/video-01.mp4",
+      "bytes": 668298,
+      "sha256": "f495f782f5e56787b88e5383ab8f1e6e3e3137e9c1deb7b7d3c3a3e9ce115f85",
+      "duplicate_of": "assets/cases/regional-04/video-01.mp4"
+    },
+    {
+      "source_index": 3,
+      "source_url": "http://sns-v11.rednotecdn.com/stream/1/110/521/01eac9f506244e8d01037001a124e753ba_521.mp4",
+      "status": "saved",
+      "path": "assets/cases/regional-04/video-03.mp4",
+      "bytes": 1161097,
+      "sha256": "f2491ba8b4a48685997ea9887f88734516dff4c2b9a3c0502ed24cbe298aeef5",
+      "width": 1080,
+      "height": 1440,
+      "duration_seconds": 16.275737
+    },
+    {
+      "source_index": 4,
+      "source_url": "http://sns-v27.rednotecdn.com/stream/1/110/521/01eac9f506244e8d01037001a124e753ba_521.mp4",
+      "status": "saved",
+      "path": "assets/cases/regional-04/video-03.mp4",
+      "bytes": 1161097,
+      "sha256": "f2491ba8b4a48685997ea9887f88734516dff4c2b9a3c0502ed24cbe298aeef5",
+      "duplicate_of": "assets/cases/regional-04/video-03.mp4"
+    },
+    {
+      "source_index": 5,
+      "source_url": "http://sns-v11.rednotecdn.com/stream/1/110/258/01eac9f506244e8d01037001a124e53250_258.mp4",
+      "status": "saved",
+      "path": "assets/cases/regional-04/video-05.mp4",
+      "bytes": 649759,
+      "sha256": "f5668982e5c49c122dc38a571d921821ea030938ef0ea1ba3a303e0f34bca396",
+      "width": 720,
+      "height": 960,
+      "duration_seconds": 16.275737
+    },
+    {
+      "source_index": 6,
+      "source_url": "http://sns-v27.rednotecdn.com/stream/1/110/258/01eac9f506244e8d01037001a124e53250_258.mp4",
+      "status": "saved",
+      "path": "assets/cases/regional-04/video-05.mp4",
+      "bytes": 649759,
+      "sha256": "f5668982e5c49c122dc38a571d921821ea030938ef0ea1ba3a303e0f34bca396",
+      "duplicate_of": "assets/cases/regional-04/video-05.mp4"
+    }
+  ],
+  "screenshot": {
+    "path": "assets/cases/regional-04/source-screenshot.png",
+    "status": "saved",
+    "bytes": 176498
+  },
+  "frames": [
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-01.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 0.0,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "03b2f720b466f43f210936fd77c6f618861c7ec6ed22f22e9d7286de0328253c"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-02.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 2.304,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "707ccb5743238a1c4f19e6671e8299fc86180fc4e15df52b20c0bef68186e082"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-03.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 4.607,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "6035158a072dc7235f2e273dce965f2912010b279ab12edd1e0b7a195d732244"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-04.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 6.911,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "4bf07a28f4310e2cdd461b5e891a10a62e294d84aa38fd5b8e5e51fdff7563e3"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-05.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 9.215,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "fb89de1b71fba7bdcf1ca32a4d9cd71985a43601dce80f6e4c9fb0d85eb6f6d5"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-06.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 11.518,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "915086ba582b89f0806116bfebb5b0d8adaa19f71c32db383af9a637891e94ed"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-07.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 13.822,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "6d511bb7bd8c4b086b46b47898e89f17cf46ff0e55b0169809a6e011e4a99d31"
+    },
+    {
+      "status": "saved",
+      "path": "assets/cases/regional-04/frames/frame-08.jpg",
+      "source_video": "assets/cases/regional-04/video-03.mp4",
+      "timestamp_seconds": 16.126,
+      "width": 1080,
+      "height": 1440,
+      "sha256": "41b390bccc2ca407cbebcdbc719b7936772525158e335ee06c631073b9de2683"
+    }
+  ],
+  "video_note": "6个资源地址去除字节级重复后保留3个编码文件；来自同一笔记，不代表6条独立视频。关键帧从像素最高的一份提取。",
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

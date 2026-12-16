@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html data-page-node-id="cu2Ldp19XYF8JMrVBFN0ju" lang="zh-CN">
-<head data-page-node-id="bRgAry0kVqSgE4ffMfXVrw">
-<script data-page-node-id="AyFERzJj9uCuhDkP52w2wt" src="/page/page_comm/inject.js"></script>
-<meta data-page-node-id="93SrqVDzPoiHI5Exne5V4Z" charset="UTF-8">
-<meta data-page-node-id="ZPLicxG4XGMkD29x06mv5R" content="width=device-width, initial-scale=1.0" name="viewport">
-<title data-page-node-id="tb3hHjIu7QiVjJS51ZFVbP" data-pnid-children="w3OfsVjA7OLPxTSX3MFA12">AI 伴读 · 阅读教练</title>
-<script data-page-node-id="GlaLGkaeZakCyN1BCRb40D" src="mermaid.min.js"></script>
-<style data-page-node-id="vCZaEpws60JgvNfoG2s3cI" data-pnid-children="N93NZwiXdnwmwyKKRM8yNs">
+<html data-page-node-id="GAhWE41xdMf7hUBEwU3lMf" lang="zh-CN">
+<head data-page-node-id="soKIbxP3HApBbAEEi4nWXQ">
+<script data-page-node-id="FI1JbcFNkLh3ujI2wyvkEk" src="/page/page_comm/inject.js"></script>
+<meta data-page-node-id="hBDewkAlAXWfGX7xqzDcmg" charset="UTF-8">
+<meta data-page-node-id="iJZeqh4svUDx413qBL255Q" content="width=device-width, initial-scale=1.0" name="viewport">
+<title data-page-node-id="825pPJ94ZIaxAd5uV0wcNm" data-pnid-children="Ix8Oq34PLvKr32DWaYxeyt">AI 伴读 · 阅读教练</title>
+<script data-page-node-id="hxJb3cMxJtrUUZgTl5roxn" src="mermaid.min.js"></script>
+<style data-page-node-id="5Uchty6NT50XZGEtbOMZ0A" data-pnid-children="EPrLzICyjcdIghJW0AikyL">
 :root {
   --bg: #FDFBF7;
   --card: #FFFFFF;
@@ -558,7 +558,7 @@ body {
 /* Modal */
 .modal-overlay {
   display: none; position: fixed; inset: 0;
-  background: rgba(0,0,0,0.2); backdrop-filter: blur(3px);
+  background: rgba(0,0,0,0.45);
   z-index: 100; align-items: center; justify-content: center;
 }
 .modal-overlay.active { display: flex; }
@@ -610,113 +610,115 @@ body {
   .action-row { flex-direction: column; }
   .search-input-wrap { flex-direction: column; }
 }
+
+.ic{width:1em;height:1em;vertical-align:-0.12em;flex:none}
 </style>
 </head>
-<body data-page-node-id="QW5CFxs8M8vbeAskPcBr5o">
+<body data-page-node-id="wxUww6gLDGvwY19zQqebC6">
 
-<div data-page-node-id="Pyl03FXsNTuId6w4jTKzq4" class="app-container">
+<div data-page-node-id="V6XKSGV3CutLbSnZG8yRRw" class="app-container">
 
-  <!--pnid:lkiuunP92K4zC3JG10Xu9J--><!-- Header -->
-  <div data-page-node-id="CJqTwtY8oRPqXvox0aMxWx" class="app-header">
-    <h1 data-page-node-id="0SbuKc1sD5B56RphMytYcq"><!--pnid:PVEM94UdDj6wbGcC0r9RFe-->AI 伴读</h1>
-    <p data-page-node-id="PFDuWaDXh57fhbBcWPUF34" class="subtitle"><!--pnid:tnn6DZwn6edI1ew9RP6hld-->你的苏格拉底式阅读教练</p>
-    <button data-page-node-id="kAraRwkRe5Zn0HnV1G7xnE" class="settings-btn" id="settingsBtn" onclick="toggleSettings()"><!--pnid:K5NuZApnVrj30SI8r5L5qH-->⚙️ 设置</button>
+  <!--pnid:TvFRrWLI2G7JnsxGGMkzHG--><!-- Header -->
+  <div data-page-node-id="z41mswODYVSnddiJoybEGN" class="app-header">
+    <h1 data-page-node-id="73Q5XIl1kQ4K1lxqgk9KVr"><!--pnid:3iRKL9ELs3Rs4iyeNFhcFC-->AI 伴读</h1>
+    <p data-page-node-id="HTAFNFCuCVVxigzjFfFeNF" class="subtitle"><!--pnid:C2ret6WfBZDZXHOHvSjCkS-->你的苏格拉底式阅读教练</p>
+    <button data-page-node-id="ClXVAxTCSAXIEwmjg6NP87" class="settings-btn" id="settingsBtn" onclick="toggleSettings()"><svg data-page-node-id="ex7TpeamhiyDgn7cscmxo7" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle data-page-node-id="RcqArvAW8O2X7sKVghgg6D" cx="12" cy="12" r="3"/><path data-page-node-id="xeKZpKe0ROlTyFM49dlxVc" d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9 2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9 2.83-2.83"/></svg><!--pnid:bYrJMjaZ2qOhuykgY9adL4--> 设置</button>
   </div>
 
-  <!--pnid:q64vp0HVMLHjoNRT5DHc6T--><!-- Mode Tabs -->
+  <!--pnid:YY3dEb5946NgshqkIPFlVL--><!-- Mode Tabs -->
 
-  <!--pnid:WfUD54rGos6jDJk0hkmmHW--><!-- ====== SEARCH MODE ====== -->
-  <div data-page-node-id="WjHurUUOYyXMpkVcfgvfYe" id="searchMode">
-    <!--pnid:abgD33LBzDEik6QyehqZc2--><!-- Step 1: Search -->
-    <div data-page-node-id="Lmo6bUOgqZq1Nej3nh7W3k" class="card" id="searchStep">
-      <div data-page-node-id="0DjNCc8UtwDbErl83suTql" class="search-input-wrap">
-        <input data-page-node-id="LRio4JMUOLZuKpOFXpaxEz" id="searchInput" onkeydown="if(event.key==='Enter')searchBook()" placeholder="输入书名，比如「关键跃升」「三体」…" type="text">
-        <button data-page-node-id="O2hBrIhO7icoRkCFEfrOHN" class="btn btn-primary" onclick="searchBook()"><!--pnid:VxExu3RrONnxaYHS2B0CIy-->🔍 搜索</button>
+  <!--pnid:VC3akZ3de9b5BMvxpD3oxL--><!-- ====== SEARCH MODE ====== -->
+  <div data-page-node-id="qSsVRghk06mwUGmbYHgBH4" id="searchMode">
+    <!--pnid:ez915BqvlIr94fsx5cQecQ--><!-- Step 1: Search -->
+    <div data-page-node-id="QTv9MgBYCANoezDWqRrmrv" class="card" id="searchStep">
+      <div data-page-node-id="oN5vhcBsrrjqR79Du6kCP2" class="search-input-wrap">
+        <input data-page-node-id="C6iedkau29o0Gi8DTWJKad" id="searchInput" onkeydown="if(event.key==='Enter')searchBook()" placeholder="输入书名，比如「关键跃升」「三体」…" type="text">
+        <button data-page-node-id="PDs67F9EV04R6W4jp7LPee" class="btn btn-primary" onclick="searchBook()"><svg data-page-node-id="hwNksvTjbwwlfkFrTd0xRU" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle data-page-node-id="rj45qknmbsPCwoVWDjNjSo" cx="11" cy="11" r="8"/><line data-page-node-id="DtRFhwkHKjgfOWqHFUJpLZ" x1="21" x2="16.65" y1="21" y2="16.65"/></svg><!--pnid:5kayIPpMDA8l1d5LCGogYy--> 搜索</button>
       </div>
-      <div data-page-node-id="CFbp5ucNvsa2anXvviZ2r4" id="searchStatus"></div>
+      <div data-page-node-id="rBw0nQ57Oj1vadQxFHl0sq" id="searchStatus"></div>
     </div>
 
-    <!--pnid:WRjl0JpH1LtEOB5nP5trdF--><!-- Step 2: Results -->
-    <div data-page-node-id="NcX54gjkHzWOzPdwrjxX6G" class="card hidden" id="resultsStep">
-      <!--pnid:bc0mMd34VmnH8vfZ7aAWoL--><!-- Book meta -->
-      <div data-page-node-id="VnLKORjPV3mwMrK9269rkE" class="search-meta" id="searchMeta"></div>
+    <!--pnid:zA3TleLfKrBjKqjLcQT66h--><!-- Step 2: Results -->
+    <div data-page-node-id="w0ZomlQ3187VoHDvslQUNb" class="card hidden" id="resultsStep">
+      <!--pnid:ZJx8eE1PUgF6hZB9EbAQVC--><!-- Book meta -->
+      <div data-page-node-id="vWGR3ui5c6cMeftXGdpBa8" class="search-meta" id="searchMeta"></div>
 
-      <!--pnid:bxTRpbdQ6WWra9XZuLZGj9--><!-- Mindmap section (top, auto-generated) -->
-      <div data-page-node-id="FLukRbfOYg42qeH4xo4tZv" class="mindmap-section" id="mindmapSection">
-        <div data-page-node-id="GRObLjLakFspKXfLrCBZWB" class="section-label"><!--pnid:tzjg90PRP5mZ6px2SUsqkM-->📚 全书结构</div>
-        <div data-page-node-id="XvMEoZfuvuU422bwjxzsDd" id="mindmapContent"></div>
+      <!--pnid:KGiiSTC5zb2PBFdx21VsAP--><!-- Mindmap section (top, auto-generated) -->
+      <div data-page-node-id="ASdQcKiouKnksqqlyr71Lm" class="mindmap-section" id="mindmapSection">
+        <div data-page-node-id="vkjPTcezHaokgE5nCdyXIW" class="section-label"><svg data-page-node-id="N3S1v7Qd0ETiH58wgADEtz" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path data-page-node-id="0RJ15BBcsHqCA9wZuP6VL4" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path data-page-node-id="8RzfiHHAmuXJUUJl3HrGwm" d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><!--pnid:tCibTvQrDM9K8uKVV66Mpn--> 全书结构</div>
+        <div data-page-node-id="8hlSWLx185s6y40B8VEXQY" id="mindmapContent"></div>
       </div>
 
-      <!--pnid:4xaBgQjgOWxW4cgb474Wxd--><!-- Divider -->
-      <div data-page-node-id="sMveyXaAdhdfqgeeOVVRpd" class="section-divider"></div>
+      <!--pnid:Td9jKaC0uoZnp5WEsrLLkz--><!-- Divider -->
+      <div data-page-node-id="pjG2J4fEHc2qpdkYrrUMG8" class="section-divider"></div>
 
-      <!--pnid:ldJE0A43aqcgCYzpaaKfj4--><!-- Highlights section (appendix) -->
-      <div data-page-node-id="WBYDZPCoSWpFtdF6zlsm00" class="hl-section-head">
-        <div data-page-node-id="iyW5gIIl2muDcI5cKDJRSI" class="section-label"><!--pnid:6r1wbaCwNvq2sClWTKGFzX-->📝 划线 · 勾选后可开始对话</div>
-        <div data-page-node-id="BZLM8pNIe2UYc1URsu0EX8" class="source-tabs" id="hlSourceTabs">
-          <button data-page-node-id="7jLTN11JqAxh7wxTm0G6TL" class="source-tab active" data-src="hot" onclick="switchHighlightSource('hot')"><!--pnid:v3vi0v3VgTxvAeNzYKRUhi-->🔥 万人划线</button>
-          <button data-page-node-id="sA3R0BPwzsEl01uzPuwVDM" class="source-tab" data-src="mine" onclick="switchHighlightSource('mine')"><!--pnid:jAACPQxpMLM5stGCeL76wE-->👤 我的划线</button>
+      <!--pnid:ov1GwnJugwLAw3Cu8gBDpP--><!-- Highlights section (appendix) -->
+      <div data-page-node-id="CIeNafjDwhtctGYhNSFvwX" class="hl-section-head">
+        <div data-page-node-id="uxx9J6QlddU5tZjx56U4v1" class="section-label"><svg data-page-node-id="xe78ORQGqPhssuKgO4GZK1" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path data-page-node-id="s36gt1i3wGdR2XiiK1XQDQ" d="M12 20h9"/><path data-page-node-id="I5QGB2IXfTtUihXxPo0vVF" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><!--pnid:BaQZOXqBhUzpBdPP0rmrfc--> 划线 · 勾选后可开始对话</div>
+        <div data-page-node-id="fzFAHEiY6dyFPQbNm49wGQ" class="source-tabs" id="hlSourceTabs">
+          <button data-page-node-id="mNwvPehTghlHbWdVBW8AVi" class="source-tab active" data-src="hot" onclick="switchHighlightSource('hot')"><svg data-page-node-id="uTQPObUmrYS6VPyfF2hDcN" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path data-page-node-id="9UGqQ78Zd6kfzVc4pnmBOn" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><!--pnid:oVO0wOj9AHqOUNrw88ULlK--> 万人划线</button>
+          <button data-page-node-id="PA9CQzpwdHVfvxSRyPGi28" class="source-tab" data-src="mine" onclick="switchHighlightSource('mine')"><svg data-page-node-id="Zu3KtEYCM8yqm4QFdOJjDY" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path data-page-node-id="Jbqrql1LRuukmlp2jgEEyd" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle data-page-node-id="vqUgIhMrhEZWU61dfTWIe8" cx="12" cy="7" r="4"/></svg><!--pnid:GXpOe3K44f6eLxiUMtRvoa--> 我的划线</button>
         </div>
       </div>
-      <div data-page-node-id="0YVIuk7zCs1PhORPfc3rUY" class="hl-source-hint" id="hlSourceHint"></div>
-      <div data-page-node-id="5OLrafX9j602bTShCDZmuq" class="highlight-list" id="highlightList"></div>
-      <div data-page-node-id="2q5ZuR4riUaAIiZXCqPVNg" class="action-row" style="margin-top:16px">
-        <button data-page-node-id="a9HtUfxxW0Um3elVhS4Yoj" class="btn btn-secondary" disabled id="btnChatSearch" onclick="startChat()"><!--pnid:8jw5Ripd2AvXSQQlQvcfyL-->
-          💬 开始对话<span data-page-node-id="EPdOknNfeSrfNfqGhopJrm" id="chatHighlightCount" style="font-size:11px; opacity:0.7; margin-left:4px"></span>
+      <div data-page-node-id="xFFVY5tlwooQhmyXMM8vnb" class="hl-source-hint" id="hlSourceHint"></div>
+      <div data-page-node-id="2BA8dJLmgyQGOclLIZLECf" class="highlight-list" id="highlightList"></div>
+      <div data-page-node-id="fxzDsEbRmKsj2Ll9C65Cum" class="action-row" style="margin-top:16px">
+        <button data-page-node-id="G3Um7W0gEc3qlt3DyF3v18" class="btn btn-secondary" disabled id="btnChatSearch" onclick="startChat()">
+          <svg data-page-node-id="d0RDCV8hCwAeYdCnDbhls6" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path data-page-node-id="8fizJjjV9eIzZ7eyiUqUZ6" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><!--pnid:lV1sSJS2byrqKSKqRPVMde--> 开始对话<span data-page-node-id="3HA9KBK7p9UkL717USPFI5" id="chatHighlightCount" style="font-size:11px; opacity:0.7; margin-left:4px"></span>
         </button>
       </div>
     </div>
   </div>
 
-  <!--pnid:vjkU1m6EHpYSxWgPVfXHmf--><!-- ====== RESULT AREA ====== -->
-  <div data-page-node-id="PjuX27BJP0q0FpvckhcN7X" class="result-area hidden" id="resultArea">
-    <div data-page-node-id="zrMCsCYjB5aEG1FC4NMea7" class="selected-passage hidden" id="selectedPassage">
-      <span data-page-node-id="PfHZu5e0CXmfCUo8l8T7I9" class="passage-label"><!--pnid:OyMFBrcHPAA0XtlHA95nsa-->📖 当前选段</span>
-      <button data-page-node-id="r2rlCue0A3FjyO0RKQAnZ2" class="clear-passage" onclick="clearSelection()" title="清除"><!--pnid:5mb7PyYPiEsezOCdHyBvO9-->×</button>
-      <div data-page-node-id="z2BvfaKE92NGDh9Ib7zYLZ" id="passageText"></div>
+  <!--pnid:tNMy8fRezyhhnrGIb7YWFT--><!-- ====== RESULT AREA ====== -->
+  <div data-page-node-id="pAZTXYOcvo8MFGjGgIrPZ3" class="result-area hidden" id="resultArea">
+    <div data-page-node-id="XbymPLE5cpVSN4SJutbHzE" class="selected-passage hidden" id="selectedPassage">
+      <span data-page-node-id="9wFFC0GtPZaPzpUdrVMC0i" class="passage-label"><svg data-page-node-id="xqShGZkkzq3Hp5LIAuXwiF" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path data-page-node-id="h9TYpf6zJJec3dqzfKQ5BF" d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path data-page-node-id="bjkTS1TeCVF4lpZWMTQ7vw" d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><!--pnid:aGH5Pd3ermLbWqs3m0AW9A--> 当前选段</span>
+      <button data-page-node-id="5C2TaYyzrDiF7fFjrIrByE" class="clear-passage" onclick="clearSelection()" title="清除"><!--pnid:XrYi85PFhD95EMwWAc01fE-->×</button>
+      <div data-page-node-id="4RuV5VtnJzOuuIpIrPdOgW" id="passageText"></div>
     </div>
-    <div data-page-node-id="n68t4eT3NzxWN5T1doZRW5" id="resultContent"></div>
+    <div data-page-node-id="jSLG00Jba6gxCe3tq93iqh" id="resultContent"></div>
   </div>
 
-  <div data-page-node-id="yuGvVXnc56yEanQARRY9ua" class="server-status">
-    <span data-page-node-id="8SFTZY5c9VajABpiOn17BT" class="dot offline" id="serverDot"></span>
-    <span data-page-node-id="tQpgFeh5VI4SUk7ykV8CDU" id="serverMsg"><!--pnid:5Ofh48UxOQyBQfnS9T1Hvz-->检查服务状态…</span>
+  <div data-page-node-id="GoH1B5nxKxCQ4MgCvs7WWH" class="server-status">
+    <span data-page-node-id="5lRvrohAWYNX83VllrVZUo" class="dot offline" id="serverDot"></span>
+    <span data-page-node-id="6H3hnDcyJm93Zc5zusJ5B8" id="serverMsg"><!--pnid:uYgfQSt3BDxSSJngzOiQ0i-->检查服务状态…</span>
   </div>
 </div>
 
-<!--pnid:Tlg1eik3ZRhlHDDQQN0qXw--><!-- Settings Modal -->
-<div data-page-node-id="8jmsYaWbsexfmaJs1PjuVZ" class="modal-overlay" id="settingsModal">
-  <div data-page-node-id="LhdbmnUHGWe4GLqW3JWnQa" class="modal">
-    <h3 data-page-node-id="rGyfSAkEvJ0wmOwGAclmLD"><!--pnid:gU6vrB4L6kGkL4ZjZuC25H-->⚙️ API 设置</h3>
-    <p data-page-node-id="YJhHUvwqOxNpP1JtZiCWSf"><!--pnid:mpc2pEzpaSVlULXrJuAjwb-->配置大模型 API，用于生成思维导图和引导提问。</p>
-    <p data-page-node-id="nwZIH4gYC5OIoCqmP0nDDm" style="font-size:11px; color:var(--text-light); background:rgba(255,193,7,.08); padding:8px 10px; border-radius:8px; line-height:1.6"><!--pnid:ZZf1fweLyqs8UlBDmzcEXJ-->
-      🔒 隐私提示：Key 仅保存在本浏览器 localStorage，不会上传到任何服务器；对话时你勾选的划线原文会发送给你选择的模型供应商（智谱 / DeepSeek）。点击「清除已保存的 Key」可随时删除。
+<!--pnid:JfD9UqUxdTd5umzdFwQ2sr--><!-- Settings Modal -->
+<div data-page-node-id="U2OCA1UYY0PhekLej72ZWE" class="modal-overlay" id="settingsModal">
+  <div data-page-node-id="zqs40MhIaYRunb8bEhk5t5" class="modal">
+    <h3 data-page-node-id="FufHM1BeSZoObYCqod1gxU"><svg data-page-node-id="5BKYCyHHnL3wCIIWBL8Dya" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle data-page-node-id="q6fH9kq70kHeENQTBUTYVr" cx="12" cy="12" r="3"/><path data-page-node-id="FVGPMMgyCS6Ihc7obRAt5C" d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9 2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9 2.83-2.83"/></svg><!--pnid:rZQlWn0vfZ5XABYGGS2GCF--> API 设置</h3>
+    <p data-page-node-id="8cK7vvtKJNAXcqwF6SSbZZ"><!--pnid:YLxsXebDl2Curroy1C763P-->配置大模型 API，用于生成思维导图和引导提问。</p>
+    <p data-page-node-id="EUmAx4ZwloHQA78DojdRbw" style="font-size:11px; color:var(--text-light); background:rgba(255,193,7,.08); padding:8px 10px; border-radius:8px; line-height:1.6">
+      <svg data-page-node-id="pUVlrlIk4L7bbqoSjTgbgj" aria-hidden="true" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect data-page-node-id="GquEjBxZeJ5mmdGF2BaoXJ" height="11" rx="2" width="18" x="3" y="11"/><path data-page-node-id="tcwPQu69AhtZ8ygzlGOFxf" d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><!--pnid:EQAEHipAdb65Q4oRJsmLYc--> 隐私提示：Key 仅保存在本浏览器 localStorage，不会上传到任何服务器；对话时你勾选的划线原文会发送给你选择的模型供应商（智谱 / DeepSeek）。点击「清除已保存的 Key」可随时删除。
     </p>
 
-    <label data-page-node-id="n7I3fuuxjraNDTzj7hwXYU"><!--pnid:7RvqZAT4FiqHfHtXQIkWPJ-->模型供应商</label>
-    <select data-page-node-id="Q72NFYfvQwkXiY6BDdxShS" id="modelProvider" onchange="onProviderChange()">
-      <option data-page-node-id="KIku3rVjHdOK3OdoIkz6L4" value="zhipu"><!--pnid:fVITqtAmptSWvShW48TDwp-->智谱 GLM（推荐）</option>
-      <option data-page-node-id="PC8y7SzfA49TIZMkcjqiA8" value="deepseek"><!--pnid:xOcNktiFusPcvSkkHtkkUD-->DeepSeek</option>
+    <label data-page-node-id="KTJo8asKE5zQ0RhJToSjvA"><!--pnid:PeP5UYN014yKZl43cZdUyH-->模型供应商</label>
+    <select data-page-node-id="LunlbRrQ0dlhPLem1duB7b" id="modelProvider" onchange="onProviderChange()">
+      <option data-page-node-id="zLqczMXSAODDaC5kJ8BDj9" value="zhipu"><!--pnid:7RdCCnUlOHSnyWKdHCPOty-->智谱 GLM（推荐）</option>
+      <option data-page-node-id="sJgvXmKZpf27JNeTZvbP3Q" value="deepseek"><!--pnid:vZeV6FsEVMDzuifAkVUO5e-->DeepSeek</option>
     </select>
 
-    <label data-page-node-id="qwrmZCj7dgcI9LpM5CmLCq" id="apiKeyLabel"><!--pnid:KkaqxG0qMSHF1Vob374KjM-->智谱 API Key</label>
-    <input data-page-node-id="NDnJf0Wod33yeifUMEQXbT" class="api-key" id="apiKeyInput" placeholder="粘贴你的 API Key" type="password">
-    <p data-page-node-id="u12A0CWVv79ARQim1RQTgb" style="font-size:11px; color:var(--text-light); margin-top:4px"><!--pnid:ICpuPJMeCxRw290Ui5e8zO-->
-      获取地址：<a data-page-node-id="zQpYnACvDrzRhAmB3YVcgj" href="https://open.bigmodel.cn/usercenter/apikeys" id="keyUrlLink" target="_blank" style="color:var(--accent)"><!--pnid:dVysjh8HQp8KWbcfakyjt8-->open.bigmodel.cn</a>
+    <label data-page-node-id="WVyOcyMp8e1ResgRibXsvv" id="apiKeyLabel"><!--pnid:857GgdD7bwj1mwuFK2Q4bd-->智谱 API Key</label>
+    <input data-page-node-id="JglAUsb8ipxscRLcInnQgY" class="api-key" id="apiKeyInput" placeholder="粘贴你的 API Key" type="password">
+    <p data-page-node-id="MHB02PR64Vh6O7zIULX1Bn" style="font-size:11px; color:var(--text-light); margin-top:4px"><!--pnid:PY1E07AVxP5EAyRTZT0K2A-->
+      获取地址：<a data-page-node-id="1EK6ynGjL8Xxv1Ibq1i2yt" href="https://open.bigmodel.cn/usercenter/apikeys" id="keyUrlLink" target="_blank" style="color:var(--accent)"><!--pnid:HlPcwjRCDXKgl5ndJiECOG-->open.bigmodel.cn</a>
     </p>
 
-    <div data-page-node-id="hiTgtxSmFhJUij5ia0o75m" class="modal-actions">
-      <button data-page-node-id="y4eRH6CWcyHmn2L4Eg1oGl" class="btn btn-outline" onclick="clearSettings()"><!--pnid:mqFnEm4i7K2cYZTt1UXY2R-->清除已保存的 Key</button>
-      <button data-page-node-id="nRCNuqDkZzvu6IaqbXjR3M" class="btn btn-outline" onclick="toggleSettings()"><!--pnid:KTngcy8SF7M7hk4ecER2UV-->取消</button>
-      <button data-page-node-id="79MEi0F4y5EzeZseE9tnsb" class="btn btn-primary" onclick="saveSettings()"><!--pnid:8Srq0YoMYE6ArOF1yRtCA6-->保存</button>
+    <div data-page-node-id="lPs8gCuDDUNnPHsOjGCbQp" class="modal-actions">
+      <button data-page-node-id="7RoBeQv5xlZ1uJLqgNnxif" class="btn btn-outline" onclick="clearSettings()"><!--pnid:dM1z42hoxrzhu6dCxxjHDm-->清除已保存的 Key</button>
+      <button data-page-node-id="Co0IOHwMrVrkvtYsbaOgwO" class="btn btn-outline" onclick="toggleSettings()"><!--pnid:MgldbFF26i3HMSGW40UrtA-->取消</button>
+      <button data-page-node-id="01QgGnDvAyfNUOYpNQPFL4" class="btn btn-primary" onclick="saveSettings()"><!--pnid:aKJBIteir8ric1TXWsikX9-->保存</button>
     </div>
   </div>
 </div>
 
-<!--pnid:wjSk7nrog1GrqnUphyAiuT--><!-- Toast -->
-<div data-page-node-id="bXwdisxJ6yZv7YEHI10jKr" class="toast" id="toast"></div>
+<!--pnid:DhR5Gy8CM5cdJXSRpDY0T9--><!-- Toast -->
+<div data-page-node-id="SDdWFAdX0blPic4dHvDYEL" class="toast" id="toast"></div>
 
-<script data-page-node-id="KrgGleFgtuVZq5xRAtd2zF" data-pnid-children="jUASlTnKR6Cmf5rAY05bB8">
+<script data-page-node-id="8g49v2YYZHBreiRXaCszdc" data-pnid-children="j4sI6ZxIM2emtPDXKznGtv">
 // ============ STATE ============
 const PROVIDERS = {
   zhipu: {
@@ -835,7 +837,7 @@ async function searchBook() {
       <div class="book-info">
         <h4>${escapeHtml(book.title)}</h4>
         <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(book.author || '')} · 评分 ${(book.newRating/10).toFixed(1)} · ${book.newRatingCount}人评价</div>
-        <div style="font-size:11px;margin-top:4px"><a class="hl-link" href="weread://reading?bId=${encodeURIComponent(book.bookId)}" style="margin-left:0">📖 在微信读书打开本书</a></div>
+        <div style="font-size:11px;margin-top:4px"><a class="hl-link" href="weread://reading?bId=${encodeURIComponent(book.bookId)}" style="margin-left:0">在微信读书打开本书</a></div>
       </div>
     `;
 
@@ -862,7 +864,7 @@ async function searchBook() {
       renderHotHighlights(hr.items || [], hr.chapters || []);
     } else {
       const why = hr && hr._err ? '（网络异常）' : (hr && hr.errmsg ? '：' + hr.errmsg : '');
-      document.getElementById('highlightList').innerHTML = '<div class="status-msg warning">热门划线获取失败' + escapeHtml(why || '') + '。可切换「👤 我的划线」或直接生成导图。</div>';
+      document.getElementById('highlightList').innerHTML = '<div class="status-msg warning">热门划线获取失败' + escapeHtml(why || '') + '。可切换「<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 我的划线」或直接生成导图。</div>';
       document.getElementById('btnChatSearch').disabled = true;
     }
 
@@ -941,7 +943,7 @@ async function loadMyHighlights() {
             chapter: chMap[u.chapterUid] || '',
             chapterUid: u.chapterUid,
             kind: 'mine',
-            meta: '📌 划线' + (d ? ' · ' + d : ''),
+            meta: '划线' + (d ? ' · ' + d : ''),
           });
         }
       });
@@ -962,7 +964,7 @@ async function loadMyHighlights() {
             chapter: rev.chapterName || '',
             chapterUid: rev.chapterUid,
             kind: 'mine',
-            meta: '💭 我的想法' + (d ? ' · ' + d : ''),
+            meta: '我的想法' + (d ? ' · ' + d : ''),
           });
         }
       });
@@ -1004,7 +1006,7 @@ function renderHotHighlights(items, chapters) {
       chapter: chapterMap[item.chapterUid] || '',
       chapterUid: item.chapterUid,
       kind: 'hot',
-      meta: '🔥 ' + (item.totalCount || 0).toLocaleString() + ' 人划线',
+      meta: '' + (item.totalCount || 0).toLocaleString() + ' 人划线',
       link: buildBestBookmarkLink(item),
     }));
   window._selectedIdxs = new Set();
@@ -1034,13 +1036,13 @@ function renderHighlightList() {
     const badgeCls = item.kind === 'hot' ? 'hot' : 'mine';
     const badgeTxt = item.kind === 'hot' ? '万人' : '我的';
     const linkHtml = item.link
-      ? `<a class="hl-link" href="${item.link}" onclick="event.stopPropagation()" title="在微信读书打开该划线">📖 跳转</a>`
+      ? `<a class="hl-link" href="${item.link}" onclick="event.stopPropagation()" title="在微信读书打开该划线">跳转</a>`
       : '';
     return `
       <div class="highlight-card" data-idx="${i}" onclick="toggleHighlight(${i}, event)">
         <div class="select-badge">✓</div>
         <div class="hl-text">${escapeHtml(item.text)}</div>
-        ${item.thought ? `<div class="hl-meta" style="margin-top:6px"><span style="color:var(--success)">💭 ${escapeHtml(String(item.thought).slice(0, 120))}${item.thought.length > 120 ? '…' : ''}</span></div>` : ''}
+        ${item.thought ? `<div class="hl-meta" style="margin-top:6px"><span style="color:var(--success)">${escapeHtml(String(item.thought).slice(0, 120))}${item.thought.length > 120 ? '…' : ''}</span></div>` : ''}
         <div class="hl-meta">
           <span><span class="hl-type-badge ${badgeCls}">${badgeTxt}</span><span class="hl-count">${escapeHtml(item.meta || '')}</span></span>
           <span class="hl-chapter">${chapter ? escapeHtml(chapter) : ''}${linkHtml}</span>
@@ -1225,11 +1227,11 @@ function resumeSession(s) {
 
   content.innerHTML = `
     <div class="qa-container">
-      <div class="qa-header">💬 引导式对话 · 第 <span id="roundNum">${Math.min(state.questionRound + 1, 5)}</span>/5 轮</div>
+      <div class="qa-header">引导式对话 · 第 <span id="roundNum">${Math.min(state.questionRound + 1, 5)}</span>/5 轮</div>
       <div class="qa-messages" id="qaMessages"></div>
       <div class="qa-input-row">
         <textarea id="qaInput" placeholder="输入你的回答…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAnswer()}"></textarea>
-        <button class="send-btn" id="qaSendBtn" onclick="sendAnswer()">➤</button>
+        <button class="send-btn" id="qaSendBtn" onclick="sendAnswer()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
       </div>
     </div>
   `;
@@ -1267,7 +1269,7 @@ async function startBookMindmap() {
     return;
   }
   if (!state.apiKey) {
-    content.innerHTML = '<div class="status-msg warning">⚠️ 还没有配置 API Key，请先点击右上角「⚙️ 设置」配置智谱或 DeepSeek 的 Key。</div>';
+    content.innerHTML = '<div class="status-msg warning">还没有配置 API Key，请先点击右上角「<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9 2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9 2.83-2.83"/></svg> 设置」配置智谱或 DeepSeek 的 Key。</div>';
     toggleSettings();
     return;
   }
@@ -1307,7 +1309,7 @@ async function startBookMindmap() {
 
     renderMindmapPreview(mermaidCode, book.title);
   } catch(e) {
-    content.innerHTML = '<div class="status-msg error">导图生成失败：' + escapeHtml(e.message) + '</div><div style="margin-top:10px"><button class="btn btn-outline" onclick="startBookMindmap()">🔄 重试生成</button></div>';
+    content.innerHTML = '<div class="status-msg error">导图生成失败：' + escapeHtml(e.message) + '</div><div style="margin-top:10px"><button class="btn btn-outline" onclick="startBookMindmap()">重试生成</button></div>';
   }
 }
 
@@ -1318,11 +1320,11 @@ function renderMindmapPreview(code, bookTitle) {
 
   content.innerHTML = `
     <div class="mindmap-toolbar">
-      <button class="tb-btn active" id="btnViewMode" onclick="toggleMindmapMode('view')">📊 预览</button>
-      <button class="tb-btn" id="btnEditMode" onclick="toggleMindmapMode('edit')">✏️ 编辑</button>
+      <button class="tb-btn active" id="btnViewMode" onclick="toggleMindmapMode('view')">预览</button>
+      <button class="tb-btn" id="btnEditMode" onclick="toggleMindmapMode('edit')">编辑</button>
       <div class="toolbar-spacer"></div>
-      <button class="tb-btn" onclick="copyMermaidCode()">📋 复制代码</button>
-      <button class="tb-btn" onclick="downloadMermaidPng()">🖼️ 导出PNG</button>
+      <button class="tb-btn" onclick="copyMermaidCode()">复制代码</button>
+      <button class="tb-btn" onclick="downloadMermaidPng()">导出PNG</button>
     </div>
     <div class="mindmap-result" id="mindmapViewArea">
       <div class="mermaid-wrapper">
@@ -1332,7 +1334,7 @@ function renderMindmapPreview(code, bookTitle) {
     <div id="mindmapEditArea" style="display:none">
       <textarea class="mindmap-edit-area" id="mermaidCodeEditor">${escapeHtml(code)}</textarea>
       <div style="margin-top:8px;display:flex;gap:8px">
-        <button class="tb-btn active" onclick="rerenderMindmap()">🔄 重新渲染</button>
+        <button class="tb-btn active" onclick="rerenderMindmap()">重新渲染</button>
         <span style="font-size:11px;color:var(--text-light);line-height:28px">编辑后点击「重新渲染」查看效果</span>
       </div>
     </div>`;
@@ -1491,7 +1493,7 @@ function downloadMermaidPng() {
         document.body.removeChild(a);
         URL.revokeObjectURL(dlUrl);
         URL.revokeObjectURL(url);
-        showToast('✅ PNG 已导出到下载文件夹');
+        showToast('PNG 已导出到下载文件夹');
       }, 'image/png');
     };
 
@@ -1528,7 +1530,7 @@ async function startChat() {
     return;
   }
   if (!state.apiKey) {
-    content.innerHTML = '<div class="status-msg warning">⚠️ 还没有配置 API Key，请先点击右上角「⚙️ API 设置」配置智谱或 DeepSeek 的 Key。</div>';
+    content.innerHTML = '<div class="status-msg warning">还没有配置 API Key，请先点击右上角「<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9 2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9 2.83-2.83"/></svg> API 设置」配置智谱或 DeepSeek 的 Key。</div>';
     toggleSettings();
     return;
   }
@@ -1547,11 +1549,11 @@ async function startChat() {
 
   content.innerHTML = `
     <div class="qa-container">
-      <div class="qa-header">💬 引导式对话 · 第 <span id="roundNum">1</span>/5 轮</div>
+      <div class="qa-header">引导式对话 · 第 <span id="roundNum">1</span>/5 轮</div>
       <div class="qa-messages" id="qaMessages"></div>
       <div class="qa-input-row">
         <textarea id="qaInput" placeholder="输入你的回答…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAnswer()}"></textarea>
-        <button class="send-btn" id="qaSendBtn" onclick="sendAnswer()" disabled>➤</button>
+        <button class="send-btn" id="qaSendBtn" onclick="sendAnswer()" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
       </div>
     </div>
   `;
@@ -1640,12 +1642,12 @@ function finishChat(messages) {
   const summaryBtn = document.createElement('button');
   summaryBtn.className = 'btn btn-secondary';
   summaryBtn.id = 'btnGenSummary';
-  summaryBtn.textContent = '📝 ' + (state.chatSummary ? '重新生成读书小结' : '生成读书小结');
+  summaryBtn.textContent = ' + (state.chatSummary ? '重新生成读书小结' : '生成读书小结');
   summaryBtn.onclick = genSummary;
 
   const exportBtn = document.createElement('button');
   exportBtn.className = 'btn btn-outline';
-  exportBtn.textContent = '📥 导出笔记';
+  exportBtn.textContent = '导出笔记';
   exportBtn.onclick = exportNotes;
 
   actions.appendChild(summaryBtn);
@@ -1702,7 +1704,7 @@ async function genSummary() {
     summaryMsg.appendChild(errDiv);
   } finally {
     btn.disabled = false;
-    btn.textContent = '📝 重新生成读书小结';
+    btn.textContent = '重新生成读书小结';
   }
 }
 
@@ -1742,7 +1744,7 @@ function exportNotes() {
 
   md += '## 二、引导对话记录\n\n';
   state.conversationHistory.filter(m => m.role !== 'system').forEach(m => {
-    md += (m.role === 'assistant' ? '**🤖 教练**：' : '**👤 我**：') + m.content + '\n\n';
+    md += (m.role === 'assistant' ? '**教练**：' : '**我**：') + m.content + '\n\n';
   });
 
   if (state.chatSummary) {
@@ -1969,13 +1971,13 @@ const CHAT_SYSTEM = `你是苏格拉底式的阅读教练。你会基于用户�
 const SUMMARY_SYSTEM = `你是一位阅读总结助手。请基于用户提供的一场 5 轮苏格拉底式引导对话（教练提问 + 读者回答），输出一份结构化的读书小结，帮助读者沉淀收获。
 
 输出格式（Markdown）：
-## 📌 核心观点
+## 核心观点
 （从对话中提炼 2-4 个这本书/这段文字带给读者的核心认识，用简短条目 + 一句话说明）
 
-## 💡 我的启发
+## 我的启发
 （从读者自己的回答中归纳 2-3 条个人启发/联想，联系读者的经验）
 
-## 🛠 可应用点
+## 可应用点
 （给出 1-3 个读者接下来可以实际做的事/应用的场景，具体可执行）
 
 要求：
@@ -2031,7 +2033,7 @@ function updateSettingsUI() {
     btn.textContent = '✓ ' + PROVIDERS[state.provider].name + ' 已配置';
   } else {
     btn.classList.remove('configured');
-    btn.textContent = '⚙️ 设置';
+    btn.textContent = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9 2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9 2.83-2.83"/></svg> 设置';
   }
 }
 

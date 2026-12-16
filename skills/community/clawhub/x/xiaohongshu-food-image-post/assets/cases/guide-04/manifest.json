@@ -1,0 +1,87 @@
+{
+  "id": "guide-04",
+  "category": "guide",
+  "title": "南京两日游省钱旅游攻略🈶️！懒人直接抄",
+  "source_url": "https://www.xiaohongshu.com/explore/6aa8f6da0000000026032bc5",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "南京两日游省钱旅游攻略🈶️！懒人直接抄",
+  "declared_image_count": 6,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1g1juig5os9fh18t9irv82mjtg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-04/page-01.webp",
+      "bytes": 65066,
+      "sha256": "3cc082dc0f5f82d8e38588ba78d168e89a9b32f67ec279c01e7cec66e0be3597"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u6g5os9fh18t9ir3a7l9fo",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-04/page-02.webp",
+      "bytes": 53164,
+      "sha256": "643e045618b60326294d8efd09eb2fa7247c1a12240fd63715a120998452023d"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u505os9fh18t9ir2kpo7o0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/guide-04/page-03.webp",
+      "bytes": 56594,
+      "sha256": "0e6ca00fb373da5b853dcd038259bbb5de2a598b86e568f4e75a42c457e92e9b"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u3g5os9fh18t9ir850fioo",
+      "status": "saved",
+      "width": 576,
+      "height": 769,
+      "format": "webp",
+      "path": "assets/cases/guide-04/page-04.webp",
+      "bytes": 152304,
+      "sha256": "3b196823d4a69c65ee4b81191d0574529e2fb092b75f6432ff6f6746b294545c"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u4g5os9fh18t9irr3tflj0",
+      "status": "saved",
+      "width": 576,
+      "height": 766,
+      "format": "webp",
+      "path": "assets/cases/guide-04/page-05.webp",
+      "bytes": 58946,
+      "sha256": "0acbeb96e4a64db5035284828c7e92e9d141bf776f8c00af4ccb177df6e88736"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k03254mc1ig3u605os9fh18t9irhevolko",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/guide-04/page-06.webp",
+      "bytes": 45906,
+      "sha256": "cdedcfd1083fd4c9bb19e3ce4551713fc534cccd34d65febf7461a9ad664416d"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/guide-04/source-screenshot.png",
+    "status": "saved",
+    "bytes": 472729
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

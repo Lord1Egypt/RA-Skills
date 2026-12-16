@@ -1,0 +1,66 @@
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        default: pypi
+        options: [pypi, rubygems, crates, nuget, pub, docker]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  pypi:
+    if: inputs.target == 'pypi'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+  rubygems:
+    if: inputs.target == 'rubygems'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3'}
+      - uses: rubygems/configure-rubygems-credentials@main
+        with: {owner: '258261'}
+      - run: gem build aint_scenario_practice_engine.gemspec && gem push aint_scenario_practice_engine-0.1.0.gem
+  crates:
+    if: inputs.target == 'crates'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo publish --token "$CARGO_REGISTRY_TOKEN"
+        env: {CARGO_REGISTRY_TOKEN: '${{ secrets.CARGO_REGISTRY_TOKEN }}'}
+  nuget:
+    if: inputs.target == 'nuget'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - id: nuget-login
+        uses: NuGet/login@v1
+        with: {user: docjawwad}
+      - run: dotnet pack AintScenarioPracticeEngine.csproj -c Release -o out && dotnet nuget push out/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+        env: {NUGET_API_KEY: '${{ steps.nuget-login.outputs.NUGET_API_KEY }}'}
+  pub:
+    if: inputs.target == 'pub'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub publish --force
+  docker:
+    if: inputs.target == 'docker'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: {username: docjawwad, password: '${{ secrets.DOCKERHUB_TOKEN }}'}
+      - uses: docker/build-push-action@v6
+        with: {context: ., push: true, tags: 'docjawwad/aint-scenario-practice-engine:latest'}

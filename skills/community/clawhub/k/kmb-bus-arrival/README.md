@@ -1,13 +1,14 @@
 # KMB Bus Arrival
 
 Retrieve real-time KMB bus arrival information using the official KMB Open Data API (`data.etabus.gov.hk`).
+Version 1.2.3 returns structured JSON and distinguishes verified results from ambiguous, incomplete, or unavailable data.
 
 ## Installation
 
 ```bash
 # Place kmb_bus.py and SKILL.md in your skills directory
 # Requires: Python 3.8+, internet access to data.etabus.gov.hk
-# Dependencies: certifi (pip install certifi)
+python3 -m pip install -r requirements.txt
 ```
 
 ## Usage
@@ -21,57 +22,102 @@ python3 kmb_bus.py getArrival 265M "Chung On Street"
 
 # Get arrivals for route 265M at 荃灣眾安街 (Chinese)
 python3 kmb_bus.py getArrival 265M "荃灣眾安街"
+
+# Check whether a route serves a stop (does not fetch ETAs)
+python3 kmb_bus.py validateStop 269M "Kwai Fong Estate"
+
+# List a route's stops in one direction
+python3 kmb_bus.py listRouteStops 269M --direction outbound
 ```
+
+Install test dependencies with `python3 -m pip install -r requirements-dev.txt`, then run `python3 -m unittest -v test_kmb_bus`.
+
+Examples:
+
+```bash
+python3 kmb_bus.py getArrival 269M "葵芳邨"
+python3 kmb_bus.py getArrival 269M "Kwai Fong"
+python3 kmb_bus.py getArrival 269M "Ma On Shan"
+```
+
+The first query can return exact matches for both directions. The second returns `AMBIGUOUS_STOP` with candidates, and the third returns `STOP_NOT_SERVED` only when both directions and required stop data are fresh and complete.
 
 ### Parameters
 
 | Parameter   | Type   | Description                                                                 |
 | ----------- | ------ | --------------------------------------------------------------------------- |
 | `route`     | string | KMB route number (e.g., `E31`, `265M`, `269M`) — alphanumeric, max 16 chars |
-| `stop_name` | string | Stop name in English or Chinese (partial match supported) — max 50 chars    |
+| `stop_name` | string | English or Chinese stop name — max 50 chars; partial matches return candidates |
+| `direction` | string | Optional `outbound` or `inbound` filter |
 
-## Output Format
+## JSON results
 
+All commands emit JSON to stdout. Arrival times include an ISO 8601 timestamp and minutes from the single `fetched_at` time. `display_text` is passenger-friendly and does not expose internal service-type codes.
+The [JSON Schema](./output-schema.json) defines the shared result contract.
+
+```json
+{
+  "schema_version": "1.0",
+  "status": "OK",
+  "route": "269M",
+  "query": { "stop_name": "Kwai Fong Estate" },
+  "matches": [
+    {
+      "stop_id": "BB04686A2E0D7578",
+      "name_en": "KWAI FONG ESTATE",
+      "name_tc": "葵芳邨",
+      "direction": "outbound",
+      "sequence": 20,
+      "destination_en": "CHO YIU",
+      "destination_tc": "祖堯",
+      "match_type": "exact",
+      "etas": [
+        {
+          "eta": "2026-12-15T18:29:31+08:00",
+          "minutes": 19,
+          "remark_en": null,
+          "remark_tc": null,
+          "remark_sc": null
+        }
+      ],
+      "remarks": []
+    }
+  ],
+  "candidates": [],
+  "source": "data.etabus.gov.hk",
+  "fetched_at": "2026-12-15T18:10:10+08:00",
+  "static_data_stale": false,
+  "agent_instruction": "Answer using only the verified results. Preserve stop order, destination, and direction."
+}
 ```
-*E31 (to TSUEN WAN (DISCOVERY PARK))*
 
-Stop: *PANDA HOTEL (TW281)*
+### Statuses and exit codes
 
-Next arrivals:
-- 20:46 HKT
-- 21:11 HKT
+| Status | Meaning | Exit code |
+|---|---|---:|
+| `OK` | Command completed with verified arrival or route-stop data | 0 |
+| `SERVED` | `validateStop` verified the stop | 0 |
+| `STOP_NOT_SERVED` | Both directions and required stop data loaded; no match | 0 |
+| `AMBIGUOUS_STOP` | Partial or multiple plausible matches; choose from `candidates` | 0 |
+| `NO_ETA_AVAILABLE` | Stop verified, but no current ETA is available | 0 |
+| `ROUTE_NOT_FOUND` | Route is not present in the loaded route data | 3 |
+| `INVALID_INPUT` | Input validation failed | 2 |
+| `PARTIAL_DATA` | Required direction/data failed or stale data is being used provisionally | 4 |
+| `UPSTREAM_UNAVAILABLE` | Required data could not be fetched and no stale fallback is available | 4 |
 
-(Current Time: 20:30 HKT)
-```
-
-If a stop serves both directions, both are shown:
-
-```
-*265M (to LAI YIU BUS TERMINUS (KW991) / TIN HENG ESTATE BUS TERMINUS (TN972))*
-
-Stop: *CHUNG ON STREET TSUEN WAN (TW388)*
-
-Next arrivals (to LAI YIU BUS TERMINUS (KW991)):
-- 21:27 HKT
-- 21:45 HKT
-- 22:04 HKT
-Next arrivals (to TIN HENG ESTATE BUS TERMINUS (TN972)):
-- 21:29 HKT
-- 21:43 HKT
-- 21:55 HKT
-
-(Current Time: 21:24 HKT)
-```
+`STOP_NOT_SERVED` is never returned if either direction or any required stop-name data is missing or stale. A one-direction failure returns `PARTIAL_DATA`, even if the loaded direction has no match.
 
 ## Features
 
-- **Auto-direction**: Tries both inbound and outbound; reports whichever has the stop. If both directions serve the stop, both are shown.
-- **Alternate stop ID fallback**: If the given stop name matches multiple stops on the route, uses up to 2 matches.
-- **Fresh API calls**: No caching — all requests hit the live KMB API.
-- **Plain text output**: Human-readable with Traditional Chinese stop names.
-- **Human-readable errors**: Clear error messages for invalid routes/stops.
+- **Direction-aware results**: Keeps inbound and outbound results separate and includes each destination.
+- **Fail-closed matching**: Exact matches are returned; partial names produce candidates rather than a silent selection.
+- **Ranked candidates**: Whole-token matches rank ahead of prefixes and substrings; candidate lists include a score and are capped at 10.
+- **Structured output**: JSON statuses, machine-readable matches, candidates, and agent instructions.
+- **Static data cache**: Route, route-stop, and stop-name data are fresh for at most 30 seconds; ETAs are always fetched live.
+- **Stale fallback**: Failed refreshes may use stale static data only for provisional positive matches, marked `PARTIAL_DATA`; stale data cannot prove a stop is not served.
+- **Coverage commands**: `validateStop` checks coverage without ETAs; `listRouteStops` returns ordered stops.
 - **Strict input validation**: Route and stop name validated against allowlist patterns and length limits.
-- **No shell interpolation**: Arguments passed as argv array, not shell command string.
+- **No shell interpolation**: Arguments are parsed as command-line values.
 - **Rate limiting**: Max 10 requests/minute per process.
 - **API call budget**: Max 100 API calls per invocation.
 
@@ -80,24 +126,32 @@ Next arrivals (to TIN HENG ESTATE BUS TERMINUS (TN972)):
 This skill has been hardened per ClawHub security audit (v1.2.2):
 
 - Removed obsolete tool declarations that didn't match implementation
-- Strict input schemas with patterns and maxLength for all parameters
-- Arguments passed via argv array (no shell interpolation)
+- Strict input validation and argument parsing (no shell interpolation)
 - Local rate limiting (10 req/min) and API call budget (100 calls/invocation)
 - Explicit SSL certificate verification with certifi CA bundle
-- Unified error messages without internal API structure disclosure
-- Removed redundant `/route-stop` full fetch (optimization)
+- Machine-readable failures without internal stack traces
 
 ## API
 
 - **Base**: `https://data.etabus.gov.hk/v1/transport/kmb/`
 - **Endpoints used**:
-  - `/route-stop/{route}/{bound}/1` — stop sequence with UUID IDs
-  - `/stop/{stop_id}` — stop name lookup
-  - `/eta/{stop_uuid}/{route}/1` — real-time ETA (Format B, UUID-based)
+  - `/route/` — route and direction metadata
+  - `/route-stop/` — ordered route-stop index
+  - `/stop/` — stop names and coordinates
+  - `/eta/{stop_id}/{route}/{service_type}` — live ETA rows, checked against route-stop data
 - **Timezone**: All times in HKT (UTC+8)
-- **Retries**: 2 retries with exponential backoff, 3s total timeout per call
+- **Cache freshness**: 30 seconds for static data; ETAs are not cached
+- **Cache location**: `%LOCALAPPDATA%\kmb-bus-arrival\cache` on Windows; `~/.cache/kmb-bus-arrival` elsewhere. Set `KMB_CACHE_DIR` to override.
+- **Retries**: 2 retries for transient errors, 5-second timeout per attempt, 15-second overall request deadline
 
 ## Version History
+
+### v1.2.3 (2026-12-15)
+
+- Added JSON output, explicit statuses, and exit codes
+- Added deterministic exact/partial stop matching and coverage commands
+- Added 30-second static-data cache with fail-closed stale-data handling
+- Added fixture-based tests for matching, ETA validation, failures, and cache freshness
 
 ### v1.2.2 (2026-09-13)
 

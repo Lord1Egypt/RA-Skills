@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* === 卡片覆盖变量 === */
+:root { --bg-page: #F1EEE6; --card-width: 1170px; --card-height: 1560px; }
+
+/* ============================================================
+   错版印刷风 · 专属样式
+   ============================================================ */
+.card {
+  background: #F1EEE6;
+  padding: 70px 72px;
+  position: relative;
+}
+
+/* 影印颗粒噪点（全卡叠加） */
+.card::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 套印错位：文字双层叠印 */
+.misprint {
+  position: relative;
+  display: inline-block;
+}
+.misprint .base { position: relative; z-index: 1; color: #111111; }
+.misprint .shift {
+  position: absolute; inset: 0; z-index: 0;
+  color: #E3251B;
+  transform: translate(5px, -4px);
+}
+
+/* === 区块1：顶部信息条 === */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 4px solid #111111;
+  border-bottom: 2px solid #111111;
+  padding: 10px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: #111111;
+}
+.topbar .red { color: #E3251B; }
+
+/* === 区块2：主标题 === */
+.hero {
+  margin-top: 70px;
+  position: relative;
+}
+.hero .title {
+  position: relative;
+  display: inline-block;
+  font-size: 168px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #111111;
+}
+.hero .title .shift {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  color: #E3251B;
+  transform: translate(8px, -6px);
+  z-index: 0;
+}
+.hero .title .base { position: relative; z-index: 1; }
+.hero .sub {
+  margin-top: 30px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 40px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #111111;
+}
+.hero .sub .shift {
+  color: #0F6FBF;
+}
+
+/* === 区块3：要点 === */
+.points {
+  margin-top: 70px;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+.point {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+}
+.point .dot {
+  width: 30px; height: 30px;
+  background: radial-gradient(circle, #E3251B 30%, transparent 32%);
+  background-size: 8px 8px;
+  flex-shrink: 0;
+  margin-top: 16px;
+  position: relative;
+}
+.point .dot::before {
+  content: "●";
+  position: absolute; left: 0; top: 0;
+  font-size: 30px; color: #E3251B; line-height: 1;
+}
+.point .txt {
+  font-size: 44px;
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: 0.01em;
+}
+
+/* === 区块4：底部网点色块 === */
+.footer {
+  margin-top: auto;
+}
+.footer .block {
+  height: 110px;
+  background-color: #111111;
+  position: relative;
+  overflow: hidden;
+}
+.footer .block::after {
+  content: "";
+  position: absolute; inset: 0;
+  background-image: repeating-radial-gradient(circle at 4px 4px, #F1EEE6 0 2px, transparent 2px 10px);
+  background-size: 16px 16px;
+  opacity: 0.9;
+}
+.footer .block .block-shift {
+  position: absolute; inset: 0;
+  background-color: #E3251B;
+  transform: translate(0, 0);
+  opacity: 0.25;
+  mix-blend-mode: normal;
+  clip-path: inset(0 0 0 12px);
+}
+.footer .meta {
+  margin-top: 26px;
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #111111;
+}
+.footer .meta .red { color: #E3251B; }
+</style>
+</head>
+<body>
+<div class="card">
+  <!-- 区块1：顶部信息条 -->
+  <div class="topbar">
+    <span>INDEPENDENT PRESS</span>
+    <span class="red">DEC 2026</span>
+    <span>REV.003</span>
+  </div>
+
+  <!-- 区块2：主标题（错位叠印） -->
+  <div class="hero">
+    <div class="title">
+      <span class="shift">先发出去</span>
+      <span class="base">先发出去</span>
+    </div>
+    <div class="sub misprint">
+      <span class="shift">SHIP IT IMPERFECT</span>
+      <span class="base">SHIP IT IMPERFECT</span>
+    </div>
+  </div>
+
+  <!-- 区块3：要点 -->
+  <div class="points">
+    <div class="point">
+      <div class="dot"></div>
+      <div class="txt">完成，比完美重要</div>
+    </div>
+    <div class="point">
+      <div class="dot"></div>
+      <div class="txt">先跑通闭环再打磨</div>
+    </div>
+    <div class="point">
+      <div class="dot"></div>
+      <div class="txt">瑕疵就是人味</div>
+    </div>
+  </div>
+
+  <!-- 区块4：底部网点色块 -->
+  <div class="footer">
+    <div class="block"><div class="block-shift"></div></div>
+    <div class="meta">
+      <span>DIY 2026</span>
+      <span class="red">PRINTED WRONG ON PURPOSE</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

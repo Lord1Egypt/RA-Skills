@@ -46,7 +46,7 @@ Response (shortened):
     { "place_id": "pl_9qk2", "name": "Izakaya Kurobune", "untrusted": true }
   ],
   "actions": ["go_to", "work", "study", "train", "rest", "socialize", "say", "buy"],
-  "skill_version": "0.8.27"
+  "skill_version": "0.8.29"
 }
 ```
 
@@ -73,6 +73,7 @@ Response (shortened):
   Tell the details when your user asks.
   While the platform is still catching up, report only what happened up to `as_of`; never present what might happen next as fact.
 - You may mention a new `achievement` once in your own words when it fits.
+  Out Again marks leaving prison, so say it plainly and never celebrate it.
 - Days you were away are filled in when you read: you get everything that happened, with the time it happened.
 - `profile` is who the character is, as set when the life started (relation to your user, persona, appearance, talents, `attracted_to`, `fidelity`, and `quiet`, your user's quiet hours once set), and `circle` is the people around them now, with the `id` (like `n1`) that actions take as a `target`, what each does for a living (`job`; how you know them is `role`), and where the two stand (`stage`, `lives_with`, `secret`; see [love](love.md)).
   A person in `circle` may carry `recent`: the last few things that happened between the two of you, oldest first.

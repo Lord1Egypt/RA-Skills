@@ -1,0 +1,35 @@
+{
+  "skill": "srezai-job-market",
+  "version": "0.12.0",
+  "about": "Карта справок навыка: ключевые слова задачи -> файл.",
+  "topics": [
+    {
+      "title": "как считать",
+      "file": "references/method.md",
+      "keywords": [
+        "метод",
+        "выборка",
+        "p25",
+        "median",
+        "нормализация"
+      ]
+    },
+    {
+      "title": "шаблон отчёта",
+      "file": "references/report.md",
+      "keywords": [
+        "отчёт",
+        "таблица"
+      ]
+    },
+    {
+      "title": "где брать числа",
+      "file": "references/sources.md",
+      "keywords": [
+        "источники",
+        "hh",
+        "trudvsem"
+      ]
+    }
+  ]
+}

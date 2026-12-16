@@ -1,0 +1,8 @@
+[package]
+name="aint-scenario-practice-engine"
+version="0.1.0"
+edition="2021"
+license="MIT"
+homepage="https://aintfoundationcic.co.uk/"
+repository="https://github.com/doc-jawwad/aint-scenario-practice-engine"
+description="AINT Conversation Practice Toolkit - general wellbeing conversation practice prompts. Not therapy or medical advice."

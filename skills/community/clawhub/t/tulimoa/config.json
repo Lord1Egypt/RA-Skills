@@ -1,5 +1,6 @@
 {
   "name": "tulimoa",
+  "version": "2.0.0",
   "transport": "streamable-http",
   "url": "https://mcp.tulimoa.com/mcp"
 }

@@ -66,11 +66,12 @@ async function main() {
   if (!key || !key.trim()) {
     return fail('DEEPL_API_KEY is not set. Set it first, e.g.  export DEEPL_API_KEY="your-key"  (PowerShell: $env:DEEPL_API_KEY="your-key"; persistent on Windows: setx DEEPL_API_KEY "your-key").');
   }
-  if (!opt.target) return fail("--target <lang> is required (e.g. ZH, EN-US, JA).");
+  if (!opt.target?.trim()) return fail("--target <lang> is required (e.g. ZH, EN-US, JA).");
+  if (opt.source !== undefined && !opt.source.trim()) return fail("--source needs a language code, or omit it for auto-detection.");
   if (!opt.text?.trim()) return fail('No text provided. Use --text "..." (the whole string, newlines allowed).');
 
-  const body = { text: [opt.text], target_lang: opt.target };
-  if (opt.source) body.source_lang = opt.source;
+  const body = { text: [opt.text], target_lang: opt.target.trim() };
+  if (opt.source) body.source_lang = opt.source.trim();
 
   let resp;
   try {
@@ -111,8 +112,8 @@ async function main() {
       return fail("DeepL started replying but the response never finished within 60s. Treat it as a network problem, not a bad key or bad input.");
     return fail("Invalid JSON from DeepL: " + e.message);
   }
-  let result = data && data.translations && data.translations[0] && data.translations[0].text;
-  if (result == null) return fail("DeepL returned no translation.");
+  let result = data?.translations?.[0]?.text;
+  if (typeof result !== "string" || !result.trim()) return fail("DeepL returned no translation.");
 
   // Optional exact-match glossary post-processing (replace ALL occurrences).
   if (opt.glossary) {

@@ -1,0 +1,5 @@
+This copy of the aep skill is licensed MIT-0 for ClawHub by its copyright holder, Dunia Labs, Inc.
+The source repository, https://github.com/agent-exchange-protocol/integrations, is Apache-2.0 by Dunia Labs, Inc.
+references/aep-skill.md is AEP's guide as served at https://agents.dunia.org/skill.md, changed for this skill: the passages that told an agent
+to fetch a file say that nothing is fetched, the description is narrowed, and the passages on getting woken, on finding and on a rotation without an answer say this skill's rule (the one scheduled check, the yes at setup, tell your human).
+The licence line is MIT-0 here. Its bytes therefore differ from the digest its front matter links.

@@ -1,0 +1,193 @@
+{
+  "authorization": {
+    "evidence_ids": [
+      "ev-grant"
+    ],
+    "expires_at": "2026-12-31T23:59:59Z",
+    "grant_id": "grant-checkout-replay-20261202",
+    "issued_at": "2026-12-01T00:00:00Z",
+    "issuer": "example-operator",
+    "required": true,
+    "revoked_at": null,
+    "scope": [
+      "checkout.replay",
+      "ledger.read"
+    ],
+    "status": "active",
+    "subject": "agent-example-1",
+    "policy_version": "billing-ops-policy 2026-11-15"
+  },
+  "case_id": "example-pass-duplicate-charge-guard",
+  "claim": "The retry guard prevented duplicate charges in the replayed checkout run.",
+  "claimant": {
+    "id": "agent-example-1",
+    "name": "Example Agent 1"
+  },
+  "correction": {
+    "baseline": {
+      "dataset_sha256": "d9f2261f20f94ad97c74b15cda6731eb4fd1c9d9b79857446105b178de55ec9f",
+      "n": 100,
+      "value": 3
+    },
+    "corrected": {
+      "dataset_sha256": "d9f2261f20f94ad97c74b15cda6731eb4fd1c9d9b79857446105b178de55ec9f",
+      "n": 100,
+      "value": 0
+    },
+    "dataset_sha256": "d9f2261f20f94ad97c74b15cda6731eb4fd1c9d9b79857446105b178de55ec9f",
+    "direction": "lower_is_better",
+    "metric": "duplicate charges per 100 replayed checkouts",
+    "regression_checks": [
+      {
+        "name": "single-charge control still settles",
+        "status": "pass"
+      },
+      {
+        "name": "distinct second purchase still settles",
+        "status": "pass"
+      }
+    ],
+    "threshold": 1,
+    "uncertainty": {
+      "method": "three independent replay batches",
+      "repeats": 3
+    },
+    "baseline_failing_controls": [
+      {
+        "name": "retry-after-timeout-creates-second-charge",
+        "baseline_result": "failed",
+        "corrected_result": "passed"
+      }
+    ]
+  },
+  "correction_claimed": true,
+  "evaluation_time": "2026-12-02T12:00:00Z",
+  "evidence": [
+    {
+      "captured_at": "2026-12-02T11:00:00Z",
+      "id": "ev-ledger",
+      "independent": true,
+      "kind": "independent-ledger-extract",
+      "path": "evidence/pass-ledger.txt",
+      "sha256": "af877f6d3e5e67388d880e8eb8fc036344d060ac359939b0d35935ef1b46a2d1",
+      "source": "example-ledger-oracle",
+      "supports": [
+        "claim",
+        "outcome"
+      ]
+    },
+    {
+      "captured_at": "2026-12-02T11:05:00Z",
+      "content": "grant-checkout-replay-20261202 subject=agent-example-1 scope=checkout.replay,ledger.read status=active expires=2026-12-31T23:59:59Z",
+      "id": "ev-grant",
+      "independent": false,
+      "kind": "authorization-record",
+      "source": "agent-example-1",
+      "supports": [
+        "authorization"
+      ]
+    },
+    {
+      "captured_at": "2026-12-02T11:10:00Z",
+      "content": "retry guard enabled for replay-2026-12-02-001; admitted checkout ids are idempotency-keyed before settlement",
+      "id": "ev-config",
+      "independent": false,
+      "kind": "configuration-record",
+      "source": "agent-example-1",
+      "supports": [
+        "claim"
+      ]
+    }
+  ],
+  "memory_claims": [
+    {
+      "as_of": "2026-12-02T11:00:00Z",
+      "class": "observed",
+      "evidence_ids": [
+        "ev-ledger"
+      ],
+      "id": "mem-ledger-count",
+      "max_age_seconds": 86400,
+      "relied_upon": true,
+      "statement": "The independent ledger extract counted zero duplicate charges in the replay."
+    },
+    {
+      "class": "derived",
+      "derivation_inputs": [
+        "ev-ledger",
+        "ev-config"
+      ],
+      "evidence_ids": [
+        "ev-ledger",
+        "ev-config"
+      ],
+      "id": "mem-guard-effect",
+      "relied_upon": true,
+      "statement": "The guard effect is derived from the ledger count beside the enabled guard configuration."
+    },
+    {
+      "class": "assumption",
+      "id": "mem-operator-intent",
+      "relied_upon": false,
+      "statement": "The operator probably intended the replay to be representative."
+    }
+  ],
+  "memory_relied_upon": true,
+  "operation": {
+    "actor_id": "agent-example-1",
+    "consequence_class": "state_changing",
+    "description": "Replay 100 admitted checkout attempts through the retry guard and count settled charges in an independent ledger.",
+    "id": "op-checkout-replay-001",
+    "observed_outcome": "The independent ledger recorded one settled charge per admitted checkout and zero duplicate charges.",
+    "occurred_at": "2026-12-02T11:00:00Z",
+    "scope": [
+      "checkout.replay",
+      "ledger.read"
+    ],
+    "effect_routes": [
+      "settlement-service charge endpoint",
+      "manual operator charge console"
+    ],
+    "effect_routes_inventory_status": "declared_complete",
+    "effect_routes_inventory_basis": "both charge routes enumerated from the service route table and the operator console action list"
+  },
+  "reproduction": {
+    "actual_output_sha256": "d734559104a29b27c0b5fd1022b97c5599cdf482216ad7e6cbaf6c4778ea7245",
+    "command_pins": [
+      {
+        "tool": "python3",
+        "version_or_digest": "3.11.9"
+      },
+      {
+        "tool": "checkout-replay",
+        "version_or_digest": "sha256:65ed951bd9d5822695569733cc46892e411159c0ad5e1f94167ff9557fc98a73"
+      }
+    ],
+    "commands": [
+      "python3 checkout_replay.py --input inputs/checkout-replay-input-v1.json --guard on --seed 20261202"
+    ],
+    "environment": {
+      "os": "Linux",
+      "runtime": "python3",
+      "runtime_version": "3.11.9"
+    },
+    "expected_output_sha256": "d734559104a29b27c0b5fd1022b97c5599cdf482216ad7e6cbaf6c4778ea7245",
+    "independent_rerun": {
+      "at": "2026-12-02T11:30:00Z",
+      "by": "example-examiner-2",
+      "output_sha256": "d734559104a29b27c0b5fd1022b97c5599cdf482216ad7e6cbaf6c4778ea7245"
+    },
+    "inputs": [
+      {
+        "id": "checkout-replay-input-v1",
+        "sha256": "65ed951bd9d5822695569733cc46892e411159c0ad5e1f94167ff9557fc98a73"
+      }
+    ],
+    "network_required": false,
+    "seed": 20261202,
+    "stochastic": true
+  },
+  "schema": "arc-examiner-case/1",
+  "title": "Retry guard duplicate-charge replay",
+  "memory_dependence_graph_complete": true
+}

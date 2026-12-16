@@ -1,5 +1,11 @@
 # 快手洞察与竞品分析助手 更新日志
 
+## 1.1.6
+
+- 搜索、作品、评论三套 CLI 抽公共编排（校验 / dry-run / TOKEN / 创建轮询 / 信封）；命令文件只保留 schema 与领域钩子，对外参数与错误码不变。
+- `--dry-run` 只打印校验后的 `request`，不再带入无关字段。
+- 加深 CLI 闸门与单测：三命令 `--version` / `--dry-run` 字段断言、校验 fail-fast、无 TOKEN 时 `AUTH_REQUIRED`；补 URL/关键词校验与编排不变量覆盖。
+
 ## 1.1.5
 
 - 修复查询 `errcode=1`（处理中）被映射成 `API_ERROR`、轮询误走「重试」且耗尽不抛 `TIMEOUT` 的问题；现保留内部码 `1` → `pending`，次数用尽仍为 `TIMEOUT`。

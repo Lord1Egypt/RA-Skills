@@ -1,14 +1,5 @@
 # Rendering reference
 
-## Contents
-
-- Capture modes and pixels
-- Parameters
-- Local assets
-- Formats and alpha
-- Readiness and failures
-- Examples
-
 ## Capture modes and pixels
 
 ```bash
@@ -33,37 +24,11 @@ viewport; this is not content-aware auto-cropping.
 
 ## Parameters
 
-| Option | Accepted value / default |
-| --- | --- |
-| `--width`, `--height` | Positive whole CSS pixels; automatic otherwise |
-| `--dpr` | 0.05–10; default 1 |
-| `--scale` | 0.1–10; default 2 |
-| `--format` | png, jpeg (jpg alias), webp; overrides extension |
-| `--quality` | Integer 1–100; default 90; JPEG/WebP only |
-| `--palette` | Indexed PNG, up to 256 colours; no dithering |
-| `--colors` | 2, 4, 16, 256; implies palette; stable 1/2/4/8-bit presets |
-| `--transparent` | Omit browser background; does not remove page-painted backgrounds |
-| `--scheme` | light or dark; emulate prefers-color-scheme |
-| `--style` | Additional CSS injected after load, before measurement |
-| `--base` | Extra local asset root; nearest project public/ by default |
-| `--wait` | Nonnegative whole milliseconds; default 150 |
-| `--wait-for` | Wait for a unique visible CSS readiness marker |
-| `--timeout` | 1–3600000ms; default 60000; browser launch/capture deadline |
-| `--max-pixels` | Positive safe integer; default 64000000; max raster area |
-| `--channel` | chrome/msedge, including -beta/-dev variants |
-| `--executable` | Existing browser binary; alternative to channel/download |
-| `--offline` | Local input only; refuse every request (incl. WebSocket, iframe, worker, popup) not sent to the render's own server |
-| `--allow-missing` | Accept incomplete captures at the requested output path with exit code 0 |
-| `--help`, `--version` | Standalone CLI commands; no dependencies/browser needed |
+Run `node "$SKILL_DIR/render.mjs" --help` for flags, limits and defaults. Use the installed version's help when reproducing a capture.
 
-The pixel budget applies to intermediate render dimensions as well as output, with an
-additional 32767-pixel per-axis cap. A 1200×630 card at scale 2 costs 2400×1260 pixels.
-The budget is a guardrail, not an operating-system memory limit or an untrusted-code sandbox.
+The pixel budget covers intermediate renders too. A 1200×630 card at scale 2 first renders 2400×1260. If the budget is exceeded, reduce scale or crop before raising limits. For unexpected sandboxed iframe sizes, compare at `--scale 1 --dpr 1` in the same browser and check the frame at delivery size.
 
-PNG permits varying palette lengths. The CLI deliberately exposes four presets;
-sharp's `colours` sets the palette length (2/4/16/256), which produces the 1/2/4/8-bit
-PNG outputs — the actual number of distinct colours can be lower. Do not describe 64 as
-an illegal PNG palette length or promise quantisation is lossless.
+Use `--palette` for flat PNG art and inspect gradients after quantization. The four `--colors` choices are CLI presets. JPEG/WebP quality and palette reduction can change pixels. Explicit `--channel` or `--executable` overrides HTML_SHOT_EXECUTABLE.
 
 ## Local assets
 
@@ -115,11 +80,7 @@ and the filesystem supports atomic creation by hard link. Otherwise it writes a 
 The browser's own missing `/favicon.ico` tab-icon request is ignored. Network-idle warnings
 do not alone make the run fail.
 
-The renderer deliberately uses no Playwright request interception: with interception on,
-Playwright aborts every URL ending in `/favicon.ico`, so an `<img src="favicon.ico">` would
-vanish. Such images render normally, and a missing or undecodable one is reported like any
-other image. Playwright emits no network events for those URLs, so the broken-image check is
-what catches them; a missing `favicon.ico` used only as a CSS background is not detected.
+Playwright can omit network events for `/favicon.ico`. A broken `<img>` still fails the decoded-image check. A missing CSS-only favicon background can go undetected. Avoid interception that hides real favicon images.
 
 A temporary image is encoded beside the target and published only after successful encoding.
 Expected failures close Chromium and the local server. Do not expect guaranteed cleanup after

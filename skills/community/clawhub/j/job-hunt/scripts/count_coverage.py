@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
                                                  "coverage. The only counting path.")
     parser.add_argument("--workspace", required=True, type=pathlib.Path)
     # The matching disclaimer and report headings are in report_locales.py.
-    parser.add_argument("--lang", choices=locales.LANGUAGES, default="zh")
+    parser.add_argument("--lang", choices=locales.LANGUAGES, default="en")
     args = parser.parse_args(argv)
 
     path = args.workspace / "fit-assessment.yaml"

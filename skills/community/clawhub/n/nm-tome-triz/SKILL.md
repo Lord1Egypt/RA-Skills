@@ -2,7 +2,7 @@
 name: triz
 description: |
   Applies TRIZ cross-domain analogical reasoning to find solutions from adjacent fields
-version: 1.10.3
+version: 1.10.6
 triggers:
   - triz
   - cross-domain

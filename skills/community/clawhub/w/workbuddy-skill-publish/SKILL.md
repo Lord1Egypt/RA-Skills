@@ -3,7 +3,7 @@ name: "Skill Audit & Publish"
 slug: skill-audit-publish
 displayName: "Skill Audit & Publish"
 description: "Audit-first pipeline to publish an OpenClaw skill to ClawHub, SkillHub, and GitHub without leaking personal data, credentials, or model-specific references. Five stages — Sanitize, Transform, Verify, Publish, Install-check — with explicit user approval before every irreversible step. Use this when the user wants to publish a skill to ClawHub, sanitize a skill before publishing, run a pre-publish PII/secret audit, or follow the ClawHub publish workflow. A bundled sync helper (disclosed in the body below) mirrors a publish folder to a GitHub repo via the GitHub Contents API using environment-provided credentials only; it only creates or updates files and never deletes anything. Trigger phrases: 'publish to ClawHub', 'publish my skill', 'sanitize before publish', 'pre-publish checklist', 'clawhub publish command', 'upload a skill to clawhub'."
-version: "1.5.16"
+version: "1.5.17"
 allowed-tools: execute_command, read_file, file_read, write_to_file, file_write, env, network
 metadata:
   openclaw:
@@ -115,6 +115,7 @@ The transform stage will re-run these rules against the user's skill and present
 17. **Version bumps match the whole line.** A frontmatter version rewrite must consume the existing closing quote and anchor the line end; after writing, assert that no doubled closing quote remains anywhere in the file.
 18. **Never republish to force visibility.** After a submit receipt, poll that version by slug; a version missing from the detail endpoint is a pending scan, not a failed publish, and bumping it creates a three-platform mismatch.
 19. **Approval is bound to the exact staging state.** If any file, version or description changes after approval, invalidate that approval and repeat verification; never publish a mutated package under an earlier yes.
+20. **A tag is not a public release receipt.** If a registry tag disagrees with its public version list, record both values, hold the affected item, and resolve public visibility before describing the version as live.
 
 ---
 
@@ -138,7 +139,7 @@ Stage 5 as described above covers ClawHub and GitHub. **SkillHub is the third pl
 
 Two things to know before you consider skipping it:
 
-- **There is no read API.** Every `GET` under `/api/v1/community/skills/*` returns 405. You cannot verify remotely whether a skill is already on SkillHub; use `clawhub inspect <slug> --versions` plus the GitHub mirror as side evidence.
+- **Read and write routes differ.** Verify ownership and the latest tag via `GET /api/v1/skills/{slug}`, then verify the publicly visible version and its timestamp via `GET /api/v1/skills/{slug}/versions`. The community publishing route is not a read endpoint.
 - **Auth is a local credential file, read in memory only.** The upload authenticates with a Bearer token read from the SkillHub credential file (`~/.skillhub/credentials.json`, field `user.token`). The token is held in memory for that single request — never embedded in the skill, logged, or included in any published package.
 - **Skipping it is the most common way the unified-version rule breaks.** The skill lands on two platforms, the version registry drifts apart, and the next publish has to guess which number is authoritative.
 

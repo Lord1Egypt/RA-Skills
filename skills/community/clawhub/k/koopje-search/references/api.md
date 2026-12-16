@@ -82,6 +82,15 @@ for grouping/filtering, the originals for detail. Chat answers show it as
 echoes `userLocation` (`label`, `lat`, `lng`, `maxKm`, `approx`) and
 `distance` (`maxKm`, `hidden`: rows dropped for lack of location).
 
+## GET /v1/auctions
+
+Auction-level browse grouped from lots that carry `auction_id`. Optional
+`q` matches title/house/location/id; `sources` combines auction-house
+slugs; `sort` is `ending`, `newest` or `lots`; `limit` 1–50 and `offset`
+paginate. `GET /v1/auctions/lots?key=<auction_key>` returns the grouped
+lots. Houses without auction metadata (Vlavem, Dome, Hammertime, Auctelia)
+remain lot-only in `/v1/search`.
+
 ## GET /v1/similar
 
 | param | type | required | description |
@@ -161,27 +170,6 @@ description (the watchlist feature on the site).
   `send_feedback`. Both land in the same dashboard feedback table as the
   website feedback bar.
 
-## Own listings (login-gated, own ads only)
-
-Users can publish their own ads (link import or from scratch); rows
-carry `source: "user"`, live at `https://koopje.ai/<category>/<slug>-<id>`, expire
-after 30 days (renewable). They appear in search like any row.
-
-- `POST /v1/listings/fetch-url` with `{"url": ...}` (known ad platform)
-  → `{title, description, price_value?, images?}` prefill, writes nothing.
-- `POST /v1/listings` with `{title, location, own: true}` plus
-  `description, price_value, price_text, category, source_url,
-  origin ("manual"|"link"), images[]` (base64 data URLs, max 5, 5MB each)
-  → `{ok, id, url, expires_at}`. `own: true` (ownership declaration)
-  is required. Max 10 active listings per account.
-- `GET /v1/listings/mine` → `{"listings": [...]}` newest first.
-- `POST /v1/listings/remove` / `POST /v1/listings/renew` with `{"id": ...}`.
-- `POST /v1/listings/draft` with `{url, own: true}` reads an ad link
-  into an unindexed, non-public draft → `{ok, id, draft: true, ...}`.
-- `POST /v1/listings/publish` with `{id}` plus optional field
-  overrides (title, description, price_value, price_text, location,
-  category, images[]) validates, indexes and publishes at
-  `https://koopje.ai/<category>/<slug>-<id>`, 30 days. (`/l/<id>` redirects there.)
 
 ## Getting a key
 

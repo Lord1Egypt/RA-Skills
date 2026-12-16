@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="t">
+  <title id="t">Code Handover</title>
+  <rect width="96" height="96" rx="22" fill="#0f766e"/>
+  <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 33 17 48l14 15M65 33l14 15-14 15" stroke="#fff"/>
+    <path d="M55 27 41 69" stroke="#fbbf24"/>
+  </g>
+</svg>

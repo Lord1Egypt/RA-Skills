@@ -1,7 +1,7 @@
 ---
 name: graph-aave-mcp
-description: Aave V2/V3/V4 MCP server — 64 tools across 18 Graph subgraphs + Aave V4 API + on-chain view contracts. Reserves, positions, live V3 cross-market APY comparison, cross-chain liquidation risk monitoring with live HF confirmation, governance, V4 hubs/spokes, Base equity gap shock and oracle status, loan-swap analytics, exchange rates, swap quotes, rewards, protocol history, and a durable findings store that survives context compaction.
-version: 4.3.5
+description: Aave V2/V3/V4 MCP server — 66 tools across 18 Graph subgraphs + Aave V4 API + on-chain view contracts. Reserves, positions, live V3 cross-market APY comparison, cross-chain liquidation risk monitoring with live HF confirmation, governance, V4 hubs/spokes, Base equity gap shock and oracle status, loan-swap analytics, exchange rates, swap quotes, rewards, protocol history, and a durable findings store that survives context compaction.
+version: 4.3.6
 metadata:
   openclaw:
     requires:
@@ -18,7 +18,7 @@ metadata:
 
 # graph-aave-mcp
 
-MCP server for Aave V2, V3, and V4 — 64 tools across 18 Graph subgraphs + the Aave V4 API + on-chain view contracts.
+MCP server for Aave V2, V3, and V4 — 66 tools across 18 Graph subgraphs + the Aave V4 API + on-chain view contracts.
 
 ## Setup
 
@@ -45,6 +45,7 @@ export GRAPH_API_KEY=your-key-here
 - **Liquidation Risk** (8 tools): Cross-chain health factors, risk scores, risk alerts, at-risk positions across 5 chains, with **live on-chain HF confirmation against Aave view contracts**
 - **Live RPC** (3 tools): `get_live_user_account_data`, `get_live_reserve_detail`, `get_v3_position_risk`. The position-risk tool prices collateral from AaveOracle (shock HF, drop to HF 1, repay/add to a target HF, LTV-0 / frozen / supply-cap flags) because subgraph prices can lag. Supply-cap flags skip dust (under $1 or under 0.1% of collateral), frozen reserves, and caps whose utilization is not a sane percentage. A malformed address is an invalid-address error, not an RPC failure. An empty wallet is reported as no open position. Public RPC fallbacks plus 429 backoff. Set `ETHEREUM_RPC_URL` / `BASE_RPC_URL` for production. `get_v3_position_risk` accepts `rpcUrl`.
 - **V3 rates** (1 tool): `compare_aave_rates`. Live borrow and supply APY across every Aave V3 mainnet market from `https://api.v3.aave.com/graphql` (no key). Default symbols are the major stablecoins. `minLiquidityUsd` / `amountUsd` keep a small pool from winning a large borrow, and warn above 20% of available liquidity. Horizon is permissioned; EtherFi and Lido restrict collateral. `excludePermissioned` drops Horizon.
+- **Where it's cheaper** (2 tools): `where_is_cheaper` compares rates. `draft_defisaver_recipe` encodes unsigned `@defisaver/sdk` calldata for a Safe or DSProxy and checks action ids against defisaver-v3-contracts mainnet (`1cd803df`). Encoded moves: Aave V3 Core/Lido/EtherFi and Spark, to those markets, Compound v3, one Morpho Blue market, or one Fluid Vault T1. Liquity V2, Maker, Sky, and Aave V4 are named from the contracts and not encoded. The recipe is a Balancer flash loan, payback, withdraw, supply, collateral switch, and borrow. It does not simulate, sign, submit, or hold keys. `where_is_cheaper` still has to pass before a move is worth signing: Ethereum only, subgraph position when `GRAPH_API_KEY` is set, otherwise the public Aave V3 API. Spark, Compound, Maker, and Sky rates are on-chain reads. Morpho and Fluid are public APIs. Liquity is the stats API. Aave V4 has no LTV in the payload, so it is not recommended. BOLD and DAI are not the same debt.
 - **Findings store** (4 tools): durable per-session findings that survive context compaction
 - **V4 API** (16 tools): Hubs, spokes, reserves, exchange rates, user positions, activities, swap quotes, claimable rewards. Hub, reserve, and user reads default to Ethereum + Base.
 - **Loan swaps** (3 tools): `get_v4_loan_swaps`, `get_v4_loan_swap_stats`, `get_v4_borrow_swap_quote` (quote only, no order signing)
@@ -54,6 +55,7 @@ export GRAPH_API_KEY=your-key-here
 
 ## What's new
 
+- `where_is_cheaper`: cross-protocol borrow comparison for an Aave Ethereum position. A move is recommended only when collateral, max LTV, liquidity, and health factor all fit
 - `compare_aave_rates`: live Aave V3 borrow and supply APYs across every mainnet market, cheapest borrow first, with liquidity and permission notes
 - `get_v3_position_risk`: invalid addresses fail before RPC, empty wallets say there is no open position, and supply-cap flags skip dust, frozen reserves, and absurd cap percentages
 - `get_v3_position_risk`: live Aave V3 position risk from Pool, PoolDataProvider, and AaveOracle, including shock HF and a subgraph price warning above 2%

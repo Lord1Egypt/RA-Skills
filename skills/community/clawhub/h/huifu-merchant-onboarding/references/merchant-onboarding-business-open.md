@@ -7,7 +7,7 @@
 ## 已确认的请求合同
 
 - Endpoint：`POST https://api.huifu.com/v2/merchant/busi/open`；顶层使用 `sys_id`、`product_id`、`sign`、`data`。
-- 官网更新时间 `2026-11-03`；本地活动快照 `2026-11-09`；原文 SHA-256：`42d692619bd409ae11b95b43a0badec25794316e8fa0fc6de3c02c5fa2ae4ddd`。
+- 官网更新时间 `2026-11-27`；本地活动快照 `2026-12-07`；原文 SHA-256：`3be5a32420ca837a959a269e3a8f51eaf338dd882af3406dbe69df89fe0dbc73`。
 - 完整目录共472个节点（请求407、同步响应9、异步56）和 57 组扩展表；全部父子路径、类型、长度、Y/N/C 与官方说明见 `merchant-onboarding-complete-field-catalog.md` 的“商户业务开通”，本页不能替代完整字段目录。
 - `data` 至少需新的当日唯一 `req_seq_id`、`req_date` 和真实 `huifu_id`。`upper_huifu_id:String(18) C`：`sys_id` 主体为渠道商时填写，总部商户主体时选填。
 - 微信、支付宝、银联、银行卡、线上业务、协议、分账等配置按业务分组条件填写；不能用一个通用模板猜填渠道字段或费率。
@@ -38,6 +38,8 @@
 抖音配置当前为 `data.dy_conf_list:String/jsonArray字符串`，保留 `dy_conf_list[]` 及子路径，发送一层 String(JSON Array)。`ali_conf_list[].al_real_name_info` 为 String C，`wx_conf_list[].wx_real_name_info` 为C。`wx_zl_conf.certificate_info/sales_info` 正式Object但说明为jsonObject字符串，属于待确认的wire冲突；新增 `sales_info.fee_rate_file_list.file_id/file_type` 不能遗漏。
 
 方向隔离是硬规则：商户详情查询响应的 `online_flag/quick_flag/withhold_flag/pre_authorization_flag` 使用 `1/0/空`，只表示查询到的当前配置；不得把这些响应值复制到本接口请求。本接口的预授权请求字段名也是 `alipay_pre_auth_flag` / `wechatpay_pre_auth_flag`，不是响应字段 `pre_authorization_flag`。
+
+运营媒介按 `request.data.online_media_info_list[]` 逐项判断。S1、S2、S3、S4 必填 `media_mer_common_flag`（Y 同主体、N 不同主体）。媒介主体与商户主体不一致时必填 `authorize_materials`，该条件适用于所有已知主体不一致的媒介项，包括 S5。商户类型、开通业务及分账比例均不构成这两项要求的门槛。父字段发送一层 String(JSON Array)，材料示例见 `merchant-onboarding-field-contracts.md` 的“运营媒介主体与授权材料”。
 
 线上能力还必须按申请内容检查材料：`scene_type=ONLINE/ALL` 时提供 `online_busi_type` 和运营媒介；快捷、网银、余额支付 Pro、银行大额转账、分账比例大于 30%、代扣按官方“线上业务类型编码及补充材料说明”提供材料；纸质协议、余额支付、分账、代扣分别使用对应材料规则。材料缺失时列为真实提交的数据缺口，开发阶段可继续已明确框架并用 TODO/配置标明待提供项；禁止用通用 `file_id`、示例材料编号或同一图片占位去发真实请求。
 
@@ -72,4 +74,4 @@
 - 仅 `busi_async_return_url` 的逐业务通知在存在 `ord_id`（`String(44)`）时，官网规定回包为 `RECV_ORD_ID_` + 该 `ord_id`；不得改用 `req_seq_id`，也不得外推到审核或电子协议通知。
 - 逐业务通知的外层包装仍待官方样本确认；审核和电子协议通知的 ACK 仍为 `[需要官方确认]`。审核、逐业务与电子协议通知的验签原文、HTTP 语义、编码、超时和重试也均为 `[需要官方确认]`。按 `shared-overview.md` 的开发提醒引用本页官方文档，建议开发者核对或咨询汇付官方/交流群；继续回调框架与状态处理，把未知协议留为 TODO/配置，不套用支付 `notify_url` 规则，也不要求先拿到样本才开始开发。
 
-本轮来源复核：2026-11-09；官方最近更新2026-11-03；SHA-256：`42d692619bd409ae11b95b43a0badec25794316e8fa0fc6de3c02c5fa2ae4ddd`；<https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_kyc.md>。
+本轮来源复核：2026-12-07；官方最近更新2026-11-27；SHA-256：`3be5a32420ca837a959a269e3a8f51eaf338dd882af3406dbe69df89fe0dbc73`；<https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_kyc.md>。

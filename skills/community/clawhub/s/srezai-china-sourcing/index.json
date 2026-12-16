@@ -1,0 +1,51 @@
+{
+  "skill": "srezai-china-sourcing",
+  "version": "0.12.0",
+  "about": "Карта справок навыка: ключевые слова задачи -> файл.",
+  "topics": [
+    {
+      "title": "каналы и площадки",
+      "file": "references/channels.md",
+      "keywords": [
+        "1688",
+        "alibaba",
+        "yiwu",
+        "гуанчжоу",
+        "рынки",
+        "фабрика"
+      ]
+    },
+    {
+      "title": "как строить запрос",
+      "file": "references/query-patterns.md",
+      "keywords": [
+        "перевод",
+        "EN",
+        "ZH",
+        "иероглифы",
+        "поиск по-китайски"
+      ]
+    },
+    {
+      "title": "карточка поставщика",
+      "file": "references/supplier-card.md",
+      "keywords": [
+        "MOQ",
+        "FOB",
+        "адрес",
+        "контакты",
+        "цена"
+      ]
+    },
+    {
+      "title": "чек-лист отбора",
+      "file": "references/checklist.md",
+      "keywords": [
+        "риски",
+        "юрлицо",
+        "трейдер",
+        "проверка"
+      ]
+    }
+  ]
+}

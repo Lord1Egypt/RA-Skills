@@ -232,7 +232,7 @@ result = client.create_chat(
     prompt="...",
     task_label="...",
     chat_mode="agent",                      # See Chat Modes & Tiers below
-    chat_tier="max",                        # "flash" | "core" | "max" — omit for the default, "core"
+    chat_tier="core",                       # "flash" | "core" | "max" — omit for the default, "core"
     delivery="send_only",                   # fire-and-forget (see below); default blocks until done
     project_id="...",                       # install project-management-cellcog for details
     agent_role_id="...",                    # install project-management-cellcog for details
@@ -333,12 +333,12 @@ Every CellCog chat runs at a (mode, tier) operating point: `chat_mode` picks the
 
 **Picking a tier in agent mode:**
 - **Omit `chat_tier`** → the default, `"core"`, in every mode (co-work included): balanced speed and depth, right for most work.
-- **Coding / co-work → `"max"`.** Pass it explicitly.
+- **Core is good enough for most jobs**, especially a well-defined one: coding / co-work, video generation, data analysis, financial models and legal drafting included.
 - **Quick, simple assets** → `"flash"` (fastest, most economical).
-- **Heavy multi-step production** (video generation, data analysis, financial models, legal drafting) → `"max"`.
-- Quality disappointing? Re-run the same prompt with `chat_tier="max"`.
+- **`"max"` only for the most difficult jobs**: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits. It is the costliest tier.
+- Quality disappointing? Improve the brief first: say what was wrong and what done looks like. Re-run on `"max"` only when the job itself is that hard.
 
-**Use `"team"` only for deep research.** Agent max is now strong enough for almost every other use case — including video generation, which historically needed team mode and no longer does.
+**Use `"team"` only for deep research.** Agent mode is strong enough for almost every other use case, including video generation, which historically needed team mode and no longer does.
 
 Legacy mode names — `"agent core"`, `"agent team"`, `"agent team max"` — keep working forever (the server maps them to their historical operating points).
 

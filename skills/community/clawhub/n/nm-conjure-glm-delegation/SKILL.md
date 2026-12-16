@@ -1,14 +1,14 @@
 ---
 name: glm-delegation
-description: Delegates tasks to Z.ai GLM-5.x via the stock claude binary and an endpoint swap
-version: 1.10.3
+description: Delegates to Z.ai GLM-5.x via the claude binary and an endpoint swap
+version: 1.10.6
 triggers:
   - glm
   - zai
   - endpoint-swap
   - delegation
   - large-context
-  - delegation-core selects GLM or a 1M-token context is needed
+  - delegation-core selects GLM or 1M-token context is needed
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conjure", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.delegation-core"]}}}
 source: claude-night-market
 source_plugin: conjure

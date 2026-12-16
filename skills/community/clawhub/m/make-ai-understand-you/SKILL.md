@@ -4,9 +4,9 @@ slug: make-ai-understand-you
 displayName: 让AI听懂你的话
 display_name: "让AI听懂你的话"
 display_name_en: "Make AI Understand You"
-version: 1.0.1
+version: 1.0.0
 license: MIT
-description: 你有没有过这种崩溃——跟 AI 说了半天，它给的东西完全不是你想要的？本技能用一问一答的方式，把你脑子里模糊的想法盘问成一份清晰的需求稿：目标、背景、输入、输出、边界、验收标准六件齐，最后产出一份可直接粘给任何 AI 的需求文本。不用学提示词工程，答问题就行。
+description: "Turn your vague idea into a crystal-clear brief through simple Q&A: goal, context, inputs, outputs, boundaries, acceptance. Paste the result into any AI and get what you actually asked for. No prompt engineering skills needed."
 description_zh: "被AI答非所问搞崩溃？一问一答帮你把模糊想法整理成清晰需求稿（目标/背景/输入/输出/边界/验收），产出可直接粘给任何AI的需求文本。不用学提示词工程。"
 description_en: "Turn your vague idea into a crystal-clear brief through simple Q&A: goal, context, inputs, outputs, boundaries, acceptance. Paste the result into any AI and get what you actually asked for. No prompt engineering skills needed."
 summary_zh: "不用学提示词，答完六个问题就能让AI听懂你的话。"
@@ -70,3 +70,18 @@ agent_created: true
 ## 版本说明
 
 V1.0.0 首发（2026-11-25）：六问盘问法 + 需求稿模板。独立可用，不依赖任何其他产品。
+
+---
+
+## 结果示例（客户输入 → 交付输出）
+
+> 给客户看的真实产出样例——一眼看懂"这是什么、能拿到什么、是不是我的痛点"。内容为脱敏示例，实际输出依输入与规则表而定。
+
+**客户输入**：「我想让AI听懂我的话，怎么把需求说清」
+
+**交付输出**：
+
+```
+需求表达体检：原话→结构化五要素（目标/对象/约束/交付/边界），改写成AI能执行的指令。
+```
+

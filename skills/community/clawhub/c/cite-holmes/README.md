@@ -237,6 +237,14 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v7.5.0** — claim normalization engine: numbers/negation/hedging/token normalization plus structured claim-vs-claim comparison (token similarity + number-set consistency + polarity agreement -> consistent/mismatch/unclear hint); advisory material only, mechanical verdicts untouched.
+
+**v7.4.0** — external benchmark adapter (tools/bench_external.py): HALLMARK-format entries in, native predictions JSONL out, with conservative verdict-to-label mapping and a ground-truth confusion summary; live numbers bound to the run-day snapshot.
+
+**v7.3.0** — author-list substantiation (phantom-citation criterion): all-surnames-miss with 2+ entries per side fires distinct E_AUTHOR_LIST_MISMATCH (identity-level risk evidence); APA initials no longer inflate author counts; cross-script comparisons still conservatively skipped.
+
+**v7.2.0** — per-citation statement classification: citing-context sentences classified as supporting/contrasting/mentioning (bilingual rule-based signals, reusing audited contrast patterns); reports show per-entry stance distribution with contrasting quotes; advisory only, verdicts untouched; permanent cross-layer name-collision guard.
+
 **v7.1.0** — repair-suggestion engine: `--repair` produces field-level fix suggestions for partial/invalid references (registry-exact corrections from DOI metadata; OpenAlex anchor candidates for fabricated DOIs requiring human confirmation) with sidecar artifacts (.repair.md/.repaired.json/.repaired.bib, originals untouched); MCP sixth tool `repair_references`.
 
 **v7.0.0** — error-code registry upgraded with three-level severity across 13 codes (new year-drift code) aligned with the nine-category citation-error taxonomy; retraction contract unified (--strict blocks retracted; default warns explicitly); duplicate context warnings deduplicated; default report written next to the input file instead of CWD; reference-year extraction requires standalone tokens.

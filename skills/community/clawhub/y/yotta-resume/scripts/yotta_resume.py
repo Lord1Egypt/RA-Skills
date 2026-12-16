@@ -32,7 +32,7 @@ except Exception:
 
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.2.9"
+VERSION = "0.2.10"
 SCHEMA_VERSION = "1.1"
 JD_LEXICON_VERSION = "2026-11-21.2"
 
@@ -1766,6 +1766,30 @@ def _doctor_checks(root=None, today=None):
             item.get("path", "data"),
             item.get("message", "unknown error"),
         ))
+    freshness_codes = {"SOURCE_EXPIRED", "QUESTION_STALE"}
+    freshness_warnings = [
+        item
+        for item in contract_report.get("warnings", [])
+        if item.get("code") in freshness_codes
+    ]
+    for item in contract_report.get("warnings", []):
+        if item.get("code") in freshness_codes:
+            continue
+        warnings.append("[{}] {}: {}".format(
+            item.get("code", "CONTRACT"),
+            item.get("path", "data"),
+            item.get("message", "unknown warning"),
+        ))
+    checks.append({
+        "id": "source_freshness",
+        "status": "WARN" if freshness_warnings else "PASS",
+        "message": (
+            "{} 项来源或题库超过新鲜度建议；不阻断使用，可运行 sources check / "
+            "sources fetch 刷新".format(len(freshness_warnings))
+            if freshness_warnings
+            else "来源与题库新鲜度正常"
+        ),
+    })
 
     package_root = SKILL_ROOT
     required_files = (

@@ -640,7 +640,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /therealreal/category`
 - **What:** Browse The RealReal listings by category. Returns a page of The RealReal listings browsed by category (taxon) permalink path, e.g. women/handbags. Pass a previous response's next_after back as after to fetch the next page.
-- **Params:** `after` (string, optional) — Opaque pagination cursor from a previous response's next_after. Omit for the first page; `available` (boolean, optional) — Only return items currently available to purchase (excludes sold and waitlisted items); `on_sale` (boolean, optional) — Only return items currently marked down from their original price; `path` (string, **required**) — Category permalink path, from the categories endpoint's permalink field
+- **Params:** `after` (string, optional) — Opaque pagination cursor from a previous response's next_after. Omit for the first page; `available` (boolean, optional) — Only return items currently available to purchase (excludes sold and waitlisted items); `on_sale` (boolean, optional) — Only return items currently marked down from their original price; `path` (string, **required**) — Category permalink path, from the categories endpoint's permalink field; `sort` (string, optional) — Result order. Default newest. A cursor only continues the sort it came from
 
 ### `therealreal_collection`
 
@@ -664,7 +664,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /therealreal/designer`
 - **What:** Browse The RealReal listings by designer. Returns a page of The RealReal listings browsed by designer slug, e.g. gucci. Pass a previous response's next_after back as after to fetch the next page.
-- **Params:** `after` (string, optional) — Opaque pagination cursor from a previous response's next_after. Omit for the first page; `available` (boolean, optional) — Only return items currently available to purchase (excludes sold and waitlisted items); `on_sale` (boolean, optional) — Only return items currently marked down from their original price; `slug` (string, **required**) — Designer slug, from the designers endpoint's slug field
+- **Params:** `after` (string, optional) — Opaque pagination cursor from a previous response's next_after. Omit for the first page; `available` (boolean, optional) — Only return items currently available to purchase (excludes sold and waitlisted items); `on_sale` (boolean, optional) — Only return items currently marked down from their original price; `slug` (string, **required**) — Designer slug, from the designers endpoint's slug field; `sort` (string, optional) — Result order. Default newest. A cursor only continues the sort it came from
 
 ### `therealreal_designers`
 
@@ -681,8 +681,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `therealreal_search`
 
 - **HTTP:** `GET /therealreal/search`
-- **What:** Search The RealReal luxury consignment listings. Searches The RealReal's authenticated luxury resale catalog by keyword, optionally combined with category, designer, condition-grade, and price-range filters, returning listing summaries (name, designer, condition, price, images) plus the total matching count and an opaque pagination cursor. Pass a previous response's next_after back as after to fetch the next page.
-- **Params:** `after` (string, optional) — Opaque pagination cursor from a previous response's next_after. Omit for the first page; `available` (boolean, optional) — Only return items currently available to purchase (excludes sold and waitlisted items); `category_id` (string, optional) — Category (taxon) id, from the categories endpoint's id field; `condition_id` (string, optional) — Condition grade id, from the conditions endpoint's id field; `designer_id` (string, optional) — Designer id, from the designers endpoint's id field; `on_sale` (boolean, optional) — Only return items currently marked down from their original price; `price_from` (number, optional) — Minimum price in USD; `price_to` (number, optional) — Maximum price in USD; `query` (string, **required**) — Free-text keyword search
+- **What:** Search The RealReal luxury consignment listings. Searches The RealReal's authenticated luxury resale catalog by keyword, optionally combined with category, designer, condition-grade, and price-range filters, returning listing summaries (name, designer, condition, price, images) plus the total matching count and an opaque pagination cursor. Pass a previous response's next_after back as after to fetch the next page. sort=newest is served from The RealReal's saved-search feed, which orders by listing recency and matches keywords more strictly than the other orders, so total can differ.
+- **Params:** `after` (string, optional) — Opaque pagination cursor from a previous response's next_after. Omit for the first page; `available` (boolean, optional) — Only return items currently available to purchase (excludes sold and waitlisted items); `category_id` (string, optional) — Category (taxon) id, from the categories endpoint's id field; `condition_id` (string, optional) — Condition grade id, from the conditions endpoint's id field; `designer_id` (string, optional) — Designer id, from the designers endpoint's id field; `on_sale` (boolean, optional) — Only return items currently marked down from their original price; `price_from` (number, optional) — Minimum price in USD; `price_to` (number, optional) — Maximum price in USD; `query` (string, **required**) — Free-text keyword search; `sort` (string, optional) — Result order. Default recommended. newest orders by listing recency. A cursor only continues the sort it came from
 
 ### `therealreal_similar`
 
@@ -801,7 +801,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `yoox_designers`
 
 - **HTTP:** `GET /yoox/designers`
-- **What:** List YOOX designers. Lists YOOX designers for the required `department` (`women`, `men` or `kids`), with the `count` and each designer's name, slug and URL. Every designer slug is valid as `designer` in YOOX search. A call that cannot finish within about 80 seconds returns `503`, as does one made during YOOX maintenance.
+- **What:** List YOOX designers. Lists the designers of the required `department` (`women`, `men` or `kids`), about the 500 with the most products. Each has `name`, `slug`, `url` and `product_count`; the `slug` (`NAME-ID`, such as `VERSACE-1889`) is a valid `designer` value in YOOX search. May return `503`.
 - **Params:** `department` (string, **required**) — Department
 
 ### `yoox_product`
@@ -813,8 +813,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `yoox_search`
 
 - **HTTP:** `GET /yoox/search`
-- **What:** Search YOOX products. Searches or browses YOOX products in the required `department`. Optional filters are `q`, `category`, `designer`, `color`, `size`, `price_min`, `price_max` and `on_sale`; `sort` takes `relevance`, `newest`, `price_asc`, `price_desc` or `discount`; `limit` is 1 to 100. Each product has brand, name, price, currency, stock status, image and URL, with `facets` for colors, sizes and sorts. May return `503`.
-- **Params:** `category` (string, optional) — Category slug from yoox-categories; `color` (string, optional) — Color filter; `department` (string, **required**) — Department; `designer` (string, optional) — Designer slug from yoox-designers; `limit` (integer, optional) — Results per page; `on_sale` (boolean, optional) — Sale items only; `page` (integer, optional) — 1-based page; `price_max` (number, optional) — Maximum price; `price_min` (number, optional) — Minimum price; `q` (string, optional) — Free-text search; `size` (string, optional) — Size filter; `sort` (string, optional) — Sort
+- **What:** Search YOOX products. Searches or browses YOOX products in the required `department`. Optional filters are `q`, `category`, `designer` (name or value), `color` (name or value), `size`, `price_min`, `price_max` and `on_sale`; `sort` takes `relevance`, `newest`, `price_asc`, `price_desc` or `discount`; `limit` (1 to 100, default 60) is the page size and `total` counts all matches. Each product has brand, name, price, currency, stock status, image and URL, with `facets` for colors, sizes and sorts. No matches returns an empty list. An unknown category, color or designer name returns `400`. May return `503`.
+- **Params:** `category` (string, optional) — Category slug of the department, such as shoes or clothing (see yoox-categories); `color` (string, optional) — Color name, or a value from facets.colors; `department` (string, **required**) — Department; `designer` (string, optional) — Designer name or value such as VERSACE-1889 (see yoox-designers); `limit` (integer, optional) — Products per page; `on_sale` (boolean, optional) — Sale items only; `page` (integer, optional) — 1-based page; `price_max` (number, optional) — Maximum price; `price_min` (number, optional) — Minimum price; `q` (string, optional) — Free-text search; `size` (string, optional) — Size value from facets.sizes; `sort` (string, optional) — Sort
 
 ## Depop (10)
 
@@ -982,7 +982,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /poshmark/search`
 - **What:** Search Poshmark listings. Searches Poshmark for clothing, shoes, and accessory listings, returning listing summaries (title, price, brand, size, condition, seller, images) plus the total matching count and an opaque pagination cursor. Pass a previous response's next_max_id back as max_id to fetch the next page.
-- **Params:** `department` (string, optional) — Department filter, e.g. Women, Men, Kids; `max_id` (string, optional) — Opaque pagination cursor from a previous response's next_max_id. Omit for the first page; `query` (string, **required**) — Free-text keyword search
+- **Params:** `department` (string, optional) — Department filter, e.g. Women, Men, Kids; `max_id` (string, optional) — Opaque pagination cursor from a previous response's next_max_id. Omit for the first page; `price` (array, optional) — Price range in whole dollars as min-max, repeatable (price=0-25&price=25-50). First page only: with max_id it returns 400 because the pagination API ignores price; `query` (string, **required**) — Free-text keyword search; `size` (array, optional) — Size filter, repeatable (size=M&size=L matches either), using the size labels listings carry (XS, S, M, L, XL, OS, 6, 10). An unknown label matches nothing. Applies to the first page and to max_id pages
 
 ### `poshmark_trend`
 

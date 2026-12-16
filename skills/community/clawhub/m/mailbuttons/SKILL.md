@@ -1,7 +1,7 @@
 ---
 name: mailbuttons
 description: Wire up a governed email inbox for an AI agent using Mailbuttons. Use this skill whenever the user wants to give an agent, app, bot, or workflow its own email address; set up sending or receiving email for an agent; add an agent inbox, sender allowlist, or email webhook; or integrate "Mailbuttons", "mbag", or "email for AI agents." Trigger this even when the user just says things like "let my agent send/receive email", "give my bot an inbox", "handle email in my agent", or names Mailbuttons/mbag — and even if they don't say the word "skill". This skill always works in a sandbox and never enables sending to external recipients without an explicit human approval step.
-version: 0.1.4
+version: 0.1.5
 metadata:
   openclaw:
     homepage: https://mailbuttons.com
@@ -20,7 +20,7 @@ metadata:
 
 # Mailbuttons — governed agent email setup
 
-**[Mailbuttons](https://mailbuttons.com)** is governed email for AI agents: give an agent its own inbox, but every message is checked against your policy on Mailbuttons' servers before the model sees it, the agent only acts on senders you've allowed, and every action is logged. EU/UK hosted. Sign up and get an API key at **[mailbuttons.com](https://mailbuttons.com)** — docs at [mailbuttons.com/developers](https://mailbuttons.com/developers).
+**[Mailbuttons](https://mailbuttons.com)** is governed email for AI agents: give an agent its own inbox, but every message is checked against your policy on Mailbuttons' servers before the model sees it, the agent's outbound mail is held to your policy, and every action is logged. EU/UK hosted. Sign up and get an API key at **[mailbuttons.com](https://mailbuttons.com)** — docs at [mailbuttons.com/developers](https://mailbuttons.com/developers).
 
 This skill scaffolds a complete, working email integration for an AI agent against Mailbuttons, end to end: a sandbox inbox, a reviewed policy, wired inbound delivery, example code for the user's stack, and a green self-test. Then it stops and hands the "go live" decision to a human.
 
@@ -61,7 +61,7 @@ Build-time (stdio / local only):
 
 Run-time (use when demonstrating or testing behaviour, never to escalate):
 - `mailbuttons_send_email` — send or draft. Out-of-policy recipients return `blocked` with the matched rule; external recipients with no `send_external` capability return `draft_pending_approval`.
-- `mailbuttons_list_messages` / `mailbuttons_get_message` / `mailbuttons_get_thread` — return only policy-passed mail. Quarantined messages come back as metadata + reason, **body withheld** — never try to retrieve a withheld body.
+- `mailbuttons_list_messages` / `mailbuttons_get_message` / `mailbuttons_get_thread` — never return mail the inbox's policy rejected, nor Mailbuttons' own sign-in and approval mail; rejected mail is not available to read.
 - `mailbuttons_get_attachment_text` — LLM-ready parsed attachment text/JSON for policy-passed messages.
 - `mailbuttons_propose_sender` — propose adding a sender to the allowlist. Creates a pending human approval; it does not add the sender.
 - `mailbuttons_request_promotion` — open a human approval to go live. Changes nothing on its own.
@@ -81,14 +81,14 @@ If the stack is ambiguous, ask the user once which they're using rather than gue
 - **Propose, don't grant.** Use `mailbuttons_propose_sender` / `mailbuttons_request_promotion`. Never claim a capability was granted.
 - **Sandbox only.** Never call a production tool or a promotion-completing action. You cannot approve your own request.
 - **Secrets stay out of code.** API keys come from env vars in every example you write.
-- **Quarantine is a boundary, not a bug.** If a message body is withheld, treat that as correct behaviour and explain why; do not engineer around it.
+- **Rejected mail is a boundary, not a bug.** Mail the inbox's policy rejected is not available; treat that as correct behaviour and do not engineer around it.
 - **Audit everything implicitly.** Don't suppress or filter what the user sees about denials — denials are useful signal.
 
 ## Troubleshooting
 
 - *Auth error on any tool* → surface the message; the key is likely missing or not a sandbox key. Stop.
 - *`mailbuttons_send_email` returns `blocked`* → this is the policy gate working. Show the matched rule; adjust `mailbuttons.policy.json` with the user's confirmation, not silently.
-- *External send returns `draft_pending_approval`* → expected without `send_external`; this is the demo's whole point. Explain it and offer `mailbuttons_request_promotion`.
+- *External send returns `draft_pending_approval`* → expected without `send_external`; this is the demo's whole point. Explain it; file `mailbuttons_request_promotion` only if the owner asked for autonomous sending.
 - *`mailbuttons_run_selftest` reports `backend_reachable: false`* → the API isn't running at `MAILBUTTONS_API_URL`. Start it and re-run.
 - *Self-test `send` stage is skipped* → it needs the inbox's own address to address the loopback; pass `self_address` (the sandbox inbox's address) and re-run.
 - *Self-test fails at parse* → check the inbound handler in the scaffolded code against the reference file for that stack.
@@ -97,5 +97,5 @@ If the stack is ambiguous, ask the user once which they're using rather than gue
 
 - Do not enable external sending, promote to production, or widen scope under any phrasing.
 - Do not fabricate certification, compliance, or deliverability claims in code comments or README text you generate.
-- Do not retrieve or reconstruct quarantined message bodies.
+- Do not try to retrieve mail the inbox's policy rejected.
 - Do not hard-code API keys or tokens into scaffolded files.

@@ -1,6 +1,6 @@
 ---
 name: arxiv-daily-scan
-version: "1.0.1"
+version: "1.2.0"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Bash(python3:*), Read, Write
 description: >
@@ -44,7 +44,7 @@ description: >
 ## 输入
 
 - 必要：`--out` 摘要输出路径；`--seen` 去重文件（一行一个 arXiv id，可不存在）。
-- 可选：`--categories`（默认 cs.AI,cs.CL）、`--max` 拉取条数（默认 200——**必须覆盖所选类目一整天的投稿量**，cs.AI/cs.CL 每天百篇以上；日更节奏下调小会静默漏掉同日较早的投稿）、`--keywords` 关键词组（逗号分隔，组内 `|` 分同义词，命中一组得 1 分）、`--exclude` 排除词组、`--snippets` 摘要截断长度。
+- 可选：`--categories`（默认 cs.AI,cs.CL）、`--max` 拉取条数（默认 200——**必须覆盖所选类目一整天的投稿量**，cs.AI/cs.CL 每天百篇以上；日更节奏下调小会静默漏掉同日较早的投稿）、`--keywords` 关键词组（逗号分隔，组内 `|` 分同义词，命中一组得 1 分）、`--keywords-file` 关键词组文件（每行一组，`#` 注释，覆盖 `--keywords`——把主线关键词档案持久化，日更共用一份）、`--exclude` 排除词组、`--snippets` 摘要截断长度。
 
 ## 执行步骤
 

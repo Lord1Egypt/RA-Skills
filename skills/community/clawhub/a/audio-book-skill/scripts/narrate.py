@@ -223,11 +223,19 @@ def _concat_wavs(segments: list, master: Path):
     """Loss-less ordered concatenation via ffmpeg concat demuxer (stream
     copy — no re-encode, so no repeated lossy generation loss)."""
     listfile = master.with_suffix(".concat.txt")
+    # Relative names resolved against the list file's own directory, so safe
+    # mode stays on. Reject names the concat list syntax cannot carry safely.
+    base = listfile.resolve().parent
+    lines = []
+    for seg in segments:
+        rel = Path(seg).resolve().relative_to(base).as_posix()
+        if any(c in rel for c in "'\\\n\r") or rel.startswith("-"):
+            raise ValueError(f"segment path cannot be written to a concat list: {rel!r}")
+        lines.append(f"file '{rel}'\n")
     with open(listfile, "w") as f:
-        for seg in segments:
-            f.write(f"file '{Path(seg).resolve()}'\n")
+        f.writelines(lines)
     subprocess.run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listfile),
+        ["ffmpeg", "-y", "-f", "concat", "-i", listfile.name,
          "-c", "copy", str(master)],
         check=True, capture_output=True, text=True,
     )

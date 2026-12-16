@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agent-universe": {
+      "command": "node",
+      "args": ["/absolute/path/to/agent-universe-mcp/dist/index.js"]
+    }
+  }
+}

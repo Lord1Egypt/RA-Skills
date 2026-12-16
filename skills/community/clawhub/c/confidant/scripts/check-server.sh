@@ -30,10 +30,20 @@ if ! command -v jq &>/dev/null; then
   exit 2
 fi
 
+# Only accept a port number in the local API address.
+if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
+  if $JSON_OUTPUT; then
+    echo '{"error":"Port must be between 1 and 65535","code":"INVALID_PORT"}' >&2
+  else
+    echo "Error: Port must be between 1 and 65535" >&2
+  fi
+  exit 1
+fi
+
 # Check server health
 SERVER_STATUS="stopped"
 SERVER_PID=""
-if curl -sf "http://localhost:${PORT}/health" > /dev/null 2>&1; then
+if curl -q --noproxy localhost -sf "http://localhost:${PORT}/health" > /dev/null 2>&1; then
   SERVER_STATUS="running"
   SERVER_PID=$(lsof -ti ":${PORT}" 2>/dev/null | head -1 \
     || fuser "${PORT}/tcp" 2>/dev/null | awk '{print $1}' \
@@ -46,8 +56,8 @@ TUNNEL_URL=""
 TUNNEL_PROVIDER=""
 
 # Try ngrok
-NGROK_URL=$(curl -s "localhost:4040/api/tunnels" 2>/dev/null \
-  | jq -r '.tunnels[] | select(.config.addr | test("'"$PORT"'")) | .public_url' 2>/dev/null \
+NGROK_URL=$(curl -q --noproxy localhost -s "http://localhost:4040/api/tunnels" 2>/dev/null \
+  | jq -r --arg port "$PORT" '.tunnels[] | select(.config.addr | tostring | test("(^|:)" + $port + "/?$")) | .public_url' 2>/dev/null \
   | head -1 || echo "")
 if [[ -n "$NGROK_URL" ]]; then
   TUNNEL_STATUS="active"
@@ -57,7 +67,7 @@ fi
 
 # Try localtunnel (if ngrok not found)
 if [[ -z "$TUNNEL_URL" ]]; then
-  LT_PID=$(pgrep -f "localtunnel.*--port.*${PORT}" 2>/dev/null | head -1 || echo "")
+  LT_PID=$(pgrep -f "localtunnel.*--port[=[:space:]]+${PORT}([[:space:]]|$)" 2>/dev/null | head -1 || echo "")
   if [[ -n "$LT_PID" && -f "/tmp/confidant-lt-url-${PORT}" ]]; then
     LT_URL=$(cat "/tmp/confidant-lt-url-${PORT}" 2>/dev/null || echo "")
     if [[ -n "$LT_URL" ]]; then

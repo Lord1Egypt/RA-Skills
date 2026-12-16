@@ -186,22 +186,6 @@ options:
   --out OUT          输出前缀(默认 <page>.evidence)
 ```
 
-## palette_forge exemplar
-
-> 范例库检索注入(渲染评审过的成页样例)
-
-```
-usage: palette_forge.py exemplar [-h] [--kind KIND] [--register {light,dark}]
-                                 [--list]
-
-options:
-  -h, --help            show this help message and exit
-  --kind KIND           页面类型: landing/tech-landing/poster/editorial/narrative
-  --register {light,dark}
-                        明暗语域
-  --list                只列范例目录
-```
-
 ## palette_forge export
 
 > 导出(ASE/JSON/图片)
@@ -594,6 +578,20 @@ usage: palette_forge.py themes [-h] [--json]
 options:
   -h, --help  show this help message and exit
   --json
+```
+
+## palette_forge tokencheck
+
+> 校验 DTCG 2025.10 令牌文件(结构/类型/别名/循环)
+
+```
+usage: palette_forge.py tokencheck [-h] file
+
+positional arguments:
+  file        DTCG .dtcg.json 令牌文件
+
+options:
+  -h, --help  show this help message and exit
 ```
 
 ## palette_forge tokens

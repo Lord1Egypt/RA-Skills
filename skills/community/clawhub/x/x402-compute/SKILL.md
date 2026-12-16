@@ -1,6 +1,6 @@
 ---
 name: x402-compute
-version: 1.44.2
+version: 1.44.3
 description: |
   This skill should be used when the user asks to "provision GPU instance",
   "integrate agent pods over an API", "create pods for my customers",
@@ -128,7 +128,7 @@ Pay with x402, MPP, or pre-loaded credits — the same `x402c_…` API key and p
 This section below (Machines) covers provisioning. Jump to **[SGL Grid — Inference](#sgl-grid--inference)** for the OpenAI-compatible inference API.
 
 **Access Note:** Preferred access is SSH public key. If no SSH key is provided, a one-time password fallback can be fetched once via API.
-**`do:` plans:** plans whose id starts with `do:` require SSH key access (no one-time password fallback).
+**`sgl-cs-` plans:** plans whose id starts with `sgl-cs-` require SSH key access (no one-time password fallback). Plan ids are neutral `sgl-…` ids; older ids from before 2026-12 are still accepted.
 
 ---
 
@@ -218,6 +218,7 @@ Resize is a management action, not a second payment flow. The API preserves rema
 | `grid_transcription.py` | Validate bounded raw PCM locally, discover release-gated STT availability, or call the official SDK's client-sealed transcription helper |
 | `train_x402.py` | **Training Lab over x402**: `catalog` / `run` (quote → pay the exact amount → 202 + claim token) / `status`. No account; the paying wallet must own an approved dataset |
 | `solana_signing.py` | Internal helper for Solana x402 payment signing |
+| `compute_names.py` | Internal helper: neutral plan ids and pool names, reads old and new response fields |
 
 ---
 
@@ -335,30 +336,30 @@ python {baseDir}/scripts/browse_regions.py
 ssh-keygen -t ed25519 -N "" -f ~/.ssh/x402_compute
 
 # Provision an instance for 1 month (triggers x402 payment)
-python {baseDir}/scripts/provision.py vcg-a100-1c-2g-6gb lax --months 1 --label "my-gpu" --ssh-key-file ~/.ssh/x402_compute.pub
+python {baseDir}/scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --months 1 --label "my-gpu" --ssh-key-file ~/.ssh/x402_compute.pub
 
-# Plans whose id starts with do: require SSH key access.
-python {baseDir}/scripts/provision.py do:s-1vcpu-1gb nyc3 --days 1 --label "ssh-only-test" --ssh-key-file ~/.ssh/x402_compute.pub
+# Plans whose id starts with sgl-cs- require SSH key access.
+python {baseDir}/scripts/provision.py sgl-cs-s-1vcpu-1gb nyc3 --days 1 --label "ssh-only-test" --ssh-key-file ~/.ssh/x402_compute.pub
 
 # Provision a daily instance (cheaper, use-and-throw)
-python {baseDir}/scripts/provision.py vc2-1c-1gb ewr --days 1 --label "test-daily" --ssh-key-file ~/.ssh/x402_compute.pub
+python {baseDir}/scripts/provision.py sgl-std-1c-1gb ewr --days 1 --label "test-daily" --ssh-key-file ~/.ssh/x402_compute.pub
 
 # Provision for 3 days
-python {baseDir}/scripts/provision.py vc2-1c-1gb ewr --days 3 --label "short-task" --ssh-key-file ~/.ssh/x402_compute.pub
+python {baseDir}/scripts/provision.py sgl-std-1c-1gb ewr --days 3 --label "short-task" --ssh-key-file ~/.ssh/x402_compute.pub
 
 # Provision on Solana
-python {baseDir}/scripts/provision.py vc2-1c-1gb ewr --months 1 --label "my-sol-vps" --network solana --ssh-key-file ~/.ssh/x402_compute.pub
+python {baseDir}/scripts/provision.py sgl-std-1c-1gb ewr --months 1 --label "my-sol-vps" --network solana --ssh-key-file ~/.ssh/x402_compute.pub
 
 # Provision on MegaETH (pays with USDm)
-python {baseDir}/scripts/provision.py vc2-1c-1gb ewr --months 1 --label "my-mega-vps" --network megaeth --ssh-key-file ~/.ssh/x402_compute.pub
+python {baseDir}/scripts/provision.py sgl-std-1c-1gb ewr --months 1 --label "my-mega-vps" --network megaeth --ssh-key-file ~/.ssh/x402_compute.pub
 
 # Provision on Robinhood Chain (pays with USDG — same EVM keys as Base)
-python {baseDir}/scripts/provision.py vc2-1c-1gb ewr --months 1 --label "my-usdg-vps" --network robinhood --ssh-key-file ~/.ssh/x402_compute.pub
+python {baseDir}/scripts/provision.py sgl-std-1c-1gb ewr --months 1 --label "my-usdg-vps" --network robinhood --ssh-key-file ~/.ssh/x402_compute.pub
 
 # Provision via MPP / mppx (Tempo by default; Stripe/card if your mppx config supports it)
 npx mppx https://compute.x402layer.cc/compute/provision \
   -X POST \
-  -J '{"plan":"vc2-1c-1gb","region":"ewr","os_id":2284,"label":"mpp-vps","prepaid_hours":24,"ssh_public_key":"ssh-ed25519 AAAA... agent"}'
+  -J '{"plan":"sgl-std-1c-1gb","region":"ewr","os_id":2284,"label":"mpp-vps","prepaid_hours":24,"ssh_public_key":"ssh-ed25519 AAAA... agent"}'
 
 # If the response includes management_api_key, store it for later instance management:
 export COMPUTE_API_KEY="x402c_..."
@@ -406,19 +407,19 @@ npx mppx https://compute.x402layer.cc/compute/instances/<instance_id>/extend \
   -J '{"extend_hours":720}'
 
 # Resize via bundled helper script
-python {baseDir}/scripts/resize_instance.py <instance_id> vc2-2c-4gb
+python {baseDir}/scripts/resize_instance.py <instance_id> sgl-std-2c-4gb
 
 # Resize in place with management auth only (no x402 or MPP payment)
 curl -X POST https://compute.x402layer.cc/compute/instances/<instance_id>/resize \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $COMPUTE_API_KEY" \
-  -d '{"plan":"vc2-2c-4gb"}'
+  -d '{"plan":"sgl-std-2c-4gb"}'
 
-# On do: plans, disk growth is irreversible and must be confirmed explicitly
+# On sgl-cs- plans, disk growth is irreversible and must be confirmed explicitly
 curl -X POST https://compute.x402layer.cc/compute/instances/<instance_id>/resize \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $COMPUTE_API_KEY" \
-  -d '{"plan":"do:s-2vcpu-4gb","confirm_disk_resize":true}'
+  -d '{"plan":"sgl-cs-s-2vcpu-4gb","confirm_disk_resize":true}'
 
 # Destroy
 python {baseDir}/scripts/destroy_instance.py <instance_id>
@@ -463,7 +464,7 @@ curl -X POST https://compute.x402layer.cc/compute/provision \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $COMPUTE_API_KEY" \
   -d '{
-    "plan": "vc2-1c-1gb",
+    "plan": "sgl-std-1c-1gb",
     "region": "ewr",
     "os_id": 2284,
     "label": "credit-vps",
@@ -543,11 +544,11 @@ funded wallet can deploy + extend + destroy entirely via x402.**
 
 ```bash
 # Deploy a PRIVATE OpenAI-compatible LLM endpoint (returns endpoint + API key)
-python {baseDir}/scripts/provision.py vcg-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
+python {baseDir}/scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
     --model-id llama-3.2-3b --mode private
 
 # Deploy a GRID node (join the grid & earn; wallet needs 50k SGL staked)
-python {baseDir}/scripts/provision.py vcg-a100-1c-2g-6gb lax --months 1 --label "grid-node" \
+python {baseDir}/scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --months 1 --label "grid-node" \
     --model-id llama-3.2-3b --mode grid
 
 # Use a private endpoint (OpenAI-compatible). <ENDPOINT> = order.ai.endpoint: HTTPS, already ends in /v1
@@ -903,11 +904,16 @@ Full flows, HTTP API, and agent safety rules: `references/agent-vault.md`.
 
 | Type | Plan Prefix | Description |
 |------|-------------|-------------|
-| GPU | `vcg-*` | GPU-accelerated (A100, H100, etc.) |
-| VPS | `vc2-*` | Standard cloud compute |
-| High-Perf | `vhp-*` | High-performance dedicated |
-| Dedicated | `vdc-*` | Dedicated bare-metal |
-| Standard (SSH key only) | `do:*` | Standard cloud compute; SSH key required, disk resize irreversible |
+| GPU | `sgl-gpu-*` | GPU-accelerated (A100, H100, etc.), type `vcg` |
+| GPU (AI machines only) | `sgl-cgpu-*` | Container GPU for AI machines; region `gpu-pool` (picked for you), no server login |
+| VPS | `sgl-std-*` | Standard cloud compute, type `vps` |
+| High-Perf | `sgl-hp-*`, `sgl-hf-*` | High-performance, type `vhp` |
+| Dedicated | `sgl-oc-*`, `sgl-ded-*` | Dedicated CPU, type `vdc` |
+| Standard (SSH key only) | `sgl-cs-*` | Standard cloud compute; SSH key required, disk resize irreversible |
+
+Each plan also has a `provider` pool (`cloud-a`, `cloud-b`, `gpu-pool`); pick an OS image from the same pool.
+Prices: `our_monthly` / `our_hourly` / `our_daily` are what you pay; `base_monthly` / `base_hourly` / `base_daily` are the pre-margin cost.
+Instances carry `instance_ref` (the machine's own reference) next to `id`. Responses from before 2026-12 used older field names; the bundled scripts read both.
 
 ---
 

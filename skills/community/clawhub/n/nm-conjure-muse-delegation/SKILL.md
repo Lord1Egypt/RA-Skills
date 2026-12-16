@@ -1,7 +1,7 @@
 ---
 name: muse-delegation
 description: Delegates to Meta's Muse Code CLI (muse)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - muse
   - meta

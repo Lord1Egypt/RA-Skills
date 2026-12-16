@@ -62,6 +62,7 @@ case "$path" in
   /apple-podcasts/new) route_allowed=true ;;
   /apple-podcasts/search) route_allowed=true ;;
   /discogs/search) route_allowed=true ;;
+  /discogs/search/facets) route_allowed=true ;;
   /soundcloud/playlist) route_allowed=true ;;
   /soundcloud/profile) route_allowed=true ;;
   /soundcloud/search) route_allowed=true ;;
@@ -112,10 +113,10 @@ if [ "$route_allowed" = false ]; then
   '^/apple-podcasts/show/[^/]+/episodes$'
   '^/apple-podcasts/show/[^/]+/related$'
   '^/discogs/artist/[^/]+$'
-  '^/discogs/artist/[^/]+/releases$'
   '^/discogs/label/[^/]+$'
   '^/discogs/label/[^/]+/releases$'
   '^/discogs/master/[^/]+$'
+  '^/discogs/master/[^/]+/versions$'
   '^/discogs/release/[^/]+$'
   )
   for route_regex in ${route_regexes[@]+"${route_regexes[@]}"}; do

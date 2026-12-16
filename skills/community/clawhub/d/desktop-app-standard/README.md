@@ -38,7 +38,7 @@
 node scripts/audit.mjs /path/to/app
 node scripts/audit.mjs /path/to/app --ci-only        # 查 CI / 发布，读取本地依赖和打包配置辅助判断
 node scripts/audit.mjs /path/to/app --dotnet         # .NET TFM/SDK/支持期 + CI 检查
-node scripts/audit.mjs /path/to/app --offline --json # 无网络
+node scripts/audit.mjs /path/to/app --offline --json # 禁用网络，退出 2 并保留本地结果
 node --test tests/*.test.mjs
 ```
 
@@ -49,7 +49,7 @@ node --test tests/*.test.mjs
 
 ## 工作流模板
 
-按 [发布入口](references/release-flow.md#发布入口) 选择分发方案，再按 [复制清单](references/bootstrap.md#6-复制-ci-文件) 复制工作流与配套文件。项目默认值及偏离见 [house style](references/house-style.md)。
+按 [发布入口](references/bootstrap.md#发布入口) 选择分发方案，再按 [复制清单](references/bootstrap.md#6-复制-ci-文件) 复制工作流与配套文件。项目默认值及偏离见 [house style](references/house-style.md)。
 
 ## 从旧版升级
 

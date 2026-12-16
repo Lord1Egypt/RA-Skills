@@ -1,0 +1,45 @@
+{
+  "name": "pugongying-content-square",
+  "version": "1.0.0",
+  "description": "只读拉取蒲公英内容广场小红书商业笔记：8大榜单，服务种草选题、达人投放、爆款/对标笔记与投放灵感。",
+  "keywords": [
+    "蒲公英",
+    "内容广场",
+    "小红书",
+    "产品种草",
+    "客资收集",
+    "种草直达",
+    "商业笔记",
+    "爆款选题",
+    "对标笔记",
+    "pugongying",
+    "pgy",
+    "xiaohongshu",
+    "content square",
+    "influencer marketing"
+  ],
+  "author": "sheng",
+  "homepage": "https://www.guaikei.com",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=16.14.0"
+  },
+  "files": [
+    "scripts",
+    "assets",
+    "references",
+    "examples",
+    "SKILL.md",
+    "readme.md",
+    "readme_en.md",
+    "SECURITY.md",
+    "package.json"
+  ],
+  "scripts": {
+    "content-square": "node scripts/pugongying/content-square-cli.js",
+    "check-version": "node scripts/tools/check-version.js",
+    "test": "node --test tests/*.test.js",
+    "validate": "node scripts/tools/pack-validate.js"
+  }
+}

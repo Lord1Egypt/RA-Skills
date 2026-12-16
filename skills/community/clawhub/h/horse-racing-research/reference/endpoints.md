@@ -13,19 +13,19 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `draftkings_racing_race_info`
 
 - **HTTP:** `GET /draftkings/racing/race/{race_id}`
-- **What:** DraftKings Racing race card and results. Returns public race-card details for one race ID from DraftKings Racing, including entries, horse identifiers, morning-line and live odds, and finish positions when posted. It excludes pools, probable payouts, bet-form IDs, real-time WebSocket requests, favorites, and participant personal names.
+- **What:** DraftKings Racing race card and results. Returns the race card for one race ID from DraftKings Racing, including entries, horse identifiers, morning-line and live odds, and finish positions when posted. Pari-mutuel pools, probable payouts and will-pays, bet forms, selection ids, jockey, trainer and owner names, comments and every other upstream field are returned in `extras` (per entry, race, track and response).
 - **Params:** `race_id` (integer, **required**) — Race ID from the public Racing schedule
 
 ### `draftkings_racing_schedule`
 
 - **HTTP:** `GET /draftkings/racing/schedule`
-- **What:** DraftKings Racing schedule. Returns public race-card metadata from the DraftKings Racing homepage, including track, race number, scheduled post time, and status. Favorite-track and wager data are excluded.
+- **What:** DraftKings Racing schedule. Returns the race-card schedule from the DraftKings Racing homepage, including track, race number, scheduled post time, status and the track favorite id, plus every other homepage field (featured bets, featured tracks, favorites, location and page metadata) in `extras`.
 - **Params:** _none_
 
 ### `draftkings_racing_tracks`
 
 - **HTTP:** `GET /draftkings/racing/tracks`
-- **What:** DraftKings Racing tracks. Returns the public All Tracks directory with track type, status, schedule count, and country metadata. Favorite IDs, runner details, and wagering controls are excluded.
+- **What:** DraftKings Racing tracks. Returns the All Tracks directory with track type, status, schedule count and country metadata; each track also carries its favorite id, race numbers, current race and flag URL in `extras`, and the page-level featured tracks and favorites are returned in the response `extras`.
 - **Params:** _none_
 
 ## FanDuel (13)

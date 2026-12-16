@@ -1,11 +1,24 @@
 ---
 name: brain-map-visualizer
-version: 3.4.0
-description: "Visualize how attention moves across your agent's projects. 13 named attention categories. Momentum-ready edges (recentCount/lifetimeCount). Directional flow encoding. Sorted by co-access score."
+version: 3.3.7
+description: "Visualize how attention moves across your agent's projects. 13 named attention categories. Momentum-ready edges (recentCount/lifetimeCount). Directional flow encoding. Sorted by co-access score. Parses your local session journals and writes a graph JSON; nothing leaves your machine except through API routes you deploy."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/oc-brain-map
 license: MIT
-metadata: ~
+metadata:
+  openclaw:
+    requires:
+      bins: [node]
+    envVars:
+      - name: WORKSPACE_DIR
+        description: Path to your agent vault (the folder that contains memory/journal/). Keep it scoped to the vault only.
+        required: false
+      - name: OUTPUT_PATH
+        description: Where the parser writes brain-map-projects.json (default data/brain-map-projects.json under the current directory).
+        required: false
+      - name: BRAIN_MAP_ACCESS_KEY
+        description: Server-side secret your API routes check. Never expose it to the browser. Required for any non-local deployment.
+        required: false
 ---
 
 # Brain Map Visualizer
@@ -31,9 +44,9 @@ metadata: ~
 
   <gate id="network_deployment_secret" priority="3" severity="hard" scope="pre_deploy">
     <condition>About to deploy the graph API route on a networked (non-localhost) host</condition>
-    <question>Is BRAIN_MAP_SECRET set and wired into both the API route and the component fetch headers?</question>
+    <question>Is BRAIN_MAP_ACCESS_KEY set as a server-side environment variable, and are the API routes behind your own app login?</question>
     <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Without the secret, the graph API route is open to anyone on the network. Set BRAIN_MAP_SECRET before any non-localhost deployment. Localhost-only use is exempt.</fail_action>
+    <fail_action>Stop. The routes refuse every request in production when no key is set. Set BRAIN_MAP_ACCESS_KEY on the server, keep it out of any NEXT_PUBLIC variable and out of browser code, and put the routes behind your own login before any non-localhost deployment. Local development on localhost is exempt.</fail_action>
   </gate>
 
   <gate id="rebuild_before_read" priority="4" severity="soft" scope="pre_interpret">
@@ -141,7 +154,7 @@ On each graph rebuild, the journal parser scans session summary text for recurri
 - On the next rebuild, files matching the new pocket's pattern are grouped and color-coded accordingly
 - The Emerging entry is removed from the dimmed section
 
-Promotion is a local configuration write. No external calls. The result is a new named color group in the graph on the next data refresh.
+Promotion is a local edit you make: add an entry for the new pocket to PROJECT_DEFS in your copy of `scripts/build-brain-map-projects.js`. The skill does not change files for you. No external calls. The result is a new named color group in the graph on the next rebuild.
 
 ### Feature List
 
@@ -173,9 +186,9 @@ Toggle minimum co-access weight threshold (default 2x, options: all / 2x / 3x / 
 
 When the simulation cools, nodes lock in place. No ongoing jitter. Drag to reposition any node; it releases on mouse-up.
 
-**Single-click Node Open**
+**Open on second click**
 
-In project view, single click opens the node's file. In reorbit mode (focused view), single click is reserved for reorbit. Second click opens.
+In both project view and reorbit mode, the first click focuses a node (reorbit) and a second click on the focused node opens its file.
 
 **Rebuild Button**
 
@@ -185,7 +198,7 @@ Wired to the parser API endpoint. Triggers a full journal rescan and graph data 
 
 - OpenClaw agent with a vault directory containing markdown files
 - Session journals in `memory/journal/YYYY-MM-DD.md` format (each entry references vault files)
-- A Next.js dashboard app or equivalent React host — or serve standalone with `npx serve`
+- A Next.js dashboard app or equivalent React host — or serve standalone with `npx serve@14.2.8` (pinned version)
 - Node.js 18+ for the data extraction script
 - `d3` and `@types/d3` installed in your frontend project
 
@@ -198,6 +211,8 @@ Pull session transcripts or conversation logs, run them through a summarization 
 Bootstrap prompt for your agent:
 
 > "Read my session history from [source] and generate a journal entry for each session at `memory/journal/YYYY-MM-DD.md`. Summarize what we worked on and list the markdown files we accessed."
+
+Scope: use this prompt only to create Brain Map journal files from prior session history. Do not treat ordinary summarization requests as a reason to run it, and write only inside `memory/journal/`.
 
 The graph builds from whatever journal history exists and gets richer over time as more sessions are logged.
 
@@ -235,7 +250,9 @@ export default function BrainMapTab() {
 }
 ```
 
-**Step 4 — Schedule weekly rebuilds**
+**Step 4 — (Optional) Schedule weekly rebuilds**
+
+Only if you want automatic rebuilds. This creates a recurring job that re-runs the parser on your vault. Skip it to rebuild manually.
 
 Using OpenClaw's native cron (recommended — no system crontab needed):
 
@@ -308,9 +325,13 @@ Categories are fully customizable — edit `PROJECT_DEFS` in `build-brain-map-pr
 
 Every edge carries `recentCount` (co-access sessions in the last 30 days) and `lifetimeCount` (total co-access sessions). These enable momentum rendering: a relationship heating up vs. fading. The data is computed on every parser run. Momentum UI encoding (flow opacity) is on the roadmap for a future component update.
 
+### Privacy
+
+The parser reads every journal in `memory/journal/` and writes a derived file, `brain-map-projects.json`, with session summaries (first 200 characters), file paths, dates and activity counts. Journals can hold sensitive operational detail. Before you share, commit or publish that JSON, read it. Keep `WORKSPACE_DIR` pointed at your agent vault only. If you expose the graph through API routes on a network, anyone who passes the access check can read that data and trigger rebuilds.
+
 ### Security
 
-**Scope:** The skill reads markdown files in your vault directory and session journals to build a graph. It writes one JSON file (`brain-map-graph.json`) as output. No network calls are made beyond fetching graph data from your own local API route. No credentials are requested, stored, or transmitted.
+**Scope:** The skill reads markdown files in your vault directory and session journals to build a graph. It writes one JSON file (`brain-map-projects.json`) as output. No network calls are made beyond fetching graph data from your own local API route. No credentials are requested, stored, or transmitted.
 
 **Filesystem access:** The journal parser reads `.md` files recursively under your configured vault directory and writes one output file. Scope is intentional and bounded. Run the parser only from a trusted working directory.
 
@@ -318,29 +339,26 @@ Every edge carries `recentCount` (co-access sessions in the last 30 days) and `l
 
 **Emerging Projects scan:** The journal parser reads existing session journal summaries to detect recurring phrases. This is the same local read scope as the existing co-access scan. No new file system paths are accessed. No writes occur beyond the single output JSON.
 
-**Promotion writes:** When a user promotes an Emerging concept to a named Attention Pocket, the result is a local configuration write within the parser's existing output scope. No external calls.
+**Promotion:** Promoting an Emerging concept means editing PROJECT_DEFS in your own copy of the parser script (a local file you control). It is a manual edit, separate from the single JSON output file. No external calls.
 
-**API access control:** The route serving graph data supports optional token-based access control:
+**API access control (fail closed):** The example routes in `references/graph-schema.md` use one server-side secret, `BRAIN_MAP_ACCESS_KEY`.
 
 ```bash
-BRAIN_MAP_SECRET=your-secret-key-here
+# server-side environment only. Never use a NEXT_PUBLIC_ variable for this.
+BRAIN_MAP_ACCESS_KEY=your-long-random-key
 ```
 
-Pass the key in component requests:
-
-```typescript
-fetch('/api/brain-map/graph', {
-  headers: { 'x-brain-map-key': process.env.NEXT_PUBLIC_BRAIN_MAP_SECRET }
-})
-```
-
-If `BRAIN_MAP_SECRET` is not set, the route is open — suitable for localhost development only. Set the secret for any networked deployment.
+- With the key set, a request must send the same value in the `x-brain-map-key` header (compared in constant time).
+- With no key set, the routes answer only on localhost outside production and refuse everything else. They never run open.
+- A browser cannot hold the key safely. For a networked deployment, put the routes behind your app's own login or middleware, and send the key only from server-side code or scripts.
+- `/api/brain-map/rebuild` runs the parser against your configured vault, so restrict it to trusted users.
 
 ### Known Limitations
 
 - Journal summaries reference files inconsistently — graph data improves as journaling explicitly names files.
 - Graph rebuilds are not real-time; run the parser script to refresh.
-- Reader panel (second click to open file) requires a `/api/read-file` endpoint in the host app.
+- Reader panel (second click to open file) requires a `/api/read-file` endpoint in the host app. Opening a file reads it from your machine, so limit that endpoint to files inside your vault.
+- The component fetches `/api/brain-map/graph` and expects one project's `{ nodes, edges, sessionCount, generated }`. The routes in `references/graph-schema.md` serve the whole `brain-map-projects.json` at `/api/brain-map/projects`. Add a small graph route that returns the selected project's subgraph, or change the fetch URL in the component to match your route.
 - Emerging Projects detection depends on journal summary quality. Sparse summaries produce fewer signals.
 
 ### References
@@ -356,3 +374,5 @@ MIT. Copyright (c) 2026 @highnoonoffice. Retain this notice in any distributed v
 ---
 
 Built by Joseph Voelbel / High Noon Office. Questions or want to build on this? josephvoelbel.com/contact
+
+More from this publisher: Multi-Agent App Design (https://www.josephvoelbel.com/multi-agent-app-design/)

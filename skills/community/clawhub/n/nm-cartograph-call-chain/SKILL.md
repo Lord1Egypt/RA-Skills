@@ -2,7 +2,7 @@
 name: call-chain
 description: |
   Traces execution paths through the code graph with criticality scoring and Mermaid charts
-version: 1.10.3
+version: 1.10.6
 triggers:
   - understanding how a function propagates through the system
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}

@@ -53,7 +53,7 @@ The file has no top-level `token` key; reading `d["token"]` yields null and prod
 
 ## Constraints
 
-- **No read API.** Every `GET` under `/api/v1/community/skills/*` returns 405, including `/mine`, `/list`, and `/rankings`, with or without a Bearer token. You cannot verify remotely whether a skill is already on SkillHub. Use side evidence instead: `clawhub inspect <slug> --versions` plus the existence of the GitHub mirror repo.
+- **Separate read routes.** Use `GET /api/v1/skills/{slug}` for ownership and the latest tag, then `GET /api/v1/skills/{slug}/versions` for public release history. A 201 or a tag without a matching public entry is not publication verification.
 - **Stricter frontmatter than ClawHub.** Required: leading `---` delimiter, `slug`, `displayName`, `version`. Files retrieved via `clawhub install` often lose the leading `---` in ClawHub storage — backfill it before publishing.
 - **`LICENSE` is rejected.** Publish from a staging copy that excludes it.
 - **Version must match ClawHub and GitHub exactly.** No platform-local version numbers.

@@ -1,7 +1,7 @@
 ---
 name: content-sanitization
 description: Provides sanitization guidelines for external content in skills and hooks
-version: 1.10.3
+version: 1.10.6
 triggers:
   - security
   - sanitization

@@ -13,19 +13,19 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `forbes_article`
 
 - **HTTP:** `GET /forbes/article`
-- **What:** Forbes article content. Returns public Forbes article metadata and body content. The response preserves rich body HTML, paragraphs, headings, and public embed metadata. Accepts dated /sites/<author>/... and /councils/<council>/... URLs; it does not bypass login, subscription, or bot challenges.
+- **What:** Forbes article content. Returns public Forbes article metadata and body content. The response preserves rich body HTML, paragraphs, headings, and public embed metadata, and its `extras` object returns every other field of the content API response (the author group and author object, deck, SEO headline, keywords, channel and section mappings, entity segments, magazine, related videos, flags, identifiers and the response's other top-level members) in the upstream shape. Accepts dated /sites/<author>/... and /councils/<council>/... URLs; it does not bypass login, subscription, or bot challenges.
 - **Params:** `url` (string, **required**) — Canonical HTTPS Forbes article URL
 
 ### `forbes_author`
 
 - **HTTP:** `GET /forbes/author`
-- **What:** Forbes contributor/staff author profile. Returns one Forbes contributor or staff author's public byline page: name, display type, bio, headshot, and their most recent bylined articles. This is the journalist byline page at forbes.com/sites/<slug>/, distinct from forbes-person, which is a billionaire net-worth profile from Forbes's rich-list data.
+- **What:** Forbes contributor/staff author profile. Returns one Forbes contributor or staff author's public byline page: name, display type, bio, headshot, and their most recent bylined articles. Fields the typed author and article rows do not model (the rest of the contributor record and of the stream, and each article's other fields) are returned in `extras` objects. This is the journalist byline page at forbes.com/sites/<slug>/, distinct from forbes-person, which is a billionaire net-worth profile from Forbes's rich-list data.
 - **Params:** `slug` (string, optional) — Forbes contributor slug, e.g. alisondurkee; `url` (string, optional) — Canonical forbes.com/sites/<slug>/ URL, as an alternative to slug
 
 ### `forbes_billionaires`
 
 - **HTTP:** `GET /forbes/billionaires`
-- **What:** Forbes billionaires list. Returns a paginated Forbes billionaires list from the public Forbes JSON feed. The default field set includes ranking, worth, person identity, citizenship, category, industry, organization, image, and biography fields.
+- **What:** Forbes billionaires list. Returns a paginated Forbes billionaires list from the public Forbes JSON feed. Each row has the ranking, worth, person identity, citizenship, category, industry, organization, image, and biography fields, and every other field Forbes sends for the row (list name and year, residence, birth date, employment, self-made rank, wealth and family list flags, Q&A answers, abouts and more) in the row's `extras` object.
 - **Params:** `limit` (integer, optional) — Page size (1-100); `start` (integer, optional) — Zero-based offset; `year` (integer, optional) — Forbes list year
 
 ### `forbes_categories`
@@ -37,13 +37,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `forbes_headlines`
 
 - **HTTP:** `GET /forbes/headlines`
-- **What:** Forbes section headlines. Returns up to 50 unique Forbes article cards for one navigation path. `section` is required and takes a `path` value from the Forbes categories endpoint, such as `/business/`. Each card has the title, article URL, description, author, and publication time and image URL when present. A blocked section returns an error, not an empty list.
+- **What:** Forbes section headlines. Returns up to 50 unique Forbes article cards for one navigation path. `section` is required and takes a `path` value from the Forbes categories endpoint, such as `/business/`. Each card has the title, article URL, description, author, and publication time and image URL when present; every other field the section page carries for the card (type, badge, co-authors, relative time, social links, paid label, video fields, the rest of the author record) is returned in the card's `extras` object. A blocked section returns an error, not an empty list.
 - **Params:** `section` (string, **required**) — Forbes navigation path from /forbes/categories
 
 ### `forbes_person`
 
 - **HTTP:** `GET /forbes/person`
-- **What:** Forbes person profile. Returns public Forbes JSON profile data plus the profile page's biography, real-time net-worth display, wealth history, personal facts, editor update, and list-appearance metadata.
+- **What:** Forbes person profile. Returns public Forbes JSON profile data plus the profile page's biography, real-time net-worth display, wealth history, personal facts, editor update, and list-appearance metadata. The profile's `extras` object returns every upstream person field the typed profile does not model (title, organization, birth country, social networks, quote, wealth advisor, premium flags and more) and the fields of each list appearance the typed entry lacks.
 - **Params:** `uri` (string, **required**) — Forbes person URI
 
 ## Fortune (12)

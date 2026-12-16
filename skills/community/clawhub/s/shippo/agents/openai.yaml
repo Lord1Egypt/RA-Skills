@@ -1,0 +1,6 @@
+# Listing metadata that ClawHub reads for the skill page (and Codex reads for skills).
+interface:
+  display_name: "Shippo"
+  short_description: "Multi-carrier shipping through Shippo's hosted MCP: compare live rates, buy labels with customs, validate addresses, and track packages."
+  icon_small: "assets/icon.png"
+  icon_large: "assets/icon.png"

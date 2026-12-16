@@ -1,0 +1,10 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+86761a9a59244b7ab4a518c9ba98469d,3xx46xez5brgise,用车老板联系 #凯斯4099收割机 #秋收,7,37,,5172,司马☺️,1,4,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xx46xez5brgise,1184795280026,,王超,3xubm9n3yk5md86,,[赞],0,2026-10-09 06:32:41
+3xx46xez5brgise,1184725227573,,不走回头路124401,3x2p5gvj64mpfhm,,开干了兄弟[赞][赞][赞],1,2026-10-08 20:43:17
+3xx46xez5brgise,1184698698839,,落风听你,3xxjmj3yi7mja2u,,这车真好，就是有点贵,0,2026-10-08 19:18:41
+3xx46xez5brgise,1184421891544,,罗小卜要发芽,3x9cgagp6ueqtsm,,真厉害，我也是农民,0,2026-10-07 16:59:43

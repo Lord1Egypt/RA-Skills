@@ -2,7 +2,7 @@
 name: architecture-paradigm-layered
 description: |
   Layered n-tier architecture. Use for moderate systems needing presentation, domain, and persistence layers
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - layered

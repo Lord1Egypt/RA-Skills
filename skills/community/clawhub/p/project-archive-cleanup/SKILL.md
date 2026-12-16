@@ -5,7 +5,7 @@ description_zh: "项目归档清理：保留策划与结果，剥离执行过程
 description_en: "Project archive cleanup"
 disable: false
 agent_created: true
-version: "1.0.4"
+version: "1.0.5"
 ---
 
 # project-archive-cleanup
@@ -63,6 +63,7 @@ Do **not** use for: active projects (last activity < ~14 days), the runtime dir 
 - **Windows reserved names** (`nul`, `con`) break Python `exists()` (always True) and `os.remove`; use .NET `File.Delete` with the `\\?\` prefix and verify via `os.listdir`.
 - **Treat a backup as verified because the copy command exited 0** — confirm a few representative paths and sizes in the backup tree before any original is moved; a silent partial copy is not a backup.
 - **Putting the backup inside the source tree** — move the backup outside the scan root and enumerate again; a nested backup can be recursively copied and inflates both file counts and cleanup claims.
+- **源文件在盘点后被改动仍按旧清单归档**：执行前重新比对已确认清单中的相对路径、大小和 SHA-256；变化项不操作，单列后再确认。
 
 ## Verification
 

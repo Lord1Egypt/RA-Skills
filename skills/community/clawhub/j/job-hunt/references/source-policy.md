@@ -21,8 +21,9 @@ Allowed by default, no disclosure needed:
 - Public employer career pages reachable without a login and without a bypass.
 - Search-engine results that point at public career pages.
 - `opencli <site> --help -f yaml` and `opencli list` — offline metadata.
-- `run_tool.py opencli auth status` — a live login probe using the
-  [shared browser session](daily-browser.md).
+- `run_tool.py opencli auth status --site <sites>` — check only the login
+  adapters needed for this task in the [shared browser session](daily-browser.md).
+  Skip Douyin creator auth. Public captions do not need it.
 - opencli read commands on adapters that have **no auth or login command**
   (`51job`, `indeed`: absent from `opencli auth status` entirely, and exposing no
   `login` command), within the caps below. This describes the adapter, not the
@@ -109,10 +110,11 @@ These are not a separate schema — they are the `JobListingEvidence` fields tha
 | verification status | `verification`: `fresh_verified` \| `collected_unverified` \| `stale_possible` | `BAD_ENUM` |
 | original URL | `url`, verbatim from an adapter response | `URL_NOT_FROM_ADAPTER` |
 
-The retired policy's screenshot / visible-capture extraction methods are gone:
-there is no OCR pipeline in this skill and there will not be one. A screenshot the
-user pastes is `user_paste`, and if it cannot be read, the honest output is
-`insufficient_evidence`, not a guess.
+Screenshots and automated transcription do not establish a verified job.
+Local OCR can help read supplementary images under
+`references/supplementary-sources.md`. Check any consequential claim against
+the original. A screenshot the user pastes is `user_paste`. If it cannot be
+read, use `insufficient_evidence`.
 
 ## Source tiers apply to ACTIONS, not to rows
 

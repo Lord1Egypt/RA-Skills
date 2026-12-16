@@ -1,0 +1,802 @@
+{
+ "source": "耳鼻咽喉头颈外科学（第10版）",
+ "total_terms": 199,
+ "terms": [
+  {
+   "term": "诊断",
+   "frequency": 14
+  },
+  {
+   "term": "鉴别诊断",
+   "frequency": 13
+  },
+  {
+   "term": "治疗原则",
+   "frequency": 12
+  },
+  {
+   "term": "诊断标准",
+   "frequency": 12
+  },
+  {
+   "term": "耳科学",
+   "frequency": 8
+  },
+  {
+   "term": "治疗",
+   "frequency": 7
+  },
+  {
+   "term": "耳鼻咽喉科",
+   "frequency": 6
+  },
+  {
+   "term": "耳鼻喉",
+   "frequency": 6
+  },
+  {
+   "term": "手术治疗",
+   "frequency": 5
+  },
+  {
+   "term": "鼻科学",
+   "frequency": 5
+  },
+  {
+   "term": "影像学检查",
+   "frequency": 4
+  },
+  {
+   "term": "手术",
+   "frequency": 4
+  },
+  {
+   "term": "鼻出血",
+   "frequency": 4
+  },
+  {
+   "term": "鉴别要点",
+   "frequency": 4
+  },
+  {
+   "term": "感染性疾病",
+   "frequency": 4
+  },
+  {
+   "term": "药物治疗",
+   "frequency": 3
+  },
+  {
+   "term": "气道管理",
+   "frequency": 3
+  },
+  {
+   "term": "喉阻塞",
+   "frequency": 3
+  },
+  {
+   "term": "综合治疗",
+   "frequency": 3
+  },
+  {
+   "term": "手术指征",
+   "frequency": 3
+  },
+  {
+   "term": "急救",
+   "frequency": 3
+  },
+  {
+   "term": "预防",
+   "frequency": 3
+  },
+  {
+   "term": "耳鸣",
+   "frequency": 2
+  },
+  {
+   "term": "分泌性中耳炎",
+   "frequency": 2
+  },
+  {
+   "term": "支气管镜",
+   "frequency": 2
+  },
+  {
+   "term": "适应证",
+   "frequency": 2
+  },
+  {
+   "term": "中耳胆脂瘤",
+   "frequency": 2
+  },
+  {
+   "term": "症状学",
+   "frequency": 2
+  },
+  {
+   "term": "突发性聋",
+   "frequency": 2
+  },
+  {
+   "term": "呼吸内科",
+   "frequency": 2
+  },
+  {
+   "term": "鼻咽癌",
+   "frequency": 2
+  },
+  {
+   "term": "颈段食管癌",
+   "frequency": 2
+  },
+  {
+   "term": "TNM分期",
+   "frequency": 2
+  },
+  {
+   "term": "抗结核治疗",
+   "frequency": 2
+  },
+  {
+   "term": "耳硬化症",
+   "frequency": 2
+  },
+  {
+   "term": "颈静脉球体瘤",
+   "frequency": 2
+  },
+  {
+   "term": "影像",
+   "frequency": 2
+  },
+  {
+   "term": "放射治疗",
+   "frequency": 2
+  },
+  {
+   "term": "脑脊液鼻漏",
+   "frequency": 2
+  },
+  {
+   "term": "气道急救",
+   "frequency": 2
+  },
+  {
+   "term": "急性鼻窦炎",
+   "frequency": 2
+  },
+  {
+   "term": "BPPV",
+   "frequency": 2
+  },
+  {
+   "term": "糖皮质激素",
+   "frequency": 2
+  },
+  {
+   "term": "婴幼儿骨髓炎",
+   "frequency": 2
+  },
+  {
+   "term": "甲状腺癌",
+   "frequency": 2
+  },
+  {
+   "term": "鼻窦恶性肿瘤",
+   "frequency": 2
+  },
+  {
+   "term": "半面痉挛",
+   "frequency": 2
+  },
+  {
+   "term": "咽旁脓肿",
+   "frequency": 2
+  },
+  {
+   "term": "喉解剖",
+   "frequency": 2
+  },
+  {
+   "term": "止血",
+   "frequency": 2
+  },
+  {
+   "term": "喉肿瘤",
+   "frequency": 2
+  },
+  {
+   "term": "鼻生理",
+   "frequency": 2
+  },
+  {
+   "term": "CT",
+   "frequency": 2
+  },
+  {
+   "term": "颅底肿瘤",
+   "frequency": 2
+  },
+  {
+   "term": "手术预防",
+   "frequency": 2
+  },
+  {
+   "term": "喉科学",
+   "frequency": 2
+  },
+  {
+   "term": "前庭生理",
+   "frequency": 2
+  },
+  {
+   "term": "平衡评估",
+   "frequency": 2
+  },
+  {
+   "term": "牙源性囊肿",
+   "frequency": 2
+  },
+  {
+   "term": "耳源性面瘫",
+   "frequency": 1
+  },
+  {
+   "term": "迷路炎",
+   "frequency": 1
+  },
+  {
+   "term": "呼吸功能失常",
+   "frequency": 1
+  },
+  {
+   "term": "气管切开",
+   "frequency": 1
+  },
+  {
+   "term": "食管异物",
+   "frequency": 1
+  },
+  {
+   "term": "食管镜",
+   "frequency": 1
+  },
+  {
+   "term": "气道疾病",
+   "frequency": 1
+  },
+  {
+   "term": "禁忌证",
+   "frequency": 1
+  },
+  {
+   "term": "术式选择",
+   "frequency": 1
+  },
+  {
+   "term": "颞骨CT",
+   "frequency": 1
+  },
+  {
+   "term": "鼓室成形术",
+   "frequency": 1
+  },
+  {
+   "term": "咯血",
+   "frequency": 1
+  },
+  {
+   "term": "分型",
+   "frequency": 1
+  },
+  {
+   "term": "咳嗽",
+   "frequency": 1
+  },
+  {
+   "term": "喘鸣",
+   "frequency": 1
+  },
+  {
+   "term": "活检随访",
+   "frequency": 1
+  },
+  {
+   "term": "漏诊防范",
+   "frequency": 1
+  },
+  {
+   "term": "扁桃体恶性肿瘤",
+   "frequency": 1
+  },
+  {
+   "term": "HPV检测",
+   "frequency": 1
+  },
+  {
+   "term": "同步放化疗",
+   "frequency": 1
+  },
+  {
+   "term": "新辅助化疗",
+   "frequency": 1
+  },
+  {
+   "term": "颈淋巴结结核",
+   "frequency": 1
+  },
+  {
+   "term": "淋巴结手术",
+   "frequency": 1
+  },
+  {
+   "term": "梅毒",
+   "frequency": 1
+  },
+  {
+   "term": "驱梅治疗",
+   "frequency": 1
+  },
+  {
+   "term": "青霉素",
+   "frequency": 1
+  },
+  {
+   "term": "局部处理",
+   "frequency": 1
+  },
+  {
+   "term": "听力学",
+   "frequency": 1
+  },
+  {
+   "term": "实验室检查",
+   "frequency": 1
+  },
+  {
+   "term": "喉外伤",
+   "frequency": 1
+  },
+  {
+   "term": "急性会厌炎",
+   "frequency": 1
+  },
+  {
+   "term": "上颌窦穿刺",
+   "frequency": 1
+  },
+  {
+   "term": "慢性扁桃体炎",
+   "frequency": 1
+  },
+  {
+   "term": "扁桃体切除术",
+   "frequency": 1
+  },
+  {
+   "term": "慢性鼻炎",
+   "frequency": 1
+  },
+  {
+   "term": "萎缩性鼻炎",
+   "frequency": 1
+  },
+  {
+   "term": "慢性鼻窦炎",
+   "frequency": 1
+  },
+  {
+   "term": "鼻息肉",
+   "frequency": 1
+  },
+  {
+   "term": "真菌性鼻窦炎",
+   "frequency": 1
+  },
+  {
+   "term": "变应性真菌性鼻窦炎",
+   "frequency": 1
+  },
+  {
+   "term": "甲状腺手术",
+   "frequency": 1
+  },
+  {
+   "term": "喉上神经保护",
+   "frequency": 1
+  },
+  {
+   "term": "应用解剖",
+   "frequency": 1
+  },
+  {
+   "term": "颈部B超",
+   "frequency": 1
+  },
+  {
+   "term": "甲状腺结节",
+   "frequency": 1
+  },
+  {
+   "term": "抗生素治疗",
+   "frequency": 1
+  },
+  {
+   "term": "金黄色葡萄球菌",
+   "frequency": 1
+  },
+  {
+   "term": "局部引流",
+   "frequency": 1
+  },
+  {
+   "term": "手术原则",
+   "frequency": 1
+  },
+  {
+   "term": "听力辅助技术",
+   "frequency": 1
+  },
+  {
+   "term": "骨导助听器",
+   "frequency": 1
+  },
+  {
+   "term": "BAHA",
+   "frequency": 1
+  },
+  {
+   "term": "助听器",
+   "frequency": 1
+  },
+  {
+   "term": "验配原则",
+   "frequency": 1
+  },
+  {
+   "term": "单耳验配",
+   "frequency": 1
+  },
+  {
+   "term": "急救处理",
+   "frequency": 1
+  },
+  {
+   "term": "气管切开术",
+   "frequency": 1
+  },
+  {
+   "term": "呼吸困难",
+   "frequency": 1
+  },
+  {
+   "term": "颈淋巴结转移",
+   "frequency": 1
+  },
+  {
+   "term": "头颈部鳞癌",
+   "frequency": 1
+  },
+  {
+   "term": "颈清扫术",
+   "frequency": 1
+  },
+  {
+   "term": "空气栓塞",
+   "frequency": 1
+  },
+  {
+   "term": "术中急救",
+   "frequency": 1
+  },
+  {
+   "term": "风险分层",
+   "frequency": 1
+  },
+  {
+   "term": "内分泌治疗",
+   "frequency": 1
+  },
+  {
+   "term": "TSH抑制",
+   "frequency": 1
+  },
+  {
+   "term": "喉异物",
+   "frequency": 1
+  },
+  {
+   "term": "异物取出",
+   "frequency": 1
+  },
+  {
+   "term": "喉水肿",
+   "frequency": 1
+  },
+  {
+   "term": "气道梗阻",
+   "frequency": 1
+  },
+  {
+   "term": "颈部血管损伤",
+   "frequency": 1
+  },
+  {
+   "term": "手术探查",
+   "frequency": 1
+  },
+  {
+   "term": "气管损伤",
+   "frequency": 1
+  },
+  {
+   "term": "创伤修复",
+   "frequency": 1
+  },
+  {
+   "term": "鼻内镜手术",
+   "frequency": 1
+  },
+  {
+   "term": "鼻中隔偏曲",
+   "frequency": 1
+  },
+  {
+   "term": "术前评估",
+   "frequency": 1
+  },
+  {
+   "term": "手术要点",
+   "frequency": 1
+  },
+  {
+   "term": "鼻内镜止血",
+   "frequency": 1
+  },
+  {
+   "term": "电凝",
+   "frequency": 1
+  },
+  {
+   "term": "并发症预防",
+   "frequency": 1
+  },
+  {
+   "term": "早期诊断",
+   "frequency": 1
+  },
+  {
+   "term": "病理确诊",
+   "frequency": 1
+  },
+  {
+   "term": "肉毒毒素",
+   "frequency": 1
+  },
+  {
+   "term": "微血管减压",
+   "frequency": 1
+  },
+  {
+   "term": "手术引流",
+   "frequency": 1
+  },
+  {
+   "term": "吞咽困难",
+   "frequency": 1
+  },
+  {
+   "term": "病因分类",
+   "frequency": 1
+  },
+  {
+   "term": "鼻音异常",
+   "frequency": 1
+  },
+  {
+   "term": "共鸣障碍",
+   "frequency": 1
+  },
+  {
+   "term": "嗓音评估",
+   "frequency": 1
+  },
+  {
+   "term": "发声功能",
+   "frequency": 1
+  },
+  {
+   "term": "检测指标",
+   "frequency": 1
+  },
+  {
+   "term": "功能性发声障碍",
+   "frequency": 1
+  },
+  {
+   "term": "心理治疗",
+   "frequency": 1
+  },
+  {
+   "term": "声带",
+   "frequency": 1
+  },
+  {
+   "term": "感染",
+   "frequency": 1
+  },
+  {
+   "term": "气道",
+   "frequency": 1
+  },
+  {
+   "term": "填塞",
+   "frequency": 1
+  },
+  {
+   "term": "耳外伤",
+   "frequency": 1
+  },
+  {
+   "term": "鼓膜",
+   "frequency": 1
+  },
+  {
+   "term": "颞骨骨折",
+   "frequency": 1
+  },
+  {
+   "term": "并发症",
+   "frequency": 1
+  },
+  {
+   "term": "喉乳头状瘤",
+   "frequency": 1
+  },
+  {
+   "term": "血管瘤",
+   "frequency": 1
+  },
+  {
+   "term": "囊性纤维化",
+   "frequency": 1
+  },
+  {
+   "term": "纤毛功能",
+   "frequency": 1
+  },
+  {
+   "term": "鼻窦手术",
+   "frequency": 1
+  },
+  {
+   "term": "安全",
+   "frequency": 1
+  },
+  {
+   "term": "解剖变异",
+   "frequency": 1
+  },
+  {
+   "term": "影像学",
+   "frequency": 1
+  },
+  {
+   "term": "MRI",
+   "frequency": 1
+  },
+  {
+   "term": "内耳",
+   "frequency": 1
+  },
+  {
+   "term": "骨化性纤维瘤",
+   "frequency": 1
+  },
+  {
+   "term": "嗅神经母细胞瘤",
+   "frequency": 1
+  },
+  {
+   "term": "头颈肿瘤",
+   "frequency": 1
+  },
+  {
+   "term": "化疗",
+   "frequency": 1
+  },
+  {
+   "term": "鳞癌",
+   "frequency": 1
+  },
+  {
+   "term": "肿瘤",
+   "frequency": 1
+  },
+  {
+   "term": "放疗",
+   "frequency": 1
+  },
+  {
+   "term": "人工听觉",
+   "frequency": 1
+  },
+  {
+   "term": "变态反应",
+   "frequency": 1
+  },
+  {
+   "term": "听力学检查",
+   "frequency": 1
+  },
+  {
+   "term": "咽鼓管功能",
+   "frequency": 1
+  },
+  {
+   "term": "局部治疗",
+   "frequency": 1
+  },
+  {
+   "term": "感染处理",
+   "frequency": 1
+  },
+  {
+   "term": "并发症防范",
+   "frequency": 1
+  },
+  {
+   "term": "面神经保护",
+   "frequency": 1
+  },
+  {
+   "term": "感染防控",
+   "frequency": 1
+  },
+  {
+   "term": "并发症识别",
+   "frequency": 1
+  },
+  {
+   "term": "听觉生理",
+   "frequency": 1
+  },
+  {
+   "term": "功能评估",
+   "frequency": 1
+  },
+  {
+   "term": "颅底外科",
+   "frequency": 1
+  },
+  {
+   "term": "诊断警示",
+   "frequency": 1
+  },
+  {
+   "term": "颅底症状学",
+   "frequency": 1
+  },
+  {
+   "term": "用药方案",
+   "frequency": 1
+  },
+  {
+   "term": "耳石器官",
+   "frequency": 1
+  },
+  {
+   "term": "头痛鉴别",
+   "frequency": 1
+  },
+  {
+   "term": "处理原则",
+   "frequency": 1
+  },
+  {
+   "term": "诊断治疗",
+   "frequency": 1
+  }
+ ]
+}

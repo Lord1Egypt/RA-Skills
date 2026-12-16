@@ -1,175 +1,58 @@
 # xiaohongshu-ai
 
-小红书 AI 宣传图、图文笔记和视频发布 skill。根据用户提示词判断生成单张或多张宣传图，支持使用 `gpt-image-2` 或火山引擎 Ark 文生图模型直接生成图片，也支持将用户提供的本地 MP4 发布为视频笔记；只有用户明确要求发布到小红书时才发布。
+用于准备小红书图文笔记、检查本地 MP4 及按授权投稿。完整流程见 [SKILL.md](SKILL.md)。根目录和 OpenClaw 目录均可独立使用，选择其中一个。测试会校验两份代码和说明一致。
 
-## 如何使用这个 skill
+## 升级到 2.0 系列
 
-把这个目录安装到支持 skill 的工具或智能体环境后，在对话里直接描述你要做的小红书内容即可触发使用，例如：
+- 过去省略 `--dry-run` 会直接投稿。现在默认本地预览，`--yes` 和 `--verbose` 已移除。投稿需要本次预览的摘要，私密和公开都必须有用户明确授权。
+- 预览只需 Python 3.11+，不加载账号凭据。仅在需要相应操作时，在独立环境安装下表依赖。不要把密钥、Cookie 或真实的投稿素材放进代码仓库。
+- 移除自定义 `--ark-base-url`。不接受非默认 `OPENAI_BASE_URL` 或 `ARK_BASE_URL`。每次生成使用空目录，避免把旧卡片混入新笔记。
+- 不再打印底层发布响应。`--debug-json` 只写入一个新文件，内容限于笔记 ID、私密标志和预约时间。
 
-```text
-帮我给一个蒙语 AI 翻译 API 生成一套小红书推广图，突出一个 API Key 搞定翻译、OCR 和语音识别
-```
+| 操作 | 经本地测试的依赖 | 环境变量与数据去向 |
+| --- | --- | --- |
+| 本地预览 | Python 标准库 | 不联网，不读取密钥 |
+| 生成文案 | `openai==3.68.0` | 仅向选择的 OpenAI 或火山方舟提交文案请求，使用 `OPENAI_API_KEY` 或 `ARK_API_KEY` |
+| 生成图片 | 再安装 `Pillow==13.0.0` | 向同一服务发送图片提示，生成调用可能计费 |
+| 提交图文或视频 | `xhs==0.2.13` | 用完整的 `XHS_COOKIE` 会话向小红书上传所选媒体和文案，凭据泄漏可能危及整个账号 |
 
-常见说法：
+权限由宿主环境控制。只允许访问本次任务所指定的文件和目录。预览无需写文件或访问网络。生成时只为选择的服务注入凭据，投稿时仅提供小红书会话。不要为本技能预先授予通用命令执行权限。
 
-- `生成一张小红书宣传图`：只生成单张封面图。
-- `生成一套小红书组图` / `生成 5 张轮播图`：生成封面和多张正文图。
-- `写一篇小红书图文笔记`：生成图片、标题、正文分页、发布文案和 Tags。
-- `生成并发布到小红书`：在生成后继续发布；只有明确说要发布时才会发布。
-- `把这个 MP4 发布到小红书`：发布用户提供的本地视频，可选自定义封面；不生成或编辑视频。
-
-## 文件结构
-
-```text
-xiaohongshu-ai/
-├── SKILL.md
-└── scripts/
-    ├── ai_services/
-    │   ├── chatgpt_service.py
-    │   └── volcengine_service.py
-    ├── generate_xhs.py
-    └── publish_xhs.py
-```
-
-## 依赖
+## 先在本地检查
 
 ```bash
-pip install openai
-pip install "xhs>=0.2.13"
+python3 scripts/publish_xhs.py --title "午后的窗边" --images ./cover.png ./card_1.png --dry-run
+python3 scripts/publish_xhs.py --title "午后的窗边" --video ./walk.mp4 --cover ./poster.jpg --dry-run
 ```
 
-生成内容和图片只需要配置一种 API Key：
+默认私密。标题 1–20 字，正文最多 1000 字，话题最多 10 个。可用 `--desc-file` 指定 UTF-8 正文。图文按指定顺序使用 1–9 张图片，支持 PNG、JPEG、WebP。使用 `--images-glob "./rain-set/*.png"` 时 `cover` 优先，其余按自然顺序排列。配合 `--require-image-count` 核对总数。
+
+视频与图文互斥。xhs 0.2.13 的单个 MP4 上传上限是 5 MiB。省略封面时，库会尝试获取首帧，`--video-wait-time` 默认为 3 秒。脚本只检查文件头和容器结构，投稿前请查看原图并播放视频。
+
+预览会显示正文、路径、时间及 SHA-256 摘要。确认目标账号、内容、权限、时区和用户授权后，将同一条命令中的 `--dry-run` 替换为 `--confirm-publish` 加预览摘要。摘要只验证提交内容，无法确认账号身份或真实授权。每次只提交一次。若网络异常、响应不明或回执保存失败，先查创作中心，避免重复提交。
+
+## 可选的生成流程
+
+仅在已获准使用外部模型和相应费用时运行。文案和提示词会离开本机，先移除敏感信息。
 
 ```bash
-# 使用 OpenAI 文案和图片模型
-export OPENAI_API_KEY="your_api_key"
-
-# 或使用火山引擎 Ark 文案和文生图模型
-export ARK_API_KEY="your_ark_api_key"
+python3 scripts/generate_xhs.py --provider openai --input-file ./brief.txt --image-count 3 -o ./rain-set
+python3 scripts/generate_xhs.py --provider ark --input-file ./brief.txt --skip-image -o ./rain-copy
 ```
 
-发布到小红书才需要：
+| 服务 | 固定地址 | 默认文案模型 | 默认图片模型与尺寸 |
+| --- | --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | `gpt-5-mini` | `gpt-image-2`，1024×1536，比例 2:3 |
+| 火山方舟 | `https://ark.cn-beijing.volces.com/api/v3` | `doubao-seed-2-0-pro-260215` | `doubao-seedream-4-5-251128`，2K |
 
-```bash
-export XHS_COOKIE="your_cookie_string"
-```
+在需求中写明目标语言或双语要求，未指定时沿用输入语言。文字描述限 32000 字符，文件输入仅接受本地普通文件。模型会收到保留文案语言和文字系统的提示，交付前仍需核对实际图片。
 
-使用 `--dry-run` 只验证文件和参数时不需要 Cookie。
+每次最多请求一次文案和九次图片。SDK 的请求超时参数为 300 秒，流式响应仍可能持续更久。按 [OpenAI Python SDK 的重试说明](https://github.com/openai/openai-python#retries) 设置 `max_retries=0`，避免重试已计费的请求。
 
-## 生成宣传图
+通过 `--provider` 选择服务。若未指定，脚本会查看 `XHS_PROVIDER`、`XHS_IMAGE_PROVIDER`，再按 OpenAI、方舟的顺序检查可用密钥。可用 `--text-model`、`--image-size`、OpenAI 的 `--image-quality` 或方舟的 `--volcengine-watermark` 调整参数。模型是否可用取决于服务端和账号权限。
 
-```bash
-python3 scripts/generate_xhs.py "给某个产品生成一张小红书宣传图" -o ./output --image-count 1
-```
+`--image-count` 包含封面。清单 `manifest.json` 最后写入，记录 `images` 顺序和使用的模型。只生成文案时图片列表为空。模型返回页数与请求不符时，不继续调用图片服务。已发出的调用可能计费，请先确认费用再决定是否重新生成。
 
-生成多张组图：
+## 离线验证
 
-```bash
-python3 scripts/generate_xhs.py "给某个产品生成一套小红书组图" -o ./output --image-count 5
-```
-
-输出示例：
-
-```text
-output/
-├── manifest.json
-├── cover.png
-├── card_1.png
-└── card_2.png
-```
-
-只生成结构化文案，不生成图片：
-
-```bash
-python3 scripts/generate_xhs.py "你的描述" -o ./output --skip-image
-```
-
-使用火山引擎 Ark 文生图：
-
-```bash
-export ARK_API_KEY="your_ark_api_key"
-
-python3 scripts/generate_xhs.py "给某个产品生成一张小红书宣传图" \
-  -o ./output \
-  --provider volcengine \
-  --image-size 2K \
-  --image-count 1
-```
-
-火山引擎文案模型默认使用 `doubao-seed-2-0-pro-260215`，可通过 `--text-model` 切换；火山图片模型固定使用 `doubao-seedream-4-5-251128`，不提供命令行切换参数。
-
-## 发布规则
-
-默认不发布。只有用户明确说“发布到小红书”“生成并发布”“帮我发小红书”等发布意图时，才运行发布脚本。
-
-```bash
-python3 scripts/publish_xhs.py \
-  --title "笔记标题" \
-  --desc "笔记描述 #标签" \
-  --images ./output/cover.png ./output/card_*.png
-
-# 使用 glob 匹配所有图片（自然排序）
-python3 scripts/publish_xhs.py \
-  --title "笔记标题" \
-  --desc "笔记描述" \
-  --images-glob "./output/*.png"
-
-# 验证模式（不实际发布）
-python3 scripts/publish_xhs.py \
-  --title "笔记标题" \
-  --desc "笔记描述" \
-  --images cover.png \
-  --dry-run
-
-# 发布本地 MP4 视频（未指定封面时自动使用视频第一帧）
-python3 scripts/publish_xhs.py \
-  --title "视频标题" \
-  --desc "视频描述 #标签" \
-  --video ./video.mp4
-
-# 发布视频并指定封面
-python3 scripts/publish_xhs.py \
-  --title "视频标题" \
-  --desc "视频描述 #标签" \
-  --video ./video.mp4 \
-  --cover ./cover.png
-
-# 验证视频文件和参数，不实际发布
-python3 scripts/publish_xhs.py \
-  --title "视频标题" \
-  --video ./video.mp4 \
-  --dry-run
-```
-
-视频发布只接受一个本地 `.mp4` 文件；`--video` 与 `--images` / `--images-glob` 互斥。Skill 不负责视频生成、下载、转码或剪辑。
-
-## 常用参数
-
-**生成参数（generate_xhs.py）：**
-
-| 参数 | 说明 |
-| --- | --- |
-| `--image-count 1-9` | 目标输出图片总数，包含封面 |
-| `--provider` | 服务提供方，`openai`/`chatgpt` 或 `volcengine`/`ark`；默认根据可用 Key 自动选择 |
-| `--image-size` | 图片尺寸，OpenAI 默认 `1024x1536`，火山默认 `2K` |
-| `--image-quality` | OpenAI 图片质量，默认 `high` |
-| `--ark-base-url` | 火山引擎 Ark OpenAI 兼容接口地址 |
-| `--volcengine-watermark` | 火山图片生成时添加水印，默认关闭 |
-| `--text-model` | 文案模型，OpenAI 默认 `gpt-5-mini`，Ark 默认 `doubao-seed-2-0-pro-260215` |
-| `--skip-image` | 只生成 `manifest.json` |
-
-**发布参数（publish_xhs.py）：**
-
-| 参数 | 说明 |
-| --- | --- |
-| `--images-glob` | 使用 glob 匹配图片，按自然序排序 |
-| `--video`, `-v` | 本地 MP4 视频路径；与图片参数互斥 |
-| `--cover` | 可选的视频封面图片；未指定时自动使用视频第一帧 |
-| `--video-wait-time` | 自动获取视频第一帧时的轮询间隔秒数，默认 `3` |
-| `--desc-file` | 从 UTF-8 文件读取笔记描述 |
-| `--require-image-count` | 要求图片数量必须等于该值 |
-| `--public` / `--private` | 公开/私密笔记（默认私密） |
-| `--post-time` | 定时发布（格式：`2024-01-01 12:00:00`） |
-| `--dry-run` | 仅验证，不实际发布 |
-| `--verbose` | 显示底层库输出 |
-| `--debug-json` | 将发布结果写入 JSON 文件 |
+在装有上述依赖的环境执行 `python3 -m unittest discover -s tests -v`。测试以模拟响应验证生成和投稿流程，不会实际生成付费图片或上传笔记。仅有标准库时会跳过图片解码测试。

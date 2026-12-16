@@ -1,0 +1,1796 @@
+#!/usr/bin/env python3
+"""stringer-preflight: a deterministic, read-only App Store preflight scanner.
+Standard library only, one file. Part of komako-workshop/stringers (MIT).
+
+  stringer-preflight [PROJECT_DIR]          scan an iOS / Expo / React Native / Flutter app
+  stringer-preflight . --json               machine-readable report on stdout
+  stringer-preflight . --strict             also fail (exit 2) on HIGH findings
+  stringer-preflight . --metadata DIR       audit store metadata (fastlane layout or JSON)
+  stringer-preflight . --min-severity high  only display findings at or above a severity
+  stringer-preflight --hook                 PreToolUse hook (Claude Code / Cursor): reads the hook
+                                            JSON on stdin and blocks submission commands
+                                            (eas submit, fastlane deliver, xcodebuild archive ...)
+                                            while CRITICAL findings remain
+  stringer-preflight --version
+
+Exit codes: 0 = CLEAR (or WARN / HIGH without --strict), 1 = usage or scanner error,
+2 = BLOCKED (any CRITICAL finding, or HIGH under --strict).
+
+Silencing a finding:
+  - same line or the line above:   // preflight-ignore: IOS-BUILD-005
+  - project wide, in .stringers-preflight.json at the project root:
+        {"ignore_rules": ["IOS-META-002"], "ignore_paths": ["Examples/"]}
+  - one hook invocation:           STRINGER_PREFLIGHT_OK=1 eas submit ...
+
+The scanner never edits files and never talks to the network. It reports what static
+analysis can prove; the manual checks printed at the end of the report cover the rest."""
+import json, os, re, sys, time
+
+VERSION = '1.1.0'
+TOOL = 'stringer-preflight'
+SEVERITIES = ('CRITICAL', 'HIGH', 'WARN')
+SEV_RANK = {'CRITICAL': 0, 'HIGH': 1, 'WARN': 2}
+MAX_FILE_BYTES = 500000        # larger files are bundles or data, never hand-written app source
+MAX_PBXPROJ_BYTES = 1500000    # project.pbxproj only feeds one cheap regex, and big apps have big ones
+MINIFIED_MIN_BYTES = 20000     # a code file above this size ...
+MINIFIED_AVG_LINE = 400        # ... whose average line is longer than this is minified or a locale bundle
+# Translation tables written as code (locales/de.js, l10n/app_fr.dart). Small ones are read like any
+# other file; above MINIFIED_MIN_BYTES they are pure string data and are skipped.
+I18N_DIR_NAMES = {'locales', 'locale', 'l10n', 'i18n', 'translations', 'lang', 'langs', 'languages'}
+MAX_PER_RULE = 20
+
+SKIP_DIRS = {'node_modules', 'Pods', 'Carthage', 'DerivedData', 'build', 'dist', 'vendor', 'venv',
+             '__pycache__', 'coverage', 'SourcePackages', 'xcuserdata'}
+SKIP_DIR_SUFFIXES = ('.framework', '.xcframework', '.xcassets', '.xcarchive', '.app', '.bundle', '.dSYM')
+# Top-level folders that hold server-side or tooling code, not the shipped client.
+# (fastlane/metadata is still audited: the metadata rules read it directly, not through the walk.)
+NON_CLIENT_TOP_DIRS = {'server', 'backend', 'functions', 'supabase', 'scripts', 'docs', 'fastlane', 'tools',
+                       'ci', 'dev-env', 'examples', 'example', 'demo', 'demos', 'website'}
+# Tooling folders that are never shipped client code wherever they sit (frontend/scripts/pdf/render.mjs).
+NON_CLIENT_ANY_DEPTH_DIRS = {'scripts'}
+TEST_DIR_NAMES = {'tests', 'test', 'uitests', '__tests__', '__mocks__', '__e2e__', 'fixtures', 'integration_test',
+                  'test_driver', 'e2e'}
+TEST_FILE_RE = re.compile(r'(?:Tests?\.(?:swift|m|mm)|\.(?:test|spec|e2e)\.[cm]?[jt]sx?|_test\.dart)$')
+NATIVE_EXTS = {'.swift', '.m', '.mm', '.h'}
+JS_EXTS = {'.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'}
+CODE_EXTS = NATIVE_EXTS | JS_EXTS | {'.dart'}
+APP_CONFIG_RE = re.compile(r'^app\.config\.[cm]?[jt]s$')
+# Build tooling, type stubs, minified bundles and generated i18n tables are not app source.
+GENERATED_NAME_RE = re.compile(r'\.config\.[cm]?[jt]s$|\.d\.ts$|\.min\.m?js$|\.bundle\.js$|^strings_.*\.g\.dart$')
+# Flutter / Dart package names. They are plain snake_case words, so they only count as a signal inside
+# .dart files and pubspec.yaml; in Swift or TypeScript the same text is just an identifier.
+DART_ONLY_NAMES = frozenset((
+    'in_app_purchase', 'purchases_flutter', 'flutter_stripe', 'flutter_paypal', 'flutter_facebook_auth',
+    'flutter_contacts', 'flutter_blue', 'geolocator', 'shared_preferences', 'local_auth', 'speech_to_text',
+    'photo_manager', 'image_gallery_saver', 'app_tracking_transparency', 'google_mobile_ads',
+    'flutter_branch_sdk', 'singular_flutter_sdk'))
+IB_EXTS = {'.storyboard', '.xib'}
+
+MANUAL_CHECKS = [
+    'Complete a sandbox purchase and a restore on a real device with a fresh sandbox Apple ID.',
+    'Confirm the demo account in App Store Connect still signs in and reaches every gated screen.',
+    'Make sure the app offers enough original, lasting value (4.2) and is not a re-skin of another app (4.3).',
+    'Check that screenshots and previews show this exact build, with no mockup-only features.',
+    'Open the privacy policy and support URLs in a private browser window: they must load without a login.',
+]
+
+# rule id -> (severity, guideline, title, fix)
+RULES = {
+    'IOS-PRIV-001': ('CRITICAL', 'Apple 5.1.1 / ITMS-91053', 'Required Reason API used without a privacy manifest',
+                     'Add PrivacyInfo.xcprivacy to the app target (Expo: expo.ios.privacyManifests in app.json) and '
+                     'declare every NSPrivacyAccessedAPIType with an approved reason code.'),
+    'IOS-PRIV-002': ('CRITICAL', 'Apple 5.1.1 / ITMS-91053', 'Privacy manifest does not cover a Required Reason API in use',
+                     'Add the missing NSPrivacyAccessedAPIType entry and give it at least one approved '
+                     'NSPrivacyAccessedAPITypeReasons code.'),
+    'IOS-PRIV-003': ('HIGH', 'Apple 5.1.2', 'Tracking / ads SDK without a complete App Tracking Transparency setup',
+                     'Add NSUserTrackingUsageDescription and call ATTrackingManager.requestTrackingAuthorization '
+                     'before the SDK reads the IDFA, or remove the SDK.'),
+    'IOS-PLIST-001': ('CRITICAL', 'Apple 5.1.1', 'Camera used without NSCameraUsageDescription',
+                      'Add NSCameraUsageDescription to Info.plist (Expo: ios.infoPlist or the camera config plugin) '
+                      'with a sentence that says what the camera is used for.'),
+    'IOS-PLIST-002': ('CRITICAL', 'Apple 5.1.1', 'Photo library used without a usage description',
+                      'Add NSPhotoLibraryUsageDescription (read) or NSPhotoLibraryAddUsageDescription (save only), '
+                      'or switch to PHPickerViewController, which needs no permission.'),
+    'IOS-PLIST-003': ('CRITICAL', 'Apple 5.1.1', 'Location used without NSLocationWhenInUseUsageDescription',
+                      'Add NSLocationWhenInUseUsageDescription explaining why the app needs the user\'s location.'),
+    'IOS-PLIST-004': ('HIGH', 'Apple 5.1.1', 'Protected resource used without its usage description',
+                      'Add the matching NS*UsageDescription key with a concrete, user-facing reason.'),
+    'IOS-PLIST-005': ('HIGH', 'Apple 5.1.1', 'Usage description is empty, a placeholder, or too vague',
+                      'Rewrite the string as a full sentence that tells the user what the data is used for.'),
+    'IOS-PLIST-006': ('HIGH', 'Export Compliance', 'ITSAppUsesNonExemptEncryption is not declared',
+                      'Set ITSAppUsesNonExemptEncryption in Info.plist (Expo: ios.config.usesNonExemptEncryption) '
+                      'so every upload does not stall on the export compliance question.'),
+    'IOS-PLIST-007': ('HIGH', 'Apple 2.5 / ATS', 'App Transport Security is disabled globally',
+                      'Remove NSAllowsArbitraryLoads and add NSExceptionDomains entries only for hosts that need them.'),
+    'IOS-PLIST-008': ('CRITICAL', 'Apple 2.5.1 / ITMS-90809', 'Deprecated UIWebView referenced',
+                      'Replace UIWebView with WKWebView (and update any dependency that still links it).'),
+    'IOS-PLIST-009': ('WARN', 'Apple 2.4.1', 'No launch screen configured',
+                      'Add UILaunchScreen or UILaunchStoryboardName so the app runs full screen on current devices.'),
+    'IOS-AUTH-001': ('CRITICAL', 'Apple 4.8', 'Third-party social login without Sign in with Apple',
+                     'Offer Sign in with Apple (or another login that meets the 4.8 privacy requirements) next to '
+                     'the third-party login.'),
+    'IOS-AUTH-002': ('CRITICAL', 'Apple 5.1.1(v)', 'Account creation without in-app account deletion',
+                     'Add an in-app flow that lets the user delete the account and its data, not just sign out.'),
+    'IOS-AI-001': ('HIGH', 'Apple 5.1.1(i) / 5.1.2(i)', 'Data sent to an external AI provider without disclosure or consent',
+                   'Tell the user which AI provider receives their data and collect consent before the first request; '
+                   'mention it in the privacy policy as well.'),
+    'IOS-AI-002': ('WARN', 'Apple 1.2', 'User-generated or AI-generated content without moderation tools',
+                   'Add a way to report content, block abusive users, and filter objectionable material.'),
+    'IOS-IAP-001': ('CRITICAL', 'Apple 3.1.1', 'In-app purchases without a Restore Purchases flow',
+                    'Add a visible Restore Purchases button that calls AppStore.sync() / restorePurchases().'),
+    'IOS-IAP-002': ('HIGH', 'Apple 3.1.2', 'Subscription paywall without Terms of Use and Privacy Policy links',
+                    'Link the Terms of Use (EULA) and the Privacy Policy from the paywall itself.'),
+    'IOS-IAP-003': ('HIGH', 'Apple 3.1.1', 'External payment SDK without StoreKit in-app purchase',
+                    'Sell digital goods and subscriptions through In-App Purchase. Physical goods and services '
+                    'used outside the app may keep the external processor: silence this rule if that is your case.'),
+    'IOS-BUILD-001': ('CRITICAL', 'Apple 2.1', 'Development host hardcoded in production code',
+                      'Point the release build at the production endpoint; keep local hosts behind #if DEBUG / __DEV__.'),
+    'IOS-BUILD-002': ('CRITICAL', 'Apple 2.1 / Security', 'Live API secret hardcoded in client code',
+                      'Revoke the key now, then move the call behind your own backend. Anything in the app binary is public.'),
+    'IOS-BUILD-003': ('HIGH', 'Apple 2.1', 'Placeholder content or auth / paywall bypass in production code',
+                      'Remove the placeholder or bypass, or wrap it in #if DEBUG / __DEV__ so it never ships.'),
+    'IOS-BUILD-004': ('HIGH', 'Apple 2.5.1', 'Private API usage',
+                      'Replace the private selector or class with a public API.'),
+    'IOS-BUILD-005': ('HIGH', 'Apple 2.1 / ATS', 'Insecure http:// URL in production code',
+                      'Use https://. App Transport Security blocks plain HTTP unless the host is explicitly excepted.'),
+    'IOS-META-001': ('HIGH', 'Apple 2.3', 'Store metadata problem',
+                     'Fix the metadata field before uploading it to App Store Connect.'),
+    'IOS-META-002': ('WARN', 'Apple 2.1', 'Login flow detected: App Review needs a working demo account',
+                     'Put a demo username and password plus step-by-step review notes in App Store Connect '
+                     '(App Review Information).'),
+}
+
+# name, pattern, options: i = ignore case, c = app code only (not dependency manifests),
+# n = native (Swift / ObjC) code only, m = record every occurrence, a = record the first occurrence in
+# every file. Without m or a, one hit in the whole project is enough and later files skip the signal.
+SIGNALS = [
+    # ---- project-wide mitigations
+    ('m_siwa', r'ASAuthorizationAppleID(?:Provider|Button)|SignInWithAppleButton|expo-apple-authentication|'
+               r'sign_in_with_apple|\bappleAuth\b|AppleAuthentication|react-native-apple-authentication', ''),
+    ('m_delete', r'delete[_-]?account|delete[_-]?user|account[_-]?deletion|remove[_-]?account|'
+                 r'deactivate[_-]?account|\buser\??\.delete\(\)|currentUser\??\.delete\(', 'ic'),
+    ('m_restore', r'restorePurchases?\b|AppStore\.sync|restoreCompletedTransactions|restoreTransactions|'
+                  r'restore_purchases', 'c'),
+    ('m_att', r'ATTrackingManager|requestTrackingAuthorization|requestTrackingPermissionsAsync|'
+              r'AppTrackingTransparency|app_tracking_transparency|tracking-transparency', ''),
+    ('m_ai_consent', r'ai[_-]?consent|data[_-]?sharing[_-]?consent|openai.{0,60}privacy|consent.{0,60}\bai\b|'
+                     r'third[- ]party ai|(?:sent|shared) (?:to|with) (?:openai|anthropic|google)|'
+                     r'ai[_-]?privacy|ai[_-]?(?:data[_-]?)?disclosure', 'ic'),
+    ('m_terms', r'terms[-_ ]?of[-_ ]?(?:service|use)|\beula\b|stdeula|terms[-_]?url|/terms\b', 'ic'),
+    ('m_privacy', r'privacy[-_ ]?policy|privacy[-_]?url|/privacy\b', 'ic'),
+    ('m_moderation', r'report[_]?(?:user|content|post|message|abuse)|block[_]?user|flag[_]?(?:content|post|message)|'
+                     r'moderation|mute[_]?user', 'ic'),
+    ('m_iap', r'\bStoreKit\b|RevenueCat|\bPurchases\.(?:shared|configure)|react-native-iap|expo-iap|'
+              r'in_app_purchase|SKPaymentQueue|Product\.purchase|react-native-purchases|purchases_flutter', ''),
+    # ---- Required Reason API categories
+    ('rr_UserDefaults', r'\bUserDefaults\b|\bNSUserDefaults\b|@AppStorage|\bAsyncStorage\b|async-storage|'
+                        r'shared_preferences|\bSharedPreferences\b', ''),
+    ('rr_FileTimestamp', r'fileModificationDate|fileCreationDate|contentModificationDateKey|creationDateKey|'
+                         r'NSFileModificationDate|NSFileCreationDate', 'c'),
+    ('rr_FileTimestamp_c', r'(?<![\w.])l?stat\b\s*\(', 'cn'),
+    ('rr_SystemBootTime', r'\bsystemUptime\b|\bmach_absolute_time\b', 'c'),
+    ('rr_DiskSpace', r'volumeAvailableCapacity|systemFreeSize|NSFileSystemFreeSize', 'c'),
+    ('rr_DiskSpace_c', r'(?<![\w.])\bstatfs\b\s*\(', 'cn'),
+    ('rr_ActiveKeyboards', r'\bactiveInputModes\b', 'c'),
+    # ---- detections
+    ('tracking', r'AppsFlyer|appsflyer|\bimport Adjust\b|AdjustSdk|\bADJConfig\b|react-native-adjust|adjust_sdk|'
+                 r'FBSDKCoreKit|ASIdentifierManager|GoogleMobileAds|GADMobileAds|google-mobile-ads|'
+                 r'google_mobile_ads|\bimport Branch(?:SDK)?\b|\bBranchSDK\b|Branch\.getInstance|react-native-branch|'
+                 r'flutter_branch_sdk|\bimport Singular\b|Singular\.start|singular-react-native|'
+                 r'singular_flutter_sdk|AppLovin|applovin|\bALSdk\b|IronSource|ironsource', ''),
+    ('camera', r'AVCaptureDevice|AVCaptureSession|expo-camera|react-native-vision-camera|launchCameraAsync|'
+               r'package:camera/|ImageSource\.camera|mobile_scanner', ''),
+    ('picker', r'UIImagePickerController', 'ca'),
+    ('picker_camera', r'sourceType\s*[:=]\s*\.camera\b|UIImagePickerControllerSourceTypeCamera|'
+                      r'sourceType:\s*UIImagePickerController\.SourceType\.camera', 'ca'),
+    ('photos', r'(?<!photoLibrary: )(?<!photoLibrary:)\bPHPhotoLibrary\b|UIImageWriteToSavedPhotosAlbum|'
+               r'UISaveVideoAtPathToSavedPhotosAlbum|expo-media-library|PHAsset\.fetchAssets|'
+               r'@react-native-camera-roll|\bphoto_manager\b|image_gallery_saver', ''),
+    ('location', r'CLLocationManager|expo-location|\bgeolocator\b|react-native-geolocation|'
+                 r'@react-native-community/geolocation|navigator\.geolocation', ''),
+    ('p_microphone', r'AVAudioRecorder|requestRecordPermission|react-native-audio-recorder-player|'
+                     r'requestRecordingPermissionsAsync', ''),
+    ('p_speech', r'SFSpeechRecognizer|\bspeech_to_text\b', ''),
+    ('p_contacts', r'CNContactStore|expo-contacts|react-native-contacts|flutter_contacts|contacts_service', ''),
+    ('p_bluetooth', r'CBCentralManager|CBPeripheralManager|react-native-ble-plx|flutter_blue', ''),
+    ('p_faceid', r'\bLAContext\b|expo-local-authentication|react-native-biometrics|\blocal_auth\b', ''),
+    ('p_health', r'HKHealthStore|react-native-health|package:health/', ''),
+    ('p_calendar', r'EKEventStore|expo-calendar', ''),
+    ('uiwebview', r'\bUIWebView\b', 'cm'),
+    ('social_login', r'GIDSignIn|\bGoogleSignIn\b|@react-native-google-signin|google_sign_in|FBSDKLoginKit|'
+                     r'react-native-fbsdk|flutter_facebook_auth|KakaoSDKAuth|NaverThirdPartyLogin|\bLineSDK\b', ''),
+    ('signup', r'Auth\.auth\(\)\.createUser|\.auth\.signUp\s*\(|createUserWithEmailAndPassword|\bsignUp\b\s*\(|'
+               r'registerAccount', 'c'),
+    ('ai_provider', r'api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|openrouter\.ai|'
+                    r'api\.x\.ai|api\.groq\.com|@anthropic-ai/sdk|@google/generative-ai|'
+                    r'''from ['"]openai['"]|require\(['"]openai['"]\)|import OpenAI''', ''),
+    ('ugc', r'\b(?:create|submit|publish|upload)Post\b|\b(?:post|add|submit|create)Comment\b|chat/completions|'
+            r'/v1/messages|generateContent|chat\.completions|messages\.create\b', 'c'),
+    ('iap_purchase', r'Product\.products\(|\.purchase\(|SKPaymentQueue|SKProductsRequest|\bSKPayment\b|'
+                     r'\bPurchases\.(?:shared|configure)|react-native-iap|expo-iap|in_app_purchase|'
+                     r'InAppPurchase\.instance|react-native-purchases|purchases_flutter|requestPurchase\(|'
+                     r'purchasePackage|purchaseProduct|buyNonConsumable|buyConsumable|SubscriptionStoreView', ''),
+    ('paywall', r'subscriptionPeriod|\bOfferings\b|getOfferings|PaywallView|SubscriptionStoreView|'
+                r'requestSubscription', 'c'),
+    ('ext_payment', r'\bStripe\b|@stripe/|stripe-react-native|flutter_stripe|\bPayPal\b|react-native-paypal|'
+                    r'flutter_paypal|Braintree|braintree|Razorpay|razorpay|\bPaddle\b|paddle\.com|'
+                    r'LemonSqueezy|lemonsqueezy', ''),
+    ('dev_host', r'(?:https?|wss?)://(?:localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0)(?![\w.-])|'
+                 r'[\w-]+\.ngrok(?:-free)?\.(?:io|app|dev)\b|'
+                 r'(?<![\w./@-])(?:localhost|127\.0\.0\.1|10\.0\.2\.2):\d{2,5}\b', 'cm'),
+    ('secret', r'sk-proj-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|[sr]k_live_[A-Za-z0-9]{16,}|'
+               r'ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[bp]-[A-Za-z0-9-]{20,}', 'cm'),
+    ('placeholder', r'lorem ipsum', 'icm'),
+    ('bypass', r'\b(?:skip_?Login|bypass_?Paywall|debug_?Bypass)\b', 'icm'),
+    ('private_api', r'NSSelectorFromString\(\s*@?"_\w+|\bSelector\b\(\s*\(?"_\w+|LSApplicationWorkspace|'
+                    r'UIApplication\.shared\.suspend\b', 'cm'),
+    ('http_url', r'http://([A-Za-z0-9][A-Za-z0-9.-]*)', 'cm'),
+    ('login', r'signInWith\w*|\bsignIn\b\s*\(|\blog[iI]n\b\s*\(|Login(?:View|Screen|ViewController|Page)\b|'
+              r'SignIn(?:View|Screen|Page)\b|ASAuthorizationController|GIDSignIn|createUserWithEmailAndPassword|'
+              r'\bsignUp\b\s*\(|Auth\.auth\(\)', 'c'),
+]
+
+RR_CATEGORIES = ('UserDefaults', 'FileTimestamp', 'SystemBootTime', 'DiskSpace', 'ActiveKeyboards')
+RR_PREFIX = 'NSPrivacyAccessedAPICategory'
+
+# (signal, label, usage description keys - any one of them satisfies the rule)
+PERMISSIONS_004 = [
+    ('p_microphone', 'Microphone', ('NSMicrophoneUsageDescription',)),
+    ('p_speech', 'Speech recognition', ('NSSpeechRecognitionUsageDescription',)),
+    ('p_contacts', 'Contacts', ('NSContactsUsageDescription',)),
+    ('p_bluetooth', 'Bluetooth', ('NSBluetoothAlwaysUsageDescription', 'NSBluetoothPeripheralUsageDescription')),
+    ('p_faceid', 'Face ID', ('NSFaceIDUsageDescription',)),
+    ('p_health', 'HealthKit', ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription')),
+    ('p_calendar', 'Calendar', ('NSCalendarsUsageDescription', 'NSCalendarsFullAccessUsageDescription',
+                                'NSCalendarsWriteOnlyAccessUsageDescription', 'NSRemindersUsageDescription',
+                                'NSRemindersFullAccessUsageDescription')),
+]
+
+# Expo config plugins write these keys (with a default sentence) during prebuild.
+EXPO_PLUGIN_KEYS = {
+    'expo-camera': ('NSCameraUsageDescription', 'NSMicrophoneUsageDescription'),
+    'react-native-vision-camera': ('NSCameraUsageDescription',),
+    'expo-image-picker': ('NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSMicrophoneUsageDescription'),
+    'expo-media-library': ('NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription'),
+    'expo-location': ('NSLocationWhenInUseUsageDescription',),
+    'expo-contacts': ('NSContactsUsageDescription',),
+    'expo-local-authentication': ('NSFaceIDUsageDescription',),
+    'expo-tracking-transparency': ('NSUserTrackingUsageDescription',),
+    'expo-calendar': ('NSCalendarsUsageDescription', 'NSRemindersUsageDescription'),
+    'expo-av': ('NSMicrophoneUsageDescription',),
+    'expo-audio': ('NSMicrophoneUsageDescription',),
+}
+
+HTTP_OK_HOST_RE = re.compile(
+    r'^(?:localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0|(?:[\w-]+\.)*apple\.com|(?:[\w-]+\.)*w3\.org|'
+    r'schemas\.[\w.-]+|ns\.adobe\.com|purl\.org|xml\.org|(?:www\.)?example\.(?:com|org|net)|'
+    r'json-schema\.org|[\w.-]+\.ngrok(?:-free)?\.(?:io|app|dev)|[\w.-]+\.local|(?:www\.)?opengis\.net|'
+    # hosts that only ever appear as XML / RSS / Atom / RDF namespace identifiers
+    r'search\.yahoo\.com|(?:www\.)?itunes\.com|(?:www\.)?rssboard\.org|a9\.com|wellformedweb\.org|'
+    r'backend\.userland\.com|web\.resource\.org|creativecommons\.org|dublincore\.org|xmlns\.com|ogp\.me|'
+    r'schema\.org|(?:www\.)?sitemaps\.org)$', re.I)
+XML_NAMESPACE_RE = re.compile(r'xmlns|xml_?namespace', re.I)
+PRIVATE_IP_RE = re.compile(r'^(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2})$')
+# IOS-BUILD-001 traps: a loopback URL that is displayed, compared or logged is not an endpoint the app calls.
+LOOPBACK_RE = re.compile(r'(?:localhost|127\.0\.0\.1)(?::\d+)?$')
+_LOOPBACK_LIT = r'''["'`](?:(?:https?|wss?|capacitor|ionic)://)?(?:localhost|127\.0\.0\.1)'''
+_RUNTIME_HOST = r'(?:\blocation\??\.(?:host|hostname|origin)|\bUri\.base\.(?:host|origin))'
+# location.host === 'localhost:3000' / location.hostname != "127.0.0.1" / location.origin.startsWith('http://localhost')
+HOST_COMPARE_RE = re.compile(_RUNTIME_HOST + r'\s*(?:[!=]==?\s*|\??\.(?:startsWith|endsWith|includes|contains)\(\s*)'
+                             + _LOOPBACK_LIT)
+# The line before only guards when it tests *for* the local host (an `if` that opens the local-only branch).
+HOST_GUARD_RE = re.compile(_RUNTIME_HOST + r'\s*(?:===?\s*|\??\.(?:startsWith|endsWith|includes|contains)\(\s*)'
+                           + _LOOPBACK_LIT)
+# location?.origin || 'https://localhost' : the WebView's own origin, with a fallback (Capacitor / Ionic)
+ORIGIN_FALLBACK_RE = re.compile(r'\blocation\??\.origin\s*(?:\|\||\?\?)\s*' + _LOOPBACK_LIT)
+ORIGIN_FALLBACK_OPEN_RE = re.compile(r'\blocation\??\.origin\s*(?:\|\||\?\?)\s*$')
+# The URL has to sit inside the hint's own string literal, so `placeholder="Server" value="http://localhost"` still counts.
+DEV_HOST_HINT = r'''(?i:\b(?:placeholder|hintText|helperText)\s*[:=][^"'`,;\n]{0,40}(["'`])(?:(?!\1).)*?%s|<code\b[^>]*>[^<]*?%s)'''
+# A log statement whose own text carries the URL; any call before the URL (fetch(...), URL(...)) keeps it reportable.
+DEV_HOST_LOG = (r'^\s*(?:console\.(?:log|info|warn|error|debug)|print|println|debugPrint|NSLog|os_log|'
+                r'(?:\w+\.)?(?:log|logger|Logger)\.\w+)\s*\([^()]*?%s')
+
+
+def _dev_host_is_benign(text, src, prev):
+    """True when a loopback match is a UI hint, a runtime host check or a log line, not a request target."""
+    if not LOOPBACK_RE.search(text):
+        return False  # ngrok tunnels, emulator and wildcard hosts are never display-only
+    esc = re.escape(text)
+    if re.search(DEV_HOST_HINT % (esc, esc), src) or re.search(DEV_HOST_LOG % esc, src):
+        return True
+    if HOST_COMPARE_RE.search(src) or ORIGIN_FALLBACK_RE.search(src):
+        return True
+    return bool(HOST_GUARD_RE.search(prev) or ORIGIN_FALLBACK_OPEN_RE.search(prev))
+
+
+UI_HINT_RE = re.compile(r'hint|placeholder|prompt|example', re.I)  # prompt: is SwiftUI's placeholder
+SECRET_PLACEHOLDER_RE = re.compile(r'your|example|placeholder|xxxx|sample|dummy|redacted|0000000', re.I)
+USAGE_PLACEHOLDER_RE = re.compile(r'\b(?:todo|tbd|fixme|placeholder|lorem ipsum)\b|^\s*(?:test|testing|xxx+|n/?a|'
+                                  r'description|usage description|change ?me)\s*\.?\s*$', re.I)
+IGNORE_RE = re.compile(r'(?:stringer-)?preflight-ignore:\s*((?:(?:IOS-[A-Z]+-\d{3}|all|\*)[\s,]*)+)')
+COMMENT_ONLY_RE = re.compile(r'^\s*(?://|#(?!if|else|endif|Preview)|/\*|\*|<!--)')
+TOKEN_RE = re.compile(
+    r'(?P<bc>/\*.*?(?:\*/|\Z))|(?P<lc>//[^\n]*)|'
+    r'(?P<ts>"""(?:\\.|[^\\])*?(?:"""|\Z)|\'\'\'(?:\\.|[^\\])*?(?:\'\'\'|\Z))|'
+    r'(?P<st>"(?:\\.|[^"\\\n])*"?|\'(?:\\.|[^\'\\\n])*\'?)|(?P<bt>`(?:\\.|[^`\\])*(?:`|\Z))', re.S)
+NOT_NL_RE = re.compile(r'[^\n]')
+DEV_TOKEN = r'(?:__DEV__|kDebugMode)'
+DEV_IF_RE = re.compile(r'\bif\s*\(\s*(!?)\s*' + DEV_TOKEN + r'\s*(&&[^(){}]*)?\)')
+DEV_TERNARY_RE = re.compile(r'(!?)\s*' + DEV_TOKEN + r'\s*\?(?![.?])')
+DEV_AND_RE = re.compile(r'(?<!!)' + DEV_TOKEN + r'\s*&&')
+PREVIEW_RE = re.compile(r'#Preview\b[^{\n]*\{|\bstruct\s+\w+\s*:[^{]*\bPreviewProvider\b[^{]*\{')
+
+
+class PreflightError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------- text preparation
+
+def _blank(s):
+    return NOT_NL_RE.sub(' ', s)
+
+
+def strip_comments(text, backticks=False):
+    """Return (no_comments, code_only). Both keep the original length and line numbers.
+    code_only additionally blanks the inside of string literals, for brace matching."""
+    nc, code, pos = [], [], 0
+    for m in TOKEN_RE.finditer(text):
+        kind = m.lastgroup
+        if kind == 'bt' and not backticks:
+            continue
+        s = m.group()
+        if m.start() < pos:
+            continue
+        gap = text[pos:m.start()]
+        nc.append(gap)
+        code.append(gap)
+        if kind in ('bc', 'lc'):
+            nc.append(_blank(s))
+            code.append(_blank(s))
+        else:
+            nc.append(s)
+            code.append(s[0] + _blank(s[1:-1]) + s[-1] if len(s) > 1 else s)
+        pos = m.end()
+    nc.append(text[pos:])
+    code.append(text[pos:])
+    return ''.join(nc), ''.join(code)
+
+
+def _mask_preprocessor(nc, code):
+    """Blank Swift / ObjC lines that only compile in DEBUG (or simulator) builds."""
+    if '#if' not in code:
+        return nc, code
+    nc_lines, code_lines = nc.split('\n'), code.split('\n')
+    stack = []  # [is_debug_now, value_after_else]
+    for i, line in enumerate(code_lines):
+        s = line.strip()
+        directive = False
+        if s.startswith('#if'):
+            directive = True
+            cond = s[3:]
+            positive = bool(re.search(r'\bDEBUG\b|targetEnvironment\(simulator\)', cond))
+            negated = s.startswith('#ifndef') or bool(re.search(r'!\s*(?:defined\s*\(\s*)?(?:DEBUG\b|targetEnvironment)', cond))
+            if positive and negated:
+                stack.append([False, True])
+            elif positive:
+                stack.append([True, False])
+            else:
+                stack.append([False, False])
+        elif s.startswith('#elseif') or s.startswith('#elif'):
+            directive = True
+            if stack:
+                cond = s
+                positive = bool(re.search(r'\bDEBUG\b', cond)) and not re.search(r'!\s*(?:defined\s*\(\s*)?DEBUG\b', cond)
+                stack[-1] = [positive, False]
+        elif s.startswith('#else'):
+            directive = True
+            if stack:
+                stack[-1] = [stack[-1][1], False]
+        elif s.startswith('#endif'):
+            directive = True
+            if stack:
+                stack.pop()
+        if directive or any(f[0] for f in stack):
+            nc_lines[i] = ''
+            code_lines[i] = ''
+    return '\n'.join(nc_lines), '\n'.join(code_lines)
+
+
+def _match_brace(code, i):
+    """code[i] is an opening brace; return the index just past its closing brace."""
+    depth, n = 0, len(code)
+    while i < n:
+        c = code[i]
+        if c == '{':
+            depth += 1
+        elif c == '}':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def _stmt_end(code, i, stop_newline=True):
+    depth, n, seen = 0, len(code), False
+    while i < n:
+        c = code[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            if depth == 0:
+                return i
+            depth -= 1
+        elif depth == 0:
+            if c == ';' or c == ',':
+                return i
+            if c == '\n' and stop_newline and seen:
+                # a ternary / chained expression may continue on the next line
+                rest = code[i:i + 200].lstrip()
+                if not rest[:1] in ('?', ':', '.', '&', '|'):
+                    return i
+        if not c.isspace():
+            seen = True
+        i += 1
+    return n
+
+
+def _ternary_colon(code, i):
+    """i is just past the '?'; return the index of the matching ':' or -1."""
+    depth, nested, n = 0, 0, len(code)
+    while i < n:
+        c = code[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            if depth == 0:
+                return -1
+            depth -= 1
+        elif depth == 0:
+            if c == ';':
+                return -1
+            if c == '?' and code[i + 1:i + 2] not in ('.', '?') and code[i - 1:i] != '?':
+                nested += 1
+            elif c == ':':
+                if nested == 0:
+                    return i
+                nested -= 1
+        i += 1
+    return -1
+
+
+def _block_after(code, i):
+    """Return (start, end) of the block or single statement that starts at or after i."""
+    n = len(code)
+    while i < n and code[i].isspace():
+        i += 1
+    if i < n and code[i] == '{':
+        return i, _match_brace(code, i)
+    end = _stmt_end(code, i)
+    return i, min(n, end + 1)
+
+
+def _dev_ranges(code):
+    """Character ranges that only run in development (previews, __DEV__, kDebugMode)."""
+    ranges = []
+    if '#Preview' in code or 'PreviewProvider' in code:
+        for m in PREVIEW_RE.finditer(code):
+            ranges.append((m.start(), _match_brace(code, m.end() - 1)))
+    if '__DEV__' not in code and 'kDebugMode' not in code:
+        return ranges
+    for m in DEV_IF_RE.finditer(code):
+        negated = bool(m.group(1))
+        if negated and m.group(2):
+            continue
+        start, end = _block_after(code, m.end())
+        if not negated:
+            ranges.append((start, end))
+            continue
+        j = end
+        while j < len(code) and code[j].isspace():
+            j += 1
+        if code.startswith('else', j):
+            ranges.append(_block_after(code, j + 4))
+    for m in DEV_TERNARY_RE.finditer(code):
+        colon = _ternary_colon(code, m.end())
+        if colon < 0:
+            continue
+        if m.group(1):
+            ranges.append((colon + 1, _stmt_end(code, colon + 1)))
+        else:
+            ranges.append((m.end(), colon))
+    for m in DEV_AND_RE.finditer(code):
+        ranges.append((m.end(), _stmt_end(code, m.end())))
+    return ranges
+
+
+def production_text(raw, ext):
+    """Source text as it ships: comments, DEBUG-only blocks, previews and dev branches blanked."""
+    nc, code = strip_comments(raw, backticks=ext in JS_EXTS)
+    if ext in NATIVE_EXTS:
+        nc, code = _mask_preprocessor(nc, code)
+    ranges = _dev_ranges(code)
+    if ranges:
+        chars = list(nc)
+        for a, b in ranges:
+            for k in range(a, min(b, len(chars))):
+                if chars[k] != '\n':
+                    chars[k] = ' '
+        nc = ''.join(chars)
+    return nc
+
+
+def strip_hash_comments(raw):
+    return '\n'.join(re.sub(r'(?:^|\s)#.*$', '', line) for line in raw.split('\n'))
+
+
+def ignore_map(raw):
+    """line number -> set of rule ids silenced on that line ('*' = every rule)."""
+    out = {}
+    if 'preflight-ignore' not in raw:
+        return out
+    for i, line in enumerate(raw.split('\n'), 1):
+        m = IGNORE_RE.search(line)
+        if not m:
+            continue
+        ids = set(re.findall(r'IOS-[A-Z]+-\d{3}', m.group(1)))
+        if re.search(r'\ball\b|\*', m.group(1)):
+            ids.add('*')
+        out.setdefault(i, set()).update(ids)
+        if COMMENT_ONLY_RE.match(line):
+            out.setdefault(i + 1, set()).update(ids)
+    return out
+
+
+def is_test_path(rel):
+    parts = rel.split('/')
+    for d in parts[:-1]:
+        if d.lower() in TEST_DIR_NAMES or d.endswith('Tests'):
+            return True
+    return bool(TEST_FILE_RE.search(parts[-1]))
+
+
+def read_text(path, limit=MAX_FILE_BYTES):
+    try:
+        if os.path.getsize(path) > limit:
+            return None
+        with open(path, 'rb') as f:
+            return f.read().decode('utf-8', 'replace')
+    except OSError:
+        return None
+
+
+def line_of(text, pos):
+    return text.count('\n', 0, pos) + 1
+
+
+def find_line(text, needle):
+    i = text.find(needle) if text else -1
+    return line_of(text, i) if i >= 0 else 1
+
+
+# --------------------------------------------------------------------------- pass 1: project context
+
+class Doc:
+    __slots__ = ('rel', 'kind', 'ext', 'text')
+
+    def __init__(self, rel, kind, ext, text):
+        self.rel, self.kind, self.ext, self.text = rel, kind, ext, text
+
+
+class Context:
+    def __init__(self, root):
+        self.root = root
+        self.docs = []            # Doc list: code first, then dependency manifests
+        self.ib_docs = []         # storyboards / xibs
+        self.ignores = {}         # rel -> {line: {rule ids}}
+        self.plists = []          # (rel, dict, raw text)
+        self.manifests = []       # (rel, dict) privacy manifests, including the Expo one
+        self.pbx_keys = {}        # key -> (value, rel, line) from INFOPLIST_KEY_* build settings
+        self.pbx_rel = None
+        self.entitlements = {}
+        self.expo = None          # the "expo" object of app.json
+        self.expo_rel = None
+        self.expo_dynamic = None  # (rel, text) of app.config.js / .ts
+        self.expo_plugins = set()
+        self.package_deps = set()
+        self.has_pubspec_flutter = False
+        self.native_markers = False
+        self.swiftui = False
+        self.has_ios_dir = False
+        self.files_scanned = 0
+        self.hits = {}            # signal -> [(rel, line, matched text)]
+        self.ignore_rules = set()
+        self.ignore_paths = []
+
+    # -- effective Info.plist view ------------------------------------------------------------
+    def plist_entries(self):
+        """Yield (key, value, rel, line) for every Info.plist-like key in the project.
+        value is None when the key exists but its value cannot be read statically."""
+        for rel, data, raw in self.plists:
+            for k, v in data.items():
+                yield k, v, rel, find_line(raw, '<key>%s</key>' % k)
+        for k, (v, rel, line) in self.pbx_keys.items():
+            yield k, v, rel, line
+        if self.expo is not None:
+            info = _dig(self.expo, 'ios', 'infoPlist')
+            if isinstance(info, dict):
+                raw = self._raw_expo
+                for k, v in info.items():
+                    yield k, v, self.expo_rel, find_line(raw, '"%s"' % k)
+        if self.expo_dynamic:
+            rel, text = self.expo_dynamic
+            for m in re.finditer(r'\b(NS\w+UsageDescription|ITSAppUsesNonExemptEncryption|UILaunchScreen)\b', text):
+                yield m.group(1), None, rel, line_of(text, m.start())
+
+    def has_key(self, *keys):
+        if not hasattr(self, '_keyset'):
+            ks = set(k for k, _, _, _ in self.plist_entries())
+            for p in self.expo_plugins:
+                ks.update(EXPO_PLUGIN_KEYS.get(p, ()))
+            self._keyset = ks
+        return any(k in self._keyset for k in keys)
+
+    def has(self, signal):
+        return bool(self.hits.get(signal))
+
+    def first(self, signal):
+        h = self.hits.get(signal)
+        return h[0] if h else None
+
+
+def _dig(d, *path):
+    for p in path:
+        if not isinstance(d, dict):
+            return None
+        d = d.get(p)
+    return d
+
+
+def _path_ignored(rel, patterns):
+    import fnmatch
+    for p in patterns:
+        p = p.strip()
+        if not p:
+            continue
+        base = p.rstrip('/')
+        if rel == base or rel.startswith(base + '/') or fnmatch.fnmatch(rel, p) or fnmatch.fnmatch(rel, base + '/*'):
+            return True
+    return False
+
+
+def _load_plist(path):
+    import plistlib
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(MAX_FILE_BYTES + 1)
+        if len(head) > MAX_FILE_BYTES:
+            return None, ''
+        data = plistlib.loads(head)
+        raw = '' if head.startswith(b'bplist') else head.decode('utf-8', 'replace')
+        return (data if isinstance(data, dict) else None), raw
+    except Exception:
+        return None, ''
+
+
+def _load_config(ctx):
+    path = os.path.join(ctx.root, '.stringers-preflight.json')
+    if not os.path.isfile(path):
+        return
+    try:
+        with open(path, encoding='utf-8') as f:
+            cfg = json.load(f)
+        if not isinstance(cfg, dict):
+            raise ValueError('top level must be an object')
+    except (OSError, ValueError) as e:
+        raise PreflightError('.stringers-preflight.json is not valid: %s' % e)
+    ctx.ignore_rules = set(str(r).strip().upper() for r in cfg.get('ignore_rules') or [])
+    ctx.ignore_paths = [str(p) for p in cfg.get('ignore_paths') or []]
+
+
+def _package_json_doc(ctx, rel, raw):
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return
+    if not isinstance(data, dict):
+        return
+    deps = set()
+    for section in ('dependencies', 'peerDependencies', 'optionalDependencies'):
+        if isinstance(data.get(section), dict):
+            deps.update(data[section])
+    ctx.package_deps.update(deps)
+    if isinstance(data.get('devDependencies'), dict):
+        ctx.package_deps.update(k for k in data['devDependencies'] if k in ('expo', 'react-native'))
+    keep = re.compile(r'^\s*"(%s)"\s*:' % '|'.join(re.escape(d) for d in deps)) if deps else None
+    lines = [l if keep and keep.match(l) else '' for l in raw.split('\n')]
+    ctx.docs.append(Doc(rel, 'deps', '.json', '\n'.join(lines)))
+
+
+def _pubspec_doc(ctx, rel, raw):
+    text = strip_hash_comments(raw)
+    if re.search(r'^\s+flutter\s*:|^\s*sdk\s*:\s*flutter', text, re.M):
+        ctx.has_pubspec_flutter = True
+    section, out = None, []
+    for line in text.split('\n'):
+        m = re.match(r'^([A-Za-z_][\w]*)\s*:', line)
+        if m:
+            section = m.group(1)
+        out.append(line if section == 'dependencies' else '')
+    ctx.docs.append(Doc(rel, 'deps', '.yaml', '\n'.join(out)))
+
+
+def _app_json(ctx, rel, raw):
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return
+    expo = data.get('expo') if isinstance(data, dict) else None
+    if not isinstance(expo, dict) or ctx.expo is not None:
+        return
+    ctx.expo, ctx.expo_rel, ctx._raw_expo = expo, rel, raw
+    names = set()
+    for p in expo.get('plugins') or []:
+        if isinstance(p, list) and p:
+            p = p[0]
+        if isinstance(p, str):
+            names.add(p)
+    ctx.expo_plugins.update(names)
+    keep = [l if any('"%s"' % n in l for n in names) else '' for l in raw.split('\n')]
+    ctx.docs.append(Doc(rel, 'deps', '.json', '\n'.join(keep)))
+    pm = _dig(expo, 'ios', 'privacyManifests')
+    if isinstance(pm, dict):
+        ctx.manifests.append((rel, pm))
+
+
+PBX_KEY_RE = re.compile(r'"?INFOPLIST_KEY_(\w+)(?:\[[^\]\n]*\])*"?\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;\n]*));')
+
+
+def _pbxproj(ctx, rel, raw):
+    ctx.pbx_rel = ctx.pbx_rel or rel
+    # Conditional settings are quoted and carry qualifiers: "INFOPLIST_KEY_Foo[sdk=iphoneos*]" = YES;
+    for m in PBX_KEY_RE.finditer(raw):
+        key = m.group(1)
+        value = m.group(2) if m.group(2) is not None else m.group(3).strip()
+        if key == 'UILaunchScreen_Generation':
+            if value.upper() != 'YES':
+                continue
+            key = 'UILaunchScreen'
+        if key not in ctx.pbx_keys:
+            ctx.pbx_keys[key] = (value, rel, line_of(raw, m.start()))
+
+
+def collect(root):
+    ctx = Context(root)
+    _load_config(ctx)
+    code_docs, dep_docs = [], []
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel_dir = os.path.relpath(dirpath, root).replace(os.sep, '/')
+        rel_dir = '' if rel_dir == '.' else rel_dir
+        keep = []
+        for d in sorted(dirnames):
+            rel = (rel_dir + '/' + d) if rel_dir else d
+            if d.startswith('.') or d in SKIP_DIRS or d.endswith(SKIP_DIR_SUFFIXES):
+                continue
+            if d in NON_CLIENT_ANY_DEPTH_DIRS or (not rel_dir and d in NON_CLIENT_TOP_DIRS):
+                continue
+            if is_test_path(rel + '/x') or _path_ignored(rel, ctx.ignore_paths):
+                continue
+            if d.endswith(('.xcodeproj', '.xcworkspace')):
+                ctx.native_markers = True
+            if d == 'ios' and not rel_dir:
+                ctx.has_ios_dir = True
+            keep.append(d)
+        dirnames[:] = keep
+        for name in sorted(filenames):
+            rel = (rel_dir + '/' + name) if rel_dir else name
+            ext = os.path.splitext(name)[1].lower()
+            wanted = (ext in CODE_EXTS or ext in IB_EXTS or ext in ('.xcprivacy', '.entitlements') or
+                      name.endswith('Info.plist') or
+                      name in ('package.json', 'app.json', 'pubspec.yaml', 'Podfile', 'project.pbxproj'))
+            if not wanted or is_test_path(rel) or _path_ignored(rel, ctx.ignore_paths):
+                continue
+            if GENERATED_NAME_RE.search(name) and not APP_CONFIG_RE.match(name):
+                continue
+            path = os.path.join(dirpath, name)
+            if name.endswith('Info.plist') or ext in ('.xcprivacy', '.entitlements'):
+                data, raw = _load_plist(path)
+                if data is None:
+                    continue
+                ctx.files_scanned += 1
+                if raw:
+                    ctx.ignores[rel] = ignore_map(raw)
+                if ext == '.xcprivacy':
+                    ctx.manifests.append((rel, data))
+                elif ext == '.entitlements':
+                    ctx.entitlements.update(data)
+                else:
+                    ctx.plists.append((rel, data, raw))
+                continue
+            raw = read_text(path, MAX_PBXPROJ_BYTES if name == 'project.pbxproj' else MAX_FILE_BYTES)
+            if raw is None:
+                continue
+            if ext in CODE_EXTS and len(raw) > MINIFIED_MIN_BYTES and (
+                    len(raw) > MINIFIED_AVG_LINE * (raw.count('\n') + 1) or
+                    os.path.basename(rel_dir).lower() in I18N_DIR_NAMES):
+                continue
+            ctx.files_scanned += 1
+            marks = ignore_map(raw)
+            if marks:
+                ctx.ignores[rel] = marks
+            if name == 'package.json':
+                _package_json_doc(ctx, rel, raw)
+            elif name == 'app.json':
+                _app_json(ctx, rel, raw)
+            elif name == 'pubspec.yaml':
+                _pubspec_doc(ctx, rel, raw)
+            elif name == 'Podfile':
+                ctx.docs.append(Doc(rel, 'deps', '', strip_hash_comments(raw)))
+            elif name == 'project.pbxproj':
+                _pbxproj(ctx, rel, raw)
+            elif ext in IB_EXTS:
+                ctx.ib_docs.append(Doc(rel, 'ib', ext, raw))
+            elif APP_CONFIG_RE.match(name):
+                text = production_text(raw, ext)
+                ctx.expo_dynamic = (rel, text)
+                ctx.expo_plugins.update(p for p in EXPO_PLUGIN_KEYS if p in text)
+                cats = set(re.findall(RR_PREFIX + r'(\w+)', text))
+                if 'NSPrivacyAccessedAPITypes' in text:
+                    ctx.manifests.append((rel, {'NSPrivacyAccessedAPITypes': [
+                        {'NSPrivacyAccessedAPIType': RR_PREFIX + c, 'NSPrivacyAccessedAPITypeReasons': ['?']}
+                        for c in sorted(cats)]}))
+            else:
+                if ext in NATIVE_EXTS or name == 'Package.swift':
+                    ctx.native_markers = True
+                if ext == '.swift' and not ctx.swiftui and re.search(r'^\s*import\s+SwiftUI\b', raw, re.M):
+                    ctx.swiftui = True
+                text = _scan_doc(ctx, rel, 'code', ext, raw)
+                if text is not None:
+                    code_docs.append(Doc(rel, 'code', ext, text))
+    # Dependency manifests go after app code, so a finding points at source whenever source has the signal.
+    for doc in ctx.docs:
+        _scan_doc(ctx, doc.rel, doc.kind, doc.ext, doc.text)
+    for doc in ctx.ib_docs:
+        for m in re.finditer(r'\bUIWebView\b|<webView\b', doc.text):
+            ctx.hits.setdefault('uiwebview', []).append((doc.rel, line_of(doc.text, m.start()), m.group()))
+    ctx.docs = code_docs + ctx.docs
+    return ctx
+
+
+_COMPILED = []
+WORD_RE = re.compile(r'[a-z0-9_]{3,}')
+USE_GATES = True  # tests switch this off to prove the pre-filter never changes a result
+
+try:
+    import re._parser as _re_parser
+except ImportError:  # Python < 3.11
+    try:
+        import sre_parse as _re_parser
+    except ImportError:
+        _re_parser = None
+
+
+def _gate_of(seq):
+    """Turn a parsed regex into a gate: a cheap test that every match must pass.
+    A gate is a lowercase literal that must occur in the text, ('A', gates) when all of them must,
+    ('O', gates) when at least one must, or None when the pattern promises nothing.
+    A literal made of word characters carries a space on each side where the pattern has a \\b:
+    ' storekit ' has to be a whole word of the text, 'stat ' has to end one."""
+    parts, run, edge = [], [], [False, False]  # edge: \b right before / right after the current run
+
+    def flush():
+        if run:
+            lit = ''.join(run).lower()
+            if WORD_RE.fullmatch(lit):
+                lit = (' ' if edge[0] else '') + lit + (' ' if edge[1] else '')
+            parts.append(lit)
+            del run[:]
+        edge[:] = [False, False]
+
+    for op, av in seq:
+        op = str(op)
+        if op == 'IN':  # [iI] is one letter as far as a lowercase gate is concerned
+            folded = set(chr(v).lower() if str(o) == 'LITERAL' else '' for o, v in av)
+            if len(folded) == 1:
+                op, av = 'LITERAL', ord(folded.pop() or ' ')
+        if op == 'LITERAL' and not chr(av).isspace():
+            if edge[1]:  # a literal after a closing \b starts a new run at that boundary
+                flush()
+                edge[0] = True
+            run.append(chr(av))
+            continue
+        if op == 'AT':  # zero width: the literal run goes on
+            if str(av) == 'AT_BOUNDARY':
+                edge[1 if run else 0] = True
+            continue
+        if op in ('ASSERT', 'ASSERT_NOT'):
+            continue
+        flush()
+        gate = None
+        if op == 'SUBPATTERN':
+            gate = _gate_of(av[3])
+        elif op == 'ATOMIC_GROUP':
+            gate = _gate_of(av)
+        elif op == 'BRANCH':
+            alts = [_gate_of(alt) for alt in av[1]]
+            if all(alt is not None for alt in alts):
+                gate = ('O', alts)
+        elif op in ('MAX_REPEAT', 'MIN_REPEAT', 'POSSESSIVE_REPEAT') and av[0] >= 1:
+            gate = _gate_of(av[2])
+        if gate is not None:
+            parts.append(gate)
+    flush()
+    # one- and two-letter literals are in nearly every file; they cost a search and reject nothing
+    strong = [p for p in parts if not isinstance(p, str) or len(p.strip()) >= 3]
+    if not strong:
+        return None
+    strong.sort(key=lambda p: -len(p) if isinstance(p, str) else 0)
+    return strong[0] if len(strong) == 1 else ('A', strong)
+
+
+def _dnf(gate):
+    """Flatten a gate into a list of alternatives, each a tuple of literals that must all occur."""
+    if isinstance(gate, str):
+        return [(gate,)]
+    kind, parts = gate
+    if kind == 'O':
+        return [conj for p in parts for conj in _dnf(p)]
+    out = [()]
+    for p in parts:
+        alts = _dnf(p)
+        if len(out) * len(alts) <= 24:  # leaving a condition out only lets more files through
+            out = [a + b for a in out for b in alts]
+    return out
+
+
+def pattern_gate(pattern):
+    """Literal pre-filter for a signal pattern: a list of alternatives, each a tuple of (word, literal)
+    pairs. A text can only match the pattern if it contains every literal of at least one alternative.
+    `word` is the longest identifier-like piece of the literal, checked first against the file's
+    vocabulary (far smaller than the file); `literal` is None when the word is the whole literal.
+    Returns None when no gate can be derived (the regex then always runs)."""
+    try:
+        tree = _gate_of(_re_parser.parse(pattern))
+    except Exception:
+        return None
+    if tree is None:
+        return None
+    alts = set(tuple(sorted(set(conj), key=lambda lit: (-len(lit), lit))) for conj in _dnf(tree))
+    if () in alts:
+        return None
+    singles = []
+    for lit in sorted((c[0] for c in alts if len(c) == 1), key=lambda lit: (len(lit), lit)):
+        if not any(k in lit for k in singles):
+            singles.append(lit)
+    # an alternative that needs a literal containing one of the singles is implied by that single
+    rest = sorted(c for c in alts if len(c) > 1 and not any(k in lit for k in singles for lit in c))
+
+    def pair(lit):
+        if ' ' in lit:  # whole-word literal: only the vocabulary can answer
+            return (lit, None)
+        words = WORD_RE.findall(lit)
+        word = max(words, key=len) if words else None
+        return (word, None if word == lit else lit)
+
+    return [tuple(pair(lit) for lit in conj) for conj in [(lit,) for lit in singles] + rest]
+
+
+def vocabulary(low):
+    """Every distinct identifier-like word of a lowercased text, space separated and space padded."""
+    return ' %s ' % ' '.join(set(WORD_RE.findall(low)))
+
+
+def gate_passes(gate, vocab, low):
+    for conj in gate:
+        for word, lit in conj:
+            if (word is not None and word not in vocab) or (lit is not None and lit not in low):
+                break
+        else:
+            return True
+    return False
+
+
+def _signals():
+    if not _COMPILED:
+        for name, pattern, opts in SIGNALS:
+            _COMPILED.append((name, re.compile(pattern, re.I if 'i' in opts else 0), opts, pattern_gate(pattern)))
+    return _COMPILED
+
+
+def _scan_doc(ctx, rel, kind, ext, raw):
+    """Record the signal hits of one file. Returns the text that was searched, or None when the
+    gates prove that no signal can match, in which case the file is never tokenized at all.
+
+    Gates run on the raw text. That is safe: production_text() only ever blanks characters, and a
+    gate literal holds no whitespace, so whatever survives in the stripped text is in the raw text too."""
+    hits = ctx.hits
+    native = ext in NATIVE_EXTS
+    low = raw.lower() if USE_GATES else None
+    if low is not None and not low.isascii():
+        low = low.replace('\u017f', 's').replace('\u0131', 'i')  # re.I also folds these two onto s / i
+    vocab = vocabulary(low) if low is not None else None
+    todo = []
+    for sig in _signals():
+        name, _, opts, gate = sig
+        if kind != 'code' and 'c' in opts:
+            continue
+        if 'n' in opts and not native:
+            continue
+        if name in hits and 'm' not in opts and 'a' not in opts:
+            continue
+        if low is not None and gate is not None and not gate_passes(gate, vocab, low):
+            continue
+        todo.append(sig)
+    if not todo:
+        return None
+    text = production_text(raw, ext) if kind == 'code' else raw
+    if not text.strip():
+        return text
+    dart = ext in ('.dart', '.yaml')
+    for name, rx, opts, _ in todo:
+        every = 'm' in opts
+        for m in rx.finditer(text):
+            if not dart and m.group() in DART_ONLY_NAMES:
+                continue
+            hits.setdefault(name, []).append((rel, line_of(text, m.start()), m.group()))
+            if not every:
+                break
+    return text
+
+
+def detect_stacks(ctx):
+    stacks = []
+    expo = ctx.expo is not None or 'expo' in ctx.package_deps
+    rn = 'react-native' in ctx.package_deps
+    if expo:
+        stacks.append('expo')
+    if rn:
+        stacks.append('react-native')
+    if ctx.has_pubspec_flutter:
+        stacks.append('flutter')
+    if not stacks and (ctx.native_markers or ctx.plists):
+        stacks.append('swiftui' if ctx.swiftui else 'ios-native')
+    return stacks
+
+
+# --------------------------------------------------------------------------- pass 2: rules
+
+class Report:
+    def __init__(self, root):
+        self.root = root
+        self.stacks = []
+        self.findings = []
+        self.suppressed = 0
+        self.files_scanned = 0
+        self.elapsed_ms = 0
+
+    def counts(self):
+        c = {'CRITICAL': 0, 'HIGH': 0, 'WARN': 0}
+        for f in self.findings:
+            c[f['severity']] += 1
+        return c
+
+    def verdict(self, strict=False):
+        c = self.counts()
+        if c['CRITICAL'] or (strict and c['HIGH']):
+            return 'BLOCKED'
+        if c['HIGH']:
+            return 'HIGH'
+        if c['WARN']:
+            return 'WARN'
+        return 'CLEAR'
+
+    def rule_ids(self):
+        return sorted(set(f['rule_id'] for f in self.findings))
+
+    def to_dict(self, strict=False, min_severity='warn'):
+        c = self.counts()
+        limit = SEV_RANK[min_severity.upper()]
+        return {
+            'tool': TOOL, 'version': VERSION, 'project': self.root, 'stacks': self.stacks,
+            'verdict': self.verdict(strict), 'strict': bool(strict),
+            'files_scanned': self.files_scanned, 'elapsed_ms': self.elapsed_ms,
+            'summary': {'critical': c['CRITICAL'], 'high': c['HIGH'], 'warn': c['WARN'],
+                        'suppressed': self.suppressed, 'files_scanned': self.files_scanned},
+            'findings': [f for f in self.findings if SEV_RANK[f['severity']] <= limit],
+            'manual_checks': MANUAL_CHECKS,
+        }
+
+
+class _Emitter:
+    def __init__(self, ctx, report):
+        self.ctx, self.report, self.per_rule, self.seen = ctx, report, {}, set()
+
+    def __call__(self, rule_id, file, line, detail, title=None, fix=None):
+        severity, guideline, default_title, default_fix = RULES[rule_id]
+        key = (rule_id, file, line, detail if line is None or rule_id.startswith(('IOS-META', 'IOS-PLIST-00')) else '')
+        if key in self.seen:
+            return
+        self.seen.add(key)
+        ctx = self.ctx
+        if rule_id in ctx.ignore_rules:
+            self.report.suppressed += 1
+            return
+        if line is not None:
+            marks = ctx.ignores.get(file, {}).get(line)
+            if marks and (rule_id in marks or '*' in marks):
+                self.report.suppressed += 1
+                return
+        n = self.per_rule.get(rule_id, 0)
+        if n >= MAX_PER_RULE:
+            return
+        self.per_rule[rule_id] = n + 1
+        self.report.findings.append({
+            'rule_id': rule_id, 'severity': severity, 'guideline': guideline, 'title': title or default_title,
+            'file': file, 'line': line, 'detail': detail, 'fix': fix or default_fix})
+
+
+def _manifest_categories(ctx):
+    """Return (declared categories, [(rel, category)] entries with no reason codes)."""
+    declared, empty = set(), []
+    for rel, data in ctx.manifests:
+        types = data.get('NSPrivacyAccessedAPITypes')
+        if not isinstance(types, list):
+            continue
+        for entry in types:
+            if not isinstance(entry, dict):
+                continue
+            cat = str(entry.get('NSPrivacyAccessedAPIType') or '')
+            if not cat:
+                continue
+            declared.add(cat)
+            if not entry.get('NSPrivacyAccessedAPITypeReasons'):
+                empty.append((rel, cat))
+    return declared, empty
+
+
+def _used_categories(ctx):
+    used = {}
+    for cat in RR_CATEGORIES:
+        for sig in ('rr_' + cat, 'rr_' + cat + '_c'):
+            h = ctx.first(sig)
+            if h and cat not in used:
+                used[cat] = h
+    return used
+
+
+def _rules_privacy(ctx, emit):
+    used = _used_categories(ctx)
+    declared, empty = _manifest_categories(ctx)
+    has_manifest = any(isinstance(d.get('NSPrivacyAccessedAPITypes'), list) for _, d in ctx.manifests)
+    if used and not ctx.manifests:
+        rel, line, text = sorted(used.values())[0]
+        emit('IOS-PRIV-001', rel, line,
+             'The app calls Required Reason APIs (%s) but ships no PrivacyInfo.xcprivacy. First use: `%s`.'
+             % (', '.join(RR_PREFIX + c for c in used), text.strip()))
+    elif used:
+        for cat, (rel, line, text) in used.items():
+            if RR_PREFIX + cat not in declared:
+                emit('IOS-PRIV-002', rel, line,
+                     '`%s` needs %s%s in the privacy manifest%s.'
+                     % (text.strip(), RR_PREFIX, cat, '' if has_manifest else ' (it has no NSPrivacyAccessedAPITypes)'))
+    for rel, cat in empty:
+        emit('IOS-PRIV-002', rel, 1, '%s is declared with an empty NSPrivacyAccessedAPITypeReasons array.' % cat)
+
+    h = ctx.first('tracking')
+    if h:
+        missing = []
+        if not ctx.has_key('NSUserTrackingUsageDescription'):
+            missing.append('NSUserTrackingUsageDescription')
+        if not ctx.has('m_att'):
+            missing.append('an ATT requestTrackingAuthorization call')
+        if missing:
+            emit('IOS-PRIV-003', h[0], h[1], 'Tracking SDK `%s` is present, but the project lacks %s.'
+                 % (h[2].strip(), ' and '.join(missing)))
+
+
+def _rules_permissions(ctx, emit):
+    cam = ctx.first('camera')
+    if not cam:
+        cam_files = set(r for r, _, _ in ctx.hits.get('picker_camera', []))
+        for h in ctx.hits.get('picker', []):
+            if h[0] in cam_files:
+                cam = h
+                break
+    if cam and not ctx.has_key('NSCameraUsageDescription'):
+        emit('IOS-PLIST-001', cam[0], cam[1], '`%s` accesses the camera; the app will crash on first access '
+             'and be rejected without NSCameraUsageDescription.' % cam[2].strip())
+    h = ctx.first('photos')
+    if h and not ctx.has_key('NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription'):
+        emit('IOS-PLIST-002', h[0], h[1], '`%s` touches the photo library, but neither NSPhotoLibraryUsageDescription '
+             'nor NSPhotoLibraryAddUsageDescription is set.' % h[2].strip())
+    h = ctx.first('location')
+    if h and not ctx.has_key('NSLocationWhenInUseUsageDescription'):
+        emit('IOS-PLIST-003', h[0], h[1], '`%s` requests location, but NSLocationWhenInUseUsageDescription is missing.'
+             % h[2].strip())
+    for sig, label, keys in PERMISSIONS_004:
+        h = ctx.first(sig)
+        if h and not ctx.has_key(*keys):
+            emit('IOS-PLIST-004', h[0], h[1], '`%s` needs %s, which is not set.' % (h[2].strip(), ' or '.join(keys)),
+                 title='%s used without %s' % (label, keys[0]))
+
+    for key, value, rel, line in ctx.plist_entries():
+        if not (key.startswith('NS') and key.endswith('UsageDescription')) or value is None:
+            continue
+        if not isinstance(value, str):
+            continue
+        v = value.strip()
+        if not v:
+            why = 'is empty'
+        elif USAGE_PLACEHOLDER_RE.search(v):
+            why = 'looks like a placeholder ("%s")' % v[:40]
+        elif len(v) < 16:
+            why = 'is too short to explain the purpose ("%s")' % v
+        else:
+            continue
+        emit('IOS-PLIST-005', rel, line, '%s %s.' % (key, why))
+
+
+def _main_plists(ctx):
+    out = []
+    for rel, data, raw in ctx.plists:
+        if 'NSExtension' in data or 'NSExtensionPointIdentifier' in data:
+            continue
+        if data.get('CFBundlePackageType') in ('FMWK', 'BNDL', 'XPC!'):
+            continue
+        if os.path.basename(rel) != 'Info.plist' and not rel.endswith('-Info.plist'):
+            continue
+        out.append((rel, data, raw))
+    return out
+
+
+def _rules_plist(ctx, emit):
+    mains = _main_plists(ctx)
+    expo_cfg = ctx.expo is not None or ctx.expo_dynamic is not None
+    # export compliance
+    declared = ctx.has_key('ITSAppUsesNonExemptEncryption')
+    if not declared and ctx.expo is not None and _dig(ctx.expo, 'ios', 'config', 'usesNonExemptEncryption') is not None:
+        declared = True
+    if not declared and ctx.expo_dynamic and 'usesNonExemptEncryption' in ctx.expo_dynamic[1]:
+        declared = True
+    if not declared:
+        where = None
+        if mains:
+            where = mains[0][0]
+        elif ctx.expo is not None:
+            where = ctx.expo_rel
+        elif ctx.expo_dynamic:
+            where = ctx.expo_dynamic[0]
+        elif ctx.pbx_keys:
+            where = ctx.pbx_rel
+        if where:
+            emit('IOS-PLIST-006', where, 1, 'ITSAppUsesNonExemptEncryption is missing, so App Store Connect asks '
+                 'the export compliance question on every build and the build waits in "Missing Compliance".')
+    # ATS
+    for key, value, rel, line in ctx.plist_entries():
+        if key == 'NSAppTransportSecurity' and isinstance(value, dict) and value.get('NSAllowsArbitraryLoads') is True:
+            raw = dict((r, t) for r, _, t in ctx.plists).get(rel) or (ctx._raw_expo if rel == ctx.expo_rel else '')
+            emit('IOS-PLIST-007', rel, find_line(raw, 'NSAllowsArbitraryLoads') if raw else line,
+                 'NSAllowsArbitraryLoads is true: every connection may use plain HTTP, which App Review asks you to justify.')
+    if ctx.expo_dynamic and re.search(r'NSAllowsArbitraryLoads["\']?\s*:\s*true', ctx.expo_dynamic[1]):
+        rel, text = ctx.expo_dynamic
+        emit('IOS-PLIST-007', rel, find_line(text, 'NSAllowsArbitraryLoads'), 'NSAllowsArbitraryLoads is true in the Expo config.')
+    # UIWebView
+    for rel, line, text in ctx.hits.get('uiwebview', []):
+        emit('IOS-PLIST-008', rel, line, 'UIWebView is referenced here; App Store Connect rejects binaries that contain it.')
+    # launch screen
+    if mains and not expo_cfg and not ctx.has_key('UILaunchStoryboardName', 'UILaunchScreen'):
+        emit('IOS-PLIST-009', mains[0][0], 1, 'Neither UILaunchStoryboardName nor UILaunchScreen is set; '
+             'the app runs letterboxed on modern screens.')
+
+
+def _rules_accounts(ctx, emit):
+    siwa = (ctx.has('m_siwa') or 'com.apple.developer.applesignin' in ctx.entitlements or
+            (ctx.expo is not None and _dig(ctx.expo, 'ios', 'usesAppleSignIn') is True))
+    h = ctx.first('social_login')
+    if h and not siwa:
+        emit('IOS-AUTH-001', h[0], h[1], '`%s` offers a third-party login, but no Sign in with Apple code was found.'
+             % h[2].strip())
+    h = ctx.first('signup')
+    if h and not ctx.has('m_delete'):
+        emit('IOS-AUTH-002', h[0], h[1], '`%s` creates accounts, but nothing in the app deletes one.' % h[2].strip())
+    h = ctx.first('ai_provider')
+    if h and not ctx.has('m_ai_consent'):
+        emit('IOS-AI-001', h[0], h[1], '`%s` sends user content to a third-party AI service; no disclosure or '
+             'consent handling was found in the app.' % h[2].strip())
+    h = ctx.first('ugc')
+    if h and not ctx.has('m_moderation'):
+        emit('IOS-AI-002', h[0], h[1], '`%s` produces user- or AI-generated content, but no report / block / '
+             'moderation code was found.' % h[2].strip())
+    h = ctx.first('login')
+    if h and not getattr(ctx, 'has_demo_account', False):
+        emit('IOS-META-002', h[0], h[1], '`%s` gates content behind sign-in. Reviewers reject builds they cannot '
+             'log in to.' % h[2].strip())
+
+
+def _rules_iap(ctx, emit):
+    h = ctx.first('iap_purchase')
+    if h and not ctx.has('m_restore'):
+        emit('IOS-IAP-001', h[0], h[1], '`%s` sells in-app purchases, but no restore call was found.' % h[2].strip())
+    h = ctx.first('paywall')
+    if h:
+        missing = [n for n, s in (('Terms of Use', 'm_terms'), ('Privacy Policy', 'm_privacy')) if not ctx.has(s)]
+        if missing:
+            emit('IOS-IAP-002', h[0], h[1], '`%s` shows a subscription offer, but no %s link was found in the app.'
+                 % (h[2].strip(), ' or '.join(missing)))
+    h = ctx.first('ext_payment')
+    if h and not ctx.has('m_iap'):
+        emit('IOS-IAP-003', h[0], h[1], '`%s` takes payment outside StoreKit and the app has no In-App Purchase code.'
+             % h[2].strip())
+
+
+def _rules_build(ctx, emit):
+    texts = dict((d.rel, d.text) for d in ctx.docs)
+
+    split = {}
+
+    def line_text(rel, line):
+        if rel not in split:
+            split[rel] = texts.get(rel, '').split('\n')
+        lines = split[rel]
+        return lines[line - 1] if 0 < line <= len(lines) else ''
+
+    for rel, line, text in ctx.hits.get('dev_host', []):
+        if _dev_host_is_benign(text, line_text(rel, line), line_text(rel, line - 1)):
+            continue
+        emit('IOS-BUILD-001', rel, line, 'Development host `%s` is reachable only from your machine; the reviewer '
+             'will see a broken app.' % text)
+    for rel, line, text in ctx.hits.get('secret', []):
+        if SECRET_PLACEHOLDER_RE.search(text) or len(set(text.split('-')[-1].split('_')[-1])) < 6:
+            continue
+        emit('IOS-BUILD-002', rel, line, 'A live secret (`%s…`, %d characters) is embedded in client code and can '
+             'be extracted from the binary.' % (text[:10], len(text)))
+    for rel, line, text in ctx.hits.get('placeholder', []):
+        emit('IOS-BUILD-003', rel, line, 'Placeholder text "%s" would be visible to reviewers.' % text)
+    for rel, line, text in ctx.hits.get('bypass', []):
+        if re.search(re.escape(text) + r'\s*(?::\s*\w+\s*)?[:=]\s*(?:false|NO|__DEV__|kDebugMode)\b', line_text(rel, line)):
+            continue
+        emit('IOS-BUILD-003', rel, line, 'Bypass flag `%s` is compiled into the release build.' % text)
+    for rel, line, text in ctx.hits.get('private_api', []):
+        emit('IOS-BUILD-004', rel, line, '`%s` reaches a private API; automated checks flag these symbols.' % text)
+    for rel, line, text in ctx.hits.get('http_url', []):
+        host = text[7:].rstrip('.')
+        if HTTP_OK_HOST_RE.match(host) or ('.' not in host):
+            continue
+        src = line_text(rel, line)
+        if XML_NAMESPACE_RE.search(src) or XML_NAMESPACE_RE.search(os.path.basename(rel)):
+            continue  # a namespace identifier is compared as a string, never fetched
+        if PRIVATE_IP_RE.match(host) and UI_HINT_RE.search(src):
+            continue  # "http://192.168.1.10:8096" shown as a text field hint
+        emit('IOS-BUILD-005', rel, line, 'Plain HTTP request target `%s`.' % text)
+
+
+# --------------------------------------------------------------------------- metadata audit
+
+META_FILES = ('name', 'subtitle', 'keywords', 'description', 'privacy_url', 'support_url')
+META_ALIASES = {'name': ('name', 'title'), 'subtitle': ('subtitle',), 'keywords': ('keywords',),
+                'description': ('description',),
+                'privacy_url': ('privacy_url', 'privacyUrl', 'privacyPolicyUrl', 'privacy_policy_url'),
+                'support_url': ('support_url', 'supportUrl')}
+META_LIMITS = (('name', 30), ('subtitle', 30), ('keywords', 100))
+COMPETITOR_RE = re.compile(r'\bgoogle play\b|\bplay store\b|\bandroid\b', re.I)
+RANK_CLAIM_RE = re.compile(r'#\s?1\b|\bno\.\s?1\b|\bnumber one\b', re.I)
+URL_RE = re.compile(r'^https?://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?:[/?#]\S*)?$')
+
+
+def _load_metadata(meta_dir):
+    """Return ([(locale, {field: (value, file path)})], has_demo_account)."""
+    locales, demo = [], False
+
+    def from_json(path):
+        nonlocal demo
+        try:
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            raise PreflightError('cannot read metadata %s: %s' % (path, e))
+        if not isinstance(data, dict):
+            return
+        review = _dig(data, 'apple', 'review') or data.get('review_information') or {}
+        if isinstance(review, dict) and (review.get('demoUsername') or review.get('demo_user')):
+            demo = True
+        info = _dig(data, 'apple', 'info')
+        known = set(a for al in META_ALIASES.values() for a in al)
+        if isinstance(info, dict):
+            groups = info
+        elif known & set(data):
+            groups = {'default': data}
+        else:
+            groups = dict((k, v) for k, v in data.items() if isinstance(v, dict) and known & set(v))
+        for locale, d in groups.items():
+            if not isinstance(d, dict):
+                continue
+            fields = {}
+            for field, aliases in META_ALIASES.items():
+                for a in aliases:
+                    if a in d and d[a] is not None:
+                        v = d[a]
+                        fields[field] = (','.join(map(str, v)) if isinstance(v, list) else str(v), path)
+                        break
+            locales.append((locale, fields))
+
+    def from_dir(d, locale):
+        fields = {}
+        for field in META_FILES:
+            p = os.path.join(d, field + '.txt')
+            if os.path.isfile(p):
+                fields[field] = ((read_text(p) or '').strip('\r\n'), p)
+        if fields:
+            locales.append((locale, fields))
+
+    if os.path.isfile(meta_dir):
+        from_json(meta_dir)
+        return locales, demo
+    from_dir(meta_dir, 'default')
+    for name in sorted(os.listdir(meta_dir)):
+        p = os.path.join(meta_dir, name)
+        if os.path.isdir(p) and name != 'android':
+            if name == 'review_information':
+                user = read_text(os.path.join(p, 'demo_user.txt')) or ''
+                pw = read_text(os.path.join(p, 'demo_password.txt')) or ''
+                demo = demo or bool(user.strip() and pw.strip())
+            else:
+                from_dir(p, name)
+        elif name.endswith('.json') and os.path.isfile(p):
+            from_json(p)
+    return locales, demo
+
+
+def _rules_metadata(ctx, emit, meta_dir, explicit=True):
+    locales, _ = _load_metadata(meta_dir)
+
+    def rel(p):
+        r = os.path.relpath(p, ctx.root)
+        return p if r.startswith('..') else r.replace(os.sep, '/')
+
+    if not locales:
+        if not explicit:
+            return  # auto-discovered fastlane/metadata holding only Google Play files: nothing to audit
+        emit('IOS-META-001', rel(meta_dir), None, 'No store metadata (name.txt, description.txt, ... or a JSON file) '
+             'was found in this directory.', title='Store metadata not found')
+        return
+    for locale, fields in locales:
+        tag = '' if locale == 'default' else ' [%s]' % locale
+        for field, limit in META_LIMITS:
+            if field in fields:
+                value, path = fields[field]
+                n = len(value.strip())
+                if n > limit:
+                    emit('IOS-META-001', rel(path), 1, '%s%s is %d characters; the App Store limit is %d.'
+                         % (field, tag, n, limit), title='App %s is too long' % field)
+        for field in ('name', 'subtitle', 'keywords', 'description'):
+            if field not in fields:
+                continue
+            value, path = fields[field]
+            m = COMPETITOR_RE.search(value)
+            if m:
+                emit('IOS-META-001', rel(path), line_of(value, m.start()), '%s%s mentions another platform ("%s").'
+                     % (field, tag, m.group()), title='Metadata mentions a competing platform',
+                     fix='Remove references to other platforms and stores from App Store metadata.')
+        if 'description' in fields:
+            value, path = fields['description']
+            m = re.search(r'\bexample\.(?:com|org|net)\b|\blorem ipsum\b|\bTODO\b', value, re.I)
+            if m:
+                emit('IOS-META-001', rel(path), line_of(value, m.start()), 'description%s contains placeholder '
+                     'content ("%s").' % (tag, m.group()), title='Placeholder content in the description')
+            m = RANK_CLAIM_RE.search(value)
+            if m:
+                emit('IOS-META-001', rel(path), line_of(value, m.start()), 'description%s makes a ranking claim '
+                     '("%s") that App Review asks you to substantiate.' % (tag, m.group()),
+                     title='Unverified ranking claim',
+                     fix='Remove the claim or keep proof ready to cite in the review notes.')
+        for field in ('privacy_url', 'support_url'):
+            if field in fields:
+                value, path = fields[field]
+                v = value.strip()
+                if v and (not URL_RE.match(v) or re.search(r'example\.(?:com|org|net)|localhost', v)):
+                    emit('IOS-META-001', rel(path), 1, '%s%s is not a usable public URL ("%s").' % (field, tag, v[:60]),
+                         title='Invalid %s' % field.replace('_', ' '))
+    for field in ('privacy_url', 'support_url'):
+        if not any(field in f and f[field][0].strip() for _, f in locales):
+            emit('IOS-META-001', rel(meta_dir), None, 'No %s is set in any locale.' % field,
+                 title='Missing %s' % field.replace('_', ' '),
+                 fix='Add %s.txt with a public https:// URL.' % field)
+
+
+# --------------------------------------------------------------------------- scan + output
+
+def scan(project_dir, metadata_dir=None):
+    started = time.monotonic()
+    root = os.path.abspath(project_dir)
+    if not os.path.isdir(root):
+        raise PreflightError('project directory does not exist: %s' % project_dir)
+    if metadata_dir is not None and not os.path.exists(metadata_dir):
+        raise PreflightError('metadata directory does not exist: %s' % metadata_dir)
+    ctx = collect(root)
+    explicit_metadata = metadata_dir is not None
+    if metadata_dir is None:
+        auto = os.path.join(root, 'fastlane', 'metadata')
+        if os.path.isdir(auto):
+            metadata_dir = auto
+    ctx.has_demo_account = False
+    if metadata_dir is not None:
+        metadata_dir = os.path.abspath(metadata_dir)
+        ctx.has_demo_account = _load_metadata(metadata_dir)[1]
+    report = Report(root)
+    report.stacks = detect_stacks(ctx)
+    report.files_scanned = ctx.files_scanned
+    emit = _Emitter(ctx, report)
+    _rules_privacy(ctx, emit)
+    _rules_permissions(ctx, emit)
+    _rules_plist(ctx, emit)
+    _rules_accounts(ctx, emit)
+    _rules_iap(ctx, emit)
+    _rules_build(ctx, emit)
+    if metadata_dir is not None:
+        _rules_metadata(ctx, emit, metadata_dir, explicit_metadata)
+    report.findings.sort(key=lambda f: (SEV_RANK[f['severity']], f['rule_id'], f['file'], f['line'] or 0))
+    report.elapsed_ms = int(round((time.monotonic() - started) * 1000))
+    return report
+
+
+def _where(f):
+    return f['file'] + (':%d' % f['line'] if f['line'] else '')
+
+
+def format_text(report, strict=False, min_severity='warn'):
+    d = report.to_dict(strict, min_severity)
+    s = d['summary']
+    out = ['%s %s - App Store preflight' % (TOOL, VERSION),
+           'Project: %s  (stack: %s)' % (d['project'], ', '.join(d['stacks']) or 'unknown'),
+           'Scanned %d file%s in %dms' % (d['files_scanned'], '' if d['files_scanned'] == 1 else 's', d['elapsed_ms']),
+           'Verdict: %s - %d critical, %d high, %d warn%s' % (
+               d['verdict'], s['critical'], s['high'], s['warn'],
+               ', %d suppressed' % s['suppressed'] if s['suppressed'] else ''), '']
+    for f in d['findings']:
+        out.append('%-8s %s  [%s]' % (f['severity'], f['rule_id'], f['guideline']))
+        out.append('  %s' % f['title'])
+        out.append('  at   %s' % _where(f))
+        out.append('  why  %s' % f['detail'])
+        out.append('  fix  %s' % f['fix'])
+        out.append('')
+    hidden = s['critical'] + s['high'] + s['warn'] - len(d['findings'])
+    if hidden:
+        out.append('(%d lower-severity finding(s) hidden by --min-severity %s)' % (hidden, min_severity))
+        out.append('')
+    if not d['findings'] and not hidden:
+        out.append('No findings. Static checks pass.')
+        out.append('')
+    out.append('Manual checks no static scan can prove:')
+    for i, c in enumerate(MANUAL_CHECKS, 1):
+        out.append('  %d. %s' % (i, c))
+    return '\n'.join(out) + '\n'
+
+
+# --------------------------------------------------------------------------- hook mode
+
+FASTLANE_SUBMIT = {'deliver', 'pilot', 'release', 'submit', 'appstore', 'testflight', 'upload_to_app_store',
+                   'upload_to_testflight', 'beta'}
+HOOK_FAST_RE = re.compile(r'eas|fastlane|altool|notarytool|iTMSTransporter|xcodebuild|flutter')
+WRAPPERS = {'sudo', 'env', 'time', 'command', 'exec', 'npx', 'bunx', 'xcrun', 'fvm', 'arch', 'nice'}
+
+
+def _segments(command):
+    import shlex
+    try:
+        lex = shlex.shlex(command.replace('\n', ' ; '), posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        tokens = list(lex)
+    except ValueError:
+        tokens = re.sub(r'&&|\|\||[;|\n]', ' ; ', command).split()
+    seg, out = [], []
+    for t in tokens:
+        if t and all(c in '();<>|&' for c in t):
+            if seg:
+                out.append(seg)
+            seg = []
+        else:
+            seg.append(t)
+    if seg:
+        out.append(seg)
+    return out
+
+
+def _unwrap(toks):
+    toks = list(toks)
+    while toks:
+        t = toks[0]
+        if re.match(r'^[A-Za-z_]\w*=', t):
+            toks.pop(0)
+        elif t in WRAPPERS:
+            toks.pop(0)
+            while toks and toks[0].startswith('-'):
+                flag = toks.pop(0)
+                if flag in ('-u', '-p', '--package', '-arch') and toks:
+                    toks.pop(0)
+        elif t == 'bundle' and toks[1:2] == ['exec']:
+            del toks[:2]
+        elif t in ('pnpm', 'yarn', 'npm', 'bun') and toks[1:2] and toks[1] in ('dlx', 'exec', 'x'):
+            del toks[:2]
+            if toks[:1] == ['--']:
+                toks.pop(0)
+        else:
+            break
+    return toks
+
+
+def _segment_is_submit(toks):
+    toks = _unwrap(toks)
+    if not toks:
+        return None
+    name = os.path.basename(toks[0]).split('@')[0]
+    args = toks[1:]
+    words = [a for a in args if not a.startswith('-')]
+    if name in ('eas', 'eas-cli'):
+        if words[:1] == ['submit']:
+            return 'eas submit'
+        if words[:1] == ['build'] and '--auto-submit' in args:
+            return 'eas build --auto-submit'
+    elif name == 'fastlane':
+        pos, skip = [], False
+        for a in args:
+            if skip:
+                skip = False
+            elif a == '--env':
+                skip = True
+            elif not a.startswith('-') and ':' not in a:
+                pos.append(a)
+        if 'android' in pos[:1]:
+            return None
+        for p in pos:
+            if p in FASTLANE_SUBMIT:
+                return 'fastlane ' + p
+    elif name == 'altool':
+        if '--upload-app' in args or '--upload-package' in args:
+            return 'altool upload'
+    elif name == 'notarytool':
+        if words[:1] == ['submit']:
+            return 'notarytool submit'
+    elif name == 'iTMSTransporter':
+        return 'iTMSTransporter'
+    elif name == 'xcodebuild':
+        if '-exportArchive' in args or 'archive' in args:
+            return 'xcodebuild archive'
+    elif name == 'flutter':
+        if words[:2] == ['build', 'ipa']:
+            return 'flutter build ipa'
+    return None
+
+
+def submit_command(command, cwd=None):
+    """Return (reason, directory) when the shell command submits or archives an iOS build, else None."""
+    if not command or not HOOK_FAST_RE.search(command):
+        return None
+    here = cwd
+    for toks in _segments(command):
+        if toks[0] == 'cd' and len(toks) > 1:
+            target = os.path.expanduser(toks[1])
+            here = target if os.path.isabs(target) else os.path.join(here or os.getcwd(), target)
+            continue
+        reason = _segment_is_submit(toks)
+        if reason:
+            return reason, here
+    return None
+
+
+def _project_root_for(directory):
+    d = os.path.abspath(directory)
+    if os.path.basename(d) in ('ios', 'fastlane'):
+        parent = os.path.dirname(d)
+        if any(os.path.exists(os.path.join(parent, n)) for n in ('package.json', 'pubspec.yaml', 'app.json', 'ios')):
+            return parent
+    return d
+
+
+def run_hook(stdin_text, env=None, strict=False, out=None, err=None):
+    env = os.environ if env is None else env
+    out = out or sys.stdout
+    err = err or sys.stderr
+    try:
+        payload = json.loads(stdin_text) if stdin_text.strip() else {}
+    except ValueError:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    tool_input = payload.get('tool_input') if isinstance(payload.get('tool_input'), dict) else None
+    cursor = payload.get('hook_event_name') == 'beforeShellExecution' or (tool_input is None and 'command' in payload)
+
+    def allow():
+        if cursor:
+            out.write(json.dumps({'permission': 'allow'}) + '\n')
+        return 0
+
+    if env.get('STRINGER_PREFLIGHT_OK') == '1':
+        return allow()
+    if cursor:
+        command = payload.get('command')
+    else:
+        if payload.get('tool_name') not in (None, 'Bash'):
+            return 0
+        command = (tool_input or {}).get('command')
+    if not isinstance(command, str):
+        return allow()
+    if re.search(r'(?:^|\s)STRINGER_PREFLIGHT_OK=1(?:\s|$)', command):
+        return allow()
+    cwd = payload.get('cwd')
+    if not isinstance(cwd, str) or not os.path.isdir(cwd):
+        roots = payload.get('workspace_roots')
+        cwd = roots[0] if isinstance(roots, list) and roots and isinstance(roots[0], str) and os.path.isdir(roots[0]) else os.getcwd()
+    hit = submit_command(command, cwd)
+    if not hit:
+        return allow()
+    reason, directory = hit
+    if not directory or not os.path.isdir(directory):
+        directory = cwd
+    try:
+        report = scan(_project_root_for(directory))
+    except Exception as e:  # a broken scan must never block the user's shell
+        err.write('%s: scan failed, allowing the command (%s)\n' % (TOOL, e))
+        return allow()
+    if report.verdict(strict) != 'BLOCKED':
+        return allow()
+    blocking = [f for f in report.findings if f['severity'] == 'CRITICAL' or (strict and f['severity'] == 'HIGH')]
+    lines = ['%s blocked `%s`: %d finding(s) would get this build rejected.' % (TOOL, reason, len(blocking))]
+    for f in blocking[:10]:
+        lines.append('- %s %s (%s) at %s' % (f['severity'], f['rule_id'], f['title'], _where(f)))
+        lines.append('    fix: %s' % f['fix'])
+    if len(blocking) > 10:
+        lines.append('- ... and %d more' % (len(blocking) - 10))
+    lines.append('Full report: %s %s' % (TOOL, report.root))
+    lines.append('Fix the findings, or rerun with STRINGER_PREFLIGHT_OK=1 to submit anyway.')
+    message = '\n'.join(lines)
+    if cursor:
+        out.write(json.dumps({'permission': 'deny', 'user_message': lines[0], 'agent_message': message,
+                              'userMessage': lines[0], 'agentMessage': message}) + '\n')
+        return 0
+    err.write(message + '\n')
+    return 2
+
+
+# --------------------------------------------------------------------------- CLI
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if '--hook' in argv:
+        try:
+            data = sys.stdin.read()
+        except Exception:
+            data = ''
+        return run_hook(data, strict='--strict' in argv)
+    import argparse
+
+    class Parser(argparse.ArgumentParser):
+        def error(self, message):
+            self.print_usage(sys.stderr)
+            sys.stderr.write('%s: error: %s\n' % (TOOL, message))
+            raise SystemExit(1)
+
+    p = Parser(prog=TOOL, description='Deterministic, read-only App Store preflight scan for iOS, Expo, '
+               'React Native and Flutter apps.')
+    p.add_argument('project_dir', nargs='?', default='.', metavar='PROJECT_DIR')
+    p.add_argument('--json', action='store_true', help='print a JSON report')
+    p.add_argument('--strict', action='store_true', help='exit 2 on HIGH findings as well as CRITICAL')
+    p.add_argument('--metadata', metavar='DIR', help='store metadata directory (fastlane layout) or JSON file')
+    p.add_argument('--hook', action='store_true', help='run as a Claude Code / Cursor shell hook (JSON on stdin)')
+    p.add_argument('--min-severity', choices=('critical', 'high', 'warn'), default='warn',
+                   help='lowest severity to display (does not change the exit code)')
+    p.add_argument('--version', action='version', version='%s %s' % (TOOL, VERSION))
+    args = p.parse_args(argv)
+    try:
+        report = scan(args.project_dir, args.metadata)
+    except PreflightError as e:
+        sys.stderr.write('%s: %s\n' % (TOOL, e))
+        return 1
+    except Exception as e:
+        sys.stderr.write('%s: scanner error: %s: %s\n' % (TOOL, type(e).__name__, e))
+        return 1
+    if args.json:
+        sys.stdout.write(json.dumps(report.to_dict(args.strict, args.min_severity), indent=2, ensure_ascii=False) + '\n')
+    else:
+        sys.stdout.write(format_text(report, args.strict, args.min_severity))
+    return 2 if report.verdict(args.strict) == 'BLOCKED' else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

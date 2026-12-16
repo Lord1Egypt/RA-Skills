@@ -5,7 +5,7 @@ description: >-
   a mistranslation has material consequences. 指定使用 DeepL 翻译，或核对高风险歧义译法。
 
 metadata:
-  version: "1.1.18"
+  version: "1.1.20"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/deepl-translate-node
     emoji: "🔤"
@@ -25,13 +25,13 @@ metadata:
 
 ## Guardrails & Data Flow
 
-- For a requested DeepL translation, send the specified passage. For a terminology cross-check, send the ambiguous wording with only the context it needs. Adding interface languages or validating resource keys alone does not require sending a catalog.
-- **External data & secrets:** `translate.mjs` reads `DEEPL_API_KEY` and sends text over HTTPS to DeepL (`api-free.deepl.com` by default; `DEEPL_API_HOST=api.deepl.com` bare hostname without `https://` for Pro keys). Send only content authorized for external processing, and never print or embed the API key in text or command output.
-- **Critical verification:** Treat DeepL output as another candidate translation, not proof of correctness. Reconcile discrepancies against source context or official terminology and flag remaining ambiguity.
+For an explicit DeepL request translate the selected passage. For a terminology check send only the disputed wording and necessary context. Routine translation or validating UI keys need no external call. Confirm external processing is allowed before sending restricted material. Keep placeholders, figures, negations and line breaks intact. Resolve disagreements against the source and domain terminology, and flag residual ambiguity.
+
+The CLI sends text and DEEPL_API_KEY via HTTPS. Keep the key out of chat and logs. Check the destination before sending. Use api-free.deepl.com by default or DEEPL_API_HOST=api.deepl.com for Pro (bare hostname).
 
 ## Translate
 
-The CLI checks `DEEPL_API_KEY` before sending a request. If it reports a missing key, have the user set it in their environment without sharing the value. When DeepL was an optional cross-check, continue the underlying task with the available evidence and identify the wording that remains uncertain.
+Missing key? Ask the user to configure it privately. If DeepL was optional, continue from local evidence and mark the unchecked term. If explicitly requested, report that the service was unavailable.
 
 Requires **Node 18+**. Replace `{SKILL_DIR}` with this skill's installed directory and quote paths:
 

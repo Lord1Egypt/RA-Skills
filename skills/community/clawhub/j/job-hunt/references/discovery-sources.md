@@ -34,7 +34,7 @@ not retained as available adapters.
 
 ## The machine-readable block
 
-In the source repository, `scripts/tests/test_discovery_docs.py` parses this block and cross-checks it
+A test in the source repository parses this block and cross-checks it
 against `check_opencli_result.IDENTITY_FIELD`. Keep it accurate rather than tidy.
 
 ```yaml
@@ -88,6 +88,12 @@ adapters:
     caps: {rows_per_round: 25, pages_per_round: 2}
     other_read_commands: [jobs-preferences, people-search]
     notes: >-
+      On 2026-12-12, 1.8.7 with --location alone returned Beijing for both
+      Amsterdam queries. Including Amsterdam and the country in the keywords
+      returned 12 Amsterdam cards across two searches. Two job-detail reads
+      confirmed the city, ID and full descriptions. This used the adapter in
+      the daily browser, separately from the command-line date above. Verify
+      each location. Other filters remain unverified.
       RUN 2026-10-07 (OpenCLI 1.8.7 plus the versioned compatibility patches):
       a Shanghai, China search returned two current jobs, and job-detail
       returned the first job's complete description from matching inline job
@@ -155,8 +161,12 @@ adapters:
     notes: >-
       Freelance/contract work, not salaried postings — the row carries `budget`
       and `type` instead of a salary band, so a fit verdict built on salary
-      constraints does not apply. Login is required and the account was logged
-      out on 2026-08-09; expect not_logged_in.
+      constraints does not apply. The patched 1.8.7 search returned ten visible
+      jobs and the first detail matched its ID and title on 2026-12-12. The check
+      ran the adapter in the daily browser. The full CLI invocation, location
+      filter and later pages remain unverified. Read missing
+      pay and terms from the detail when available. Require login only at an
+      actual wall, never on the presence of a Sign in link.
   nowcoder:
     domain: www.nowcoder.com
     login_state_2026_08_09: not_logged_in
@@ -176,9 +186,11 @@ adapters:
       not the separate content UUID. Detail also accepts observed discuss and
       feed/main/detail URLs. A paid-column preview is marked
       content_complete=false and content_access=paid_preview; never count it
-      as a full article or retry restricted content. These live checks cover
-      recommend and detail only; search and experience ID handling have
-      offline regressions, not a newly verified full live flow.
+      as a full article or retry restricted content. On 2026-12-12 the patched
+      search and experience adapters returned a matching full interview post
+      each through the daily browser. Use experience page 1 for recent posts
+      and search for a specific employer. Posted interviews are personal
+      accounts. They do not confirm a vacancy or a fixed interview process.
       An interview-experience (面经) source, not a job source. search /
       experience / papers / detail are strategy=cookie and need a logged-in
       session. Only companies / jobs / hot / topics / trending / recommend /
@@ -244,12 +256,12 @@ separately from a CAPTCHA; hand off to the user and resume only after confirmati
 
 **2026-09-08 runtime check (OpenCLI 1.8.7):** an Indeed search for Python in
 New York returned exit 1, empty stdout and `Indeed served a Cloudflare challenge
-page`. The raw stderr is retained in the source repository at `scripts/tests/fixtures/indeed-cloudflare.err`.
+page`. The raw stderr is retained in the source repository's test fixtures.
 A separate 51job Python search in Beijing returned structured `error.code:
 ANTI_BOT` and `51job returned HTML (likely Aliyun WAF slider). Refresh browser
 session.` The classifier uses that machine code as a stop (`opencli-anti-bot`),
-not as a reason to refresh/retry. The raw error is in the source repository at
-`scripts/tests/fixtures/51job-anti-bot.err`. Both sites were stopped.
+not as a reason to refresh/retry. The raw error is in
+the source repository's test fixtures. Both sites were stopped.
 
 Searches for London/Berlin and live Indeed job details were
 **not completed**. Other patterns remain unverified unless explicitly marked.

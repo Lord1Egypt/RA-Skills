@@ -141,7 +141,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `imdb_charts`
 
 - **HTTP:** `GET /imdb/charts`
-- **What:** IMDb title charts. Returns an IMDb title chart, chosen with `chart`: `top_rated_movies` (default), `top_rated_tv_shows`, `most_popular_movies`, `most_popular_tv_shows`, `top_rated_english_movies` or `lowest_rated_movies`. `limit` sets the rows (default 25, max 250). Each title has its rank, id, year, rating, rating count and credits.
+- **What:** IMDb title charts. Returns an IMDb title chart, chosen with `chart`: `top_rated_movies` (default), `top_rated_tv_shows`, `most_popular_movies`, `most_popular_tv_shows`, `top_rated_english_movies`, `lowest_rated_movies`, `top_rated_indian_movies`, `top_rated_tamil_movies`, `top_rated_telugu_movies` or `top_rated_malayalam_movies`. `limit` sets the rows (default 25, max 250). Each title has its rank, id, year, rating, rating count, credits (directors, writers, creators, cast), original title, type, content rating, runtime, genres, plot, image, Metacritic score and popularity rank.
 - **Params:** `chart` (string, optional) — IMDb chart; `limit` (integer, optional) — Rows to return, default 25, max 250
 
 ### `imdb_image_types`
@@ -177,7 +177,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `imdb_name_videos`
 
 - **HTTP:** `GET /imdb/name/videos`
-- **What:** IMDb name video metadata. Returns public person video metadata and thumbnail URLs only; playback URLs and media manifests are never returned. IMDb caps the upstream slice at 100 and provides no usable continuation cursor, so `total` can exceed returned rows and `has_more` reports that condition. Limit defaults to 50 and clamps to 100. Pass exactly one of `id` or `url`.
+- **What:** IMDb name video metadata. Returns public person video metadata, thumbnail URLs and the playback renditions IMDb lists (HLS manifest and MP4 URLs in playback_urls). IMDb caps the upstream slice at 100 and provides no usable continuation cursor, so `total` can exceed returned rows and `has_more` reports that condition. Limit defaults to 50 and clamps to 100. Pass exactly one of `id` or `url`.
 - **Params:** `id` (string, optional) — IMDb name id; `limit` (integer, optional) — Rows to return, default 50, max 100; `url` (string, optional) — Absolute https://www.imdb.com/name/<id>/ URL
 
 ### `imdb_search`
@@ -195,7 +195,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `imdb_title`
 
 - **HTTP:** `GET /imdb/title`
-- **What:** IMDb title detail. Returns an IMDb title's details. Pass exactly one of `id` (such as `tt1375666`) or `url`. The response has the title, type, year, release date, runtime, genres, plot, content rating, rating and count, popularity rank, directors and up to three lead cast. Rating and cast fields appear only when present.
+- **What:** IMDb title detail. Returns an IMDb title's details. Pass exactly one of `id` (such as `tt1375666`) or `url`. The response has the title, original title, type, year, end year, release date, runtime, genres, plot, taglines, content rating, rating and count, Metacritic score, popularity rank, countries of origin, spoken languages, adult flag, main image with size and caption, directors, writers, creators, up to three lead cast (`cast`) and every principal cast credit with characters (`principal_cast`). Fields IMDb has no value for are omitted.
 - **Params:** `id` (string, optional) — IMDb title id; `url` (string, optional) — Absolute https://www.imdb.com/title/<id>/ URL
 
 ### `imdb_title_awards`
@@ -315,7 +315,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `imdb_title_videos`
 
 - **HTTP:** `GET /imdb/title/videos`
-- **What:** IMDb title video metadata. Returns public title video metadata and thumbnail URLs only; playback URLs and media manifests are never returned. IMDb server-truncates this connection and exposes no usable continuation cursor, so `total` can exceed returned rows and `has_more` reports that condition. Limit defaults to 50 and clamps to 100. Pass exactly one of `id` or `url`.
+- **What:** IMDb title video metadata. Returns public title video metadata, thumbnail URLs and the playback renditions IMDb lists (HLS manifest and MP4 URLs in playback_urls). IMDb server-truncates this connection and exposes no usable continuation cursor, so `total` can exceed returned rows and `has_more` reports that condition. Limit defaults to 50 and clamps to 100. Pass exactly one of `id` or `url`.
 - **Params:** `id` (string, optional) — IMDb title id; `limit` (integer, optional) — Rows to return, default 50, max 100; `url` (string, optional) — Absolute https://www.imdb.com/title/<id>/ URL
 
 ## JustWatch (21)
@@ -451,7 +451,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `letterboxd_film`
 
 - **HTTP:** `GET /letterboxd/film/{slug}`
-- **What:** Get a Letterboxd film. Returns a Letterboxd film: synopsis, director, cast, genres, countries, languages, runtime, and aggregate member rating.
+- **What:** Get a Letterboxd film. Returns a Letterboxd film: synopsis, director, cast (the schema.org list, capped at 25), genres, countries, languages, runtime, and aggregate member rating. It also returns the page's tab panels: every cast credit with the character (`cast_credits`), the full crew by role (`crew`), studios, primary and spoken languages, alternative titles, themes, releases by type, and the IMDb and TMDB links.
 - **Params:** `slug` (string, **required**) — Letterboxd film slug
 
 ### `letterboxd_film_rating_histogram`
@@ -475,7 +475,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `letterboxd_person`
 
 - **HTTP:** `GET /letterboxd/person/{slug}`
-- **What:** Get a Letterboxd person's filmography. Returns a person's Letterboxd filmography by `slug`, ranked by popularity for one credit role. `role` is `actor` (default) or `director`, and `limit` defaults to 10 with a max of 50. The response has the person's name, role, and films with `slug`, title and Letterboxd URL.
+- **What:** Get a Letterboxd person's filmography. Returns a person's Letterboxd filmography by `slug`, ranked by popularity for one credit role. `role` is `actor` (default) or one of the crew roles Letterboxd prints on a film's Crew tab (the `role_slug` of letterboxd-film `crew`): director, writer, producer, executive-producer, editor, cinematography, composer, production-design, art-direction, costume-design, makeup, sound, visual-effects, special-effects, stunts, lighting, set-decoration, additional-directing, additional-photography, assistant-director, camera-operator, story and songs. `limit` defaults to 10 with a max of 50. The response has the person's name, role, and films with `slug`, title and Letterboxd URL.
 - **Params:** `limit` (integer, optional) — Max films, default 10, max 50; `role` (string, optional) — Credit role, default actor; `slug` (string, **required**) — Letterboxd person slug
 
 ### `letterboxd_popular`
@@ -641,8 +641,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `rottentomatoes_movie_reviews`
 
 - **HTTP:** `GET /rottentomatoes/movie/reviews`
-- **What:** Rotten Tomatoes movie reviews. Returns Rotten Tomatoes movie reviews, newest first. All four `type` values return the full review feed in one request: each review carries a stable `id`, ISO `created_at`/`updated_at` timestamps, the critic identity and the original article URL, and the list is pageable `limit` reviews at a time: pass `data.page_info.end_cursor` back as `after` for the next page and keep `limit` the same while paging. `data.transport` is `feed_api` for that path. A title with no reviews yet, or a top-critics or audience list that is still empty, returns 200 with an empty `reviews` array. If the feed cannot be read the service loads the movie's own review page the way a visitor's browser does and reads the list that page receives (`transport: browser_render`, slower, at most five pages); if that also fails for the first page, the movie page's embedded sample of about 6 reviews is served with `render_error` set (`transport: public_page`) and the call is not charged. `data.subject.kind` is `movie`, and `data.movie` remains present for compatibility. `data.fetched_at` and the `X-Cache` and `X-Availability-Last-Success-*` response headers show how fresh the data is. Pass exactly one of `path` or `url`. Supported `type` values are `critics`, `top-critics`, `audience`, and `verified-audience`.
-- **Params:** `after` (string, optional) — Pagination cursor: pass data.page_info.end_cursor from the previous response. Critic cursors are base64 page indexes; audience cursors are opaque keyset values that should be passed back unchanged. The feed has no 500-review ceiling; browser fallback is capped at five pages. Invalid cursors are rejected before upstream work.; `limit` (integer, optional) — Reviews per page, default 10, max 20. Keep it the same on every page of one walk: the critic cursor is a page index times this value.; `path` (string, optional) — Rotten Tomatoes movie path; `type` (string, optional) — Review type: critics, top-critics, audience, verified-audience; `url` (string, optional) — Absolute https://www.rottentomatoes.com movie URL
+- **What:** Rotten Tomatoes movie reviews. Returns Rotten Tomatoes movie reviews, newest first. All four `type` values return the full review feed in one request: each review carries a stable `id`, ISO `created_at`/`updated_at` timestamps, the critic identity and the original article URL, and the list is pageable `limit` reviews at a time: pass `data.page_info.end_cursor` back as `after` for the next page and keep `limit` the same while paging. `data.transport` is `feed_api` for that path. A title with no reviews yet, or a top-critics or audience list that is still empty, returns 200 with an empty `reviews` array. If the feed cannot be read the service loads the movie's own review page the way a visitor's browser does and reads the list that page receives (`transport: browser_render`, slower, at most five website batches of 20 reviews). A critic limit of 60 can fall back on the first page, while subsequent pages rely on the feed. Feed responses cost 3 credits and browser responses cost 8. Calls require 8 available credits to start. If rendering also fails for the first page, the movie page's embedded sample of about 6 reviews is served with `render_error` set (`transport: public_page`) and the call is not charged. `data.subject.kind` is `movie`, and `data.movie` remains present for compatibility. `data.fetched_at` and the `X-Cache` and `X-Availability-Last-Success-*` response headers show how fresh the data is. Pass exactly one of `path` or `url`. Supported `type` values are `critics`, `top-critics`, `audience`, and `verified-audience`.
+- **Params:** `after` (string, optional) — Pagination cursor: pass data.page_info.end_cursor from the previous response. Critic cursors are base64 page indexes; audience cursors are opaque keyset values that should be passed back unchanged. The feed has no 500-review ceiling; browser fallback can read at most five website batches of 20 reviews. Invalid cursors are rejected before upstream work.; `limit` (integer, optional) — Reviews per page, default 10. Maximum 60 for critics and 20 for other review types. Keep it the same while paging.; `path` (string, optional) — Rotten Tomatoes movie path; `type` (string, optional) — Review type: critics, top-critics, audience, verified-audience; `url` (string, optional) — Absolute https://www.rottentomatoes.com movie URL
 
 ### `rottentomatoes_movie_videos`
 

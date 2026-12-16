@@ -46,6 +46,15 @@ set -euo pipefail
 # not a behavior change for unset-env callers).
 BASE_URL="${LG_AGENT_BASE_URL:-https://privora.cn}"
 
+# Client identity for the X-Privora-Client request header (advisory UX only: the
+# server uses it to tell an old install it can upgrade; it is never an identity,
+# scope or authorization input). These two literals describe privora-cn-quant;
+# packaging stamps the staged copy via agent-skill/inject-client-version.sh (the
+# privora-alert package ships this same script under its own id and version).
+# test/client-version-script-constants.test.js fails if they drift from SKILL.md.
+PRIVORA_CLIENT_ID="privora-cn-quant"
+PRIVORA_CLIENT_VERSION="1.0.60"
+
 # ── _validate_base_url: destination validation (D1) ─────────────────────────
 # THREAT MODEL (read before touching this function):
 #   Defends against: LG_AGENT_BASE_URL being MISCONFIGURED or injected by an
@@ -294,6 +303,139 @@ _curl_config_escape() {
 # `set -o pipefail` masking it -- an empty/short stdin still lets curl run
 # with its other, non-piped arguments and possibly exit 0.
 LG_AGENT_TOKEN_ESC="$(_curl_config_escape "$LG_AGENT_TOKEN")" || exit 1
+PRIVORA_CLIENT_HEADER_ESC="$(_curl_config_escape "${PRIVORA_CLIENT_ID}/${PRIVORA_CLIENT_VERSION}")" || exit 1
+
+# ── Client-update hint (advisory only) ──────────────────────────────────────
+# The server answers GET /agent/skills* with X-Privora-Client-Status /
+# X-Privora-Client-Upgrade response headers when the X-Privora-Client header
+# this script sends names a version older than the published one. This function
+# turns those headers into ONE stderr line. It is UX only: it never changes the
+# exit status, stdout, or the request, and every failure inside it is silent.
+# Everything printed is re-validated here (ASCII allow-lists), never echoed raw.
+#
+# Wiring: curl dumps response headers with `-D -`, i.e. ahead of the body on
+# stdout, and _privora_split_response (below) peels the header block(s) off the
+# front of that stream and hands the rest through to stdout unchanged. No temp
+# file (see #1411) and no process substitution (curl.exe under Git Bash cannot
+# open the /proc/<pid>/fd/N path bash substitutes for it).
+#
+# outdated    -> at most once per day per (client, latest), tracked by a stamp file
+#                under ${XDG_CACHE_HOME:-$HOME/.cache}/privora/
+# unsupported -> every time
+#
+# Stamp-file hygiene (this script also handles the bearer token, so it does not
+# write to a path it has not vetted): a symlinked privora/ directory or stamp file
+# is refused (the hint is simply printed, nothing is written); the stamp is only
+# ever created when absent (noclobber, O_EXCL); a stale stamp is removed (rm never
+# follows a link) before being recreated; any write failure is swallowed and the
+# hint degrades to "print every time".
+_privora_hint_due() {
+  local base="${XDG_CACHE_HOME:-}" dir f
+  if [[ -z "$base" && -n "${HOME:-}" ]]; then base="$HOME/.cache"; fi
+  [[ -n "$base" ]] || return 0
+  dir="$base/privora"
+  f="$dir/client-update-$1-$2"
+  if [[ -L "$dir" || -L "$f" ]]; then return 0; fi
+  if [[ -f "$f" ]]; then
+    if [[ -n "$(find "$f" -mmin -1440 2>/dev/null)" ]]; then return 1; fi
+    rm -f "$f" 2>/dev/null || return 0
+  fi
+  ( umask 077; mkdir -p "$dir" && set -C && : > "$f" ) 2>/dev/null || true
+  return 0
+}
+
+# $1 = the final response's header lines (CR already stripped), newline separated.
+# bash 3.2 (macOS /bin/bash) is a supported target of these scripts: no ${var,,},
+# no `read -N`, no associative arrays. Header names are matched with case patterns.
+_privora_client_hint() {
+  set +eu   # bash 3.2 treats an empty "${arr[@]}" as unbound under -u
+  local line status="" upgrade="" tok key val st="" cl="" cur="" latest="" note="" pin=""
+  local re_ver='^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'
+  local re_cl='^[a-z0-9-]{1,40}$'
+  local re_npm='^npm install -g https://privora\.cn/downloads/privora-mcp-server-[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.tgz$'
+  local -a toks
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    case "$line" in
+      [Xx]-[Pp][Rr][Ii][Vv][Oo][Rr][Aa]-[Cc][Ll][Ii][Ee][Nn][Tt]-[Ss][Tt][Aa][Tt][Uu][Ss]:*)  status="${line#*:}" ;;
+      [Xx]-[Pp][Rr][Ii][Vv][Oo][Rr][Aa]-[Cc][Ll][Ii][Ee][Nn][Tt]-[Uu][Pp][Gg][Rr][Aa][Dd][Ee]:*) upgrade="${line#*:}" ;;
+    esac
+  done <<< "$1"
+  [[ -n "$status" ]] || return 0
+  IFS=';' read -ra toks <<< "$status"
+  for tok in "${toks[@]}"; do
+    tok="${tok#"${tok%%[![:space:]]*}"}"; tok="${tok%"${tok##*[![:space:]]}"}"
+    key="${tok%%=*}"; val="${tok#*=}"
+    case "$key" in
+      status) st="$val" ;;
+      client) cl="$val" ;;
+      current) cur="$val" ;;
+      latest) latest="$val" ;;
+    esac
+  done
+  upgrade="${upgrade#"${upgrade%%[![:space:]]*}"}"; upgrade="${upgrade%"${upgrade##*[![:space:]]}"}"
+  [[ "$st" == "outdated" || "$st" == "unsupported" ]] || return 0
+  [[ "$cl" =~ $re_cl ]] || return 0
+  [[ "$cur" =~ $re_ver ]] || return 0
+  [[ "$latest" =~ $re_ver ]] || return 0
+  # Only two exact upgrade-command shapes are ever printed; anything else is dropped silently.
+  if [[ "$upgrade" == "clawhub update $cl" ]]; then
+    pin="（如果曾 clawhub pin 过，请先 unpin）"
+  elif [[ "$upgrade" =~ $re_npm ]]; then
+    :
+  else
+    return 0
+  fi
+  if [[ "$st" == "outdated" ]]; then
+    _privora_hint_due "$cl" "$latest" || return 0
+  else
+    note="（当前版本已不再受支持）"
+  fi
+  printf '[privora] 客户端可升级: %s 当前 %s，最新 %s%s。升级命令: %s%s\n' "$cl" "$cur" "$latest" "$note" "$upgrade" "$pin" >&2
+  return 0
+}
+
+# Reads curl's `-D -` stream on stdin. A response always starts with a header block
+# (status line, header lines, blank line); there may be several blocks in front of
+# the real one: an interim 1xx, or a proxy's "200 Connection established". Only those
+# two shapes make us read another block. After the final block the rest of the stream
+# is the body and is copied with cat, untouched (so a body that happens to begin with
+# "HTTP/" is never mistaken for headers). The final block goes to _privora_client_hint.
+# If the first line is not a status line at all (no header dump), it is passed through
+# with the rest. Reading is `read -r` line by line, which does not read ahead on a pipe.
+# Known limitation: a proxy that tunnels over HTTP/2 CONNECT gives no reason phrase, so its
+# "HTTP/2 200" is taken as the final header block and the real response's headers come out
+# as part of the body. Nothing is lost from stdout; it just gains those header lines.
+# Never fails; curl's own exit status is preserved by the caller's pipefail.
+_privora_split_response() {
+  set +eu   # bash 3.2 treats an empty "${arr[@]}" as unbound under -u
+  local line status_line code hdrs="" more=1 rc
+  while [[ "$more" -eq 1 ]]; do
+    more=0
+    hdrs=""
+    IFS= read -r status_line
+    rc=$?
+    if [[ "$rc" -ne 0 && -z "$status_line" ]]; then return 0; fi   # empty stream
+    case "$status_line" in
+      HTTP/*) ;;
+      *)
+        if [[ "$rc" -eq 0 ]]; then printf '%s\n' "$status_line"; else printf '%s' "$status_line"; fi
+        cat
+        return 0
+        ;;
+    esac
+    code="${status_line#* }"; code="${code%% *}"; code="${code%$'\r'}"
+    case "$code" in 1[0-9][0-9]) more=1 ;; esac
+    case "$status_line" in *[Cc]onnection\ [Ee]stablished*) more=1 ;; esac
+    while IFS= read -r line; do
+      line="${line%$'\r'}"
+      [[ -z "$line" ]] && break
+      hdrs="${hdrs}${line}"$'\n'
+    done
+  done
+  cat
+  if [[ -n "$hdrs" ]]; then _privora_client_hint "$hdrs"; fi
+  return 0
+}
 
 usage() {
   echo "Usage:" >&2
@@ -519,8 +661,9 @@ _dispatch() {
     printf 'header = "Authorization: Bearer %s"\n' "$LG_AGENT_TOKEN_ESC"
     printf 'header = "Content-Type: application/json"\n'
     printf 'header = "Accept: application/json"\n'
+    printf 'header = "X-Privora-Client: %s"\n' "$PRIVORA_CLIENT_HEADER_ESC"
     printf 'data-binary = "%s"\n' "$body_esc"
-  } | curl -sS -K - -X POST "${BASE_URL}/agent/skills/execute"
+  } | curl -sS -K - -D - -X POST "${BASE_URL}/agent/skills/execute" | _privora_split_response
 }
 
 # ── Optional allowlist gate ─────────────────────────────────────────────────

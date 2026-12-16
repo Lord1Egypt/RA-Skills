@@ -2,7 +2,7 @@
 name: architecture-paradigm-serverless
 description: |
   Serverless FaaS patterns. Use for bursty event-driven workloads with pay-per-execution cost and little infrastructure
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - serverless

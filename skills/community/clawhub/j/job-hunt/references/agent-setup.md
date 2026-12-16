@@ -1,13 +1,24 @@
 # Agent-managed first-run setup
 
-The user installs job-hunt only. Its AnySearch client, browser reader and OpenCLI
-CDP patches are bundled; do not install or invoke another skill. The agent runs
-setup and continues the original task rather than handing the user installation
-commands. Ordinary dependency preparation is included in a request to use this
-skill. Respect an explicit no-install preference and actual host permissions.
+The user installs job-hunt only. It includes the AnySearch client, browser
+reader and OpenCLI CDP patches. The agent runs setup, verifies the required
+tools and resumes the user's task. Do not install or invoke another skill.
+Respect an explicit no-install preference and actual host permissions.
 Never use browser extensions, including already installed ones.
 
-## One setup entry
+## First run on a new machine
+
+Start from the user's actual request, for example “帮我找上海的数据分析实习，列出岗位要求和投递入口”.
+Keep that request through setup and continue the search when ready. No separate
+setup prompt is needed. A pasted JD or a writing task can use the offline setup.
+
+Use the directory containing `SKILL.md` as the working directory. Confirm the
+installation includes `scripts/setup_dependencies.py`, `requirements.txt`,
+`assets/opencli-cdp/manifest.json`, `third_party/anysearch/anysearch_cli.js` and
+`references/agent-setup.md`. If files are missing, restore the full [job-hunt package](https://github.com/addsumtech/job-hunt)
+at the same revision before continuing. Copying just the instructions omits the tools.
+
+### Prepare Python once
 
 Locate the skill root. Select a working Python 3.10+ from the host runtime or
 installed interpreters; `python3` can still be macOS's older system Python. If
@@ -17,10 +28,20 @@ On Linux, a Python without `venv`/`ensurepip` may need its distribution's matchi
 venv package. If the host requires an approval the agent cannot provide, state
 that specific blocker after completing independent preparation.
 
-From the skill root, using that interpreter:
+In the examples, replace `python3` throughout with the working interpreter
+(for example `py -3` on Windows). Check it with
+`python3 -c "import sys, ssl, venv; print(sys.version); assert sys.version_info >= (3, 10)"`.
+If needed, use the [official Windows installer](https://www.python.org/downloads/windows/),
+the [macOS installer](https://www.python.org/downloads/macos/) or the host
+package manager. On Debian/Ubuntu with Python 3.10+ install `python3` and
+`python3-venv` if missing. Rerun the check with the installed executable.
+
+### Choose one setup command
+
+For offline work run the following from the skill root.
 
 ```sh
-python scripts/setup_dependencies.py
+python3 scripts/setup_dependencies.py
 ```
 
 This creates/reuses a private virtual environment and installs `requirements.txt`
@@ -28,11 +49,11 @@ This creates/reuses a private virtual environment and installs `requirements.txt
 add `--discovery` and the customer's selected daily browser:
 
 ```sh
-python scripts/setup_dependencies.py --discovery --browser chrome
+python3 scripts/setup_dependencies.py --discovery --browser chrome
 ```
 
-Use `edge` when that is the customer's browser; infer from the session when
-known, otherwise clarify the browser choice. This also:
+Use `edge` when that is the customer's browser. Infer the choice from the
+session when known, otherwise clarify it. The discovery command also does the following.
 
 - Reuses Node 22+ or downloads an official Node 22 LTS binary, verifies its
   SHA-256 against the official release manifest, and extracts it privately.
@@ -41,38 +62,99 @@ known, otherwise clarify the browser choice. This also:
   installed or contacted. An existing private installation is reused; unknown
   edits are preserved and reported. Global OpenCLI and custom adapters remain
   untouched. This version is pinned because the patches target its exact bytes.
+  Ignore OpenCLI's generic global upgrade notice. Verify the private version
+  through the wrapper.
 - Checks the bundled AnySearch client's offline `doc` command. It requires no
   npm packages, account registration, API key or separate skill installation.
 
 The default runtime root is `~/.local/share/job-hunt` (`%LOCALAPPDATA%/job-hunt`
 on Windows); `--root PATH` selects another user-writable location. `runtime.json`
-stores executable paths and browser selection, never credentials. `--node PATH`
+stores executable paths, browser selection and the delivery root. Setup and
+`doctor.py` test whether the delivery folder can be written. If Downloads is
+unavailable, they try `~/Documents/job-hunt` and `~/job-hunt`, save the working
+path and print it for the user. If all of those folders fail, ask where to
+save the job-search files, pass the user's full path to `deliver.py --to`,
+and give the user the full delivery path. `--node PATH`
 can select an existing Node 22+ executable. Setup requires internet access for
 missing packages; it does not imply an offline installation bundle.
 
-## Use the prepared runtime
+If a compatible Node is missing npm, use a [Node distribution with npm](https://nodejs.org/en/download)
+and pass its executable with `--node PATH`. If a download fails, identify
+the failing package or host, restore access and rerun the same setup command.
+Keep checksum verification enabled. Never replace an unrecognized local edit.
 
-Use the wrapper from the skill root so every command resolves to the prepared
-Python, Node and OpenCLI, including paths with spaces. If `python3` is older than 3.10 (macOS `/usr/bin/python3` is 3.9), every gate exits 2
-with `PYTHON_TOO_OLD` instead of running.
-Then call it through the wrapper as
-`python3 scripts/run_tool.py python scripts/<tool>.py …`:
+## Source tools
+
+The discovery command above prepares everything in the first five rows.
+Use only the sources needed for this task. See [source selection](supplementary-sources.md)
+for the reading rules and [search coverage](search-coverage.md) for recorded searches.
+
+| Source | Tool and preparation | What to verify on the requested task |
+|---|---|---|
+| 51job, BOSS, Indeed, LinkedIn, Upwork, Nowcoder | Private OpenCLI. Check the selected adapter as shown below. | Match a result to the actual detail and read the relevant text. Follow [regional limits](discovery-sources.md). |
+| Employer sites, public announcements, news, specialist searches | Bundled AnySearch HTTP client. Use the original site for evidence. | A relevant result and the underlying original page. |
+| WeChat public accounts | OpenCLI `weixin download`. Use `weixin search` on Sogou for missing leads. | Original article text or a verified poster. Keep the page open if verification is required. |
+| Xiaohongshu and Toutiao | OpenCLI `xiaohongshu search` and `note`. For Toutiao, confirm the missing public adapter in 1.8.7 and use the bundled CDP reader. | The exact note or the article body matching the requested ID. Inspect images visually if needed. |
+| Douyin, only if explicitly requested | OpenCLI `douyin search`. No creator sign-in or video tools. | Only the author's `desc`. Verify any vacancy at the original hiring source. |
+| GitHub, only when relevant | Install [GitHub CLI](https://cli.github.com/) separately if missing. | Check `gh --version`, `gh auth status` and the relevant public result. |
+
+For GitHub, use `brew install gh` on a Mac with Homebrew,
+`winget install --id GitHub.cli --source winget` on Windows with WinGet,
+or the [official Linux instructions](https://github.com/cli/cli/blob/trunk/docs/install_linux.md).
+If authentication is needed, let the user complete the browser sign-in.
+Never collect tokens in chat or save them in setup notes.
+
+For a selected job adapter, replace `51job` below with its name. Run the
+first command to check local files. Apply only recognized changes according
+to [adapter compatibility](opencli-compat.md), then validate the adapter.
+Keep custom overrides intact. Skip this step for sources outside the six
+listed job adapters.
 
 ```sh
-python scripts/run_tool.py python scripts/doctor.py
-python scripts/run_tool.py opencli --version
-python scripts/run_tool.py anysearch doc
-python scripts/run_tool.py browser-session start
-python scripts/run_tool.py browser --url https://example.com --output raw/page.json
+python3 scripts/run_tool.py python scripts/opencli_compat.py --site 51job
+python3 scripts/run_tool.py python scripts/opencli_compat.py --site 51job --action apply
+python3 scripts/run_tool.py opencli validate 51job
 ```
+
+## Use the prepared runtime
+
+Run these checks from the skill root. The wrapper selects the prepared
+Python, Node and OpenCLI even when paths contain spaces. If a gate prints
+`PYTHON_TOO_OLD`, check the interpreter used to run setup and invoke the
+gate through the wrapper.
+
+```sh
+python3 scripts/run_tool.py python scripts/doctor.py --discovery
+python3 scripts/run_tool.py opencli --version
+python3 scripts/run_tool.py anysearch doc
+python3 scripts/run_tool.py browser-session status
+```
+
+The checks above are for live search. The first one renders a small report PDF
+and checks local search tools without compiling a CV or testing LibreOffice.
+For a CV or letter, run `python3 scripts/run_tool.py python scripts/doctor.py`
+instead. For discovery, expect OpenCLI
+1.8.7, confirmed website CDP routing and readable AnySearch help. A stopped
+session means the browser still needs connecting. A missing runtime requires
+the setup command above. Missing optional typesetting tools do not block a search.
+No global OpenCLI, separate AnySearch or web-access skill, CDP proxy service,
+or browser extension is required.
+
+The quick check runs on its own, every mode entry. It writes the result of
+`doctor.fast_capabilities()` to the mode entry and prints
+`NOTICE_MISSING_CAPABILITIES` for missing tools. Resolve only the ones this
+task needs. Use the full doctor to verify a real PDF render. It can report
+missing optional capabilities while bundled report PDFs still work.
 
 Pass `--root PATH` before the tool name when setup used a custom root. The wrapper
 adds the private executables to subprocess PATH; no shell-profile edit is needed.
-All `python`, `node`, `opencli` and AnySearch examples in other references refer
-to these prepared tools. For direct commands, use the exact recorded executable
-paths and the wrapper's PATH layout, not an unrelated global installation.
+All Python examples, including ad hoc `-c` and heredoc calls, use
+`python3 scripts/run_tool.py python …` once setup finishes. The Node, OpenCLI
+and AnySearch examples also use the corresponding prepared tools.
 
-Start one `browser-session` before live browser reads. The wrapper sends both
+If status reports no session, run `python3 scripts/run_tool.py browser-session start`
+as a long-running background process per [daily browser](daily-browser.md).
+Recheck status after any consent prompt. Reuse a connected session. The wrapper sends both
 OpenCLI and the bundled reader through that persistent connection, so separate
 commands do not each trigger another consent prompt. Use `browser-session status`
 to check it and `browser-session stop` when the task finishes. The session closes
@@ -129,19 +211,20 @@ LibreOffice releases can abort when started directly with `--headless`.
 
 ## Finish and resume
 
-Before the first Indeed, 51job, LinkedIn or Nowcoder read, follow [opencli-compat.md](opencli-compat.md)
-to check and apply recognized adapter patches through the prepared Python/PATH.
-The CDP patch sources in `assets/opencli-cdp/` are based on @jackwener/opencli 1.8.7
-(https://github.com/jackwener/opencli, Apache-2.0), modified by job-hunt on 2026-09-11
-for direct CDP routing, daily-Chrome discovery, task-owned browser sessions and
-cleanup, CDP diagnostics and extension notice removal; apply them only to the exact
-version and file hashes in `assets/opencli-cdp/manifest.json`. The AnySearch client
-is Copyright 2026 AnySearch, Apache-2.0; its provenance is in
-`third_party/anysearch/UPSTREAM.md`. License text:
-https://www.apache.org/licenses/LICENSE-2.0.
+The separate CDP patch sources are in `assets/opencli-cdp/`: based on
+@jackwener/opencli 1.8.7 (https://github.com/jackwener/opencli, Apache-2.0),
+modified by job-hunt on 2026-09-11 (direct CDP routing, daily-Chrome discovery,
+task-owned browser sessions and cleanup, CDP diagnostics, extension notice removal)
+and on 2026-12-12 (Sogou Weixin search form fallback, verified Yuanbao article links
+and background handoff for login or verification, in clis/weixin/search.js and
+browser/cdp.js). Only apply to the exact version and original file hashes in
+manifest.json. AnySearch's source provenance is in `third_party/anysearch/UPSTREAM.md`
+(AnySearch Skill, Copyright 2026 AnySearch, Apache-2.0).
 
-Verify a small public AnySearch query and an actual bounded page read when live
-research is needed. Site login, verification challenges and browser connection
+Use the first planned query and original page as the live test. Check results
+from each required route before claiming it worked. A tool version or a successful
+connection alone cannot confirm a readable job. If the query needs AnySearch,
+record the actual public search. Site login, verification challenges and browser connection
 consent remain with the user. Local setup never clears a site's refusal lock.
 Record reused/installed tools, exact runtime paths, verified capabilities and
 remaining blockers in the task workspace's `setup.md`, without credentials.
@@ -151,46 +234,3 @@ and installation scratch files.
 A fresh prefix/virtualenv on an existing OS is not a clean-machine test. Report
 separately whether missing-Node download, Python bootstrap, OS prompts, native
 Windows/Linux behavior and actual site access were tested.
-
-## Before the first mode on a new machine
-
-```bash
-python3 scripts/doctor.py            # what works, what does not, what each costs
-python3 scripts/doctor.py --install  # installs the missing PYTHON packages only
-```
-
-Before running it, read [references/agent-setup.md](agent-setup.md) and
-prepare a usable Python environment if needed. The agent runs it once for a new
-user and resolves required missing capabilities. It reports capabilities rather than binary names —
-the PDF check renders a PDF, because looking for `xelatex` alone once called this
-machine broken while `tectonic` was installed and every PDF rendered fine.
-
-**The cheap half of it runs on its own, every mode entry.** `enter_mode.py` calls
-`doctor.fast_capabilities()` — imports and `which`, no rendering, milliseconds —
-records the result in the `mode_entry` line and prints
-`NOTICE_MISSING_CAPABILITIES` on stderr when something is absent. That exists
-because this script spent its first week named here and in none of the four mode
-files, so no run ever invoked it: a new user learned their machine could not
-render a PDF when a PDF failed to appear. A capability that does not enter the
-scaffolding is a capability nobody uses.
-
-The fast check is sound about what is MISSING and silent about what works — no
-LaTeX engine where `render_cv.py` looks means no template-based CV PDF, and no
-`soffice` means Word page counts cannot be measured; bundled report PDFs still work.
-An engine can be present and still fail. Confirming a capability stays with `doctor.py`, which
-renders one. A warning may only fire when it is sure, or it becomes the line
-everyone filters out.
-
-Nothing here blocks a run: a machine with no LaTeX engine still produces Markdown
-and .docx, and one with no `opencli` can still do assess, apply and interview from
-a pasted posting. What the report buys is saying WHICH capability is missing
-before the user hits it, instead of discovering it when a PDF does not appear.
-
-**The agent owns first-run setup.** Follow [references/agent-setup.md](agent-setup.md)
-when a required capability is missing: install the necessary dependencies,
-run `scripts/setup_dependencies.py` (add `--discovery` for Node/OpenCLI),
-use the bundled AnySearch client and CDP reader, and verify daily-browser
-CDP access. Never use browser extensions. Browser connection consent,
-site login and human verification still require the user's action. Reuse working tools and continue the
-original task after setup. `doctor.py --install` covers Python packages only;
-use `scripts/run_tool.py` to invoke the prepared runtime. No additional skill is required.

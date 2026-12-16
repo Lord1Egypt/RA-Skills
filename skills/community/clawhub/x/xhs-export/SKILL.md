@@ -1,17 +1,17 @@
 ---
-summary: 小红薯公开数据结构化导出接口（只读）：笔记详情、评论舆情、博主作品与粉丝获赞收藏、关键词搜笔记、爆款选题，把抓取结果整理成可直接导入 Excel / BI 的表格与 CSV 数据。触发词：小红薯笔记导出CSV、小红薯评论导出表格、小红薯批量导出Excel、xhs export、rednote csv export。
-displayName: 小红薯结构化导出｜笔记导出CSV·评论导出表格·批量Excel·报表交付
 slug: xhs-export
 name: xhs-export
-description: "小红薯公开数据结构化导出（只读）：关键词搜笔记、爆款选题、笔记详情、评论舆情、博主作品、粉丝获赞与收藏，输出 JSON，不登录不发布。触发词：小红书、小红薯、xhs、rednote、笔记链接、博主主页、竞品监控、KOL筛选、评论分析。用户要查小红书笔记、评论、选题、竞品或舆情时使用；抖音、快手、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.2.4
+displayName: 小红薯结构化导出｜笔记导出CSV·评论导出表格·批量Excel·报表交付
 display_name: "小红薯结构化导出｜笔记导出CSV·评论表格·批量Excel"
 display_name_en: "Xiaohongshu Export"
-description_zh: "小红薯（小红书）公开数据只读导出技能：关键词搜笔记（综合/最新/最多点赞/最多评论/最多收藏排序，1–10000 条）、笔记详情（正文与互动数）、评论抓取（可按近 N 天过滤）、博主资料与作品列表及获赞/收藏/互动数据，全部以结构化 JSON 输出，可直接导入 Excel / BI 生成报表与 CSV 表格。支持整段粘贴 App 分享文案自动抽链并保留 xsec_token；出参覆盖标题、作者、点赞/收藏/评论/分享、链接与时间。包月搜索 40 条、作品 30 条、评论 20 条，超限返回 PLAN_LIMIT，详情无条数限制；按量 Token 单次最多 10000 条。不登录、不发布、不点赞、不评论、不关注，无封号风险；零第三方依赖（Node.js 16.14+），国内直连无需代理。"
+summary: 小红书公开数据结构化导出接口（只读）：笔记详情、评论舆情、博主作品与粉丝获赞收藏、关键词搜笔记、爆款选题，把抓取结果整理成可直接导入 Excel / BI 的表格与 CSV 数据。触发词：小红书笔记导出CSV、小红书评论导出表格、小红书批量导出Excel、xhs export、rednote csv export。
+description: "小红书公开数据结构化导出（只读）：关键词搜笔记、爆款选题、笔记详情、评论舆情、博主作品、粉丝获赞与收藏，输出 JSON，不登录不发布。触发词：小红书、小红书、xhs、rednote、笔记链接、博主主页、竞品监控、KOL筛选、评论分析。用户要查小红书笔记、评论、选题、竞品或舆情时使用；抖音、快手、B站、微博、公众号不要用本技能。"
+description_zh: "小红书（小红书）公开数据只读导出技能：关键词搜笔记（综合/最新/最多点赞/最多评论/最多收藏排序，1–10000 条）、笔记详情（正文与互动数）、评论抓取（可按近 N 天过滤）、博主资料与作品列表及获赞/收藏/互动数据，全部以结构化 JSON 输出，可直接导入 Excel / BI 生成报表与 CSV 表格。支持整段粘贴 App 分享文案自动抽链并保留 xsec_token；出参覆盖标题、作者、点赞/收藏/评论/分享、链接与时间。包月搜索 40 条、作品 30 条、评论 20 条，超限返回 PLAN_LIMIT，详情无条数限制；按量 Token 单次最多 10000 条。不登录、不发布、不点赞、不评论、不关注，无封号风险；零第三方依赖（Node.js 16.14+），国内直连无需代理。"
 description_en: "Read-only Xiaohongshu (RED) public-data export skill that turns public notes, comments and creator stats into structured JSON for Excel / BI reporting and CSV delivery. Keyword note search with relevance / newest / most-liked / most-commented / most-collected sorting (1-10000 records), note detail with body and engagement, comment pulls filterable by recent N days, and creator profile with works list plus follower, like and collect stats. Paste an entire app share text and the skill auto-extracts links while keeping xsec_token. Output covers title, author, likes / collects / comments / shares, links and timestamps. Monthly plan: up to 40 searches, 30 work pulls and 20 comment pulls (over-limit returns PLAN_LIMIT); detail is uncapped; pay-as-you-go tokens allow 10,000 records per call. Never logs in, publishes, likes, comments or follows - no ban risk. Zero third-party dependencies (Node.js 16.14+), direct connection in mainland China. Requires GUAIKEI_API_TOKEN."
-author: "新郑市怪奇信息技术工作室"
+license: MIT
+version: 1.2.5
 homepage: https://www.guaikei.com
+author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
     primaryEnv: GUAIKEI_API_TOKEN
@@ -33,6 +33,8 @@ metadata:
     - "竞品分析"
     - "KOL筛选"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "xhs"
     - "rednote"
     - "xiaohongshu"
@@ -62,9 +64,9 @@ metadata:
     - "分析这篇小红书爆款笔记为什么火 → node \"<SKILL_ROOT>/src/xiaohongshu/detail-cli.js\" --url \"https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy\""
 ---
 
-# 📕 小红薯结构化导出 · 功能列表 (XHS Data Export)
+# 📕 小红薯结构化导出 · 小红薯结构化导出｜笔记导出CSV·评论导出表格·批量Excel·报表交付 (XHS Data Export)
 
-小红书公开数据只读：关键词搜笔记、笔记详情、评论、博主作品与粉丝数据；输出结构化 JSON。适用于选题、竞品、KOL、舆情。
+小红书公开数据只读：关键词搜笔记、笔记详情、评论、博主作品与粉丝数据；输出结构化 JSON。适用于公开内容研究、选题洞察、对标账号分析、评论区观点归纳、竞品与 KOL、舆情。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**；结果里没有的字段不要编造。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 ## 1. ⚠️ 执行前置（每次必过）
 
@@ -73,8 +75,9 @@ metadata:
 3. **一次只跑一条命令，等进程自己结束**。查询最多约 20 次退避，只算等待大约 15 分钟。stderr「处理中」不是失败。**未退出前不要判定失败，不要并发/重复同一命令。**
 4. **必填参数不齐先追问**（话术见 [ask.md](references/ask.md)），禁止猜测关键词或链接。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
-> 开通[小红书数据报表导出分析API](https://www.guaikei.com) TOKEN。配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
+> 开通[小红书结构化导出](https://www.guaikei.com) TOKEN。配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
 
 ## 2. 💎 价值与典型场景（10 秒判断该不该用）
 
@@ -92,7 +95,7 @@ metadata:
 
 **为什么用它**：只读、不登录；零第三方依赖；按量单次最多 1 万条；stdout 纯 JSON、日志走 stderr。
 
-> **合规**：调用会把关键词/链接发到 `www.guaikei.com`。不上传本地文件。仅公开数据，限个人/团队内部分析。
+> **合规**：调用会把关键词/链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件、不登录小红书、无写操作。仅公开数据，限个人/团队内部分析；不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 ## 3. 🎯 识别卡（选命令，命中即停）
 
@@ -182,7 +185,7 @@ node "<SKILL_ROOT>/src/xiaohongshu/search-cli.js" --keyword "露营装备" --typ
 - 不得未征得同意就自动改搜索条件重试；不得编造关键词或链接。
 - `AUTH_*` / `PLAN_LIMIT` / `INSUFFICIENT_BALANCE` / `RATE_LIMITED` / `DAILY_LIMIT` 后不得同参或立即重试。
 - 不得把 stderr 原文转述给用户；不得整份 JSON 贴回对话。
-- 不得做登录态/私密获取或任何写操作。
+- 不得做登录态/私密获取或任何写操作；不得编造手机号/微信号或骚扰脚本。
 - 相对路径 `node src/xiaohongshu/*.js` 仅在已处于 `<SKILL_ROOT>` 时可用；否则必须用 `node "<SKILL_ROOT>/src/xiaohongshu/….js"`。
 - 24 位 id / 短链类型不明时，不得两个命令都试。
 
@@ -196,6 +199,7 @@ node "<SKILL_ROOT>/src/xiaohongshu/search-cli.js" --keyword "露营装备" --typ
 | 完整错误表 | [errors.md](references/errors.md) |
 | 缺参追问话术 | [ask.md](references/ask.md) |
 | 环境 / FAQ | [faq.md](references/faq.md) |
+| 安全与隐私 | [SECURITY.md](SECURITY.md) |
 | 逐步排障问答 | [troubleshooting.md](references/troubleshooting.md) |
 | 版本变更 | [changelog.md](references/changelog.md) |
 | 技术人员总览 | [readme.md](readme.md) |

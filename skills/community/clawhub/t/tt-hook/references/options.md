@@ -1,4 +1,4 @@
-# TikTok 数据技能 · 参数与字段
+# TikTok文案钩子 · 参数与字段
 
 所有命令在技能根目录执行。stdout 是一份 JSON 信封，日志在 stderr。字段以 `assets/*.schema.json` 为准。
 

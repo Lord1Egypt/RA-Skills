@@ -885,6 +885,9 @@ def _verify_one_impl(
             }
         elif ctx:
             out["checks"]["citation_contexts"] = {"ran": True, "cited_by": ctx.get("cited_by", 0)}
+            # v7.2.0 F82：逐条语句立场分类（scite 对标；advisory 绝不改判定）
+            ctx["statement_classes"] = _ROOT.classify_contexts_batch(
+                ctx.get("samples") or [])
             out["citation_contexts"] = ctx
             n = ctx["cited_by"]
             cov = ctx.get("coverage", 0)

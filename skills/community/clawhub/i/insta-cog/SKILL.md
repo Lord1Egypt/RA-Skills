@@ -29,7 +29,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -41,7 +40,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -150,14 +148,15 @@ CellCog can create content in various aesthetics:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for short-form video production.** Even short videos run the full production pipeline; campaign coherence needs depth.
+**Use `chat_mode="agent"` (the default `"core"` tier) for short-form video production.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Reels, TikToks, campaign series | `chat_mode="agent", chat_tier="max"` |
+| Reels, TikToks, campaign series | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Single throwaway clips | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — short-form video production runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — short-form video production runs in Agent mode.
 
 ---
 

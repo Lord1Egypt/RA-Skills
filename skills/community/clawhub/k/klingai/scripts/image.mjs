@@ -17,7 +17,8 @@ const IMAGE_40_RESOLUTIONS = ['2k', '4k', '8k'];
 const LONG_RESOLUTIONS = ['1k', '2k'];
 const LONG_LENGTHS = ['short', 'medium', 'long'];
 const LONG_IMAGE_TYPES = ['refer_image', 'style_refer_image', 'subject_refer_image'];
-const IMAGE_40_ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3', '21:9', 'auto'];
+const IMAGE_GEN_ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3', '21:9'];
+const IMAGE_40_ASPECTS = [...IMAGE_GEN_ASPECTS, 'auto'];
 
 function normalizeModelName(v) {
   return String(v || '').trim();
@@ -597,12 +598,18 @@ export async function main() {
           `Too many refs for generations / 参考图与主体总数超限: max 10 (current ${imageInputs.length + elementIds.length})`,
         );
       }
+      const genAspect = String(args.aspect_ratio || '16:9').trim().toLowerCase();
+      if (!IMAGE_GEN_ASPECTS.includes(genAspect)) {
+        throw new Error(
+          `Invalid --aspect_ratio for ${modelName} / 该模型宽高比须为: ${IMAGE_GEN_ASPECTS.join(', ')}`,
+        );
+      }
       const payload = {
         model_name: modelName,
         prompt: args.prompt,
         negative_prompt: args.negative_prompt || '',
         n: parseInt(args.n || '1', 10),
-        aspect_ratio: args.aspect_ratio || '16:9',
+        aspect_ratio: genAspect,
         resolution: args.resolution || '1k',
         callback_url: '',
       };
@@ -625,7 +632,12 @@ export async function main() {
     }
 
     const hasRefImage = imageInputs.length > 0;
-    const requestedAspect = (args.aspect_ratio || '').toLowerCase();
+    const requestedAspect = String(args.aspect_ratio || '').trim().toLowerCase();
+    if (requestedAspect && !IMAGE_40_ASPECTS.includes(requestedAspect)) {
+      throw new Error(
+        `Invalid --aspect_ratio / 画面宽高比须为: ${IMAGE_40_ASPECTS.join(', ')}`,
+      );
+    }
     if (requestedAspect === 'auto' && !hasRefImage) {
       throw new Error(
         'Invalid --aspect_ratio auto / 无参考图时不支持 auto，请指定 16:9 等固定比例，或提供 --image',

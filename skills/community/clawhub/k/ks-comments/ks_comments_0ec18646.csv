@@ -1,0 +1,17 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+0ec186463a344c2fa32f2a0755cc448d,3xqqb55up2wd79g,#克拉斯 #收割机 #克拉斯收割机 #克拉斯580,10,75,,6537,依兰配件太全,1,6,1,2,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xqqb55up2wd79g,1188668549292,,快手用户1711704944230,3xk6aia4bzgvwp6,,[赞][赞][赞],0,2026-10-23 19:28:19
+3xqqb55up2wd79g,1187484536660,,浪子ཉི༗࿆佛心,3xi3ywp63wubz4e,,[赞][赞][赞],0,2026-10-18 16:58:54
+3xqqb55up2wd79g,1186568066950,,花开花落06806,3x2xp4zv3e89uve,,[666][666][666],0,2026-10-16 16:00:38
+3xqqb55up2wd79g,1186508923012,,富航油漆厂家拼搏的小女人,3xepkbnad2wrdrw,,"🍁✍🏻
+一声问候很简单，其实就是送平安，往事回味是昨天，幸福快乐是今天，锦上添花是明天，平安健 康每一天[合十]
+🎼🌹上
+🎼🍄午
+🎼💃🏾好！",0,2026-10-16 09:53:27
+3xqqb55up2wd79g,1186401114338,,快乐每一天39701,3x8gsvwv2s2au39,,[火][火][火][火],0,2026-10-15 19:55:17
+3xqqb55up2wd79g,1186401091821,,快乐每一天39701,3x8gsvwv2s2au39,,[赞][赞][赞],0,2026-10-15 19:55:12
+3xqqb55up2wd79g,1186684424554,1186508923012,依兰配件太全,3xtguaxw46jcfgg,富航油漆厂家拼搏的小女人,开心每一天,0,2026-10-16 20:53:28

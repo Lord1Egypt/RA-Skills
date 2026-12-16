@@ -1,7 +1,7 @@
 ---
 name: koopje-search
 description: Search koopje.ai for Belgian second-hand deals and auctions.
-version: 1.0.26
+version: 1.0.28
 author: Lukas, koopje.ai
 license: MIT
 metadata:
@@ -17,7 +17,7 @@ metadata:
 
 Search ~550k Belgian second-hand listings and live auctions via the
 koopje.ai REST API. The index aggregates 2dehands.be, auction houses,
-Troc.com, Think Twice, De Striep Promo, Marktplaats, Zoekertjes.be and Belgian car dealers, plus user ads:
+Troc.com, Think Twice, De Striep Promo, Marktplaats, Zoekertjes.be and Belgian car dealers:
 
 | source | what it is |
 |---|---|
@@ -29,7 +29,6 @@ Troc.com, Think Twice, De Striep Promo, Marktplaats, Zoekertjes.be and Belgian c
 | `marktplaats` | Belgian listings on Marktplaats.nl |
 | `zoekertjes` | free classifieds on Zoekertjes.be |
 | `kringwinkel` | Kringwinkel.be thrift webshop (fixed price) + veilingsite (auction lots); one source, `listing_type` splits them |
-| `user` | user-submitted own ads (live at `https://koopje.ai/<category>/<slug>-<id>`, 30-day expiry) |
 | car-dealer domains | Belgian cars carry their dealer/platform as source: `autoscout24.be`, `gocar.be`, `mazdastock.be`, `vroom.be`, `autohero.com`, `irisautocenter.be`, `autocadre.com` (resolved from listings, never the aggregator) |
 | auction-house slugs | auction lots carry their house as source: `alleveilingen`, `vavato`, `troostwijk`, `auctelia`, `belga-veilingen`, `vlavem`, `auctionport`, `openbare-verkopen`, `bopa`, `hammertime`, `veilbalie`, `komerco`, `lussis`, `bell-auction`, `industrial-auctions`, `appelboom`, `auctim`, `surplex` (house name also in `seller_name`) |
 
@@ -80,6 +79,11 @@ Key parameters (full list in `references/api.md`):
 
 ### Other endpoints
 
+- `GET /v1/auctions?q=&sources=vavato,troostwijk&sort=ending&limit=12` —
+  auction-level browse grouped from lots that carry an `auction_id`.
+  Sort: `ending`, `newest`, `lots`. Use `GET /v1/auctions/lots?key=...`
+  for the lots inside one auction. Houses without auction metadata appear
+  only in `/v1/search`.
 - `GET /v1/similar?url=<listing-url>&limit=12` — visually/semantically
   similar listings; url must be a listing already in the index.
 - `POST /v1/agent` — the website agent as an API: JSON body
@@ -92,10 +96,10 @@ Key parameters (full list in `references/api.md`):
 - `GET /v1/stats` — per-source listing counts; good connectivity check.
 - MCP (Claude/Cursor/ChatGPT): hosted endpoint `https://koopje.ai/mcp`
   (Streamable HTTP, JSON-RPC 2.0) with your Bearer key — tools
-  `search_listings`, `find_similar`, `get_listing`, `corpus_stats`,
-  `list_reminders`, `create_reminder`, `update_reminder`,
-  `delete_reminder`, `get_profile`, `list_saved`, `save_listing`,
-  `remove_saved`, `send_feedback` (noauth, max 5/hour; the matching
+  `search_listings`, `search_auctions`, `get_auction`, `find_similar`,
+  `get_listing`, `corpus_stats`, `list_reminders`, `create_reminder`,
+  `update_reminder`, `delete_reminder`, `get_profile`, `list_saved`,
+  `save_listing`, `remove_saved`, `send_feedback` (noauth, max 5/hour; the matching
   `POST /v1/feedback` API route is also anonymous) — same index and auth
   semantics as above.
   Search works anonymously. The reminder/profile tools require login:
@@ -119,32 +123,22 @@ Key parameters (full list in `references/api.md`):
   `{"url": ..., "title": ..., "price_value": ..., "price_text": ...,
   "thumbnail_url": ..., "source": ..., "location": ...}` (idempotent),
   `POST /v1/saved/remove` with `{"url": ...}`.
-- Own listings (need the user's key): `POST /v1/listings` with
-  `{title, location, own: true}` plus `description, price_value,
-  category, source_url, images[]` (base64, max 5) → `{id, url}`;
-  `POST /v1/listings/fetch-url` to prefill from an ad link;
-  `POST /v1/listings/draft` with `{url, own: true}` for an unindexed
-  draft → `POST /v1/listings/publish` with `{id, ...overrides}`;
-  `GET /v1/listings/mine`, `POST /v1/listings/remove|renew`.
-  Full fields in `references/api.md`.
 
 ## Safety
 
 This skill is **read-only by default**. The saved-listing and
 herinnering endpoints change the user's account (a reminder sends
 recurring email); call them **only** when the user explicitly asks for
-that action, and ask for confirmation before creating or deleting a
-reminder. The own-listing endpoints publish/remove public ads: ask for
-confirmation before `POST /v1/listings/publish`,
-`.../remove`, `.../renew` or `POST /v1/saved/remove`. Never publish,
-renew or remove a listing on your own initiative.
+that action, and ask for confirmation before creating, deleting or
+removing a reminder or saved listing. Never change account data on your
+own initiative.
 
 ## Reading results
 
 `results[]` items carry: `url`, `title`, `description` (short snippet),
 `price_value` + `price_text` (null when bidding/no price), `location`
 (city), `source` (actual origin: `2dehands`, `trader`, `troc`,
-`thinktwice`, `strieppromo`, `marktplaats`, `zoekertjes`, `user` (own ads at `koopje.ai/<category>/…`), a car-dealer domain (`autoscout24.be`,
+`thinktwice`, `strieppromo`, `marktplaats`, `zoekertjes`, a car-dealer domain (`autoscout24.be`,
 `gocar.be`, …), or an auction-house slug — `alleveilingen`,
 `vavato`, `troostwijk`, `auctelia`, `belga-veilingen`, `vlavem`, `auctionport`,
 `openbare-verkopen`, `bopa`, `hammertime`, `veilbalie`, `komerco`,

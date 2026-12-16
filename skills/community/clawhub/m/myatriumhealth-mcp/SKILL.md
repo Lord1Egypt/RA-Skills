@@ -4,7 +4,7 @@ description: >-
   Read MyAtriumHealth (Atrium Health's Epic MyChart patient portal) — test
   results, medications, allergies, immunizations, health issues, visits, goals
   — from a shell with the fpx CLI (@fetchproxy/cli), by relaying requests
-  through your signed-in Chrome tab. Use when you want your MyChart data in a
+  through your signed-in browser tab. Use when you want your MyChart data in a
   script or one-shot without running the myatriumhealth-mcp server.
 ---
 
@@ -23,13 +23,10 @@ account.
 
 ## One-time setup
 
-    npm i -g @fetchproxy/cli          # also needs the ContextMint Bridge extension
-
-ContextMint Bridge comes from
-https://github.com/nullnet-app/contextmint-bridge/releases (Chrome: load the `chrome`
-zip unpacked; use Chrome for now — Safari will ship inside the ContextMint app, which
-has no public download yet). It is the fetchproxy extension renamed, same maintainer;
-source is public there — build it, or verify a zip with `shasum -a 256 -c <zip>.sha256`.
+The shared fpx setup (installing the CLI and the ContextMint Bridge extension,
+pairing with an 8-digit `XXXX-XXXX` code, exit codes, and what `fpx health` can and
+cannot see) is in [`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The MyAtriumHealth-specific part:
 
 Create the profile with its **full scope declared up front** — widening scope later
 invalidates the grant and forces a re-pair:
@@ -40,9 +37,9 @@ invalidates the grant and forces a re-pair:
       --cookie '__RequestVerificationToken_L215YXRyaXVtaGVhbHRo0' \
       --cookie '_Host-MyChartLocale' --cookie 'MYCPERS' --cookie 'p-MYC-LBPersistence' \
       --capture-header 'cookie@my.atriumhealth.org'
+    fpx pair -p myatriumhealth --subdomain my   # approve the pair code in ContextMint Bridge
 
-Then sign in to MyAtriumHealth in Chrome and run any command below. The first one
-prints a pair code — approve it in the ContextMint Bridge popup. The trust persists.
+Then sign in to MyAtriumHealth in the browser. The trust persists.
 
 ## Use it
 
@@ -79,10 +76,10 @@ checks emptiness first and returns `2` with the real remedy (exit `1` means sign
 
 ## Exit codes (fpx)
 
-`0` ok · `1` usage · `2` bridge unavailable (extension not connected, or pairing not
-approved) · `3` bot wall · `4` upstream HTTP error.
-
-Data goes to stdout, pair codes and status to stderr — so `| jq` stays clean.
+See [`references/fpx-setup.md`](references/fpx-setup.md) §4. Data goes to stdout, pair
+codes and status to stderr — so `| jq` stays clean. When a call fails, `fpx pair -p
+myatriumhealth --subdomain my` makes a real round trip and says which part is missing;
+`fpx health` cannot (it never connects to the bridge).
 
 ## Messages
 

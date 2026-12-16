@@ -1,10 +1,10 @@
 ---
 name: phosor-ai-skills
-description: Create videos with MiniMax H3 or Turbo (text-to-video, image-to-video, and reference-to-video) through Phosor AI, then use the same skill for images, speech, LLM chat (Qwen3.8 27B, OpenAI-compatible), LoRA workflows, and e-commerce product or model photography. Use when the user wants to create MiniMax H3 video from text, images, or references, compare Standard and Turbo, use the Phosor API, generate images or speech, chat with or call the Qwen3.8 27B LLM, use a custom LoRA, create e-commerce photography, or manage generation jobs.
+description: Create videos with MiniMax H3 or Turbo (text-to-video, image-to-video, and reference-to-video) through Phosor AI, then use the same skill for images, speech, LLM chat (Qwen4-35B-A3B, OpenAI-compatible), LoRA workflows, and e-commerce product or model photography. Use when the user wants to create MiniMax H3 video from text, images, or references, compare Standard and Turbo, use the Phosor API, generate images or speech, chat with or call the Qwen4-35B-A3B LLM, use a custom LoRA, create e-commerce photography, or manage generation jobs.
 license: MIT-0
 metadata:
   author: phosor.ai
-  version: "1.4.6"
+  version: "1.4.7"
   api_version: "v1.3.0"
   homepage: https://phosor.ai
 ---
@@ -19,7 +19,7 @@ For detailed API endpoints, parameters, pricing, and limits, see [references/api
 
 Before preparing or troubleshooting an MiniMax H3 prompt, read [references/h3-prompt-guide.md](references/h3-prompt-guide.md). It covers actual dialogue versus camera/visual text, silence, reference/voice binding and enhancement preview.
 
-Submit the original prompt. Every MiniMax H3 video submission performs mandatory prompt processing, including structured input; there is no opt-out. If enhancement fails, generation continues with the original prompt, media, parameters and request ID. Enhancement failure alone does not cause a refund; independent validation and generation failures retain their own error handling. Previews cannot bypass submission checks or lock the later execution text. The optional `avoid_model_limitations` boolean defaults to `false` and controls adaptation only. The optional `unrestricted_enhancement` boolean (default `false`, CLI `--unrestricted-enhancement`) runs processing on an open model that does not refuse mature or sensitive creative themes; use it only when the user asks for it or the default processing refuses a legitimate creative prompt. Safety checks are unchanged.
+Submit the original prompt. Every MiniMax H3 video submission performs mandatory prompt processing, including structured input; there is no opt-out. If enhancement fails, generation continues with the original prompt, media, parameters and request ID. Enhancement failure alone does not cause a refund; independent validation and generation failures retain their own error handling. Previews cannot bypass submission checks or lock the later execution text. The optional `avoid_model_limitations` boolean defaults to `false` and controls adaptation only.
 
 ## Usage and billing
 
@@ -81,9 +81,9 @@ Use an exact model ID. Each MiniMax H3 mode has a Standard and Turbo variant; Tu
 
 Choose Standard or Turbo from the exact model ID before submitting. MiniMax H3 output is 24fps and billed per output second; see the pricing section for current rates.
 
-## LLM chat — Qwen3.8 27B
+## LLM chat — Qwen4-35B-A3B
 
-`qwen3.8-27b` is a text model (category LLM) behind the OpenAI-compatible
+`qwen4-35b-a3b` is a text model (category LLM) behind the OpenAI-compatible
 `POST /api/v1/chat/completions`. Unlike the generation models it is **synchronous**:
 the answer is in the response (or the SSE stream) — there is no `request_id`, `status` or `result` step.
 
@@ -108,8 +108,8 @@ Rules an agent must follow:
 - Send only the documented fields (`model`, `messages`, `max_tokens`, `temperature`, `top_p`, `stop`,
   `stream`, `stream_options`, `response_format`, `tools`, `tool_choice`, `enable_thinking`, `seed`,
   `presence_penalty`, `frequency_penalty`, `n`=1, `user`). Any other field returns `400 invalid_request`.
-- Limits: 48K-token context, `max_tokens` 1–8192 (default 1024), at most 2 images per request.
-- Cost: USD 0.2125 per 1M input tokens and USD 1.275 per 1M output tokens (212.5 / 1275 credits).
+- Limits: 64K-token context, `max_tokens` 1–8192 (default 1024), at most 2 images per request.
+- Cost: USD 0.03 per 1M input tokens and USD 0.18 per 1M output tokens (30 / 180 credits).
   Credits for the estimated input plus `max_tokens` are reserved up front, then settled to actual use —
   keep `max_tokens` close to what you need. Thinking tokens are billed as output. Read
   `usage.credits_charged` from the response.
@@ -122,7 +122,7 @@ Direct HTTP (any OpenAI SDK works with `base_url="https://phosor.ai/api/v1"`):
 ```bash
 curl https://phosor.ai/api/v1/chat/completions \
   -H "Authorization: Bearer $PHOSOR_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model":"qwen3.8-27b","messages":[{"role":"user","content":"Hello"}],"max_tokens":256,"stream":true}'
+  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"Hello"}],"max_tokens":256,"stream":true}'
 ```
 
 Full field, streaming and error reference: [references/api.md](references/api.md#chat-completions-llm).
@@ -150,7 +150,7 @@ Read [generation examples](references/generation-examples.md) for copyable video
 | `lora-status` | Get LoRA upload/import status | `lora_id` |
 | `save-lora` | Activate a LoRA (extends expiry to 7 days) | `lora_id`, `--name` |
 | `delete-lora` | Delete a LoRA model | `lora_id` |
-| `chat` | Chat with the Qwen3.8 27B LLM (OpenAI-compatible, synchronous; `--stream` for SSE) | `prompt`, `--system`, `--messages`, `--image`, `--model`, `--max-tokens`, `--temperature`, `--top-p`, `--stop`, `--seed`, `--json-mode`, `--tools`, `--tool-choice`, `--thinking`, `--stream` |
+| `chat` | Chat with the Qwen4-35B-A3B LLM (OpenAI-compatible, synchronous; `--stream` for SSE) | `prompt`, `--system`, `--messages`, `--image`, `--model`, `--max-tokens`, `--temperature`, `--top-p`, `--stop`, `--seed`, `--json-mode`, `--tools`, `--tool-choice`, `--thinking`, `--stream` |
 | `submit-tts` | Submit a text-to-speech job (Qwen3-TTS) — keys off `text`, not a prompt | `text`, `--speaker`, `--language`, `--seed`, `--temperature`, `--top-p`, `--top-k`, `--repetition-penalty` |
 | `models` | List available video/image models (static offline reference) | — |
 | `studio-features` | List Image Studio endpoints, fields, billing (static offline reference) | — |
@@ -445,7 +445,7 @@ configuration is not proof of submission availability or successful delivery.
 
 | Model | Input | Output | Input credits | Output credits |
 |-------|-------|--------|---------------|----------------|
-| `qwen3.8-27b` | $0.2125 | $1.275 | 212.5 | 1275 |
+| `qwen4-35b-a3b` | $0.03 | $0.18 | 30 | 180 |
 
 Billed on actual `usage` (cached input at the input rate, thinking tokens as output);
 each response reports `usage.credits_charged`.

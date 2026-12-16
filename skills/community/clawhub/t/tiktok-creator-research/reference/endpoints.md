@@ -20,7 +20,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /tiktok/post/{id}`
 - **What:** Retrieve TikTok video details. Returns TikTok's detail record for one video by video id. `itemInfo.itemStruct` holds the video's description, the author's profile and the author's statistics (such as followers, following and hearts) along with the rest of TikTok's video object; `shareMeta` holds the share title and description.
-- **Params:** `id` (string, **required**) — TikTok video id
+- **Params:** `id` (string, **required**) — TikTok video id: the number after /video/ in the video URL, up to 19 digits. Anything else is a 400.
 
 ### `tiktok_posts`
 

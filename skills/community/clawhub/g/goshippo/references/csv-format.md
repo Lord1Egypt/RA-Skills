@@ -8,6 +8,8 @@
 
 This document defines the CSV column format for batch shipment processing.
 
+**Personal data.** A batch file holds the sender's and each recipient's name, address, and often email address and phone number. Processing the file sends those details to Shippo's API, and Shippo passes them to each carrier to rate, buy and deliver the labels. Tell the user this before processing a file.
+
 ---
 
 ## Required Columns

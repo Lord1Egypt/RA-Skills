@@ -6,29 +6,7 @@
 
 使用 `StartupUri` 自动开主窗口的项目，将这一步移入正常启动分支，烟测分支只打开列入烟测的窗口。下例的 `InitializeSmokeServices` 代表应用已有的配置和备份服务初始化入口。将两个路径传到实际读写层，覆盖便携模式及自定义备份位置。随附的启动脚本为每次运行建立并清理独立临时目录。
 
-```csharp
-protected override void OnStartup(StartupEventArgs e)
-{
-    if (e.Args.Contains("--smoke"))
-    {
-        InSmoke = true;
-        ShutdownMode = ShutdownMode.OnExplicitShutdown; // 关闭第一扇测试窗口后仍能布局下一扇
-        var data = Directory.CreateTempSubdirectory("xxx-smoke-data-");
-        InitializeSmokeServices(data.FullName, Path.Combine(data.FullName, "backups"));
-        // 等消息循环可处理布局后再执行，避免验证未初始化的窗口。
-        Dispatcher.BeginInvoke(() => RunSmoke(), DispatcherPriority.ApplicationIdle);
-        return;
-    }
-
-    if (!TryOwnInstance(TimeSpan.Zero))
-    {
-        Shutdown(ForwardToRunningInstance(e.Args) ? 0 : 1);
-        return;
-    }
-    base.OnStartup(e);
-    // …正常启动：加载用户配置和主题，接入托盘、热键等…
-}
-```
+将 [SmokeStartup.cs](../templates/SmokeStartup.cs) 中的 OnStartup 合入 App 类，替换服务初始化、单实例和转发入口。
 
 普通启动示例采用[单实例锁](window-lifecycle.md#双击-exe-之后忙碌光标长时间旋转)。`ForwardToRunningInstance` 代表项目已有的唤起或参数转发入口。仅需拒绝重复打开的产品可直接退出第二个实例。需要接管旧实例时沿用项目的重启交接协议。
 
@@ -64,26 +42,17 @@ private void RunSmoke()
 }
 ```
 
-[共用烟测脚本](../templates/test-release-smoke.ps1.txt)在本次运行的临时目录读取标记。进程须按时退出，标记去除首尾空白后须为大写 `OK`，明确非零的退出码一律失败。接入时让程序完成窗口布局和该包需要的资源、原生依赖检查后再写成功标记。
+[烟测脚本](../templates/test-release-smoke.ps1.txt)检查超时、退出码和临时目录中的 `OK` 标记（大写，忽略首尾空白）。完成窗口布局、资源与原生依赖检查后再写标记并以 0 退出。
 
 ## 布局与交互验证
 
-按[默认界面范围](../SKILL.md#验证与交付)走受影响的正常入口。以下测量按故障选择，已有记录覆盖的条件可直接引用。
+从[正常入口](../SKILL.md#验证与交付)核对目标行标识、文字、可见边界与操作。移除样例确认断言会失败。单选双击只接受左键命中当前列表的选中行，用 ItemsControl.ContainerFromElement 回溯 OriginalSource；空白、滚动条和表头不应提交。
 
-- 布局依赖列表内容时，使用已知记录，先核对目标行的标识和文字再测量边界。新建或修改测试断言时，移走预期记录确认检查会失败。空列表另用空状态提示作为断言。
-- 单选列表支持双击确认时，在 `MouseDoubleClick` 中检查 `ChangedButton` 为左键，并用 `ItemsControl.ContainerFromElement` 从 `OriginalSource` 找到当前列表的项容器。只在命中选中行时调用已有的确认逻辑。验收时先预选一项，左键双击列表空白处、右键双击选中行均应保持对话框打开，再左键双击另一行，核对返回的是该行。
-- 改了工作区探测或窗口定位时，从正常入口打开窗口，覆盖探测成功与失败。将标题栏和主按钮的屏幕矩形与所在显示器的 `rcWork` 比较，确认操作区可达。构造测试数据时，使用已知的工作区物理高度乘以 96 再除以窗口 DPI。例如工作区高 696 物理像素、DPI 为 144，对应 464 DIP。实际验收使用该显示器的工作区。
-- 窄窗跨 DPI 复验用实际显示缩放，例如 100% 和受支持的 200%。每次记录窗口的 `ActualWidth` / `ActualHeight`、`VisualTreeHelper.GetDpi` 和该屏幕的 `rcWork`。排查原生命中或窗口边界时，可另用 `GetDpiForWindow` 核对 HWND 的 DPI。相同的外窗 DIP 尺寸也要逐档确认内容区实际布局。
-- 打开会占用空间的工具栏、查找替换或条件字段，测量正文或编辑区实际可见高度，再检查可见行数、滚动及关键按钮能否操作。报告每个已测缩放和窗口状态，注明未测项。
-- 结合绑定、祖先约束与实际布局核对覆盖，确认用户能操作目标控件。
-
-布局修法见 [小屏对话框](window-layout.md#对话框在小屏上确定按钮跑到任务栏底下)和[长译文控件](window-layout.md#德语界面上控件被挤没)。
+验证定位成功与失败两条路径，对照目标屏 rcWork 检查标题栏和主按钮。用实际缩放测窄窗，记录 ActualWidth、ActualHeight、DPI 和可见行数。展开工具栏或条件字段后检查滚动与键盘可达性。参见[小屏对话框](window-layout.md#对话框在小屏上确定按钮跑到任务栏底下)。
 
 ### harness 初始化与副作用
 
-- 样例配置先完成正常启动需要的归一化，例如将跟随系统语言解析成具体 locale。构造/Loaded 中的 `SelectionChanged`、`Checked` 等事件不能把初始化误当成用户操作，触发写盘、重启或弹窗。
-- 意外关闭的诊断见 [应用突然消失](window-lifecycle.md#应用突然消失没留下任何日志)；窗口布局结果统一按 smoke 断言。
-- 全屏覆盖窗、热键与输入钩子会影响真实桌面。harness 默认跳过不相关的系统集成；必须验证时使用隔离模式，并沿用相应窗口创建前的初始化。覆盖窗线程的初始化见[Windows 窗口幽灵化](shell-input.md#整个桌面点不动只有杀掉桌面窗口管理器才恢复)。
+按正常入口解析 locale 和主题，初始化回填禁止保存。隔离配置目录，跳过无关的全屏窗、热键和钩子。测试这些集成时保留实际初始化顺序并确保清理。
 
 ## 分段计时探针：定位启动耗时
 

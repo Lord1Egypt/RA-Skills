@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**31 endpoints across 5 platform group(s).**
+**32 endpoints across 5 platform group(s).**
 
-## Airbnb (7)
+## Airbnb (8)
 
 ### `airbnb_host`
 
@@ -31,7 +31,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `airbnb_room`
 
 - **HTTP:** `GET /airbnb/room/{id}`
-- **What:** Get Airbnb room. Returns the public details of one Airbnb listing by room id: title, description, property type, location and coordinates, guest capacity, amenities, price and price per night, rating, review count, host, and the Superhost and Guest Favorite flags. Some fields are present only when Airbnb exposes them for the listing.
+- **What:** Get Airbnb room. Returns the public details of one Airbnb listing by room id: title, description, property type, location and coordinates, guest capacity, amenities, price and price per night, rating, review count, host, and the Superhost and Guest Favorite flags. Some fields are present only when Airbnb exposes them for the listing. `details` returns the room page's embedded listing node exactly as Airbnb serves it (rating-category breakdown, co-hosts and host information, the long description, grouped amenities, highlights, house rules, safety and property notes, location, sleeping arrangements, overview and the photo tour); `property_type_code` and `space_type` are Airbnb's enum values.
 - **Params:** `id` (string, **required**) — Room id
 
 ### `airbnb_room_calendar`
@@ -49,8 +49,14 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `airbnb_search`
 
 - **HTTP:** `GET /airbnb/search`
-- **What:** Search Airbnb stays. Searches public Airbnb stays for a location, with optional check-in and check-out dates, adult count, currency and page. Pass `ne_lat`, `ne_lng`, `sw_lat` and `sw_lng` to bound the search to a map area. Each result has the listing id, title, URL, location and coordinates, price and price per night, rating, review count, host, and the Superhost and Guest Favorite flags.
-- **Params:** `adults` (integer, optional) — Adult guests; `check_in` (string, optional) — Check-in date; `check_out` (string, optional) — Check-out date; `currency` (string, optional) — Currency for bounded map search; `location` (string, **required**) — Location; `ne_lat` (number, optional) — Northeast latitude for bounded map search; `ne_lng` (number, optional) — Northeast longitude for bounded map search; `page` (integer, optional) — 1-based page; `sw_lat` (number, optional) — Southwest latitude for bounded map search; `sw_lng` (number, optional) — Southwest longitude for bounded map search; `zoom` (integer, optional) — Map zoom for bounded map search
+- **What:** Search Airbnb stays. Searches public Airbnb stays for a location, with optional check-in and check-out dates, adult count, currency and page. Pass `ne_lat`, `ne_lng`, `sw_lat` and `sw_lng` to bound the search to a map area. Narrow the results with the filter params (price range and basis, room types, tags, Instant Book, amenities, bedrooms, beds, bathrooms, bathroom privacy, neighborhoods, pets, Guest Favorite, top-tier stays, property type groups, host languages); each was confirmed honoured by a live replay, and `airbnb-search-filters` lists the values for a location. Each result has the listing id, title, URL, location and coordinates, price and price per night, rating, review count, host, and the Superhost and Guest Favorite flags.
+- **Params:** `adults` (integer, optional) — Adult guests; `amenities` (string, optional) — Comma separated amenity ids from airbnb-search-filters; `bathroom_privacy` (string, optional) — Bathroom privacy: ENSUITE; `check_in` (string, optional) — Check-in date; `check_out` (string, optional) — Check-out date; `currency` (string, optional) — Currency for bounded map search; `guest_favorite` (boolean, optional) — Guest favorite homes only; `host_languages` (string, optional) — Comma separated host language codes such as en, es, ja; `ib` (boolean, optional) — Instant Book only; `kg_and_tags` (string, optional) — Comma separated knowledge-graph tags such as Tag:789 (see airbnb-search-filters); `l2_property_type_ids` (string, optional) — Comma separated property type group ids: 1, 2 or 3; `location` (string, **required**) — Location; `min_bathrooms` (integer, optional) — Minimum bathrooms; `min_bedrooms` (integer, optional) — Minimum bedrooms; `min_beds` (integer, optional) — Minimum beds; `ne_lat` (number, optional) — Northeast latitude for bounded map search; `ne_lng` (number, optional) — Northeast longitude for bounded map search; `neighborhood_ids` (string, optional) — Comma separated neighborhood UUIDs from airbnb-search-filters; `page` (integer, optional) — 1-based page; `pets` (integer, optional) — Number of pets; pet-friendly stays only when set; `price_filter_input_type` (integer, optional) — Price basis: 0 nightly price (default) or 2 trip price; `price_max` (integer, optional) — Maximum price per night (per trip with price_filter_input_type=2); `price_min` (integer, optional) — Minimum price per night (per trip with price_filter_input_type=2); `room_types` (string, optional) — Comma separated room types: Entire home/apt, Private room, Hotel room, Shared room; `sw_lat` (number, optional) — Southwest latitude for bounded map search; `sw_lng` (number, optional) — Southwest longitude for bounded map search; `tier_ids` (string, optional) — Comma separated tier ids from airbnb-search-filters (2 is top-tier stays); `zoom` (integer, optional) — Map zoom for bounded map search
+
+### `airbnb_search_filters`
+
+- **HTTP:** `GET /airbnb/search-filters`
+- **What:** Get Airbnb search filters for a location. Returns the filter panel Airbnb's own search page shows for a location, exactly as Airbnb sends it: the unfiltered result total, the price range and histogram, and every filter section with each option and the search param key and value it applies (room types, amenities with ids, neighborhoods with UUIDs, property type groups, host languages, booking options, knowledge-graph tags). `filter_keys` is the exact set of filter params `airbnb-search` accepts: price_min, price_max, price_filter_input_type, room_types, kg_and_tags, ib, amenities, min_bedrooms, min_beds, min_bathrooms, bathroom_privacy, neighborhood_ids, pets, guest_favorite, tier_ids, l2_property_type_ids and host_languages. Neighborhoods and price ranges depend on the location.
+- **Params:** `currency` (string, optional) — ISO-4217 currency code for the price range; `location` (string, **required**) — Location
 
 ## Agoda (8)
 
@@ -63,7 +69,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `agoda_activity_detail`
 
 - **HTTP:** `GET /agoda/activities/{activity_id}`
-- **What:** Get Agoda activity detail. Returns full activity detail from Agoda: title, description, stated duration, categories, and content images.
+- **What:** Get Agoda activity detail. Returns full activity detail from Agoda: title, description, stated duration, categories, and content images; the `details` object additionally returns the whole upstream activity object as the activity page requests it (representative offer with its pricing summary, currency and per-booking totals, loyalty offers, promo codes and badges, cancellation policy, offer matrices, content sections such as highlights, itinerary, inclusions, operating hours and ticketing, review summary, supported languages, badges and activity highlights). Prices are 0 with an empty currency for a dateless request, as Agoda returns them.
 - **Params:** `activity_id` (string, **required**) — Numeric Agoda activity id, from a prior activities search call's activity_id field
 
 ### `agoda_flights_itinerary_amenities`
@@ -94,7 +100,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `agoda_hotel_detail`
 
 - **HTTP:** `GET /agoda/hotels/{property_id}`
-- **What:** Get Agoda hotel detail. Returns full hotel detail from Agoda: identity (name, any former name), an accommodation type code, address (street address, postal code, city, country), guest rating, a main photo, room count, hotel chain id, a long and short description, and short-form policy statements (minimum age, adult/child definitions, extra-bed and additional-room booking policy).
+- **What:** Get Agoda hotel detail. Returns full hotel detail from Agoda: identity (name, any former name), an accommodation type code, address (street address, postal code, city, country), guest rating, a main photo, room count, hotel chain id, a long and short description, and short-form policy statements (minimum age, adult/child definitions, extra-bed and additional-room booking policy). The `content` object additionally returns the rest of the hotel page's own content request unchanged: reviewScore (combined and per-provider scores, review counts and trend uplift), reviewSummaries, features (feature groups with languages spoken, facilities and services), topics (guest topics with sentiment scores, snippets and images), informationFull (useful-info groups such as check-in times and fees, policies, certificates, sustainability practices, traceability), summaryFull (names, accommodation, full address with area and state, awards, coordinates, rating flags), plus highlights and localInformation, which Agoda returns as null for an anonymous request.
 - **Params:** `property_id` (string, **required**) — Numeric Agoda property id, from a prior search call's property_id field or the id embedded in an Agoda hotel URL
 
 ### `agoda_hotels_search`
@@ -114,7 +120,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `hotels_offers`
 
 - **HTTP:** `POST /hotels/offers`
-- **What:** Get Hotels.com room offers. Returns the public room/unit offer summaries shown for one Hotels.com property and date range, including room labels and non-transactional offer messages. Booking, checkout, payment, and reservation tokens are never returned. property_id is the numeric global property id from a Search response.
+- **What:** Get Hotels.com room offers. Returns the room/unit offers for one Hotels.com property and date range: each unit with its label, size, occupancy, photos and galleries, and its rate plans with price details, amenities, badge and payment policy, plus the unit's feature rows and highlight messages; every other upstream member comes back under extras. property_id is the numeric global property id from a Search response.
 - **Params:** `request` (object, **required**) — Room offers request
 - **REST body:** Send the value of the MCP argument `request` directly as the JSON body; do not wrap it in a `request` property.
 

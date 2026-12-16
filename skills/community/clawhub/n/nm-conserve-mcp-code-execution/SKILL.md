@@ -1,7 +1,7 @@
 ---
 name: mcp-code-execution
 description: Routes multi-tool workflows through MCP servers for large datasets and pipelines
-version: 1.10.3
+version: 1.10.6
 triggers:
   - Bash tool overhead is limiting throughput on data-heavy tasks
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve", "emoji": "\ud83e\udd9e"}}

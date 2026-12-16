@@ -32,6 +32,8 @@ $client = new BsPayClient();
 
 ## H5 / PC 预下单
 
+下面演示普通收银台。需要客户端自选支付宝、微信插件或 Scheme 时，在同一 H5 Request 上增加扩展字段，见[聚合跳转的 PHP 示例](hostingpay-preorder-h5-pc-jump.md#php)。
+
 ```php
 require_once HUIFU_SDK_ROOT . '/request/V2TradeHostingPaymentPreorderH5Request.php';
 
@@ -66,7 +68,13 @@ if (!is_array($envelope) || !isset($envelope['data']) || !is_array($envelope['da
     throw new RuntimeException('SDK响应结构异常，拒绝处理业务结果');
 }
 $response = $envelope['data'];
-$jumpUrl = $response['jump_url'] ?? '';
+$jumpUrl = null;
+if (($response['resp_code'] ?? null) === '00000000') {
+    $jumpUrl = $response['jump_url'] ?? null;
+    if (!is_string($jumpUrl) || $jumpUrl === '') {
+        throw new UnexpectedValueException('已受理的预下单缺少跳转地址');
+    }
+}
 ```
 
 适合场景：
@@ -76,8 +84,8 @@ $jumpUrl = $response['jump_url'] ?? '';
 
 补充说明：
 
-1. 最小必填通常是 `req_date`、`req_seq_id`、`huifu_id`、`trans_amt`、`goods_desc`、`pre_order_type`。
-2. `hosting_data.project_id`、`hosting_data.project_title`、`hosting_data.callback_url`、`notify_url` 属于生产接入高频推荐字段，不建议照着官网最小 demo 再删减。
+1. H5/PC 必填项是 `req_date`、`req_seq_id`、`huifu_id`、`trans_amt`、`goods_desc`、`pre_order_type` 和 `hosting_data`，其中 `project_id`、`project_title` 必填。
+2. 需要页面回跳时提供 `hosting_data.callback_url`，需要支付结果通知时提供 `notify_url`。
 3. `acct_split_bunch`、`biz_info` 属于条件字段，只有在分账、付款人校验、实名限制等场景才补。
 
 ## 抖音直连下单
@@ -200,7 +208,7 @@ $optionalPayload = [
 字段拆分：
 
 1. 最小必填通常是 `req_date`、`req_seq_id`、`huifu_id`、`trans_amt`、`goods_desc`。
-2. 场景必填是 `app_data.app_schema`，否则无法回跳到支付宝小程序链路。
+2. 支付宝小程序专属请求必填 `app_data`，其子表将 `app_schema` 标为 Y，用于支付后返回 App。
 3. `hosting_data`、`acct_split_bunch`、`biz_info`、`alipay_data` 都属于推荐或条件字段，需要根据收银台展示、分账、买家绑定等实际诉求补齐。
 
 ## 微信小程序预下单
@@ -265,13 +273,12 @@ $optionalPayload = [
 
 适合场景：
 
-- 微信小程序支付
-- 业务侧已经完成 `seq_id` 获取、小程序授权和分账配置
+- 示例采用微信自有渠道，通过 Scheme 拉起小程序。该渠道已完成小程序授权、发布和分账配置。
 
 字段拆分：
 
 1. 最小必填通常是 `req_date`、`req_seq_id`、`huifu_id`、`trans_amt`、`goods_desc`。
-2. 场景必填是 `miniapp_data.seq_id`；如果要走 scheme 回跳，再补 `need_scheme=Y`。
+2. 小程序专属请求必填 `miniapp_data` 和其中的 `need_scheme`。通过 Scheme 拉起填 `Y`，自有渠道上送真实 `seq_id`。默认斗拱收银台可省略 `seq_id`。使用汇付微信插件填 `N` 并省略 `seq_id`，返回空 `scheme_code` 属正常情况。
 3. `acct_split_bunch`、`biz_info`、`wx_data.sub_openid` 都属于条件字段，必须来自真实授权或订单上下文，不能照抄 demo 占位值。
 
 ## SDK 调用约束

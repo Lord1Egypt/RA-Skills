@@ -1,0 +1,12 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+03baa53005c64d9c96664017154e617a,3x4rbtaar9a6rxy,#这就叫专业 安装开放粮仓，新款4099按需定制，嘎嘎板正质量，又懂得来啊 #服务三农心系三农,9,22,,5718,克东县，月明农业机械,1,6,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3x4rbtaar9a6rxy,1173401043106,,山东彩钢瓦汽车漆厂家,3xupru7g2cw2sc2,,笑容，点亮每天的序幕；🍂🌸🍂快乐，唤醒灿烂的日出；🍂🌸🍂问候，带去心中的挂念；🍂🌸🍂健康，陪伴前行的脚步。🍂🌸🍂愿：时光不老，我们都好。🍂🌸🍂,1,2026-09-02 08:13:04
+3x4rbtaar9a6rxy,1173378401835,,鄄城县佳联弹簧厂,3xyx8xkm5g52kmk,,[赞][赞][赞],0,2026-09-02 01:57:11
+3x4rbtaar9a6rxy,1173304959875,,（满山的猴子我腚最红✔）,3x7mjnu996q9d92,,质量好还的便宜才能有市场,0,2026-09-01 19:29:42
+3x4rbtaar9a6rxy,1173300878422,,幸福快乐39927,3x428pmxg5r7yyw,,[666][666][666],0,2026-09-01 19:13:24
+3x4rbtaar9a6rxy,1173300862221,,幸福快乐39927,3x428pmxg5r7yyw,,[爱心][爱心][爱心],0,2026-09-01 19:13:20
+3x4rbtaar9a6rxy,1173300843012,,幸福快乐39927,3x428pmxg5r7yyw,,[赞][赞][赞],0,2026-09-01 19:13:15

@@ -29,7 +29,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -41,7 +40,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -153,14 +151,15 @@ Essential documents for founders:
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for legal work.** Legal drafting is quality-critical — the cost of an error far exceeds the cost of deeper reasoning.
+**Use `chat_mode="agent"` (the default `"core"` tier) for legal work.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Contracts, filings, compliance documents | `chat_mode="agent", chat_tier="max"` |
+| Contracts, filings, compliance documents | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Informal summaries of a document you provide | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — legal work runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — legal work runs in Agent mode.
 `chat_mode="team"` for multi-jurisdiction regulatory RESEARCH (research, not drafting).
 
 

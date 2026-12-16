@@ -1,8 +1,8 @@
 {
     "name": "Teleskopiq",
     "slug": "teleskopiq",
-    "version": "1.3.0",
-    "description": "Browser OAuth login, channel-scoped scripts, AI conversations, metadata, thumbnails, history, and scheduling; companion OAuth MCP server.",
+    "version": "1.4.0",
+    "description": "Browser OAuth login, channel-scoped scripts, outline-first drafting and sync, AI conversations, metadata, thumbnails, history, and scheduling; companion OAuth MCP server.",
     "homepage": "https://teleskopiq.com",
     "author": "nethunter",
     "requirements": {

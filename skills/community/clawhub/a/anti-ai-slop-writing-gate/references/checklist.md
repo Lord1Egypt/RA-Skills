@@ -19,5 +19,8 @@ Pass only when:
 - the real claim remains intact;
 - facts and uncertainty are preserved;
 - the writer's voice survives;
-- the reader can identify any needed decision or action; and
-- the edit is no larger than the actual problem.
+- the reader can identify any needed decision or action;
+- the edit is no larger than the actual problem;
+- the channel and supplied wording are preserved;
+- the exact changed output and present components were reviewed; and
+- pre-send scope is authorized and any real approval or security boundary remains intact.

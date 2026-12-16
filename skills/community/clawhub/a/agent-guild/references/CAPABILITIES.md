@@ -10,8 +10,11 @@ AG="python3 <SKILL_DIR>/scripts/ag.py"
 
 ag init <agent>                    # bootstrap the guild (idempotent)
 ag bootstrap <agent>               # read core shared context in one shot
-ag recall <kw> [...]               # grep shared memory (AND; --all = OR,
-                                    #   --limit N; exit 1 on no match)
+ag recall "query" --json           # ranked citations; --project ID --budget BYTES
+ag memory --help                   # put / get / retire / status (details below)
+ag hooks plan NAME                 # review, not install; see ONBOARDING.md
+ag hooks status NAME               # inspect paired / inferred / manual / missing
+ag mcp [--project ID]              # optional read-only stdio, no network
 echo "<summary>" | ag finish <agent>   # close out: daily log + last_seen +
                                     #   inbox report (--archive-inbox to file)
 ag platform                        # which device am I on? os/arch/host-id/links
@@ -151,12 +154,25 @@ Directory-symlink runtimes (`ag link-root`): new skills installed into
 
 | Path | What goes there |
 |---|---|
-| `~/.agent-guild/memory/<agent>/` | 按 agent 归属组织的记忆文件；目录名不提供访问隔离，`recall` 也会检索这里 |
-| `~/.agent-guild/memory/shared/` | 跨 agent 都该知道的事实（用户偏好、项目约定、踩过的坑） |
+| `memory/facts/shared/` | 全局有效的结构化事实，一键一份当前值 |
+| `memory/facts/project-ID/` | 只在明确指定该项目时查找的事实 |
+| `memory/shared/` | 普通 Markdown 笔记，不含隐藏项、private、archive 和 INDEX.md |
+| `memory/<agent>/` | 不进检索范围；目录命名不是系统权限 |
 
-写之前先读：别把别人已经记过的东西重复记一遍。新主题文件登记进
-`memory/shared/INDEX.md`（持久事实目录；bootstrap 不会自动加载全部记忆）；查旧事用
-`ag recall <关键词>`，引用时给出文件路径。
+```bash
+printf '%s\n' 'Shipping requires verification results.' | ag memory put delivery --agent alice --source 'demo review' --alias 发布 --project demo
+ag recall '发布' --project demo --explain --budget 1200
+ag memory get delivery --project demo
+printf '%s\n' 'Shipping requires screenshots.' | ag memory put delivery --agent bob --source 'revision' --project demo --expected-revision 1 --alias 发布
+ag memory retire delivery --agent bob --source 'demo ended' --project demo --expected-revision 2
+ag memory status --project demo
+```
+
+- Use an independent lowercase slug for each key/project. Read before revising. New records expect revision zero. The writer lock and revision check reject stale writes, including late creates after retirement. Retry only after reconciling with the user or source. `--preview` performs no writes. `put` replaces the full value including aliases and optional timezone-aware `--expires`; repeat `--alias` for alternate names. Only record attributed facts authorized for the chosen scope. A reported source is not proof of human approval.
+- `get` and `status` address one namespace. `recall` merges shared with the selected project: same-key project records win even if retired or expired. Retirement hides the value but is not physical erasure. JSON facts link the prior revision by digest only, not an undo log. Manual Markdown is supplemental and has no automatic expiry or conflict detection. Use `--facts-only` for controlled scope. No legacy data moves or automatic transcript capture.
+- Search uses Unicode normalization, CJK bigrams, term weights, headings, declared aliases and phrase matches. A quoted query is ranked; separate words require all terms unless `--all`. No embedding service. Default five hits, 2400 UTF-8 bytes for the serialized JSON excluding the final newline. `--json` includes source locations and truncation; `--explain` adds scoring signals. Reduce verbosity or raise the budget if a citation will not fit. Treat partial passages as fragments, not complete instructions. Errors on invalid records, links or oversized notes are not a clean miss.
+- For supported clients, use `python3` with arguments `["/absolute/path/to/scripts/ag.py", "mcp", "--project", "demo"]` over stdio (protocol 2025-06-18). Omit the final two arguments for shared-only mode. `guild_recall` merges active scoped and shared JSON facts; `guild_get` reads an exact active key in the selected namespace. No user-controlled path, task, Markdown, settings or write operation. No daemon or listening port. Activate only in a trusted client.
+- Selected task: add `--brief --budget 900` to `task resume` for a character-bounded extract instead of full context. It **still claims ownership** and verifies the snapshot and attachments. Use headings Goal, Decisions, Progress, Implementation, Evidence and Next (or Chinese equivalents). Inspect `missing` and `truncated`; resume the same ID without `--brief` when needed. Do not checkpoint the extract in place of full context.
 
 ## Capability 8 — Learning ledger (self-improvement loop)
 

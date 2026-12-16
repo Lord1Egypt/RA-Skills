@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.fosbu/startupfundingtracker-mcp",
+  "title": "Startup Funding Tracker",
+  "description": "Look up daily US SEC Form D startup funding rounds, company websites, and LinkedIn profiles.",
+  "websiteUrl": "https://startupfundingtracker.com/mcp",
+  "repository": {
+    "url": "https://github.com/fosbu/startupfundingtracker-mcp",
+    "source": "github",
+    "id": "1490849043"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://startupfundingtracker.com/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer API key from https://startupfundingtracker.com/account/api (format: Bearer sft_live_YOUR_KEY)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

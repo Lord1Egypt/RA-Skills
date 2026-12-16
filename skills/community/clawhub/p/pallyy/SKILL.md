@@ -18,17 +18,22 @@ Pallyy is a social media scheduler for agencies and brands. Each client or brand
 
 | Tool | Use it to | Scope |
 | --- | --- | --- |
+| `get_me` | Get the id of the account the connection belongs to | read |
 | `list_social_sets`, `get_social_set` | Find the brand and its connected accounts | read |
 | `list_post_sets`, `get_post_set` | See what's scheduled, drafted, or awaiting approval | read |
 | `create_post_set`, `update_post_set` | Draft or schedule posts, change time, status, approval | `post-sets:write`, plus `post-sets:publish` to schedule |
 | `list_media`, `get_media` | Browse the media library | read |
 | `create_media_upload`, `get_media_upload` | Import a file from a URL and wait for it | `media:write` |
-| `list_notes`, `get_note`, `create_note`, `update_note` | Calendar notes and reminders | `notes:write` |
+| `upload_media_file` | Import an image or video attached to or generated in the conversation, where the client supports it | `media:write` |
+| `list_pinterest_boards` | List the boards a Pinterest post can be pinned to | read |
+| `list_notes`, `get_note` | Read calendar notes and reminders | read |
+| `create_note`, `update_note` | Pin or edit calendar notes | `notes:write` |
 
 ## Rules of thumb
 
 - Never schedule to a network the user didn't name; each post set lists its target accounts explicitly.
 - Respect approval: a post set with `approval` other than `NONE` is in a review workflow, so don't flip its status without asking.
 - Dates are ISO 8601 in UTC. Convert from the user's timezone before sending.
-- Tool results are the same JSON the REST API returns; the field reference is at https://pallyy.com/docs/api/mcp-tools.
-- If the client can't sign in with OAuth, the user can create an API key at https://app.pallyy.com/settings/api-keys and configure it as a bearer header.
+- A Pinterest post needs a `board` to be scheduled: take its `id` and `name` from `list_pinterest_boards`.
+- Tool results are the same JSON the REST API returns; the field reference is at https://pallyy.com/docs/api/mcp/tools.
+- The user signs in to Pallyy when the client first connects and approves the social sets and permissions it gets. Never ask the user for a password, API key or token.

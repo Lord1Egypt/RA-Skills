@@ -34,7 +34,8 @@ request needs no workspace, mode-entry command, report, PDF, research or three
 judges. Read a craft reference only for a real uncertainty. Stop after the edit;
 do not turn it into a whole CV assessment or offer unrelated modes.
 
-For a full task, choose one mode and read that mode file **in full**:
+For a full task, choose one mode and read that mode file **in full** before doing
+its work. For live job search, check the browser first as described below.
 
 | Mode | User's question | Read on entry |
 |---|---|---|
@@ -47,6 +48,22 @@ For a full task, choose one mode and read that mode file **in full**:
 All five modes are live. Do not invent an alternate workflow or read the other
 four modes by default. A pasted complete posting is enough to assess it; do not
 start a new job search unless needed for the user's question.
+
+**Live job search:** Before reading the mode, run
+`python3 scripts/run_tool.py browser-session status` from the skill root.
+If Python or the runtime is missing, follow [setup](references/agent-setup.md)
+and recheck. Follow [browser hand-off](references/daily-browser.md).
+On a consent prompt, tell the user immediately in their language:
+
+> In your usual Chrome window, find the connection prompt and click Allow (use the button text it shows). Tell me when you have, and I'll continue the search.
+
+In Chinese:
+
+> 请在你平时用的 Chrome 窗口找到连接提示，点「允许」（以弹窗上的按钮文字为准）。点完回复「已允许」，我就继续找岗位。
+
+Wait for the reply and recheck status. Use a pasted job description only at
+the user's request. If the browser stays unreachable, ask the user how to
+continue as daily-browser.md says; never fall back to the host's own web search.
 
 ## The load-bearing rule — read first
 
@@ -106,18 +123,17 @@ longer form.
 A weekly job email (set up, change, stop, or a scheduled run) follows
 [references/weekly-digest.md](references/weekly-digest.md).
 
-For a new machine or a missing required capability, read
-[references/agent-setup.md](references/agent-setup.md), prepare the private runtime
-with `scripts/setup_dependencies.py`, and run `scripts/doctor.py`. Reuse working
-dependencies. `doctor.py --install` installs Python packages only; a PATH probe
-does not prove a PDF engine works. Use `scripts/run_tool.py` for a prepared runtime.
-Do not set up discovery tools for an offline assessment or a small text edit.
+On first use or when a tool is missing, follow [setup by source](references/agent-setup.md).
+Run `python3 scripts/setup_dependencies.py` with Python 3.10+ and add
+`--discovery --browser chrome` (or `edge`) only for live research.
+Reuse working tools. For a job search, verify with `scripts/doctor.py --discovery`.
+For a CV or letter, use the full `scripts/doctor.py`. Continue the user's task.
+`doctor.py --install` installs Python packages only.
 
-**How to read every command in this skill.** Run `python3 scripts/<x>.py` from the
-skill root with the prepared interpreter — the `python` path in the runtime's
-`runtime.json` (default `~/.local/share/job-hunt/venv/bin/python`), or
-`python scripts/run_tool.py python scripts/<x>.py …`. The `python3` on PATH is often
-macOS's 3.9 or a Python without the dependencies; never `pip install` into it.
+**Run all Python through the wrapper after setup.** From the skill root,
+`python3 scripts/<x>.py …` in any example means
+`python3 scripts/run_tool.py python scripts/<x>.py …`. Use the wrapper for
+`python -c` and heredocs too. Never install packages into the launcher Python.
 `<ws>` / `<workspace>` / `<round>` always mean the absolute path of this run's
 workspace, never `.` (that would be the skill directory), and raw captures go under
 `<ws>/raw/`. A script exits 2 with `PYTHON_TOO_OLD` on an interpreter older than 3.10 and with
@@ -127,7 +143,7 @@ Resolve the workspace through `scripts/paths.py`, look for a prior matching run,
 and create the selected directory before entering:
 
 ```bash
-python3 scripts/enter_mode.py --workspace <ws> --mode <mode> \
+python3 scripts/run_tool.py python scripts/enter_mode.py --workspace <ws> --mode <mode> \
     --because "<why this mode, from the user's request>"
 ```
 
@@ -145,6 +161,9 @@ from memory or assumption. The references hold the craft detail; the mode file
 is the flow. The complete per-artifact gate/checklist
 index is [references/workflow-checklist.md](references/workflow-checklist.md).
 Use its relevant subsection; do not load every listed resource pre-emptively.
+After a context compaction during an application, run
+`python3 scripts/run_tool.py python scripts/apply_status.py --workspace <ws>`
+first to recover the current round and next step from disk.
 
 ## Sources, when the task needs them
 
@@ -154,26 +173,31 @@ For a posting URL, read
 snippet or row count does not establish a complete, current posting. Keep the
 original link and distinguish a verified role from an unread lead.
 
-For discovery, use the prescribed OpenCLI-first path in `modes/discover.md` and
-read [references/supplementary-sources.md](references/supplementary-sources.md)
-before choosing sources. China discovery includes its targeted WeChat coverage.
-Public research supplements posting evidence; it does not replace it. Reuse the
-authorized CDP connection to the user's daily browser and existing login profile;
-use a separate browser only on explicit request. Never use browser extensions,
-close the daily browser or close the user's existing tabs.
+Follow `modes/discover.md` and [source selection](references/supplementary-sources.md).
+China searches include WeChat. For missing WeChat leads use Sogou via OpenCLI
+`weixin search`. Use Douyin (抖音) only on explicit request, never as a
+fallback. A shared post permits only its caption. Skip audio and video.
+Verify leads against original postings.
 
-For a live login probe or browser read, use `scripts/run_tool.py` and the one
-session described in [references/daily-browser.md](references/daily-browser.md).
-In WorkBuddy, run `browser-session start` once as a WorkBuddy Bash background
-task. Route OpenCLI, including `auth status`, and browser reads through the
-wrapper. On disconnect, stop the browser work and wait for the user to resume.
+Reuse one wrapped CDP session in the user's daily browser and login profile.
+Use a separate browser only on explicit request. Never use browser extensions
+or close the user's browser or tabs. Follow [daily-browser.md](references/daily-browser.md)
+for WorkBuddy background startup and reconnection.
 
-When a platform requests human verification, stop that source and follow
-[references/user-recovery.md](references/user-recovery.md): tell the user the site
-and page, let them complete it in the connected browser, and wait for their
-explicit completion reply. Do not retry through another tool to evade the stop.
-Keep the login or verification page open and visible for that action. A page
-handed to the user must survive tool cleanup and browser-session shutdown.
+When a job site needs login, name the site and window, then wait for the user (in their language):
+
+> <Site> needs you to log in. In your usual Chrome window, switch to the <Site> page and log in, then tell me and I'll continue there.
+
+In Chinese, for example for BOSS直聘:
+
+> BOSS直聘需要登录。请在你平时用的 Chrome 窗口切到 BOSS直聘页面，点「登录」。登录后回复「已登录」，我就继续在这里找。
+
+Name the actual site and window. If the user opts out, use public sources and
+name omitted sites in the report.
+
+For human verification, stop that source and follow
+[references/user-recovery.md](references/user-recovery.md). Keep the page open,
+even after tool cleanup, and wait for explicit confirmation before resuming.
 
 ## Client deliverables
 
@@ -191,26 +215,22 @@ Preserve the latest user-selected reference for each document; do not shrink
 fonts or replace its structure to make it fit. With the default report layout,
 run `scripts/render_report.py --workspace <ws>`. Custom layouts use its
 `render_with` wrapper. Both bind the source and fresh PDF before visual review.
-Use `scripts/layout_pages.py --workspace <ws> --report` to prepare canonical
-previews. Review every page initially; later, intact passed reviews may cover
-verified unchanged pages. Inspect the listed changed pages and complete the
-draft review as described in `references/layout-review.md`; never refresh a
-changed page's pass without inspecting it.
-Inspect every final page, read the whole report in order, repair any findings,
-and run `scripts/check_layout.py --workspace <ws> --report`. Any content or export
-change requires a new render and review; refreshing review hashes is insufficient.
+Before writing a visual review, run
+`python3 scripts/run_tool.py python scripts/layout_pages.py --workspace <ws> --report`
+and use its previews and draft. Inspect every page initially and every listed
+changed page after a new render. Read the whole report in order, repair findings,
+and run `scripts/check_layout.py --workspace <ws> --report`.
 Run `scripts/lint_no_prediction.py --workspace <ws>` on the final client text.
 
-Run `scripts/deliver.py --workspace <ws>` last. It copies client files to
-`~/Downloads/<workspace-name>/`, with the report under `报告/` and editable text.
-Folder and file names follow the report's language (`Report/`, `Informe/`,
-`レポート/`, `보고서/`; Chinese when there is no text to tell).
+Run `scripts/deliver.py --workspace <ws>` last. It uses a workspace-named folder
+under the delivery root selected by setup or doctor, with three subfolders named
+in the report's language (Chinese when there is no text to tell): the report, the
+requested application files and an interview brief go under `报告/`, `简历/` and
+`面试准备/` in Chinese, `Report/`, `Application/` and `Interview prep/` in English.
 Report filenames include available candidate, company/role or search direction,
 date and mode (recommendation, assessment, application advice, interview
-debrief or preparation plan); incomplete legacy workspaces retain `求职建议报告`. Source files remain
-`report.md`/`report.pdf`;
-requested application files go under `简历/` and an interview brief under
-`面试准备/`. Use the same `--to` directory for
+debrief or preparation plan); a workspace naming neither a candidate nor a target keeps the generic name in that language (`求职建议报告`, `Career consultation report`). Source files remain
+`report.md`/`report.pdf`. Use the same `--to` directory for
 workspaces serving one consultation; a second workspace or mode lands in its own
 subfolder there (`NOTICE_SEPARATE_FOLDER`), never over the first. Quote the folder
 named on `deliver.py`'s last line. Keep audit records private. In discover,

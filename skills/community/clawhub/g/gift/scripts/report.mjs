@@ -109,7 +109,7 @@ function snapshot(input, includePeople, showUnreported) {
   }
   const stage = stageLabels.get(project.stage) || clean(project.stage);
   const title = (input.demo ? "模拟数据 · " : "") + clean(project.name);
-  const range = [scope.managerName && clean(scope.managerName) + "负责范围",scope.departmentName && clean(scope.departmentName),
+  const range = [scope.teamOnly && "本人授权团队",scope.managerName && clean(scope.managerName) + "负责范围",scope.departmentName && clean(scope.departmentName),
     scope.departmentCode && "部门 " + clean(scope.departmentCode)].filter(Boolean).join(" · ") || "项目授权范围";
   const missing = groups.filter(t => t.people && !t.submitted && !t.total && !t.additional);
   const todo = missing.length ? "请核对 " + missing.length + " 个未见记录的团队是否有需求。" :
@@ -129,8 +129,10 @@ function snapshot(input, includePeople, showUnreported) {
     const time = locked ? new Date(project.quantityLockedAt).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false}) : "";
     const guide = locked ? "请核对锁量时的份数。如有差异请反馈运营，本表不代替审批或最新履约清单。"
       : "仅统计有效明细，状态按份数列示。此表不用于仓配交接、领取核销或发信。";
-    const caption = locked ? "锁量时间 "+time+"（上海时间） · 不含公共预留和锁量后的变动。" : "按当前费用部门统计，不含取消记录。";
-    return {title, range, stage:reportNames[mode], timestamp, mode, t:totals, groups, todo:guide, caption,
+    const caption = locked ? "锁量时间 "+time+"（上海时间） · 部门明细不含公共预留和锁量后的变动。" : "按当前费用部门统计，不含取消记录。";
+    const order=locked && !scope.departmentCode && !scope.managerName && !scope.teamOnly && input.order;
+    if(order)check([order.employee,order.reserve,order.total].every(n=>Number.isSafeInteger(n)&&n>=0) && order.employee===totals.total && order.total===order.employee+order.reserve,"下单总量与员工份数、运营预留不一致");
+    return {order,title, range, stage:reportNames[mode], timestamp, mode, t:totals, groups, todo:guide, caption,
       missing:[], unreported:[], includePeople, notes:[caption,"一人涉及多个部门按提单人次统计。仅供对应授权范围核对，不得跨部门转发。"]};
   }
   return { title, range, stage, timestamp, t:totals, groups, todo, missing, notes, includePeople, unreported };
@@ -278,9 +280,10 @@ function html(model) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>${h(title)} · 团队进度</title><style>${styles}</style></head>
 <body><main><header><div class="flex small"><span class="kicker">${model.mode?h(stage):"礼品需求进度"}</span><span>${h(timestamp)}</span></div>
-<h1>${h(title)}</h1><div class="small">${h(range)}　/　${model.mode ? (groups.length>1 ? "运营内部 · 请按部门分发" : "仅供本部门核对") : h(stage)}</div>
+<h1>${h(title)}</h1><div class="small">${h(range)}　/　${model.order?"运营内部 · 下单总表":model.mode ? (groups.length>1 ? "运营内部 · 请按部门分发" : "仅供本部门核对") : h(stage)}</div>
 ${model.caption ? '<p class="small">'+h(model.caption)+'</p>' : ""}
-<div class="flex key"><span><span class="hero">${t.total}</span> 份</span><span>${model.mode?t.positive+" 提单人次":t.positive+" 人有需求　"+t.submitted+" 人有记录"}</span></div>
+<div class="flex key"><span>${model.order?"下单总量 ":""}<span class="hero">${model.order?model.order.total:t.total}</span> 份</span><span>${model.mode?t.positive+" 提单人次":t.positive+" 人有需求　"+t.submitted+" 人有记录"}</span></div>
+${model.order?'<p>员工需求 '+model.order.employee+' 份 ＋ 运营预留 '+model.order.reserve+' 份</p>':""}
 </header><section><div class="graph" aria-hidden="true">${bars.map(([cls,,n])=>'<i class="'+cls+'" style="width:'+(t.total ? n*100/t.total : 0)+'%"></i>').join("")}</div>
 <div class="legend">${bars.map(([cls,label,n])=>'<span><i class="'+cls+'"></i>'+label+" <b>"+n+"</b> 份</span>").join("")}</div>
 <aside><strong>${h(todo)}</strong>${missing.map(g=>h(g.name)).join("、")}${!model.mode && t.pending ? "<p>"+t.total+" 份中有 "+t.pending+" 份待补收件信息或选择自提。</p>" : ""}${reminder}</aside>
@@ -291,9 +294,123 @@ ${groups.map(g=>`<article><div class="unit"><b>${h(g.name)}</b><span class="badg
 ${table}`}<footer>${notes.filter(note=>note!==model.caption).map(note=>"<p>"+h(note)+"</p>").join("")}</footer></section></main></body></html>\n`;
 }
 
+// Explicit, offline, scoped to one current report and one reference project.
+export function mapReference(data,map){
+  const prior=data.reference;
+  check(prior && prior.project.id===map.from && map.to===data.project.id && map.from!==map.to &&
+    Array.isArray(map.rows) && map.rows.length>0,"映射项目不符或缺少行");
+  const source=new Map(), targets=new Map(data.teams.map(t=>[t.code,t.name]));
+  const identity=(code,name)=>JSON.stringify([code,name]);
+  for(const row of prior.departments){
+    const id=identity(row.code,row.name);
+    check(!source.has(id) && Number.isSafeInteger(row.completed) && row.completed>=0,"参考部门重复或数值无效");
+    source.set(id,row);
+  }
+  const consumed=new Map(),out=new Map(),pairs=new Set();
+  function add(code,name,completed){
+    const next=(out.get(code)?.completed||0)+completed;
+    check(Number.isSafeInteger(next),"映射数量过大");
+    out.set(code,{code,name,completed:next});
+  }
+  for(const row of map.rows){
+    const id=identity(row.oldCode,row.oldName);
+    const pair=identity(id,row.code);
+    check(row.oldCode && row.oldCode!=="UNASSIGNED" && source.has(id) && targets.has(row.code) &&
+      row.code!=="UNASSIGNED" && targets.get(row.code)===row.name && !pairs.has(pair) &&
+      Number.isSafeInteger(row.completed) && row.completed>=0,"来源、目标、重复行或数量异常，不生成报告");
+    pairs.add(pair);
+    consumed.set(id,(consumed.get(id)||0)+row.completed);
+    add(row.code,row.name,row.completed);
+  }
+  for(const [id,row] of source){
+    if(consumed.has(id))check(consumed.get(id)===row.completed,"拆分数量与往期记录不一致");
+    else if(targets.has(row.code) && targets.get(row.code)===row.name && row.code!=="UNASSIGNED")
+      add(row.code,row.name,row.completed);
+  }
+  return {...prior,mapped:true,departments:[...out.values()]};
+}
+
+function quantitySheet(model,source) {
+  const {title,range,timestamp,t,groups,includePeople}=model;
+  const reference=source.reference;
+  const previous=new Map();
+  if (reference) {
+    check(reference.project?.id && reference.project.id!==source.project.id &&
+      Array.isArray(reference.departments),"请指定不同的参考项目");
+    for (const row of reference.departments) {
+      check(Number.isSafeInteger(row.completed)&&row.completed>=0);
+      if (row.code && row.code!=="UNASSIGNED") previous.set(row.code,previous.has(row.code)?null:row);
+    }
+  }
+  const sections=new Map();
+  for(const g of groups) {
+    const key=g.groupCode || "";
+    if (!sections.has(key)) sections.set(key,{name:g.groupName||"直属团队",rows:[]});
+    const prev=previous.get(g.code);
+    const same=prev && prev.name===g.name;
+    sections.get(key).rows.push({...g,ref:same?prev.completed:null});
+  }
+  const ordinal=s=>s.replace(/[一二三四五六七八九十]+/g,part=>{
+    const digit=c=>"零一二三四五六七八九".indexOf(c);
+    if(!/^(?:[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])$/.test(part))return part;
+    const [a,b]=part.split("十");
+    return String(b===undefined?digit(a):(a?digit(a):1)*10+(b?digit(b):0));
+  });
+  const byName=(a,b)=>ordinal(a.name).localeCompare(ordinal(b.name),"zh-CN",{numeric:true});
+  const sorted=[...sections.values()].sort(byName);
+  const comparable=sorted.flatMap(s=>s.rows).filter(g=>g.ref!==null);
+  const showRef=comparable.length>0;
+  const flag=g=>g.ref>0 && !g.submitted && !g.total && g.review?.state!=="none" && !["summary","excluded"].includes(g.review?.mode);
+  const flagged=comparable.filter(flag);
+  const columns=showRef?4:3;
+  const renderRow=g=>{
+    const people=g.list.filter(p=>p.submitted || p.total);
+    const review=g.review;
+    const note={verified:"数量无误",none:"本组无需求",changed:"变化后待核",waiting:"仍待补充",adjust:"需要调整"}[review?.state];
+    const empty=review?.state==="none"?"":({summary:"仅汇总",excluded:"不参与",optional:"尚无提报（按需）"}[review?.mode]||"尚无提报");
+    const content=people.length?people.map(p=>`<span>${h(p.name)} <b>${p.total}</b></span>`).join(" "):
+      g.total || g.submitted ? `${g.submitted} 人有记录` : `<small>${empty}</small>`;
+    return `<tr><td>${h(g.direct?"本级直属":g.name)}</td><td>${content}${note?" <i>"+note+"</i>":flag(g)?" <i>请核实</i>":""}</td>
+      <td>${g.total}</td>${showRef?"<td>"+(g.ref??"—")+"</td>":""}</tr>`;
+  };
+  const section=s=>{
+    const rows=s.rows.sort((a,b)=>Number(a.direct)-Number(b.direct)||byName(a,b));
+    const sum=k=>rows.reduce((n,r)=>n+r[k],0);
+    return `<tbody class="${rows.length<=7?"unit":""}"><tr class="group"><td>${h(s.name)}</td><td>${sum("submitted")} 人有记录</td>
+      <td>${sum("total")}</td>${showRef?"<td>"+(rows.every(r=>r.ref!==null)?sum("ref"):"—")+"</td>":""}</tr>
+      ${rows.map(renderRow).join("")}</tbody>`;
+  };
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none'">
+    <title>${h(title)} · 数量核对</title><style>
+    @page{size:A4;margin:13mm 12mm 16mm} *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    body{margin:0;color:#15304a;font:13px/1.5 "PingFang SC","Microsoft YaHei",sans-serif}main{max-width:820px;margin:auto;padding:20px}
+    header{background:#102e46;color:white;padding:19px 24px;border-radius:8px}h1{font-size:21px;margin:6px 0}
+    header div{color:#c3dce8}header strong{display:inline-block;font-size:30px;margin:6px 6px 0 0}
+    aside{margin:12px 0;padding:10px 14px;border-radius:6px;background:#edf5fb}
+    table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+    td,th{text-align:left;padding:7px 8px;overflow-wrap:anywhere;border-bottom:1px solid #e1e9f1}
+    th{background:#e2edf5}td:first-child,th:first-child{width:25%}td:nth-child(n+3),th:nth-child(n+3){text-align:right;width:13%;font-weight:650}
+    .group,.total{font-weight:650;background:#eff5fb;break-after:avoid}.group td:first-child{border-left:3px solid #226494}
+    .total{background:#dcebf6;break-before:avoid}tr,.unit{break-inside:avoid}
+    span,i{display:inline-block;background:#f0f5fa;padding:1px 5px;border-radius:4px;margin:1px;max-width:100%}b{color:#085790}
+    i{font-style:normal;color:#945115;background:#fff2df}footer{margin-top:12px;font-size:11px;color:#516679}
+    @media print{main{padding:0}body{font-size:11px}td,th{padding:4px 6px}header{padding:13px 18px}}
+    </style></head><body><main>
+    <header><div>礼品数量核对　/　${source.window==="review"?"征集已截止":"征集中"} · 未锁量</div>
+    <h1>${h(title)}</h1><div>${h(range)}　·　${h(timestamp)}</div>
+    <strong>${t.total}</strong>份　　${t.positive} 人有需求　·　${t.submitted} 人有记录</header>
+    <aside>${flagged.length?flagged.length+" 个部门往期有签收或领取，本期尚无提报，请优先核实。":"请核对人员与份数，有差异请反馈。"} 尚无提报不代表漏报。${t.additional?"另有 "+t.additional+" 份增补未计入。":""}</aside>
+    <table><thead><tr><th>部门 / 团队</th><th>${includePeople?"提报人及份数":"提报记录"}</th><th>本期</th>${showRef?"<th>往期完成</th>":""}</tr></thead>
+    ${sorted.map(section).join("")}<tbody><tr class="total"><td>本范围合计</td><td>${t.submitted} 人有记录</td><td>${t.total}</td>${columns===4?"<td>—</td>":""}</tr></tbody></table>
+    <footer>按当前在职员工直属部门归集，分组小计含下属行。仅供授权范围内核对。
+    ${reference?"参考 "+h(reference.project.name)+"，按费用部门记录的已签收及已领取份数，未匹配不作零处理。"+(showRef?(reference.mapped?"已按指定组织映射归集，供参考。":"仅列部门编码及名称一致的行，不作同比。"):"无可靠匹配，未列历史数。"):""}</footer></main></body></html>`;
+}
+
 export function wecomSummary(data) {
   const model = snapshot(data, false, false);
   const { title, range, timestamp, mode, t, missing, groups } = model;
+  if (data.quantityReview && !mode) return `【数量核对】${title}（${range}，截至 ${timestamp}）共 ${t.total} 份，${t.positive} 人有需求。请核对附件人员和数量，如有调整请回复姓名及最终份数，谢谢！`;
   if (mode === "locked") {
     return `【锁量清单核对】${title}（${range}）已锁量，本次共 ${t.total} 份（邮寄 ${t.shipping} / 自提 ${t.pickup} / 待补 ${t.pending}），详见附件大表。请核对，有差异请及时反馈运营。`;
   }
@@ -310,7 +427,9 @@ export function wecomSummary(data) {
 export function renderReport(data, format = "html", includePeople = false, showUnreported = false) {
   const render = new Map([["html", html], ["md", markdown], ["csv", csv]]).get(format);
   check(render, "输出文件扩展名只能为 .html、.md 或 .csv。");
-  return render(snapshot(data, includePeople, showUnreported));
+  const model=snapshot(data, includePeople, showUnreported);
+  if (data.quantityReview && format==="html" && !model.mode && !showUnreported) return quantitySheet(model,data);
+  return render(model);
 }
 
 async function openBrowser() {
@@ -348,8 +467,8 @@ export async function exportReports(data, values) {
     await save(values.out,main);
     if (values.split) {
       for (const [index,team] of data.teams.entries()) {
-        const scope = {departmentCode:team.code,departmentName:team.name};
-        const part = {...data,scope,teams:[team],totals:team,members:data.members?.filter(row=>row.departmentCode===team.code)};
+        const scope = {teamOnly:data.scope.teamOnly,departmentCode:team.code,departmentName:team.name};
+        const part = {...data,order:undefined,scope,teams:[team],totals:team,members:data.members?.filter(row=>row.departmentCode===team.code)};
         const label = clean(team.name).replace(/[^\p{L}\p{N}_-]/gu,"_").slice(0,40);
         const filename = String(index+1).padStart(3,"0")+"-"+label+"."+format;
         await save(join(values.split,filename),render(part));

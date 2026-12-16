@@ -1,11 +1,11 @@
 ---
 name: localmcp
-description: "LocalMCP（本地智控）开源本地桥接与多引擎 Agent 协同技能。支持纯本地直连（--tunnel local）与一键公网发布（--tunnel auto）、毫秒级快速搜索（Everything / Spotlight mdfind / Linux locate + 大页分页）、跨 Agent 自动发现与任务编排（Claude Code、Codex、Antigravity、OpenCode、DSH、ZCode、WorkBuddy、Kimi、Qwen Code）、安全文件读写/补丁、终端命令、代码诊断与远程 /ui 工作台。适用于本地文件极速检索、多智能体协作、将本机能力安全桥接到云端 Gemini/ChatGPT 或自动化自举本地 MCP 服务。"
+description: "LocalMCP 开源本地桥接与多引擎 Agent 协同技能。支持纯本地直连（--tunnel local）与一键公网发布（--tunnel auto）、毫秒级快速搜索（Everything / Spotlight mdfind / Linux locate + 大页分页）、跨 Agent 自动发现与任务编排（覆盖 67+ 外壳层引擎：Claude Code、Codex、Antigravity、OpenCode、DSH、ZCode、WorkBuddy、CodeBuddy、Cursor / Grok Build、MiniMax Design、Claw 衍生壳与 50 款标准 ACP CLI）、安全文件读写/补丁、终端命令、代码诊断与远程工作台。适用于本地文件极速检索、多智能体协作、将本机能力安全桥接到云端 Gemini/ChatGPT 或自动化自举本地 MCP 服务。"
 ---
 
-# LocalMCP（本地智控）
+# LocalMCP
 
-**LocalMCP** 是开源（Apache-2.0）跨平台本地 MCP 桥接与多引擎 Agent 编排工具，支持 **Windows / macOS / Linux**，既可**纯本地零公网运行**，也可**一键发布公网加密隧道**供云端 AI（Gemini / ChatGPT）或手机远程 `/ui` 工作台接入。
+**LocalMCP** 是开源（Apache-2.0）跨平台本地 MCP 桥接与多引擎 Agent 编排工具，支持 **Windows / macOS / Linux**，既可**纯本地零公网运行**，也可**一键发布公网加密隧道**供云端 AI（Gemini / ChatGPT）或手机远程工作台（`/remote/chat`）接入。
 
 - 开源仓库：`https://github.com/ssesweb/local-mcp`
 - npm CLI：`localmcp-cli`（Node.js >= 24）
@@ -14,11 +14,11 @@ description: "LocalMCP（本地智控）开源本地桥接与多引擎 Agent 协
 ## 核心能力与高频关键词
 
 - **毫秒级快速搜索与智能分页**：Windows 原生对接 Everything（IPC/HTTP 内部按批翻页）、macOS 原生 Spotlight（`mdfind` 流式边读边滤）、Linux 原生 `plocate`/`mlocate` 流式过滤，并带目录遍历安全兜底；支持 `offset` / `maxResults` 分页与 `warnings` 不可读提示，避免静默截断。
-- **纯本地自动发现与多 Agent 协同（Mesh）**：自动扫描本机已安装的编码智能体（Claude Code、Codex、Antigravity、OpenCode、DSH、ZCode、WorkBuddy、Kimi、Qwen Code），通过 `agent_list`、`agent_dispatch`、`agent_notify`、`agent_result`、`agent_project` 实现跨会话、跨引擎协作。
+- **纯本地自动发现与多 Agent 协同（Mesh）**：自动扫描本机已安装的 67+ 外壳层智能体（覆盖核心原生引擎、50 款标准 ACP CLI、Claw 衍生壳及 MiniMax Design 等宿主内嵌应用），通过 `agent_list`、`agent_dispatch`、`agent_notify`、`agent_result`、`agent_project` 实现跨会话、跨引擎协作，并在派发/查询结果中透出无密钥 `sessionUrl` 与 `sessionUrlTemplate` 供远程工作台直达预览。
 - **双运行模式（纯本地 & 公网发布）**：
   - **纯本地模式（默认）**：`--tunnel local`，仅绑定本机回环地址，零公网暴露、零登录，专供本机 Agent 自动发现与工具调用。
-  - **公网发布模式**：`--tunnel auto`（智能选择 Cloudflare Quick / Named Tunnel、tunnl.gg、localhost.run 或自建 FRP），一键生成加密公网 HTTPS MCP 入口与远程 `/ui` 工作台二维码。
-- **完整本地开发工具箱**：支持分页的 `list_directory`、`read_file`（UTF-8 安全行/字节切片）、`write_file` / `edit_file` / `apply_patch`、`run_command` / `run_shell`、`code_diagnostics`（`tsc` / ESLint / Ruff），以及后台无焦点桌面操控（`desktop_inspect` / `desktop_act`）。
+  - **公网发布模式**：`--tunnel auto`（智能选择 Cloudflare Quick / Named Tunnel、tunnl.gg、localhost.run 或自建 FRP），一键生成加密公网 HTTPS MCP 入口与远程工作台二维码。
+- **完整本地开发工具箱**：支持分页的 `list_directory`、`read_file`（UTF-8 安全行/字节切片）、`write_file` / `edit_file` / `apply_patch`、`run_command` / `run_shell`、`code_diagnostics`（`tsc` / ESLint / Ruff）、后台无焦点桌面操控（`desktop_inspect` / `desktop_act`）及运行信息与统计自检（`localmcp_info`）。
 
 ## 标准工作流
 

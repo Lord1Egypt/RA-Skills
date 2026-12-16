@@ -1,6 +1,6 @@
 # Advanced Human Writing & AI Humanizer
 
-<p align="center"><img src="assets/logo.png" width="320" alt="Human Writing: escrita com caneta-tinteiro e código de terminal sobre fundo branco quente"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="320" alt="Human Writing: escrita com caneta-tinteiro e código de terminal sobre fundo branco quente"></p>
 
 > Escrita com IA mais natural: revisão multilíngue, colaboração por trechos e verificação de continuidade em textos longos, com Skills e um plugin para DSH.
 
@@ -92,4 +92,4 @@ Os módulos são carregados por necessidade. Voz, registro, relações, continui
 
 ## Licença
 
-MIT. Consulte [LICENSE](LICENSE).
+MIT. Consulte [LICENSE](LICENSE.md).

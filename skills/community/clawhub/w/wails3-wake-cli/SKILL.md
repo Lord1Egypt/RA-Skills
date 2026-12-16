@@ -6,7 +6,7 @@ slug: wails3-wake-cli
 
 displayName: Wails3 Wake CLI
 
-version: '1.0.0'
+version: '1.0.1'
 
 summary: 面向 Wails v3 项目，读写 wails.yaml 与 Go 源文件变量的命令行工具说明：get / set / format / check / govar 用法、官方 schema 校验与 modeline、.yamlfmt 配置、key 路径语法、构建打包、安装卸载与排障。
 
@@ -41,6 +41,8 @@ wails3-wake-cli set build.output bin                    # key value（仅限单�
 wails3-wake-cli set build.output=bin                    # key=value
 wails3-wake-cli set build.output=bin app.version=1.2.3  # 一次多组
 wails3-wake-cli set app.version=1 --string              # 强制按字符串写入
+wails3-wake-cli set 'build.ldflags=-X main.Version=1' --append        # 追加到数组字段
+wails3-wake-cli set 'build.ldflags=-X main.Version=1' --append --unique # 追加并去重
 wails3-wake-cli set build.output=bin --create           # 文件不存在时在当前目录新建（自动补 modeline）
 wails3-wake-cli set build.output=bin --check            # 写盘前按官方 schema 校验
 
@@ -59,7 +61,7 @@ wails3-wake-cli upgrade --force                         # 已是最新也重装
 ```
 
 - 全局参数只有 `-c, --config`（指定 `wails.yaml` 路径）与 `--version`；`govar` 的文件是位置参数，**不吃 `-c`**。
-- `set` 的 `--string` / `--create` / `--check` 是命令级参数；`upgrade` 的 `--check` / `--force` 同理。
+- `set` 的 `--string` / `--append` / `--unique` / `--create` / `--check` 是命令级参数；`upgrade` 的 `--check` / `--force` 同理。
 - `upgrade` 的别名是 `self-upgrade`，`govar` 的别名是 `var`。
 
 ## key 路径语法
@@ -78,6 +80,7 @@ wails3-wake-cli upgrade --force                         # 已是最新也重装
 - 配置查找：不带 `-c` 时从当前目录逐级向上找 `wails.yaml`，遇到含 `go.mod` 的目录停止；`get` 找不到文件即报错，`set` 需显式 `--create` 才新建。
 - `get` 单 key 输出该值的 YAML 表示并带结尾换行，可直接 `$(...)` 取用；不带 key 输出整份文件（按 `.yamlfmt` 格式化后）。
 - `set` 的值默认交给 YAML 解析：`true`、`3`、`[a, b]`、`{a: b}` 会写成对应类型；要原样保留文本（如 `1.0`、前导 0、含冒号的值）加 `--string`。
+- `--append` 把值累加到数组字段而不是覆盖：值是标量就追加一个元素，值是数组就并入其元素；目标 key 不存在时新建数组。`--unique` 只能配合 `--append`，跳过已存在的相同元素（按解码后的值比较，忽略引号风格）。**累加前会按内置 schema 校验 key**：字段必须是数组（如 `build.ldflags`、`run.args`、`targets["linux/arm64"].ldflags`），拼错 key 或非数组字段直接报错、不写盘；`--create` 新建文件时同样生效。`--string` 与 `--append` 可组合，把形如 `1.0` 的文本原样追加为字符串元素。
 - 嵌套路径的中间映射不存在时自动创建；覆盖已有值时继承原节点的注释。
 - 保存是原子的：先写同目录临时文件再 `rename`，并沿用原文件权限。
 - 格式化能力来自 `github.com/google/yamlfmt` 的 basic formatter（`internal/yamlformat`）：从目标文件所在目录向上找 `.yamlfmt`（`.yamlfmt` / `yamlfmt.yml` / `yamlfmt.yaml` / `.yamlfmt.yaml` / `.yamlfmt.yml`），找不到时用内置默认：
@@ -109,7 +112,8 @@ wails3-wake-cli set build.output=bin --check            # 写前校验，失败�
 - 通过时打印 `<path> 校验通过`，退出码 0；失败逐条列出 JSON 指针位置，退出码 1。
 - 检查范围：键名（schema 为 `additionalProperties: false`，`build.outpt` 会报 `additional properties 'outpt' not allowed`）、字段类型、必填项（`version` 必须为整数 3，`project` 要求 `name`/`product_name`/`identifier`）。
 - 只支持单份文档：含多份 `---` 的 `wails.yaml` 直接报 `包含 N 份文档，schema 校验只支持单份`。
-- 只认 Wake 清单：Wails v2 风格的顶层 `info:` 会被拒（`missing property 'project'`、`additional properties 'info' not allowed`）。这类旧文件仍可用 `get` / `set` / `format`。
+- 只认 Wake 清单：Wails v2 风格的顶层 `info:` 会被拒（`missing property 'project'`、`additional properties 'info' not allowed`）。这类旧文件仍可用 `get` / `set` / `format`，但 `--append` 的 key 校验基于 Wake schema，旧的 `info:` 结构下字段无法识别。
+- `set --append` 的 key 检查走同一份内置 schema 的字段查询（`wailschema.IsArrayField`），按 `properties` 与 `additionalProperties` 逐级下钻，不依赖文件当前内容，也不要求加 `--check`。
 - 实现要点：官方 schema 的 `pattern` 用了 ECMAScript 负向先行断言（`^(?!default$)...`），Go 标准库 `regexp` 不支持，因此通过 jsonschema v6 的 `UseRegexpEngine` 换成 `regexp2` 的 ECMAScript 模式；内置 schema 固定为 v3.1.0 版本，官方字段变动后需替换 `internal/wailschema/wails.v3.json`。
 
 ## Go 源文件变量（govar）

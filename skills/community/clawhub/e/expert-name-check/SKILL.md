@@ -4,9 +4,9 @@ slug: expert-name-check
 displayName: 你的专家名字能打几分？
 display_name: "你的专家名字能打几分？"
 display_name_en: "Rate My Expert Name"
-version: 1.0.2
+version: 1.0.0
 license: MIT
-description: "给你的专家产品起完名拿不准？过一遍四维体检：一眼懂、零歧义两道硬闸先杀，钩子感拉开好坏，无痕独立保名字自己站得住。逐条给判词和改法，只筛不拍板——最后定名权在你。来自一套真实产品线的命名实战。"
+description: "Run your expert's name through a four-dimension check: instantly understandable and zero-ambiguity hard gates, hook-appeal bonus, and the no-family-traces independence rule. Verdicts and fixes for each dimension — you keep the final call."
 description_zh: "专家名四维体检：一眼懂/零歧义硬闸、钩子感加分、无痕独立，逐条判词带改法，只筛不拍板。"
 description_en: "Run your expert's name through a four-dimension check: instantly understandable and zero-ambiguity hard gates, hook-appeal bonus, and the no-family-traces independence rule. Verdicts and fixes for each dimension — you keep the final call."
 summary: "四维给专家名字打分：硬闸先杀、钩子加分、逐条给改法。"
@@ -51,3 +51,18 @@ agent_created: true
 ---
 
 想让人帮你**从零起名、筛到只剩一两个，还越用越像你的口味**？在 WorkBuddy 搜「专家技能命名参谋」（花名：顾名），一把尺子随身带。
+
+---
+
+## 结果示例（客户输入 → 交付输出）
+
+> 给客户看的真实产出样例——一眼看懂"这是什么、能拿到什么、是不是我的痛点"。内容为脱敏示例，实际输出依输入与规则表而定。
+
+**客户输入**：「我给专家起名「AI军师」，能打几分」
+
+**交付输出**：
+
+```
+四维体检结果＋扣分点＋候选替代名，逐项对照命名规则。
+```
+

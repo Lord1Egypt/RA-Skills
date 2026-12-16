@@ -1,7 +1,7 @@
 ---
 name: data-flow
 description: Generates a Mermaid sequence diagram showing how data moves between components
-version: 1.10.3
+version: 1.10.6
 triggers:
   - tracing request flows or documenting data transformation pipelines
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}

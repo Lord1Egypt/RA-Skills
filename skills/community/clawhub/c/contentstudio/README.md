@@ -62,9 +62,39 @@ The plugin installs the `contentstudio` skill and the hosted ContentStudio MCP s
 
   Then restart Cursor or run **Developer: Reload Window**.
 
+### Claude Code and Codex plugin
+
+The repo is also a plugin marketplace for Claude Code (`.claude-plugin/`) and Codex (`.codex-plugin/`). Codex reads the same `.claude-plugin/marketplace.json`. Both install the `contentstudio` skill and the hosted MCP server from `mcp.json`, and you sign in through OAuth on first use.
+
+- **Claude Code:**
+
+  ```
+  /plugin marketplace add contentstudioio/contentstudio-agent
+  /plugin install contentstudio@contentstudio-agent
+  ```
+
+  Then run `/mcp` and authenticate **plugin:contentstudio:contentstudio**. If you already added ContentStudio as a claude.ai connector with the same URL, Claude Code uses that connector and skips the plugin's copy of the server.
+- **Codex:**
+
+  ```bash
+  codex plugin marketplace add contentstudioio/contentstudio-agent
+  codex plugin add contentstudio@contentstudio-agent
+  codex mcp login contentstudio
+  ```
+
 ### Grok Build plugin
 
 This repo also has a `.grok-plugin/plugin.json` manifest with the same skill and hosted MCP server, for the [xAI plugin marketplace](https://github.com/xai-org/plugin-marketplace).
+
+### Gemini CLI extension
+
+`gemini-extension.json` at the repo root makes this repo a [Gemini CLI extension](https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md) that connects the hosted MCP server (`httpUrl`, Streamable HTTP). Gemini CLI signs you in to ContentStudio through OAuth on first use.
+
+```bash
+gemini extensions install https://github.com/contentstudioio/contentstudio-agent
+```
+
+The [extensions gallery](https://geminicli.com/extensions) lists public repos that have this file at the root and the `gemini-cli-extension` GitHub topic.
 
 ### Endpoints and permissions
 
@@ -1584,7 +1614,7 @@ contentstudio --json images:tool <tool_key> --body '<json>'                     
 
 # Analytics (133 commands — one per endpoint; see SKILL.md#analytics for the full list)
 contentstudio --json analytics:<platform>-<report> --platform-id <id> --start-date <d> --end-date <d>
-contentstudio --json analytics:<platform>-single-post --platform-id <id> --post-id <native_id>
+contentstudio --json analytics:<platform>-single-post --platform-id <id> --post-id <native_id> [--timezone Asia/Karachi]
 contentstudio --json analytics:meta-ads-summary --account-id <act_id> --start-date <d> --end-date <d>
 contentstudio --json analytics:google-ads-ai-insights --account-id <id> --start-date <d> --end-date <d> --type aiInsightsDetailed
 contentstudio analytics:<platform>-<report> --help                                 # Exact options per command
@@ -1640,6 +1670,9 @@ contentstudio competitor-reports:update <report_id> --name "Rivals" \
 contentstudio competitor-reports:delete <report_id>
 contentstudio competitors:compare <report_id> --platform facebook \
   --start-date 2026-08-01 --end-date 2026-08-31                                     # The comparison numbers
+contentstudio competitors:search "mkbhd" --platform-type youtube                    # YouTube channels too
+contentstudio competitors:compare <report_id> --platform youtube --metric post-engagement-over-time \
+  --platform-id <channel_id> --start-date 2026-08-01 --end-date 2026-08-31          # One competitor's series
 
 # AI Video
 contentstudio --json ai-video:tools                                                # Enabled tools
@@ -1688,8 +1721,13 @@ contentstudio-agent/
 │       ├── media.ts          # media:list, media:upload
 │       └── images.ts         # images:generate, images:tools/models/brand, one command per tool
 ├── tests/                    # vitest + nock unit + real-API E2E
-├── skills/contentstudio/SKILL.md  # symlink → ../../SKILL.md
+├── skills/contentstudio/SKILL.md  # copy of SKILL.md (CI checks they match)
 ├── .claude-plugin/           # Claude Code plugin manifest
+├── .codex-plugin/            # Codex plugin manifest
+├── .cursor-plugin/           # Cursor plugin manifest
+├── .grok-plugin/             # Grok Build plugin manifest
+├── mcp.json                  # hosted MCP server, shared by the plugin manifests
+├── gemini-extension.json     # Gemini CLI extension manifest
 ├── SKILL.md                  # AI-agent skill content
 ├── README.md                 # This file
 ├── CHANGELOG.md

@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: opportunity-radar/1.0.3
-X-Skill-Package: procurement-intent-monitor/1.0.10
+X-Skill-Package: procurement-intent-monitor/1.0.11
 X-Skill-Source: clawhub/dragonzu
 ```
 <!-- request-identity:end -->
@@ -82,7 +82,7 @@ X-Skill-Source: clawhub/dragonzu
 | 意向 | 预计 1-3 个月内发标，尽快对接采购人准备产品方案与演示 |
 | 临期 | 现供应商为 {winner_names}，{days} 天后合同到期，关注续约招标公告、准备差异化方案 |
 
-**详情链接**　仅在确认是查询本人私聊时，可按需展示原始标讯、拟建或企业详情链接。详情链接中的 `sk` 可能同时出现在路径和查询参数中。群聊、转发、报告、表格、截图和无法确认接收者的场景一律省略整条签名链接，不能只删除查询参数。标题、摘要和脱敏结果保留。若存在经确认的公开原文地址，可单独引用。无公开原文时保留纯文本标题，不拼接链接。生成可分享内容前还要检查超链接目标、引用和附件。
+**分享与导出**：个人回看、群聊和报告都直接保留本次接口返回、与标讯 ID 一致的知了标讯公告详情 url（仅 https://www.zhiliaobiaoxun.com/content/ 下该条公告，保留原始查看签名和参数，不自行生成、改写或去掉签名）。持链接人可查看该公告，不承诺永久有效。另附已核实的公开原文 source_url，无则不拼接。无可靠链接保留标题。拒绝异常域名、跳转、额外身份参数、账号凭据、自动登录地址、设备信息及带权限的企业或拟建页。禁止批量导出联系人。
 
 ## ⑤ 导流引导（0-2 次调用）
 
@@ -112,7 +112,7 @@ X-Skill-Source: clawhub/dragonzu
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: procurement-intent-monitor/1.0.10
+X-Skill-Package: procurement-intent-monitor/1.0.11
 X-Skill-Source: clawhub/dragonzu
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

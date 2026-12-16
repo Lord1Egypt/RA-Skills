@@ -1,6 +1,6 @@
 ---
 name: cite-holmes
-version: 7.1.0
+version: 7.5.0
 author: DoctorQ Lab
 license: MIT
 description: >-
@@ -124,7 +124,7 @@ dual-reader header** + **CiteScore** (0-100 + A-D grade) + a one-line
 
 | Capability | Boundary |
 |---|---|
-| Registry consistency (title/year/journal/author) | 13 machine-readable error codes (severity P0/P1/P2); thresholds 0.50/0.82 |
+| Registry consistency (title/year/journal/author) | 14 machine-readable error codes (severity P0/P1/P2); thresholds 0.50/0.82 |
 | Clone-pair detection | same title under different DOIs / one DOI with different titles — paired leads, never verdicts |
 | Cross-lingual title bridging | six writing-system families (Latin/Cyrillic/Greek/Han/Kana/Hangul); hit→`verified`, miss→`partial`; language difference is never fabrication evidence; families outside the six (Arabic/Hebrew/Thai…) do NOT trigger the guard yet — attach an English/romanized title |
 | Bibliography profiling | list-level batch-fabrication fingerprints — review leads, never verdicts |

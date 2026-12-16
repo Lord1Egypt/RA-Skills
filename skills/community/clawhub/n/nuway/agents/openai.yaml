@@ -1,0 +1,5 @@
+interface:
+  display_name: NUWAY
+  short_description: The human-sounding AI front desk that responds in under 650 ms on average, in 30+ languages. Your leads, calls, chats and meetings, from your agent.
+  icon_small: assets/icon.jpg
+  icon_large: assets/icon.jpg

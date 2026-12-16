@@ -92,7 +92,7 @@ This reads `memory/second-brain.md` from your vault and writes `data/second-brai
 Check the output:
 
 ```bash
-cat data/second-brain-atoms.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(f'{len(d[\"atoms\"])} atoms parsed')"
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(f'{len(d[\"atoms\"])} atoms parsed')" data/second-brain-atoms.json
 ```
 
 You need at least 9 atoms before clustering is meaningful. More is better. 30+ atoms gives the engine real material to work with.

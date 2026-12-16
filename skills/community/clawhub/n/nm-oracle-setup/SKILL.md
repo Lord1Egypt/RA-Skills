@@ -1,9 +1,9 @@
 ---
 name: setup
-description: Provisions the oracle ML inference daemon with onnxruntime via uv
-version: 1.10.3
+description: Provisions the oracle daemon's venv via uv
+version: 1.10.6
 triggers:
-  - setting up local ONNX model inference for skill quality evaluation
+  - setting up local model scoring for skill quality evaluation
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/oracle", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: oracle
@@ -24,7 +24,7 @@ Provision the ML inference environment.
 ## What This Does
 
 1. Creates a Python 3.11+ virtual environment using uv
-2. Installs onnxruntime and pyyaml into the venv
+2. Installs pyyaml into the venv (onnxruntime waits for an ONNX model)
 3. Verifies the installation
 
 ## Prerequisites
@@ -41,6 +41,7 @@ cd plugins/oracle && uv run python -c "
 from oracle.provision import provision_venv, get_venv_path
 result = provision_venv(get_venv_path())
 print(result.message)
+raise SystemExit(0 if result.success else 1)
 "
 ```
 
@@ -49,14 +50,15 @@ print(result.message)
    session once a `models/` directory exists in the plugin. None
    ships yet, so until then the hook logs "models directory
    missing" to `daemon.log` and consumers use local scoring.
-4. If failed, show the error and suggest checking uv and network.
+4. If it exits 1, show the printed message and suggest checking uv
+   and network.
 
 ## Exit Criteria
 
-- [ ] `provision_venv()` returns a result with a non-error `message`
+- [ ] The provisioning command exits 0 (`result.success` is true)
   and the venv path exists on disk under `plugins/oracle/`
-- [ ] `onnxruntime` is importable inside the provisioned venv;
-  verified by `uv run python -c "import onnxruntime"` exiting 0
+- [ ] `yaml` is importable inside the provisioned venv; verified by
+  running the venv's python with `-c "import yaml"` and exit code 0
 - [ ] User receives a success message that states the daemon needs a
   `models/` directory to start, or a failure message citing the
   specific error and whether it is a uv or network issue

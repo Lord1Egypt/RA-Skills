@@ -1,7 +1,7 @@
 ---
 name: style-learner
 description: Extracts writing style patterns from exemplar text into a reusable profile
-version: 1.10.3
+version: 1.10.6
 triggers:
   - style
   - voice

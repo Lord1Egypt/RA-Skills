@@ -17,8 +17,10 @@ verified versions, licenses, and hardware.
   runs on the integrated GPU via Metal.
 - Kokoro-82M is small (~330 MB in bf16). It runs comfortably in a few GB.
   The practical constraint is contention: another large local model server
-  holding most of unified memory can OOM Kokoro's Metal buffer. Stop such a
-  process before rendering.
+  holding most of unified memory can OOM Kokoro's Metal buffer. Check memory
+  use first (memory_pressure or Activity Monitor). Stop such a process only
+  if it is yours, nothing depends on it, and you approve; otherwise wait or
+  render later.
 - ffmpeg for assembly/encoding (CPU; negligible).
 
 Non-Apple-Silicon hosts are out of scope for the proven path. The Kokoro
@@ -139,4 +141,6 @@ paid-service dependency for the proven local workflow.
 ## Do not commit
 
 Credentials, private manuscripts, generated audio/video, or downloaded model
-weights. See `.gitignore`.
+weights. Keep these out of any repository you commit.
+
+More from this publisher: Multi-Agent App Design (https://www.josephvoelbel.com/multi-agent-app-design/)

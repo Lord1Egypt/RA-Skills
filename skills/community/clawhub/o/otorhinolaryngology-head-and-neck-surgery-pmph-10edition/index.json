@@ -1,0 +1,1309 @@
+{
+ "slug": "otorhinolaryngology-head-and-neck-surgery-pmph-10edition",
+ "book": "耳鼻咽喉头颈外科学（第10版）",
+ "version": "1.0.0",
+ "total_skills": 22,
+ "total_skus": 114,
+ "themes": [
+  {
+   "slug": "ear-imaging-diagnostics",
+   "title": "耳部影像学检查",
+   "keywords": [
+    "耳科学",
+    "影像学",
+    "CT",
+    "MRI",
+    "内耳"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c010_01",
+    "sku_c010_02"
+   ]
+  },
+  {
+   "slug": "otitis-media-cholesteatoma",
+   "title": "中耳炎性疾病、胆脂瘤及耳源性并发症",
+   "keywords": [
+    "分泌性中耳炎",
+    "鉴别诊断",
+    "治疗原则",
+    "耳源性面瘫",
+    "治疗",
+    "迷路炎",
+    "中耳胆脂瘤",
+    "诊断",
+    "颞骨CT",
+    "手术治疗",
+    "鼓室成形术",
+    "感染防控",
+    "并发症识别"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c012_01",
+    "sku_c012_02",
+    "sku_c014_01",
+    "sku_c014_02",
+    "sku_c013_01",
+    "sku_c013_02",
+    "sku_c006_02"
+   ]
+  },
+  {
+   "slug": "hearing-loss-tinnitus-rehab",
+   "title": "听力障碍、耳鸣与听觉康复",
+   "keywords": [
+    "耳鸣",
+    "治疗原则",
+    "药物治疗",
+    "耳科学",
+    "诊断标准",
+    "突发性聋",
+    "分型",
+    "听力辅助技术",
+    "骨导助听器",
+    "BAHA",
+    "适应证",
+    "助听器",
+    "验配原则",
+    "单耳验配",
+    "人工听觉",
+    "听力学检查",
+    "鉴别诊断",
+    "咽鼓管功能",
+    "听觉生理",
+    "功能评估"
+   ],
+   "sku_count": 11,
+   "skus": [
+    "sku_c019_01",
+    "sku_c019_02",
+    "sku_c017_01",
+    "sku_c017_02",
+    "sku_c018_01",
+    "sku_c018_02",
+    "sku_c004_01",
+    "sku_c009_01",
+    "sku_c009_02",
+    "sku_c007_01",
+    "sku_c007_02"
+   ]
+  },
+  {
+   "slug": "otosclerosis-vertigo",
+   "title": "耳硬化症与眩晕疾病",
+   "keywords": [
+    "耳硬化症",
+    "诊断",
+    "听力学",
+    "手术",
+    "治疗",
+    "耳鼻喉",
+    "BPPV",
+    "前庭生理",
+    "平衡评估",
+    "鉴别要点",
+    "耳石器官"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c015_01",
+    "sku_c015_02",
+    "sku_c016_01",
+    "sku_c016_02",
+    "sku_c008_01",
+    "sku_c008_02"
+   ]
+  },
+  {
+   "slug": "ear-trauma",
+   "title": "耳外伤与颞骨骨折",
+   "keywords": [
+    "耳外伤",
+    "鼓膜",
+    "治疗",
+    "颞骨骨折",
+    "急救",
+    "并发症"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c011_01",
+    "sku_c011_02"
+   ]
+  },
+  {
+   "slug": "lateral-skull-base-tumors",
+   "title": "侧颅底肿瘤",
+   "keywords": [
+    "颈静脉球体瘤",
+    "诊断",
+    "影像",
+    "手术",
+    "放射治疗",
+    "颅底症状学",
+    "鉴别诊断"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c057_01",
+    "sku_c057_02",
+    "sku_c055_02"
+   ]
+  },
+  {
+   "slug": "facial-nerve-disorders",
+   "title": "面神经疾病",
+   "keywords": [
+    "半面痉挛",
+    "诊断标准",
+    "鉴别诊断",
+    "影像学检查",
+    "药物治疗",
+    "肉毒毒素",
+    "微血管减压",
+    "手术预防",
+    "面神经保护"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c020_01",
+    "sku_c020_02",
+    "sku_c006_01"
+   ]
+  },
+  {
+   "slug": "nasal-physiology-diagnostics",
+   "title": "鼻的生理学、检查与解剖变异",
+   "keywords": [
+    "鼻生理",
+    "囊性纤维化",
+    "诊断",
+    "纤毛功能",
+    "预防",
+    "影像",
+    "鼻窦手术",
+    "安全",
+    "CT",
+    "解剖变异"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c022_01",
+    "sku_c022_02",
+    "sku_c023_01",
+    "sku_c023_02"
+   ]
+  },
+  {
+   "slug": "rhinosinusitis-rhinitis",
+   "title": "鼻-鼻窦炎性疾病与鼻炎",
+   "keywords": [
+    "诊断标准",
+    "急性鼻窦炎",
+    "影像学检查",
+    "治疗原则",
+    "上颌窦穿刺",
+    "耳鼻喉",
+    "慢性鼻炎",
+    "诊断",
+    "萎缩性鼻炎",
+    "治疗",
+    "慢性鼻窦炎",
+    "鼻息肉",
+    "糖皮质激素",
+    "手术指征",
+    "真菌性鼻窦炎",
+    "变应性真菌性鼻窦炎",
+    "婴幼儿骨髓炎",
+    "抗生素治疗",
+    "金黄色葡萄球菌",
+    "局部引流",
+    "手术原则",
+    "鼻科学",
+    "变态反应",
+    "预防"
+   ],
+   "sku_count": 13,
+   "skus": [
+    "sku_c026_01",
+    "sku_c026_02",
+    "sku_c027_01",
+    "sku_c027_02",
+    "sku_c028_01",
+    "sku_c028_02",
+    "sku_c029_01",
+    "sku_c029_02",
+    "sku_c004_02",
+    "sku_c021_01",
+    "sku_c024_01",
+    "sku_c059_05",
+    "sku_c059_06"
+   ]
+  },
+  {
+   "slug": "epistaxis-csf-rhinorrhea",
+   "title": "鼻出血与脑脊液鼻漏",
+   "keywords": [
+    "诊断标准",
+    "实验室检查",
+    "脑脊液鼻漏",
+    "治疗原则",
+    "手术指征",
+    "鼻出血",
+    "止血",
+    "急救",
+    "填塞",
+    "手术预防",
+    "并发症防范",
+    "颅底外科",
+    "诊断警示",
+    "鼻科学",
+    "处理原则"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c025_01",
+    "sku_c025_02",
+    "sku_c030_01",
+    "sku_c030_02",
+    "sku_c021_02",
+    "sku_c055_01",
+    "sku_c024_02"
+   ]
+  },
+  {
+   "slug": "nasal-tumors-surgery",
+   "title": "鼻腔鼻窦肿瘤与鼻腔手术",
+   "keywords": [
+    "鼻内镜手术",
+    "鼻中隔偏曲",
+    "术前评估",
+    "手术要点",
+    "鼻出血",
+    "鼻内镜止血",
+    "电凝",
+    "并发症预防",
+    "鼻窦恶性肿瘤",
+    "早期诊断",
+    "影像学检查",
+    "病理确诊",
+    "综合治疗",
+    "手术治疗",
+    "放射治疗",
+    "颅底肿瘤",
+    "骨化性纤维瘤",
+    "手术",
+    "嗅神经母细胞瘤",
+    "鼻科学",
+    "牙源性囊肿",
+    "诊断治疗",
+    "治疗原则"
+   ],
+   "sku_count": 8,
+   "skus": [
+    "sku_c033_01",
+    "sku_c033_02",
+    "sku_c032_01",
+    "sku_c032_02",
+    "sku_c056_01",
+    "sku_c056_02",
+    "sku_c031_01",
+    "sku_c031_02"
+   ]
+  },
+  {
+   "slug": "pharyngeal-infections",
+   "title": "咽部感染性疾病",
+   "keywords": [
+    "耳鼻喉",
+    "慢性扁桃体炎",
+    "诊断",
+    "扁桃体切除术",
+    "手术",
+    "诊断标准",
+    "鉴别诊断",
+    "咽旁脓肿",
+    "治疗原则",
+    "手术引流"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c035_01",
+    "sku_c035_02",
+    "sku_c036_01",
+    "sku_c036_02"
+   ]
+  },
+  {
+   "slug": "pharyngeal-function-dysphagia",
+   "title": "咽功能障碍与吞咽异常",
+   "keywords": [
+    "鉴别要点",
+    "吞咽困难",
+    "病因分类",
+    "鼻音异常",
+    "共鸣障碍"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c034_01",
+    "sku_c034_02"
+   ]
+  },
+  {
+   "slug": "pharyngeal-tumors",
+   "title": "咽部肿瘤",
+   "keywords": [
+    "鼻咽癌",
+    "诊断",
+    "活检随访",
+    "漏诊防范",
+    "扁桃体恶性肿瘤",
+    "HPV检测",
+    "鉴别诊断"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c037_01",
+    "sku_c037_02"
+   ]
+  },
+  {
+   "slug": "laryngeal-voice-disorders",
+   "title": "喉功能与发声障碍",
+   "keywords": [
+    "嗓音评估",
+    "发声功能",
+    "检测指标",
+    "鉴别要点",
+    "功能性发声障碍",
+    "心理治疗",
+    "喉解剖",
+    "声带",
+    "预防",
+    "喉科学",
+    "诊断标准",
+    "治疗原则",
+    "用药方案"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c045_01",
+    "sku_c045_02",
+    "sku_c038_01",
+    "sku_c041_01",
+    "sku_c041_02"
+   ]
+  },
+  {
+   "slug": "laryngeal-benign-tumors",
+   "title": "喉部良性肿瘤",
+   "keywords": [
+    "喉肿瘤",
+    "手术治疗",
+    "喉乳头状瘤",
+    "血管瘤",
+    "治疗原则"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c042_01",
+    "sku_c042_02"
+   ]
+  },
+  {
+   "slug": "airway-obstruction-emergency",
+   "title": "喉阻塞与气道急症",
+   "keywords": [
+    "呼吸功能失常",
+    "气道管理",
+    "气管切开",
+    "耳鼻咽喉科",
+    "鉴别诊断",
+    "咯血",
+    "症状学",
+    "喉阻塞",
+    "呼吸内科",
+    "咳嗽",
+    "喘鸣",
+    "治疗原则",
+    "喉外伤",
+    "诊断标准",
+    "气道急救",
+    "急性会厌炎",
+    "急救处理",
+    "气管切开术",
+    "呼吸困难",
+    "喉异物",
+    "异物取出",
+    "喉水肿",
+    "糖皮质激素",
+    "气道梗阻"
+   ],
+   "sku_count": 12,
+   "skus": [
+    "sku_c048_01",
+    "sku_c039_01",
+    "sku_c039_02",
+    "sku_c047_01",
+    "sku_c047_02",
+    "sku_c040_01",
+    "sku_c040_02",
+    "sku_c044_01",
+    "sku_c044_02",
+    "sku_c043_01",
+    "sku_c043_02",
+    "sku_c038_02"
+   ]
+  },
+  {
+   "slug": "foreign-body-endoscopy",
+   "title": "食管气管异物与内镜检查",
+   "keywords": [
+    "食管异物",
+    "诊断",
+    "食管镜",
+    "支气管镜",
+    "适应证",
+    "气道疾病",
+    "禁忌证",
+    "术式选择"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c048_02",
+    "sku_c046_01",
+    "sku_c046_02"
+   ]
+  },
+  {
+   "slug": "head-neck-oncology",
+   "title": "头颈部恶性肿瘤",
+   "keywords": [
+    "颈段食管癌",
+    "诊断标准",
+    "TNM分期",
+    "影像学检查",
+    "综合治疗",
+    "同步放化疗",
+    "新辅助化疗",
+    "颈淋巴结转移",
+    "头颈部鳞癌",
+    "颈清扫术",
+    "空气栓塞",
+    "术中急救",
+    "头颈肿瘤",
+    "化疗",
+    "鳞癌",
+    "肿瘤",
+    "放疗",
+    "鼻咽癌"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c049_01",
+    "sku_c049_02",
+    "sku_c054_01",
+    "sku_c054_02",
+    "sku_c005_01",
+    "sku_c005_02"
+   ]
+  },
+  {
+   "slug": "thyroid-disease-surgery",
+   "title": "甲状腺疾病与手术",
+   "keywords": [
+    "甲状腺手术",
+    "喉上神经保护",
+    "应用解剖",
+    "颈部B超",
+    "甲状腺结节",
+    "鉴别诊断",
+    "甲状腺癌",
+    "手术治疗",
+    "风险分层",
+    "内分泌治疗",
+    "TSH抑制"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c050_01",
+    "sku_c050_02",
+    "sku_c053_01",
+    "sku_c053_02"
+   ]
+  },
+  {
+   "slug": "neck-infections-granuloma",
+   "title": "颈部特殊感染",
+   "keywords": [
+    "颈淋巴结结核",
+    "抗结核治疗",
+    "淋巴结手术",
+    "鉴别诊断",
+    "梅毒",
+    "驱梅治疗",
+    "青霉素",
+    "局部处理",
+    "诊断",
+    "手术治疗",
+    "局部治疗",
+    "手术指征",
+    "感染性疾病",
+    "耳鼻咽喉科",
+    "治疗"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c058_01",
+    "sku_c058_02",
+    "sku_c051_01",
+    "sku_c051_02",
+    "sku_c059_03",
+    "sku_c059_04"
+   ]
+  },
+  {
+   "slug": "neck-trauma-emergency",
+   "title": "颈部创伤急救",
+   "keywords": [
+    "颈部血管损伤",
+    "急救",
+    "手术探查",
+    "气管损伤",
+    "气道管理",
+    "创伤修复"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c052_01",
+    "sku_c052_02"
+   ]
+  }
+ ],
+ "term_index": {
+  "耳科学": [
+   "ear-imaging-diagnostics",
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "影像学": [
+   "ear-imaging-diagnostics"
+  ],
+  "CT": [
+   "ear-imaging-diagnostics",
+   "nasal-physiology-diagnostics"
+  ],
+  "MRI": [
+   "ear-imaging-diagnostics"
+  ],
+  "内耳": [
+   "ear-imaging-diagnostics"
+  ],
+  "耳部影像学检查": [
+   "ear-imaging-diagnostics"
+  ],
+  "分泌性中耳炎": [
+   "otitis-media-cholesteatoma"
+  ],
+  "鉴别诊断": [
+   "otitis-media-cholesteatoma",
+   "hearing-loss-tinnitus-rehab",
+   "lateral-skull-base-tumors",
+   "facial-nerve-disorders",
+   "pharyngeal-infections",
+   "pharyngeal-tumors",
+   "airway-obstruction-emergency",
+   "thyroid-disease-surgery",
+   "neck-infections-granuloma"
+  ],
+  "治疗原则": [
+   "otitis-media-cholesteatoma",
+   "hearing-loss-tinnitus-rehab",
+   "rhinosinusitis-rhinitis",
+   "epistaxis-csf-rhinorrhea",
+   "nasal-tumors-surgery",
+   "pharyngeal-infections",
+   "laryngeal-voice-disorders",
+   "laryngeal-benign-tumors",
+   "airway-obstruction-emergency"
+  ],
+  "耳源性面瘫": [
+   "otitis-media-cholesteatoma"
+  ],
+  "治疗": [
+   "otitis-media-cholesteatoma",
+   "otosclerosis-vertigo",
+   "ear-trauma",
+   "rhinosinusitis-rhinitis",
+   "neck-infections-granuloma"
+  ],
+  "迷路炎": [
+   "otitis-media-cholesteatoma"
+  ],
+  "中耳胆脂瘤": [
+   "otitis-media-cholesteatoma"
+  ],
+  "诊断": [
+   "otitis-media-cholesteatoma",
+   "otosclerosis-vertigo",
+   "lateral-skull-base-tumors",
+   "nasal-physiology-diagnostics",
+   "rhinosinusitis-rhinitis",
+   "pharyngeal-infections",
+   "pharyngeal-tumors",
+   "foreign-body-endoscopy",
+   "neck-infections-granuloma"
+  ],
+  "颞骨CT": [
+   "otitis-media-cholesteatoma"
+  ],
+  "手术治疗": [
+   "otitis-media-cholesteatoma",
+   "nasal-tumors-surgery",
+   "laryngeal-benign-tumors",
+   "thyroid-disease-surgery",
+   "neck-infections-granuloma"
+  ],
+  "鼓室成形术": [
+   "otitis-media-cholesteatoma"
+  ],
+  "感染防控": [
+   "otitis-media-cholesteatoma"
+  ],
+  "并发症识别": [
+   "otitis-media-cholesteatoma"
+  ],
+  "中耳炎性疾病、胆脂瘤及耳源性并发症": [
+   "otitis-media-cholesteatoma"
+  ],
+  "耳鸣": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "药物治疗": [
+   "hearing-loss-tinnitus-rehab",
+   "facial-nerve-disorders"
+  ],
+  "诊断标准": [
+   "hearing-loss-tinnitus-rehab",
+   "facial-nerve-disorders",
+   "rhinosinusitis-rhinitis",
+   "epistaxis-csf-rhinorrhea",
+   "pharyngeal-infections",
+   "laryngeal-voice-disorders",
+   "airway-obstruction-emergency",
+   "head-neck-oncology"
+  ],
+  "突发性聋": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "分型": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "听力辅助技术": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "骨导助听器": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "BAHA": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "适应证": [
+   "hearing-loss-tinnitus-rehab",
+   "foreign-body-endoscopy"
+  ],
+  "助听器": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "验配原则": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "单耳验配": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "人工听觉": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "听力学检查": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "咽鼓管功能": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "听觉生理": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "功能评估": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "听力障碍、耳鸣与听觉康复": [
+   "hearing-loss-tinnitus-rehab"
+  ],
+  "耳硬化症": [
+   "otosclerosis-vertigo"
+  ],
+  "听力学": [
+   "otosclerosis-vertigo"
+  ],
+  "手术": [
+   "otosclerosis-vertigo",
+   "lateral-skull-base-tumors",
+   "nasal-tumors-surgery",
+   "pharyngeal-infections"
+  ],
+  "耳鼻喉": [
+   "otosclerosis-vertigo",
+   "rhinosinusitis-rhinitis",
+   "pharyngeal-infections"
+  ],
+  "BPPV": [
+   "otosclerosis-vertigo"
+  ],
+  "前庭生理": [
+   "otosclerosis-vertigo"
+  ],
+  "平衡评估": [
+   "otosclerosis-vertigo"
+  ],
+  "鉴别要点": [
+   "otosclerosis-vertigo",
+   "pharyngeal-function-dysphagia",
+   "laryngeal-voice-disorders"
+  ],
+  "耳石器官": [
+   "otosclerosis-vertigo"
+  ],
+  "耳硬化症与眩晕疾病": [
+   "otosclerosis-vertigo"
+  ],
+  "耳外伤": [
+   "ear-trauma"
+  ],
+  "鼓膜": [
+   "ear-trauma"
+  ],
+  "颞骨骨折": [
+   "ear-trauma"
+  ],
+  "急救": [
+   "ear-trauma",
+   "epistaxis-csf-rhinorrhea",
+   "neck-trauma-emergency"
+  ],
+  "并发症": [
+   "ear-trauma"
+  ],
+  "耳外伤与颞骨骨折": [
+   "ear-trauma"
+  ],
+  "颈静脉球体瘤": [
+   "lateral-skull-base-tumors"
+  ],
+  "影像": [
+   "lateral-skull-base-tumors",
+   "nasal-physiology-diagnostics"
+  ],
+  "放射治疗": [
+   "lateral-skull-base-tumors",
+   "nasal-tumors-surgery"
+  ],
+  "颅底症状学": [
+   "lateral-skull-base-tumors"
+  ],
+  "侧颅底肿瘤": [
+   "lateral-skull-base-tumors"
+  ],
+  "半面痉挛": [
+   "facial-nerve-disorders"
+  ],
+  "影像学检查": [
+   "facial-nerve-disorders",
+   "rhinosinusitis-rhinitis",
+   "nasal-tumors-surgery",
+   "head-neck-oncology"
+  ],
+  "肉毒毒素": [
+   "facial-nerve-disorders"
+  ],
+  "微血管减压": [
+   "facial-nerve-disorders"
+  ],
+  "手术预防": [
+   "facial-nerve-disorders",
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "面神经保护": [
+   "facial-nerve-disorders"
+  ],
+  "面神经疾病": [
+   "facial-nerve-disorders"
+  ],
+  "鼻生理": [
+   "nasal-physiology-diagnostics"
+  ],
+  "囊性纤维化": [
+   "nasal-physiology-diagnostics"
+  ],
+  "纤毛功能": [
+   "nasal-physiology-diagnostics"
+  ],
+  "预防": [
+   "nasal-physiology-diagnostics",
+   "rhinosinusitis-rhinitis",
+   "laryngeal-voice-disorders"
+  ],
+  "鼻窦手术": [
+   "nasal-physiology-diagnostics"
+  ],
+  "安全": [
+   "nasal-physiology-diagnostics"
+  ],
+  "解剖变异": [
+   "nasal-physiology-diagnostics"
+  ],
+  "鼻的生理学、检查与解剖变异": [
+   "nasal-physiology-diagnostics"
+  ],
+  "急性鼻窦炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "上颌窦穿刺": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "慢性鼻炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "萎缩性鼻炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "慢性鼻窦炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "鼻息肉": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "糖皮质激素": [
+   "rhinosinusitis-rhinitis",
+   "airway-obstruction-emergency"
+  ],
+  "手术指征": [
+   "rhinosinusitis-rhinitis",
+   "epistaxis-csf-rhinorrhea",
+   "neck-infections-granuloma"
+  ],
+  "真菌性鼻窦炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "变应性真菌性鼻窦炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "婴幼儿骨髓炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "抗生素治疗": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "金黄色葡萄球菌": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "局部引流": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "手术原则": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "鼻科学": [
+   "rhinosinusitis-rhinitis",
+   "epistaxis-csf-rhinorrhea",
+   "nasal-tumors-surgery"
+  ],
+  "变态反应": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "鼻-鼻窦炎性疾病与鼻炎": [
+   "rhinosinusitis-rhinitis"
+  ],
+  "实验室检查": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "脑脊液鼻漏": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "鼻出血": [
+   "epistaxis-csf-rhinorrhea",
+   "nasal-tumors-surgery"
+  ],
+  "止血": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "填塞": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "并发症防范": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "颅底外科": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "诊断警示": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "处理原则": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "鼻出血与脑脊液鼻漏": [
+   "epistaxis-csf-rhinorrhea"
+  ],
+  "鼻内镜手术": [
+   "nasal-tumors-surgery"
+  ],
+  "鼻中隔偏曲": [
+   "nasal-tumors-surgery"
+  ],
+  "术前评估": [
+   "nasal-tumors-surgery"
+  ],
+  "手术要点": [
+   "nasal-tumors-surgery"
+  ],
+  "鼻内镜止血": [
+   "nasal-tumors-surgery"
+  ],
+  "电凝": [
+   "nasal-tumors-surgery"
+  ],
+  "并发症预防": [
+   "nasal-tumors-surgery"
+  ],
+  "鼻窦恶性肿瘤": [
+   "nasal-tumors-surgery"
+  ],
+  "早期诊断": [
+   "nasal-tumors-surgery"
+  ],
+  "病理确诊": [
+   "nasal-tumors-surgery"
+  ],
+  "综合治疗": [
+   "nasal-tumors-surgery",
+   "head-neck-oncology"
+  ],
+  "颅底肿瘤": [
+   "nasal-tumors-surgery"
+  ],
+  "骨化性纤维瘤": [
+   "nasal-tumors-surgery"
+  ],
+  "嗅神经母细胞瘤": [
+   "nasal-tumors-surgery"
+  ],
+  "牙源性囊肿": [
+   "nasal-tumors-surgery"
+  ],
+  "诊断治疗": [
+   "nasal-tumors-surgery"
+  ],
+  "鼻腔鼻窦肿瘤与鼻腔手术": [
+   "nasal-tumors-surgery"
+  ],
+  "慢性扁桃体炎": [
+   "pharyngeal-infections"
+  ],
+  "扁桃体切除术": [
+   "pharyngeal-infections"
+  ],
+  "咽旁脓肿": [
+   "pharyngeal-infections"
+  ],
+  "手术引流": [
+   "pharyngeal-infections"
+  ],
+  "咽部感染性疾病": [
+   "pharyngeal-infections"
+  ],
+  "吞咽困难": [
+   "pharyngeal-function-dysphagia"
+  ],
+  "病因分类": [
+   "pharyngeal-function-dysphagia"
+  ],
+  "鼻音异常": [
+   "pharyngeal-function-dysphagia"
+  ],
+  "共鸣障碍": [
+   "pharyngeal-function-dysphagia"
+  ],
+  "咽功能障碍与吞咽异常": [
+   "pharyngeal-function-dysphagia"
+  ],
+  "鼻咽癌": [
+   "pharyngeal-tumors",
+   "head-neck-oncology"
+  ],
+  "活检随访": [
+   "pharyngeal-tumors"
+  ],
+  "漏诊防范": [
+   "pharyngeal-tumors"
+  ],
+  "扁桃体恶性肿瘤": [
+   "pharyngeal-tumors"
+  ],
+  "HPV检测": [
+   "pharyngeal-tumors"
+  ],
+  "咽部肿瘤": [
+   "pharyngeal-tumors"
+  ],
+  "嗓音评估": [
+   "laryngeal-voice-disorders"
+  ],
+  "发声功能": [
+   "laryngeal-voice-disorders"
+  ],
+  "检测指标": [
+   "laryngeal-voice-disorders"
+  ],
+  "功能性发声障碍": [
+   "laryngeal-voice-disorders"
+  ],
+  "心理治疗": [
+   "laryngeal-voice-disorders"
+  ],
+  "喉解剖": [
+   "laryngeal-voice-disorders"
+  ],
+  "声带": [
+   "laryngeal-voice-disorders"
+  ],
+  "喉科学": [
+   "laryngeal-voice-disorders"
+  ],
+  "用药方案": [
+   "laryngeal-voice-disorders"
+  ],
+  "喉功能与发声障碍": [
+   "laryngeal-voice-disorders"
+  ],
+  "喉肿瘤": [
+   "laryngeal-benign-tumors"
+  ],
+  "喉乳头状瘤": [
+   "laryngeal-benign-tumors"
+  ],
+  "血管瘤": [
+   "laryngeal-benign-tumors"
+  ],
+  "喉部良性肿瘤": [
+   "laryngeal-benign-tumors"
+  ],
+  "呼吸功能失常": [
+   "airway-obstruction-emergency"
+  ],
+  "气道管理": [
+   "airway-obstruction-emergency",
+   "neck-trauma-emergency"
+  ],
+  "气管切开": [
+   "airway-obstruction-emergency"
+  ],
+  "耳鼻咽喉科": [
+   "airway-obstruction-emergency",
+   "neck-infections-granuloma"
+  ],
+  "咯血": [
+   "airway-obstruction-emergency"
+  ],
+  "症状学": [
+   "airway-obstruction-emergency"
+  ],
+  "喉阻塞": [
+   "airway-obstruction-emergency"
+  ],
+  "呼吸内科": [
+   "airway-obstruction-emergency"
+  ],
+  "咳嗽": [
+   "airway-obstruction-emergency"
+  ],
+  "喘鸣": [
+   "airway-obstruction-emergency"
+  ],
+  "喉外伤": [
+   "airway-obstruction-emergency"
+  ],
+  "气道急救": [
+   "airway-obstruction-emergency"
+  ],
+  "急性会厌炎": [
+   "airway-obstruction-emergency"
+  ],
+  "急救处理": [
+   "airway-obstruction-emergency"
+  ],
+  "气管切开术": [
+   "airway-obstruction-emergency"
+  ],
+  "呼吸困难": [
+   "airway-obstruction-emergency"
+  ],
+  "喉异物": [
+   "airway-obstruction-emergency"
+  ],
+  "异物取出": [
+   "airway-obstruction-emergency"
+  ],
+  "喉水肿": [
+   "airway-obstruction-emergency"
+  ],
+  "气道梗阻": [
+   "airway-obstruction-emergency"
+  ],
+  "喉阻塞与气道急症": [
+   "airway-obstruction-emergency"
+  ],
+  "食管异物": [
+   "foreign-body-endoscopy"
+  ],
+  "食管镜": [
+   "foreign-body-endoscopy"
+  ],
+  "支气管镜": [
+   "foreign-body-endoscopy"
+  ],
+  "气道疾病": [
+   "foreign-body-endoscopy"
+  ],
+  "禁忌证": [
+   "foreign-body-endoscopy"
+  ],
+  "术式选择": [
+   "foreign-body-endoscopy"
+  ],
+  "食管气管异物与内镜检查": [
+   "foreign-body-endoscopy"
+  ],
+  "颈段食管癌": [
+   "head-neck-oncology"
+  ],
+  "TNM分期": [
+   "head-neck-oncology"
+  ],
+  "同步放化疗": [
+   "head-neck-oncology"
+  ],
+  "新辅助化疗": [
+   "head-neck-oncology"
+  ],
+  "颈淋巴结转移": [
+   "head-neck-oncology"
+  ],
+  "头颈部鳞癌": [
+   "head-neck-oncology"
+  ],
+  "颈清扫术": [
+   "head-neck-oncology"
+  ],
+  "空气栓塞": [
+   "head-neck-oncology"
+  ],
+  "术中急救": [
+   "head-neck-oncology"
+  ],
+  "头颈肿瘤": [
+   "head-neck-oncology"
+  ],
+  "化疗": [
+   "head-neck-oncology"
+  ],
+  "鳞癌": [
+   "head-neck-oncology"
+  ],
+  "肿瘤": [
+   "head-neck-oncology"
+  ],
+  "放疗": [
+   "head-neck-oncology"
+  ],
+  "头颈部恶性肿瘤": [
+   "head-neck-oncology"
+  ],
+  "甲状腺手术": [
+   "thyroid-disease-surgery"
+  ],
+  "喉上神经保护": [
+   "thyroid-disease-surgery"
+  ],
+  "应用解剖": [
+   "thyroid-disease-surgery"
+  ],
+  "颈部B超": [
+   "thyroid-disease-surgery"
+  ],
+  "甲状腺结节": [
+   "thyroid-disease-surgery"
+  ],
+  "甲状腺癌": [
+   "thyroid-disease-surgery"
+  ],
+  "风险分层": [
+   "thyroid-disease-surgery"
+  ],
+  "内分泌治疗": [
+   "thyroid-disease-surgery"
+  ],
+  "TSH抑制": [
+   "thyroid-disease-surgery"
+  ],
+  "甲状腺疾病与手术": [
+   "thyroid-disease-surgery"
+  ],
+  "颈淋巴结结核": [
+   "neck-infections-granuloma"
+  ],
+  "抗结核治疗": [
+   "neck-infections-granuloma"
+  ],
+  "淋巴结手术": [
+   "neck-infections-granuloma"
+  ],
+  "梅毒": [
+   "neck-infections-granuloma"
+  ],
+  "驱梅治疗": [
+   "neck-infections-granuloma"
+  ],
+  "青霉素": [
+   "neck-infections-granuloma"
+  ],
+  "局部处理": [
+   "neck-infections-granuloma"
+  ],
+  "局部治疗": [
+   "neck-infections-granuloma"
+  ],
+  "感染性疾病": [
+   "neck-infections-granuloma"
+  ],
+  "颈部特殊感染": [
+   "neck-infections-granuloma"
+  ],
+  "颈部血管损伤": [
+   "neck-trauma-emergency"
+  ],
+  "手术探查": [
+   "neck-trauma-emergency"
+  ],
+  "气管损伤": [
+   "neck-trauma-emergency"
+  ],
+  "创伤修复": [
+   "neck-trauma-emergency"
+  ],
+  "颈部创伤急救": [
+   "neck-trauma-emergency"
+  ]
+ }
+}

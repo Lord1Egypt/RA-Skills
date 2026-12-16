@@ -20,9 +20,9 @@ Write a motivation letter by default. Skip it only when one of the following cle
 | High-volume / quick-apply role where letters are not standard | Mass-application postings (e.g. LinkedIn Easy Apply with 500+ applicants, junior roles where the process is clearly volume-driven) rarely have letters read. |
 | A strong referral has effectively replaced it | If the referring contact has briefed the hiring manager, a formal letter may be redundant — confirm with your referral. |
 
-**Why write even when unsure it will be read:** ~45% of hiring managers read the cover letter *before* the CV — it can set the frame for everything that follows. Write it as if it will be read first, by someone who hasn't seen your CV yet.
+**Why write even when unsure it will be read:** some hiring managers read the cover letter *before* the CV — it can set the frame for everything that follows. Write it as if it will be read first, by someone who hasn't seen your CV yet.
 
-**Earning attention:** ~65% of recruiters don't read every cover letter. A letter that looks generic at a glance (boilerplate opener, vague claims, no company-specific anchors) will not be read. The test is: would this letter make an overloaded recruiter slow down in the first two sentences? If not, revise the opening.
+**Earning attention:** many recruiters don't read every cover letter. A letter that looks generic at a glance (boilerplate opener, vague claims, no company-specific anchors) will not be read. The test is: would this letter make an overloaded recruiter slow down in the first two sentences? If not, revise the opening.
 
 ---
 
@@ -172,7 +172,7 @@ recipient:
   company: "Meridian BV"
   location: "Amsterdam, NL"
 
-date: "YYYY-MM-DD"             # ISO 8601; fill with today's date
+date: "December 10, 2026"      # today, as the target market writes it: US "December 10, 2026", UK/IE/AU "10 December 2026", NL "10 december 2026", DE "10. Dezember 2026"
 
 salutation: "Dear Hiring Team,"  # see salutation rules below
 

@@ -26,7 +26,7 @@ Reach for this module when any of the following apply:
 Skip this module if the paste is already under 2000 tokens or
 if the entire log is needed verbatim for a regression report.
 
-## Required TodoWrite Items
+## Required Progress Items
 
 1. `log-debug:tier-1-filtered`
 2. `log-debug:tier-2-minimized`
@@ -69,6 +69,12 @@ mutable runtime artifact. A dedicated log-template compressor
 on the original real-traffic snapshot. Filtering still wins on byte
 reduction, and by roughly 99x in absolute terms when `jq` can name
 the relevant rows.
+
+Filtering also held up on diagnosis quality. LogDx-CI scored 11 log
+reducers on 35 real GitHub Actions failures, and grep plus tail came
+near the best root-cause quality at about 4.5x fewer tokens than grep
+alone. In its agent loop, weaker reductions cost 2 to 4 times more
+tool calls ([arXiv 2605.28876](https://arxiv.org/abs/2605.28876)).
 
 ## Tier 2: Minimize Structurally (50-95% reduction)
 

@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**49 endpoints across 6 platform group(s).**
+**52 endpoints across 6 platform group(s).**
 
 ## ProductHunt (11)
 
@@ -120,13 +120,19 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** List all TrustMRR startups. Returns a paginated list of every startup in the TrustMRR directory. Each entry is a slug you can pass to /trustmrr/startup/{slug} for the full verified profile — together these two endpoints let you enumerate the entire directory.
 - **Params:** `page` (integer, optional) — 1-based page number (default 1); `page_size` (integer, optional) — Items per page (default 100, max 1000)
 
-## Trustpilot (7)
+## Trustpilot (10)
 
 ### `trustpilot_business`
 
 - **HTTP:** `GET /trustpilot/business/{slug}`
 - **What:** Get Trustpilot business profile. Returns a Trustpilot business profile by `slug`, such as `openai.com`. The profile has the name, `trust_score`, `review_count`, rating histogram, review summary and topics, categories, claimed status, website URL, reply metrics, company activity and verification flags, and an about section with description and contact details.
 - **Params:** `slug` (string, **required**) — Trustpilot business slug
+
+### `trustpilot_business_latest_reviews`
+
+- **HTTP:** `GET /trustpilot/business/{slug}/latest-reviews`
+- **What:** Get the newest Trustpilot reviews of a business. Returns up to 100 of a business's newest reviews in about a second, with optional star and language filters. Only businesses whose Trustpilot plan includes a review widget publish them; others answer 404 and can be read with the business reviews route. There is no pagination.
+- **Params:** `language` (string, optional) — Comma-separated two-letter lowercase ISO 639-1 review languages; `limit` (integer, optional) — Number of newest reviews, 1 to 100; `slug` (string, **required**) — Trustpilot business slug (the business domain); `stars` (string, optional) — Comma-separated star ratings from 1 to 5
 
 ### `trustpilot_business_related`
 
@@ -137,14 +143,20 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `trustpilot_business_reviews`
 
 - **HTTP:** `GET /trustpilot/business/{slug}/reviews`
-- **What:** Get Trustpilot business reviews. Returns one page of Trustpilot reviews for a business slug such as `openai.com`, with filters for star rating, verified reviews, reviews with a company reply, language and text search. Each review has its rating, title, body, author name, country and review count, dates, and any company reply; the response also carries the business summary and pagination totals.
-- **Params:** `date_from` (string, optional) — Date range start in YYYY-MM-DD; currently rejected by upstream; `date_to` (string, optional) — Date range end in YYYY-MM-DD; currently rejected by upstream; `language` (string, optional) — Review language code used by Trustpilot; `page` (integer, optional) — 1-based page number; defaults to 1; `q` (string, optional) — Text search within reviews; `replied` (boolean, optional) — Filter to reviews with business replies; `slug` (string, **required**) — Trustpilot business slug; `stars` (integer, optional) — Filter by star rating from 1 to 5; `verified` (boolean, optional) — Filter to verified reviews
+- **What:** Get Trustpilot business reviews. Returns one page of Trustpilot reviews for a business slug such as `openai.com`, with filters for star rating, verified reviews, reviews with a company reply, language and text search. Each review has its rating, title, body, author name, country and review count, dates, and any company reply; the response also carries the business summary and pagination totals. Trustpilot serves only 10 pages (up to 200 reviews) per filter combination, so `page` stops at 10 and a higher value is rejected with 400. Each filter combination, such as each `stars` value, has its own 10 pages. `total_reviews` and `total_pages` report Trustpilot's full totals, which can be larger than what those pages return.
+- **Params:** `date_from` (string, optional) — Date range start in YYYY-MM-DD; currently rejected by upstream; `date_to` (string, optional) — Date range end in YYYY-MM-DD; currently rejected by upstream; `language` (string, optional) — Review language code used by Trustpilot; `page` (integer, optional) — 1-based page number; defaults to 1, maximum 10; `q` (string, optional) — Text search within reviews; `replied` (boolean, optional) — Filter to reviews with business replies; `slug` (string, **required**) — Trustpilot business slug; `stars` (integer, optional) — Filter by star rating from 1 to 5; `verified` (boolean, optional) — Filter to verified reviews
 
 ### `trustpilot_business_search`
 
 - **HTTP:** `GET /trustpilot/business-units/search`
 - **What:** Search Trustpilot business units. Searches Trustpilot for businesses matching a query, for a country (default `US`), with `page` and `page_size` (default 20, max 100). Each result has the display name, identifying name, TrustScore, star rating, review count, categories, website, email, phone, address and Trustpilot URL; `total_hits` gives the full match count.
 - **Params:** `country` (string, optional) — Two-letter country code; defaults to US; `page` (integer, optional) — 1-based page number; defaults to 1; `page_size` (integer, optional) — Results per page; defaults to 20, maximum 100; `q` (string, **required**) — Search query
+
+### `trustpilot_business_summary`
+
+- **HTTP:** `GET /trustpilot/business/{slug}/summary`
+- **What:** Get a fast Trustpilot business summary. Returns a business's TrustScore, star rating, review count, star histogram, review topics and listed locations in about a second. Read from the sources Trustpilot publishes for embedding, so it has fewer fields than the business profile route, and answers 404 for the few businesses that publish no widget data.
+- **Params:** `slug` (string, **required**) — Trustpilot business slug (the business domain)
 
 ### `trustpilot_categories`
 
@@ -163,6 +175,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /trustpilot/categories/search`
 - **What:** Search Trustpilot categories. Searches Trustpilot categories for the required `q`. `size` sets the maximum number of categories (default 20, from 1 to 100), `country` is a two-letter code (default US) and `locale` uses `ll-CC` format (default `en-US`). Each category has its `category_id`, `display_name` and `top_level_category_id`.
 - **Params:** `country` (string, optional) — Two-letter country code; defaults to US; `locale` (string, optional) — Locale in ll-CC format; defaults to en-US; `q` (string, **required**) — Search query; `size` (integer, optional) — Maximum number of categories; defaults to 20
+
+### `trustpilot_review`
+
+- **HTTP:** `GET /trustpilot/reviews/{id}`
+- **What:** Get a Trustpilot review by id. Returns one public Trustpilot review by its 24-character review id, as seen in a Trustpilot review URL. The response carries the business reference and the same review shape the business-reviews endpoint returns: rating, title, body, author name, country and review count, dates, labels and verification, likes, moderation and report flags, and any company reply.
+- **Params:** `id` (string, **required**) — Trustpilot review id, 24 hexadecimal characters
 
 ## Capterra (3)
 
@@ -195,25 +213,25 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `bbb_business`
 
 - **HTTP:** `GET /bbb/business`
-- **What:** Get a Better Business Bureau business profile. Returns a bbb.org business profile: BBB rating letter grade and reasons, accreditation status and since-date, years in business, BBB file/incorporation dates, entity type, contact info, business categories, social media, and a short latest-reviews preview.
+- **What:** Get a Better Business Bureau business profile. Returns a bbb.org business profile: BBB rating letter grade and reasons, accreditation status and since-date, years in business, BBB file/incorporation dates, entity type, contact info, business categories, social media, and a short latest-reviews preview. `profile_state` returns the page's entire embedded `businessProfile` state unchanged (contact people and e-mail addresses, address parts and coordinates, URLs, dates, media, names, organization details, hours, FAQ and complaint-qualification questions), so no field BBB embeds is dropped.
 - **Params:** `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url
 
 ### `bbb_business_complaints`
 
 - **HTTP:** `GET /bbb/business/complaints`
-- **What:** Get a Better Business Bureau business's complaint history. Returns a business's BBB complaint history: total complaint count, complaints closed or filed in the last 12 months, and one page of per-complaint detail (date, type, status, narrative text, and any business response / customer answer thread). Complaints are listed newest first, 10 per page; use page with the returned page, total_pages and has_more to walk the full list. A business with no filed complaints returns total_complaints 0 and an empty complaints list -- this is a normal result, not an error.
+- **What:** Get a Better Business Bureau business's complaint history. Returns a business's BBB complaint history: total complaint count, complaints closed or filed in the last 12 months, and one page of per-complaint detail (date, type, status, narrative text, and any business response / customer answer thread). Complaints are listed newest first, 10 per page; use page with the returned page, total_pages and has_more to walk the full list. A business with no filed complaints returns total_complaints 0 and an empty complaints list -- this is a normal result, not an error. profile_state is the page's embedded businessProfile state exactly as BBB serves it (business identity, contact people and e-mail addresses, location and coordinates, dates, categories, organization details, customerComplaints items, counts and filters, reviewsComplaintsSummary and the complaint-qualification questions); it is omitted when the page has no embedded state.
 - **Params:** `page` (integer, optional) — Complaint list page, 1 or greater (10 complaints per page, newest first). Defaults to 1; `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url. A location URL ending in /addressId/<number> is accepted and read from the business profile
 
 ### `bbb_business_more_info`
 
 - **HTTP:** `GET /bbb/business/more-info`
-- **What:** Get a Better Business Bureau business's full rating reasons and service area. Returns a business's full per-factor "Reasons for Rating" list and full service-area list. The bbb-business endpoint's own rating_reasons field typically holds only one generic boilerplate bullet regardless of actual rating; this endpoint returns the richer, business-specific list instead. Service area is business-conditional -- some businesses render no service-area section at all, in which case service_areas is empty.
+- **What:** Get a Better Business Bureau business's full rating reasons and service area. Returns a business's full per-factor "Reasons for Rating" list and full service-area list. The bbb-business endpoint's own rating_reasons field typically holds only one generic boilerplate bullet regardless of actual rating; this endpoint returns the richer, business-specific list instead. Service area is business-conditional -- some businesses render no service-area section at all, in which case service_areas is empty. profile_state is the page's embedded businessProfile state exactly as BBB serves it (urls, dates, categories, contact people and e-mail addresses, location and coordinates, accreditation information, media, names, organization details, display data, rating and the complaint-qualification questions); it is omitted when the page has no embedded state.
 - **Params:** `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url. A location URL ending in /addressId/<number> is accepted and read from the business profile
 
 ### `bbb_business_reviews`
 
 - **HTTP:** `GET /bbb/business/reviews`
-- **What:** Get a Better Business Bureau business's customer reviews. Returns a business's full customer-review list (author, star rating, date, text, and any business response thread), paginated 10 per page, plus the average star rating and total review count.
+- **What:** Get a Better Business Bureau business's customer reviews. Returns a business's full customer-review list (author, star rating, date, text, and any business response thread), paginated 10 per page, plus the average star rating and total review count. Each review's `extras` returns every other key BBB embeds for it (customer response and business rebuttal texts and dates, review GUID, status ids, org id, comment flags).
 - **Params:** `page` (integer, optional) — Result page (10 per page), default 1; `url` (string, **required**) — BBB business profile URL, from a bbb-search result's url or hq_profile_url. A location URL ending in /addressId/<number> is accepted and read from the business profile
 
 ### `bbb_category`

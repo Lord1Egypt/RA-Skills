@@ -1,7 +1,7 @@
 ---
 name: subagent-testing
 description: Test skills via TDD in fresh subagents
-version: 1.10.3
+version: 1.10.6
 triggers:
   - testing
   - validation

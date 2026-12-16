@@ -35,6 +35,10 @@ Explorer 读取 EXE 的 Win32 PE 图标，XAML 窗口 Icon 不会补上该资源
 
 UI 在绑定仍有效时应用结果，回退图留在显示层。更换数据源或主动刷新时，按[异步结果回写](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-style/references/content.md#异步结果回写)处理迟到的成功与失败。显示 EXE 内嵌图标、快捷方式自定义图标或缩略图时，应按实际条目及所需尺寸查询和缓存。
 
+## 在资源管理器中定位文件总是重复弹出新窗口
+
+直接启动 `explorer.exe /select,"..."` 即使父目录已在资源管理器打开，也会重复弹出新窗口。可在后台 STA 线程（COM 已初始化，避免在 MTA 线程池直接调用或阻塞 UI 线程导致网络盘卡顿）依次调用 `SHParseDisplayName` 与 `SHOpenFolderAndSelectItems(pidl, 0, IntPtr.Zero, 0)`，并在 `finally` 中调用 `ILFree(pidl)` 释放 PIDL，以复用已打开的资源管理器窗口并高亮选中目标条目；目标不存在或原生调用失败时再回退到 `explorer.exe /select,`。[SHOpenFolderAndSelectItems](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shopenfolderandselectitems)
+
 ## 全局热键与快捷键录制
 
 Win32 `RegisterHotKey` 默认在按住不放时持续投递 `WM_HOTKEY`，且普通 `TextBox` 容易因别名或键名拼写导致注册失败：
@@ -51,6 +55,11 @@ RegisterHotKey(hwnd, id, modifiers | MOD_NOREPEAT, vk);
 
 ## 启用全局监听后，前台程序收到的普通输入改变
 在另一个接收窗口分别关闭、开启监听，输入同一组未绑定按键，比较最终生成的字符。例如捷克键盘的死键组合应得到相同的 Š。涉及鼠标事件补发时，让用户在补发期间按右键或中键，核对接收窗口仍收到该次点击。明确绑定并应被消费的组合，另外验其约定行为。
+
+## 读取外部窗口标题卡死线程或锁定键查询触发杀软误报
+
+- **非阻塞读取外部窗口标题。** 枚举顶层窗口或在钩子／后台路径读取其它进程窗口标题时，`GetWindowTextW` 跨进程会同步发送 `WM_GETTEXT`，遇到无响应窗口会阻塞调用线程。改用 `SendMessageTimeoutW(hwnd, WM_GETTEXT, ..., SMTO_ABORTIFHUNG | SMTO_BLOCK, timeoutMs, out _)`（如 `100`–`200 ms` 超时），超时或失败返回空串而不挂起线程。
+- **锁键状态优先托管 API。** 仅需读取 `CapsLock`、`NumLock` 或 `ScrollLock` 开关状态时，若项目已启用 WinForms 互操作，优先调用 `System.Windows.Forms.Control.IsKeyLocked(Keys.CapsLock)`，减少不必要的原始 Win32 按键状态轮询（如 `GetKeyState` 等 user32 P/Invoke），降低被安全软件启发式规则误报的风险。
 
 ## 切换开机启动方式后，设置和系统实际状态不一致
 

@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-hexagonal
 description: Hexagonal ports-and-adapters architecture
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - hexagonal

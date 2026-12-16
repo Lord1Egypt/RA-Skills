@@ -39,7 +39,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -51,7 +50,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -195,14 +193,15 @@ Grumbleton is skeptical, Luna is optimistic. Both stay in character.
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for avatar video production.** Avatar consistency across scenes and lip-synced dialogue need full reasoning depth.
+**Use `chat_mode="agent"` (the default `"core"` tier) for avatar video production.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Avatar videos, multi-avatar scenes | `chat_mode="agent", chat_tier="max"` |
+| Avatar videos, multi-avatar scenes | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Single avatar stills | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — avatar video production runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — avatar video production runs in Agent mode.
 
 ---
 

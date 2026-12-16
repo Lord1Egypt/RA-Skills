@@ -1,0 +1,918 @@
+{
+ "slug": "infectious-diseases-pmph-10edition",
+ "book": "传染病学（第10版）",
+ "version": "1.0.0",
+ "total_skills": 12,
+ "total_skus": 95,
+ "themes": [
+  {
+   "slug": "infectious-disease-control",
+   "title": "传染病防控总论",
+   "keywords": [
+    "HIV",
+    "传播途径",
+    "高危人群",
+    "暴露风险",
+    "预防",
+    "消毒",
+    "灭活",
+    "医院感染控制",
+    "疫源地",
+    "感染控制",
+    "流感",
+    "隔离",
+    "流行病学",
+    "流行过程",
+    "防控原则",
+    "隔离防护",
+    "流行病学调查",
+    "肾综合征出血热",
+    "H7N9禽流感",
+    "传染病防控",
+    "隔离消毒",
+    "暴露预防",
+    "SARS",
+    "流行病学史"
+   ],
+   "sku_count": 18,
+   "skus": [
+    "sku_c017_03",
+    "sku_c017_04",
+    "sku_c040_04",
+    "sku_c010_02",
+    "sku_c003_01",
+    "sku_c003_02",
+    "sku_c015_01",
+    "sku_c011_01",
+    "sku_c011_02",
+    "sku_c005_02",
+    "sku_c018_02",
+    "sku_c004_01",
+    "sku_c004_02",
+    "sku_c004_03",
+    "sku_c030_02",
+    "sku_c041_01",
+    "sku_c041_02",
+    "sku_c041_03"
+   ]
+  },
+  {
+   "slug": "liver-failure-support",
+   "title": "肝衰竭与人工肝支持",
+   "keywords": [
+    "人工肝",
+    "肝衰竭",
+    "适应证",
+    "禁忌证",
+    "血液净化",
+    "并发症",
+    "肝炎",
+    "分期",
+    "诊断",
+    "分类"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c040_01",
+    "sku_c040_02",
+    "sku_c040_03",
+    "sku_c006_01",
+    "sku_c006_02"
+   ]
+  },
+  {
+   "slug": "viral-hepatitis",
+   "title": "病毒性肝炎",
+   "keywords": [
+    "慢性乙肝",
+    "抗病毒治疗",
+    "核苷类似物",
+    "丙型肝炎",
+    "疗效判断",
+    "巨细胞病毒",
+    "治疗",
+    "抗病毒",
+    "预防",
+    "高危人群",
+    "甲型肝炎",
+    "血清学诊断",
+    "抗体意义"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c007_01",
+    "sku_c007_02",
+    "sku_c014_01",
+    "sku_c014_02",
+    "sku_c005_01"
+   ]
+  },
+  {
+   "slug": "respiratory-virus",
+   "title": "呼吸道病毒感染",
+   "keywords": [
+    "流感",
+    "抗病毒治疗",
+    "用药方案",
+    "麻疹",
+    "诊断",
+    "传染病",
+    "实验室诊断",
+    "水痘",
+    "阿昔洛韦",
+    "带状疱疹"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c010_01",
+    "sku_c012_01",
+    "sku_c012_02",
+    "sku_c013_01",
+    "sku_c013_02"
+   ]
+  },
+  {
+   "slug": "enterovirus-infection",
+   "title": "肠道病毒感染",
+   "keywords": [
+    "脊髓灰质炎",
+    "临床分型",
+    "分期",
+    "诊断",
+    "鉴别诊断",
+    "治疗",
+    "康复",
+    "预防",
+    "疫苗",
+    "诊断标准",
+    "重症预警",
+    "手足口病",
+    "实验室确诊",
+    "肠道病毒"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c008_01",
+    "sku_c008_02",
+    "sku_c008_03",
+    "sku_c008_04",
+    "sku_c009_01",
+    "sku_c009_02"
+   ]
+  },
+  {
+   "slug": "vector-borne-fever",
+   "title": "虫媒与出血热",
+   "keywords": [
+    "肾综合征出血热",
+    "实验室诊断",
+    "抗体检测",
+    "预防措施",
+    "疫苗接种",
+    "诊断标准",
+    "临床分型",
+    "登革热",
+    "螺旋体病",
+    "蜱传疾病",
+    "预防",
+    "用药"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c015_02",
+    "sku_c016_01",
+    "sku_c016_02",
+    "sku_c030_01"
+   ]
+  },
+  {
+   "slug": "hiv-sti",
+   "title": "艾滋病与性传播感染",
+   "keywords": [
+    "HIV感染",
+    "诊断标准",
+    "实验室检测",
+    "儿科",
+    "艾滋病期",
+    "机会性感染",
+    "CD4计数",
+    "梅毒",
+    "分期",
+    "诊断",
+    "二期",
+    "皮疹",
+    "钩体病治疗",
+    "肺弥漫性出血型",
+    "糖皮质激素",
+    "补液管理",
+    "钩体病预防",
+    "预防接种",
+    "药物预防",
+    "青霉素",
+    "一期梅毒",
+    "硬下疳",
+    "诊断要点",
+    "潜伏梅毒"
+   ],
+   "sku_count": 9,
+   "skus": [
+    "sku_c017_01",
+    "sku_c017_02",
+    "sku_c029_01",
+    "sku_c029_02",
+    "sku_c029_03",
+    "sku_c029_04",
+    "sku_c029_05",
+    "sku_c029_06",
+    "sku_c018_01"
+   ]
+  },
+  {
+   "slug": "bacterial-infections",
+   "title": "细菌性感染",
+   "keywords": [
+    "细菌性腹泻",
+    "抗菌治疗",
+    "细菌性痢疾",
+    "诊断标准",
+    "粪便培养",
+    "中毒型菌痢",
+    "鉴别诊断",
+    "急救识别",
+    "病原学检查",
+    "霍乱",
+    "血清群鉴定",
+    "脱水评估",
+    "补钾原则",
+    "伤寒",
+    "诊断",
+    "细菌感染",
+    "预防",
+    "传染源",
+    "猩红热",
+    "A组链球菌",
+    "青霉素",
+    "流行性脑脊髓膜炎",
+    "脑脊液检查",
+    "病原学诊断"
+   ],
+   "sku_count": 11,
+   "skus": [
+    "sku_c023_01",
+    "sku_c022_01",
+    "sku_c022_02",
+    "sku_c024_01",
+    "sku_c024_02",
+    "sku_c021_01",
+    "sku_c021_02",
+    "sku_c020_01",
+    "sku_c020_02",
+    "sku_c025_01",
+    "sku_c025_02"
+   ]
+  },
+  {
+   "slug": "spirochete-rickettsia",
+   "title": "螺旋体病与立克次体病",
+   "keywords": [
+    "立克次体病",
+    "恙虫病",
+    "诊断",
+    "治疗"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c019_01",
+    "sku_c019_02",
+    "sku_c019_03"
+   ]
+  },
+  {
+   "slug": "tb-deep-mycosis",
+   "title": "结核病与深部真菌病",
+   "keywords": [
+    "结核病",
+    "诊断",
+    "免疫学检查",
+    "分子生物学诊断",
+    "耐药检测",
+    "念珠菌病",
+    "病原学检查",
+    "抗真菌治疗",
+    "疗程",
+    "侵袭性曲霉病",
+    "GM试验",
+    "血清学诊断",
+    "侵袭性肺曲霉病",
+    "影像学检查",
+    "胸部CT"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c026_01",
+    "sku_c026_02",
+    "sku_c027_01",
+    "sku_c027_02",
+    "sku_c028_01",
+    "sku_c028_02"
+   ]
+  },
+  {
+   "slug": "parasitic-disease",
+   "title": "寄生虫病",
+   "keywords": [
+    "绦虫病",
+    "诊断标准",
+    "鉴别要点",
+    "药物治疗",
+    "囊尾蚴病预防",
+    "泡型棘球蚴病",
+    "手术治疗",
+    "免疫学诊断",
+    "影像学检查",
+    "病原检查",
+    "并殖吸虫病",
+    "临床特点",
+    "原虫病",
+    "阿米巴病",
+    "诊断",
+    "临床分型",
+    "疟疾",
+    "重症",
+    "治疗",
+    "复发",
+    "弓形虫病",
+    "先天性",
+    "适应证",
+    "用药"
+   ],
+   "sku_count": 16,
+   "skus": [
+    "sku_c035_01",
+    "sku_c035_02",
+    "sku_c036_01",
+    "sku_c036_02",
+    "sku_c033_01",
+    "sku_c033_02",
+    "sku_c030_03",
+    "sku_c031_01",
+    "sku_c031_02",
+    "sku_c031_03",
+    "sku_c032_01",
+    "sku_c032_02",
+    "sku_c032_03",
+    "sku_c034_01",
+    "sku_c034_02",
+    "sku_c034_03"
+   ]
+  },
+  {
+   "slug": "sepsis-antimicrobial",
+   "title": "脓毒症与抗菌药物应用",
+   "keywords": [
+    "诊断标准",
+    "败血症",
+    "血培养",
+    "治疗原则",
+    "抗菌药物",
+    "降阶梯治疗",
+    "用药方案",
+    "感染性休克",
+    "DIC防治",
+    "感染微生态学",
+    "手术预防用药"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c037_01",
+    "sku_c037_02",
+    "sku_c038_01",
+    "sku_c038_02",
+    "sku_c039_01",
+    "sku_c039_02",
+    "sku_c039_03"
+   ]
+  }
+ ],
+ "term_index": {
+  "HIV": [
+   "infectious-disease-control"
+  ],
+  "传播途径": [
+   "infectious-disease-control"
+  ],
+  "高危人群": [
+   "infectious-disease-control",
+   "viral-hepatitis"
+  ],
+  "暴露风险": [
+   "infectious-disease-control"
+  ],
+  "预防": [
+   "infectious-disease-control",
+   "viral-hepatitis",
+   "enterovirus-infection",
+   "vector-borne-fever",
+   "bacterial-infections"
+  ],
+  "消毒": [
+   "infectious-disease-control"
+  ],
+  "灭活": [
+   "infectious-disease-control"
+  ],
+  "医院感染控制": [
+   "infectious-disease-control"
+  ],
+  "疫源地": [
+   "infectious-disease-control"
+  ],
+  "感染控制": [
+   "infectious-disease-control"
+  ],
+  "流感": [
+   "infectious-disease-control",
+   "respiratory-virus"
+  ],
+  "隔离": [
+   "infectious-disease-control"
+  ],
+  "流行病学": [
+   "infectious-disease-control"
+  ],
+  "流行过程": [
+   "infectious-disease-control"
+  ],
+  "防控原则": [
+   "infectious-disease-control"
+  ],
+  "隔离防护": [
+   "infectious-disease-control"
+  ],
+  "流行病学调查": [
+   "infectious-disease-control"
+  ],
+  "肾综合征出血热": [
+   "infectious-disease-control",
+   "vector-borne-fever"
+  ],
+  "H7N9禽流感": [
+   "infectious-disease-control"
+  ],
+  "传染病防控": [
+   "infectious-disease-control"
+  ],
+  "隔离消毒": [
+   "infectious-disease-control"
+  ],
+  "暴露预防": [
+   "infectious-disease-control"
+  ],
+  "SARS": [
+   "infectious-disease-control"
+  ],
+  "流行病学史": [
+   "infectious-disease-control"
+  ],
+  "传染病防控总论": [
+   "infectious-disease-control"
+  ],
+  "人工肝": [
+   "liver-failure-support"
+  ],
+  "肝衰竭": [
+   "liver-failure-support"
+  ],
+  "适应证": [
+   "liver-failure-support",
+   "parasitic-disease"
+  ],
+  "禁忌证": [
+   "liver-failure-support"
+  ],
+  "血液净化": [
+   "liver-failure-support"
+  ],
+  "并发症": [
+   "liver-failure-support"
+  ],
+  "肝炎": [
+   "liver-failure-support"
+  ],
+  "分期": [
+   "liver-failure-support",
+   "enterovirus-infection",
+   "hiv-sti"
+  ],
+  "诊断": [
+   "liver-failure-support",
+   "respiratory-virus",
+   "enterovirus-infection",
+   "hiv-sti",
+   "bacterial-infections",
+   "spirochete-rickettsia",
+   "tb-deep-mycosis",
+   "parasitic-disease"
+  ],
+  "分类": [
+   "liver-failure-support"
+  ],
+  "肝衰竭与人工肝支持": [
+   "liver-failure-support"
+  ],
+  "慢性乙肝": [
+   "viral-hepatitis"
+  ],
+  "抗病毒治疗": [
+   "viral-hepatitis",
+   "respiratory-virus"
+  ],
+  "核苷类似物": [
+   "viral-hepatitis"
+  ],
+  "丙型肝炎": [
+   "viral-hepatitis"
+  ],
+  "疗效判断": [
+   "viral-hepatitis"
+  ],
+  "巨细胞病毒": [
+   "viral-hepatitis"
+  ],
+  "治疗": [
+   "viral-hepatitis",
+   "enterovirus-infection",
+   "spirochete-rickettsia",
+   "parasitic-disease"
+  ],
+  "抗病毒": [
+   "viral-hepatitis"
+  ],
+  "甲型肝炎": [
+   "viral-hepatitis"
+  ],
+  "血清学诊断": [
+   "viral-hepatitis",
+   "tb-deep-mycosis"
+  ],
+  "抗体意义": [
+   "viral-hepatitis"
+  ],
+  "病毒性肝炎": [
+   "viral-hepatitis"
+  ],
+  "用药方案": [
+   "respiratory-virus",
+   "sepsis-antimicrobial"
+  ],
+  "麻疹": [
+   "respiratory-virus"
+  ],
+  "传染病": [
+   "respiratory-virus"
+  ],
+  "实验室诊断": [
+   "respiratory-virus",
+   "vector-borne-fever"
+  ],
+  "水痘": [
+   "respiratory-virus"
+  ],
+  "阿昔洛韦": [
+   "respiratory-virus"
+  ],
+  "带状疱疹": [
+   "respiratory-virus"
+  ],
+  "呼吸道病毒感染": [
+   "respiratory-virus"
+  ],
+  "脊髓灰质炎": [
+   "enterovirus-infection"
+  ],
+  "临床分型": [
+   "enterovirus-infection",
+   "vector-borne-fever",
+   "parasitic-disease"
+  ],
+  "鉴别诊断": [
+   "enterovirus-infection",
+   "bacterial-infections"
+  ],
+  "康复": [
+   "enterovirus-infection"
+  ],
+  "疫苗": [
+   "enterovirus-infection"
+  ],
+  "诊断标准": [
+   "enterovirus-infection",
+   "vector-borne-fever",
+   "hiv-sti",
+   "bacterial-infections",
+   "parasitic-disease",
+   "sepsis-antimicrobial"
+  ],
+  "重症预警": [
+   "enterovirus-infection"
+  ],
+  "手足口病": [
+   "enterovirus-infection"
+  ],
+  "实验室确诊": [
+   "enterovirus-infection"
+  ],
+  "肠道病毒": [
+   "enterovirus-infection"
+  ],
+  "肠道病毒感染": [
+   "enterovirus-infection"
+  ],
+  "抗体检测": [
+   "vector-borne-fever"
+  ],
+  "预防措施": [
+   "vector-borne-fever"
+  ],
+  "疫苗接种": [
+   "vector-borne-fever"
+  ],
+  "登革热": [
+   "vector-borne-fever"
+  ],
+  "螺旋体病": [
+   "vector-borne-fever"
+  ],
+  "蜱传疾病": [
+   "vector-borne-fever"
+  ],
+  "用药": [
+   "vector-borne-fever",
+   "parasitic-disease"
+  ],
+  "虫媒与出血热": [
+   "vector-borne-fever"
+  ],
+  "HIV感染": [
+   "hiv-sti"
+  ],
+  "实验室检测": [
+   "hiv-sti"
+  ],
+  "儿科": [
+   "hiv-sti"
+  ],
+  "艾滋病期": [
+   "hiv-sti"
+  ],
+  "机会性感染": [
+   "hiv-sti"
+  ],
+  "CD4计数": [
+   "hiv-sti"
+  ],
+  "梅毒": [
+   "hiv-sti"
+  ],
+  "二期": [
+   "hiv-sti"
+  ],
+  "皮疹": [
+   "hiv-sti"
+  ],
+  "钩体病治疗": [
+   "hiv-sti"
+  ],
+  "肺弥漫性出血型": [
+   "hiv-sti"
+  ],
+  "糖皮质激素": [
+   "hiv-sti"
+  ],
+  "补液管理": [
+   "hiv-sti"
+  ],
+  "钩体病预防": [
+   "hiv-sti"
+  ],
+  "预防接种": [
+   "hiv-sti"
+  ],
+  "药物预防": [
+   "hiv-sti"
+  ],
+  "青霉素": [
+   "hiv-sti",
+   "bacterial-infections"
+  ],
+  "一期梅毒": [
+   "hiv-sti"
+  ],
+  "硬下疳": [
+   "hiv-sti"
+  ],
+  "诊断要点": [
+   "hiv-sti"
+  ],
+  "潜伏梅毒": [
+   "hiv-sti"
+  ],
+  "艾滋病与性传播感染": [
+   "hiv-sti"
+  ],
+  "细菌性腹泻": [
+   "bacterial-infections"
+  ],
+  "抗菌治疗": [
+   "bacterial-infections"
+  ],
+  "细菌性痢疾": [
+   "bacterial-infections"
+  ],
+  "粪便培养": [
+   "bacterial-infections"
+  ],
+  "中毒型菌痢": [
+   "bacterial-infections"
+  ],
+  "急救识别": [
+   "bacterial-infections"
+  ],
+  "病原学检查": [
+   "bacterial-infections",
+   "tb-deep-mycosis"
+  ],
+  "霍乱": [
+   "bacterial-infections"
+  ],
+  "血清群鉴定": [
+   "bacterial-infections"
+  ],
+  "脱水评估": [
+   "bacterial-infections"
+  ],
+  "补钾原则": [
+   "bacterial-infections"
+  ],
+  "伤寒": [
+   "bacterial-infections"
+  ],
+  "细菌感染": [
+   "bacterial-infections"
+  ],
+  "传染源": [
+   "bacterial-infections"
+  ],
+  "猩红热": [
+   "bacterial-infections"
+  ],
+  "A组链球菌": [
+   "bacterial-infections"
+  ],
+  "流行性脑脊髓膜炎": [
+   "bacterial-infections"
+  ],
+  "脑脊液检查": [
+   "bacterial-infections"
+  ],
+  "病原学诊断": [
+   "bacterial-infections"
+  ],
+  "细菌性感染": [
+   "bacterial-infections"
+  ],
+  "立克次体病": [
+   "spirochete-rickettsia"
+  ],
+  "恙虫病": [
+   "spirochete-rickettsia"
+  ],
+  "螺旋体病与立克次体病": [
+   "spirochete-rickettsia"
+  ],
+  "结核病": [
+   "tb-deep-mycosis"
+  ],
+  "免疫学检查": [
+   "tb-deep-mycosis"
+  ],
+  "分子生物学诊断": [
+   "tb-deep-mycosis"
+  ],
+  "耐药检测": [
+   "tb-deep-mycosis"
+  ],
+  "念珠菌病": [
+   "tb-deep-mycosis"
+  ],
+  "抗真菌治疗": [
+   "tb-deep-mycosis"
+  ],
+  "疗程": [
+   "tb-deep-mycosis"
+  ],
+  "侵袭性曲霉病": [
+   "tb-deep-mycosis"
+  ],
+  "GM试验": [
+   "tb-deep-mycosis"
+  ],
+  "侵袭性肺曲霉病": [
+   "tb-deep-mycosis"
+  ],
+  "影像学检查": [
+   "tb-deep-mycosis",
+   "parasitic-disease"
+  ],
+  "胸部CT": [
+   "tb-deep-mycosis"
+  ],
+  "结核病与深部真菌病": [
+   "tb-deep-mycosis"
+  ],
+  "绦虫病": [
+   "parasitic-disease"
+  ],
+  "鉴别要点": [
+   "parasitic-disease"
+  ],
+  "药物治疗": [
+   "parasitic-disease"
+  ],
+  "囊尾蚴病预防": [
+   "parasitic-disease"
+  ],
+  "泡型棘球蚴病": [
+   "parasitic-disease"
+  ],
+  "手术治疗": [
+   "parasitic-disease"
+  ],
+  "免疫学诊断": [
+   "parasitic-disease"
+  ],
+  "病原检查": [
+   "parasitic-disease"
+  ],
+  "并殖吸虫病": [
+   "parasitic-disease"
+  ],
+  "临床特点": [
+   "parasitic-disease"
+  ],
+  "原虫病": [
+   "parasitic-disease"
+  ],
+  "阿米巴病": [
+   "parasitic-disease"
+  ],
+  "疟疾": [
+   "parasitic-disease"
+  ],
+  "重症": [
+   "parasitic-disease"
+  ],
+  "复发": [
+   "parasitic-disease"
+  ],
+  "弓形虫病": [
+   "parasitic-disease"
+  ],
+  "先天性": [
+   "parasitic-disease"
+  ],
+  "寄生虫病": [
+   "parasitic-disease"
+  ],
+  "败血症": [
+   "sepsis-antimicrobial"
+  ],
+  "血培养": [
+   "sepsis-antimicrobial"
+  ],
+  "治疗原则": [
+   "sepsis-antimicrobial"
+  ],
+  "抗菌药物": [
+   "sepsis-antimicrobial"
+  ],
+  "降阶梯治疗": [
+   "sepsis-antimicrobial"
+  ],
+  "感染性休克": [
+   "sepsis-antimicrobial"
+  ],
+  "DIC防治": [
+   "sepsis-antimicrobial"
+  ],
+  "感染微生态学": [
+   "sepsis-antimicrobial"
+  ],
+  "手术预防用药": [
+   "sepsis-antimicrobial"
+  ],
+  "脓毒症与抗菌药物应用": [
+   "sepsis-antimicrobial"
+  ]
+ }
+}

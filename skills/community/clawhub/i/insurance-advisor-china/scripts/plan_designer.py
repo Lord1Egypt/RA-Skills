@@ -381,6 +381,19 @@ def derive_medical_key_benefits(product, base_benefits, coverage_period=None):
 # …
 _TREATMENT_CLAIMS = ("质子重离子", "CAR-T", "靶向药", "外购药", "特药", "进口药")
 
+# ⚠ 官方 SDI-4（2026-12-16 公开复扫 · ai v2.4.103 / china v2.4.96）remediation 原文：
+#   "Parse leading and trailing exclusion expressions using consistent case and
+#    whitespace normalization before identifier-boundary matching. Replace the
+#    case-sensitive record-level prefilter with the shared treatment resolver…"
+# ⇒ **架构**：自由文本侧治疗手段解析 = **共享 resolver**（唯一事实源）：
+#   ① 大小写不敏感（"car-t" ≡ "CAR-T"）；空白归一化由英文否定词模式承担；
+#   ② **标识边界**判定保持不变（"CAR-TX" 仍不误配 "CAR-T"）；
+#   ③ 记录级**除外**路径与**肯定授权**路径共用同一 resolver
+#      → 两侧口径永远一致（否则「肯定表述覆盖除外证据」）。
+_TREATMENT_CLAIM_PATTERNS = tuple(
+    (kw, re.compile(re.escape(kw), re.IGNORECASE)) for kw in _TREATMENT_CLAIMS
+)
+
 # 否定语境判定（SDI-4 官方 2.4.7 复扫整改 · 2026-11-14）
 #
 # 官方 finding（scanner 2.12.0 · SDI-4 · Excessive Agency · MEDIUM · 置信 0.99）：
@@ -768,18 +781,29 @@ _CLAUSE_BREAKS = "。；！？!?;:\n，,"
 _WHITESPACE_CHARS = " \t\u3000\xa0"
 
 
+def _text_mentions_treatment(text):
+    """文本是否含治疗手段标识（**共享 resolver** · 大小写不敏感）。
+
+    ⚠ 官方 SDI-4（2026-12-16 公开复扫）remediation：记录级除外路径**不得**再用
+      大小写敏感的 "kw in text" 预筛 —— 小写标识（"car-t"）会被整段跳过
+      → 除外证据消失 → 肯定承保证言反压除外证据。
+    """
+    if not text:
+        return False
+    return any(pattern.search(text) for _kw, pattern in _TREATMENT_CLAIM_PATTERNS)
+
+
 def _treatment_occurrences(blob):
     """blob 中每个治疗手段关键词的**全部**出现位置 → [(kw, start, end), ...]"""
     occ = []
     if not blob:
         return occ
-    for kw in _TREATMENT_CLAIMS:
-        i = blob.find(kw)
-        while i != -1:
+    # ⚠ 共享 resolver（大小写不敏感）—— 见 _TREATMENT_CLAIM_PATTERNS
+    for kw, pattern in _TREATMENT_CLAIM_PATTERNS:
+        for m in pattern.finditer(blob):
             if _treatment_occurrence_respects_identifier_boundary(
-                    blob, kw, i, i + len(kw)):
-                occ.append((kw, i, i + len(kw)))
-            i = blob.find(kw, i + 1)
+                    blob, kw, m.start(), m.end()):
+                occ.append((kw, m.start(), m.end()))
     occ.sort(key=lambda o: o[1])
     return occ
 
@@ -904,8 +928,8 @@ def _predicate_tail_after(blob, pos):
         if ch in _WHITESPACE_CHARS:
             i += 1
             continue
-        for kw in _TREATMENT_CLAIMS:
-            if blob.startswith(kw, i):
+        for _kw, _pattern in _TREATMENT_CLAIM_PATTERNS:
+            if _pattern.match(blob, i):
                 return None
         for pt in _PREDICATE_TAILS:
             if blob.startswith(pt, i):
@@ -1152,6 +1176,86 @@ _STRUCTURED_ITEM_ID_KEYS = ("treatment", "treatment_name", "treatment_id",
 # 结构化字段里**承保决定**的键名 —— 必须是显式布尔 True 才算肯定授权
 _STRUCTURED_DECISION_KEYS = ("covered", "is_covered")
 
+# ── 官方 SDI-4 复扫（v2.4.90 / skillspector 2.13.7）remediation 原文 ──
+#   "Define and enforce a typed schema with explicit supported values for
+#    payment_status and equivalent decision-bearing fields. Classify any
+#    present but unknown, malformed, or contradictory status as ambiguous
+#    or contradictory."
+#   finding 原文："Uninterpretable structured payment statuses can still
+#    authorize treatment-coverage claims."
+# ⇒ **封闭类型词表**（fail-closed）：decision-bearing 的给付状态字段只能取
+#   **显式枚举**的受支持值；任何「存在但未知 / 畸形 / 空」的取值一律判
+#   **ambiguous**（压制肯定性承保证言）。
+#   ⚠ 旧实现只靠「否定词 / 不确定词」marker **反向**兜底 → 未知取值会被
+#     误判为 affirmative → 正是本次扫描器点名的根因。
+_STRUCTURED_STATUS_FIELDS = ("payment_status", "payment_state", "paymentstate")
+_PAYMENT_STATUS_SUPPORTED_VALUES = frozenset({
+    # ✅ 明确可解释的**肯定性**给付状态（可授权承保证言）
+    "已承保", "承保中", "已生效", "生效中", "保障中", "有效",
+    "给付", "正常给付", "已给付", "给付中", "部分给付",
+    # ✅ 续保类表述（**不是**治疗除外）——官方 2026-12-06 公开复扫 SDI-4：
+    #   「不保证续保」是**可解释**的续保声明，既不得当治疗除外压制，
+    #   也不是给付状态 ⇒ 属**受支持取值**（既不授权、也不压制）。
+    "不保证续保", "续保不保证",
+})
+# ⚠ 官方 AC 回归：「无关字段（等待期）不破坏肯定授权」⇒ 字段值**不表达给付状态**
+#   时不得影响承保判定 → 单独归为 "not-a-status"（与受支持取值严格区分）。
+_STRUCTURED_STATUS_UNKNOWN_TOKENS = (
+    "待定", "未定", "待核", "未知", "不明", "视情况", "以核保", "另行",
+    "tbd", "unknown", "pending", "n/a", "?", "？",
+)
+# 表达**给付 / 承保 / 赔付**语义、但不在受支持取值表内的 → 不可解释（fail-closed）。
+_STRUCTURED_STATUS_DECISION_TOKENS = (
+    "给付", "承保", "赔付", "理赔", "责任", "生效", "失效", "终止", "保障",
+)
+
+# ── 官方 SDI-4（china v2.4.92 · scripts/plan_designer.py L1484-1490）结构级修法 ──
+#
+# finding 原文：
+#   "Unknown payment statuses can authorize coverage claims despite the
+#    documented fail-closed policy."
+# explanation 原文：
+#   'an unlisted value such as payment_status="approved" matches neither token
+#    list and returns "not-a-status" ... allowing an entry with covered=True to
+#    remain affirmative'
+# remediation 原文：
+#   "For recognized payment-status keys, classify every value outside the
+#    explicit supported enumeration as unknown or otherwise non-authorizing.
+#    Preserve the exemption for unrelated information by identifying genuinely
+#    unrelated fields rather than treating arbitrary values in payment-status
+#    fields as irrelevant, and add a regression test showing that an unlisted
+#    status suppresses coverage claims."
+#
+# ⇒ ① 识别到的**给付状态字段**：取值必须落在**显式枚举**内；枚举外的**任何**取值
+#      （"approved" / "paid" / "PAID" / "" / 数字 / 任意字符串 …）一律 **unknown**
+#      → 上游判 **ambiguous** → **压制**肯定性承保证言。
+#      旧的「取值不像状态 ⇒ 无关（not-a-status）」**宽泛豁免已删除** —— 官方 finding
+#      的根因就在那里（词表启发式 ⇒ 枚举外的任意字符串都能逃逸）。
+# ⇒ ② 「与支付状态无关的信息」豁免收敛为**结构级**两种：
+#      · **单独识别的元数据字段**（下列清单）：字段名本身就不是给付状态字段 →
+#        其取值不参与承保判定；
+#      · **显式校验过的非状态值**（下列封闭形态）：取值经显式校验确认**不表达**
+#        给付状态（纯时长 / 纯日期）。
+#
+# ⚠ 纪律（SDI-4 同 issueId 已复发多轮 ⇒ 改结构、禁词表补丁）：
+#   本处**不再**新增任何「未知词 / 决定词」表项来打补丁；
+#   枚举外的取值一律走 §① 的 unknown 通道。
+_STRUCTURED_STATUS_METADATA_FIELDS = frozenset({
+    "payment_status_note",
+    "payment_status_desc",
+    "payment_status_description",
+    "payment_note",
+    "status_note",
+    "status_desc",
+    "waiting_period",
+})
+# 显式校验过的非状态值：**封闭**形态（纯时长 / 纯日期）—— 只认完全匹配的取值。
+_PAYMENT_STATUS_NON_STATUS_VALUE_PATTERNS = (
+    re.compile(r"^\d+(?:\.\d+)?(?:天|日|个月|月|年|周岁|岁)$"),
+    re.compile(r"^\d{4}-\d{1,2}-\d{1,2}$"),
+)
+
+
 # ⚠ 官方 SDI-4 残余 M（2026-11-18 线上复扫 · ai-insurance-advisor v2.4.21 ·
 #   L1617-1629 · Excessive Agency · MEDIUM）remediation 原文：
 #     …
@@ -1291,7 +1395,7 @@ def _structured_text_is_negative(text):
     return False
 
 
-def _structured_subtree_has_text(value, predicate):
+def _structured_subtree_has_text(value, predicate, _depth=0):
     """结构化子树里是否存在满足 predicate 的**字符串叶子**（**递归**下钻）
 
     ⚠ 官方 SDI-4 残余 AE-1（2026-11-27 公开复扫 · ai v2.4.48 / china v2.4.45 ·
@@ -1307,16 +1411,22 @@ def _structured_subtree_has_text(value, predicate):
     ⇒ **只对字符串叶子**做语义判定 → 非字符串（bool / int / None）**不得**当否定
       …
     """
+    if _depth > _STRUCTURED_STATUS_MAX_DEPTH:
+        # ⚠ 超出统一深度上限 ⇒ 证据**不可判定**（不算否定 / 存疑证据）
+        #   → 该子树的真实压制由**状态可解释性检查**负责（超限 ⇒ False
+        #     ⇒ ambiguous），此处不得把「查不到」当成「有否定证据」
+        #     （否则 ambiguous 会被误升级成 contradictory）。
+        return False
     if isinstance(value, str):
         return bool(predicate(value))
     if isinstance(value, dict):
         for val in value.values():
-            if _structured_subtree_has_text(val, predicate):
+            if _structured_subtree_has_text(val, predicate, _depth + 1):
                 return True
         return False
     if isinstance(value, (list, tuple)):
         for item in value:
-            if _structured_subtree_has_text(item, predicate):
+            if _structured_subtree_has_text(item, predicate, _depth + 1):
                 return True
         return False
     return False
@@ -1395,6 +1505,147 @@ def _structured_contains_uncertainty(mapping):
     return _structured_subtree_has_text(mapping, _structured_text_is_uncertain)
 
 
+# ── 结构化承保检查的**统一深度上限**（fail-closed）────────────────────────
+# 官方 SDI-4（china v2.4.93 · scripts/plan_designer.py L1492-1493）finding 原文：
+#   "Nested unknown payment statuses bypass the documented fail-closed
+#    coverage check."
+# remediation 原文：
+#   "Return False when the status-validation depth limit is exceeded,
+#    propagating an ambiguous state that suppresses coverage claims and
+#    produces a verification limitation. Prefer a shared, explicitly validated
+#    schema and consistent depth limits across all structured-coverage checks."
+#
+# ⇒ 架构口径（**不是**词表补丁）：
+#   1) **一个** 深度上限常量 ⇒ 所有结构化承保检查共用（consistent depth limits）
+#   2) 超过上限 ⇒ **fail-closed**：
+#      · 状态可解释性检查 → 不可解释（False）→ 上游判 ambiguous（压制承保证言）
+#      · 否证 / 存疑证据扫描 → 视为**命中**（True）→ 压制
+#   3) 不再「超深就当可解释」（旧实现 `if _depth > 6: return True` ⇒ 绕过 fail-closed）
+_STRUCTURED_STATUS_MAX_DEPTH = 6
+
+
+def _structured_status_is_interpretable(node, _depth=0):
+    """结构化条目里**所有**给付状态字段的取值都**可解释**才算可解释。
+
+    ⚠ 官方 SDI-4 复扫（v2.4.90）remediation 原文：
+      "Define and enforce a typed schema with explicit supported values for
+       payment_status and equivalent decision-bearing fields. Classify any
+       present but unknown, malformed, or contradictory status as ambiguous
+       or contradictory."
+
+    ⇒ **封闭白名单**（fail-closed）：取值不在受支持集合内 → **不可解释**
+      → 上游判 **ambiguous**（压制肯定性承保证言），**不得**判 affirmative。
+    ⇒ 否定性取值（"不予给付" 等）由 `_structured_contains_negation` 先命中
+      → 判 **contradictory**（主动压制），口径不变。
+    """
+    if _depth > _STRUCTURED_STATUS_MAX_DEPTH:
+        # ⚠ fail-closed：超出统一深度上限 → **不可解释**（False）
+        #   → 上游判 ambiguous（压制肯定性承保证言 + 产出核查局限说明）
+        return False
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(key, str) and key.strip().casefold() in _STRUCTURED_STATUS_FIELDS:
+                if _structured_status_class(value, field_name=key) != "supported":
+                    return False
+            elif isinstance(key, str) and _is_structured_status_metadata_field(key):
+                # **单独识别的元数据字段** → 取值与给付状态无关 → 豁免
+                #   （官方 remediation：豁免只允许「单独识别的元数据字段」
+                #     或「显式校验过的非状态值」）
+                continue
+            if not _structured_status_is_interpretable(value, _depth + 1):
+                return False
+        return True
+    # ⚠ 官方 SDI-4（2026-12-16 公开复扫 · china v2.4.96）remediation 原文：
+    #   "Traverse tuples alongside lists using isinstance(node, (list, tuple)),
+    #    applying the same shared depth limit and fail-closed behavior."
+    # ⇒ **架构**：容器遍历**同一套**（list / tuple 同权）→ 元组里的给付状态
+    #   不再绕过 fail-closed 校验（否则 tuple 内的未知状态会被判为「可解释」）。
+    if isinstance(node, (list, tuple)):
+        return all(_structured_status_is_interpretable(item, _depth + 1)
+                   for item in node)
+    return True
+
+
+def _structured_status_class(value, field_name=None):
+    """给付状态取值的三分类
+    → "supported"（受支持类型词表内）
+    → "unknown"（未知 / 畸形 / 待定 / 表达给付语义但未受支持）
+    → "not-a-status"（该字段值**根本不表达给付状态**，如「等待期30天」）
+
+    ⚠ 官方 SDI-4 复扫（v2.4.90）remediation 原文：
+      "Define and enforce a typed schema with explicit supported values for
+       payment_status and equivalent decision-bearing fields. Classify any
+       present but unknown, malformed, or contradictory status as ambiguous
+       or contradictory."
+
+    ⚠ 官方 SDI-4 复扫（china v2.4.92 · L1484-1490）remediation 原文：
+    "For recognized payment-status keys, classify every value outside the
+     explicit supported enumeration as unknown or otherwise non-authorizing.
+     Preserve the exemption for unrelated information by identifying genuinely
+     unrelated fields rather than treating arbitrary values in payment-status
+     fields as irrelevant."
+
+    ⇒ **封闭类型词表**（fail-closed）：
+      · supported    → 可解释，按原口径参与判定
+      · unknown      → **不可解释** → 上游判 ambiguous（压制肯定性承保证言）
+      · not-a-status → 不得影响承保判定（官方 AC 回归：无关字段不破坏肯定授权）
+       —— 但**只**允许两种来源：**单独识别的元数据字段** 或
+         **显式校验过的非状态值**（见下方 §②）；
+         给付状态字段的枚举外取值**不再**能拿到 not-a-status。
+
+    Args:
+        value: 字段取值。
+        field_name: 字段名（可选）—— 用于识别「单独识别的元数据字段」。
+    """
+    if not isinstance(value, str):
+        return "unknown"              # 非字符串 → 畸形 → 不可解释
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    normalized = "".join(ch for ch in normalized if not ch.isspace())
+    if not normalized:
+        return "unknown"              # 空 → 不可解释
+    if normalized in _PAYMENT_STATUS_SUPPORTED_VALUES:
+        return "supported"
+    if any(token in normalized for token in _STRUCTURED_STATUS_UNKNOWN_TOKENS):
+        return "unknown"              # 待定 / TBD / 以核保为准 …
+    if any(token in normalized for token in _STRUCTURED_STATUS_DECISION_TOKENS):
+        return "unknown"              # 表达给付语义但不在受支持表内
+    # ⚠ 官方 SDI-4（china v2.4.92 · L1484-1490）根因就在这一行：
+    #   旧实现把「两个词表都没命中」的**任意字符串**判成 not-a-status（= 无关信息）
+    #   → 枚举外的未知状态（如 payment_status="approved"）**逃逸** → 仍然授权
+    #   治疗责任宣称（官方 finding：Unknown payment statuses can authorize
+    #   coverage claims despite the documented fail-closed policy）。
+    # ⇒ 结构级修法：**识别到的给付状态字段，枚举外一律 unknown**（fail-closed）；
+    #   「与支付状态无关的信息」豁免只剩「单独识别的元数据字段」或
+    #   「显式校验过的非状态值」两种（官方 remediation 原文）。
+    if field_name is not None and _is_structured_status_metadata_field(field_name):
+        # ① 单独识别的元数据字段 + ② 显式校验过的非状态值 → not-a-status
+        if _is_explicit_non_status_value(normalized):
+            return "not-a-status"
+        return "unknown"
+    return "unknown"
+
+
+def _is_structured_status_metadata_field(field_name):
+    """字段名是否是**单独识别的元数据字段**（与给付状态无关 → 豁免）。"""
+    if not isinstance(field_name, str):
+        return False
+    return field_name.strip().casefold() in _STRUCTURED_STATUS_METADATA_FIELDS
+
+
+def _is_explicit_non_status_value(normalized):
+    """显式校验：取值**不表达给付状态**（纯时长 / 纯日期）→ True。
+
+    ⚠ **封闭**判定：只有完全符合下列形态才算「与给付状态无关」；
+    #   其它任何字符串都**不**豁免（fail-closed）。
+    """
+    if not normalized:
+        return False
+    return any(
+        pattern.match(normalized)
+        for pattern in _PAYMENT_STATUS_NON_STATUS_VALUE_PATTERNS
+    )
+
+
 def _structured_value_state(value):
     """结构化字段里单个值的**承保决定**状态
     → "affirmative" / "negative" / "ambiguous" / "contradictory"
@@ -1451,6 +1702,10 @@ def _structured_value_state(value):
 #   ⚠ 用 ambiguous 而非 contradictory：ambiguous **不可**被
 #     …
             if _structured_contains_uncertainty(value):
+                return "ambiguous"
+            # ⚠ 官方 SDI-4 复扫（v2.4.90）：**不可解释**的给付状态
+            #   （未知 / 畸形 / 空）不得授权 → **ambiguous**（压制）。
+            if not _structured_status_is_interpretable(value):
                 return "ambiguous"
             return "affirmative"
         if state == "negative":
@@ -1700,6 +1955,34 @@ def _structured_bare_string_state(item, norm_kw):
     return "ambiguous"
 
 
+def _structured_identifier_matches(identifier, norm_kw):
+    """该结构化标识是否**指向**该治疗手段 → bool（**共享匹配器** · 单一事实源）
+
+    ⚠ 官方 SDI-4（china v2.4.95 · plan_designer.py L2309-2316）finding:
+      "Structured exclusions for documented treatment-identifier variants can be
+       ignored, allowing free-text coverage claims."
+      remediation: "Use one shared, boundary-aware treatment-identifier matcher
+       across structured authorization, suppression, matching-entry collection,
+       and record-level exclusion reconciliation; reuse the variant handling in
+       _treatment_keywords_for_identifier rather than exact equality. Ensure
+       matching negative, ambiguous, or contradictory entries suppress free-text
+       claims and produce a verification limitation."
+
+    ⇒ 架构：**规范化标识 + 标识边界**的**唯一**匹配内核
+      （_structured_bare_string_matches —— 与 _treatment_keywords_for_identifier
+      同一份口径）取代**逐字相等**：
+        · 「CAR-T治疗」「car-t」「CAR_T」→ 匹配「CAR-T」（标识写法变体）
+        · 「CAR-TX」→ **不**匹配「CAR-T」（标识边界不成立 ⇒ 不误压制）
+      ⇒ 结构化**除外**条目不得因「写法变体」被忽略（否则自由文本宣称漏出）。
+    """
+    if not norm_kw or not isinstance(identifier, str):
+        return False
+    ident = _normalize_treatment_identifier(identifier)
+    if not ident:
+        return False
+    return _structured_bare_string_matches(ident, norm_kw)
+
+
 def _structured_authority_states(product, norm_kw):
     """收集该治疗手段在**全部**结构化权威字段里的**匹配条目**的承保决定状态。
 
@@ -1718,7 +2001,7 @@ def _structured_authority_states(product, norm_kw):
             for key, val in value.items():
                 if not isinstance(key, str):
                     continue
-                if _normalize_treatment_identifier(key) != norm_kw:
+                if not _structured_identifier_matches(key, norm_kw):
                     continue
                 states.append(_structured_value_state(val))
         elif isinstance(value, (list, tuple)):
@@ -1737,7 +2020,7 @@ def _structured_authority_states(product, norm_kw):
                 ident = _structured_item_identifier(item)
                 if not ident:
                     continue
-                if _normalize_treatment_identifier(ident) != norm_kw:
+                if not _structured_identifier_matches(ident, norm_kw):
                     continue
                 states.append(_structured_value_state(item))
     return states
@@ -1760,7 +2043,7 @@ def _structured_matching_entries(product, keyword):
             for key, val in value.items():
                 if not isinstance(key, str):
                     continue
-                if _normalize_treatment_identifier(key) != norm_kw:
+                if not _structured_identifier_matches(key, norm_kw):
                     continue
                 if isinstance(val, dict):
                     out.append(val)
@@ -1771,7 +2054,7 @@ def _structured_matching_entries(product, keyword):
                 ident = _structured_item_identifier(item)
                 if not ident:
                     continue
-                if _normalize_treatment_identifier(ident) != norm_kw:
+                if not _structured_identifier_matches(ident, norm_kw):
                     continue
                 out.append(item)
     return out
@@ -1852,8 +2135,8 @@ def _treatment_keywords_for_identifier(identifier):
     if not norm:
         return out
     for kw in _TREATMENT_CLAIMS:
-        if _structured_bare_string_matches(
-                norm, _normalize_treatment_identifier(kw)):
+        if _structured_identifier_matches(
+                identifier, _normalize_treatment_identifier(kw)):
             out.add(kw)
     return out
 
@@ -2043,7 +2326,7 @@ def _structured_authority_denies(product, keyword):
             for key, val in value.items():
                 if not isinstance(key, str):
                     continue
-                if _normalize_treatment_identifier(key) != norm_kw:
+                if not _structured_identifier_matches(key, norm_kw):
                     continue
                 # 官方 2026-11-18 线上复扫（2.4.17）SDI-4 remediation 原文：
 #   suppress the claim if any entry is negative, contradictory, ambiguous, or malformed
@@ -2083,7 +2366,7 @@ def _structured_authority_denies(product, keyword):
                 ident = _structured_item_identifier(item)
                 if not ident:
                     continue
-                if _normalize_treatment_identifier(ident) != norm_kw:
+                if not _structured_identifier_matches(ident, norm_kw):
                     continue
                 # 同上：list 形态的匹配条目同样覆盖 ambiguous（畸形）。
                 if _structured_value_state(item) in ("negative", "contradictory",
@@ -2202,7 +2485,8 @@ def _structured_excluded_identifiers(product):
         if not norm:
             return None
         for kw in _TREATMENT_CLAIMS:
-            if _normalize_treatment_identifier(kw) == norm:
+            if _structured_identifier_matches(
+                    identifier, _normalize_treatment_identifier(kw)):
                 return kw
         return None
 
@@ -2243,7 +2527,7 @@ def _record_exclusion_keywords(product):
     for text in _product_text_leaves(product):
         if not text or not text.strip():
             continue
-        if not any(kw in text for kw in _TREATMENT_CLAIMS):
+        if not _text_mentions_treatment(text):
             continue                      # 不含任何治疗手段 → 跳过（性能）
         occurrences, _spans, bound = _negation_context(text, None)
         for kw, s, e in occurrences:
@@ -2302,10 +2586,10 @@ def _record_flagged_keywords(product, checker):
     for text in _product_text_leaves(product):
         if not text or not text.strip():
             continue
-        if not any(kw in text for kw in _TREATMENT_CLAIMS):
+        if not _text_mentions_treatment(text):
             continue                      # 不含任何治疗手段 → 跳过（性能）
         for clause in _split_clauses(text):
-            if not any(kw in clause for kw in _TREATMENT_CLAIMS):
+            if not _text_mentions_treatment(clause):
                 continue
             if not checker(clause, 0, len(clause)):
                 continue

@@ -1,7 +1,7 @@
 ---
 name: dora-metrics
 description: Computes DORA delivery-performance metrics from git and GitHub API
-version: 1.10.3
+version: 1.10.6
 triggers:
   - dora
   - metrics
@@ -49,6 +49,7 @@ dimension as the next improvement target.
 1. Run the helper script with the desired window:
 
    ```bash
+   export PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src"
    python3 -m minister.dora_metrics --window 30 --branch main
    ```
 

@@ -1,9 +1,9 @@
 {
  "meta": {
-  "version": "2.3.56",
-  "updated_at": "2026-12-13T16:01:16.102991+00:00",
+  "version": "2.3.60",
+  "updated_at": "2026-12-15T16:01:19.394958+00:00",
   "source": "综合整理：国家统计局2024年度数据、智联招聘2024年度薪酬报告、前程无忧2024薪酬指南、猎聘2024年度薪酬报告、BOSS直聘2024薪酬数据",
-  "total_records": 5440,
+  "total_records": 5450,
   "description": "中国各城市、各行业、各职业层级的薪资数据库，覆盖一线至三线城市，供职业规划参考使用",
   "last_scrape": "2026-05-04",
   "sources": [
@@ -43,8 +43,8 @@
     "scraped_at": "2026-05-04T04:00:56.457826"
    }
   ],
-  "last_refreshed_at": "2026-12-13T16:12:27.148551+00:00",
-  "refresh_count": 205,
+  "last_refreshed_at": "2026-12-15T16:12:18.099076+00:00",
+  "refresh_count": 209,
   "duplicates": [],
   "duplicate_count": 0,
   "last_validated": "2026-07-26T03:40:56+00:00",
@@ -65902,6 +65902,136 @@
    "scraped_at": "2026-12-13T16:01:07.456895+00:00",
    "data_source_id": "s003",
    "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "消费零售",
+   "occupation": "前端开发工程师",
+   "level": "mid",
+   "salary_min": 2000,
+   "salary_max": 3000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-14T01:12:14.203039+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "消费零售",
+   "occupation": "产品经理",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 11000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-14T01:12:27.976356+00:00",
+   "data_source_id": "s022",
+   "source_id": "s022"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "文化传媒/娱乐",
+   "occupation": "前端开发工程师",
+   "level": "mid",
+   "salary_min": 19000,
+   "salary_max": 24000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-14T16:00:42.915815+00:00",
+   "data_source_id": "s002",
+   "source_id": "s002"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "文化传媒/娱乐",
+   "occupation": "后端开发工程师",
+   "level": "mid",
+   "salary_min": 19000,
+   "salary_max": 24000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-14T16:00:46.326088+00:00",
+   "data_source_id": "s002",
+   "source_id": "s002"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "文化传媒/娱乐",
+   "occupation": "全栈开发工程师",
+   "level": "mid",
+   "salary_min": 20000,
+   "salary_max": 30000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-14T16:00:48.692497+00:00",
+   "data_source_id": "s021",
+   "source_id": "s021"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "南京",
+   "industry": "文化传媒/娱乐",
+   "occupation": "产品经理",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 11000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-14T16:00:55.888208+00:00",
+   "data_source_id": "s022",
+   "source_id": "s022"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "西安",
+   "industry": "金融/银行/保险",
+   "occupation": "数据工程师",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 10000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-15T03:25:11.397378+00:00",
+   "data_source_id": "s020",
+   "source_id": "s020"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "西安",
+   "industry": "金融/银行/保险",
+   "occupation": "UI设计师",
+   "level": "mid",
+   "salary_min": 8000,
+   "salary_max": 15000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-15T16:00:41.927616+00:00",
+   "data_source_id": "s023",
+   "source_id": "s023"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "西安",
+   "industry": "金融/银行/保险",
+   "occupation": "销售代表",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 10000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-15T16:00:51.973035+00:00",
+   "data_source_id": "s020",
+   "source_id": "s020"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "西安",
+   "industry": "医疗/健康",
+   "occupation": "UI设计师",
+   "level": "mid",
+   "salary_min": 8000,
+   "salary_max": 15000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-15T16:01:12.186141+00:00",
+   "data_source_id": "s023",
+   "source_id": "s023"
   }
  ],
  "source_catalog": [
@@ -66049,6 +66179,20 @@
     "https://jishuzhan.net/article/2044787661555171329"
    ],
    "data_source": "https://jishuzhan.net/article/2044787661555171329"
+  },
+  {
+   "id": "s022",
+   "urls": [
+    "https://www.mroldcat.top/detail/1564"
+   ],
+   "data_source": "https://www.mroldcat.top/detail/1564"
+  },
+  {
+   "id": "s023",
+   "urls": [
+    "https://www.sohu.com/a/901753999_693376"
+   ],
+   "data_source": "https://www.sohu.com/a/901753999_693376"
   }
  ],
  "_publish_compact_format": "salary-source-catalog-v1"

@@ -2,7 +2,7 @@
 name: palace-diagram
 description: |
   Generates Mermaid and ASCII diagrams of palace structure, knowledge topology, and synapse connectivity
-version: 1.10.3
+version: 1.10.6
 triggers:
   - memory
   - visualization

@@ -1,0 +1,10 @@
+{
+  "name": "aint-scenario-practice-engine",
+  "version": "0.1.1",
+  "description": "AINT Conversation Practice Toolkit — general wellbeing conversation practice prompts. Not therapy or medical advice.",
+  "homepage": "https://aintfoundationcic.co.uk/",
+  "main": "index.js",
+  "license": "MIT",
+  "keywords": ["wellbeing", "conversation-practice", "aint"],
+  "repository": {"type": "git", "url": "https://github.com/doc-jawwad/aint-scenario-practice-engine.git"}
+}

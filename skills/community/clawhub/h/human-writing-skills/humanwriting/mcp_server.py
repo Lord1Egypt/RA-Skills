@@ -9,13 +9,16 @@ cannot unlock reconciliation while required reviews are incomplete.
 from __future__ import annotations
 
 import argparse
+import importlib.resources
 import json
+import os
 import sys
 import socket
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 from . import __version__
 
 from .audit_queue import (
@@ -33,13 +36,75 @@ from .longform import verify_long_form_package, write_long_form_audit
 from .protection import compare_protected_content
 from .skills import list_style_skills
 from .statistics import analyze_style_statistics
+from .studio import (
+    collect_studio_state,
+    inspect_studio_package,
+    load_writing_guide,
+    read_studio_file,
+    record_studio_ballot,
+    run_studio_blind_compare,
+    update_studio_config,
+)
 
 
 SERVER_INFO = {"name": "advanced-human-writing", "version": __version__}
 PROTOCOL_VERSION = "2025-03-26"
+STUDIO_APP_URI = "ui://human-writing/studio.html"
+STUDIO_MIME_TYPE = "text/html;profile=mcp-app"
 MAX_CONTEXT_CHARACTERS = 20000
 MAX_TEXT_CHARACTERS = 80000
 MAX_HTTP_BODY_BYTES = 1024 * 1024
+PROMPT_COMPILER_TOOLS = frozenset({
+    "compile_generation_prompt",
+    "compile_critique_prompt",
+    "compile_humanize_prompt",
+    "compile_audit_prompt",
+    "compile_ledger_extraction",
+})
+CORE_MODEL_TOOLS = frozenset({
+    "lint_text",
+    "get_style_statistics",
+    "verify_protected_content",
+    "verify_fidelity",
+    "read_project_context",
+    "get_writing_guide",
+    "open_writing_studio",
+})
+APP_ONLY_META = {"ui": {"visibility": ["app"]}}
+STUDIO_ENTRYPOINT_META = {
+    "ui": {"resourceUri": STUDIO_APP_URI},
+    "com.google.antigravity/ui": {
+        "entrypoints": [
+            {"type": "aux_pane", "title": "Human Writing Studio"},
+            {"type": "global", "title": "Human Writing Studio"},
+        ]
+    },
+}
+
+
+def load_studio_html() -> str:
+    """Load the self-contained Human Writing Studio HTML document."""
+
+    override = os.environ.get("HUMAN_WRITING_STUDIO_HTML")
+    if override:
+        override_path = Path(override)
+        if override_path.is_file():
+            return override_path.read_text(encoding="utf-8")
+    local_html = Path(__file__).resolve().parent / "studio_app.html"
+    if local_html.is_file():
+        return local_html.read_text(encoding="utf-8")
+    try:
+        packaged = importlib.resources.files("humanwriting").joinpath("studio_app.html")
+        if packaged.is_file():
+            return packaged.read_text(encoding="utf-8")
+    except (ModuleNotFoundError, OSError):
+        pass
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<title>Human Writing Studio</title></head><body>"
+        "<h1>Human Writing Studio</h1><p>Studio UI bundle is not built yet.</p>"
+        "</body></html>"
+    )
 
 PROMPTS = [
     ("humanize-quick", "Compile a compact rewrite prompt for one supplied passage."),
@@ -52,8 +117,14 @@ PROMPTS = [
 ]
 
 
-def _tool(name: str, description: str, properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
-    return {
+def _tool(
+    name: str,
+    description: str,
+    properties: dict[str, Any],
+    required: list[str],
+    meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    tool: dict[str, Any] = {
         "name": name,
         "description": description,
         "inputSchema": {
@@ -63,6 +134,9 @@ def _tool(name: str, description: str, properties: dict[str, Any], required: lis
             "additionalProperties": False,
         },
     }
+    if meta is not None:
+        tool["_meta"] = meta
+    return tool
 
 
 TOOLS = [
@@ -262,6 +336,103 @@ WRITING_TOOLS = [
 ]
 TOOLS.extend(WRITING_TOOLS)
 
+TOOLS.append(
+    _tool(
+        "get_writing_guide",
+        "Load concise human-writing rules or reference cards without requiring separate skills installation.",
+        {
+            "topic": {"type": "string", "enum": ["human-writing", "fiction-craft", "longform-studio"]},
+            "card": {
+                "type": "string",
+                "description": (
+                    "Optional reference card slug: anti-slop-craft, genres, rewrite-fidelity, "
+                    "character-ledger, dialogue-craft, earned-ending, scene-continuity, "
+                    "chunked-workflow, or ledger-protocol."
+                ),
+            },
+        },
+        ["topic"],
+    )
+)
+
+STUDIO_TOOLS = [
+    _tool(
+        "open_writing_studio",
+        "Open the interactive Human Writing Studio UI for workspace defaults, long-form task progress, lint highlights, ledger inspection, and blind A/B evaluation.",
+        {
+            "tab": {"type": "string", "enum": ["overview", "board", "lint", "ledger"]},
+            "package_dir": {"type": "string"},
+            "draft_path": {"type": "string"},
+        },
+        [],
+        meta=STUDIO_ENTRYPOINT_META,
+    ),
+    _tool("studio_get_state", "Fetch current workspace state for Human Writing Studio.", {}, [], meta=APP_ONLY_META),
+    _tool(
+        "studio_inspect_package",
+        "Inspect a writing or audit package in Human Writing Studio.",
+        {"package_dir": {"type": "string", "minLength": 1}},
+        ["package_dir"],
+        meta=APP_ONLY_META,
+    ),
+    _tool(
+        "studio_read_file",
+        "Read a bounded workspace-local text file for Human Writing Studio.",
+        {"path": {"type": "string", "minLength": 1}},
+        ["path"],
+        meta=APP_ONLY_META,
+    ),
+    _tool(
+        "studio_update_config",
+        "Update .humanwriting.json defaults or toggle a lint rule allowlist entry.",
+        {
+            "style": {"type": "string"},
+            "document_type": {"type": "string"},
+            "context": {"type": "string"},
+            "allow": {"type": "array", "items": {"type": "string"}},
+            "toggle_allow_rule": {"type": "string"},
+        },
+        [],
+        meta=APP_ONLY_META,
+    ),
+    _tool(
+        "studio_blind_compare",
+        "Generate a randomized blind A/B comparison pair for Studio review.",
+        {
+            "original_text": {"type": "string"},
+            "candidate_text": {"type": "string"},
+            "style": {"type": "string", "enum": list_style_skills()},
+            "brief": {"type": "string"},
+        },
+        ["original_text", "candidate_text", "style"],
+        meta=APP_ONLY_META,
+    ),
+    _tool(
+        "studio_record_ballot",
+        "Record a blind A/B evaluation vote and reveal the version mapping.",
+        {
+            "comparison_id": {"type": "string", "minLength": 1},
+            "verdict": {"type": "string", "enum": ["A", "B", "tie", "insufficient-evidence"]},
+            "notes": {"type": "string"},
+        },
+        ["comparison_id", "verdict"],
+        meta=APP_ONLY_META,
+    ),
+]
+TOOLS.extend(STUDIO_TOOLS)
+APP_ONLY_STUDIO_TOOL_NAMES = frozenset(tool["name"] for tool in STUDIO_TOOLS if tool["name"] != "open_writing_studio")
+
+
+def _tools_for_profile(profile: str) -> list[dict[str, Any]]:
+    if profile == "full":
+        return TOOLS
+    if profile == "agent":
+        return [tool for tool in TOOLS if tool["name"] not in PROMPT_COMPILER_TOOLS]
+    if profile == "core":
+        allowed = CORE_MODEL_TOOLS | APP_ONLY_STUDIO_TOOL_NAMES
+        return [tool for tool in TOOLS if tool["name"] in allowed]
+    raise ValueError(f"Unsupported MCP profile: {profile}")
+
 
 def _safe_path(root: Path, value: str) -> Path:
     resolved_root = root.resolve()
@@ -441,6 +612,89 @@ def call_tool(name: str, arguments: dict[str, Any], root: Path) -> dict[str, Any
                 "next_offset": offset + limit if len(text) > limit else None,
             }
         )
+    if name == "get_writing_guide":
+        topic = _string(arguments, "topic")
+        card = _optional_nullable_string(arguments, "card", 64)
+        return _text_result(load_writing_guide(topic, card))
+    if name == "open_writing_studio":
+        resolved_root = root.resolve()
+        state = collect_studio_state(resolved_root)
+        tab = _optional_nullable_string(arguments, "tab", 32)
+        if tab is not None and tab not in {"overview", "board", "lint", "ledger"}:
+            raise ValueError("tab must be overview, board, lint, or ledger.")
+        pkg_arg = _optional_nullable_string(arguments, "package_dir", MAX_CONTEXT_CHARACTERS)
+        draft_arg = _optional_nullable_string(arguments, "draft_path", MAX_CONTEXT_CHARACTERS)
+        selected_package = None
+        if pkg_arg:
+            selected_package = inspect_studio_package(resolved_root, pkg_arg)
+        elif state["packages"]:
+            first_pkg = state["packages"][0]
+            if "error" not in first_pkg:
+                try:
+                    selected_package = inspect_studio_package(resolved_root, first_pkg["package_dir"])
+                except ValueError:
+                    selected_package = None
+        selected_file = None
+        if draft_arg:
+            file_data = read_studio_file(resolved_root, draft_arg)
+            active_style = state["config"].get("style", "general")
+            allow = set(state["config"].get("allow", [])) if isinstance(state["config"].get("allow"), list) else set()
+            lint_report = lint_text(file_data["text"], style=active_style, allow=allow).to_dict()
+            selected_file = {**file_data, "lint": lint_report}
+        structured = {
+            "active_tab": tab or "overview",
+            "state": state,
+            "selected_package": selected_package,
+            "selected_file": selected_file,
+        }
+        summary = (
+            f"Human Writing Studio opened for '{state['root_name']}': "
+            f"style={state['config'].get('style', 'unset')}, "
+            f"files={len(state['files'])}, packages={len(state['packages'])}."
+        )
+        return {"content": [{"type": "text", "text": summary}], "structuredContent": structured}
+    if name == "studio_get_state":
+        data = collect_studio_state(root.resolve())
+        return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data}
+    if name == "studio_inspect_package":
+        data = inspect_studio_package(root.resolve(), _string(arguments, "package_dir"))
+        return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data}
+    if name == "studio_read_file":
+        data = read_studio_file(root.resolve(), _string(arguments, "path"))
+        return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data}
+    if name == "studio_update_config":
+        allow_raw = arguments.get("allow")
+        allow_list = None
+        if allow_raw is not None:
+            if not isinstance(allow_raw, list) or not all(isinstance(x, str) for x in allow_raw):
+                raise ValueError("allow must be a list of rule IDs.")
+            allow_list = allow_raw
+        data = update_studio_config(
+            root.resolve(),
+            style=_optional_nullable_string(arguments, "style", 64),
+            document_type=_optional_nullable_string(arguments, "document_type", 64),
+            context=_optional_nullable_string(arguments, "context", MAX_CONTEXT_CHARACTERS),
+            allow=allow_list,
+            toggle_allow_rule=_optional_nullable_string(arguments, "toggle_allow_rule", 64),
+        )
+        return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data}
+    if name == "studio_blind_compare":
+        data = run_studio_blind_compare(
+            root.resolve(),
+            _bounded_string(arguments, "original_text", MAX_TEXT_CHARACTERS),
+            _bounded_string(arguments, "candidate_text", MAX_TEXT_CHARACTERS),
+            _string(arguments, "style"),
+            _optional_nullable_string(arguments, "brief", MAX_CONTEXT_CHARACTERS) or "",
+        )
+        return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data}
+    if name == "studio_record_ballot":
+        data = record_studio_ballot(
+            root.resolve(),
+            _string(arguments, "comparison_id"),
+            _string(arguments, "verdict"),
+            _optional_nullable_string(arguments, "notes", 2000) or "",
+        )
+        return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data}
     raise ValueError(f"Unknown tool: {name}")
 
 
@@ -601,13 +855,13 @@ def get_prompt(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def handle_message(message: Any, root: Path) -> Any:
+def handle_message(message: Any, root: Path, profile: str = "full") -> Any:
     """Handle the MCP methods needed by current Agent hosts."""
 
     if isinstance(message, list):
         if not message:
             return _error(None, -32600, "Invalid Request: empty batch")
-        responses = [handle_message(item, root) if isinstance(item, dict) else
+        responses = [handle_message(item, root, profile=profile) if isinstance(item, dict) else
                      _error(None, -32600, "Invalid Request") for item in message]
         return [response for response in responses if response is not None] or None
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
@@ -629,15 +883,57 @@ def handle_message(message: Any, root: Path) -> Any:
             request_id,
             {
                 "protocolVersion": PROTOCOL_VERSION,
-                "capabilities": {"tools": {"listChanged": False}, "prompts": {"listChanged": False}},
+                "capabilities": {
+                    "tools": {"listChanged": False},
+                    "prompts": {"listChanged": False},
+                    "resources": {"listChanged": False},
+                },
                 "serverInfo": SERVER_INFO,
-                "instructions": "For requested prose, compile_generation_prompt before drafting and apply the genre-aware quality constraints. For rewriting use compile_humanize_prompt, then verify meaning and protected literals. Keep factual source_paths separate from voice reference_paths and use project-local paths only. For long-form review, plan bounded tasks, submit complete receipts, verify coverage, then reconcile. For long-form drafting, plan_long_form_writing, claim ready tasks for role prompts and result schemas, submit structured results, verify_writing_project, then assemble_writing_project.",
+                "instructions": (
+                    "Follow loaded writing skills for craft. Use lint_text, get_style_statistics, "
+                    "verify_protected_content, and verify_fidelity for deterministic evidence. "
+                    "Use open_writing_studio for interactive workspace diagnostics, long-form task boards, "
+                    "and blind A/B review. For 10,000+ char/word projects, plan bounded tasks, forward "
+                    "claim_token unchanged, verify coverage, and assemble only after approval."
+                ),
             },
         )
     if method == "ping":
         return _result(request_id, {})
     if method == "tools/list":
-        return _result(request_id, {"tools": TOOLS})
+        return _result(request_id, {"tools": _tools_for_profile(profile)})
+    if method == "resources/list":
+        return _result(
+            request_id,
+            {
+                "resources": [
+                    {
+                        "uri": STUDIO_APP_URI,
+                        "name": "Human Writing Studio",
+                        "description": "Interactive workspace overview, long-form task board, lint highlighter, and blind A/B evaluation UI.",
+                        "mimeType": STUDIO_MIME_TYPE,
+                        "_meta": {"ui": {"prefersBorder": False}},
+                    }
+                ]
+            },
+        )
+    if method == "resources/read":
+        params = message.get("params", {})
+        if not isinstance(params, dict) or params.get("uri") != STUDIO_APP_URI:
+            return _error(request_id, -32602, f"Unknown resource URI: {params.get('uri') if isinstance(params, dict) else None}")
+        return _result(
+            request_id,
+            {
+                "contents": [
+                    {
+                        "uri": STUDIO_APP_URI,
+                        "mimeType": STUDIO_MIME_TYPE,
+                        "text": load_studio_html(),
+                        "_meta": {"ui": {"prefersBorder": False}},
+                    }
+                ]
+            },
+        )
     if method == "prompts/list":
         return _result(request_id, {"prompts": _prompt_descriptors()})
     if method == "prompts/get":
@@ -667,46 +963,86 @@ def _error(request_id: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
 
 
-def run_stdio(root: Path) -> None:
+def run_stdio(root: Path, profile: str = "full") -> None:
     for line in sys.stdin:
         try:
             message = json.loads(line)
-            response = handle_message(message, root)
+            response = handle_message(message, root, profile=profile)
         except (ValueError, json.JSONDecodeError) as exc:
             response = _error(None, -32700, f"Parse error: {exc}")
         if response is not None:
             print(json.dumps(response, ensure_ascii=False), flush=True)
 
 
-def _http_handler(root: Path, auth_token: str | None):
+def _is_loopback_origin(origin: str) -> bool:
+    parsed = urlparse(origin)
+    return parsed.scheme in {"http", "https"} and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+
+
+def _http_handler(root: Path, auth_token: str | None, profile: str = "full"):
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
             self.connection.settimeout(10)
 
-        def _check_request(self):
-            if self.path != "/mcp":
-                self.send_error(HTTPStatus.NOT_FOUND)
-                return False
-            # This local transport serves native MCP clients, with no browser origins allowed.
-            if self.headers.get("Origin") is not None:
-                self.send_error(HTTPStatus.FORBIDDEN, "Browser origins are not allowed")
-                return False
+        def _check_auth(self) -> bool:
             if auth_token and self.headers.get("Authorization") != f"Bearer {auth_token}":
                 self.send_error(HTTPStatus.UNAUTHORIZED)
                 return False
             return True
 
-        def do_GET(self) -> None:  # noqa: N802
-            if self._check_request():
-                self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
-                self.send_header("Allow", "POST")
-                self.end_headers()
+        def _check_mcp_request(self) -> bool:
+            # This local transport serves native MCP clients, with no browser origins allowed.
+            if self.headers.get("Origin") is not None:
+                self.send_error(HTTPStatus.FORBIDDEN, "Browser origins are not allowed")
+                return False
+            return self._check_auth()
 
-        do_DELETE = do_GET
+        def _check_studio_rpc_request(self) -> bool:
+            origin = self.headers.get("Origin")
+            if origin is not None and not _is_loopback_origin(origin):
+                self.send_error(HTTPStatus.FORBIDDEN, "Non-loopback browser origins are not allowed")
+                return False
+            return self._check_auth()
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self.path in {"/", "/studio"}:
+                if not self._check_auth():
+                    return
+                payload = load_studio_html().encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            if self.path == "/mcp":
+                if self._check_mcp_request():
+                    self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
+                    self.send_header("Allow", "POST")
+                    self.end_headers()
+                return
+            self.send_error(HTTPStatus.NOT_FOUND)
+
+        def do_DELETE(self) -> None:  # noqa: N802
+            if self.path == "/mcp":
+                if self._check_mcp_request():
+                    self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
+                    self.send_header("Allow", "POST")
+                    self.end_headers()
+                return
+            self.send_error(HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:  # noqa: N802 - HTTP method name is defined by BaseHTTPRequestHandler.
-            if not self._check_request():
+            if self.path == "/mcp":
+                if not self._check_mcp_request():
+                    return
+            elif self.path == "/api/rpc":
+                if not self._check_studio_rpc_request():
+                    return
+            else:
+                self.send_error(HTTPStatus.NOT_FOUND)
                 return
             if self.headers.get("Transfer-Encoding"):
                 self.send_error(HTTPStatus.BAD_REQUEST, "Transfer-Encoding is unsupported")
@@ -726,7 +1062,7 @@ def _http_handler(root: Path, auth_token: str | None):
                 return
             try:
                 message = json.loads(self.rfile.read(body_length))
-                response = handle_message(message, root)
+                response = handle_message(message, root, profile=profile)
             except (ValueError, json.JSONDecodeError) as exc:
                 response = _error(None, -32700, f"Parse error: {exc}")
             except TimeoutError:
@@ -749,14 +1085,14 @@ def _http_handler(root: Path, auth_token: str | None):
     return Handler
 
 
-def run_http(root: Path, host: str, port: int, auth_token: str | None) -> None:
+def run_http(root: Path, host: str, port: int, auth_token: str | None, profile: str = "full") -> None:
     if host not in {"127.0.0.1", "::1", "localhost"} and not auth_token:
         raise ValueError("A non-loopback HTTP server requires --auth-token.")
     class Server(ThreadingHTTPServer):
         address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
 
-    server = Server((host, port), _http_handler(root, auth_token))
-    print(f"Human Writing MCP listening on http://{host}:{port}/mcp", file=sys.stderr)
+    server = Server((host, port), _http_handler(root, auth_token, profile=profile))
+    print(f"Human Writing MCP listening on http://{host}:{port}/mcp (Studio: /studio)", file=sys.stderr)
     server.serve_forever()
 
 
@@ -766,7 +1102,13 @@ def build_parser() -> argparse.ArgumentParser:
         description="Serve verified, project-local long-form writing audit tools over MCP.",
     )
     parser.add_argument("--root", default=".", help="Workspace root allowed to the MCP server. Default: current directory.")
-    parser.add_argument("--http", action="store_true", help="Serve a JSON MCP endpoint instead of stdio.")
+    parser.add_argument(
+        "--profile",
+        choices=["full", "agent", "core"],
+        default="full",
+        help="Tool exposure profile: 'full' (all tools), 'agent' (recommended for Agent hosts, omits pure-text prompt compilers), or 'core' (single-text checks + Studio).",
+    )
+    parser.add_argument("--http", action="store_true", help="Serve a JSON MCP endpoint and Studio UI instead of stdio.")
     parser.add_argument("--host", default="127.0.0.1", help="HTTP bind host. Default: 127.0.0.1.")
     parser.add_argument("--port", type=int, default=8765, help="HTTP bind port. Default: 8765.")
     parser.add_argument("--auth-token", help="Bearer token required for HTTP requests. Required on non-loopback hosts.")
@@ -780,11 +1122,11 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--root must be an existing directory.")
     if args.http:
         try:
-            run_http(root, args.host, args.port, args.auth_token)
+            run_http(root, args.host, args.port, args.auth_token, profile=args.profile)
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
         return 0
-    run_stdio(root)
+    run_stdio(root, profile=args.profile)
     return 0
 
 

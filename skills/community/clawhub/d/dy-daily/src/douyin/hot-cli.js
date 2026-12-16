@@ -6,13 +6,15 @@ const utils = require("../utils/utils");
 const {
   emitError,
   emitEmpty,
-  printSuccessEnvelope,
+  buildSuccessEnvelope,
+  finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun, nonMetaArgs } = require("../utils/cliGates");
 
 function printHelp() {
   process.stderr.write(
-    "用法: node src/douyin/hot-cli.js\n\n获取抖音实时热榜，无需参数。\n",
+    "用法: node src/douyin/hot-cli.js [--dry-run] [--version] [--doctor]\n\n获取抖音热榜当次快照，无需业务参数。\n",
   );
 }
 
@@ -22,19 +24,26 @@ function printHelp() {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "hot")) return;
   if (args.includes("--help") || args.includes("-h")) {
     printHelp();
     return;
   }
-  if (args.length > 0) {
+  const dry = args.includes("--dry-run");
+  const leftover = nonMetaArgs(args).filter((a) => a !== "--dry-run");
+  if (leftover.length > 0) {
     printHelp();
     emitError(
       "hot",
       "INVALID_ARGS",
-      `热榜不接受参数, 收到: ${args.join(" ")}`,
+      `热榜不接受业务参数, 收到: ${leftover.join(" ")}`,
       2,
       startTime,
     );
+    return;
+  }
+  if (dry) {
+    emitDryRun("hot", { command: "hot" }, startTime);
     return;
   }
   utils.printBanner();
@@ -71,14 +80,16 @@ async function main() {
     return;
   }
 
-  printSuccessEnvelope(
+  const finalOutput = buildSuccessEnvelope(
     "获取抖音热榜任务完成",
     startTime,
     { command: "hot" },
     hotTask,
     hotTask.length,
   );
-  utils.printSuccess(`抖音热榜任务完成, 共 ${hotTask.length} 条记录`);
+  await finishSuccess(finalOutput, {
+    stderrMessage: `抖音热榜任务完成, 共 ${hotTask.length} 条记录`,
+  });
 }
 
 main().catch((error) => {

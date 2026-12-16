@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigms
 description: Routes to the right architecture paradigm
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - patterns

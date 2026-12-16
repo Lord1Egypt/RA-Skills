@@ -19,7 +19,6 @@ For confidential routing or receiving on another supported EVM chain, use [Shado
 
 ## Register or manage an ERC-8004 identity
 
-1. Open [Agent](https://gotchishadows.com/agent/) and choose a directly owned Shadow. Look up the existing identity before registering. A Shadow token ID is different from an ERC-8004 agent ID.
-2. To register or edit, review the name, description, and optional public HTTPS MCP or A2A endpoint URLs. Treat URLs as public metadata. Keep credentials and bearer tokens out of them. To add an endpoint to an existing identity, select its agent ID, preserve its existing fields, update **MCP Endpoint** or **A2A Endpoint**, then choose **Save Profile** and review the update. Open [ERC-8004](https://eips.ethereum.org/EIPS/eip-8004) for the registration format and service descriptors.
-3. For wallet linking, use **Verify Shadow Wallet** and its fresh typed-data proof. Review the chain, agent ID, verifying contract, wallet, deadline and scope before the user signs. Linking a wallet in the profile is distinct from authorizing a service to execute transactions.
-4. Confirm the receipt, then reread the binding, profile, or wallet assignment. If ownership changed, rebuild the review against the current owner.
+Use [the complete registration guide](registration.md) for identity registration, the ERC-8004 wallet proof, both Adapter wallet links, skipping completed steps and wrapped transaction recovery. The reviewed [Agent page](https://gotchishadows.com/agent/) is available when no supported SDK/runtime is configured. Existing identities need only the missing steps.
+
+To edit a profile, select its exact agent ID and preserve its current fields. MCP/A2A endpoints are optional public HTTPS discovery metadata, separate from hosting a runtime. Review **Save Profile** under the owner's policy, then reread the canonical profile. Rebuild against current ownership if the Shadow changes hands.

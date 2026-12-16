@@ -1,0 +1,6 @@
+{
+  "email": "you@example.com",
+  "password": "your-procare-parent-password",
+  "default_kid": "",
+  "allow_send": false
+}

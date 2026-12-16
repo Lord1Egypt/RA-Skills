@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Requires Python 3.8+ (standard library only)"
 metadata:
   author: ichenpipi
-  version: "1.2.0"
+  version: "1.3.0"
 description: >-
   Use BEFORE debugging, refactoring, designing, or reviewing code when .agent-archive/
   exists, or for any /plan, multi-session, multi-stage, review/fix cycle, client
@@ -36,7 +36,8 @@ Run `<skill directory>/scripts/task_archive.py` (`<skill directory>` is the fold
 ## Archive Root and Scope
 
 - **Default root**: `.agent-archive/` at the repository root. If project instructions specify another path, pass it via `--root`.
-- **When to create an archive**: `/plan` or design docs (including plans/walkthroughs written to client artifact panes), multi-session or multi-stage changes, tasks with review/fix rounds, tasks that need saved verification results, or a small tweak that snowballs into multiple rounds of edits and verification.
+- **When to create an archive**: `/plan` or design docs (including plans/walkthroughs written to client artifact panes), multi-session or multi-stage changes, tasks with review/fix rounds, tasks that need saved verification results, or a discussion, review, or small tweak that snowballs into multiple rounds of edits and verification.
+- **Keep tasks scoped**: For long-running multi-PR or multi-CL epics, split each deliverable into its own task linked with `--parent <epic-task-id>` or `--related <task-id>` on `init` / `checkpoint` so one `TASK.md` does not keep growing.
 - **When NOT to create an archive**: Quick Q&A, simple read-only lookups, one-line tweaks, or short exploratory chats dropped before a real plan forms.
 - **What stays outside the archive**:
   - Scratch notes, temporary scripts, and one-off review patches or diff HTML files belong in the OS temp folder, not in `.agent-archive/`.
@@ -80,8 +81,9 @@ Write `TASK.md` so a brand-new session with zero chat history can pick up the wo
 
 ## Session ID Convention
 
-- **If your client exposes a session/conversation ID**: Pass it with `--session-id`.
-- **If your client does not expose one**: Omit `--session-id` on the first `init`, `log-session`, or `checkpoint` call in this session (pass `--agent "<AgentName>"`). The CLI generates a short ID (like `20261204-codex-a1b2c3`) and prints `SESSION_ID=...`. Reuse that exact `SESSION_ID` for later milestones in the same session so updates overwrite the same row instead of adding duplicates.
+- **Automatic host detection**: When `--session-id` / `--agent` are omitted, `init`, `checkpoint`, and `log-session` automatically detect `ANTIGRAVITY_CONVERSATION_ID`, `CLAUDE_SESSION_ID`, or `CODEX_THREAD_ID` from the host environment and normalize common agent names (such as `Antigravity`, `ClaudeCode`, `Codex`). Explicit `--session-id` / `--agent` flags always take precedence.
+- **If your client exposes a session/conversation ID manually**: Pass it with `--session-id`.
+- **If no session ID is available**: Omit `--session-id` on the first `init`, `log-session`, or `checkpoint` call in this session (pass `--agent "<AgentName>"`). The CLI generates a short ID (like `20261204-codex-a1b2c3`) and prints `SESSION_ID=...`. Reuse that exact `SESSION_ID` for later milestones in the same session so updates overwrite the same row instead of adding duplicates.
 
 ## Workflow (Write at Milestones, Not at the End)
 
@@ -95,6 +97,8 @@ Before debugging, designing, editing, or reviewing a module (even if the user ne
 python -B "<skill directory>/scripts/task_archive.py" search "keyword" --root ".agent-archive"
 python -B "<skill directory>/scripts/task_archive.py" search --ref "PR#42" --root ".agent-archive"
 python -B "<skill directory>/scripts/task_archive.py" search --module "UI" --status in_progress --root ".agent-archive"
+python -B "<skill directory>/scripts/task_archive.py" list --active --root ".agent-archive"
+python -B "<skill directory>/scripts/task_archive.py" stats --root ".agent-archive"
 ```
 
 If a task matches, read its `TASK.md` and `CHANGELOG.md`, then verify against real workspace files and VCS status. Never trust outdated notes over live code.
@@ -178,7 +182,7 @@ python -B "<skill directory>/scripts/task_archive.py" checkpoint \
   --from "/path/to/verified.png"
 ```
 
-Single-step commands (`log-change`, `log-session`, `collect`, `set-status`) are still available when you only need one action. `checkpoint` also supports `--session-status` (auto-derived from `--status` when omitted), `--module`, `--tags`, and `--name` (single `--from` rename). `collect` supports `--kind`, `--name`, `--overwrite`, and `--lang`, auto-routing reports and screenshots into `evidence/` with relative Markdown links printed:
+Single-step commands (`log-change`, `log-session`, `collect`, `set-status`) are still available when you only need one action. `checkpoint` also supports `--note "<text>"` (shorthand changelog entry using a localized milestone heading), `--session-status` (auto-derived from `--status` when omitted), `--module`, `--tags`, and `--name` (single `--from` rename). Updating `--summary` with `--close-sessions` (or in an auto-detected host session) refreshes the corresponding session summary in `SESSIONS.md` automatically. `collect` supports `--kind`, `--name`, `--overwrite`, and `--lang`, auto-routing reports and screenshots into `evidence/` with relative Markdown links printed and size hints for files over 2 MB:
 
 ```sh
 python -B "<skill directory>/scripts/task_archive.py" collect --root ".agent-archive" --task "20261204_short-topic" --from "/path/to/report.json"
@@ -197,13 +201,14 @@ python -B "<skill directory>/scripts/task_archive.py" set-status \
   --summary "Implemented and verified across unit and integration tests"
 ```
 
-Run `doctor` (add `--strict` to exit non-zero on findings) to audit the whole archive for invalid `config.json`, broken metadata, bad relative links, temp/local paths, Markdown formatting issues, stalled tasks, and closed tasks that still have an active session:
+Run `doctor` (add `--strict` to exit non-zero on findings) to check `config.json`, task metadata, broken task relations, relative links, temp/local paths, Markdown formatting, orphaned or oversized evidence (`max_evidence_mb` in `config.json`, default 5 MB, `0` disables), stalled tasks, unclosed sessions, and untracked references in `TASK.md`. Pass `--fix` (optionally with `--dry-run`) to restore missing `TASK.md` H1 headings, close open sessions on finished tasks, and rebuild `INDEX.md`; add `--prune-orphaned-evidence` to delete unreferenced files under `evidence/`:
 
 ```sh
 python -B "<skill directory>/scripts/task_archive.py" doctor --root ".agent-archive"
+python -B "<skill directory>/scripts/task_archive.py" doctor --root ".agent-archive" --fix --dry-run
 ```
 
-Run `index` anytime to rebuild `<root>/INDEX.md` (pass `--lang` / `--stale-days` with `--save-config` to save repo defaults to `config.json`):
+Run `index` anytime to rebuild `<root>/INDEX.md` (pass `--lang` / `--stale-days` / `--fold-after` with `--save-config` to save repo defaults to `config.json`; when completed tasks exceed `index_fold_after`, default `20`, older months fold into collapsible `<details>` blocks, and `0` disables folding):
 
 ```sh
 python -B "<skill directory>/scripts/task_archive.py" index --root ".agent-archive"

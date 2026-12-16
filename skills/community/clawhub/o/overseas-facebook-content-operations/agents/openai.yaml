@@ -1,0 +1,4 @@
+interface:
+  display_name: "【小题出海】Facebook 海外内容运营"
+  short_description: "检索 Facebook 公开帖子与评论，交付竞品洞察、内容日历、Page 文案和 Reels 脚本"
+  default_prompt: "使用 $overseas-facebook-content-operations，根据我的品牌、目标市场、关键词或主页链接，采集 Facebook 公开内容，完成选题规划、写稿或复盘。"

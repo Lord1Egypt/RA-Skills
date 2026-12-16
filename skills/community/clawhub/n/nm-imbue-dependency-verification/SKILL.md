@@ -2,7 +2,7 @@
 name: dependency-verification
 description: |
   Verifies a package exists before install, defending against hallucination and slopsquatting
-version: 1.10.3
+version: 1.10.6
 triggers:
   - dependencies
   - supply-chain

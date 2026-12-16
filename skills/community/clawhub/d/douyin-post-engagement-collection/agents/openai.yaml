@@ -1,0 +1,11 @@
+interface:
+  display_name: "抖音互动数采集｜短视频 / 图文 / 作品链接 / 点赞 / 收藏 / 评论 / 分享 / 播放量 / 互动指标 / 批量回收 / 投放结案 / 竞品作品对比 / CSV / Excel / 飞书回填"
+  short_description: "采集抖音视频赞评藏转等互动数，导出结果或按要求写回飞书表格。"
+  default_prompt: "使用 $douyin-post-engagement-collection 采集这些抖音视频的点赞、收藏、评论和分享数，整理成结果表。"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "ai-tool-center"
+      description: "小题 XT 抖音作品互动数据采集工具；必须通过运行时可用性检查"
+      transport: "streamable_http"
+      url: "https://middle-aitool.gbotai.cn/mcp"

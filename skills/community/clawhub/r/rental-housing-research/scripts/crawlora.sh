@@ -61,6 +61,8 @@ case "$path" in
   /greystar/locations) route_allowed=true ;;
   /greystar/markets) route_allowed=true ;;
   /greystar/newsroom) route_allowed=true ;;
+  /greystar/people) route_allowed=true ;;
+  /greystar/person) route_allowed=true ;;
   /greystar/search) route_allowed=true ;;
   /greystar/unit-locations) route_allowed=true ;;
   /greystar/units) route_allowed=true ;;

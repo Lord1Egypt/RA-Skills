@@ -1,6 +1,6 @@
 # Phosor AI — Agent Skill
 
-**Skill version 1.4.6** · API v1.3.0 · updated 2026-12-07
+**Skill version 1.4.7** · API v1.3.0 · updated 2026-12-07
 
 Two version numbers, on purpose: the skill version tracks this package
 (commands, docs, the bundled client), the API version tracks the gateway
@@ -33,7 +33,7 @@ python3 scripts/phosor_client.py submit "The scene comes alive" \
   --model minimax/h3/image-to-video/turbo --image-url "images/img-xxx.jpg" \
   --resolution-tier 480p --aspect 16:9 --duration 5
 
-# LLM chat with Qwen3.8 27B (synchronous, OpenAI-compatible; --stream for live text)
+# LLM chat with Qwen4-35B-A3B (synchronous, OpenAI-compatible; --stream for live text)
 python3 scripts/phosor_client.py chat "Explain recursion in one paragraph." --max-tokens 300
 
 # Check status / get result
@@ -75,7 +75,7 @@ Run `python3 scripts/phosor_client.py --help` for the available commands, includ
 
 ## Price and model coverage
 
-The package includes GPT Image 2 pricing, LTX 2.3 discovery/submit guidance and Qwen3.8 27B LLM chat.
+The package includes GPT Image 2 pricing, LTX 2.3 discovery/submit guidance and Qwen4-35B-A3B LLM chat.
 See `SKILL.md` and `references/api.md` for units and tier qualifications.
 Model API, Image Studio and Drama have separate availability and billing contracts.
 A configured rate is not a promise that the corresponding model is open.

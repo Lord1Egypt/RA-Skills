@@ -2,7 +2,7 @@
 name: dependency-graph
 description: |
   Generates a Mermaid dependency graph showing import relationships between modules
-version: 1.10.3
+version: 1.10.6
 triggers:
   - analyzing coupling
   - finding circular deps

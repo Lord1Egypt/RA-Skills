@@ -63,10 +63,12 @@ case "$path" in
   /seatgeek/events-near) route_allowed=true ;;
   /seatgeek/performer) route_allowed=true ;;
   /seatgeek/performer-events) route_allowed=true ;;
+  /seatgeek/performers) route_allowed=true ;;
   /seatgeek/search) route_allowed=true ;;
   /seatgeek/trending) route_allowed=true ;;
   /seatgeek/venue) route_allowed=true ;;
   /seatgeek/venue-events) route_allowed=true ;;
+  /seatgeek/venues) route_allowed=true ;;
   /stubhub/carousel) route_allowed=true ;;
   /stubhub/categories) route_allowed=true ;;
   /stubhub/category-events) route_allowed=true ;;

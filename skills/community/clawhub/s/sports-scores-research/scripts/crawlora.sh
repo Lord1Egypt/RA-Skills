@@ -175,6 +175,8 @@ case "$path" in
   /mlb/transactions) route_allowed=true ;;
   /sofascore/categories) route_allowed=true ;;
   /sofascore/category-tournaments) route_allowed=true ;;
+  /sofascore/daily-categories) route_allowed=true ;;
+  /sofascore/default-tournaments) route_allowed=true ;;
   /sofascore/draft) route_allowed=true ;;
   /sofascore/draft-picks) route_allowed=true ;;
   /sofascore/esports-game) route_allowed=true ;;
@@ -210,8 +212,11 @@ case "$path" in
   /sofascore/live-events) route_allowed=true ;;
   /sofascore/manager) route_allowed=true ;;
   /sofascore/manager-events) route_allowed=true ;;
+  /sofascore/media) route_allowed=true ;;
   /sofascore/mma-card) route_allowed=true ;;
   /sofascore/mma-schedule) route_allowed=true ;;
+  /sofascore/newly-added-events) route_allowed=true ;;
+  /sofascore/news-posts) route_allowed=true ;;
   /sofascore/odds-dropping) route_allowed=true ;;
   /sofascore/odds-winning) route_allowed=true ;;
   /sofascore/player) route_allowed=true ;;
@@ -263,12 +268,15 @@ case "$path" in
   /sofascore/team-players) route_allowed=true ;;
   /sofascore/team-rankings) route_allowed=true ;;
   /sofascore/team-season-statistics) route_allowed=true ;;
+  /sofascore/team-stage-races) route_allowed=true ;;
+  /sofascore/team-stage-seasons) route_allowed=true ;;
   /sofascore/team-statistics-seasons) route_allowed=true ;;
   /sofascore/team-top-players) route_allowed=true ;;
   /sofascore/team-tournaments) route_allowed=true ;;
   /sofascore/team-transfers) route_allowed=true ;;
   /sofascore/tennis-player-grand-slam-results) route_allowed=true ;;
   /sofascore/tournament-cuptree) route_allowed=true ;;
+  /sofascore/tournament-featured-events) route_allowed=true ;;
   /sofascore/tournament-info) route_allowed=true ;;
   /sofascore/tournament-player-of-the-season) route_allowed=true ;;
   /sofascore/tournament-player-statistics) route_allowed=true ;;
@@ -282,6 +290,7 @@ case "$path" in
   /sofascore/tournament-venues) route_allowed=true ;;
   /sofascore/tournament-winners) route_allowed=true ;;
   /sofascore/tournaments-with-feature) route_allowed=true ;;
+  /sofascore/transfer-feed) route_allowed=true ;;
   /sofascore/trending-events) route_allowed=true ;;
   /sofascore/trending-players) route_allowed=true ;;
   /sofascore/venue) route_allowed=true ;;

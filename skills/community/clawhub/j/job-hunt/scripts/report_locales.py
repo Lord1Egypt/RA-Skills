@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import vocab
 
-LANGUAGES = ("zh", "en", "ja", "ko", "es")
+LANGUAGES = ("zh", "en", "ja", "ko", "es", "nl", "de", "fr")
 
 GATE_TEXT = {
     "zh": {
@@ -69,6 +69,42 @@ GATE_TEXT = {
                        "Ofertas reales obtenidas:", "Tipo de salida alternativa:"),
         "empty": ("sin resultados", "no se encontraron ofertas", "no hay ofertas coincidentes"),
     },
+    "nl": {
+        "disclaimer": "geen voorspelling van de uitkomst", "verdict": "sollicitatieadvies:",
+        "blockers": "## Harde blokkades", "strategy": "## Wat je in plaats daarvan kunt doen",
+        "acceptance": "Acceptatiecriterium", "deliverable": "Op te leveren resultaat",
+        "stale": "voorbij de herzieningsdatum",
+        "provisional": "voorlopig, alleen op basis van de vacaturekaart",
+        "detail_provisional": "voorlopig; geen volledige beoordeling van de sollicitatie",
+        "disclosure": ("Ingelogd in deze sessie:", "Adapter gaf terug:",
+                       "Opnieuw geprobeerd na een stopsignaal:", "Platformcontrole omzeild:",
+                       "Echte vacatures opgehaald:", "Type vervangende uitvoer:"),
+        "empty": ("geen resultaten", "geen passende vacatures", "niets gevonden"),
+    },
+    "de": {
+        "disclaimer": "keine Vorhersage des Ergebnisses", "verdict": "Bewerbungsempfehlung:",
+        "blockers": "## Harte Ausschlusskriterien", "strategy": "## Was Sie stattdessen tun können",
+        "acceptance": "Abnahmekriterium", "deliverable": "Ergebnis",
+        "stale": "Prüfdatum überschritten",
+        "provisional": "vorläufig, nur auf Basis der Stellenkarte",
+        "detail_provisional": "vorläufig; keine vollständige Bewerbungsbewertung",
+        "disclosure": ("In dieser Sitzung angemeldet:", "Adapter lieferte:",
+                       "Erneuter Versuch nach Stoppsignal:", "Plattformkontrollen umgangen:",
+                       "Echte Stellenanzeigen erhalten:", "Art der Ersatzausgabe:"),
+        "empty": ("keine Ergebnisse", "keine passenden Stellen", "nichts gefunden"),
+    },
+    "fr": {
+        "disclaimer": "pas une prévision du résultat", "verdict": "recommandation de candidature :",
+        "blockers": "## Critères éliminatoires", "strategy": "## Que faire à la place",
+        "acceptance": "Critère d'acceptation", "deliverable": "Livrable",
+        "stale": "date de révision dépassée",
+        "provisional": "provisoire, d'après la fiche uniquement",
+        "detail_provisional": "provisoire ; pas une évaluation complète de la candidature",
+        "disclosure": ("Connecté pendant cette session :", "Réponse de l'adaptateur :",
+                       "Nouvel essai après un signal d'arrêt :", "Contournement d'un contrôle de la plateforme :",
+                       "Offres réelles obtenues :", "Type de sortie de repli :"),
+        "empty": ("aucun résultat", "aucune offre correspondante", "rien trouvé"),
+    },
 }
 
 
@@ -109,6 +145,39 @@ CARD_TEXT = {
                              ("Candidatura muy recomendable", "Merece la pena postularse", "Candidatura ambiciosa",
                               "Probable descarte inicial", "Requisito excluyente incumplido", "Sin conclusión por falta de evidencia"))),
     },
+    "nl": {
+        "must": "Harde eisen met sterk bewijs", "count": "{count} van {total}", "partial": "gedeeltelijk",
+        "gap": "tekort", "no_evidence": "geen bewijs", "responsibilities": "Aangetoonde kerntaken",
+        "level": "Aansluiting op niveau", "effort": "Inspanning om tekorten te dichten", "not_assessed": "niet beoordeeld",
+        "directions": dict(zip(vocab.LEVEL_DIRECTION, ("stap omhoog", "zelfde niveau", "stap omlaag", "onduidelijk"))),
+        "efforts": dict(zip(vocab.EFFORT, ("zelfde dag", "één avond", "meerdere dagen", "niet te dichten"))),
+        "verdicts": dict(zip(vocab.VERDICTS + (vocab.REFUSAL,),
+                             ("Solliciteren sterk aanbevolen", "Solliciteren loont", "Uitdagende sollicitatie",
+                              "Strandt vermoedelijk in de eerste selectie", "Harde eis niet vervuld",
+                              "Geen oordeel: te weinig bewijs"))),
+    },
+    "de": {
+        "must": "Muss-Anforderungen mit starkem Nachweis", "count": "{count} von {total}", "partial": "teilweise",
+        "gap": "Lücke", "no_evidence": "kein Nachweis", "responsibilities": "Nachgewiesene Kernaufgaben",
+        "level": "Passung der Ebene", "effort": "Aufwand, um Lücken zu schließen", "not_assessed": "nicht bewertet",
+        "directions": dict(zip(vocab.LEVEL_DIRECTION, ("Aufstieg", "gleiche Ebene", "Abstieg", "unklar"))),
+        "efforts": dict(zip(vocab.EFFORT, ("am selben Tag", "über Nacht", "mehrere Tage", "nicht schließbar"))),
+        "verdicts": dict(zip(vocab.VERDICTS + (vocab.REFUSAL,),
+                             ("Bewerbung sehr empfehlenswert", "Bewerbung lohnt sich", "Ambitionierte Bewerbung",
+                              "Scheitert voraussichtlich an der Vorauswahl", "Ausschlusskriterium nicht erfüllt",
+                              "Kein Urteil mangels Nachweisen"))),
+    },
+    "fr": {
+        "must": "Exigences obligatoires solidement étayées", "count": "{count} sur {total}", "partial": "partiel",
+        "gap": "lacune", "no_evidence": "sans preuve", "responsibilities": "Missions principales démontrées",
+        "level": "Adéquation du niveau", "effort": "Effort pour combler les lacunes", "not_assessed": "non évalué",
+        "directions": dict(zip(vocab.LEVEL_DIRECTION, ("échelon supérieur", "même niveau", "échelon inférieur", "incertain"))),
+        "efforts": dict(zip(vocab.EFFORT, ("dans la journée", "une soirée", "plusieurs jours", "impossible à combler"))),
+        "verdicts": dict(zip(vocab.VERDICTS + (vocab.REFUSAL,),
+                             ("Candidature vivement recommandée", "La candidature vaut la peine", "Candidature ambitieuse",
+                              "Écartée sans doute au premier tri", "Critère éliminatoire non rempli",
+                              "Pas de conclusion faute de preuves"))),
+    },
 }
 
 # Full notices are emitted by consistency.py; anchors are deliberately narrower
@@ -118,25 +187,40 @@ NOTICE_TEXT = {
         "ja": ("この二つは矛盾しているように見えます", "求人は既存の就労許可を求めていますが、あなたはスポンサーの支援が必要と申告しています。この二つは矛盾しているように見えます。雇用主に確認してください。このスキルは法的資格を判断しません。"),
         "ko": ("두 조건이 서로 충돌하는 것으로 보입니다", "공고는 기존 취업 허가를 요구하지만, 당신은 고용주의 후원이 필요하다고 밝혔습니다. 두 조건이 서로 충돌하는 것으로 보입니다. 고용주에게 확인하세요. 이 스킬은 법적 자격을 판단하지 않습니다."),
         "es": ("Estas dos condiciones parecen contradictorias", "La oferta exige autorización de trabajo vigente y has declarado que necesitas patrocinio. Estas dos condiciones parecen contradictorias; confírmalo con la empresa. Este skill no determina la elegibilidad legal de nadie."),
+        "nl": ("Deze twee lijken elkaar tegen te spreken", "De vacature vraagt om een bestaande werkvergunning en je hebt aangegeven dat je sponsoring nodig hebt. Deze twee lijken elkaar tegen te spreken. Vraag het na bij de werkgever; deze skill beoordeelt geen juridische geschiktheid."),
+        "de": ("Diese beiden Angaben scheinen sich zu widersprechen", "Die Stelle verlangt eine bestehende Arbeitserlaubnis, und Sie haben angegeben, dass Sie ein Sponsoring benötigen. Diese beiden Angaben scheinen sich zu widersprechen. Fragen Sie beim Arbeitgeber nach; dieser Skill beurteilt keine rechtliche Berechtigung."),
+        "fr": ('Ces deux conditions semblent contradictoires', "L'offre exige une autorisation de travail existante et vous avez indiqué avoir besoin d'un parrainage. Ces deux conditions semblent contradictoires. Renseignez-vous auprès de l'employeur ; ce skill ne juge pas l'éligibilité juridique."),
     },
     "NOTICE_WORK_AUTH_VERIFY": {
         "ja": ("必ずしも矛盾するとは限りません", "求人は既存の就労許可を求めていますが、あなたの経路は学生・卒業生向け、または一時的なものです。必ずしも矛盾するとは限りません。その経路が認められるか雇用主に確認してください。"),
         "ko": ("반드시 충돌하는 것은 아닙니다", "공고는 기존 취업 허가를 요구하며, 당신은 학생·졸업생 또는 임시 경로를 이용합니다. 반드시 충돌하는 것은 아닙니다. 해당 경로가 인정되는지 고용주에게 확인하세요."),
         "es": ("No es necesariamente una contradicción", "La oferta exige autorización de trabajo vigente y tu vía es de estudiante, graduado o temporal. No es necesariamente una contradicción; pregunta a la empresa si acepta esa vía."),
+        "nl": ("Dat is niet per se een tegenstrijdigheid", "De vacature vraagt om een bestaande werkvergunning en jouw route is een studenten-, afgestudeerden- of tijdelijke route. Dat is niet per se een tegenstrijdigheid; vraag de werkgever of die route wordt geaccepteerd."),
+        "de": ("Das ist nicht unbedingt ein Widerspruch", "Die Stelle verlangt eine bestehende Arbeitserlaubnis, und Ihr Weg ist ein Studien-, Absolventen- oder befristeter Aufenthaltstitel. Das ist nicht unbedingt ein Widerspruch; fragen Sie den Arbeitgeber, ob dieser Weg akzeptiert wird."),
+        "fr": ("Ce n'est pas forcément une contradiction", "L'offre exige une autorisation de travail existante et votre voie est un titre étudiant, jeune diplômé ou temporaire. Ce n'est pas forcément une contradiction ; demandez à l'employeur si cette voie est acceptée."),
     },
     "NOTICE_VERDICT_EFFORT": {
         "ja": ("判断と必要な作業量が矛盾しています", "判断と必要な作業量が矛盾しています。選考条件を既に満たす経歴なら、数日の作業や解消できない不足が残るのは整合しません。上の判断より下の要件表を優先してください。"),
         "ko": ("판단과 예상 노력이 서로 맞지 않습니다", "판단과 예상 노력이 서로 맞지 않습니다. 선발 조건을 이미 충족하는 이력서라면 수일의 작업이나 보완 불가능한 부족이 남아 있어서는 안 됩니다. 위 판단보다 아래 요건표를 기준으로 보세요."),
         "es": ("La recomendación y el esfuerzo estimado no concuerdan", "La recomendación y el esfuerzo estimado no concuerdan: un CV que ya cubre los requisitos no debería necesitar días de trabajo ni cambios imposibles. Da prioridad a las filas de requisitos frente a la etiqueta anterior."),
+        "nl": ("Het advies en de geschatte inspanning passen niet bij elkaar", "Het advies en de geschatte inspanning passen niet bij elkaar: een cv dat de selectie-eisen al dekt, hoort geen dagen werk of een niet te dichten tekort over te laten. Ga uit van de eisentabel hieronder, niet van het advies hierboven."),
+        "de": ("Empfehlung und geschätzter Aufwand passen nicht zusammen", "Empfehlung und geschätzter Aufwand passen nicht zusammen: Ein Lebenslauf, der die Auswahlkriterien bereits erfüllt, sollte weder Tage an Arbeit noch eine nicht schließbare Lücke übrig lassen. Richten Sie sich nach der Anforderungstabelle unten, nicht nach der Empfehlung oben."),
+        "fr": ("La recommandation et l'effort estimé ne concordent pas", "La recommandation et l'effort estimé ne concordent pas : un CV qui couvre déjà les critères de sélection ne devrait laisser ni plusieurs jours de travail ni une lacune impossible à combler. Fiez-vous au tableau des exigences ci-dessous plutôt qu'à la recommandation ci-dessus."),
     },
     "NOTICE_LOOSE_KNOCKOUTS": {
         "ja": ("必須の選考条件として指定されています", "{count} 件が必須の選考条件として指定されています。通常は多くても一つなので、この順序は実際の除外基準ではなく目安として読んでください。"),
         "ko": ("필수 선발 조건으로 표시되어 있습니다", "{count}개 요건이 필수 선발 조건으로 표시되어 있습니다. 대부분의 공고에는 많아야 하나이므로, 아래 순서를 실제 탈락 기준이 아닌 대략적인 순서로 보세요."),
         "es": ("se han marcado como filtros excluyentes", "{count} requisitos se han marcado como filtros excluyentes. La mayoría de las ofertas tienen como máximo uno; interpreta el orden como aproximado, no como los criterios que realmente descartan candidaturas."),
+        "nl": ("zijn als harde selectie-eis gemarkeerd", "{count} eisen zijn als harde selectie-eis gemarkeerd. De meeste vacatures hebben er hooguit één; lees de volgorde hieronder als globaal, niet als echte afwijzingsgronden."),
+        "de": ("sind als hartes Auswahlkriterium markiert", "{count} Anforderungen sind als hartes Auswahlkriterium markiert. Die meisten Stellenanzeigen haben höchstens eines; lesen Sie die Reihenfolge unten als grobe Orientierung, nicht als tatsächliche Ausschlussgründe."),
+        "fr": ('sont marquées comme critères éliminatoires', "{count} exigences sont marquées comme critères éliminatoires. La plupart des offres en comptent au plus une ; lisez l'ordre ci-dessous comme approximatif, pas comme de véritables motifs d'exclusion."),
     },
     "NOTICE_GAP_ACTIONS": {
         "ja": ("一部の助言が行動リストに含まれていません", "応募前に補える不足は {gaps} 件ですが、行動は {actions} 件しかありません。一部の助言が行動リストに含まれていません。"),
         "ko": ("일부 조언이 행동 목록에 포함되지 않았습니다", "지원 전에 보완할 수 있는 부족은 {gaps}개인데 행동 목록에는 {actions}개만 있습니다. 일부 조언이 행동 목록에 포함되지 않았습니다."),
         "es": ("parte del consejo no aparece en esta lista", "Hay {gaps} carencias que pueden cubrirse antes de postularse, pero el plan enumera {actions} acciones; parte del consejo no aparece en esta lista."),
+        "nl": ("een deel van het advies staat niet in deze lijst", "Er zijn {gaps} tekorten die je vóór het solliciteren kunt dichten, maar het plan noemt {actions} acties; een deel van het advies staat niet in deze lijst."),
+        "de": ("ein Teil der Empfehlungen fehlt in dieser Liste", "Es gibt {gaps} Lücken, die Sie vor der Bewerbung schließen können, aber der Plan nennt {actions} Maßnahmen; ein Teil der Empfehlungen fehlt in dieser Liste."),
+        "fr": ("une partie des conseils ne figure pas dans cette liste", "Il y a {gaps} lacunes que vous pouvez combler avant de postuler, mais le plan ne cite que {actions} actions ; une partie des conseils ne figure pas dans cette liste."),
     },
 }

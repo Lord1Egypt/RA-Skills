@@ -1,0 +1,598 @@
+{
+ "source": "眼科学（第10版）",
+ "total_terms": 148,
+ "terms": [
+  {
+   "term": "治疗",
+   "frequency": 12
+  },
+  {
+   "term": "诊断",
+   "frequency": 11
+  },
+  {
+   "term": "青光眼",
+   "frequency": 7
+  },
+  {
+   "term": "鉴别诊断",
+   "frequency": 6
+  },
+  {
+   "term": "治疗原则",
+   "frequency": 5
+  },
+  {
+   "term": "眼外伤",
+   "frequency": 4
+  },
+  {
+   "term": "诊断标准",
+   "frequency": 4
+  },
+  {
+   "term": "糖皮质激素",
+   "frequency": 4
+  },
+  {
+   "term": "手术治疗",
+   "frequency": 3
+  },
+  {
+   "term": "斜视",
+   "frequency": 3
+  },
+  {
+   "term": "屈光不正",
+   "frequency": 3
+  },
+  {
+   "term": "防盲治盲",
+   "frequency": 3
+  },
+  {
+   "term": "早产儿视网膜病变",
+   "frequency": 2
+  },
+  {
+   "term": "筛查",
+   "frequency": 2
+  },
+  {
+   "term": "眼底检查",
+   "frequency": 2
+  },
+  {
+   "term": "玻璃体疾病",
+   "frequency": 2
+  },
+  {
+   "term": "玻璃体积血",
+   "frequency": 2
+  },
+  {
+   "term": "眼科检查",
+   "frequency": 2
+  },
+  {
+   "term": "化学烧伤",
+   "frequency": 2
+  },
+  {
+   "term": "药物治疗",
+   "frequency": 2
+  },
+  {
+   "term": "视网膜母细胞瘤",
+   "frequency": 2
+  },
+  {
+   "term": "眼科用药",
+   "frequency": 2
+  },
+  {
+   "term": "诊断要点",
+   "frequency": 2
+  },
+  {
+   "term": "弱视",
+   "frequency": 2
+  },
+  {
+   "term": "睑腺炎",
+   "frequency": 2
+  },
+  {
+   "term": "急症",
+   "frequency": 2
+  },
+  {
+   "term": "角膜病",
+   "frequency": 2
+  },
+  {
+   "term": "眼表",
+   "frequency": 2
+  },
+  {
+   "term": "血管瘤",
+   "frequency": 2
+  },
+  {
+   "term": "前葡萄膜炎",
+   "frequency": 2
+  },
+  {
+   "term": "抗病毒治疗",
+   "frequency": 2
+  },
+  {
+   "term": "角膜移植",
+   "frequency": 2
+  },
+  {
+   "term": "药源性眼病",
+   "frequency": 2
+  },
+  {
+   "term": "葡萄膜炎",
+   "frequency": 2
+  },
+  {
+   "term": "Behcet病",
+   "frequency": 2
+  },
+  {
+   "term": "近视",
+   "frequency": 2
+  },
+  {
+   "term": "眼眶",
+   "frequency": 2
+  },
+  {
+   "term": "血管畸形",
+   "frequency": 2
+  },
+  {
+   "term": "手术",
+   "frequency": 2
+  },
+  {
+   "term": "眼眶肿瘤",
+   "frequency": 2
+  },
+  {
+   "term": "晶状体疾病",
+   "frequency": 2
+  },
+  {
+   "term": "结膜疾病",
+   "frequency": 2
+  },
+  {
+   "term": "孔源性视网膜脱离",
+   "frequency": 2
+  },
+  {
+   "term": "糖尿病视网膜病变",
+   "frequency": 2
+  },
+  {
+   "term": "抗VEGF",
+   "frequency": 2
+  },
+  {
+   "term": "低视力康复",
+   "frequency": 2
+  },
+  {
+   "term": "助视器",
+   "frequency": 2
+  },
+  {
+   "term": "个体化训练",
+   "frequency": 2
+  },
+  {
+   "term": "转诊",
+   "frequency": 1
+  },
+  {
+   "term": "瞳孔检查",
+   "frequency": 1
+  },
+  {
+   "term": "神经梅毒",
+   "frequency": 1
+  },
+  {
+   "term": "斜视检查",
+   "frequency": 1
+  },
+  {
+   "term": "Parks三步法",
+   "frequency": 1
+  },
+  {
+   "term": "眼肌麻痹",
+   "frequency": 1
+  },
+  {
+   "term": "远视",
+   "frequency": 1
+  },
+  {
+   "term": "矫正指征",
+   "frequency": 1
+  },
+  {
+   "term": "弱视预防",
+   "frequency": 1
+  },
+  {
+   "term": "儿童远视",
+   "frequency": 1
+  },
+  {
+   "term": "睫状肌麻痹验光",
+   "frequency": 1
+  },
+  {
+   "term": "配镜处方",
+   "frequency": 1
+  },
+  {
+   "term": "超声检查",
+   "frequency": 1
+  },
+  {
+   "term": "玻璃体切割",
+   "frequency": 1
+  },
+  {
+   "term": "视力检查",
+   "frequency": 1
+  },
+  {
+   "term": "低视力评估",
+   "frequency": 1
+  },
+  {
+   "term": "验光",
+   "frequency": 1
+  },
+  {
+   "term": "静态检影",
+   "frequency": 1
+  },
+  {
+   "term": "急救",
+   "frequency": 1
+  },
+  {
+   "term": "结膜囊冲洗",
+   "frequency": 1
+  },
+  {
+   "term": "并发症防治",
+   "frequency": 1
+  },
+  {
+   "term": "眼内肿瘤",
+   "frequency": 1
+  },
+  {
+   "term": "影像学检查",
+   "frequency": 1
+  },
+  {
+   "term": "化学治疗",
+   "frequency": 1
+  },
+  {
+   "term": "滴眼液",
+   "frequency": 1
+  },
+  {
+   "term": "给药方法",
+   "frequency": 1
+  },
+  {
+   "term": "用药安全",
+   "frequency": 1
+  },
+  {
+   "term": "眼周注射",
+   "frequency": 1
+  },
+  {
+   "term": "适应证",
+   "frequency": 1
+  },
+  {
+   "term": "给药方式",
+   "frequency": 1
+  },
+  {
+   "term": "上斜肌麻痹",
+   "frequency": 1
+  },
+  {
+   "term": "歪头试验",
+   "frequency": 1
+  },
+  {
+   "term": "AV型斜视",
+   "frequency": 1
+  },
+  {
+   "term": "眼球运动",
+   "frequency": 1
+  },
+  {
+   "term": "儿童视力",
+   "frequency": 1
+  },
+  {
+   "term": "霰粒肿",
+   "frequency": 1
+  },
+  {
+   "term": "切开排脓",
+   "frequency": 1
+  },
+  {
+   "term": "抗生素",
+   "frequency": 1
+  },
+  {
+   "term": "泪道阻塞",
+   "frequency": 1
+  },
+  {
+   "term": "泪道冲洗",
+   "frequency": 1
+  },
+  {
+   "term": "婴儿泪道阻塞",
+   "frequency": 1
+  },
+  {
+   "term": "局部按摩",
+   "frequency": 1
+  },
+  {
+   "term": "泪道探通",
+   "frequency": 1
+  },
+  {
+   "term": "眼科学",
+   "frequency": 1
+  },
+  {
+   "term": "全身疾病",
+   "frequency": 1
+  },
+  {
+   "term": "巩膜破裂",
+   "frequency": 1
+  },
+  {
+   "term": "感染性眼内炎",
+   "frequency": 1
+  },
+  {
+   "term": "玻璃体腔注药",
+   "frequency": 1
+  },
+  {
+   "term": "眼眶骨折",
+   "frequency": 1
+  },
+  {
+   "term": "手术指征",
+   "frequency": 1
+  },
+  {
+   "term": "修复重建",
+   "frequency": 1
+  },
+  {
+   "term": "眼睑肿瘤",
+   "frequency": 1
+  },
+  {
+   "term": "急性闭角型青光眼",
+   "frequency": 1
+  },
+  {
+   "term": "睫状肌麻痹剂",
+   "frequency": 1
+  },
+  {
+   "term": "随访",
+   "frequency": 1
+  },
+  {
+   "term": "治疗调整",
+   "frequency": 1
+  },
+  {
+   "term": "眼球震颤",
+   "frequency": 1
+  },
+  {
+   "term": "三棱镜",
+   "frequency": 1
+  },
+  {
+   "term": "手术评估",
+   "frequency": 1
+  },
+  {
+   "term": "病毒性结膜炎",
+   "frequency": 1
+  },
+  {
+   "term": "沙眼",
+   "frequency": 1
+  },
+  {
+   "term": "并发症处理",
+   "frequency": 1
+  },
+  {
+   "term": "角膜炎",
+   "frequency": 1
+  },
+  {
+   "term": "棘阿米巴角膜炎",
+   "frequency": 1
+  },
+  {
+   "term": "联合化疗",
+   "frequency": 1
+  },
+  {
+   "term": "抗惊厥药",
+   "frequency": 1
+  },
+  {
+   "term": "预防",
+   "frequency": 1
+  },
+  {
+   "term": "继发性青光眼",
+   "frequency": 1
+  },
+  {
+   "term": "药物不良反应",
+   "frequency": 1
+  },
+  {
+   "term": "泪膜",
+   "frequency": 1
+  },
+  {
+   "term": "生理",
+   "frequency": 1
+  },
+  {
+   "term": "角膜",
+   "frequency": 1
+  },
+  {
+   "term": "内皮",
+   "frequency": 1
+  },
+  {
+   "term": "风险",
+   "frequency": 1
+  },
+  {
+   "term": "急诊",
+   "frequency": 1
+  },
+  {
+   "term": "淋巴瘤",
+   "frequency": 1
+  },
+  {
+   "term": "先天性白内障",
+   "frequency": 1
+  },
+  {
+   "term": "糖尿病性白内障",
+   "frequency": 1
+  },
+  {
+   "term": "翼状胬肉",
+   "frequency": 1
+  },
+  {
+   "term": "球结膜下出血",
+   "frequency": 1
+  },
+  {
+   "term": "视神经炎",
+   "frequency": 1
+  },
+  {
+   "term": "免疫球蛋白",
+   "frequency": 1
+  },
+  {
+   "term": "用药方案",
+   "frequency": 1
+  },
+  {
+   "term": "前部缺血性视神经病变",
+   "frequency": 1
+  },
+  {
+   "term": "巨细胞动脉炎",
+   "frequency": 1
+  },
+  {
+   "term": "裂孔定位",
+   "frequency": 1
+  },
+  {
+   "term": "裂孔封闭",
+   "frequency": 1
+  },
+  {
+   "term": "糖尿病黄斑水肿",
+   "frequency": 1
+  },
+  {
+   "term": "激光光凝",
+   "frequency": 1
+  },
+  {
+   "term": "中心性浆液性脉络膜视网膜病变",
+   "frequency": 1
+  },
+  {
+   "term": "糖皮质激素禁忌",
+   "frequency": 1
+  },
+  {
+   "term": "光动力疗法",
+   "frequency": 1
+  },
+  {
+   "term": "儿童盲",
+   "frequency": 1
+  },
+  {
+   "term": "预防措施",
+   "frequency": 1
+  },
+  {
+   "term": "公共卫生",
+   "frequency": 1
+  },
+  {
+   "term": "儿童眼病",
+   "frequency": 1
+  },
+  {
+   "term": "预防保健",
+   "frequency": 1
+  },
+  {
+   "term": "近视防控",
+   "frequency": 1
+  },
+  {
+   "term": "视力筛查",
+   "frequency": 1
+  },
+  {
+   "term": "生活方式干预",
+   "frequency": 1
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Krillion Daily Answers"
+  short_description: "Check Krillion answers, scores and spoiler-free hints"
+  default_prompt: "Use $krillion-daily-answers to show today’s seven Krillion answers and scores."

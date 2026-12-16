@@ -20,6 +20,14 @@ question needs.
 
 ## 0. Before the first question
 
+**With an existing application package:** reuse its workspace path if supplied.
+Otherwise, resolve `paths.profile_dir(name) / "applications"` for the named
+candidate and match the employer and role against the `posting.yaml` files in
+its immediate subdirectories. Reuse the matched workspace with its original
+date. If the match is missing or ambiguous, ask which workspace to use in the
+same message as the round choices below. Keep the lookup within the candidate's
+application directory and any location the user names for this task.
+
 **Without an application package** (the user brought a posting and a CV but no apply run):
 create the workspace with `paths.workspace(...)` as assess does, extract the posting into
 `posting.yaml` per `modes/assess.md` §3, and save the CV the user gave you as `cv.md`.
@@ -514,18 +522,21 @@ Deliver the debrief report. The CV used by the assessors remains source material
 `deliver.py` does not copy or render it in this mode unless the user explicitly
 requests the existing application documents and you pass `--include-applications`.
 
-`deliver.py` also delivers the current `interview-brief.md` in this mode, because the
-walk-back list was just appended to it and the copy apply delivered does not have it.
+`deliver.py` delivers the current `interview-brief.md` when it has changed or the
+previous copy is unavailable. A new walk-back list always needs a fresh copy.
 The quick-reference body must still fit on the actual PDF's first page
 (`INTERVIEW_BRIEF_TOO_LONG`). The complete structured `## Walk-back list` follows
 as an appendix in the same Markdown/PDF and may span further pages; retain every
 record and put no further quick-reference sections after it. In the final
-message, point the candidate at the new `面试准备/` (or, in the report's language, e.g. `Interview prep/`) copy and say the earlier one is
-superseded.
+message, point the candidate at the new `面试准备/` (or `Interview prep/`) copy
+when updated. When `NOTICE_BRIEF_UNCHANGED` names the intact copy from this
+application in the same consultation, link it directly. Only the debrief
+is new. Never call an unchanged brief superseded.
 
 Then follow SKILL.md "Client deliverables": write `report.md` (read
 `references/report-writing.md` first), render and review it, run
-`lint_no_prediction.py`, then `python3 scripts/deliver.py --workspace <ws>` last (client files go to `~/Downloads/<workspace-name>/`). Do
+`lint_no_prediction.py`, then `python3 scripts/deliver.py --workspace <ws>` last.
+Use the delivery folder it prints. Do
 not start another mode automatically.
 
 ## Self-check before reporting the session complete

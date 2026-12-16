@@ -1,7 +1,7 @@
 ---
 name: code-search
 description: Searches GitHub for existing implementations, libraries, or patterns
-version: 1.10.3
+version: 1.10.6
 triggers:
   - github
   - code
@@ -20,7 +20,7 @@ source_plugin: tome
 ## When To Use
 
 - Finding existing implementations or libraries on GitHub
-- Part of a `/tome:research` session or standalone search
+- Part of a `/tome:research-session` run or standalone search
 
 ## When NOT To Use
 
@@ -31,7 +31,7 @@ Search GitHub for implementations of a given topic.
 
 ## Usage
 
-Invoked as part of `/tome:research` or standalone.
+Invoked as part of `/tome:research-session` or standalone.
 
 ## Workflow
 

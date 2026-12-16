@@ -81,9 +81,7 @@ case "$path" in
   /kalshi/markets/orderbooks) route_allowed=true ;;
   /kalshi/series) route_allowed=true ;;
   /kalshi/trades) route_allowed=true ;;
-  /metaculus/comments-feed) route_allowed=true ;;
   /metaculus/questions) route_allowed=true ;;
-  /metaculus/top-comments) route_allowed=true ;;
   /polymarket/activity/trades) route_allowed=true ;;
   /polymarket/dashboards/macro) route_allowed=true ;;
   /polymarket/events) route_allowed=true ;;
@@ -175,7 +173,6 @@ route_method_regexes=(
   '^GET:/kalshi/series/[^/]+$'
   '^GET:/kalshi/trades$'
   '^GET:/metaculus/category/[^/]+/questions$'
-  '^GET:/metaculus/comments-feed$'
   '^GET:/metaculus/project/[^/]+/questions$'
   '^GET:/metaculus/question/[^/]+$'
   '^GET:/metaculus/question/[^/]+/forecast-history$'
@@ -183,7 +180,6 @@ route_method_regexes=(
   '^GET:/metaculus/question/[^/]+/metadata$'
   '^GET:/metaculus/question/[^/]+/options$'
   '^GET:/metaculus/questions$'
-  '^GET:/metaculus/top-comments$'
   '^GET:/metaculus/tournament/[^/]+/questions$'
   '^GET:/polymarket/activity/trades$'
   '^GET:/polymarket/clob/market/[^/]+$'

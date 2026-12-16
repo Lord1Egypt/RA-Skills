@@ -5,11 +5,23 @@
 [English](README_EN.md) | **中文**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/dqsjqian/agent-guild/blob/main/LICENSE)
-[![Protocol](https://img.shields.io/badge/protocol-v4.0-green)](references/SPEC.md)
+[![Protocol](https://img.shields.io/badge/protocol-v5.0-green)](references/SPEC.md)
 
 Agent Guild 面向**同一用户使用的多个、受信任且能够读写本地文件的 AI 助手**。
 它把共享上下文放进 `~/.agent-guild/` 的 Markdown / JSON 文件：你能查看、修改、备份，
 切换助手时也能继续使用。运行时 skill 提供读写约定，Python CLI 处理并发写入、检索和归档。
+
+## 5.0：记住一件事，不必带上整段对话
+
+| 需要 | 做法 |
+|---|---|
+| 让约定随项目变化 | 按键写入来源、别名和有效期；修订时校验版本，不用手工同步索引。 |
+| 换种说法找资料 | 中英文分词、标题、别名和短语一起排序，带出处；可限制返回字节数。不是向量语义搜索。 |
+| 每轮都有机会调用 | 按设备和助手登记。原生事件需用户审阅启用；仅有用户指令时给短规则。`hooks status` 区分确切配对、推断和手动调用。 |
+| 接班先抓重点 | 选定任务后用 `resume --brief` 看下一步、决定和验证；需要时再取全文。 |
+| 接入其他客户端 | 可选只读 MCP 标准输入输出接口，只查当前结构化事实。 |
+
+升级后请在各设备重新注册。`recall` 默认只查当前事实和共享 Markdown，不再混入个人档案、其他助手目录、日志和消息。项目参数不隔离共享 Markdown；只查受管事实用 `--facts-only`。不自动迁移或删除旧数据。见[命令与样例](references/CAPABILITIES.md)和[逐轮接入](references/ONBOARDING.md)。
 
 ## 先验证一次：A 记住，B 找到
 
@@ -17,10 +29,10 @@ Agent Guild 面向**同一用户使用的多个、受信任且能够读写本地
 
 1. 对助手 A 说：
    > 请记住这条长期演示约定：演示项目的交付说明必须包含验证结果。
-   > 保存到协会的 `memory/shared/demo.md`，登记到 `memory/shared/INDEX.md`，并告诉我保存路径。
+   > 用协会 `memory put` 保存为共享事实 `demo-delivery`，来源注明“演示约定”，告诉我保存路径和版本。
 2. 切换到助手 B，说：
    > 在协会里查找“演示项目”的交付约定，复述内容并引用来源文件。
-3. 确认 B 找到同一条内容和文件。测试结束后，可以删除这条演示约定及其索引项。
+3. 确认 B 找到同一条内容和文件。测试结束后，可按当前版本号停用演示约定。
 
 这才是共享记忆的验收结果；磁盘上出现 skill 文件只是接入的第一步。
 长期偏好和项目约定放在身份、规则或共享记忆中；`log/daily/` 记录会话经过，不代替长期记忆。
@@ -61,8 +73,7 @@ CLI 需要 Python 3.9+，只使用标准库；没有服务端或常驻进程。
 
 **先下载、检查，再执行；不要把网络响应直接传给 shell。** 安装器与引导 CLI
 必须来自同一已审查的固定提交，不从可变 `main` 逐文件拉取运行代码。
-本工作树的安全修复尚未发布；已公开的 `4.0.0` 不因此自动获得修复。当前优先使用下方
-“从源码安装”的已审查工作树；只有含全部运行模块且具有校验依据的 release 才能通过新安装器。
+安装器仅接受包含完整运行模块且可核对 SHA-256 的发布包。也可以直接从已检查的源码安装。
 
 macOS / Linux / WSL / Git Bash（Bash、curl、Python 3.9+），在空目录中运行：
 
@@ -74,7 +85,7 @@ curl --proto '=https' --tlsv1.2 -fsSL "$BASE/install.sh" -o install.sh
 curl --proto '=https' --tlsv1.2 -fsSL "$BASE/ag.py" -o ag.py
 less install.sh ag.py
 # 确认两份源码后，另行执行：
-AGENT_GUILD_VERSION=4.0.0 bash ./install.sh
+AGENT_GUILD_VERSION=5.0.0 bash ./install.sh
 ```
 
 Windows（PowerShell 5.1+、Python 3.9+），同样先下载检查：
@@ -88,7 +99,7 @@ Invoke-WebRequest -UseBasicParsing "$Base/ag.py" -OutFile ag.py
 Get-Content .\install.ps1
 Get-Content .\ag.py
 # 确认源码后另行执行，不绕过系统执行策略：
-$env:AGENT_GUILD_VERSION = '4.0.0'
+$env:AGENT_GUILD_VERSION = '5.0.0'
 .\install.ps1
 ```
 

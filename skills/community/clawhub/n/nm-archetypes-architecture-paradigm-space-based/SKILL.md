@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-space-based
-description: Applies data-grid architecture for high-traffic stateful workloads
-version: 1.10.3
+description: Data-grid architecture for high-traffic stateful workloads
+version: 1.10.6
 triggers:
   - architecture
   - space-based
@@ -9,7 +9,7 @@ triggers:
   - scalability
   - in-memory
   - stateful
-  - a single database cannot scale and in-memory partitioning is needed
+  - one database cannot scale and in-memory partitioning is needed
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/archetypes", "emoji": "\ud83c\udfd7\ufe0f"}}
 source: claude-night-market
 source_plugin: archetypes

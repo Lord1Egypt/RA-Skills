@@ -1,0 +1,131 @@
+{
+  "id": "food-01",
+  "category": "food",
+  "title": "姑苏区外卖美食9件套",
+  "source_url": "https://www.xiaohongshu.com/explore/6a6c5375000000002403d2ea",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "姑苏区外卖美食9件套",
+  "declared_image_count": 10,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a6g5pn7m343cuc7dn6cd8o",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-01.webp",
+      "bytes": 168788,
+      "sha256": "e9087090b4b9655b137370abbd3c18204df67fc6f57b35fb9c1043b385d53c21"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a205pn7m343cuc7eshpvag",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-02.webp",
+      "bytes": 76132,
+      "sha256": "137dd3f4ded4f1ba9df7c188b6f62c0fbf61e665e7d8cdedb71167a15cc5c9d1"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a1g5pn7m343cuc7lkdn4s8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-03.webp",
+      "bytes": 92104,
+      "sha256": "efbd67842aae516fe088c331a512d5c5d5d2b8173b688c418bf012c643e92526"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a0g5pn7m343cuc7itv3h90",
+      "status": "saved",
+      "width": 576,
+      "height": 769,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-04.webp",
+      "bytes": 136104,
+      "sha256": "70e1c5bbd59d2ced683bfe33c8215665173af42c6e1b798d52e55f3d75307d7c"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a4g5pn7m343cuc7epm451g",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-05.webp",
+      "bytes": 139220,
+      "sha256": "f110cc7bf95f717a7b88c059909ba086849978fd049dc0bf20bb99a61ec5cdd6"
+    },
+    {
+      "source_index": 6,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a2g5pn7m343cuc76o2csd8",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-06.webp",
+      "bytes": 86070,
+      "sha256": "0c4c7cde0d6b86a7b73d6522c4c77cf900b37cc2db4ee0f0621ff631c2c0302b"
+    },
+    {
+      "source_index": 7,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a3g5pn7m343cuc760d5m2o",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-07.webp",
+      "bytes": 71582,
+      "sha256": "5eef599022299d665957af7576daf7be2464eafbd43b6ea6b0041c94fe48155b"
+    },
+    {
+      "source_index": 8,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a505pn7m343cuc7e3dr558",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-08.webp",
+      "bytes": 60734,
+      "sha256": "6f5c83d14e3698402ccd4e8adc3d516b544970e0f4e3b787f15b59da2264166f"
+    },
+    {
+      "source_index": 9,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a605pn7m343cuc7m96nktg",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-09.webp",
+      "bytes": 111888,
+      "sha256": "ddc2cf04a9801cbfd7fff5dd43f40a213c52db1fe2540885cd1879127d7eebba"
+    },
+    {
+      "source_index": 10,
+      "source_url": "https://sns-i27.rednotecdn.com/1040g0083239fbdu77a5g5pn7m343cuc722g0eto",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-01/page-10.webp",
+      "bytes": 71774,
+      "sha256": "801c08229061c18958a06afa8333d7448155cf084e59ae6a0ee3ce83726f64c3"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/food-01/source-screenshot.png",
+    "status": "saved",
+    "bytes": 1534674
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

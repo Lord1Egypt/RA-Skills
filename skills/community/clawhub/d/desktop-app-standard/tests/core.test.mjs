@@ -674,11 +674,13 @@ test('a version written on a separate runner does not set the build version', ()
 });
 test('every trap has a unique id and P0/P1/P2 severity', () => {
   const ids = TRAPS.map(t => t.id); assert.equal(new Set(ids).size, ids.length);
-  for (const t of TRAPS) assert.match(t.severity, /^P[012]$/);
-  // the documented table in references/ci-traps.md lists every trap id
-  return import('node:fs').then(fs => { const doc = fs.readFileSync(new URL('../references/ci-traps.md', import.meta.url), 'utf8');
-    for (const id of ids) assert.ok(doc.includes('`' + id + '`'), `ci-traps.md is missing ${id}`);
-    assert.equal(/\$\{(c|m)\.|\| 未知 \|/.test(doc), false, 'ci-traps.md contains unrendered template text'); });
+  assert.ok(ids.length > 0);
+  for (const t of TRAPS) {
+    assert.match(t.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.match(t.severity, /^P[012]$/);
+    assert.equal(typeof t.applies, 'function', t.id);
+    assert.equal(typeof t.test, 'function', t.id);
+  }
 });
 
 

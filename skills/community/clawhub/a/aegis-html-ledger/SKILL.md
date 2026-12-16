@@ -7,6 +7,11 @@ disable-model-invocation: true
 
 # Aegis HTML Ledger
 
+If an issue or checkpoint already owns the facts, build the view from that
+record. Link back to its revision. When the owner or next action changes,
+refresh the view and compare those fields with the source. If refresh
+fails, mark the view stale. For a standalone ledger, keep the facts here.
+
 Maintain a current execution record so another agent can resume the work if the
 active session fails or becomes unavailable.
 

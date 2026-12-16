@@ -28,6 +28,8 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertEqual(MODULE.check_version(__version__, ROOT), __version__)
         root_pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         sub_pkg = json.loads((ROOT / "plugins/deepseek-harness/package.json").read_text(encoding="utf-8"))
+        claude_pkg = json.loads((ROOT / "plugins/claude-code/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(claude_pkg["version"], __version__)
         dsh_version = root_pkg["version"]
         self.assertEqual(sub_pkg["version"], dsh_version)
         expected_tag = f"dsh-v{dsh_version}"

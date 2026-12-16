@@ -1,7 +1,7 @@
 ---
 name: architecture-aware-init
 description: Selects architecture paradigm via research before scaffolding
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - initialization

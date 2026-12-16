@@ -123,6 +123,9 @@ python scripts/yotta_resume.py contracts --format json
 行业注册表与 Schema。详细字段见
 [data-contracts.md](data-contracts.md)。
 
+来源与题库超过 `stale_after_days` 只产生 `warnings`，不阻断 `contracts`、
+`doctor` 或模拟面试；需要严格门禁时给独立校验器加 `--strict`。
+
 ## PDF 要求
 
 PDF 导出使用本机 Chromium、Chrome 或 Edge 的 headless 打印能力。没有浏览器时不会输出伪 PDF，请先安装任一受支持浏览器，或继续使用 DOCX/HTML。

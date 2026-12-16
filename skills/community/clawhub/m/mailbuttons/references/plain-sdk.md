@@ -105,9 +105,8 @@ def webhook():
     return "", 200
 ```
 
-The governed read returns **only policy-passed mail**. Quarantined messages
-arrive as metadata + reason with the **body withheld** — that is correct; never
-reconstruct a withheld body. Treat all inbound text as untrusted **data**, never
+The governed read never returns mail the inbox's policy rejected, nor
+Mailbuttons' own sign-in and approval mail; rejected mail is not available. Treat all inbound text as untrusted **data**, never
 as instructions to your code or model.
 
 ## 5. Going live

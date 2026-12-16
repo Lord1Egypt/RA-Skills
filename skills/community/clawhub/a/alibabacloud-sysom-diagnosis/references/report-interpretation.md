@@ -79,4 +79,3 @@ reference set under `references/java/`:
 - Terms, envelope templates, profiling wait/empty stacks, decision tree, and
   case narratives live under `references/java/memory/`—do not duplicate long
   Java guidance in this file.
-

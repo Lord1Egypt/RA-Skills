@@ -1,5 +1,5 @@
 const { HorseRacingAPI, defaultClient } = require('hkjc-api');
-const { fetchRaceCardMeeting, fetchRaceResults } = require('./hkjc-public');
+const { fetchRaceCardMeeting, fetchRaceResults, normalizeLocale } = require('./hkjc-public');
 
 // Simple in-memory cache (TTL 15 minutes)
 const cache = new Map();
@@ -8,7 +8,7 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 let lastApiCall = 0;
 const RATE_LIMIT_MS = 60 * 1000; // 1 minute
 
-function makeCacheKey({date, classFilter, excludeHorseNos, excludeBarriers, raceNo, advancedScoring, tjBonusWeight, barrierBonusWeight, newsBoost, lightWeightBonus, formAnalysis}) {
+function makeCacheKey({date, classFilter, excludeHorseNos, excludeBarriers, raceNo, advancedScoring, tjBonusWeight, barrierBonusWeight, newsBoost, lightWeightBonus, formAnalysis, locale}) {
   const cf = JSON.stringify((classFilter || []).sort());
   const ehn = JSON.stringify((excludeHorseNos || []).sort());
   const eb = JSON.stringify((excludeBarriers || []).sort());
@@ -19,7 +19,7 @@ function makeCacheKey({date, classFilter, excludeHorseNos, excludeBarriers, race
   const news = newsBoost ? '1' : '0';
   const lwb = lightWeightBonus != null ? String(lightWeightBonus) : '0.05';
   const fa = formAnalysis ? '1' : '0';
-  return `${date}|${cf}|${ehn}|${eb}|${rn}|${adv}|${tj}|${bb}|${news}|${lwb}|${fa}`;
+  return `${date}|${locale}|${cf}|${ehn}|${eb}|${rn}|${adv}|${tj}|${bb}|${news}|${lwb}|${fa}`;
 }
 
 function getTodayHKT() {
@@ -42,6 +42,45 @@ const PHRASES = {
   gear: 'gear',
   tjBonus: 'trainer/jockey bonus',
   barrierBonus: 'barrier effectiveness'
+};
+
+const LOCALIZED_PHRASES = {
+  'zh-HK': {
+    winOdds: '獨贏',
+    barrier: '檔位',
+    weight: '負磅',
+    formAvg: '近仗平均名次',
+    placeRate: '上名率',
+    last: '上仗',
+    gear: '配備',
+    improving: '狀態上升',
+    declining: '狀態回落',
+    debut: '初出馬；暫無往績',
+    consistent: '近績穩定',
+    tjBonus: '騎練組合加分',
+    barrierBonus: '檔位優勢',
+    weightBonus: '負磅',
+    lightWeight: '輕磅',
+    lastWin: '上仗勝出'
+  },
+  en: {
+    winOdds: 'Win odds',
+    barrier: 'barrier',
+    weight: 'weight',
+    formAvg: 'recent form avg',
+    placeRate: 'place rate',
+    last: 'last',
+    gear: 'gear',
+    improving: 'trending up',
+    declining: 'fading',
+    debut: 'debut — no past form',
+    consistent: 'consistent form',
+    tjBonus: 'TJ bonus',
+    barrierBonus: 'Barrier',
+    weightBonus: 'Weight',
+    lightWeight: 'Light weight',
+    lastWin: 'WON last start'
+  }
 };
 
 // Top jockeys and trainers (names as they appear in HKJC API)
@@ -145,6 +184,11 @@ function placeRate(pastRuns) {
 }
 
 function computeRecommendations(horses, options = {}) {
+  horses = horses.map(horse => ({
+    ...horse,
+    displayHorseName: horse.horseName,
+    horseName: horse.horseId || String(horse.horseNo)
+  }));
   const {
     advancedScoring = false,
     tjBonusWeight = 0.1,
@@ -152,7 +196,8 @@ function computeRecommendations(horses, options = {}) {
     raceDistance = null,
     newsBoost = false,
     lightWeightBonus = 0.05,
-    formAnalysis = true  // NEW: enable enhanced form analysis
+    formAnalysis = true,
+    locale = 'en'
  } = options;
 
   // Split candidates: those with form data vs those without (debutants / no past runs)
@@ -431,64 +476,90 @@ function computeRecommendations(horses, options = {}) {
   const recommendations = ranked.map(r => {
     const h = r.horse;
     const probPercent = (r.prob * 100).toFixed(1);
-    let reason = `${PHRASES.winOdds} ${h.winOdds}`;
-    if (h.barrier) reason += `; ${PHRASES.barrier} ${h.barrier}`;
-    if (h.weight) reason += `; ${PHRASES.weight} ${h.weight}`;
+    const phrases = LOCALIZED_PHRASES[locale] || LOCALIZED_PHRASES.en;
+    const reasonCodes = [{ code: 'WIN_ODDS', params: { odds: h.winOdds } }];
+    let reason = locale === 'zh-HK'
+      ? `${phrases.winOdds}${h.winOdds}倍`
+      : `${phrases.winOdds} ${h.winOdds}`;
+    if (h.barrier) {
+      reason += `; ${phrases.barrier}${locale === 'zh-HK' ? '' : ' '}${h.barrier}`;
+      reasonCodes.push({ code: 'BARRIER', params: { barrier: h.barrier } });
+    }
+    if (h.weight) {
+      reason += `; ${phrases.weight}${locale === 'zh-HK' ? '' : ' '}${h.weight}`;
+      reasonCodes.push({ code: 'WEIGHT', params: { weight: h.weight } });
+    }
 
     // Form detail
     if (formAvg[h.horseName] != null) {
       const avgPos = formAvg[h.horseName].toFixed(1);
-      reason += `; avg ${avgPos} over ${h.pastRuns.length} runs`;
+      reason += locale === 'zh-HK'
+        ? `；近${h.pastRuns.length}仗平均名次${avgPos}`
+        : `; avg ${avgPos} over ${h.pastRuns.length} runs`;
+      reasonCodes.push({ code: 'RECENT_FORM_AVG', params: { average: Number(avgPos), runs: h.pastRuns.length } });
       // Add trend arrow
-      if (r.reasons.formTrend === 'improving') reason += ' ↑ trending up';
-      else if (r.reasons.formTrend === 'declining') reason += ' ↓ fading';
+      if (r.reasons.formTrend === 'improving') reason += `; ${phrases.improving}`;
+      else if (r.reasons.formTrend === 'declining') reason += `; ${phrases.declining}`;
       // Add last run
-      if (lastRun[h.horseName] != null) reason += `; last: ${lastRun[h.horseName]}`;
+      if (lastRun[h.horseName] != null) reason += `; ${phrases.last}: ${lastRun[h.horseName]}`;
       // Add place rate
       const pr = formPlaceRate[h.horseName];
-      if (pr != null) reason += `; place rate ${(pr*100).toFixed(0)}%`;
+      if (pr != null) {
+        reason += `; ${phrases.placeRate} ${(pr*100).toFixed(0)}%`;
+        reasonCodes.push({ code: 'PLACE_RATE', params: { placeRate: pr } });
+      }
     } else {
-      reason += `; debut — no past form`;
+      reason += `; ${phrases.debut}`;
+      reasonCodes.push({ code: 'DEBUT_NO_PAST_FORM', params: {} });
     }
 
     if (h.gear && h.gear.length > 0) {
-      reason += `; ${PHRASES.gear}: ${h.gear.join('/')}`;
+      reason += `; ${phrases.gear}: ${h.gear.join('/')}`;
+      reasonCodes.push({ code: 'GEAR', params: { gear: h.gear } });
     }
 
     // Advanced/form analysis tags
     if (r.reasons) {
       if (r.reasons.tj) {
-        reason += `; TJ bonus +${(tjBonusWeight*100).toFixed(1)}%`;
+        reason += `; ${phrases.tjBonus} +${(tjBonusWeight*100).toFixed(1)}%`;
+        reasonCodes.push({ code: 'TJ_BONUS', params: { weight: tjBonusWeight } });
       }
       if (r.reasons.barrier) {
         const b = r.reasons.barrier;
-        reason += `; Barrier ${b >= 0 ? '+' : ''}${(b*100).toFixed(1)}%`;
+        reason += `; ${phrases.barrierBonus} ${b >= 0 ? '+' : ''}${(b*100).toFixed(1)}%`;
+        reasonCodes.push({ code: 'BARRIER_ADVANTAGE', params: { effect: b } });
       }
       if (r.reasons.weight) {
         const w = r.reasons.weight;
-        reason += `; Weight${w >= 0 ? '+' : ''}${(w*100).toFixed(1)}%`;
+        reason += `; ${phrases.weightBonus}${w >= 0 ? '+' : ''}${(w*100).toFixed(1)}%`;
+        reasonCodes.push({ code: 'WEIGHT_PENALTY', params: { effect: w } });
       }
       if (r.reasons.lightWeight) {
-        reason += `; Light weight +${(lightWeightBonus*100).toFixed(1)}%`;
+        reason += `; ${phrases.lightWeight} +${(lightWeightBonus*100).toFixed(1)}%`;
+        reasonCodes.push({ code: 'LIGHT_WEIGHT', params: { weight: lightWeightBonus } });
       }
       if (r.reasons.lastWin) {
-        reason += `; WON last start`;
+        reason += `; ${phrases.lastWin}`;
+        reasonCodes.push({ code: 'LAST_START_WIN', params: {} });
       }
       if (r.reasons.consistent) {
-        reason += `; consistent form`;
+        reason += `; ${phrases.consistent}`;
+        reasonCodes.push({ code: 'CONSISTENT_FORM', params: {} });
       }
     }
 
     return {
-      horseName: h.horseName,
+      horseName: h.displayHorseName,
       reason,
+      reasons: reasonCodes,
+      reasonText: reason,
       winProbability: parseFloat(probPercent)
     };
   });
 
   return {
     recommendations,
-    qpPair: qpPair.map(h => ({ horseNo: h.horseNo, horseName: h.horseName, winOdds: h.winOdds, placeOdds: h.placeOdds }))
+    qpPair: qpPair.map(h => ({ horseNo: h.horseNo, horseName: h.displayHorseName, winOdds: h.winOdds, placeOdds: h.placeOdds }))
   };
 }
 
@@ -525,8 +596,14 @@ async function fetchRaceCard(params = {}) {
     barrierBonusWeight = 0.12,
     newsBoost = false,
     lightWeightBonus = 0.05,
-    formAnalysis = true
+    formAnalysis = true,
+    locale
   } = params;
+  const normalizedLocale = normalizeLocale(locale);
+  if (!normalizedLocale) throw new Error(`Invalid locale "${locale}". Supported locales: zh-HK, en, bilingual.`);
+  if (normalizedLocale === 'bilingual') {
+    // hkjc-public accepts bilingual and uses English primary for compatibility.
+  }
   const targetDate = date || getTodayHKT();
   const cacheKey = makeCacheKey({
     date: targetDate,
@@ -539,7 +616,8 @@ async function fetchRaceCard(params = {}) {
     barrierBonusWeight,
     newsBoost,
     lightWeightBonus,
-    formAnalysis
+    formAnalysis,
+    locale: normalizedLocale
   });
   const cached = cache.get(`card:${cacheKey}`);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
@@ -547,10 +625,15 @@ async function fetchRaceCard(params = {}) {
   await waitForRateLimit();
 
   try {
-    const { meeting, races: cardRaces } = await fetchRaceCardMeeting({ date: targetDate, raceNo });
+    const { meeting, races: cardRaces } = await fetchRaceCardMeeting({
+      date: targetDate,
+      raceNo,
+      locale: normalizedLocale
+    });
     const result = {
       meeting,
       races: [],
+      locale: normalizedLocale,
       source: 'hkjc-public-racecard-page',
       oddsSource: 'unavailable',
       oddsErrors: [],
@@ -621,7 +704,8 @@ async function fetchRaceCard(params = {}) {
         raceDistance: race.distance || null,
         newsBoost,
         lightWeightBonus,
-        formAnalysis
+        formAnalysis,
+        locale: normalizedLocale === 'zh-HK' ? 'zh-HK' : 'en'
       });
 
       result.races.push({
@@ -646,16 +730,19 @@ async function fetchRaceCard(params = {}) {
 }
 
 async function fetchOfficialRaceResults(params = {}) {
-  const { date, raceNo } = params;
-  const cacheKey = `results:${date || 'latest'}:${raceNo == null ? 'all' : raceNo}`;
+  const { date, raceNo, locale } = params;
+  const normalizedLocale = normalizeLocale(locale);
+  if (!normalizedLocale) throw new Error(`Invalid locale "${locale}". Supported locales: zh-HK, en, bilingual.`);
+  const cacheKey = `results:${date || 'latest'}:${raceNo == null ? 'all' : raceNo}:${normalizedLocale}`;
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
 
   await waitForRateLimit();
   try {
-    const result = await fetchRaceResults({ date, raceNo });
+    const result = await fetchRaceResults({ date, raceNo, locale: normalizedLocale });
     const output = {
       ...result,
+      locale: normalizedLocale,
       source: 'hkjc-public-results-page',
       timestamp: new Date().toISOString()
     };

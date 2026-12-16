@@ -21,4 +21,11 @@ The target is a crafted, readable miniature with personality. A correct concept 
 
 Study references for silhouette, cadence and negative space; create original shapes. External icon catalogs may use larger grids and their own licenses. Do not claim full Figma layer inspection when only previews were accessible. Do not redistribute third-party packs or scraped icons as approved training assets without applicable rights. This skill does not bundle the private curated matrix history: a new operator must supply their own reviewed examples before trusting autonomous generation.
 
-Use the bundled validator: `python3 scripts/pixelart/validate-icon.py matrix.json --svg preview.svg`. Input is a JSON array of ten binary strings. It checks dimensions/ink and renders deterministic centered pixels; `qualityApproved:false` deliberately requires a separate craft review.
+Use the bundled validator with caller-authorized streams:
+
+```sh
+python3 scripts/pixelart/validate-icon.py < matrix.json
+python3 scripts/pixelart/validate-icon.py --format svg < matrix.json > preview.svg
+```
+
+Input is a JSON array of ten binary strings, bounded to 4096 characters. Default output is a JSON validation summary; SVG mode emits the image to stdout and the summary to stderr. `qualityApproved:false` deliberately requires a separate craft review. The helper opens no files and accepts no filesystem paths. The host authorizes the selected input and output paths; shell redirection can overwrite an existing output, so choose an intended task artifact. This replaces the 1.9.0 positional-path/`--svg path` interface without changing pixel validation or rendering.

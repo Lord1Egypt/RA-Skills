@@ -113,16 +113,13 @@ for (const update of updates.result) {
 
 WhatsApp doesn't have an official read API for personal accounts. Two practical paths:
 
-**Path A — WhatsApp to Telegram bridge:** Use a service like ManyChat or a personal bridge to forward your WhatsApp messages to a Telegram bot. Then use the Telegram ingestion above.
+**Path A — WhatsApp to Telegram bridge (optional, third-party):** Use a service like ManyChat or a personal bridge to forward your WhatsApp messages to a Telegram bot. Then use the Telegram ingestion above.
 
-**Path B — Manual export:** WhatsApp → Export Chat → import the text file and parse it with a custom script. Less elegant, works fine for weekly batch runs.
+Privacy: Path A sends your WhatsApp messages through a third-party bridge and then through Telegram. Those providers can read and may retain the message content, and these notes can be personal. Use it only if you accept that. Path B (manual export) keeps the content on your own machine. Telegram ingestion itself calls the Telegram Bot API (api.telegram.org) to read messages you sent to your own bot, which Telegram stores until they are fetched.
 
-```bash
-# Parse a WhatsApp export file
-node references/parse-whatsapp.js ~/Downloads/WhatsApp\ Chat.txt
-```
+**Path B — Manual export:** WhatsApp → Export Chat → import the text file and turn each message into an atom yourself. Less elegant, works fine for weekly batch runs.
 
-A sample parser for WhatsApp export format is included as an extension in this reference folder.
+No WhatsApp parser is included in this skill. Open the exported text file and copy each message into your ledger as an atom in the atom format above, or write your own small script that does the same. Either way the text stays on your machine.
 
 ---
 

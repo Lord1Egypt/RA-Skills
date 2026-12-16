@@ -1,4 +1,4 @@
-# Runseal CLI reference (runsealtech 0.6.3)
+# Runseal CLI reference (runsealtech 0.6.6)
 
 Entry points: `python3 -m runseal` or `runseal`. Every subcommand accepts
 `--help`. This reference condenses the shipped `--help` output; where they

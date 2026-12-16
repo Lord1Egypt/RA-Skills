@@ -1,7 +1,7 @@
 ---
 name: context-optimization
 description: Optimizes context window via MECW principles and memory tiering
-version: 1.10.3
+version: 1.10.6
 triggers:
   - context exceeds 30% or before long multi-step tasks
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve", "emoji": "\ud83e\udd9e"}}

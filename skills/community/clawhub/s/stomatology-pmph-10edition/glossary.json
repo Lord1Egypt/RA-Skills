@@ -1,0 +1,358 @@
+{
+ "source": "口腔科学（第10版）",
+ "total_terms": 88,
+ "terms": [
+  {
+   "term": "诊断",
+   "frequency": 13
+  },
+  {
+   "term": "治疗",
+   "frequency": 12
+  },
+  {
+   "term": "口腔颌面外科",
+   "frequency": 10
+  },
+  {
+   "term": "TMD",
+   "frequency": 6
+  },
+  {
+   "term": "口腔颌面",
+   "frequency": 5
+  },
+  {
+   "term": "适应证",
+   "frequency": 4
+  },
+  {
+   "term": "鉴别诊断",
+   "frequency": 4
+  },
+  {
+   "term": "手术",
+   "frequency": 4
+  },
+  {
+   "term": "口腔",
+   "frequency": 4
+  },
+  {
+   "term": "正畸",
+   "frequency": 4
+  },
+  {
+   "term": "神经疾病",
+   "frequency": 4
+  },
+  {
+   "term": "神经科",
+   "frequency": 4
+  },
+  {
+   "term": "三叉神经痛",
+   "frequency": 4
+  },
+  {
+   "term": "解剖",
+   "frequency": 3
+  },
+  {
+   "term": "坏死性牙周病",
+   "frequency": 2
+  },
+  {
+   "term": "种植义齿",
+   "frequency": 2
+  },
+  {
+   "term": "禁忌证",
+   "frequency": 2
+  },
+  {
+   "term": "预防",
+   "frequency": 2
+  },
+  {
+   "term": "口腔修复",
+   "frequency": 2
+  },
+  {
+   "term": "口腔保健",
+   "frequency": 2
+  },
+  {
+   "term": "口腔黏膜病",
+   "frequency": 2
+  },
+  {
+   "term": "影像学",
+   "frequency": 2
+  },
+  {
+   "term": "错畸形",
+   "frequency": 2
+  },
+  {
+   "term": "牙体牙髓",
+   "frequency": 2
+  },
+  {
+   "term": "功能矫治",
+   "frequency": 2
+  },
+  {
+   "term": "颌面外伤",
+   "frequency": 2
+  },
+  {
+   "term": "感染预防",
+   "frequency": 2
+  },
+  {
+   "term": "口腔麻醉",
+   "frequency": 2
+  },
+  {
+   "term": "防治",
+   "frequency": 2
+  },
+  {
+   "term": "唾液腺疾病",
+   "frequency": 2
+  },
+  {
+   "term": "颌面创伤",
+   "frequency": 2
+  },
+  {
+   "term": "牙拔除",
+   "frequency": 2
+  },
+  {
+   "term": "面瘫",
+   "frequency": 2
+  },
+  {
+   "term": "口腔美学",
+   "frequency": 2
+  },
+  {
+   "term": "修复",
+   "frequency": 2
+  },
+  {
+   "term": "口腔外科",
+   "frequency": 2
+  },
+  {
+   "term": "牙根拔除",
+   "frequency": 2
+  },
+  {
+   "term": "口腔治疗",
+   "frequency": 2
+  },
+  {
+   "term": "牙周疾病",
+   "frequency": 2
+  },
+  {
+   "term": "口腔科",
+   "frequency": 2
+  },
+  {
+   "term": "咀嚼肌",
+   "frequency": 2
+  },
+  {
+   "term": "关节盘",
+   "frequency": 2
+  },
+  {
+   "term": "牙体缺损",
+   "frequency": 1
+  },
+  {
+   "term": "修复原则",
+   "frequency": 1
+  },
+  {
+   "term": "组织保护",
+   "frequency": 1
+  },
+  {
+   "term": "全冠",
+   "frequency": 1
+  },
+  {
+   "term": "铸造金属",
+   "frequency": 1
+  },
+  {
+   "term": "急性期",
+   "frequency": 1
+  },
+  {
+   "term": "面神经",
+   "frequency": 1
+  },
+  {
+   "term": "牙列",
+   "frequency": 1
+  },
+  {
+   "term": "儿童",
+   "frequency": 1
+  },
+  {
+   "term": "麻醉",
+   "frequency": 1
+  },
+  {
+   "term": "牙体",
+   "frequency": 1
+  },
+  {
+   "term": "用药",
+   "frequency": 1
+  },
+  {
+   "term": "牙外伤",
+   "frequency": 1
+  },
+  {
+   "term": "急诊",
+   "frequency": 1
+  },
+  {
+   "term": "囊肿",
+   "frequency": 1
+  },
+  {
+   "term": "先天性囊肿",
+   "frequency": 1
+  },
+  {
+   "term": "可摘局部义齿",
+   "frequency": 1
+  },
+  {
+   "term": "患者教育",
+   "frequency": 1
+  },
+  {
+   "term": "全口义齿",
+   "frequency": 1
+  },
+  {
+   "term": "设计",
+   "frequency": 1
+  },
+  {
+   "term": "检查",
+   "frequency": 1
+  },
+  {
+   "term": "妊娠期",
+   "frequency": 1
+  },
+  {
+   "term": "治疗时机",
+   "frequency": 1
+  },
+  {
+   "term": "口腔白斑病",
+   "frequency": 1
+  },
+  {
+   "term": "口腔扁平苔藓",
+   "frequency": 1
+  },
+  {
+   "term": "CBCT",
+   "frequency": 1
+  },
+  {
+   "term": "MRI",
+   "frequency": 1
+  },
+  {
+   "term": "PET-CT",
+   "frequency": 1
+  },
+  {
+   "term": "体格检查",
+   "frequency": 1
+  },
+  {
+   "term": "Angle III",
+   "frequency": 1
+  },
+  {
+   "term": "挫伤",
+   "frequency": 1
+  },
+  {
+   "term": "血肿",
+   "frequency": 1
+  },
+  {
+   "term": "咬伤",
+   "frequency": 1
+  },
+  {
+   "term": "晕厥",
+   "frequency": 1
+  },
+  {
+   "term": "过敏",
+   "frequency": 1
+  },
+  {
+   "term": "骨坏死",
+   "frequency": 1
+  },
+  {
+   "term": "感染",
+   "frequency": 1
+  },
+  {
+   "term": "牙齿分析",
+   "frequency": 1
+  },
+  {
+   "term": "牙龈",
+   "frequency": 1
+  },
+  {
+   "term": "评估",
+   "frequency": 1
+  },
+  {
+   "term": "并发症防治",
+   "frequency": 1
+  },
+  {
+   "term": "全身系统性疾病",
+   "frequency": 1
+  },
+  {
+   "term": "出血性疾病",
+   "frequency": 1
+  },
+  {
+   "term": "内分泌疾病",
+   "frequency": 1
+  },
+  {
+   "term": "龈炎",
+   "frequency": 1
+  },
+  {
+   "term": "妊娠期龈炎",
+   "frequency": 1
+  }
+ ]
+}

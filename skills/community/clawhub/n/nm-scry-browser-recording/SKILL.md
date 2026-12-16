@@ -2,7 +2,7 @@
 name: browser-recording
 description: |
   Records browser sessions with Playwright and converts them to GIF. Use for web UI demos and tutorials
-version: 1.10.3
+version: 1.10.6
 triggers:
   - playwright
   - browser

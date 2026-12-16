@@ -76,6 +76,22 @@ jobs:
           dry_run: true
 ```
 
+## 按前缀清理子项目
+
+仓库里同时存在多个子项目的版本时，用 `prefix` 限定范围，`regex` 匹配去掉前缀后的名称；注意 regex 模式不会自动跳过带前缀版本：
+
+```yaml
+      - name: 预演子项目测试版本清理
+        uses: dtapps/release-cleaner-action@main
+        with:
+          mode: regex
+          prefix: 'lib-'
+          regex: '^test-'
+          protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
+          delete_git_tag: false
+          dry_run: true
+```
+
 ## 使用配置文件
 
 `config_file` 未传入时读取 `.github/release-cleaner.yml`：

@@ -7,6 +7,34 @@ git-diff-based generator here, unlike `agent-skill/publish.sh`. Add a new
 `## vX.Y.Z · YYYY-MM-DD` entry at the top for every release; never edit an
 already-published entry.
 
+## v1.0.9 · 2026-12-15
+
+Republishes the shared `scripts/lg_agent_exec.sh` with the client-version
+support from #1936 (#1968). `1.0.8` shipped the script without it.
+
+- **`scripts/lg_agent_exec.sh` now sends `X-Privora-Client: privora-alert/<this
+  package's version>`** on every request; the version is stamped in at
+  packaging time from SKILL.md's frontmatter (this release reports
+  `privora-alert/1.0.9`). The header is advisory only: the server uses it to
+  decide whether to show an upgrade hint and to count client versions; it is
+  never an identity, scope, rate-limit or authorization input. A caller that
+  omits it works exactly as before.
+- **Upgrade hint.** When the server says this install is behind, the script
+  prints ONE `[privora] 客户端可升级: ...` line to **stderr** with the upgrade
+  command (`clawhub update privora-alert`; unpin first if you ever ran
+  `clawhub pin`), at most once per 24 hours per announced version. It never
+  changes stdout or the exit status, never retries, and any failure inside the
+  hint code is swallowed. A *successful* call can now have that line on
+  stderr, so do not merge stderr into stdout (`2>&1`) before a JSON parser.
+  SKILL.md already documents this rule for the agent.
+- **Mechanism:** the script dumps response headers with `curl -D -` and splits
+  them off the front of the stream in a shell function (no temp file); the
+  body reaches stdout untouched. The request body and the Bearer token still
+  travel only over the `-K -` config stream.
+- The `maxStaleSeconds` / `freshness` behaviour from #1797 / #1805 was
+  already documented in `1.0.8`; nothing else changes. No change to the
+  alert/rule/webhook flow, the 11-step flow or the 20-skill set.
+
 ## v1.0.8 · 2026-10-10
 
 Documentation follow-up to the platform change for #1797 (Java + Node tiers; no script change).

@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/mattpocock/skills.git",
   "source_path": "skills/productivity/writing-for-agents",
-  "commit": "49dd158d1076134a641b33efb035946536778336",
+  "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
   "upstream_sha256": {
     "SKILL-MECHANICS.md": "c768e6307c7c10728c401c213f2c4ba71c542127eeb7ad2956aabd15a0fa0059",
     "SKILL.md": "551adca942227b44192edba88acd4e8db911f0121ce58ad16944ccf6a896a74a",

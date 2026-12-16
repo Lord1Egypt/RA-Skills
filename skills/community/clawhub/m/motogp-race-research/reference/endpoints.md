@@ -6,9 +6,9 @@ Only the endpoints used by this workflow. Call them via `scripts/crawlora.sh` (s
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**27 endpoints across 1 platform group(s).**
+**26 endpoints across 1 platform group(s).**
 
-## MotoGP (27)
+## MotoGP (26)
 
 ### `motogp_bmw_award`
 
@@ -135,12 +135,6 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /motogp/sessions`
 - **What:** List event and category sessions. Reads anonymous MotoGP results metadata using the result UUID namespace. Historical categories and test events retain their native source fields.
 - **Params:** `category_uuid` (string, **required**) — Result UUID from the corresponding discovery resource; `event_uuid` (string, **required**) — Result UUID from the corresponding discovery resource
-
-### `motogp_standings`
-
-- **HTTP:** `GET /motogp/standings`
-- **What:** Get native season rider standings. Reads anonymous native result metadata. Result UUID namespaces and source report/record variants are preserved.
-- **Params:** `category_uuid` (string, **required**) — Result UUID from the corresponding discovery resource; `season_uuid` (string, **required**) — Result UUID from the corresponding discovery resource
 
 ### `motogp_standings_files`
 

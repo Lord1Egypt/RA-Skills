@@ -1,0 +1,924 @@
+{
+ "slug": "ophthalmology-pmph-10edition",
+ "book": "眼科学（第10版）",
+ "version": "1.0.0",
+ "total_skills": 16,
+ "total_skus": 72,
+ "themes": [
+  {
+   "slug": "eye-exam-diagnostics",
+   "title": "眼科检查与专科诊断技术",
+   "keywords": [
+    "瞳孔检查",
+    "神经梅毒",
+    "鉴别诊断",
+    "斜视检查",
+    "Parks三步法",
+    "眼肌麻痹",
+    "眼科检查",
+    "视力检查",
+    "低视力评估",
+    "验光",
+    "静态检影"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c009_01",
+    "sku_c009_02",
+    "sku_c008_01",
+    "sku_c008_02"
+   ]
+  },
+  {
+   "slug": "ophthalmic-pharmacology",
+   "title": "眼科用药与给药操作",
+   "keywords": [
+    "眼科用药",
+    "滴眼液",
+    "给药方法",
+    "用药安全",
+    "眼周注射",
+    "适应证",
+    "给药方式"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c007_01",
+    "sku_c007_02"
+   ]
+  },
+  {
+   "slug": "dry-eye-ocular-surface",
+   "title": "干眼与眼表功能异常",
+   "keywords": [
+    "角膜病",
+    "诊断",
+    "眼表",
+    "泪膜",
+    "生理"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c015_02",
+    "sku_c006_01"
+   ]
+  },
+  {
+   "slug": "eyelid-lacrimal",
+   "title": "眼睑与泪器疾病",
+   "keywords": [
+    "睑腺炎",
+    "霰粒肿",
+    "鉴别诊断",
+    "治疗",
+    "切开排脓",
+    "抗生素",
+    "泪道阻塞",
+    "泪道冲洗",
+    "诊断",
+    "婴儿泪道阻塞",
+    "局部按摩",
+    "泪道探通"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c010_01",
+    "sku_c010_02",
+    "sku_c011_01",
+    "sku_c011_02"
+   ]
+  },
+  {
+   "slug": "conjunctiva-cornea",
+   "title": "结膜与角膜疾病",
+   "keywords": [
+    "角膜病",
+    "诊断",
+    "治疗",
+    "病毒性结膜炎",
+    "抗病毒治疗",
+    "糖皮质激素",
+    "沙眼",
+    "药物治疗",
+    "并发症处理",
+    "角膜炎",
+    "角膜移植",
+    "棘阿米巴角膜炎",
+    "联合化疗",
+    "角膜",
+    "内皮",
+    "风险",
+    "结膜疾病",
+    "翼状胬肉",
+    "球结膜下出血"
+   ],
+   "sku_count": 8,
+   "skus": [
+    "sku_c015_01",
+    "sku_c012_01",
+    "sku_c012_02",
+    "sku_c014_01",
+    "sku_c014_02",
+    "sku_c006_02",
+    "sku_c013_01",
+    "sku_c013_02"
+   ]
+  },
+  {
+   "slug": "uveitis",
+   "title": "葡萄膜疾病",
+   "keywords": [
+    "前葡萄膜炎",
+    "鉴别诊断",
+    "急性闭角型青光眼",
+    "睫状肌麻痹剂",
+    "糖皮质激素",
+    "治疗原则",
+    "葡萄膜炎",
+    "Behcet病",
+    "诊断标准",
+    "治疗"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c016_01",
+    "sku_c016_02",
+    "sku_c017_01",
+    "sku_c017_02"
+   ]
+  },
+  {
+   "slug": "lens-cataract",
+   "title": "晶状体疾病",
+   "keywords": [
+    "晶状体疾病",
+    "先天性白内障",
+    "手术",
+    "糖尿病性白内障",
+    "治疗"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c018_01",
+    "sku_c018_02"
+   ]
+  },
+  {
+   "slug": "glaucoma",
+   "title": "青光眼",
+   "keywords": [
+    "青光眼",
+    "诊断",
+    "筛查",
+    "急症",
+    "鉴别诊断",
+    "药源性眼病",
+    "糖皮质激素",
+    "抗惊厥药",
+    "继发性青光眼",
+    "治疗",
+    "药物不良反应"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c019_01",
+    "sku_c019_02",
+    "sku_c005_01",
+    "sku_c037_01",
+    "sku_c037_02",
+    "sku_c020_01",
+    "sku_c020_02"
+   ]
+  },
+  {
+   "slug": "vitreoretina",
+   "title": "玻璃体与视网膜疾病",
+   "keywords": [
+    "玻璃体疾病",
+    "玻璃体积血",
+    "诊断",
+    "超声检查",
+    "治疗原则",
+    "玻璃体切割",
+    "孔源性视网膜脱离",
+    "裂孔定位",
+    "眼底检查",
+    "手术治疗",
+    "裂孔封闭",
+    "糖尿病视网膜病变",
+    "糖尿病黄斑水肿",
+    "抗VEGF",
+    "激光光凝",
+    "中心性浆液性脉络膜视网膜病变",
+    "糖皮质激素禁忌",
+    "光动力疗法"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c021_01",
+    "sku_c021_02",
+    "sku_c023_01",
+    "sku_c023_02",
+    "sku_c022_01",
+    "sku_c022_02"
+   ]
+  },
+  {
+   "slug": "neuro-ophthalmology",
+   "title": "视神经与视路疾病",
+   "keywords": [
+    "视神经炎",
+    "免疫球蛋白",
+    "用药方案",
+    "前部缺血性视神经病变",
+    "糖皮质激素",
+    "巨细胞动脉炎"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c024_01",
+    "sku_c024_02"
+   ]
+  },
+  {
+   "slug": "refractive-error",
+   "title": "屈光不正与矫治",
+   "keywords": [
+    "远视",
+    "矫正指征",
+    "弱视预防",
+    "儿童远视",
+    "睫状肌麻痹验光",
+    "配镜处方",
+    "屈光不正",
+    "近视",
+    "诊断标准",
+    "预防"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c026_01",
+    "sku_c026_02",
+    "sku_c025_01",
+    "sku_c025_02"
+   ]
+  },
+  {
+   "slug": "strabismus-amblyopia",
+   "title": "斜视与弱视",
+   "keywords": [
+    "斜视",
+    "上斜肌麻痹",
+    "诊断要点",
+    "歪头试验",
+    "AV型斜视",
+    "诊断标准",
+    "手术治疗",
+    "鉴别诊断",
+    "眼球运动",
+    "弱视",
+    "儿童视力",
+    "随访",
+    "治疗调整",
+    "眼球震颤",
+    "三棱镜",
+    "手术评估"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c028_01",
+    "sku_c028_02",
+    "sku_c027_01",
+    "sku_c027_02",
+    "sku_c029_01",
+    "sku_c029_02"
+   ]
+  },
+  {
+   "slug": "orbit-tumor",
+   "title": "眼眶疾病与眼内眼眶肿瘤",
+   "keywords": [
+    "眼内肿瘤",
+    "视网膜母细胞瘤",
+    "诊断",
+    "影像学检查",
+    "治疗原则",
+    "化学治疗",
+    "手术治疗",
+    "眼眶骨折",
+    "手术指征",
+    "修复重建",
+    "眼睑肿瘤",
+    "血管瘤",
+    "眼眶",
+    "血管畸形",
+    "急诊",
+    "治疗",
+    "手术",
+    "眼眶肿瘤",
+    "淋巴瘤"
+   ],
+   "sku_count": 8,
+   "skus": [
+    "sku_c032_01",
+    "sku_c032_02",
+    "sku_c031_01",
+    "sku_c031_02",
+    "sku_c030_01",
+    "sku_c030_02",
+    "sku_c033_01",
+    "sku_c033_02"
+   ]
+  },
+  {
+   "slug": "ocular-trauma",
+   "title": "眼外伤",
+   "keywords": [
+    "眼外伤",
+    "化学烧伤",
+    "急救",
+    "结膜囊冲洗",
+    "药物治疗",
+    "并发症防治",
+    "巩膜破裂",
+    "诊断要点",
+    "感染性眼内炎",
+    "玻璃体腔注药"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c035_01",
+    "sku_c035_02",
+    "sku_c034_01",
+    "sku_c034_02"
+   ]
+  },
+  {
+   "slug": "systemic-eye-disease",
+   "title": "全身疾病的眼部表现",
+   "keywords": [
+    "早产儿视网膜病变",
+    "筛查",
+    "眼底检查",
+    "治疗原则",
+    "转诊",
+    "眼科学",
+    "全身疾病",
+    "诊断"
+   ],
+   "sku_count": 3,
+   "skus": [
+    "sku_c036_01",
+    "sku_c036_02",
+    "sku_c005_02"
+   ]
+  },
+  {
+   "slug": "blindness-prevention",
+   "title": "防盲治盲与低视力康复",
+   "keywords": [
+    "防盲治盲",
+    "儿童盲",
+    "预防措施",
+    "公共卫生",
+    "低视力康复",
+    "助视器",
+    "个体化训练",
+    "儿童眼病",
+    "预防保健",
+    "屈光不正",
+    "近视防控",
+    "视力筛查",
+    "糖尿病视网膜病变",
+    "生活方式干预"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c038_01",
+    "sku_c038_02",
+    "sku_c038_03",
+    "sku_c038_04",
+    "sku_c038_05",
+    "sku_c038_06"
+   ]
+  }
+ ],
+ "term_index": {
+  "瞳孔检查": [
+   "eye-exam-diagnostics"
+  ],
+  "神经梅毒": [
+   "eye-exam-diagnostics"
+  ],
+  "鉴别诊断": [
+   "eye-exam-diagnostics",
+   "eyelid-lacrimal",
+   "uveitis",
+   "glaucoma",
+   "strabismus-amblyopia"
+  ],
+  "斜视检查": [
+   "eye-exam-diagnostics"
+  ],
+  "Parks三步法": [
+   "eye-exam-diagnostics"
+  ],
+  "眼肌麻痹": [
+   "eye-exam-diagnostics"
+  ],
+  "眼科检查": [
+   "eye-exam-diagnostics"
+  ],
+  "视力检查": [
+   "eye-exam-diagnostics"
+  ],
+  "低视力评估": [
+   "eye-exam-diagnostics"
+  ],
+  "验光": [
+   "eye-exam-diagnostics"
+  ],
+  "静态检影": [
+   "eye-exam-diagnostics"
+  ],
+  "眼科检查与专科诊断技术": [
+   "eye-exam-diagnostics"
+  ],
+  "眼科用药": [
+   "ophthalmic-pharmacology"
+  ],
+  "滴眼液": [
+   "ophthalmic-pharmacology"
+  ],
+  "给药方法": [
+   "ophthalmic-pharmacology"
+  ],
+  "用药安全": [
+   "ophthalmic-pharmacology"
+  ],
+  "眼周注射": [
+   "ophthalmic-pharmacology"
+  ],
+  "适应证": [
+   "ophthalmic-pharmacology"
+  ],
+  "给药方式": [
+   "ophthalmic-pharmacology"
+  ],
+  "眼科用药与给药操作": [
+   "ophthalmic-pharmacology"
+  ],
+  "角膜病": [
+   "dry-eye-ocular-surface",
+   "conjunctiva-cornea"
+  ],
+  "诊断": [
+   "dry-eye-ocular-surface",
+   "eyelid-lacrimal",
+   "conjunctiva-cornea",
+   "glaucoma",
+   "vitreoretina",
+   "orbit-tumor",
+   "systemic-eye-disease"
+  ],
+  "眼表": [
+   "dry-eye-ocular-surface"
+  ],
+  "泪膜": [
+   "dry-eye-ocular-surface"
+  ],
+  "生理": [
+   "dry-eye-ocular-surface"
+  ],
+  "干眼与眼表功能异常": [
+   "dry-eye-ocular-surface"
+  ],
+  "睑腺炎": [
+   "eyelid-lacrimal"
+  ],
+  "霰粒肿": [
+   "eyelid-lacrimal"
+  ],
+  "治疗": [
+   "eyelid-lacrimal",
+   "conjunctiva-cornea",
+   "uveitis",
+   "lens-cataract",
+   "glaucoma",
+   "orbit-tumor"
+  ],
+  "切开排脓": [
+   "eyelid-lacrimal"
+  ],
+  "抗生素": [
+   "eyelid-lacrimal"
+  ],
+  "泪道阻塞": [
+   "eyelid-lacrimal"
+  ],
+  "泪道冲洗": [
+   "eyelid-lacrimal"
+  ],
+  "婴儿泪道阻塞": [
+   "eyelid-lacrimal"
+  ],
+  "局部按摩": [
+   "eyelid-lacrimal"
+  ],
+  "泪道探通": [
+   "eyelid-lacrimal"
+  ],
+  "眼睑与泪器疾病": [
+   "eyelid-lacrimal"
+  ],
+  "病毒性结膜炎": [
+   "conjunctiva-cornea"
+  ],
+  "抗病毒治疗": [
+   "conjunctiva-cornea"
+  ],
+  "糖皮质激素": [
+   "conjunctiva-cornea",
+   "uveitis",
+   "glaucoma",
+   "neuro-ophthalmology"
+  ],
+  "沙眼": [
+   "conjunctiva-cornea"
+  ],
+  "药物治疗": [
+   "conjunctiva-cornea",
+   "ocular-trauma"
+  ],
+  "并发症处理": [
+   "conjunctiva-cornea"
+  ],
+  "角膜炎": [
+   "conjunctiva-cornea"
+  ],
+  "角膜移植": [
+   "conjunctiva-cornea"
+  ],
+  "棘阿米巴角膜炎": [
+   "conjunctiva-cornea"
+  ],
+  "联合化疗": [
+   "conjunctiva-cornea"
+  ],
+  "角膜": [
+   "conjunctiva-cornea"
+  ],
+  "内皮": [
+   "conjunctiva-cornea"
+  ],
+  "风险": [
+   "conjunctiva-cornea"
+  ],
+  "结膜疾病": [
+   "conjunctiva-cornea"
+  ],
+  "翼状胬肉": [
+   "conjunctiva-cornea"
+  ],
+  "球结膜下出血": [
+   "conjunctiva-cornea"
+  ],
+  "结膜与角膜疾病": [
+   "conjunctiva-cornea"
+  ],
+  "前葡萄膜炎": [
+   "uveitis"
+  ],
+  "急性闭角型青光眼": [
+   "uveitis"
+  ],
+  "睫状肌麻痹剂": [
+   "uveitis"
+  ],
+  "治疗原则": [
+   "uveitis",
+   "vitreoretina",
+   "orbit-tumor",
+   "systemic-eye-disease"
+  ],
+  "葡萄膜炎": [
+   "uveitis"
+  ],
+  "Behcet病": [
+   "uveitis"
+  ],
+  "诊断标准": [
+   "uveitis",
+   "refractive-error",
+   "strabismus-amblyopia"
+  ],
+  "葡萄膜疾病": [
+   "uveitis"
+  ],
+  "晶状体疾病": [
+   "lens-cataract"
+  ],
+  "先天性白内障": [
+   "lens-cataract"
+  ],
+  "手术": [
+   "lens-cataract",
+   "orbit-tumor"
+  ],
+  "糖尿病性白内障": [
+   "lens-cataract"
+  ],
+  "青光眼": [
+   "glaucoma"
+  ],
+  "筛查": [
+   "glaucoma",
+   "systemic-eye-disease"
+  ],
+  "急症": [
+   "glaucoma"
+  ],
+  "药源性眼病": [
+   "glaucoma"
+  ],
+  "抗惊厥药": [
+   "glaucoma"
+  ],
+  "继发性青光眼": [
+   "glaucoma"
+  ],
+  "药物不良反应": [
+   "glaucoma"
+  ],
+  "玻璃体疾病": [
+   "vitreoretina"
+  ],
+  "玻璃体积血": [
+   "vitreoretina"
+  ],
+  "超声检查": [
+   "vitreoretina"
+  ],
+  "玻璃体切割": [
+   "vitreoretina"
+  ],
+  "孔源性视网膜脱离": [
+   "vitreoretina"
+  ],
+  "裂孔定位": [
+   "vitreoretina"
+  ],
+  "眼底检查": [
+   "vitreoretina",
+   "systemic-eye-disease"
+  ],
+  "手术治疗": [
+   "vitreoretina",
+   "strabismus-amblyopia",
+   "orbit-tumor"
+  ],
+  "裂孔封闭": [
+   "vitreoretina"
+  ],
+  "糖尿病视网膜病变": [
+   "vitreoretina",
+   "blindness-prevention"
+  ],
+  "糖尿病黄斑水肿": [
+   "vitreoretina"
+  ],
+  "抗VEGF": [
+   "vitreoretina"
+  ],
+  "激光光凝": [
+   "vitreoretina"
+  ],
+  "中心性浆液性脉络膜视网膜病变": [
+   "vitreoretina"
+  ],
+  "糖皮质激素禁忌": [
+   "vitreoretina"
+  ],
+  "光动力疗法": [
+   "vitreoretina"
+  ],
+  "玻璃体与视网膜疾病": [
+   "vitreoretina"
+  ],
+  "视神经炎": [
+   "neuro-ophthalmology"
+  ],
+  "免疫球蛋白": [
+   "neuro-ophthalmology"
+  ],
+  "用药方案": [
+   "neuro-ophthalmology"
+  ],
+  "前部缺血性视神经病变": [
+   "neuro-ophthalmology"
+  ],
+  "巨细胞动脉炎": [
+   "neuro-ophthalmology"
+  ],
+  "视神经与视路疾病": [
+   "neuro-ophthalmology"
+  ],
+  "远视": [
+   "refractive-error"
+  ],
+  "矫正指征": [
+   "refractive-error"
+  ],
+  "弱视预防": [
+   "refractive-error"
+  ],
+  "儿童远视": [
+   "refractive-error"
+  ],
+  "睫状肌麻痹验光": [
+   "refractive-error"
+  ],
+  "配镜处方": [
+   "refractive-error"
+  ],
+  "屈光不正": [
+   "refractive-error",
+   "blindness-prevention"
+  ],
+  "近视": [
+   "refractive-error"
+  ],
+  "预防": [
+   "refractive-error"
+  ],
+  "屈光不正与矫治": [
+   "refractive-error"
+  ],
+  "斜视": [
+   "strabismus-amblyopia"
+  ],
+  "上斜肌麻痹": [
+   "strabismus-amblyopia"
+  ],
+  "诊断要点": [
+   "strabismus-amblyopia",
+   "ocular-trauma"
+  ],
+  "歪头试验": [
+   "strabismus-amblyopia"
+  ],
+  "AV型斜视": [
+   "strabismus-amblyopia"
+  ],
+  "眼球运动": [
+   "strabismus-amblyopia"
+  ],
+  "弱视": [
+   "strabismus-amblyopia"
+  ],
+  "儿童视力": [
+   "strabismus-amblyopia"
+  ],
+  "随访": [
+   "strabismus-amblyopia"
+  ],
+  "治疗调整": [
+   "strabismus-amblyopia"
+  ],
+  "眼球震颤": [
+   "strabismus-amblyopia"
+  ],
+  "三棱镜": [
+   "strabismus-amblyopia"
+  ],
+  "手术评估": [
+   "strabismus-amblyopia"
+  ],
+  "斜视与弱视": [
+   "strabismus-amblyopia"
+  ],
+  "眼内肿瘤": [
+   "orbit-tumor"
+  ],
+  "视网膜母细胞瘤": [
+   "orbit-tumor"
+  ],
+  "影像学检查": [
+   "orbit-tumor"
+  ],
+  "化学治疗": [
+   "orbit-tumor"
+  ],
+  "眼眶骨折": [
+   "orbit-tumor"
+  ],
+  "手术指征": [
+   "orbit-tumor"
+  ],
+  "修复重建": [
+   "orbit-tumor"
+  ],
+  "眼睑肿瘤": [
+   "orbit-tumor"
+  ],
+  "血管瘤": [
+   "orbit-tumor"
+  ],
+  "眼眶": [
+   "orbit-tumor"
+  ],
+  "血管畸形": [
+   "orbit-tumor"
+  ],
+  "急诊": [
+   "orbit-tumor"
+  ],
+  "眼眶肿瘤": [
+   "orbit-tumor"
+  ],
+  "淋巴瘤": [
+   "orbit-tumor"
+  ],
+  "眼眶疾病与眼内眼眶肿瘤": [
+   "orbit-tumor"
+  ],
+  "眼外伤": [
+   "ocular-trauma"
+  ],
+  "化学烧伤": [
+   "ocular-trauma"
+  ],
+  "急救": [
+   "ocular-trauma"
+  ],
+  "结膜囊冲洗": [
+   "ocular-trauma"
+  ],
+  "并发症防治": [
+   "ocular-trauma"
+  ],
+  "巩膜破裂": [
+   "ocular-trauma"
+  ],
+  "感染性眼内炎": [
+   "ocular-trauma"
+  ],
+  "玻璃体腔注药": [
+   "ocular-trauma"
+  ],
+  "早产儿视网膜病变": [
+   "systemic-eye-disease"
+  ],
+  "转诊": [
+   "systemic-eye-disease"
+  ],
+  "眼科学": [
+   "systemic-eye-disease"
+  ],
+  "全身疾病": [
+   "systemic-eye-disease"
+  ],
+  "全身疾病的眼部表现": [
+   "systemic-eye-disease"
+  ],
+  "防盲治盲": [
+   "blindness-prevention"
+  ],
+  "儿童盲": [
+   "blindness-prevention"
+  ],
+  "预防措施": [
+   "blindness-prevention"
+  ],
+  "公共卫生": [
+   "blindness-prevention"
+  ],
+  "低视力康复": [
+   "blindness-prevention"
+  ],
+  "助视器": [
+   "blindness-prevention"
+  ],
+  "个体化训练": [
+   "blindness-prevention"
+  ],
+  "儿童眼病": [
+   "blindness-prevention"
+  ],
+  "预防保健": [
+   "blindness-prevention"
+  ],
+  "近视防控": [
+   "blindness-prevention"
+  ],
+  "视力筛查": [
+   "blindness-prevention"
+  ],
+  "生活方式干预": [
+   "blindness-prevention"
+  ],
+  "防盲治盲与低视力康复": [
+   "blindness-prevention"
+  ]
+ }
+}

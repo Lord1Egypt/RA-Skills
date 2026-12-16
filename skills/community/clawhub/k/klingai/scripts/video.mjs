@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import {
   submitTask,
   queryTask,
-  pollAndDownload,
+  pollTask,
   downloadFile,
   taskStatusOf,
   taskMessageOf,
@@ -27,11 +27,17 @@ const RANGE_3_15 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const RANGE_3_10 = [3, 4, 5, 6, 7, 8, 9, 10];
 const RANGE_3_20 = Array.from({ length: 18 }, (_, i) => i + 3);
 const RANGE_3_30 = Array.from({ length: 28 }, (_, i) => i + 3);
+const RANGE_3_45 = Array.from({ length: 43 }, (_, i) => i + 3);
 const DURATION_5_10 = [5, 10];
+const RES_480_1080 = ['480p', '1080p'];
+const RES_1080 = ['1080p'];
 const RES_720 = ['720p'];
 const RES_720_1080 = ['720p', '1080p'];
 const RES_720_1080_4K = ['720p', '1080p', '4k'];
 const DYNAMIC_RANGES = ['sdr', 'hdr'];
+const ASPECT_BASIC = ['16:9', '9:16', '1:1'];
+const ASPECT_40_T2V = ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'];
+const ASPECT_40_ADAPTIVE = ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4', 'adaptive'];
 
 /** Official video models (path-encoded). Source: klingai.com/document-api */
 const BASIC_MODELS = {
@@ -40,6 +46,7 @@ const BASIC_MODELS = {
     i2v: '/image-to-video/kling-3.0',
     durations: RANGE_3_15,
     resolutions: RES_720_1080_4K,
+    aspectRatios: ASPECT_BASIC,
     audio: ['native', 'off'],
     multiShot: true,
     lastFrame: true,
@@ -51,6 +58,7 @@ const BASIC_MODELS = {
     i2v: '/image-to-video/kling-3.0-turbo',
     durations: RANGE_3_15,
     resolutions: RES_720_1080,
+    aspectRatios: ASPECT_BASIC,
     audio: null,
     multiShot: false,
     lastFrame: false,
@@ -61,6 +69,7 @@ const BASIC_MODELS = {
     i2v: '/image-to-video/kling-2.6',
     durations: DURATION_5_10,
     resolutions: RES_720_1080,
+    aspectRatios: ASPECT_BASIC,
     audio: ['native', 'off'],
     multiShot: false,
     lastFrame: true,
@@ -74,6 +83,7 @@ const BASIC_MODELS = {
     i2v: '/image-to-video/kling-2.5-turbo',
     durations: DURATION_5_10,
     resolutions: RES_720_1080,
+    aspectRatios: ASPECT_BASIC,
     audio: null,
     multiShot: false,
     lastFrame: true,
@@ -85,6 +95,7 @@ const BASIC_MODELS = {
     i2v: '/image-to-video/kling-4.0',
     durations: RANGE_3_30,
     resolutions: RES_720_1080_4K,
+    aspectRatios: ASPECT_40_T2V,
     dynamicRanges: DYNAMIC_RANGES,
     audio: null,
     multiShot: false,
@@ -98,9 +109,26 @@ const BASIC_MODELS = {
     i2v: '/image-to-video/kling-4.0-flash',
     durations: RANGE_3_20,
     resolutions: RES_720,
+    aspectRatios: ASPECT_40_T2V,
     audio: null,
     multiShot: false,
     lastFrame: false,
+    t2vPromptField: true,
+  },
+  'kling-4.5-preview': {
+    t2v: '/text-to-video/kling-4.5-preview',
+    i2v: '/image-to-video/kling-4.5-preview',
+    draft: '/draft-to-video/kling-4.5-preview',
+    durations: RANGE_3_45,
+    resolutions: RES_480_1080,
+    draftResolutions: RES_1080,
+    aspectRatios: ASPECT_40_ADAPTIVE,
+    defaultAspectRatio: '',
+    audio: null,
+    multiShot: false,
+    lastFrame: true,
+    framePair: true,
+    maxImages: 2,
     t2vPromptField: true,
   },
 };
@@ -110,6 +138,7 @@ const OMNI_MODELS = {
     path: '/omni-video/kling-3.0-omni',
     durations: RANGE_3_15,
     resolutions: RES_720_1080_4K,
+    aspectRatios: ASPECT_BASIC,
     audio: ['native', 'original', 'off'],
     multiShot: true,
     lastFrame: true,
@@ -124,6 +153,7 @@ const OMNI_MODELS = {
     path: '/omni-video/kling-o1',
     durations: RANGE_3_10,
     resolutions: RES_720_1080,
+    aspectRatios: ASPECT_BASIC,
     audio: ['original', 'off'],
     multiShot: false,
     lastFrame: true,
@@ -139,6 +169,7 @@ const OMNI_MODELS = {
     durations: RANGE_3_30,
     defaultAspectRatio: '',
     resolutions: RES_720_1080_4K,
+    aspectRatios: ASPECT_40_ADAPTIVE,
     dynamicRanges: DYNAMIC_RANGES,
     audio: ['original', 'native'],
     multiShot: false,
@@ -157,6 +188,7 @@ const OMNI_MODELS = {
     durations: RANGE_3_20,
     defaultAspectRatio: '',
     resolutions: RES_720,
+    aspectRatios: ASPECT_40_ADAPTIVE,
     audio: ['original', 'native'],
     multiShot: false,
     lastFrame: true,
@@ -265,6 +297,18 @@ function parseDynamicRange(raw) {
   const s = raw.trim().toLowerCase();
   if (!s) {
     throw new Error('Invalid --dynamic_range / --dynamic_range 不能为空，允许值: sdr, hdr');
+  }
+  return s;
+}
+
+function parseAspectRatio(raw) {
+  if (raw === undefined || raw === null) return '';
+  if (typeof raw !== 'string') {
+    throw new Error('Invalid --aspect_ratio / --aspect_ratio 须为比例字符串（如 16:9）');
+  }
+  const s = raw.trim().toLowerCase();
+  if (!s) {
+    throw new Error('Invalid --aspect_ratio / --aspect_ratio 不能为空');
   }
   return s;
 }
@@ -420,25 +464,27 @@ Usage:
   node kling.mjs video --prompt <text> [options]               # Text-to-video
   node kling.mjs video --image <path|url> [--prompt ...]       # Image-to-video
   node kling.mjs video --prompt "..." [--image ...] [--element_ids ...]  # Omni
+  node kling.mjs video --draft_id <id> [--resolution 1080p]    # Draft to 1080p final video (kling-4.5-preview)
   node kling.mjs video --multi_shot true --prompt "镜头 1, 2, ...; 镜头 2, 3, ...;"
   node kling.mjs video --task_id <id> [--download]              # Query/download
 
 Submit (common):
   --prompt          Video description (Omni / 4.0: @image_1 @element_1 @video_1; voice @1)
-  --duration        Seconds; model-dependent (4.0: 3-30, 4.0-flash: 3-20, 3.0/turbo: 3-15, o1: 3-10, 2.6/2.5: 5|10).
-                    kling-4.0: omitted duration is not sent. The server reads the prompt,
-                    then base_video on Omni, otherwise its official 10.
-                    kling-4.0-flash: omitted duration is not sent. Do not pass 10 to fill a default
-                    (T2V / I2V: explicit, else prompt, else 10; Omni with base_video: explicit, else prompt, else that video, else 10).
+  --duration        Seconds; model-dependent (4.5-preview: 3-45, 4.0: 3-30, 4.0-flash: 3-20, 3.0/turbo: 3-15, o1: 3-10, 2.6/2.5: 5|10).
+                    kling-4.5-preview / kling-4.0 / kling-4.0-flash: omitted duration is not sent
+                    (server reads prompt, then base_video on 4.0/4.0-flash Omni, else official 30 on 4.5-preview / 10 on 4.0 & 4.0-flash).
                     Other models: omitted duration is sent as 5.
-  --model           kling-4.0 / kling-4.0-flash / kling-3.0 / kling-3.0-turbo / kling-2.6 / kling-2.5-turbo / kling-3.0-omni / kling-o1
+  --model           kling-4.5-preview / kling-4.0 / kling-4.0-flash / kling-3.0 / kling-3.0-turbo / kling-2.6 / kling-2.5-turbo / kling-3.0-omni / kling-o1
                     kling-4.0 and kling-4.0-flash are each one name for T2V / I2V / Omni; the route follows the flags below
-  --resolution      720p / 1080p / 4k (4k: kling-4.0, kling-3.0, kling-3.0-omni; kling-4.0-flash: 720p only).
-                    Official default: 1080p for kling-4.0, else 720p
+                    T2V / I2V default: kling-4.5-preview (falls back to kling-4.0 for 720p/4k, --dynamic_range, last_frame alone, middle_frame or >2 frames).
+                    Omni default: kling-4.0. Draft (--draft_id): kling-4.5-preview only (other models rejected).
+  --resolution      480p / 720p / 1080p / 4k (kling-4.5-preview: 480p draft or 1080p, --draft_id: 1080p only;
+                    4k: kling-4.0, kling-3.0, kling-3.0-omni; kling-4.0-flash: 720p only).
+                    Official default: 1080p for kling-4.0 / kling-4.5-preview, else 720p
   --dynamic_range   sdr / hdr (kling-4.0 only; official default: sdr, omitted is not sent).
                     hdr requires 1080p (or omitted resolution on kling-4.0) or 4k; rejected with 720p
-  --aspect_ratio    16:9 / 9:16 / 1:1. kling-4.0 adds 4:3 / 3:4 / 21:9 (T2V / Omni) and adaptive (Omni).
-                    kling-4.0-flash adds 4:3 / 3:4 / 21:9 (T2V / Omni) and adaptive (Omni).
+  --aspect_ratio    16:9 / 9:16 / 1:1. kling-4.0 / kling-4.0-flash / kling-4.5-preview add 4:3 / 3:4 / 21:9 and adaptive (4.5-preview T2V; 4.0/4.0-flash Omni).
+                    kling-4.5-preview T2V: omitted is not sent (server reads prompt, else 16:9); I2V rejects --aspect_ratio.
                     Image-to-video has no aspect_ratio, so --image plus this flag routes to Omni
                     (including a first frame or kling-4.0 keyframes) and the value is submitted as given.
                     A first frame, or kling-4.0 frame-only keyframes, without this flag stays image-to-video.
@@ -449,6 +495,8 @@ Submit (common):
                     kling-4.0 / kling-4.0-flash Omni: original (keep input video sound) or native (new audio). T2V / I2V: not accepted.
                     original requires --video (reference video, not a video subject) and rejects --voice_ids.
                     kling-3.0-omni / kling-o1 feature video: off only; their base video cannot be native.
+  --draft_id        480p draft output ID (outputs[].id) to upscale into 1080p final video (kling-4.5-preview, valid 14 days).
+                    Default --model is kling-4.5-preview; forbids --prompt/--image/--duration/--aspect_ratio etc. Only --resolution 1080p and --watermark allowed.
   --output_dir      Output dir (default: ./output)
   --no-wait         Submit only, do not wait
   --wait            Wait for completion (default)
@@ -499,6 +547,18 @@ function isFrameOnlyList(imageTypes) {
   return imageTypes.length > 0 && imageTypes.every((t) => FRAME_TYPES.includes(t));
 }
 
+function defaultBasicModel(args, imageTypes = []) {
+  const res = parseResolution(args.resolution);
+  if (res === '720p' || res === '4k') return 'kling-4.0';
+  if (args.dynamic_range !== undefined) return 'kling-4.0';
+  const imageCount = parseImageInputs(args.image).length + (args.image_tail ? 1 : 0);
+  const hasFirstFrame = imageTypes.some((t) => !t || t === 'first_frame');
+  if (imageTypes.includes('middle_frame') || imageCount > 2 || (imageTypes.includes('last_frame') && !hasFirstFrame)) {
+    return 'kling-4.0';
+  }
+  return 'kling-4.5-preview';
+}
+
 /**
  * Models in OMNI_MODELS only always go Omni. kling-4.0 and kling-4.0-flash are listed in both tables
  * and pick T2V / I2V / Omni from the flags, same as when --model is omitted.
@@ -507,19 +567,34 @@ function chooseRoute(args, imageTypes = []) {
   const m = normalizeModelKey(args.model);
   const basicSpec = m ? BASIC_MODELS[m] : undefined;
   const sharedName = Boolean(basicSpec && OMNI_MODELS[m]);
-  if (m && OMNI_MODELS[m] && !basicSpec) return 'omni';
   if (m && !basicSpec && !OMNI_MODELS[m]) {
     throw new Error(
       `Unknown --model / 未知模型: ${m}\n`
-      + 'Allowed / 允许: kling-4.0, kling-4.0-flash, kling-3.0, kling-3.0-turbo, kling-2.6, kling-2.5-turbo, kling-3.0-omni, kling-o1',
+      + 'Allowed / 允许: kling-4.5-preview, kling-4.0, kling-4.0-flash, kling-3.0, kling-3.0-turbo, kling-2.6, kling-2.5-turbo, kling-3.0-omni, kling-o1',
     );
   }
-    if (args.video) return 'omni';
+  if (args.draft_id !== undefined) return 'draft';
+  if (m && OMNI_MODELS[m] && !basicSpec) return 'omni';
+  if (args.video) return 'omni';
   if (args.image) {
     const images = args.image.split(',').map(s => s.trim()).filter(Boolean);
     if (m === 'kling-4.0-flash' && (args.image_tail || imageTypes.includes('last_frame'))) return 'omni';
-    if (args.aspect_ratio) return 'omni';
-    if (images.length > 1 && basicSpec?.middleFrame && isFrameOnlyList(imageTypes) && !args.element_ids) {
+    if (args.aspect_ratio) {
+      if (basicSpec && !OMNI_MODELS[m]) {
+        throw new Error(
+          `Unsupported --aspect_ratio for ${m} image-to-video / ${m} 图生视频不支持 --aspect_ratio`,
+        );
+      }
+      return 'omni';
+    }
+    if (imageTypes.includes('refer_image')) return 'omni';
+    const effectiveBasicSpec = basicSpec || (!m ? BASIC_MODELS[defaultBasicModel(args, imageTypes)] : undefined);
+    if (
+      images.length > 1
+      && (effectiveBasicSpec?.middleFrame || (effectiveBasicSpec?.framePair && !imageTypes.includes('middle_frame')))
+      && isFrameOnlyList(imageTypes)
+      && !args.element_ids
+    ) {
       return 'i2v';
     }
     if (images.length > 1) return 'omni';
@@ -529,7 +604,7 @@ function chooseRoute(args, imageTypes = []) {
       if (OMNI_MODELS[model]) return 'omni';
       if (BASIC_MODELS[model]) {
         throw new Error(
-          `Unsupported --element_ids for ${model} / 官网图生视频仅 kling-3.0 的 contents 含 element；turbo/2.6/2.5 请去掉 --element_ids，或改用 kling-3.0 / kling-3.0-omni / kling-o1 / kling-4.0 / kling-4.0-flash`,
+          `Unsupported --element_ids for ${model} / 官网图生视频仅 kling-3.0 的 contents 含 element；turbo/2.6/2.5/4.5-preview 请去掉 --element_ids，或改用 kling-3.0 / kling-3.0-omni / kling-o1 / kling-4.0 / kling-4.0-flash`,
         );
       }
     }
@@ -540,8 +615,18 @@ function chooseRoute(args, imageTypes = []) {
   return 't2v';
 }
 
-function resolveModel(route, args) {
+function resolveModel(route, args, imageTypes = []) {
   const m = normalizeModelKey(args.model);
+  if (route === 'draft') {
+    if (!m) return 'kling-4.5-preview';
+    if (!BASIC_MODELS[m]?.draft) {
+      throw new Error(
+        `Invalid --model for --draft_id / 样片生正片不支持该模型: ${m}\n`
+        + 'Allowed / 允许: kling-4.5-preview',
+      );
+    }
+    return m;
+  }
   if (route === 'omni') {
     if (!m) return 'kling-4.0';
     if (!OMNI_MODELS[m]) {
@@ -552,11 +637,11 @@ function resolveModel(route, args) {
     }
     return m;
   }
-  if (!m) return 'kling-4.0';
+  if (!m) return defaultBasicModel(args, imageTypes);
   if (!BASIC_MODELS[m]) {
     throw new Error(
       `Invalid --model for text/image-to-video / 文生/图生不支持该模型: ${m}\n`
-      + 'Allowed / 允许: kling-3.0, kling-3.0-turbo, kling-2.6, kling-2.5-turbo, kling-4.0, kling-4.0-flash',
+      + 'Allowed / 允许: kling-4.5-preview, kling-3.0, kling-3.0-turbo, kling-2.6, kling-2.5-turbo, kling-4.0, kling-4.0-flash',
     );
   }
   return m;
@@ -569,6 +654,7 @@ function modelSpec(route, model) {
 function apiPathOf(route, model) {
   const spec = modelSpec(route, model);
   if (route === 'omni') return spec.path;
+  if (route === 'draft') return spec.draft;
   return route === 't2v' ? spec.t2v : spec.i2v;
 }
 
@@ -591,7 +677,9 @@ function buildOptions(args) {
 function validateSettings(route, model, spec, args, ctx, voiceIds = [], videoState = { hasBase: false }) {
   const duration = parseDuration(
     args.duration,
-    model === 'kling-4.0' || model === 'kling-4.0-flash' ? null : (spec.defaultDuration ?? 5),
+    model === 'kling-4.0' || model === 'kling-4.0-flash' || model === 'kling-4.5-preview'
+      ? null
+      : (spec.defaultDuration ?? 5),
   );
   if (duration != null && !spec.durations.includes(duration)) {
     throw new Error(
@@ -603,6 +691,13 @@ function validateSettings(route, model, spec, args, ctx, voiceIds = [], videoSta
   if (resolution && !spec.resolutions.includes(resolution)) {
     throw new Error(
       `Invalid --resolution for ${model} / 该模型清晰度须为: ${spec.resolutions.join(', ')}`,
+    );
+  }
+
+  const aspectRatio = parseAspectRatio(args.aspect_ratio);
+  if (aspectRatio && spec.aspectRatios && !spec.aspectRatios.includes(aspectRatio)) {
+    throw new Error(
+      `Invalid --aspect_ratio for ${model} / 该模型画面比例须为: ${spec.aspectRatios.join(', ')}`,
     );
   }
 
@@ -690,7 +785,7 @@ function validateSettings(route, model, spec, args, ctx, voiceIds = [], videoSta
     }
   }
 
-  return { duration, resolution, dynamicRange, audio, multiShot };
+  return { duration, resolution, dynamicRange, aspectRatio, audio, multiShot };
 }
 
 function parseVideoList(rawVideo, rawTypes) {
@@ -893,6 +988,82 @@ function validateOmniAudioVideoRules(model, spec, audio, args, multiShot, imageS
   }
 }
 
+function videoOutputOf(data) {
+  return Array.isArray(data?.outputs)
+    ? data.outputs.find((item) => item?.type === 'video') || data.outputs[0]
+    : null;
+}
+
+function printVideoOutputMeta(data) {
+  const out = videoOutputOf(data);
+  if (!out?.id) return;
+  if (out.expires_at != null) {
+    const ts = Number(out.expires_at);
+    const expiresText = Number.isFinite(ts)
+      ? `${new Date(ts).toISOString()} (${out.expires_at})`
+      : String(out.expires_at);
+    console.log(`Draft ID / 样片 ID: ${out.id}`);
+    console.log(`Draft expires at / 样片转正片截止: ${expiresText}`);
+  } else {
+    console.log(`Video ID / 视频 ID: ${out.id}`);
+  }
+}
+
+function validateDraftArgs(args, model, spec) {
+  const draftId = String(args.draft_id === true ? '' : args.draft_id || '').trim();
+  if (!draftId) {
+    throw new Error('Invalid --draft_id / --draft_id 不能为空');
+  }
+  const forbidden = [
+    ['task_id', '--task_id'],
+    ['prompt', '--prompt'],
+    ['image', '--image'],
+    ['image_tail', '--image_tail'],
+    ['image_types', '--image_types'],
+    ['duration', '--duration'],
+    ['aspect_ratio', '--aspect_ratio'],
+    ['element_ids', '--element_ids'],
+    ['video', '--video'],
+    ['video_refer_type', '--video_refer_type'],
+    ['voice_ids', '--voice_ids'],
+    ['audio', '--audio'],
+    ['multi_shot', '--multi_shot'],
+    ['dynamic_range', '--dynamic_range'],
+  ].filter(([key]) => args[key] !== undefined).map(([, flag]) => flag);
+  if (forbidden.length) {
+    throw new Error(
+      `Invalid combo with --draft_id / 样片生正片禁止传入 ${forbidden.join(', ')}（素材、提示词、时长与比例自动复用原样片，仅支持 --resolution 1080p 与 --watermark）`,
+    );
+  }
+  const resolution = parseResolution(args.resolution);
+  if (resolution && !spec.draftResolutions?.includes(resolution)) {
+    throw new Error(
+      `Invalid --resolution for ${model} --draft_id / 样片生正片仅支持: ${(spec.draftResolutions || ['1080p']).join(', ')}`,
+    );
+  }
+  return { draftId, resolution };
+}
+
+function validateI2vFrames(model, spec, imageTypes, hasTailArg) {
+  if (!spec.framePair) return;
+  const resolved = imageTypes.map((t) => t || 'first_frame');
+  if (hasTailArg) resolved.push('last_frame');
+  const firstCount = resolved.filter((t) => t === 'first_frame').length;
+  const lastCount = resolved.filter((t) => t === 'last_frame').length;
+  if (firstCount > 1 || lastCount > 1) {
+    throw new Error(
+      `Invalid frames for ${model} / ${model} 图生视频最多 1 张首帧、1 张尾帧（合计最多 2 张）`,
+    );
+  }
+  const firstIdx = resolved.indexOf('first_frame');
+  const lastIdx = resolved.indexOf('last_frame');
+  if (firstIdx !== -1 && lastIdx !== -1 && firstIdx > lastIdx) {
+    throw new Error(
+      `Invalid frame order for ${model} / ${model} 同时传首尾帧时请按 first_frame,last_frame 顺序排列`,
+    );
+  }
+}
+
 async function queryExistingTask(taskId, token, outputDir, download) {
   const data = await queryTask(API_TASKS, taskId, token);
   const status = taskStatusOf(data) || 'unknown';
@@ -900,6 +1071,7 @@ async function queryExistingTask(taskId, token, outputDir, download) {
   console.log(`Status / 状态: ${status}`);
   const msg = taskMessageOf(data);
   if (msg) console.log(`Message / 消息: ${msg}`);
+  printVideoOutputMeta(data);
   const url = resultUrlOf(data);
   if (url) {
     console.log(`Video URL / 视频链接: ${url}`);
@@ -925,7 +1097,7 @@ export async function main() {
   const token = await getTokenOrExit();
   const outputDir = resolveAllowedOutputDir(args.output_dir || './output');
 
-  if (args.task_id && !args.prompt && !args.image && args.multi_shot === undefined) {
+  if (args.task_id && !args.prompt && !args.image && args.draft_id === undefined && args.multi_shot === undefined) {
     try {
       await queryExistingTask(args.task_id, token, outputDir, args.download);
     } catch (e) {
@@ -949,18 +1121,18 @@ export async function main() {
   const voiceIds = parseVoiceIds(args.voice_ids);
   const videoState = parseVideoList(args.video, args.video_refer_type);
   const hasImage = imageInputs.length > 0;
-  if (!args.prompt && !hasImage && args.multi_shot === undefined) {
-    console.error('Error / 错误: --prompt, --image, or --multi_shot required');
+  if (!args.prompt && !hasImage && args.draft_id === undefined && args.multi_shot === undefined) {
+    console.error('Error / 错误: --prompt, --image, --draft_id, or --multi_shot required');
     console.error('Use --help / 使用 --help 查看帮助');
     process.exit(1);
   }
 
-  if (args.image_tail && !hasImage) {
+  if (args.image_tail && !hasImage && args.draft_id === undefined) {
     console.error('Error / 错误: --image_tail requires --image (first frame) / 首尾帧需要首帧 --image');
     process.exit(1);
   }
 
-  if (hasImage) {
+  if (hasImage && args.draft_id === undefined) {
     const firstInput = imageInputs[0];
     const isUrl = firstInput.startsWith('http://') || firstInput.startsWith('https://');
     if (!isUrl && !existsSync(resolve(firstInput))) {
@@ -971,77 +1143,135 @@ export async function main() {
 
   try {
     const route = chooseRoute(args, imageTypes);
-    const model = resolveModel(route, args);
+    const model = resolveModel(route, args, imageTypes);
     const spec = modelSpec(route, model);
     const apiPath = apiPathOf(route, model);
     const queryHint = `node kling.mjs video --task_id`;
-
-    if (route === 'omni') assertOmniVideoCount(model, spec, videoState);
-    if (imageTypes.includes('middle_frame') && !spec.middleFrame) {
-      throw new Error(
-        `Unsupported middle_frame for ${model} / 中间帧仅 kling-4.0 支持，请加 --model kling-4.0`,
-      );
-    }
-    const totalImageCount = imageInputs.length + (args.image_tail ? 1 : 0);
-    if (route === 'i2v' && spec.maxImages && totalImageCount > spec.maxImages) {
-      throw new Error(
-        `Too many images for image-to-video / 图生视频图片数量超限: max ${spec.maxImages} (current ${totalImageCount})`,
-      );
-    }
-
-    let imageState = {
-      totalImages: imageInputs.length + (args.image_tail ? 1 : 0),
-      hasFirstFrame: imageTypes.includes('first_frame') || (route === 'i2v' && hasImage),
-      hasLastFrame: imageTypes.includes('last_frame') || Boolean(args.image_tail),
-      hasReferImage: imageTypes.some((t) => t === 'refer_image'),
-    };
-    if (route === 'omni' && (imageInputs.length > 0 || args.image_tail)) {
-      imageState = validateOmniImageListRules(args, imageInputs, imageTypes, Boolean(args.image_tail), model, spec, videoState);
-    }
-    if (route === 'omni') validateOmniElementListRules(args, elementIds, imageState, model, spec, voiceIds, videoState);
-    validateVoices(route, model, spec, voiceIds);
-
-    const { duration, resolution, dynamicRange, audio, multiShot } = validateSettings(route, model, spec, args, imageState, voiceIds, videoState);
-    if (route === 'omni') validateOmniAudioVideoRules(model, spec, audio, args, multiShot, imageState, videoState);
-
-    const prompt = String(args.prompt || '').trim();
-    if (route === 't2v' && !prompt) {
-      throw new Error('text-to-video requires --prompt / 文生视频须提供 --prompt');
-    }
-    if (route === 'omni' && !prompt) {
-      throw new Error('Omni requires non-empty --prompt / Omni 须提供非空 --prompt');
-    }
-
-    const includeAspect = route === 't2v'
-      || (route === 'omni' && shouldSendOmniAspectRatio(args, imageState, videoState));
-    const aspectRatio = args.aspect_ratio || (includeAspect ? (spec.defaultAspectRatio ?? '16:9') : '');
-    const settings = buildSettings({
-      spec,
-      duration,
-      resolution,
-      dynamicRange,
-      aspectRatio,
-      audio,
-      multiShot,
-      includeAspect,
-    });
     const options = buildOptions(args);
 
     let payload;
-    if (route === 't2v') {
-      payload = { prompt, settings };
-      if (voiceIds.length) {
-        const contents = [];
-        appendVoiceContents(contents, voiceIds);
-        payload.contents = contents;
+    if (route === 'draft') {
+      const { draftId, resolution } = validateDraftArgs(args, model, spec);
+      payload = resolution
+        ? { draft_id: draftId, settings: { resolution } }
+        : { draft_id: draftId };
+    } else {
+      if (route === 'omni') assertOmniVideoCount(model, spec, videoState);
+      if (imageTypes.includes('middle_frame') && !spec.middleFrame) {
+        throw new Error(
+          `Unsupported middle_frame for ${model} / 中间帧仅 kling-4.0 支持，请加 --model kling-4.0`,
+        );
       }
-    } else if (route === 'i2v') {
-      const contents = [];
-      if (prompt) contents.push({ type: 'prompt', text: prompt });
-      if (spec.middleFrame) {
+      const totalImageCount = imageInputs.length + (args.image_tail ? 1 : 0);
+      if (route === 'i2v' && spec.maxImages && totalImageCount > spec.maxImages) {
+        throw new Error(
+          `Too many images for image-to-video / 图生视频图片数量超限: max ${spec.maxImages} (current ${totalImageCount})`,
+        );
+      }
+      if (route === 'i2v') validateI2vFrames(model, spec, imageTypes, Boolean(args.image_tail));
+
+      let imageState = {
+        totalImages: totalImageCount,
+        hasFirstFrame: imageTypes.includes('first_frame')
+          || (route === 'i2v' && hasImage && imageTypes.some((t) => !t || t === 'first_frame')),
+        hasLastFrame: imageTypes.includes('last_frame') || Boolean(args.image_tail),
+        hasReferImage: imageTypes.some((t) => t === 'refer_image'),
+      };
+      if (route === 'i2v' && imageState.hasLastFrame && !imageState.hasFirstFrame && !spec.middleFrame) {
+        throw new Error(
+          'Invalid image list: last_frame needs first_frame / 不支持仅尾帧，配置 last_frame 时必须同时有 first_frame。',
+        );
+      }
+      if (route === 'omni' && (imageInputs.length > 0 || args.image_tail)) {
+        imageState = validateOmniImageListRules(args, imageInputs, imageTypes, Boolean(args.image_tail), model, spec, videoState);
+      }
+      if (route === 'omni') validateOmniElementListRules(args, elementIds, imageState, model, spec, voiceIds, videoState);
+      validateVoices(route, model, spec, voiceIds);
+
+      const { duration, resolution, dynamicRange, aspectRatio: requestedAspect, audio, multiShot } = validateSettings(route, model, spec, args, imageState, voiceIds, videoState);
+      if (route === 'omni') validateOmniAudioVideoRules(model, spec, audio, args, multiShot, imageState, videoState);
+
+      const prompt = String(args.prompt || '').trim();
+      if (route === 't2v' && !prompt) {
+        throw new Error('text-to-video requires --prompt / 文生视频须提供 --prompt');
+      }
+      if (route === 'omni' && !prompt) {
+        throw new Error('Omni requires non-empty --prompt / Omni 须提供非空 --prompt');
+      }
+
+      const includeAspect = route === 't2v'
+        || (route === 'omni' && shouldSendOmniAspectRatio(args, imageState, videoState));
+      const aspectRatio = requestedAspect || (includeAspect ? (spec.defaultAspectRatio ?? '16:9') : '');
+      const settings = buildSettings({
+        spec,
+        duration,
+        resolution,
+        dynamicRange,
+        aspectRatio,
+        audio,
+        multiShot,
+        includeAspect,
+      });
+
+      if (route === 't2v') {
+        payload = { prompt, settings };
+        if (voiceIds.length) {
+          const contents = [];
+          appendVoiceContents(contents, voiceIds);
+          payload.contents = contents;
+        }
+      } else if (route === 'i2v') {
+        const contents = [];
+        if (prompt) contents.push({ type: 'prompt', text: prompt });
+        if (spec.middleFrame || spec.framePair) {
+          for (let i = 0; i < imageInputs.length; i++) {
+            contents.push({
+              type: imageTypes[i] || 'first_frame',
+              url: await readMediaAsValue(imageInputs[i]),
+              id: `image_${i + 1}`,
+            });
+          }
+          if (args.image_tail) {
+            contents.push({
+              type: 'last_frame',
+              url: await readMediaAsValue(args.image_tail),
+              id: `image_${imageInputs.length + 1}`,
+            });
+          }
+        } else {
+          contents.push({ type: 'first_frame', url: await readMediaAsValue(imageInputs[0]) });
+          if (args.image_tail) {
+            contents.push({ type: 'last_frame', url: await readMediaAsValue(args.image_tail) });
+          }
+        }
+        if (elementIds.length) {
+          if (!spec.i2vElements) {
+            throw new Error(
+              `Unsupported --element_ids for ${model} / 官网图生视频仅 kling-3.0 的 contents 含 element`,
+            );
+          }
+          if (elementIds.length > 3) {
+            throw new Error(
+              `Too many subjects for image-to-video / 官网：图生视频最多 3 个主体: current ${elementIds.length}`,
+            );
+          }
+          for (let i = 0; i < elementIds.length; i++) {
+            contents.push({
+              type: 'element',
+              element_id: String(elementIds[i]),
+              id: `element_${i + 1}`,
+            });
+          }
+        }
+        appendVoiceContents(contents, voiceIds);
+        payload = { contents, settings };
+      } else {
+        const contents = [];
+        if (prompt) contents.push({ type: 'prompt', text: prompt });
         for (let i = 0; i < imageInputs.length; i++) {
+          const type = imageTypes[i] || 'refer_image';
           contents.push({
-            type: imageTypes[i] || 'first_frame',
+            type,
             url: await readMediaAsValue(imageInputs[i]),
             id: `image_${i + 1}`,
           });
@@ -1053,23 +1283,6 @@ export async function main() {
             id: `image_${imageInputs.length + 1}`,
           });
         }
-      } else {
-        contents.push({ type: 'first_frame', url: await readMediaAsValue(imageInputs[0]) });
-        if (args.image_tail) {
-          contents.push({ type: 'last_frame', url: await readMediaAsValue(args.image_tail) });
-        }
-      }
-      if (elementIds.length) {
-        if (!spec.i2vElements) {
-          throw new Error(
-            `Unsupported --element_ids for ${model} / 官网图生视频仅 kling-3.0 的 contents 含 element`,
-          );
-        }
-        if (elementIds.length > 3) {
-          throw new Error(
-            `Too many subjects for image-to-video / 官网：图生视频最多 3 个主体: current ${elementIds.length}`,
-          );
-        }
         for (let i = 0; i < elementIds.length; i++) {
           contents.push({
             type: 'element',
@@ -1077,44 +1290,17 @@ export async function main() {
             id: `element_${i + 1}`,
           });
         }
+        for (let i = 0; i < videoState.items.length; i++) {
+          const item = videoState.items[i];
+          contents.push({
+            type: item.referType === 'feature' ? 'feature_video' : 'base_video',
+            url: item.url,
+            id: `video_${i + 1}`,
+          });
+        }
+        appendVoiceContents(contents, voiceIds);
+        payload = { contents, settings };
       }
-      appendVoiceContents(contents, voiceIds);
-      payload = { contents, settings };
-    } else {
-      const contents = [];
-      if (prompt) contents.push({ type: 'prompt', text: prompt });
-      for (let i = 0; i < imageInputs.length; i++) {
-        const type = imageTypes[i] || 'refer_image';
-        contents.push({
-          type,
-          url: await readMediaAsValue(imageInputs[i]),
-          id: `image_${i + 1}`,
-        });
-      }
-      if (args.image_tail) {
-        contents.push({
-          type: 'last_frame',
-          url: await readMediaAsValue(args.image_tail),
-          id: `image_${imageInputs.length + 1}`,
-        });
-      }
-      for (let i = 0; i < elementIds.length; i++) {
-        contents.push({
-          type: 'element',
-          element_id: String(elementIds[i]),
-          id: `element_${i + 1}`,
-        });
-      }
-      for (let i = 0; i < videoState.items.length; i++) {
-        const item = videoState.items[i];
-        contents.push({
-          type: item.referType === 'feature' ? 'feature_video' : 'base_video',
-          url: item.url,
-          id: `video_${i + 1}`,
-        });
-      }
-      appendVoiceContents(contents, voiceIds);
-      payload = { contents, settings };
     }
     if (options) payload.options = options;
 
@@ -1123,7 +1309,15 @@ export async function main() {
     console.log(`Query / 查询: ${queryHint} ${result.taskId} [--download]`);
     if (args.wait !== false) {
       console.log();
-      const outPath = await pollAndDownload(API_TASKS, result.taskId, outputDir, { token });
+      const data = await pollTask(API_TASKS, result.taskId, { token });
+      printVideoOutputMeta(data);
+      const url = resultUrlOf(data);
+      if (!url) throw new Error('Task succeeded but missing url / 任务成功但未返回 url');
+      const { mkdir } = await import('node:fs/promises');
+      const { join } = await import('node:path');
+      await mkdir(outputDir, { recursive: true });
+      const outPath = join(outputDir, `${result.taskId}.mp4`);
+      await downloadFile(url, outPath);
       console.log(`\n✓ Done / 完成: ${outPath}`);
     }
   } catch (e) {

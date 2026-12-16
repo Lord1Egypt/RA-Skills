@@ -86,7 +86,11 @@ def _safe_path(root, rel, missing=True):
 def _stamp(st):
     return {
         "size": st.st_size, "mtime_ns": st.st_mtime_ns,
-        "ctime_ns": st.st_ctime_ns, "device": st.st_dev,
+        # Windows stat(path) and fstat(fd) can disagree on the meaning of
+        # ctime. Use the same creation clock for both, retaining file ID,
+        # link count, modification time, size and the post-read path check.
+        "ctime_ns": getattr(st, 'st_birthtime_ns', st.st_ctime_ns) if os.name == 'nt' else st.st_ctime_ns,
+        "device": st.st_dev,
         "inode": st.st_ino, "nlink": st.st_nlink,
     }
 

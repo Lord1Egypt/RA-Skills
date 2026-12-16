@@ -33,6 +33,7 @@ Convert a polished Markdown draft into a ready-to-publish AstroPaper post in the
 ## Inputs
 
 - `source` — Path to the source Markdown article (e.g. `ai-thoughts/docs/260803-ollama-to-llamacpp.md` or `history/docs/260629-luoshenfu-literary-analysis.md`). Required. If the user only names an article, locate it by slug or date.
+- **Which language:** from `ai-thoughts`, sync the English article only; from `history`, sync the Simplified article only.
 - `category` — Blog category: `tech`, `travel`, `photo`, `philosophy`, or `culture`. Optional. Default `tech`.
 - `draft` — `true`/`false`. Optional. Default `false` (published).
 - `featured` — `true`/`false`. Optional. Default `false`.

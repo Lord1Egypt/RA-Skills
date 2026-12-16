@@ -1,7 +1,7 @@
 ---
 name: workflow-setup
 description: Configures GitHub Actions CI/CD workflows for testing, linting, and deployment
-version: 1.10.3
+version: 1.10.6
 triggers:
   - github-actions
   - ci-cd
@@ -182,7 +182,7 @@ To update workflows to latest versions:
 
 ## Related Skills
 
-- `Skill(attune:project-init)` - Full project initialization
+- `Skill(attune:project-init-playbook)` - Full project initialization
 - `Skill(sanctum:pr-prep)` - PR preparation with CI checks
 
 ## Exit Criteria

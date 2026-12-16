@@ -216,7 +216,7 @@ Official documents:
 | Reports, guides, standard documents | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | High-stakes documents where persuasion and narrative craft matter (investor proposals, white papers) | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most document generation well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most document generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for document generation.
 

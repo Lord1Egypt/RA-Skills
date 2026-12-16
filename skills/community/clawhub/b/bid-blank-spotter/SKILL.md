@@ -4,9 +4,9 @@ slug: bid-blank-spotter
 displayName: 标书漏填速查
 display_name: "标书漏填速查"
 display_name_en: "Bid Blank Spotter"
-version: 1.0.0
+version: 1.0.1
 license: MIT
-description: 投标文件发出前的漏填漏项速查工具。你把标书内容粘给本技能（或让它读文件），它按五类检查清单逐项核对：占位符残留、资质证照、商务条款、签署栏、格式规范，出「红/黄/绿」三级检查报告——红色是发出去就废标的漏填，黄色是扣分项，绿色是通过项。只做检查，不代写、不修改原文。
+description: "The last checkpoint before your bid goes out: scans for leftover placeholders, expired certificates, missing clauses, and blank signature blocks — then reports red/yellow/green verdicts. Check only; no rewriting."
 description_zh: "标书发出去之前最后一道保险：逐项查占位符残留、资质过期、条款漏填、签署栏空白，出红黄绿三级检查报告，红色不修完别出标。"
 description_en: "The last checkpoint before your bid goes out: scans for leftover placeholders, expired certificates, missing clauses, and blank signature blocks — then reports red/yellow/green verdicts. Check only; no rewriting."
 summary: 标书出标前漏填漏项速查：五类清单逐项核，红黄绿三级报告。

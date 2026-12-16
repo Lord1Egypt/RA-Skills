@@ -1,8 +1,8 @@
 {
   "id": "hk-horse-racing",
   "name": "HK Horse Racing",
-  "description": "Fetches HKJC race cards from the public racing page, adds WIN/PLA odds when available, filters SB horses, and recommends top picks. Also fetches official race results and dividends.",
-  "version": "1.2.5",
+  "description": "Fetches HKJC race cards, WIN/PLA odds, recommendations, official race results, and dividends in Traditional Chinese, English, or bilingual format.",
+  "version": "1.2.6",
   "tools": [
     {
       "name": "fetchRaceCard",
@@ -23,8 +23,13 @@
           },
           "language": {
             "type": "string",
-            "enum": ["en"],
-            "description": "Output language. Only English supported. Default: 'en'."
+            "enum": ["en", "zh-HK", "bilingual"],
+            "description": "Deprecated compatibility alias. Use locale instead."
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["zh-HK", "en", "bilingual", "zh", "tc", "traditional-chinese", "english"],
+            "description": "Output locale. Default: 'en' for backward compatibility."
           },
           "excludeHorseNos": {
             "type": "array",
@@ -146,6 +151,11 @@
           "raceNo": {
             "type": "number",
             "description": "Optional race number. If omitted, returns all races for that date."
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["zh-HK", "en", "bilingual", "zh", "tc", "traditional-chinese", "english"],
+            "description": "Output locale. Default: 'en' for backward compatibility."
           }
         },
         "required": []

@@ -39,6 +39,14 @@ title:   Hardening a Guest Agent
 
 Then in the story editor: type the title, click into the body, `Ctrl+V`.
 
+To put the same payload back on the clipboard later, without regenerating it:
+
+```sh
+wl-copy -f --type text/html < exports/<article>-medium.html
+```
+
+`--clip` does this at generation time; this is the re-copy command. Report it with the real filename after every run, so the payload can be reused when the clipboard owner dies.
+
 The HTML lands in `exports/` at the repo root, named `<article>-medium.html`. It is gitignored — regenerable. The table PNGs under `imgs/medium-tables/` are **not** gitignored: they are the hosted source, and Medium fetches them by URL. An unchanged table keeps its old bytes across runs, so a committed PNG does not churn.
 
 ## The push gate

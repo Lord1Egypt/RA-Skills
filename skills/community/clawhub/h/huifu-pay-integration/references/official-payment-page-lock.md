@@ -1,8 +1,8 @@
 # 支付官方接口页来源锁
 
-- 基础快照日期：`2026-11-04`
-- 追加接口复核日期：`2026-11-26`
-- 本次单独复核：分润明细查询/下载
+- 基础快照日期：`2026-12-08`
+- 追加接口来源快照日期：`2026-11-26`
+- 追加接口复核日期：`2026-12-08`
 - 页面数：`62`（基础44页；累计追加18页，本轮新增0页）
 - 用途：复核字段、类型、长度、必填条件和接口边界；普通接入回答仍使用对应原子 reference。
 
@@ -35,9 +35,9 @@
 | 聚合交易退款 | https://paas.huifu.com/partners/lightning/api/jytk.md | `aggregation-refund.md` | `ed632a82bcc7d5c706c51f651fdede9e63ef7e359d2f6e2d1195c1185f55225e` |
 | 聚合交易退款查询 | https://paas.huifu.com/partners/lightning/api/jytkcx.md | `aggregation-refund-query.md` | `9775730d9b922e856e36dd5dc3cdbc0cb37d3c29fe11049339bb8cfa3bcd7ee1` |
 | 对账单-v2详细API | https://paas.huifu.com/partners/api/doc/jyjs/api_jyjs_wjcx.md | `aggregation-query-reconciliation.md` | `4ca6260c74f5f74820b645dd58935c777bea007795599bf41e974195dc2fc55f` |
-| H5/PC预下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hosting.md | `hostingpay-preorder-h5-pc.md` | `60381ee32ab1529d05b881b2c944f8c3f130de17a7ad35a44977b166a7986eec` |
-| 支付宝小程序预下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_zfbpreorder.md | `hostingpay-preorder-alipay-mini.md` | `3082194cef49961ec70fde375efd96f8a36f9427d64f9a8cfef325c48a429ef5` |
-| 微信小程序预下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_wxpreorder.md | `hostingpay-preorder-wechat-mini.md` | `d2d91fb6b25a2f6477b5ca1531d7bc4349b4760f63c4033d6e1b307c31ba48f6` |
+| H5/PC预下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hosting.md | `hostingpay-preorder-h5-pc.md` | `155edf12edb912c278985b42d6aa3b7399d39eaca8a4f0d524e470ac21d3d46b` |
+| 支付宝小程序预下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_zfbpreorder.md | `hostingpay-preorder-alipay-mini.md` | `d2828309d31065554a87921e9eac494c0b78d6f91cd71beff386d0e65d5d1597` |
+| 微信小程序预下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_wxpreorder.md | `hostingpay-preorder-wechat-mini.md` | `29c76e1da796be73a0059421ec8fcf1a3bcd51dad06401e53b4e3b90994e984c` |
 | 抖音直连下单 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_dypreorder.md | `hostingpay-preorder-douyin-direct.md` | `2aae00b6db20e91f71720a3e3bbb2c8c424ee1959b3dea4feeac502a9fc5478d` |
 | 托管交易查询 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hostingcx.md | `hostingpay-query-payment-status-query.md` | `43a8d643d66e7657ad0de01544a48a2fd6cecc651960f22235ef886c6ca6bc86` |
 | 托管交易退款 | https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hostingtk.md | `hostingpay-refund.md` | `fe45dca45e8fce7a5caa19eb54196c51715546675abbaa1081984eb768e332cb` |

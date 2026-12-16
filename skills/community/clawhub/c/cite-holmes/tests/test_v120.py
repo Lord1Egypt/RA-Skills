@@ -57,7 +57,7 @@ class TestV120(unittest.TestCase):
         return rc, calls, doc
 
     def test_version_bumped_120(self):
-        self.assertEqual(vr.VERSION, "7.1.0")
+        self.assertEqual(vr.VERSION, "7.5.0")
 
     def test_disk_cache_hit_second_run_zero_calls(self):
         refs = [{"title": "A Paper About X", "doi": "10.1000/cache-hit"}]
@@ -238,7 +238,7 @@ class TestV120Guardrails(unittest.TestCase):
         self.assertEqual(present, {"agentskills_check.py", "check_ta_table.py",
                                    "build_retraction_cache.py", "run_eval.py",
                                    "selfcheck.py", "netcheck.py",
-                                   "run_tests.sh", "build_holdout.py"},
+                                   "run_tests.sh", "build_holdout.py", "bench_external.py"},
                          "tools/ 只应保留白名单公开工具")
 
 

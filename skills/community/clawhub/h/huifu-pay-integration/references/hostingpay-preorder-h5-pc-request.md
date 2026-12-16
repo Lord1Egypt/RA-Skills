@@ -1,6 +1,6 @@
 # H5、PC 预下单请求参数
 
-> 对应接口：`POST /v2/trade/hosting/payment/preorder`，`pre_order_type=1`。本文件覆盖公共请求参数、`data` 顶层字段，以及 `acct_split_bunch`、`hosting_data`、`biz_info` 三组嵌套对象。
+> 对应接口为 `POST /v2/trade/hosting/payment/preorder`，`pre_order_type=1`。本页含普通 H5/PC 和聚合跳转的请求字段。
 
 
 ## 目录
@@ -20,7 +20,7 @@
 |------|--------|------|------|------|------|
 | `sys_id` | 系统号 | String | 32 | Y | 渠道商或商户的 `huifu_id`；渠道商主体传渠道商号，直连商户主体传商户号 |
 | `product_id` | 产品号 | String | 32 | Y | 汇付分配的产品号，例如 `YYZY` |
-| `sign` | 加签结果 | String | 512 | Y | 对整个报文签名 |
+| `sign` | 加签结果 | String | 512 | Y | 由 SDK 按请求合同生成。[官网接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `data` | 请求数据 | JSON | - | Y | 业务请求参数 |
 
 > 强制请求头约束：
@@ -61,6 +61,34 @@
 | `fee_sign` | 手续费场景标识 | String | 32 | N | 微信、支付宝交易时生效；不传时走商户默认费率 |
 | `fee_split_flag` | 是否交易手续费分摊 | String | 1 | N | `Y`=分摊，`N`=不分摊；不传默认 `N` |
 | `fee_flag` | 手续费扣款标志 | String | 1 | N | `1`=外扣，`2`=内扣；默认取控台配置 |
+| `aggre_scene_type` | 聚合跳转标记 | String | 16 | N | 客户端使用聚合预下单跳转时填 `aggr_pre_order` |
+| `app_data` | App 扩展参数集合 | String | 2000 | N | 聚合封装跳转时上送支付宝相关参数，JSON 对象字符串 |
+| `miniapp_data` | 微信小程序扩展参数集合 | String | 2000 | N | 聚合封装跳转时上送微信相关参数，JSON 对象字符串 |
+
+### 聚合跳转请求子字段
+
+下列路径以请求 `data` 为起点。两个集合和 `hosting_data` 处于同一层。普通 H5/PC 收银台可省略聚合标记及这两个集合。官网请求表明确 `app_data`、`miniapp_data`、`hosting_data`、`biz_info` 的值均为 JSON 对象字符串。每个提供的集合在 SDK 边界各序列化一次。[H5/PC 请求参数](https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hosting.md)
+
+| 参数 | 中文名 | 类型 | 长度 | 必填 | 说明 |
+|------|--------|------|------|------|------|
+| `app_data.appid` | 支付宝小程序 ID | String | 32 | N | 托管支付宝小程序时上送 |
+| `app_data.app_schema` | 小程序返回码 | String | 100 | N | 需要支付后返回 App 时必填。地址中 `+/?%#&=` 需编码，传入长度限 100 字符 |
+| `app_data.private_info` | 私有信息 | String | 255 | N | 对应异步通知、主动查询中的 `remark` |
+| `miniapp_data.seq_id` | 应用 ID | String | 64 | N | 自有渠道使用同主体小程序托管并发布后取得的应用 ID。省略时默认斗拱收银台，使用微信插件时省略 |
+| `miniapp_data.private_info` | 私有信息 | String | 255 | N | 对应异步通知、主动查询中的 `remark` |
+| `miniapp_data.need_scheme` | 是否生成跳转码 | String | 1 | Y | 提供此集合时必填。App、短信、邮件、外部网页或微信内需 Scheme 拉起汇付小程序时填 `Y`，汇付微信插件支付填 `N` |
+
+下例节选请求 `data` 中的四个对象字符串。客户端支持支付宝与汇付微信插件，同时上送可选的买家校验配置。
+
+```json
+{
+  "hosting_data": "{\"project_id\":\"<PROJECT_ID>\",\"project_title\":\"示例收银台\"}",
+  "aggre_scene_type": "aggr_pre_order",
+  "app_data": "{\"app_schema\":\"sampleapp%3A%2F%2Freturn\"}",
+  "miniapp_data": "{\"need_scheme\":\"N\"}",
+  "biz_info": "{\"payer_check_wx\":{\"real_name_flag\":\"N\"}}"
+}
+```
 
 ## `trans_type` 支持值
 
@@ -118,7 +146,7 @@
 `hosting_data` 实现约束：
 
 - `project_id` 必须来自合作伙伴控台里真实创建并留存的托管项目号。
-- 指定单一 `trans_type` 时，建议显式传 `request_type`，避免默认按 PC 页面处理。
+- 指定 `trans_type`（含英文逗号分隔的多个值）时，须同时传 `hosting_data.request_type`。
 - `callback_url` 仅作前端回跳地址，不可作为支付成功依据。
 
 ## `biz_info`
@@ -156,7 +184,6 @@
 ## 实现备注
 
 - `acct_split_bunch`、`hosting_data`、`biz_info` 在官方文档中都属于“字符串承载 JSON”类型，传参时不要直接把对象塞给 SDK。
-- `request_type` 实际上用于区分 PC 页面版和 H5 页面版；如果已经指定了单一 `trans_type`，建议显式传值，避免汇付侧按默认 PC 逻辑处理。
 - `person_payer.cert_no`、后文的 `largeamt_data.bank_card_no` 都涉及加密，接入时应复用 base skill 中的 RSA 工具链。
 
 ## 2026-10-08 字段复核

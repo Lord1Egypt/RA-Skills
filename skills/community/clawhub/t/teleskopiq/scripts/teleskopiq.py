@@ -28,6 +28,7 @@ class QuestionPending(APIError):
         super().__init__("AI needs an answer; resume this script with --call-id and --answer.")
 
 
+PARTS_FIELDS = "id heading body bullets { id text keywords sourceExcerpt } syncedBodyHash syncedBulletsHash updatedAt"
 SCRIPT_FIELDS = """
     id title content status { name } createdAt updatedAt scheduledFor publishedAt
     activeCheckpointId activeMessageId activeVersionId showForwardMessages
@@ -35,6 +36,7 @@ SCRIPT_FIELDS = """
     thumbnailIdeas { text visual } thumbnails { url idea ideaIndex }
     thumbnailAssets { url mimeType } thumbnailsGenerated
     comments { id type text status selectedText contextBefore contextAfter createdAt updatedAt resolvedAt lastAppliedAt }
+    parts { """ + PARTS_FIELDS + """ }
 """
 STYLE_FIELDS = """
     id channelName channelDescription targetAudience tone speakers signature_phrases structure
@@ -43,10 +45,10 @@ STYLE_FIELDS = """
     channelMetrics { wpm { avg median p90 sampleCount } videoLength { avgSeconds sampleCount } computedAt }
 """
 HISTORY_FIELDS = """
-    id role content files { uri mimeType name } createdAt archivedAt checkpointId
+    id role content model files { uri mimeType name } createdAt archivedAt checkpointId
     agentQuestion { callId question options allowCustom answer answeredAt }
 """
-VERSION_FIELDS = "id content author createdAt source kind checkpointId parentVersionId messageId"
+VERSION_FIELDS = "id content author createdAt source kind model checkpointId parentVersionId messageId"
 EVENT_FIELDS = """
     type text reply script thought title patches { search replace } error
     question options allowCustom callId memoryUpdated memoryUpdates
@@ -73,6 +75,9 @@ OPERATIONS = {
     "remove-asset": "mutation($id: String!, $url: String!) { removeScriptThumbnailAsset(id: $id, assetUrl: $url) { success } }",
     "ideas": "subscription { ideasJob { type text error result { ideas } } }",
     "script-ideas": "subscription($id: String!) { scriptIdeasJob(scriptId: $id) { type text error result { ideas } } }",
+    "generate-outline": "mutation($scriptId: String!, $prompt: String!, $recordInChat: Boolean) { generateScriptOutline(scriptId: $scriptId, prompt: $prompt, recordInChat: $recordInChat) { title reply content parts { " + PARTS_FIELDS + " } } }",
+    "sync-from-outline": "mutation($scriptId: String!, $parts: [ScriptPartInput!], $currentScript: String, $expandAll: Boolean) { syncScriptFromOutline(scriptId: $scriptId, parts: $parts, currentScript: $currentScript, expandAll: $expandAll) { content updatedPartIds updatedSections generatedWithAi parts { " + PARTS_FIELDS + " } } }",
+    "sync-from-script": "mutation($scriptId: String!, $currentScript: String, $parts: [ScriptPartInput!], $partIds: [String!], $force: Boolean) { syncOutlineFromScript(scriptId: $scriptId, currentScript: $currentScript, parts: $parts, partIds: $partIds, force: $force) { syncedPartIds cached parts { " + PARTS_FIELDS + " } updatedParts { " + PARTS_FIELDS + " } } }",
     "chat": """subscription(
         $id: String!, $message: String!, $content: String, $history: [ChatHistoryInput!]!,
         $files: [FileInput], $tool: AgentToolResponseInput, $comments: [ScriptCommentInput!],
@@ -411,6 +416,34 @@ def run(client, args):
         return client.op(command, {"id": sid, "url": args.url})
     if command == "ideas":
         return client.terminal("script-ideas" if sid else "ideas", "scriptIdeasJob" if sid else "ideasJob", {"id": sid} if sid else {})
+    if command == "generate-outline":
+        client.op("style")
+        if not sid:
+            sid = client.create(args.title)["id"]
+        result = client.op("generate-outline", {
+            "scriptId": sid, "prompt": args.prompt, "recordInChat": bool(args.record_in_chat),
+        }, long=True)["generateScriptOutline"]
+        return {"scriptId": sid, **result}
+    if command == "sync-from-outline":
+        variables = {"scriptId": sid, "expandAll": bool(args.expand_all)}
+        if args.parts_file:
+            variables["parts"] = json_file(args.parts_file)
+        content = content_arg(args)
+        if content is not None:
+            variables["currentScript"] = content
+        result = client.op("sync-from-outline", variables, long=True)["syncScriptFromOutline"]
+        return {"scriptId": sid, **result}
+    if command == "sync-from-script":
+        variables = {"scriptId": sid, "force": bool(args.force)}
+        if args.parts_file:
+            variables["parts"] = json_file(args.parts_file)
+        if args.part_id:
+            variables["partIds"] = args.part_id
+        content = content_arg(args)
+        if content is not None:
+            variables["currentScript"] = content
+        result = client.op("sync-from-script", variables, long=True)["syncOutlineFromScript"]
+        return {"scriptId": sid, **result}
     if command in {"chat", "ai-write"}:
         # Fetch style before creating a new record so auth/schema errors leave no orphan script.
         client.op("style")
@@ -450,21 +483,29 @@ def parser():
     p.add_argument("--limit", type=int, default=20)
     script_commands = ("get-script", "update-script", "delete-script", "set-comments", "history", "versions",
                        "save-version", "restore-version", "revert-checkpoint", "schedule", "auto-schedule",
-                       "generate-metadata", "generate-thumbnails", "select-thumbnail", "save-asset", "remove-asset", "chat")
+                       "generate-metadata", "generate-thumbnails", "select-thumbnail", "save-asset", "remove-asset",
+                       "sync-from-outline", "sync-from-script", "chat")
     parsers = {}
     for name in script_commands:
         parsers[name] = sub.add_parser(name)
         parsers[name].add_argument("--script-id", required=True)
-    for name in ("create-script", "ai-write", "full-flow", "ideas"):
+    for name in ("create-script", "generate-outline", "ai-write", "full-flow", "ideas"):
         parsers[name] = sub.add_parser(name)
         if name != "create-script":
             parsers[name].add_argument("--script-id")
-    for name in ("create-script", "update-script", "ai-write", "full-flow"):
+    for name in ("create-script", "update-script", "generate-outline", "ai-write", "full-flow"):
         parsers[name].add_argument("--title", required=name == "create-script")
-    for name in ("create-script", "update-script", "save-version", "full-flow"):
+    for name in ("create-script", "update-script", "save-version", "sync-from-outline", "sync-from-script", "full-flow"):
         group = parsers[name].add_mutually_exclusive_group()
         group.add_argument("--content")
         group.add_argument("--content-file")
+    parsers["generate-outline"].add_argument("--prompt", required=True)
+    parsers["generate-outline"].add_argument("--record-in-chat", action="store_true")
+    for name in ("sync-from-outline", "sync-from-script"):
+        parsers[name].add_argument("--parts-file", help="JSON ScriptPartInput array")
+    parsers["sync-from-outline"].add_argument("--expand-all", action="store_true")
+    parsers["sync-from-script"].add_argument("--part-id", action="append", help="Part ID to sync, repeatable")
+    parsers["sync-from-script"].add_argument("--force", action="store_true")
     parsers["update-script"].add_argument("--input-file", help="JSON UpdateScriptInput fields")
     for name in ("update-script", "schedule", "auto-schedule", "full-flow"):
         parsers[name].add_argument("--status", choices=STATUSES)
@@ -508,7 +549,7 @@ def validate_args(args):
     if args.timeout <= 0:
         raise APIError("--timeout must be positive")
     sid = getattr(args, "script_id", None)
-    if args.command in {"ai-write", "full-flow"} and not sid and not args.title:
+    if args.command in {"generate-outline", "ai-write", "full-flow"} and not sid and not args.title:
         raise APIError("Provide --title or an existing --script-id")
     if getattr(args, "call_id", None) or getattr(args, "answer", None) is not None:
         if not sid or not args.call_id or not (args.answer or "").strip():
@@ -537,11 +578,11 @@ def validate_args(args):
     if args.command == "search-scripts" and args.limit <= 0:
         raise APIError("--limit must be positive")
     # Read local inputs before creating any remote records.
-    for field in ("input_file", "comments_file", "pacing_file", "files_json", "selection_file", "variables_file"):
+    for field in ("input_file", "comments_file", "parts_file", "pacing_file", "files_json", "selection_file", "variables_file"):
         path = getattr(args, field, None)
         if path:
             value = json_file(path)
-            expected = list if field in {"comments_file", "files_json"} else dict
+            expected = list if field in {"comments_file", "parts_file", "files_json"} else dict
             if not isinstance(value, expected):
                 raise APIError(f"--{field.replace('_', '-')} must contain a JSON {expected.__name__}")
             if field == "selection_file" and not all(isinstance(value.get(key), str) for key in ("selection", "before", "after")):

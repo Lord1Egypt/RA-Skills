@@ -32,6 +32,12 @@ metadata:
 | [`srezai-eval`](../srezai-eval/SKILL.md) | воспроизводимая оценка качества поиска |
 | [`srezai-china-sourcing`](../srezai-china-sourcing/SKILL.md) | поставщики и закупки в Китае |
 | [`srezai-visibility`](../srezai-visibility/SKILL.md) | видимость в ответах AI: AEO/GEO-аудит |
+| [`srezai-workflow`](../srezai-workflow/SKILL.md) | навигатор: какой сценарий под какую задачу |
+| [`srezai-workflow-seo-audit`](../srezai-workflow-seo-audit/SKILL.md) | технический SEO-аудит с доказательствами |
+| [`srezai-workflow-competitors`](../srezai-workflow-competitors/SKILL.md) | матрица конкурентов с источниками |
+| [`srezai-workflow-lead-gen`](../srezai-workflow-lead-gen/SKILL.md) | компании и публичные контакты |
+| [`srezai-job-search`](../srezai-job-search/SKILL.md) | поиск работы: вакансии, отбор, сопроводительное |
+| [`srezai-job-market`](../srezai-job-market/SKILL.md) | рынок труда: спрос и зарплаты по срезу |
 
 ## Как позвать: MCP → CLI → REST
 
@@ -41,14 +47,22 @@ metadata:
 
 Каналы и таблица — [references/how-to-call.md](references/how-to-call.md).
 
+## Проверка установки (safe-режим)
+
+Рассчитан на пакет `0.12.0`. Не уверен, что установлен:
+
+- один дешёвый вызов (1 кредит) из таблицы ниже; сработал — работай дальше;
+- нет — **safe-режим**: только `web_search` + `read_url`, шаги навыка пропусти,
+  причину скажи пользователю. Не долби сломанный вызов и не выдумывай параметры.
+
 ## Ключ, пробный режим, оплата
 
 - Без ключа работают только `search`, `read`, `transcript` — 25 запросов в сутки
   на IP. Остальные команды требуют ключ.
 - Ключ: `SREZAI_API_KEY` или `~/.config/srezai/config.json` (chmod 600).
   Никогда не вставляй ключ в чат, в файлы скиллов и в коммиты.
-- Новый агентский аккаунт: `srezai register --email you@example.com` → ключ
-  (показывается один раз), 20 стартовых кредитов и ссылка на оплату без входа.
+- Новый аккаунт: `srezai register --email you@example.com` → ключ
+  (один раз), 20 стартовых кредитов и ссылка на оплату без входа.
 - `srezai boot` — ключ, режим, база и потолок бюджета одним JSON;
   `srezai whoami` — только ключ и адрес. Баланс и квота — MCP `get_usage`
   (бесплатно) или кабинет.
@@ -100,4 +114,4 @@ metadata:
 
 ## Версия
 
-Скиллы 0.8.2. CLI `srezai` 0.1.2+ (`status`/`error_code`, `boot`); старее — `npx srezai-cli@latest`.
+Скиллы 0.12.0. CLI `srezai` 0.1.2+ (`status`/`error_code`, `boot`); старее — `npx srezai-cli@latest`.

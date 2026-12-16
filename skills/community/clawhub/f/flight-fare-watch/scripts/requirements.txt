@@ -1,0 +1,5 @@
+# Runtime dependencies for scripts/watch.py.
+# The core adapter needs only these. Duffel and Travelpayouts use urllib and need a token, not a package.
+fast-flights>=3.1.0
+# fast-flights 3.1.0 imports typing_extensions but does not declare it. On Python 3.13+ the import fails without this line.
+typing_extensions>=4.12

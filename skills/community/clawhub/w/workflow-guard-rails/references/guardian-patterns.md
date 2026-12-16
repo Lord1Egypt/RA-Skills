@@ -1,105 +1,29 @@
-# Guardian Patterns — Detailed Reference
+# Guardian Patterns — Evidence and Decisions
 
-English reference for the seven guards. Loaded by `workflow-guardian` SKILL.md. Do not embed in SKILL.md.
+Use these patterns to interpret material supplied in the task. Keep a clear distinction between an observed outcome, a proposed action, and permission to act.
 
----
+| Guard | Useful evidence | Decision when evidence is insufficient |
+|---|---|---|
+| 1. Pre-execution | Required inputs, owner-approved scope, acceptance criteria, stable action key | Hold. Name the missing prerequisite. |
+| 2. Checkpoint | Last verified state, evidence ID, intended next step | Hold recovery at the last verified safe state. |
+| 3. Side-effect queue | Proposed destination or scope, independent validation result, separate permission | Report the action as pending; do not dispatch it. |
+| 4. Retry budget | Attempt count, explicit budget, evidence of the preceding outcome | Keep replay on hold if the budget or previous outcome is unknown. |
+| 5. Result validation | Results from an independent check tied to the same artifact or action | Hold if assertions fail or evidence belongs to another artifact. |
+| 6. Audit and drift | Verified outcomes, approved decisions, last successful comparable baseline | Report gaps; do not manufacture a trend from missing or failed runs. |
+| 7. Failure-rule draft | Confirmed failure, supported cause, recurrence evidence | Return a draft only. If the cause is unknown, say so. |
 
-## Pattern 1: Pre-execution check (guard #1)
+## Example: uncertain delivery
 
-Before any execution, verify:
-- **Input completeness**: all required fields present and non-empty
-- **Permissions**: the calling context is allowed to use the tools it requests
-- **Success criteria**: what "done" means is explicitly defined, not assumed
-- **Idempotency key**: a stable key that prevents the same task from running twice
+A checkpoint says a delivery was attempted, but the response was lost. The checkpoint proves an attempt, not delivery. Review evidence already supplied by the owner. Without an authoritative outcome, report **hold** and keep any replay pending. If delivery is confirmed, mark the original effect as complete. If non-delivery is confirmed, reassess retry budget and authorization before reporting eligibility.
 
-If any check fails, stop and report. Do not guess or substitute defaults.
+## Example: empty success
 
----
+An aggregate report expects five completed items; an independent count shows zero. Equality between two empty lists cannot satisfy an expectation of substantive output. Mark validation failed and show which assertion was not met. If the same confirmed failure recurs, note eligibility for separate rule review rather than changing standing policy.
 
-## Pattern 2: Checkpointing (guard #2)
+## Example: baseline after a missed run
 
-Split long tasks at irreversible boundaries:
-- Before a write, before a send, before a delete — emit a checkpoint
-- Each checkpoint records: what was done, what evidence supports it, what the next step is
-- On failure, resume from the last checkpoint rather than restarting from zero
+The last slot failed before verification. The owner supplied one earlier successful run using the same metric definition. Use that successful run as the baseline and keep the failed slot visible as a separate operational gap. If no comparable successful baseline was supplied, report that drift cannot be assessed.
 
-This converts "unrecoverable mid-task crash" into "resume from checkpoint."
+## Draft failure rule fields
 
----
-
-## Pattern 3: Side-effect queue (guard #3)
-
-External actions never fire directly from a success signal.
-
-```
-workflow produces output
-  → output enters validation
-    → validation passes
-      → side-effect queue releases the action
-    → validation fails
-      → action stays queued, rebirth triggered
-```
-
-The queue is what prevents broken or empty output from reaching users, customers, or other systems.
-
----
-
-## Pattern 4: Retry budget (guard #4)
-
-- On failure, rebirth the whole unit — never patch a corrupted fragment locally
-- Cap retries at a budget (e.g. 3)
-- Exhausting the budget → report failure, stop, wait for human
-- Idempotency key ensures a retry does not duplicate an external write
-
----
-
-## Pattern 5: Result validation (guard #5)
-
-The core guard. "The tool call returned successfully" is NOT "the task is done."
-
-Two-layer check:
-1. **Model self-check**: force the model to output verifiable counts + assertions. The act of counting exposes self-delusion.
-2. **Code independent check**: re-verify the key invariants in code. Catches the model lying about its own numbers.
-
-**Boundary trap**: when asserting `A == B`, also assert `A > 0`. Otherwise `A == B == 0` passes but is clearly broken.
-
-Example invariants by workflow:
-| Workflow | Key invariants |
-|---|---|
-| Report generation | field completeness, length limits, format contract |
-| Agent tool call | JSON schema, required fields, type correctness |
-| Code generation | AST parses, lint passes, types consistent |
-| Translation | paragraph count, key terms preserved, length ratio |
-| Content scoring | category in legal set, confidence in range, citation in source |
-
----
-
-## Pattern 6: Audit log (guard #6)
-
-Record after every run:
-- Steps taken and their checkpoints
-- Evidence for each step
-- Human confirmations (what was approved, by whom, when)
-- Changes made
-
-Judge compliance across runs, not on a single run. Track the compliance rate **across runs**. A single deviation in one run is an early warning; a trend across runs is an escalation. Catching drift at the first deviation prevents the "looks fine every day, then suddenly collapses" path.
-
----
-
-## Pattern 7: Rule accumulation (guard #7)
-
-When a failure mode is confirmed, capture it into the staging file (`~/.workbuddy/ERROR-PLAYBOOK.staging.md`) immediately — in the same run. Staging is a reversible draft, not an approval-free authoritative write: requiring a human at capture time is what starved the rule library for two months, so capture stays immediate but every promotion to `~/.workbuddy/ERROR-PLAYBOOK.md` still passes the promotion gate. Staging is not the authoritative store — a staged entry reaches the authoritative file only when the failure recurs (count >= 2) or a human confirms the rule.
-
-Recurring issues (e.g. a summary field that keeps exceeding length) should become permanent guards, not one-off fixes. The guardian's rule set grows from real failures, not from speculation — and from proven failures, not single unreviewed observations.
-
----
-
-## Generalization formula
-
-Any LLM output entering downstream consumption must pass:
-1. Force model self-check + verifiable counts/assertions
-2. Code independently verifies key invariants
-3. Any failure → rebirth (no local patch)
-4. Retry budget exhausted → escalate to human
-
-This applies to reports, agent tool calls, code generation, translation, and content scoring alike.
+Symptom; confirmed evidence; cause or unknown; proposed prevention; observed recurrence count; eligibility for separate review. For eligibility, require recurrence of the same failure or explicit human confirmation. Preserve the distinction between a draft and an approved standing rule.

@@ -2,14 +2,8 @@
 slug: data-ai-daily-brief
 displayName: Data AI Daily Brief
 name: data-ai-daily-brief
-version: "5.0.10"
-description: >
-  Turn any industry into a daily intelligence briefing. An AI agent searches,
-  filters, writes, and delivers structured daily briefs to 9 channels — with
-  machine-checked formatting and a business review gate. Ships with a Data+AI
-  profile out of the box; switch to any domain via config.
-  中文摘要：行业日报生成器——AI agent 搜索、筛选、编写并投递结构化每日简报至 9 个渠道，
-  含机器格式校验与业务评审门禁。触发词：行业日报、每日情报简报、自动日报、daily brief.
+version: "5.1.0"
+description: "Turn any industry into a daily intelligence briefing. An AI agent searches, filters, writes, and delivers structured daily briefs to 9 channels — with machine-checked formatting and a business review gate. Ships with a Data+AI profile out of the box; switch to any domain via config. 中文摘要：行业日报生成器——AI agent 搜索、筛选、编写并投递结构化每日简报至 9 个渠道， 含机器格式校验与业务评审门禁。触发词：行业日报、每日情报简报、自动日报、daily brief."
 description_zh: "行业日报生成器：将任意行业转为每日情报简报，AI agent 搜索、筛选、编写并投递至 9 个渠道，含机器格式校验与业务评审门禁；自带 Data+AI 配置，可切换任意领域。"
 not_for:
   - One-off research reports or market analysis (daily recurring briefs focus)
@@ -199,6 +193,7 @@ After all detailed fields, every item must carry one line: `> 企微摘要：one
 Rules:
 - Semantic compression of the whole item, **≤120 chars**.
 - A standalone, self-contained complete sentence.
+- **Report the event, not the artifact.** Never open with meta-narration such as "official blog states…", "the release notes describe…", "according to the announcement…". State what changed and why it matters; the source line above already carries provenance. This matters most for platform release notes, which invite "the release notes say…" phrasing.
 - No links, no source labels.
 - **Markdown only** — never rendered in the HTML output.
 
@@ -209,7 +204,9 @@ Rules:
 - **Rank by importance, differentiate by channel.** Wider search means more candidates — rank strictly by real industry impact > source authority > topic heat; never lower the bar because more sources appeared.
 - **WeChat concise version:** keep section caps (A≤3, B≤6, C≤5, D≤4, E≤3); pick only the most important items.
 - **HTML full version:** sections may relax by 2–3 items (A still ≤3, B≤8, C≤7, D≤6, E≤5).
-- Professional, concise, restrained tone. Every item must have source, summary, and impact judgment. Total 10–14 items (Monday 14–20). Never fabricate data.
+- Professional, concise, restrained tone. Every item must have source, summary, and impact judgment. Total 8–12 items (Monday ≤12). Never fabricate data.
+  - The 8–12 cap is derived, not arbitrary: a WeChat Work markdown message is capped at 4096 bytes, and each item costs roughly 250–300 bytes for its headline plus summary. Beyond ~14 items the channel silently truncates item summaries, so the selection cap sits below that threshold instead of relying on truncation.
+  - Empty sections are correct output, not a defect. C (Views & Research) and D (Capital & Corporate) run on a monthly rhythm and will often be empty in a daily window; leave them empty rather than lowering their admission bar. Relevance governs admission — never fill a section to balance the brief.
 
 ### Step 4: Generate Output Files [Deterministic + LLM]
 
@@ -225,7 +222,7 @@ Rules:
 
 ### Step 4.5: Format Pre-flight (machine self-check, mandatory) [Deterministic]
 
-⚠️ **Run immediately after generating the MD. Must print three counts + all assertions. No output = fail = return to Step 3 and regenerate.** Do the counts with actual `grep -c`, never by eye.
+⚠️ **Run immediately after generating the MD. Must print the counts + all assertions. No output = fail = return to Step 3 and regenerate.** Do the counts programmatically (Python `re` over the file), never by eye and never by shell `grep` — this runs on Windows where `grep` may be absent and Chinese paths break `find`/`ls`.
 
 ```
 📐 Format pre-flight
@@ -245,7 +242,11 @@ Rules:
 - verdict char count = X (≤120)                                        ✅ / ❌
 - WeChat-summary char count: each ≤120                                 ✅ / ❌
 - field-name compliance (per section, four required fields, no invented field names) ✅ / ❌
+  - Check section by section against the template. A: `**来源：**` + `**摘要：**` + `**为什么对数据平台重要：**` + `> 企微摘要：`; B: `**摘要：**` + `**对数据平台的影响：**`; C: `**核心观点：**` + `**映射到数据平台的判断：**`; D: `**核心数据：**` + `**摘要：**` + `**对数据平台的影响：**`; E: `**为什么值得继续看：**` + `**需要等待什么信号确认：**`. A global "field exists somewhere" check is not sufficient — it misses one section borrowing another's field name.
 - field order: source line first after title, WeChat-summary line last ✅ / ❌
+- source-URL reuse: the same source URL may support at most 3 items within one section (each mapping to a different anchor on a release-notes / roundup page), and never appears as the source line of items in two different sections ✅ / ❌
+- WeChat budget (run the actual push script's summary extractor, do not estimate): summary ≤4096 bytes AND headline count == summary count ✅ / ❌
+  - If over budget, cut items by importance before regenerating. Never let the channel's own truncation decide what the reader loses.
 - conclusion: ✅ pass → Step 5 / ❌ fail → regenerate
 ```
 
@@ -273,7 +274,7 @@ Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-
 **Global:** 📦 **Slack** (`send_slack.py`), 📦 **Discord** (`send_discord.py`), 📦 **Telegram** (`send_telegram.py`), 📦 **Microsoft Teams** (`send_teams.py`).
 **Universal:** 📦 **Email** (`send_email.py`, SMTP), ✅ **GitHub Pages** (`deploy_github.py`, auto-archives history). **⚠️ Public-exposure warning: deploying to GitHub Pages publishes the generated report to a publicly accessible URL (and auto-archives it in history). Before deploying, confirm with the user that the report content is safe to make public; do not publish drafts containing confidential/unpublished information.**
 
-> **Encoding note (Windows):** under a GBK locale, running the push script directly can raise `UnicodeEncodeError` on emoji output and crash a channel mid-print. Run with `PYTHONIOENCODING=utf-8 python -X utf8 <script>` or add `sys.stdout.reconfigure(encoding='utf-8')` at the top of the entry script. If some channels fail, re-push only the failed channel with `--force` to avoid duplicate sends.
+> **Encoding note (Windows):** under a GBK locale, running the push script directly can raise `UnicodeEncodeError` on emoji output and crash a channel mid-print. Run with `PYTHONIOENCODING=utf-8 python -X utf8 <script>` or add `sys.stdout.reconfigure(encoding='utf-8')` at the top of the entry script. If a channel fails, confirm that delivery did not occur and that the cause is resolved before retrying that channel only. An unconfirmed outcome must not be forced.
 
 ## Hard Rules
 
@@ -301,7 +302,7 @@ Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-
 | A single source is unavailable | Skip it, continue other searches, note "⚠️ {source} unreachable" |
 | All candidates fail review | Output the review detail, do not push, await user decision |
 | Candidates severely insufficient (A–D total < 5) | Expand search first; if still short, demote borderline items to E (tagged 【Demoted】); if still short, report and pause for user decision |
-| Push fails (webhook timeout / 403) | Retry once; if it still fails, save files to workspace and notify user to push manually |
+| Push times out or returns 403 | A timeout can mean delivery succeeded; reconcile the named channel before replay and retry only if non-delivery is confirmed. Treat 403 as a permission failure and save the payload without retrying |
 | Config missing | Generate defaults via `scripts/init_config.py`, then continue |
 | HTML template missing | Generate Markdown only, skip HTML, state so in output |
 | File detection with non-ASCII (e.g. Chinese) filenames | Use Python os.path.exists / os.path.getsize or the file-search tool; never use `find` or `ls -la`, since Windows find.exe misreports Chinese paths and yields false "file missing" results |

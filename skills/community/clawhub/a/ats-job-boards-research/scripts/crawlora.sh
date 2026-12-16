@@ -63,6 +63,8 @@ case "$path" in
   /jobs/gem/board) route_allowed=true ;;
   /jobs/greenhouse/board) route_allowed=true ;;
   /jobs/greenhouse/job) route_allowed=true ;;
+  /jobs/gupy/board) route_allowed=true ;;
+  /jobs/gupy/job) route_allowed=true ;;
   /jobs/hiring-signals) route_allowed=true ;;
   /jobs/icims/board) route_allowed=true ;;
   /jobs/icims/job) route_allowed=true ;;

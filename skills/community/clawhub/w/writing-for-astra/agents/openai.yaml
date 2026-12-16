@@ -1,4 +1,4 @@
 interface:
   icon_small: assets/icon.png
   display_name: "Writing for Astra"
-  short_description: "Write focused instructions for GPT-6 Astra"
+  short_description: "Write focused instructions for GPT-6.3 Astra"

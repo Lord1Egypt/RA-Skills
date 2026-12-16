@@ -1,0 +1,12 @@
+interface:
+  display_name: "小红书评论采集与导出｜笔记评论 / 一级评论 / 楼中楼 / 评论正文 / 作者 / 时间 / 点赞 / 回复 / 用户反馈 / Excel 导出"
+  short_description: "导出小红书笔记评论及可获取的楼中楼，保留原话、来源和回复关系。"
+  default_prompt: "使用 $xiaohongshu-note-comment-export 采集我提供的小红书笔记评论，包括接口返回的楼中楼，保留回复关系并导出评论明细表，说明未采完整的部分。"
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "ai-tool-center"
+      description: "小题 MCP：解析小红书笔记并分页采集评论"
+      transport: "streamable_http"
+      url: "https://middle-aitool.gbotai.cn/mcp"

@@ -179,7 +179,7 @@ Make your game feel polished:
 | Individual assets and small sets | `chat_mode="agent"` (defaults to the `"core"` tier) |
 | Full game concepts, complex world building, style-consistent asset fleets | `chat_mode="agent", chat_tier="max"` |
 
-**The core tier is the default and handles most game asset generation well**, balanced speed and depth. **Upgrade to `chat_tier="max"`** when quality disappoints or the work is genuinely complex: just re-run the same prompt with `chat_tier="max"`.
+**The core tier is the default and handles most game asset generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
 Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for game asset generation.
 

@@ -10,6 +10,13 @@ function temp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-app-stan
 function write(root, file, data) { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), typeof data === 'string' ? data : JSON.stringify(data)); }
 const run = (script, args, options = {}) => spawnSync(process.execPath, [path.join(base, 'scripts', script), ...args], { encoding: 'utf8', ...options });
 
+test('offline CI rule inventory needs no project and exposes each rule once', async () => {
+  const { TRAPS } = await import('../scripts/ci-traps.mjs');
+  const result = run('audit.mjs', ['--list-ci-rules']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split(/\r?\n/), TRAPS.map(rule => rule.severity + ' ' + rule.id));
+});
+
 test('walk keeps ignored local configuration and skips generated directories', async () => {
   const { walk } = await import('../scripts/core.mjs');
   const root = temp();
@@ -926,5 +933,37 @@ test('PR-only repositories report the absent release path without claiming offli
     assert.deepEqual(report.workflowCoverage.pullRequest, ['.github/workflows/ci.yml']);
     assert.ok(report.ciFindings.some(f => f.id === 'workflow-release-missing'));
     assert.ok(!report.ciFindings.some(f => f.id === 'workflow-pull-request-missing'));
+  } finally { fs.rmSync(root, {recursive: true, force: true}); }
+});
+
+test('review rejects malformed reports and still accepts schema 2 release IDs', () => {
+  const root = temp();
+  try {
+    const audit = path.join(root, 'audit.json'), review = path.join(root, 'review.json');
+    const valid = { schemaVersion: 2, project: root, mode: 'online', collectionComplete: true,
+      changes: [{framework: 'electron', tag: 'v1.0.0'}] };
+    for (const patch of [{collectionComplete: 'false'}, {changes: [{}]}, {changes: [null]},
+      {project: ''}, {errors: {}}, {changes: [{framework: 'electron', tag: ' ' }]}]) {
+      write(root, 'audit.json', {...valid, ...patch});
+      const result = run('review-baseline.mjs', [audit, review, '--confirm-reviewed']);
+      assert.equal(result.status, 1, JSON.stringify(patch));
+      assert.doesNotMatch(result.stderr, /TypeError/);
+      assert.equal(fs.existsSync(review), false);
+    }
+    write(root, 'audit.json', valid);
+    assert.equal(run('review-baseline.mjs', [audit, review, '--confirm-reviewed']).status, 0);
+    const baseline = JSON.parse(fs.readFileSync(review, 'utf8'));
+    assert.deepEqual(baseline.reviewedChangeIds, ['electron:v1.0.0']);
+    const check = () => run('audit.mjs', [root, '--ci-only', '--offline', '--json', '--since-baseline', review]);
+    write(root, 'review.json', {...baseline, schemaVersion: 2});
+    const result = check();
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(JSON.parse(result.stdout).baseline.path, review);
+    for (const data of ['null', {...baseline, reviewedChangeIds: [null]}, {...baseline, reviewedChangeIds: ['bad']}]) {
+      write(root, 'review.json', data);
+      const rejected = check();
+      assert.equal(rejected.status, 1);
+      assert.match(rejected.stderr, /基线格式/);
+    }
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });

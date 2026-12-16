@@ -1,0 +1,16 @@
+appId: top.example.textdiff
+productName: TextDiff
+directories:
+  output: dist-electron
+files:
+  - electron/**
+  - "!electron/*.test.js"   # don't ship tests into the asar
+  - package.json
+extraResources:             # static export + tray icon live in resources/, NOT the asar
+  - from: out
+    to: out                 # -> process.resourcesPath/out   (OUT_DIR)
+  - from: build/icon.png
+    to: icon.png            # -> process.resourcesPath/icon.png (ICON_PATH)
+win:
+  target: dir               # unpacked folder: runs TextDiff.exe directly, fast startup
+  icon: build/icon.png

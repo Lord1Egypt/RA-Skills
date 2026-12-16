@@ -15,7 +15,7 @@ metadata:
   author: perk-net
   version: 1.3.6
   apiVersion: "1.18"
-  openApiVersion: "1.20"
+  openApiVersion: "1.21"
   tags:
     - notification
     - pushplus
@@ -127,7 +127,7 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 }
 ```
 
-接口为**异步**：`code=200` 仅表示服务端已收到请求，**不表示发送成功**。`data` 为消息流水号，可用于查询最终结果（开放接口 `sendMessageResult`）。若传了 `callbackUrl`，发送完成后会 POST 回调：
+接口为**异步**：`code=200` 仅表示服务端已收到请求，**不表示发送成功**。`data` 为消息流水号，可用于查询最终结果（开放接口 `sendMessageResult`）；若用户配置了消息规则、一条消息被转发到多个渠道，`data` 是英文逗号拼接的多个流水号，可以整串传给 `sendMessageResult` 查汇总结果，也可以拆开逐个查。若传了 `callbackUrl`，发送完成后会 POST 回调：
 
 ```json
 {"event":"message_complate","messageInfo":{"shortCode":"...","sendStatus":2,"message":""}}
@@ -146,8 +146,9 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 
 说明：
 1. 本质是服务端循环调用发送消息接口
-2. 按渠道数量计算请求次数（3 个渠道 = 3 次）
+2. 按渠道数量计算请求次数（3 个渠道 = 3 次）；一次最多 5 个渠道
 3. 响应 `data` 为数组，每项含 `shortCode`、`message`、`code`、`channel`
+4. 用户开启了消息规则并命中时，和 `/send` 一样按规则的发送目标发送：结果按规则实际发出的渠道返回，数量和渠道可能与请求不同，请按每项的 `channel` 反馈，不要当成发送异常；规则目标没填渠道时沿用请求里的渠道列表
 
 ```json
 {
@@ -164,6 +165,21 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 }
 ```
 
+## 返回码处理
+
+| code | 含义 | 处理 |
+|------|------|------|
+| 200 | 请求已受理 | 反馈流水号 |
+| 302 | 开放接口 AccessKey 缺失或失效 | 重新获取 AccessKey 后重试一次 |
+| 404 | 发送接口返回 `data` 为「未命中任何消息规则」：用户开了严格模式的消息规则，这次请求没命中且没带 `channel` | 告诉用户消息未发送；可调整规则，或在请求里带上 `channel` 按该渠道直发 |
+| 900 | 用户账号使用受限（请求次数过多） | **当天停止重试**，把 `data` 里的恢复时间告诉用户 |
+| 903 | 无效的用户令牌 | 请用户核对 `PUSHPLUS_TOKEN` |
+| 905 | 账户未进行实名认证 | 请用户先在官网完成实名认证 |
+| 888 | 积分不足 | 请用户充值或改用免费渠道 |
+| 999 | 服务端验证错误 | 读 `data`；参数校验失败时是 `[{"label","message"}]` 数组 |
+
+其余错误码见 [返回码说明](https://www.pushplus.plus/doc/guide/code.html)。所有失败都应把 `msg` 和 `data` 一起反馈给用户。
+
 ## 使用流程
 
 1. 获取 `PUSHPLUS_TOKEN`
@@ -172,7 +188,7 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 4. `template` 为 `form` / `doc` / `excel` 时确认已有对应 `pushId`（须先在官网创建）
 5. **向用户展示标题与内容摘要，获得确认后再发送**
 6. POST 请求；检查 `code` 是否为 200
-7. 成功则反馈流水号（请求已受理）；失败根据 `msg` 说明
+7. 成功则反馈流水号（请求已受理）；失败时 `msg` 是概述，具体原因在 `data`，按下方「返回码处理」说明
 8. 需确认送达 / 管理群组好友黑名单 / 绑定 ClawBot、新消息ClawBot 或 QQ 机器人 / 配置消息规则 → 阅读 [reference.md](reference.md)
 
 ## 模板选择策略

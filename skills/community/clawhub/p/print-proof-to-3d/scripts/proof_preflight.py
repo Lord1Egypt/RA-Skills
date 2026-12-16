@@ -46,7 +46,7 @@ import proofscene_proof  # noqa: E402  (the sibling API script: its send command
 # one rule for both scripts: PowerShell on Windows (& runs the program), sh elsewhere and in Git Bash
 shell_line = proofscene_proof.shell_line
 
-VERSION = "1.0.4"
+VERSION = "1.0.6"
 REF = "skill-print-proof"
 UPLOAD_MAX = 32 * 1024 * 1024  # what the Proofscene API takes
 READ_MAX = 128 * 1024 * 1024  # what this check reads
@@ -58,8 +58,9 @@ DECODE_BUDGET = 512 * 1024 * 1024  # everything decoded from one file
 # match, a quarter), and decoding a stream a byte in eight; so no file, however it is built, is read for long
 STEP_COST = 16
 ITEM_COST = 4 * STEP_COST  # an array or dictionary item: a value read by a call of its own, four times a step's time
-# The meter is the fast, graceful stop; the worker process the reading runs in is held by the system to TIME_LIMIT
-# seconds and MEMORY_LIMIT_MB of memory, the bound whatever the meter prices. Its caps sit well past real files.
+# The meter is the fast, graceful stop; the worker process the reading runs in is held to TIME_LIMIT seconds and
+# MEMORY_LIMIT_MB of memory (by the system on Linux and Windows, by the parent watching it on macOS), the bound
+# whatever the meter prices. Its caps sit well past real files.
 WORK_MAX = 64 * 1000 * 1000  # where reading the pages' text stops: some 80 MB of vector art, about 5 s
 METER_MAX = 80 * 1000 * 1000  # where all reading stops (the rest keeps the pages' sizes and fonts readable)
 WALL_MAX = 15.0  # seconds: the text stops here, whatever the work says, before the worker's time limit
@@ -175,9 +176,21 @@ def skip_ws(data, pos, cost=None):
 LITERAL_RUN = re.compile(rb"[^()\\]+")
 
 
+PEAK_LIMIT = None  # bytes: the most memory a macOS worker may have held (set by worker(); see peak_memory)
+
+
+def peak_memory():
+    """The most memory this process has held: its peak resident size (bytes on macOS, where it is read)."""
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+
+
 def charge(cost, amount):
     """Spend work from the file's meter (cost is the Document; None reads unmetered, as tests of one part do). The
-    meter stops the reading at its limit, and at WALL_MAX seconds whatever the work says."""
+    meter stops the reading at its limit, and at WALL_MAX seconds whatever the work says. In a macOS worker, where the
+    system sets no memory limit, it also stops the reading with a MemoryError once the process has held more than
+    PEAK_LIMIT, looked at after every large step (a stream unpacked) and every 256 others, as an allocation past the
+    limit fails on Linux and Windows."""
     if cost is not None:
         cost.work += amount
         if cost.work > cost.limit:
@@ -185,6 +198,8 @@ def charge(cost, amount):
                 cost.stopped = "work"
             raise PDFError("the file takes more work to read than one check may")
         cost.ticks += 1
+        if PEAK_LIMIT is not None and (amount >= 1 << 17 or not cost.ticks & 255) and peak_memory() > PEAK_LIMIT:
+            raise MemoryError("the file needs more memory to read than one check may")
         if not cost.ticks & 255 and time.monotonic() > cost.deadline and time_up(cost):
             raise PDFError("the file takes longer to read than one check may")
 
@@ -2995,6 +3010,9 @@ def name_words(name):
     return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
 
 
+LISTED_DROP = {0x00: None, 0xFEFF: None}  # (a NUL or a second byte-order mark a PDF writes into a value: never shown)
+
+
 def field_line(name, text):
     """A form field as a line of sheet_text: its name as the label, then its value."""
     if not name:
@@ -3139,7 +3157,9 @@ def read_file(path, emit=None):
             over_ok = bool(over) and not re.search(r"\d", over) and (
                 under is None or bool(under[1]) or bool(JOB_NUMBER_LABEL_RE.search(over)))
             listed = [n for n in labels if n != over or over_ok]
-            field_lines.append(field_line(field_name(f, listed[0] if listed else ""), f[3]))
+            # (listed without the NULs and byte-order marks a PDF may write into a name or value; the job search below
+            # reads the field as it did, as tidy() drops them too)
+            field_lines.append(field_line(field_name(f, listed[0] if listed else ""), f[3]).translate(LISTED_DROP))
             own = [n for n in (f[1], f[2]) if n and not GENERIC_FIELD_RE.match(n)]
             job_named = any(FIELD_JOB_RE.search(n) for n in own + [before])
             job_heading = bool(over_ok and JOB_NUMBER_LABEL_RE.search(over))  # (a job column's heading over the box)
@@ -3532,9 +3552,12 @@ def unreadable_report(path, why):
                        % why}
 
 
-def worker(path):
+def worker(path, megabytes=MEMORY_LIMIT_MB):
     """The worker's side: read the file, writing each record as a line of JSON as soon as it is read. It starts once
-    the parent has put it inside its limits (a line on stdin)."""
+    the parent has put it inside its limits (a line on stdin). On macOS it holds itself to `megabytes` (PEAK_LIMIT)."""
+    global PEAK_LIMIT
+    if sys.platform == "darwin":
+        PEAK_LIMIT = megabytes * 1024 * 1024
     sys.stdin.buffer.readline()
     out = sys.stdout.buffer
 
@@ -3558,7 +3581,7 @@ def worker(path):
 def limit_memory(proc, megabytes):
     """Hold the worker to `megabytes` of memory. Windows: a job object it is put in (the process limit, and the job
     closed with the parent kills it); a handle is returned to keep. Elsewhere the limit is set as the worker starts
-    (start_limited); this returns None."""
+    (start_limited) or, on macOS, kept by the parent as it waits (wait_limited); this returns None."""
     if os.name != "nt":
         return None
     import ctypes
@@ -3607,11 +3630,64 @@ def memory_cap(megabytes):
     return cap
 
 
+WATCH_EVERY = 0.02  # seconds between the parent's looks at a macOS worker's memory
+
+
+def footprint_reader():
+    """macOS: a function giving a process's memory footprint in bytes (its phys_footprint, what Activity Monitor shows
+    as its memory), read from libproc's proc_pid_rusage; None elsewhere, or where libproc cannot be read."""
+    if sys.platform != "darwin":
+        return None
+    import ctypes
+    try:
+        try:
+            lib = ctypes.CDLL("/usr/lib/libproc.dylib")
+        except OSError:
+            lib = ctypes.CDLL(None)
+        rusage = lib.proc_pid_rusage
+    except (OSError, AttributeError, TypeError):
+        return None
+    rusage.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+    rusage.restype = ctypes.c_int
+    buf = (ctypes.c_uint64 * 64)()  # (rusage_info_v0 is 96 bytes; room to spare)
+
+    def footprint(pid):
+        # rusage_info_v0: a 16-byte uuid, then user and system time, idle and interrupt wakeups, pageins, wired size,
+        # resident size and phys_footprint, each a uint64
+        return int(buf[9]) if rusage(pid, 0, ctypes.byref(buf)) == 0 else 0
+    return footprint
+
+
+def wait_limited(proc, time_limit, megabytes):
+    """Wait for the worker, at most time_limit seconds; on macOS, where the system sets it no memory limit (RLIMIT_AS
+    is not enforced there), the parent watches its memory footprint and stops it past `megabytes`, as the system does
+    on Linux and Windows. Returns None, or why it was stopped: ("time", the limit) or ("memory", the limit)."""
+    watch = footprint_reader()
+    if watch is None:
+        try:
+            proc.wait(timeout=time_limit)
+            return None
+        except subprocess.TimeoutExpired:
+            return "time", time_limit
+    deadline, limit = time.monotonic() + time_limit, megabytes * 1024 * 1024
+    while True:
+        try:
+            proc.wait(timeout=WATCH_EVERY)
+            return None
+        except subprocess.TimeoutExpired:
+            if time.monotonic() >= deadline:
+                return "time", time_limit
+            if watch(proc.pid) > limit:
+                return "memory", megabytes
+
+
 def start_limited(cmd, megabytes):
     """Start the worker. On Linux its address space is capped as it starts (RLIMIT_AS); on Windows it starts with no
     console window and the parent puts it in a job object (limit_memory) before it reads anything. On macOS and the
-    BSDs no memory limit is set: RLIMIT_AS is not enforced on macOS, and a process there maps gigabytes of shared
-    libraries (a limit near 1 GB could stop it starting), so the in-process meter alone bounds memory."""
+    BSDs no limit is set as it starts: RLIMIT_AS is not enforced on macOS, and a process there maps gigabytes of
+    shared libraries (a limit near 1 GB could stop it starting). On macOS the worker stops its own reading once its
+    peak memory passes the limit (PEAK_LIMIT, in charge) and the parent watches its footprint as a backstop
+    (wait_limited); on the BSDs the in-process meter alone bounds memory."""
     windows = os.name == "nt"
     flags = 0x08000000 if windows else 0  # CREATE_NO_WINDOW
     hook = memory_cap(megabytes) if not windows and sys.platform.startswith("linux") else None
@@ -3620,14 +3696,15 @@ def start_limited(cmd, megabytes):
 
 
 def check_limited(path, time_limit=TIME_LIMIT, megabytes=MEMORY_LIMIT_MB):
-    """The check, read by a worker process the system holds to `time_limit` seconds and `megabytes` of memory. The
+    """The check, read by a worker process held to `time_limit` seconds and `megabytes` of memory. The
     worker streams its records; if it is stopped (time, memory) or fails part way, the report is built from what
     arrived, says why it stopped and lists the pages not read. Returns (report, code), or raises ValueError for a file
     the check refuses (empty, not a PDF)."""
     if not sys.executable:  # (an embedded Python with no interpreter to start: the meter alone)
         return check_here(path)
     fetch_first(path)
-    cmd = [sys.executable, "-I", "-B", os.path.abspath(__file__), "--worker", "--", path]
+    cmd = [sys.executable, "-I", "-B", os.path.abspath(__file__), "--worker", "--memory-limit", str(megabytes), "--",
+           path]
     try:
         proc = start_limited(cmd, megabytes)
     except OSError:
@@ -3670,11 +3747,10 @@ def check_limited(path, time_limit=TIME_LIMIT, megabytes=MEMORY_LIMIT_MB):
         t.start()
     lost = None
     try:
-        proc.wait(timeout=time_limit)
-    except subprocess.TimeoutExpired:
-        lost = ("time", time_limit)
-        proc.kill()
-        proc.wait()
+        lost = wait_limited(proc, time_limit, megabytes)
+        if lost is not None:
+            proc.kill()
+            proc.wait()
     finally:
         for t in threads:
             t.join(5)
@@ -3718,7 +3794,7 @@ def main(argv=None):
     p.add_argument("--memory-limit", type=int, default=MEMORY_LIMIT_MB, help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if args.worker:
-        return worker(args.file)
+        return worker(args.file, args.memory_limit)
     if not os.path.isfile(args.file):
         sys.stderr.write("proof_preflight.py: %s: file not found\n" % args.file)
         return 2

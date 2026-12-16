@@ -2,7 +2,7 @@
 name: knowledge-intake
 description: |
   Processes external resources into stored knowledge with quality scoring and routing
-version: 1.10.3
+version: 1.10.6
 triggers:
   - knowledge-management
   - intake

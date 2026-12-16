@@ -1,0 +1,15 @@
+﻿# 视频汇总
+session_id,photo_id,title,comment_total,like_count,collect_count,view_count,author_nickname,pages_collected,mains_collected,subs_collected,charged_steps,status
+b7b465a663164d9b9bff7a05a4befbe7,3xsewsbh9ebt692,凯斯4099安装瑞扬700宽三角履带半链轨#瑞扬半链轨  #防陷履带半链轨 #三角履带 #三角履带半链轨,20,73,,7854,瑞扬防陷半链轨,1,9,0,1,failed
+
+# 评论明细
+photo_id,cid,root_cid,nickname,author_id,reply_to_nickname,text,digg_count,create_time
+3xsewsbh9ebt692,1182600648977,,满满云中,3xbvc2arvfwqmk6,,瑞扬履带链轨就是好[赞][赞],0,2026-10-03 17:02:42
+3xsewsbh9ebt692,1182182532785,,农民,3x9sx34rrszvvsg,,[赞][赞][赞],0,2026-10-02 18:42:23
+3xsewsbh9ebt692,1178593711201,,平安健康,3xf87rcatczecgc,,[火][火][火],0,2026-09-21 21:18:02
+3xsewsbh9ebt692,1178593698649,,平安健康,3xf87rcatczecgc,,[赞][赞][赞],0,2026-09-21 21:18:00
+3xsewsbh9ebt692,1178588811659,,涛子8ZKmQfCL,3x83rtee27grxsw,,[略略略][略略略][略略略],0,2026-09-21 21:03:19
+3xsewsbh9ebt692,1178545550728,,秋天点滴；,3xv5tiwmt6ipqy9,,[赞][赞][赞],0,2026-09-21 18:27:06
+3xsewsbh9ebt692,1178545275783,,瑞扬半履带～厂家销售,3xx98pwepm4dyd9,,[赞][赞][赞],0,2026-09-21 18:25:51
+3xsewsbh9ebt692,1178545266195,,瑞扬半履带～厂家销售,3xx98pwepm4dyd9,,[赞][赞][赞],0,2026-09-21 18:25:48
+3xsewsbh9ebt692,1178545123398,,收割团队aa,3xisn3mc53ty3wm,,[赞][赞][赞],0,2026-09-21 18:25:08

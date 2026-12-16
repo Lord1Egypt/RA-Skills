@@ -648,6 +648,8 @@ ERROR_CODE_META = {
                                 "grill": "EoC 范围覆盖你的论断吗？后续更正版是否已引用？"},
     "E_AUTHOR_MISMATCH": {"zh": "作者姓氏与登记列表不符（实质名单不符=身份级风险证据）", "severity": "P1",
                           "grill": "作者列表差异是姓氏拼写、名字顺序还是他人论文？逐一说明。"},
+    "E_AUTHOR_LIST_MISMATCH": {"zh": "作者名单实质不符（全部姓氏零命中+双侧名单≥2）——身份级风险（Phantom References 判据）", "severity": "P1",
+                               "grill": "逐字核对全文作者列表：是引错论文、作者名单被 AI 重排，还是别名/译名差异？"},
     "E_JOURNAL_MISMATCH": {"zh": "期刊名与登记不符", "severity": "P2",
                            "grill": "期刊名差异是更名/缩写/冒名？给出登记期刊全名与 ISSN。"},
     "E_YEAR_DRIFT": {"zh": "声称年份与登记年份不符（≥2 年）", "severity": "P1",
@@ -693,7 +695,9 @@ def derive_error_codes(r: dict) -> list:
         codes.append("E_RETRACTED")
     if (c.get("retraction") or {}).get("nature") == "expression_of_concern":
         codes.append("E_EXPRESSION_OF_CONCERN")
-    if "作者" in note and ("不符" in note or "不一致" in note):
+    if "实质名单级" in note:
+        codes.append("E_AUTHOR_LIST_MISMATCH")
+    elif "作者" in note and ("不符" in note or "不一致" in note):
         codes.append("E_AUTHOR_MISMATCH")
     if "期刊名不符" in note or "期刊" in note and "不符" in note:
         codes.append("E_JOURNAL_MISMATCH")
@@ -1140,6 +1144,15 @@ def usage_line(cc) -> str:
     n_inf = sum(1 for s in cc.get("samples", []) if s.get("influential"))
     if n_inf:
         seg.append(f"高影响引用 {n_inf}")
+    # v7.2.0 F82：逐条语句立场分布（scite 对标；advisory 绝不改判定）
+    sc = cc.get("statement_classes") or {}
+    if sc:
+        seg.append(
+            f"立场:支持 {sc.get('supporting', 0)} / 对比 {sc.get('contrasting', 0)}"
+            f" / 提及 {sc.get('mentioning', 0)}"
+        )
+        for ex in (sc.get("contrasting_examples") or [])[:1]:
+            seg.append(f"对比句摘录：{ex[:80]}")
     s0 = (cc.get("samples") or [{}])[0]
     quote = re.sub(r"\s+", " ", str(s0.get("context") or ""))[:100]
     ct = str(s0.get("citing_title") or "")[:40]

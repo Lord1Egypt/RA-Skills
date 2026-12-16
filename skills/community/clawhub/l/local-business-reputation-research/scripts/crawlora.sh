@@ -86,9 +86,12 @@ if [ "$route_allowed" = false ]; then
   route_regexes=(
   '^/bbb/scamtracker/[^/]+$'
   '^/trustpilot/business/[^/]+$'
+  '^/trustpilot/business/[^/]+/latest-reviews$'
   '^/trustpilot/business/[^/]+/related$'
   '^/trustpilot/business/[^/]+/reviews$'
+  '^/trustpilot/business/[^/]+/summary$'
   '^/trustpilot/category/[^/]+$'
+  '^/trustpilot/reviews/[^/]+$'
   '^/yelp/business/[^/]+$'
   '^/yelp/business/[^/]+/menu$'
   '^/yelp/business/[^/]+/photos$'

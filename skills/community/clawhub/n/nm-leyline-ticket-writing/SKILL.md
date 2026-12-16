@@ -2,7 +2,7 @@
 name: ticket-writing
 description: |
   Writes tickets a reader can assess at a glance, with the why inline or a link away
-version: 1.10.3
+version: 1.10.6
 triggers:
   - tickets
   - issues

@@ -2,7 +2,7 @@
 name: decisive-action
 description: |
   Guides when to ask clarifying questions versus proceed autonomously. Use to reduce unnecessary clarifying questions when intent is clear
-version: 1.10.3
+version: 1.10.6
 triggers:
   - efficiency
   - workflow

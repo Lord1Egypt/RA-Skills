@@ -56,7 +56,20 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
+  /twitch/category-banner) route_allowed=true ;;
+  /twitch/category-directory) route_allowed=true ;;
   /twitch/channel) route_allowed=true ;;
+  /twitch/channel-about) route_allowed=true ;;
+  /twitch/channel-badges) route_allowed=true ;;
+  /twitch/channel-collaborators) route_allowed=true ;;
+  /twitch/channel-drops) route_allowed=true ;;
+  /twitch/channel-goals) route_allowed=true ;;
+  /twitch/channel-guests) route_allowed=true ;;
+  /twitch/channel-home-carousel) route_allowed=true ;;
+  /twitch/channel-leaderboards) route_allowed=true ;;
+  /twitch/channel-panels) route_allowed=true ;;
+  /twitch/channel-shell) route_allowed=true ;;
+  /twitch/channel-support-buttons) route_allowed=true ;;
   /twitch/clips) route_allowed=true ;;
   /twitch/schedule) route_allowed=true ;;
   /twitch/search) route_allowed=true ;;

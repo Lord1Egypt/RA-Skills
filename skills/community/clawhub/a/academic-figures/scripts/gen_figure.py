@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-academic-figures v8.3.6: Publication-quality academic figure generator.
+academic-figures v8.4.1: Publication-quality academic figure generator.
 
 Generates charts from JSON/CSV data with:
 - Publication-grade aesthetics (Nature/Science/Lancet style)
@@ -51,7 +51,7 @@ except ImportError:  # v2.3 新图型/统计模块不在同目录时降级
 import af_palette as afpal
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _SKETCH_MODE,
                         _ensure_ylabel_clear, CHART_NOTES, DEMO_DATA, list_flags_query, parse_inline_data, hero_panel_mode,
-                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, advise_colorblind, parse_palette, apply_stroke_contrast)
+                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, advise_colorblind, parse_palette, apply_stroke_contrast, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility)
 from af_draw import (GENERATORS, apply_base_style, _darken_color, _sig_stars, suggest_arena_note,
                      pairwise_vs_first, draw_bootstrap_brackets, annotate_bootstrap_stats, draw_stat_brackets,
                      annotate_auto_stats, annotate_multi_stats, gen_bar,
@@ -2649,7 +2649,10 @@ def main():
     parser.add_argument("--cmap", default=None, help="热图配色映射（colormap）"); parser.add_argument("--vmin", type=float, default=None, help="热图色阶下限")
     parser.add_argument("--vmax", type=float, default=None, help="热图色阶上限")
     parser.add_argument("--annot", nargs="?", const="auto", default=None, metavar="on|auto|off", help="热图格内数值标注（v7.9.1：auto=超 30 行/列自动隐藏）；--cell-edge 格线描边（低对比色阶保结构）"); parser.add_argument("--cell-edge", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--discrete", action="store_true", help="热图离散色阶（有序离散标度：阶梯映射+离散色标，v7.9.1）"); parser.add_argument("--palette", default=None, metavar='"#hex,#hex,..."', help="外部配色注入（v7.9.1）：分类图按序替换主题系列色，热图按给定顺序构建连续色阶（浅端对齐低值）；flow 图取首色为主链基色、尾色为终点强调色，自动衍生同族明度阶梯（v8.0.4）")
+    parser.add_argument("--discrete", action="store_true", help="热图离散色阶（有序离散标度：阶梯映射+离散色标，v7.9.1）"); parser.add_argument("--palette", default=None, metavar='"#hex,#hex,..."', help="外部配色注入（v7.9.1）：分类图按序替换主题系列色，热图按给定顺序构建连续色阶（浅端对齐低值）；flow 图取首色为主链基色、尾色为终点强调色，自动衍生同族明度阶梯（v8.0.4）"); parser.add_argument("--square-cells", action="store_true", help="热图格子等宽高（v8.3.9；矩阵宽高比悬殊时更易读）"); parser.add_argument("--xtick-rotate", default="auto", metavar="0|30|45|90|auto", help="固定 x 刻度角度（v8.3.9；auto=自动降级阶梯）"); parser.add_argument("--a11y-report", action="store_true", help="可访问性审计（v8.4.0）：文本对比/色板灰度与色盲检查，写 <out>.a11y.json")
+    parser.add_argument("--font", nargs="?", const="sans", default=None, metavar="sans|helvetica|arial|serif", help="字体家族（v8.3.8）：按可用性解析并回退（Arial→Liberation Sans、Helvetica→Nimbus Sans、serif→DejaVu Serif）；CJK 仍自动挂中文字体")
+    parser.add_argument("--semantic", nargs="?", const="on", default=None, metavar="on|off",
+                        help="语义配色角色（v8.3.7）：数据带 roles 映射时自动生效；--semantic on 另按名称关键词自动识别对照/处理/疾病/获益（仅 atlas 默认主题）")
     parser.add_argument("--horizontal", action="store_true", help="水平柱状图（即 hbar）"); parser.add_argument("--hatch", nargs="?", const="on", default=None, metavar="on|off", help="柱体加斜线填充（打印友好）；--hatch off 显式关闭（含品牌默认斜纹）")
     parser.add_argument("--alternate", action="store_true",
                         help="GLM 风格：单系列柱子交替前两种主题色")
@@ -3032,6 +3035,7 @@ def main():
     _apply_data_legend_args(args, data)  # v8.3.4 AF100：模板级图例位置（CLI 优先）
     _fam_keep = bool(_pal) or bool(getattr(args, "alternate", False))  # --alternate 需要 ≥2 色
     theme = afpal.apply_family_theme(theme, args.type, data, theme_key, _fam_keep)  # v8.3.6 族级默认
+    theme, _, _ = afpal.apply_semantic_theme(theme, data, theme_key, _fam_keep, auto=(getattr(args, "semantic", None) == "on"))  # v8.3.7 roles
     if (args.type == "cluster_heatmap" and isinstance(data, dict)  # v3.1 降采样：>3000 自动 2000
             and isinstance(data.get("matrix"), list)):
         _m = data["matrix"]
@@ -3150,9 +3154,9 @@ def main():
         for t in [args.title, args.xlabel, args.ylabel]:
             if t and has_cjk(t):
                 return True
-        # Recursive scan catches CJK nested in composite panels/diagram text
         return _scan_cjk(data) if data else False
     _auto_cjk = _text_has_cjk()
+    apply_font_choice(getattr(args, "font", None))
     if args.cjk or args.cjk_font or _auto_cjk:
         cjk_fp, cjk_name = load_cjk_font(args.cjk_font)
         if cjk_name:
@@ -3162,7 +3166,6 @@ def main():
             print(f"已加载中文字体: {cjk_name}", file=sys.stderr)
         else:
             print("WARNING: 未找到中文字体，中文可能显示为方框", file=sys.stderr)
-
     # Create figure（km 默认带自动风险表：主图 + 下方独立表轴）
     width = args.width if args.width else theme["figsize"][0]
     height = args.height if args.height else theme["figsize"][1]
@@ -3225,7 +3228,7 @@ def main():
         "cmap": args.cmap,
         "vmin": args.vmin,
         "vmax": args.vmax,
-        "annot": args.annot, "cell_edge": bool(getattr(args, "cell_edge", False)), "discrete": bool(getattr(args, "discrete", False)), "palette": _pal,
+        "annot": args.annot, "cell_edge": bool(getattr(args, "cell_edge", False)), "discrete": bool(getattr(args, "discrete", False)), "palette": _pal, "square_cells": bool(getattr(args, "square_cells", False)),
         "horizontal": args.horizontal or args.type in ("hbar", "horizontal_bar"),
         "hatch": args.hatch, "sig_bracket": getattr(args, "sig_bracket", False),
         "sig_auto": getattr(args, "sig_auto", False), "gate": getattr(args, "gate", "basic"),
@@ -3294,9 +3297,9 @@ def main():
         if args.title:
             title_text = args.title.replace('\\n', '\n')
             _t_pad = 22 if getattr(args, "subtitle", None) else 12
-            ax.set_title(title_text, fontsize=theme["font_size"] + 1, fontweight='bold',
-                         pad=_t_pad, loc=None if _SKETCH_MODE[0] else "center",
-                         fontproperties=cjk_fp if cjk_fp and has_cjk(title_text) else None)
+            _kw = {"fontsize": type_scale(theme["font_size"])["title"], "fontweight": 'bold', "pad": _t_pad, "loc": None if _SKETCH_MODE[0] else "center"}
+            if cjk_fp and has_cjk(title_text): _kw["fontproperties"] = cjk_fp  # None 会重置字号（v8.3.8 实锤）
+            ax.set_title(title_text, **_kw)
         if getattr(args, "subtitle", None):
             # v4.0 副标题（主标题下第二行小灰字）；af-eval-M4：slope 时点角标固定 1.03 顶带，让位 1.075
             _sub_y = 1.075 if args.type == "slope" else 1.012
@@ -3340,7 +3343,7 @@ def main():
         # 主流程无参 ax.legend() 会用主轴 handles 重建→右轴系列（如 CRP）从图例消失。
         if not _dl and args.type != "dual_axis" and not args.no_legend \
                 and args.legend and ax.get_legend_handles_labels()[1]:
-            ax.legend(fontsize=theme["font_size"] - 1, loc='best', framealpha=0.9,
+            ax.legend(fontsize=type_scale(theme["font_size"])["legend"], loc='best', framealpha=0.9,
                       prop=cjk_fp if cjk_fp else None)
         if args.type in ("bar", "grouped_bar", "hbar", "horizontal_bar", "line", "stacked_bar"):
             n_series = len(data.get("series", data.get("datasets", {})))
@@ -3393,8 +3396,8 @@ def main():
         if getattr(args, "source", None): fig.subplots_adjust(bottom=0.18)  # v7.6.1 来源注与两行 x 标签防挤压
 
     # Mechanism-level anti-overlap: degrade tick labels until no axis overlaps
-    fix_tick_overlaps(fig)
-    apply_stroke_contrast(fig)  # AF93：细元素对比度自适应（面积豁免；函数内 stderr 披露）
+    apply_xtick_rotation(fig, getattr(args, "xtick_rotate", "auto")); fix_tick_overlaps(fig)
+    apply_stroke_contrast(fig); audit_accessibility(fig, theme, args)  # AF93 + v8.4.0 a11y
 
     # Determine output format(s) and DPI（v2.6 C1：--multi-format 一次多格式）
     out_ext = os.path.splitext(args.out)[1].lower()

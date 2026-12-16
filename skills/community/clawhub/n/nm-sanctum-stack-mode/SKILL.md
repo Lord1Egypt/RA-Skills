@@ -2,7 +2,7 @@
 name: stack-mode
 description: |
   Detects shared stack membership and iterates a command across all PRs in base-to-tip order
-version: 1.10.3
+version: 1.10.6
 triggers:
   - git
   - stacked-diffs
@@ -317,7 +317,7 @@ Post via `gh pr comment "$ROOT_PR" --body-file <file>`.
 - The root summary is idempotent: re-running stack mode
   should update (not duplicate) the summary comment.
   Match on `## Stack <Command Name> Summary` as the key.
-- `stack-mode` is a read/orchestration skill; it does NOT
+- `stack-mode` is a read/orchestration skill. It does NOT
   push, rebase, or edit branches. Those concerns are in
   `stack-create`, `stack-push`, and `stack-rebase`.
 

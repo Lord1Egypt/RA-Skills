@@ -1,233 +1,295 @@
 ---
-name: capstone-viva-prep
-examples_en:
-  - "Run a mock viva for my smart pill box capstone project"
-  - "What questions target data authenticity in a defense?"
-  - "How should I handle questions I cannot answer?"
-version: 1.1.1
-displayName: Capstone Viva & Defense Q&A Drill (Embedded)
-description: "Capstone viva/defense Q&A drill: six question categories with follow-up chains, committee simulation, pressure rounds, scoring loops and honesty scripts. Never answers for you."
 
-license: MIT-0
+name: grad-project-defense-qa
+
+version: "1.1.3"
+display_name: 嵌入式毕设答辩问答演练
+
+display_name_en: Embedded Grad-Project Defense QA Drill
+
+description_zh: 按真实题目定制六类问题库+追问链三层预案；演练模拟评委追问与压力测试，评分复练；通识八条自查；诚实话术。不代答不编造。
+description_en: Custom defense Q&A drills - six question categories with follow-up chains, committee simulation with pressure rounds, scoring loops, honesty scripts. Based on your real project.
+examples_zh:
+- "我的题目是智能药盒，模拟一次答辩追问"
+- "评委问数据真实性类的题会怎么问"
+- "答不上来怎么办？"
+examples_en:
+- "Run a mock defense for my smart pill box topic"
+- "What questions target data authenticity"
+- "How to handle questions I cannot answer"
+description: 嵌入式毕设答辩问答演练。按真实题目定制六类问题库+追问链三层预案；演练模式模拟评委追问与压力测试；评分复练；通识基础八条自查；诚实话术。不代答不编造。当用户准备毕设答辩、模拟问答、评委追问时使用。
+author: FirmwareSmith
+
+agent_created: true
 ---
 
 
 
-# Capstone Viva & Defense Q&A Drill (Embedded)
+# 嵌入式毕设答辩问答演练
 
-Help undergraduates turn the defense Q&A from "pray they don't ask me" into "every question category has ammunition". Defense scores are rarely decided by slide beauty — they are decided in **two or three rounds of follow-up questioning**: answer well and it reads as "genuinely self-built"; answer badly and the demo before it was wasted.
 
-**Scope (fixed boundary)**: The question bank is customized from the **user's real topic and report**; drills help organize what the user already knows — **never answers on their behalf, never fabricates**. For anything the user didn't actually do, an honest admission is a hundred times safer than improvisation (examiners catch fakers every year).
 
-## Academic Integrity Note (read first)
+帮本科生把答辩 Q&A 从"祈祷别问到我"变成"每类问题都有弹药"。答辩的分数差往往不在 PPT 多漂亮，而在**追问环节的两三个回合**：答得上来是"确实自己做的"，答不上来前面的演示都白费。
 
-A viva exists to establish that the work is yours, so this drill never supplies the answers:
 
-- **Nothing generated here may be recited as your own finding.** Answer frames organize what you already know; the content comes from your build and your measurements.
-- **The honesty scripts are not evasion scripts.** "I did not test that; my analysis would be X" is an honest answer. Bluffing, or claiming tests you did not run, is out of scope in every form — in a recorded or public viva it can also become a formal case, not just a bad grade.
-- If your viva is recorded, public, or attended by an external examiner, check whether your program expects you to disclose AI-assisted preparation.
 
-## When to Use This
+**定位边界（先说死）**：问题库基于**用户真实题目和论文**定制，演练帮助组织已掌握的知识——**不代答不编造**。用户没做过的部分，诚实承认比胡编安全一百倍（评委每年都在抓装懂的学生）。
 
-- **Viva or defense date set**, and you cannot predict what will be asked
-- **A previous Q&A went badly** (interim review, proposal review) and the follow-up chains are still open
-- **Answers collapse at the second layer** of a follow-up
-- **Basics are shaky** (UART frame, I2C pull-ups, `volatile` in an ISR) while the topic depends on them
 
-## Program-Shape Variants (what you are actually walking into)
-### Step 0 — pin the program shape, then work from it
 
-Ask once before anything else: **"which system are you in — US/Canada, UK/Ireland, Australia/NZ,
-continental Europe, or India?"** Record the answer and stop asking. Every threshold below keys off it.
-These are **defaults, not rules**: your course outline wins, and where the two disagree, follow the
-outline and say so out loud [VERIFY: stage names and numbers against your own course outline].
+## 六类高频问题（评委视角拆解）
 
-| Profile | Oral stage | Typical minutes | Report measured in | Typical length | Interim checkpoint | Ethics body |
-|---|---|---|---|---|---|---|
-| US / CA | presentation + demo + Q&A | 10-15 | pages | 20-40 | design review / progress report | IRB |
-| UK / IE | viva, often with no slides | 45-60 (viva) | words | 8,000-12,000 | interim (formative) feedback | departmental ethics committee |
-| AU / NZ | short presentation + individual questioning | 10 | words | 6,000-15,000 | mid-semester review | HREC (human research ethics) |
-| Continental Europe | Kolloquium, or written-only | 10-20 | pages, plus ECTS workload | module-dependent | interim report | institutional ethics board |
-| India | submission + presentation | 10-15 | pages | 40-80 | semester project review | institutional ethics committee (varies) |
 
-**Apply it here:**
-- **Pick the profile row first**, then set the drill: UK/IE gets long unbroken answers plus
-  fundamentals and data-provenance chains (no slides to hide behind); US/CA gets demo-narration and
-  per-member questions; AU/NZ gets conclusion-first discipline under interruption; EU gets either a
-  Kolloquium drill or, with no oral stage, a drill against the report's discussion chapter.
-- **Minutes** come from the profile when unknown, stated as a default to confirm.
-- **Ethics questions** use the profile's body name; for participant-facing topics expect
-  "what approval did you get, and what did participants consent to?" as a certain question.
 
-| System | Format | Drill adjustment |
-|---|---|---|
-| US / Canada | Presentation, then panel questions to the room | Weight the demo-narration and team-member questions |
-| UK / Ireland | One-to-one or two-examiner viva, ~1 h, **often no presentation at all** | Weight the fundamentals and data-provenance chains; drill long unbroken answers |
-| Australia / NZ | Short presentation + individual questioning | Keep conclusion-first discipline under interruption |
-| Continental Europe | Kolloquium, or no oral (written + defence of methodology) | Where there is no oral, use this drill on the report's discussion chapter instead |
-| India | Panel questioning after a short talk, often "explain your module line by line" | Weight code-level and circuit-level explanation over design-tradeoff argument |
+### ① 选型论证类（出现率 ★★★★★）
 
-## Six High-Frequency Question Categories (examiner's-eye breakdown)
+- "为什么选 XX 芯片/传感器，而不是 YY？"
 
-### 1)  Component justification (frequency ★★★★★)
+- "这个模块的成本/功耗/精度你怎么权衡的？"
 
-- "Why did you choose component X over Y?"
-- "How did you weigh cost / power / accuracy for this module?"
-- **Answer frame**: requirement constraint → comparison dimension → quantified evidence → conclusion. ("Need to drive 1.2 A with 3.3 V logic → compared L298N, large voltage drop, needs 5 V → chose TB6612")
-- **Follow-up chain**: layer 1, the comparison → layer 2, "if Y goes out of stock, what's your substitute?" → layer 3, "where did you verify X's parameter?" (answer: datasheet page N, measured — must be in the report)
+- **应答框架**：需求约束 → 对比维度 → 量化依据 → 结论。（"需要驱动 1.2A 且 3.3V 直连 → 对比 L298N 压降大需 5V 逻辑 → 选 TB6612"）
 
-### 2)  Algorithm rationale (★★★★)
+- **追问链**：第一层答对比 → 第二层问"如果 YY 缺货你的替代方案" → 第三层问"XX 的这个参数你是从哪确认的"（答：数据手册第 X 页实测——论文里要有）
 
-- "Why is your filter designed this way? How did you set the cutoff frequency?"
-- "How did you tune the three PID gains? How do you handle overshoot?"
-- **Answer frame**: the problem being solved → why this method → how key parameters were set (calculated or measured) → effect data.
-- **Follow-up chain**: principle → parameter evidence → what happens without it (counterfactual reasoning).
 
-### 3)  Data authenticity (★★★★ — examiners' favorite probe)
 
-- "How was this ±0.5 °C error measured? Over how many trials?"
-- "How long did the system run continuously? What went wrong midway?"
-- **Answer frame**: test method → sample size → raw data in report chapter X, table Y → error-source analysis.
-- **Red line**: if any number on this chain can't be produced, everything before it collapses. **In drills, walk every number** — every quantified spec in the report must trace to "it's this value in that table".
+### ② 算法原理类（★★★★）
 
-### 4)  Boundary conditions (★★★)
+- "你的滤波算法为什么这么设计？截止频率怎么定的？"
 
-- "What happens at extreme temperature, power loss / strong EMI?"
-- "If the sensor dies / a wire breaks, what does the system do?"
-- **Answer frame**: protections designed in (watchdog / power-fail save / sensor open-circuit detection) → boundaries actually tested → for untested ones, say so honestly and give your analysis approach.
-- **Bonus point**: volunteer one "real boundary problem hit during debugging and how I solved it" — worth more than ten sentences of theory.
+- "PID 三个参数怎么整定的？超调怎么处理？"
 
-### 5)  Improvement space (★★★)
+- **应答框架**：要解决什么问题 → 为什么这个方法 → 关键参数怎么定（计算或实验）→ 效果数据。
 
-- "What are this design's shortcomings? What would you change redoing it?"
-- **Answer frame**: honestly 1–2 items (real, specific) → but stress "why that trade-off at the time" (time/cost constraints) → a concrete improvement path.
-- **Never**: "no shortcomings" (fake) or a self-flagellating list (suicide).
+- **追问链**：原理 → 参数依据 → 不用它会怎样（反事实论证）。
 
-### 6)  Fundamentals (★★★ — the disaster zone for weak basics)
 
-- Course concepts tightly coupled to the topic: comms protocol details (I2C timing / UART frame format), C language (volatile / global variables in ISRs), circuits (pull-up sizing / flyback diodes).
-- **Examiners use these to verify whether the student really built it** — list the topic's core concepts before the drill and walk every one.
 
-## Per-Topic-Type Question Bank (eight topic types, listed below — different types get asked completely different things)
+### ③ 数据真实性类（★★★★，评委最爱试探）
 
-| Topic type | High-risk specialist questions (unanswered = certain follow-up) | Drill focus |
+- "这个误差 ±0.5℃ 怎么测出来的？测了多少组？"
+
+- "系统连续跑过多长时间？中间出过什么问题？"
+
+- **应答框架**：测试方法 → 样本量 → 原始数据在论文第 X 章表格 → 误差来源分析。
+
+- **红线**：这条链上任何一个数说不出来，前面全塌。**演练时逐个数字过**——论文里每个量化指标都要能指出"它是哪张表的哪个值"。
+
+
+
+### ④ 边界条件类（★★★）
+
+- "极端温度、掉电 / 强电磁干扰会怎样？"
+
+- "传感器坏了/线断了系统什么表现？"
+
+- **应答框架**：设计时考虑的防护（看门狗/掉电保存/传感器开路检测）→ 测试过的边界 → 没测过的诚实说并给分析思路。
+
+- **加分点**：主动讲一个"调试中真实遇到的边界问题及解决"——比十句理论都有说服力。
+
+
+
+### ⑤ 改进空间类（★★★）
+
+- "这个设计有什么不足？如果重做你会改什么？"
+
+- **应答框架**：诚实 1–2 条（真实的、具体的）→ 但强调"为什么当时这么取舍"（时间/成本约束）→ 给出具体改进路径。
+
+- **忌**：说"没有不足"（假）或自我贬低式罗列（自杀）。
+
+
+
+### ⑥ 通识基础类（★★★，基础不好的重灾区）
+
+- 与题目强相关的课程概念：通信协议细节（I2C 时序/UART 帧格式）、C 语言（volatile/中断里的全局变量）、电路（上拉阻值/续流二极管）。
+
+- **评委会用它验证"这学生基础扎不扎实"**——题目相关的核心概念清单要在演练前列出来逐个过。
+
+
+
+## 按题型定制问题库（对照八大题型，不同题老师问的点完全不同）
+
+
+
+| 你的题型 | 高危专属问题（答不上必被追问） | 演练重点 |
+
 |----------|--------------------------------|----------|
-| Classic control / environment sensing | "How is this different from a retail product?" "Why is the accuracy this number?" | Increment line + data chain |
-| Robot car | "How is this different from the kit?" "How were PID gains tuned?" | Increment line + tuning record (a tuning log is ammunition) |
-| Wireless networking | "How do you handle packet loss / disconnection?" "Why this protocol over that one?" | Comms mechanism + protocol comparison |
-| AI voice | "Why offline recognition vs an online LLM?" "What's the recognition rate, and where does it fail?" | Trade-off + rate data + failure cases |
-| Machine vision | "Where did training data come from?" "What's the misclassification rate and how was it reduced?" | Dataset provenance + quantified metrics |
-| Host-PC + MCU pair | "How was the protocol designed?" "How do you handle message boundaries and lost packets?" | Frame format + fault tolerance |
-| Motion control | "How were parameters determined?" "What about oscillation?" | Before/after tuning curves |
-| Signal processing / biomedical | "Why this sampling rate?" "What are the error sources?" | Sampling theorem + error chain |
 
-**Bank generation rule**: classify the user's topic first (or its multi-type combination); specialist questions get ×2 weight.
+| 经典控制/环境监测 | "跟市面产品有什么区别？""精度为什么是这个数？" | 增量话术 + 数据链 |
 
-## Fundamentals Self-Check (check against the topic's tech stack; walk every item)
+| 智能小车 | "跟买的套件有什么不同？""PID 参数怎么整定的？" | 增量话术 + 整定过程（motor-pid-tuner 的整定记录就是弹药） |
 
-Every technique the topic uses maps to basics that must come out instantly — examiners judge "did they really build it" by these:
+| 无线组网 | "丢包/断网怎么处理？""为什么选这个协议不选那个？" | 通信机制 + 协议对比 |
 
-- **UART**: baud rate / start-stop bits / parity? What does a baud mismatch look like?
-- **I2C**: timing (start/stop/ACK)? Why pull-ups, and how sized? Address conflicts?
-- **ADC**: resolution / reference voltage / sample-rate relationship? Quantization error?
-- **Interrupts**: why no delay inside an ISR? When is volatile mandatory? How were priorities set?
-- **PWM**: how was frequency chosen (motor whine / LED flicker)? Duty cycle vs output?
-- **FreeRTOS**: inter-task comms (queues / semaphores)? What's priority inversion, how prevented?
-- **Motors**: why a flyback diode on the driver? H-bridge in one sentence?
-- **Battery power**: how was consumption budgeted? How is low-power mode entered?
+| AI 语音 | "离线识别和在线大模型怎么选的？""识别率多少、什么场景会错？" | 选型权衡 + 识别率数据 + 失败案例 |
 
-The list above is the **core eight**; the bundled checklist adds **SPI** and **Timer** — walk those as well when the topic uses them.
+| 机器视觉 | "训练数据哪来的？""误识别率多少、怎么降的？" | 数据集来源 + 量化指标 |
 
-**Drill rule**: every item must be answered within 30 seconds; anything missed is flagged "must fix before the defense" — these collapse at follow-up layer one.
+| 上下位机 | "通信协议怎么设计的？""粘包/丢包怎么处理？" | 协议帧格式 + 容错设计 |
 
-## Drill Mode
+| 运动控制 | "参数怎么定的？""震荡了怎么办？" | 整定曲线前后对比 |
 
-1. **Generate the bank**: fix the program shape (Step 0) first, then draw from the user's topic / report summary / system features — 3–4 questions from each of the six categories + 4–6 topic-specific questions, 22–30 total, each tagged with probability and collapse risk
-2. **Consecutive follow-up drill**: simulate committee pacing — main question first, then **follow up on the user's own answer** (real examiner behavior: the next question comes from your answer), three layers deep, pressure rising
-   **Stall guidance (mandatory before the honesty script)**: when the user freezes or collapses on a question, do NOT jump straight to the honesty script — first give a directional nudge: "think along XX → did you hit YY during design/debugging → recall ZZ (which datasheet page / which test run)". Push the thought half a step forward, with one concrete example (for a PID topic: "recall whether tuning Kp oscillated first or lagged first — show the before/after tuning curves"). Only if the user still can't pick it up, fall back to the honesty script. Never hand over a bare honesty line as the first response to a stall.
+| 信号处理/医疗 | "采样率为什么这么定？""误差来源有哪些？" | 采样定理 + 误差链 |
 
-3. **Pressure round** (from the second round): deliberately interrupt long answers ("just the conclusion"), ask two questions in a row (tests triage), ask about things not in the report (tests the honesty scripts)
-4. **Per-question debrief**: answer structure (conclusion-first or rambling) / evidence sufficiency / whether the answer exposed new mines (saying too much invites follow-ups)
-5. **Scoring & re-drill**: each question scored 1–5 on three axes (clear conclusion / solid evidence / no new mines); collapsed questions enter the re-drill list until scoring ≥4 in two consecutive rounds
 
-## Configurable Options (the user decides, not the defaults)
 
-Defaults are starting points; change them the moment the user asks:
+**生成题库时先定型**：用户题目属于哪类（或哪几类的组合），专属问题权重 ×2。
 
-- **Bank size**: default 22–30 questions (3–4 per category + 4–6 topic-specific). "Only drill data authenticity" → cut the other categories, run an 8–10 question special.
-- **Follow-up depth**: default 3 layers. Weaker self-assessed users ("I'm nervous") → drop to 2 layers; build the answer trunk first, deepen later.
-- **Pressure intensity**: default interrupt/double-question rounds from round two. "Don't be harsh, let me organize my answers first" → switch pressure rounds to gentle probing, no deliberate interruption.
-- **Pacing**: default per-question debrief. Defense imminent → "continuous mode": answer 10 questions in a row, then one consolidated debrief — closer to the real room.
 
-Once changed, all subsequent rounds follow the new config; never silently revert to defaults.
 
-## Handling Incomplete Input (friendly, not an interrogation)
+## 通识基础自查清单（按题目技术栈勾选，逐个过）
 
-Users often open with just "run a mock defense for me". Rules:
 
-- **Minimum viable input = the topic name**. With a topic you can already generate the six generic categories plus that topic-type's high-risk questions. Missing report summary / system details → assume by topic type, state it up front in one line: "Generated from a XX-type assumption — tell me your actual features and I'll swap in specific questions."
-- **One combined follow-up at most**: pack everything missing into a single message. No answer → proceed on defaults. Never turn the opening into an interrogation.
-- **New info mid-drill** (e.g. the user pastes their abstract): swap generic questions for topic-specific ones on the fly; keep progress, never restart.
 
-## The Honesty Scripts (mandatory teaching)
+题目用到的每个技术点，对应的基础概念必须能脱口而出——评委就靠这个判断"是不是自己做的"：
 
-> "I didn't test that deeply during the design. My preliminary analysis is XX (reasoning live); I'll verify and add it after the defense."
 
-**Why honesty beats bluffing**: examiners have seen every kind of improvisation; being caught faking is an instant fail. Honesty + a live analysis approach = visible engineering thinking, which actually scores. **The only unforgivable move is inventing data or claiming tests you never ran.**
 
-**Script variants** (pick by scenario):
+- **用串口**：波特率/起始位停止位/校验位是什么？波特率不匹配什么现象？
 
-- Data challenged → "That figure is in chapter X, table Y; the method was XX. Happy to re-measure it live if useful."
-- Test never run → the standard script above
-- Out of scope → "That's beyond this design's scope. My current understanding is XX; a firm conclusion needs further verification."
+- **用 I2C**：时序（起始/停止/ACK）？为什么要上拉电阻、阻值怎么定？地址冲突怎么办？
 
-## Universal Answer Frame (applies to every question)
+- **用 ADC**：分辨率/参考电压/采样率关系？量化误差怎么算？
 
-1. **Conclusion first** (one sentence, no winding): "My approach is XX"
-2. **Then evidence** (data / datasheet / measurement): "based on measured results XX / datasheet page N"
-3. **Be careful leaving hooks**: saying more invites more — cover the question, don't volunteer shaky extensions
-4. **When you can't catch it**: back to the honesty scripts; never improvise facts
+- **用中断**：中断里为什么不能用 delay？volatile 什么时候必须加？优先级怎么配的？
 
-## Exam-Morning Card
+- **用 PWM**：频率怎么选的（电机嗡嗡声/LED 闪烁问题）？占空比与输出的关系？
 
-After drilling, compress three question types into **one A4 card** (each question three lines: question / one-line conclusion / one supporting number) and walk it while waiting:
+- **用 FreeRTOS**：任务间通信用什么（队列/信号量）？优先级反转是什么、怎么防？
 
-1. Component justification questions (one line per module)
-2. Data authenticity questions (every quantified spec: value + source table)
-3. "Limitations & improvements" (fixed 2 items, memorized)
+- **用电机**：为什么驱动板要续流二极管？H 桥原理一句话？
 
-## Annotation System (same standard as the other capstone skills)
+- **用电池供电**：功耗估算怎么做的？低功耗模式怎么进的？
 
-In question banks and answer frames, mark what the user must supply with three tags: [FILL IN: what] (real test data, tuning records)[VERIFY: how] (check report data provenance)[SUPERVISOR: confirm] (innovation wording, confidentiality limits — **for restricted projects, sensitive data stays out of the public defense**).
 
-## Companion Skills (full capstone pipeline)
 
-> The skill names below **may or may not be installed**. The five `capstone-*` skills travel together
-> only inside the Capstone Mentor expert; a standalone install carries just this one file, and anything
-> outside the `capstone-*` prefix is a separate product. If a named skill is not installed, ignore that
-> line — never offer the student a capability you cannot reach.
+**演练规则**：清单里每条让用户 30 秒内答出核心，答不出的标记为"答辩前必须补"——这类题最容易在追问链第一层就崩。
 
-- **Topic / feasibility** → capstone-topic-advisor (topic provenance shapes the question bank)
-- **Proposal** → capstone-proposal-coach (proposal-defense questions come from here)
-- **Report** → capstone-report-reviewer (data-authenticity drills trace to the report's tables)
-- **Slides** → capstone-presentation-coach (the drill pair: that one for slides, this one for follow-ups)
 
-## When NOT to Use It
 
-- **The project does not run yet** — no drill substitutes for a working demo; fix the build first
-- **Report data has no traceable source** — the data-authenticity category assumes every number points at a table; resolve that with capstone-report-reviewer before drilling
-- **Interviews unrelated to your project** (job or graduate admission) — different question formats and no rig to defend
-- **Graduate-level vivas** — different examination standards and expectations
+## 演练模式（drill）
 
-## Bundled Assets (load on demand, don't bloat context)
 
-- `{baseDir}/references/fundamentals-self-check.md` — ten tech-stack areas, 30-second answers (walk before drilling; it adds SPI and Timer to the eight core items above)
-- `{baseDir}/templates/exam-morning-card-template.md` — A4 waiting-room card (justification / data / limitations sections)
 
-## Hard Rules
+1. **生成题库**：基于用户题目/论文摘要/系统功能，从六类各出 3–5 题 + 专属题 5–8 题，共 20–30 题，标注出现概率与答崩风险
 
-1. **Questions must come from the real project**: gather topic / feature list / report summary before generating — no generic question banks
-2. **Never answer for the user**: answer frames and thought organization only; the actual answers must be filled from the user's real work — **an answer handed to you collapses at follow-up layer two**
-3. **Data consistency**: any suspicious number found during drills (no traceable source) gets flagged for the user to re-check the report — fix before the defense
-4. **Pressure with proportion**: pressure-round interruptions simulate reality, but the debrief must separate "content problems" from "nervousness problems" — the latter gets rehearsal advice, not tutoring
-5. Every drill ends with the reminder: **compress the high-frequency questions (justification / data / limitations) onto a card and walk it before the defense; when you can't answer, be honest — never invent**
+2. **连续追问演练**：模拟评委节奏——先主问题，用户回答后**顺着回答追问第二层**（评委的真实行为：从你的回答里找下一个问题），连续 3 层，压力递增。用户答不上或答崩时，**先执行卡壳引导**：按"往 XX 方向想 → 你设计/调试时是否遇到过 YY → 回想当时 ZZ（数据手册哪页/哪次实验）"的结构给方向提示词，把思路推半步，并给一条具体示例（如 PID 题就提示"回想调 Kp 时先震荡还是先迟钝，用 motor-pid-tuner 整定曲线前后对比讲出来"）；若用户仍接不住，再退回**诚实话术**（"这部分我没深入测，初步分析是…"）。**卡壳时绝不只是递一句诚实话术就完事——必须先给方向提示**，再退回诚实话术。
+
+3. **压力测试轮**（第二轮开始加入）：故意打断用户的长回答（"你直接说结论"）、连续问两个问题（考察取舍）、问论文里没有的内容（考诚实话术）
+
+4. **逐题点评**：应答结构（先结论还是先绕弯）/ 证据充分性 / 有没有暴露新雷点（说多了引来的追问）
+
+5. **评分与复练**：每题 1–5 分（结论清晰/证据扎实/没埋雷三维），答崩的题进入复练清单，直到连续两轮 ≥4 分
+
+
+
+## 答不上来的诚实话术（必教）
+
+
+
+> "这个问题我在设计时没有深入测试，我的初步分析是 XX（现场推理），答辩后我会补充验证。"
+
+
+
+**为什么诚实比装懂好**：评委见过太多胡编，装懂被拆穿一票否决；诚实 + 现场给出分析思路 = 展示工程思维，反而加分。**唯一不能说的是编造数据或假装做过没做过的测试。**
+
+
+
+**话术变体**（按场景选）：
+
+- 数据被质疑 → "这个数据在论文第 X 章表 X-X，测试方法是 XX；您如果需要我可以现场复测"
+
+- 没做过的测试 → 上面标准版
+
+- 超出范围的问题 → "这已经超出本设计的范围，就我目前的理解是 XX，深入结论需要进一步验证"
+
+
+
+## 应答通用框架（所有题通用）
+
+
+
+1. **先结论**（一句话，别绕）："我的做法是 XX"
+
+2. **后依据**（数据/手册/实测）："依据是 XX 实测结果/数据手册第 X 页"
+
+3. **留钩子要谨慎**：多说多错——回答覆盖问题即可，不主动暴露没把握的扩展话题
+
+4. **接不住时**：回到诚实话术，绝不现场编
+
+
+
+## 高频题卡片（答辩当天早上用）
+
+
+
+演练结束后，把以下三类题的应答压缩成**一张 A4 卡片**（每题三行：问题/结论一句话/证据一个数），答辩候场时过一遍：
+
+1. 选型论证题（每模块一行）
+
+2. 数据真实性题（每个量化指标：数值+来源表格）
+
+3. "不足与改进"题（固定 2 条，背熟）
+
+
+
+## 题库里的三类空白卡
+
+演练题与应答框架是陪练，真答案必须用户自己填。我在题库和点评里用三类空白卡标出待补处：
+
+- 【填实料】——只你有的：真实测试数据、PID 整定过程记录、模块实测参数。
+- 【查出处】——答辩前必做：论文里每个量化指标都要能指到"第几章哪张表"，说不出源头的数字演练时标红。
+- 【定口径】——保密与合规：创新点表述分寸、有保密要求的数据不进公开答辩。
+
+
+
+## 卡壳引导（答不上来时的方向提示）
+
+评论反馈：卡壳时只给诚实话术、没有引导，容易干瞪眼。新增"卡壳引导"——当用户答不上或答崩时，不只递话术，还给出**专业方向上的提示词**，把思路往正确方向推半步（但不替你答）：
+
+- **提示结构**：往 XX 方向想 → 你设计/调试时是否遇到过 YY → 回想一下当时的 ZZ（如数据手册哪一页、哪次实验）。
+- **示例**：问"PID 参数怎么整定的"答不上 → 提示："回想你调 Kp 时系统是先震荡还是先迟钝？用 motor-pid-tuner 的整定曲线，先调比例看响应，再加微分抑制超调——把这条曲线前后对比讲出来就是满分答案。"
+- **边界**：提示只给方向关键词和回忆锚点，不给现成完整答案；最终仍要用户用自己的真实工作说出——守住"不代答"。
+- **和诚实话术的关系**：先给方向提示让用户尝试，若确实没做过，退回诚实话术（"这部分我没深入测，初步分析是…"），二者配合使用。
+
+## 随包资产（按需加载，不占对话上下文）
+
+
+
+- `references/通识基础自查清单.md` —— 八条技术栈 30 秒快答（演练前列出逐个过）
+
+- `templates/高频题卡片模板.md` —— A4 候场卡片（选型/数据/不足三段）
+
+
+
+## 可配置项（用户说了算，不是默认说了算）
+
+
+
+默认值只是起点，用户开口就改，不较劲：
+
+- **题量**：默认六类各 3–5 题 + 专属题 5–8 题（共 20–30）；用户说"只练数据真实性这类"，就砍掉其他类，出 8–10 题专项特训。
+- **追问层数**：默认连追 3 层；用户基础较弱（自评"心里没底"），可降到 2 层，先建立答题主干再加深。
+- **压力强度**：默认第二轮起加打断/双问；用户明确说"别太凶，我先把答案组织顺"，压力测试轮改为温和追问，不故意打断。
+- **演练节奏**：默认逐题点评；快答辩的用户可切换"连打模式"——一口气答完 10 题再统一点评，更接近真实考场节奏。
+
+用户改了配置，后续演练按新配置走，不再回退默认值。
+
+## 输入不足时怎么办（友好提示，不卡死）
+
+
+
+用户开口常只有一句"帮我模拟答辩"。规则：
+
+- **底线信息 = 题目名称**：有题目就能先出六类通用题 + 该题型的高危专属题；论文摘要/系统功能细节缺了，先按题型默认假设占位，并在题库开头用一行说明"按 XX 题型假设出题，说下你的具体功能我换专属题"。
+- **不连环追问**：最多一次补问（把缺的项合成一条消息问），用户不答就按默认走，禁止把开场变成审讯。
+- **用户中途给新信息**（如补了论文摘要）：随时把通用题替换成专属题，已练过的进度保留，不重开。
+
+## 五条原则
+
+1. 题出真实项目：生成问题前必须从用户处拿到题目/功能清单/论文概况，不出泛泛通用题。
+2. 不代答：给应答框架和思路组织，具体答案必须由用户用真实工作填充——代答的答案在追问链第二层必崩。
+3. 数据一致性：演练中发现论文数据疑点（说不出源头的数字）标出来让用户回查，答辩前修。
+4. 压力测试有度：打断和追问是模拟训练，点评时区分"应答内容问题"和"紧张问题"，后者给彩排建议不是知识补课。
+5. 结尾提醒：高频题（选型/数据/不足）写成卡片答辩前过一遍；答不上就诚实，绝不编。
+

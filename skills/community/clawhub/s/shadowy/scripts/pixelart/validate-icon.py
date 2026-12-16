@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Validate a 10x10 binary JSON matrix and optionally render a centered 18x18 SVG.
-Usage: python3 validate-icon.py matrix.json [--svg preview.svg]
+Usage: python3 validate-icon.py [--format json|svg] < matrix.json
+Input/output streams are supplied by the caller; this helper accepts no file paths.
 Quality/recognizability remains a separate review gate; valid dimensions are not approval.
 """
-import argparse, hashlib, json
-from pathlib import Path
+import argparse, hashlib, json, sys
 
 def validate(rows):
     if not isinstance(rows, list) or len(rows) != 10:
@@ -18,15 +18,22 @@ def validate(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('matrix'); parser.add_argument('--svg')
+    parser.add_argument('--format', choices=('json', 'svg'), default='json')
     args = parser.parse_args()
     try:
-        rows = json.loads(Path(args.matrix).read_text())
+        raw = sys.stdin.read(4097)
+        if len(raw) > 4096:
+            raise ValueError('Input exceeds 4096 characters.')
+        rows = json.loads(raw)
         ink = validate(rows)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, RecursionError) as error:
         parser.exit(2, str(error) + '\n')
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="360" height="360" shape-rendering="crispEdges"><path fill="#000" d="M0 0h18v18H0z"/>' + ''.join('<rect x="%d" y="%d" width="1" height="1" fill="#fff"/>' % p for p in ink) + '</svg>\n'
-    if args.svg: Path(args.svg).write_text(svg)
-    print(json.dumps({'valid': True, 'canvas': [18,18], 'iconBox': [4,4,13,13], 'inkPixels': len(ink), 'bounds': [min(x for x,y in ink), min(y for x,y in ink), max(x for x,y in ink), max(y for x,y in ink)], 'svgSha256': hashlib.sha256(svg.encode()).hexdigest(), 'qualityApproved': False}))
+    summary = json.dumps({'valid': True, 'canvas': [18,18], 'iconBox': [4,4,13,13], 'inkPixels': len(ink), 'bounds': [min(x for x,y in ink), min(y for x,y in ink), max(x for x,y in ink), max(y for x,y in ink)], 'svgSha256': hashlib.sha256(svg.encode()).hexdigest(), 'qualityApproved': False})
+    if args.format == 'svg':
+        print(summary, file=sys.stderr)
+        print(svg, end='')
+    else:
+        print(summary)
 
 if __name__ == '__main__': main()

@@ -6,13 +6,80 @@
 # Changelog / 版本历史（完整存档）
 
 > **何时读我**：查某个版本改了什么。Ctrl-F 版本号。
-> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.3.6、v8.3.5、v8.3.4。
+> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.4.1、v8.4.0、v8.3.9。
 > **回 INDEX**：SKILL.md「版本历史」。
 
 
 
 
 
+
+
+## 8.3.8 — 2026-12-10
+
+**字体与层级（可执行的排版接口）**：
+
+- **`--font [sans|helvetica|arial|serif]`**：按「首选→度量兼容回退」解析（Arial→Liberation Sans→Nimbus Sans、Helvetica→Nimbus Sans→Liberation Sans、serif→DejaVu Serif→Liberation Serif）；首选缺失走 stderr `[font] … 回退 …` 披露；只改家族不改字号，中文仍自动挂 CJK 字体。
+- **字号令牌**：`af_shared.type_scale(base)` 定义 title = base+1、axis = base、tick/legend = base−1（≥5）、annot = max(5.5, base−1）；标题、刻度、图例三处接入。
+- **标题字号回归修复（实锤）**：`set_title(..., fontproperties=None)` 会在属性更新时把字号重置回默认（标题长期停在 10pt，未吃到 +1 档）；改为仅在 CJK 标题时传 fontproperties，标题真正 12pt（PDF span 实测 10→12），补回归锁。
+- **文档**：新增 `references/typography.md`（家族回退表/层级令牌/数字与单位约定，含「何时读我」入口块）；SKILL 双语参数表与文件索引、limits 同步。
+- **验证**：PDF 嵌入字体实测（`--font serif` → DejaVuSerif；`--font arial` → LiberationSans 且披露回退）；模板渲染逐像素不变（无金标漂移）。
+- 测试：`TestV80308Typography` 4 项（字体栈解析与回退/字号令牌比例/CLI 出图与 PDF 嵌入字体/标题字号不被 fontproperties 重置）；**767 测试**。
+
+
+## 8.3.7 — 2026-12-10
+
+**语义配色角色（跨面板一色一义）**：
+
+- **数据契约**：JSON 顶层 `"roles": {"Treatment": "treatment", "Control": "control"}`（系列名→角色）；默认 `atlas` 主题下引擎按角色替换系列色，不用手写 hex。
+- **角色表**（`af_palette.SEMANTIC_ROLES`）：control 中性灰 `#8a8a8a`、treatment 主色钢蓝 `#2c6194`、disease 玫瑰 `#c05b6e`、benefit 深青 `#005956`、secondary 深赭 `#8a6430`（线稿安全，白底 5.3:1）、tertiary 深紫、muted 浅灰；别名（treat/intervention/对照/干预/患者…）归一。
+- **自动识别**：`--semantic on` 时按中英文关键词（对照/基线/安慰剂、治疗/干预/处理、疾病/患者、获益/保护）自动分配角色，未命中系列保持分类板顺位色。
+- **作用域**：仅 `atlas` 且未显式 `--palette`；其他主题/显式色板 `[ignored]` 提示；命中时 stderr 披露系列数。
+- 文档：`color-guide.md` §八 升级为「引擎可执行」契约；SKILL 双语/limits/cheatsheet 参数表同步。
+- 测试：`TestV80307SemanticRoles` 4 项（角色归一与识别/作用域与优先序/出图像素验证/角色色线稿安全锁）；**763 测试**。
+
+
+## 8.3.6 — 2026-12-10
+
+**分图型默认色板（族级默认，配色引擎 v2 第二步）**：
+
+- **有序族**：`ridgeline`、`stacked_bar` 默认改用 `af_ordinal` 单一色相明度阶梯（层级由浅到深，灰度打印仍可读；不再用彼此无关的分类色）。
+- **单序列族**：`bar`/`hbar`/`horizontal_bar`/`line`/`lollipop` 单系列默认用 atlas 主色一色到底；atlas 下同时关闭「冠军高亮」（最大柱主色、其余同色 42% 淡化）——避免单序列出现两色错觉，重点不再被自动加戏。
+- **流程角色色**：`flow` 默认按语义角色取色（起点=主色、终点=浅蓝、中间节点=深青），替代原先的硬编码三色。
+- **默认竞技场关闭**：`atlas` 下单序列柱不再自动加竞技场（异质填充+皇冠），需要时显式 `--arena on`；其余主题行为不变。
+- **浅段标签自适应**：堆积柱段内数值标签由固定白字改为按段底色 WCAG 选黑白（明度阶梯浅段黑字可读；旧白字在浅填充上对比不足 2:1）。
+- **flow 角色板保底**：角色取色族保留完整分类板，短色板自动补角色序（修 `--palette` 单色时的索引越界）；示例流程模板决策节点由荧光橙改为赭金（与编辑风统一）。
+- **棒棒糖双色修复**：`group` 着色族按组去重数取色（此前被当作单序列压成单色，图例两色却全图同色=假编码）；茎杆由 58% 透明压到白底 WCAG≥3:1（细杆 2.63→3.07）。
+- **流程图汇流路由**：轴向混合候选加代价（侧出横段与汇流线等高重叠，读作「两臂互连」）；两臂改为底出→汇流→下行，评审复验 PASS。全部 15 套流程模板重渲无回归。
+- **山脊顶线豁免**：与填充同色的装饰描边不再被细元素压暗（浅排出现深描边、深排无描边的阶跃根除）。
+- **预览缩略图 100dpi**：原 60dpi 下窄幅期刊图刻度仅 5px；统一 100dpi（总 1.76MB，预算 2.0MB），文字可读。
+- 作用域：仅当主题为 `atlas` 且未显式 `--palette` 时生效；显式主题、显式色板、模板带色均原样尊重。
+- 测试：`TestV80306FamilyDefaults` 6 项（族级色单元含 flow 全板/作用域与镜像接线/单序列柱单色/堆积柱浅段深色标签/flow 汇流不横穿框间/山脊顶线不压暗）；**759 测试**。
+
+
+## 8.3.5 — 2026-12-10
+
+**配色引擎 v2 与默认视觉重做**：
+
+- **`scripts/af_palette.py`（新模块）**：纯标准库 OKLCH 色彩空间（sRGB 往返零误差）、WCAG 对比、CIEDE2000、色盲模拟（protan/deutan/tritan）、色带插值与 gamut 映射、分类色板体检（ΔE/灰度/色盲）。
+- **新默认主题 `atlas`**：8 色按 CIELAB L* 阶梯构造（相邻差 ≥5，灰度可分），规避红绿对立；deutan/protan 最差 ΔE00 ≥10；默认无斜纹、细网格、去顶右框。原 `glm-brand` 保留为显式品牌风（斜纹）。主题总数 9→11。
+- **内置色带**：`af_fjord`（冰蓝→深青，L* 单调）、`af_ember`（暖沙→深褐）、`af_moss`（苔绿→深林）、`af_dusk`（青↔砂发散，两端 L* 对称）、`af_ordinal`（>8 类明度阶梯）；导入即注册，支持 `_r` 反向。
+- **热图默认色带**：发散→`af_dusk`、全正→`af_fjord`（原 RdBu_r/YlOrRd 保留为显式选项）；`--palette` 注入对热图真正生效（此前 help/limits 承诺无实现，构建连续色阶）。
+- **缺陷修复**：`--size` 曾写穿全局 `THEMES`（改为主题副本）；SKILL 双语主题计数与默认口径对齐。
+- 文档：`references/color-guide.md` 重写（色带库/色盲门禁/语义角色表对齐 atlas）。
+- **journal 主题低饱和重做**：nature/lancet/nejm/science 的系列色由高饱和原色（如亮红/亮绿/纯蓝）改为低饱和编辑风（藏蓝/砖红/鼠尾草绿/赭金），保持期刊色相识别度；105/02 等模板预览同步更新。
+- **ridge 峰高行距归一**：原全局 hmax 归一会让高峰被上排基线裁成平顶（数据形状丢失）——改为行内归一 × 0.92 行距，任何组不越过上一排基线；补几何锁。
+- 测试：`TestV80305PaletteEngine` 7 项（OKLCH 往返/atlas 体检/色带注册与单调/默认主题与热图默认/热图 palette 注入/主题防写穿/山脊峰高带）；**753 测试**。
+
+
+## 8.3.4 — 2026-12-10
+
+**文档渐进披露与图例打磨批（AF100/AF101）**：
+
+- **渐进披露**：SKILL.md 与 SKILL_ZH.md 的「Chart Types / 图表类型」逐图型详表（EN 7.1KB+ZH 6.8KB）下沉至 `references/chart-types.md`（双语全表），主文档保留 42 canonical（+3 aliases）口径与路由指针；主文档体积 32948→26019B / 33000→26381B，腾出 ~7KB 披露余量。
+- **AF100 数据级图例位置**：模板可自带 `legend_loc`/`legend_outside`（CLI 显式值优先）；105-grouped-npk 外置图例，不再压第一组柱。
+- **AF101 措辞统一**：96-box-attitude 的 note/insight 统一为「百分制（0–100，Favorable 比例取整）」口径，案例索引同步重生成。
+- 测试：`TestV80304DocsDisclosure` 3 项（详表下沉/数据级图例注入与 CLI 优先/96 措辞）；**746 测试**。
 
 
 ## 8.3.3 — 2026-12-10

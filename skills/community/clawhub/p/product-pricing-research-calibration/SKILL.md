@@ -5,7 +5,7 @@ description_zh: "产品定价研究校准"
 description_en: "Product Pricing Research Calibration"
 disable: false
 agent_created: true
-version: "1.0.4"
+version: "1.0.5"
 ---
 
 # Product Pricing Research Calibration
@@ -127,6 +127,7 @@ Before review, verify:
 | Title is abstract or hides the answer | Rewrite it as a concrete research proposition before drafting. |
 | A reseller quote is the only price evidence | Mark the price as unverified and exclude it from the fact matrix used for causal testing |
 | Official pages quote different currencies or billing periods | Preserve the original terms and normalize only in a separate comparison field; never compare raw numbers as if units were identical |
+| A pricing page shows a promotional rate alongside the recurring rate | Record both rates, the promotion's validity period and who qualifies; use the recurring rate for steady-state comparison unless the brief specifies first-period cost |
 
 ## Output format
 

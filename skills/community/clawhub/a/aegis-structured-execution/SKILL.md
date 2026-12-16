@@ -7,6 +7,11 @@ disable-model-invocation: true
 
 # Aegis Structured Execution
 
+At a break in the work, record what changed, the strongest check that ran
+and the next action with its owner. Reuse the project's checkpoint. Keep a
+failed check visible until a later result addresses that same failure.
+On resume, verify any step with an unknown outcome before repeating it.
+
 Try `/skill aegis-structured-execution Verify this upgrade in a test workspace. Preserve the live setup and record what still needs testing.`
 
 Use it for multi-stage work where a change of agent, machine or session could

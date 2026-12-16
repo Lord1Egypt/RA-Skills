@@ -29,7 +29,6 @@ result = client.create_chat(
     notify_session_key="agent:main:main",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 ```
 
@@ -41,7 +40,6 @@ result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
     chat_mode="agent",
-    chat_tier="max",
 )
 print(result["message"])
 ```
@@ -120,14 +118,15 @@ Script Writing → Scene Planning → Frame Generation → Voice Synthesis
 
 ## Choosing Mode & Tier
 
-**Use `chat_mode="agent", chat_tier="max"` for video generation.** Multi-segment films with reference consistency need full reasoning depth.
+**Use `chat_mode="agent"` (the default `"core"` tier) for video generation.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
 | Scenario | Recommended |
 |----------|-------------|
-| Films and multi-segment productions | `chat_mode="agent", chat_tier="max"` |
+| Films and multi-segment productions | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
 | Single short test clips | `chat_mode="agent", chat_tier="flash"` |
 
-Agent Team (`chat_mode="team"`) is reserved for deep research — video generation runs best on Agent max.
+Agent Team (`chat_mode="team"`) is reserved for deep research — video generation runs in Agent mode.
 
 ---
 

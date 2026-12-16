@@ -1,0 +1,4 @@
+interface:
+  display_name: "文案去 AI 味｜中文 / 英文 / 中英混排 / 社媒文案 / 口播稿 / 产品介绍 / 工作汇报 / 文章改写 / 语气保留 / 事实数字不改 / 轻改润色"
+  short_description: "润色中英文文案，保留原意、事实和语气，直接交付完整文本"
+  default_prompt: "使用 $bilingual-copy-humanizer 润色我提供的文案，减少套话和机械表达，保留原意、事实、数字与语气，默认轻改并直接交付全文。"

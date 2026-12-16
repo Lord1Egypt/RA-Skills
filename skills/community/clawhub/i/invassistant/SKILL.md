@@ -13,7 +13,7 @@ description: >
   子质量管理，覆盖美股/A股/港股的纪律化进出场逻辑。触发词：投资组合管理、持仓复盘、
   风险红线检查、仓位规则.
 description_zh: "多资产投资组合管理框架：A/B/C 类资产差异化规则、7 条红线组合风险控制、四因子质量管理；覆盖美股、A 股、港股，纪律化进出场逻辑。"
-version: "2.3.25"
+version: "2.3.26"
 read_when:
   - "User requests portfolio review, A/B/C asset classification, or 7-red-line risk check for their holdings"
   - "User asks about entry/exit logic for US stocks, A-shares (China), or HK stocks under the framework"
@@ -228,6 +228,7 @@ QMS = 0.35 × Earnings Trend
 14. Analysis output is advisory: it may state observations, risk checks and candidate actions, but it never executes an order, changes a recorded position, or treats a suggested action as a completed trade.
 15. **A skipped gate is not a passed gate.** If the quantitative check or the seven red lines cannot run, report the missing check and withhold any action recommendation; never substitute a narrative judgment for the gate.
 16. **Stale or placeholder prices are not live signals.** If price_as_of differs from the required trading date, or open/high/low contains zero placeholders, exclude those rows and withhold the affected signal.
+17. **Do not cross an unknown corporate action.** If prices and position quantities cannot be reconciled to the same split-adjustment convention, label the series unusable for threshold checks and withhold the affected signal.
 
 ---
 

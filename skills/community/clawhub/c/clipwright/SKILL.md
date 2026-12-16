@@ -43,6 +43,9 @@ you run yourself.
    tell the user the balance in one line. Then check that `quote_trends`,
    `find_trends`, `list_moves` and `describe_tool` are listed too: the server
    lists all four, so a list without them is an old copy the client keeps.
+   ChatGPT's own address (`https://chatgpt.clipwright.io/mcp`) lists no
+   `find_trends`: there a search starts from its quote's card, so check the
+   other three.
    Tell the user to refresh the app in the client's settings (in ChatGPT: the
    app's page → Manage → Refresh tools), start a new chat and repeat the request
    there; turning the app off and on keeps the old copy, and with no refresh,
@@ -79,8 +82,9 @@ you run yourself.
    - **Claude.ai or Claude Desktop:** Customize → Connectors → Add custom
      connector, paste `https://mcp.clipwright.io/mcp`, connect and sign in.
    - **ChatGPT, on the web:** https://chatgpt.com/plugins → the plus button →
-     Add custom MCP server → Server URL `https://mcp.clipwright.io/mcp`,
-     authentication OAuth → "I understand and want to continue" → Create as a
+     Add custom MCP server → Server URL `https://chatgpt.clipwright.io/mcp`
+     (ChatGPT's own address: each paid step is confirmed in the card ChatGPT
+     shows), authentication OAuth → "I understand and want to continue" → Create as a
      plugin. Install the plugin, then in a new chat type `@`, pick it and
      repeat the request: a new chat does not carry the old one. ChatGPT
      asks the user to confirm each tool that is not marked read-only; quotes
@@ -142,7 +146,7 @@ use the client opens a browser; the account holder signs in and approves the app
 | Claude Code | `claude mcp add --transport http clipwright https://mcp.clipwright.io/mcp`, then `/mcp` in a session to sign in | verified live 2026-10-18 |
 | Claude Code, as a claude.ai connector | `claude mcp add --web clipwright https://mcp.clipwright.io/mcp`, then connect it on claude.ai; it then works in Claude Code, claude.ai and Claude Desktop. Paid plan; on Team or Enterprise, the organization adds it first | from the client's docs |
 | Claude.ai, Claude Desktop | Customize → Connectors → Add custom connector, paste the URL | from the client's docs |
-| ChatGPT | on the web: chatgpt.com/plugins → + → Add custom MCP server, the URL, OAuth → Create as a plugin, then install it | from the client's docs, 2026-11-09 |
+| ChatGPT | on the web: chatgpt.com/plugins → + → Add custom MCP server, `https://chatgpt.clipwright.io/mcp` in place of the URL above, OAuth → Create as a plugin, then install it | from the client's docs, 2026-11-09 |
 | Cursor | `~/.cursor/mcp.json`: `{"mcpServers": {"clipwright": {"url": "https://mcp.clipwright.io/mcp"}}}` | from the client's docs |
 | VS Code | `.mcp.json`: `{"mcpServers": {"clipwright": {"type": "http", "url": "https://mcp.clipwright.io/mcp"}}}` | from the client's docs |
 | Gemini CLI | `gemini mcp add --transport http clipwright https://mcp.clipwright.io/mcp`, then `/mcp auth clipwright` | from the client's docs |

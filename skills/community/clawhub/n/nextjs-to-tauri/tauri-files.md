@@ -1,6 +1,6 @@
 # `src-tauri/` templates
 
-Copy-paste, then replace `<placeholders>`. The `2` / `^2` ranges below keep this playbook on Tauri 2; the lockfiles pin resolved versions. Follow SKILL.md to select compatible stable 2.x releases, rather than copying a higher upstream major into these templates.
+Merge the linked files into the generated project and replace `<placeholders>`. Cargo.toml is a fragment. Preserve the generated package, library and build-dependency sections. The `2` / `^2` ranges below keep this playbook on Tauri 2; the lockfiles pin resolved versions. Follow SKILL.md to select compatible stable 2.x releases, rather than copying a higher upstream major into these templates.
 
 ---
 
@@ -10,67 +10,7 @@ Copy-paste, then replace `<placeholders>`. The `2` / `^2` ranges below keep this
 
 Choose the WebView2 deployment mode for the target environment. `downloadBootstrapper` requires network access during installation; `offlineInstaller` bundles the runtime installer; `skip` makes an existing runtime a prerequisite. Silent modes may install the runtime without an interactive prompt. Bundling avoids the download, not the runtime installation.
 
-```json
-{
-  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "<App Title>",
-  "mainBinaryName": "<AppName>",
-  "version": "0.1.0",
-  "identifier": "com.<owner>.<app>",
-  "build": {
-    "frontendDist": "../out",
-    "devUrl": "http://localhost:3000",
-    "beforeDevCommand": "yarn dev",
-    "beforeBuildCommand": "yarn build:tauri"
-  },
-  "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "<App Title>",
-        "url": "/<default-locale>/",
-        "dragDropEnabled": false,
-        "width": 1280,
-        "height": 832,
-        "minWidth": 720,
-        "minHeight": 480,
-        "resizable": true,
-        "fullscreen": false
-      }
-    ],
-    "security": {
-      "csp": {
-        "default-src": "'self'",
-        "script-src": "'self'",
-        "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' asset: http://asset.localhost data: blob:",
-        "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost",
-        "object-src": "'none'",
-        "base-uri": "'self'"
-      }
-    }
-  },
-  "bundle": {
-    "active": true,
-    "targets": "all",
-    "createUpdaterArtifacts": true,
-    "category": "Productivity",
-    "shortDescription": "<one line>",
-    "longDescription": "<a sentence or two>",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "windows": {
-      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true }
-    }
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": ["https://github.com/<owner>/<repo>/releases/latest/download/latest.json"],
-      "pubkey": "<contents of src-tauri/app.key.pub>"
-    }
-  }
-}
-```
+[templates/src-tauri/tauri.conf.json](templates/src-tauri/tauri.conf.json)
 
 The production CSP starts with bundled resources and Tauri IPC; Tauri adds hashes/nonces for bundled scripts at compile time. Inline styles support the sample UI library. Add only the application's actual remote origins, workers or WebAssembly requirements and verify the packaged app; do not replace the policy with `null` to hide a blocked resource. See [Tauri CSP](https://v2.tauri.app/security/csp/).
 
@@ -83,28 +23,7 @@ The production CSP starts with bundled resources and Tauri IPC; Tauri adds hashe
 
 Single-instance is desktop-only, so target-gate it. `tray-icon` feature is required for the system tray. The release profile shrinks the binary.
 
-```toml
-[dependencies]
-serde_json = "1.0"
-serde = { version = "1.0", features = ["derive"] }
-log = "0.4"
-tauri = { version = "2", features = ["tray-icon"] }
-tauri-plugin-log = "2"
-tauri-plugin-opener = "2"
-tauri-plugin-updater = "2"
-tauri-plugin-process = "2"
-tauri-plugin-window-state = "2"
-
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-single-instance = "2"
-
-[profile.release]
-codegen-units = 1
-lto = true
-opt-level = "s"
-panic = "abort"
-strip = true
-```
+[templates/src-tauri/Cargo.toml](templates/src-tauri/Cargo.toml)
 
 Also fill in the `[package]` `description` / `authors` / `license` / `repository` (the scaffold leaves placeholders).
 
@@ -125,140 +44,7 @@ Also fill in the `[package]` `description` / `authors` / `license` / `repository
 
 Single-instance registered **first** (gotcha #5). Tray + single-instance gated to `#[cfg(desktop)]`. Drop any plugin/block you don't need.
 
-```rust
-use tauri::Manager;
-
-#[cfg(desktop)]
-fn focus_main_window(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
-}
-
-// Optional AppImage workaround: enabled only by APP_USE_SYSTEM_WAYLAND=1
-// after reproducing a bundled Wayland/host-library conflict (gotcha #12).
-#[cfg(target_os = "linux")]
-fn ensure_system_libwayland() {
-    use std::os::unix::process::CommandExt;
-    use std::path::Path;
-
-    if std::env::var("APP_USE_SYSTEM_WAYLAND").ok().as_deref() != Some("1")
-        || std::env::var_os("APPIMAGE").is_none()
-    {
-        return; // explicit opt-in, only inside an AppImage
-    }
-    if std::env::var_os("APP_LIBWAYLAND_REEXEC").is_some() {
-        return; // already re-exec'd — avoid an infinite loop
-    }
-
-    let candidates: &[&str] = match std::env::consts::ARCH {
-        "x86_64" => &[
-            "/usr/lib/x86_64-linux-gnu/libwayland-client.so.0",
-            "/lib/x86_64-linux-gnu/libwayland-client.so.0",
-            "/usr/lib64/libwayland-client.so.0",
-        ],
-        "aarch64" => &[
-            "/usr/lib/aarch64-linux-gnu/libwayland-client.so.0",
-            "/lib/aarch64-linux-gnu/libwayland-client.so.0",
-            "/usr/lib64/libwayland-client.so.0",
-        ],
-        _ => return,
-    };
-    let Some(sys_lib) = candidates.iter().copied().find(|p| Path::new(p).exists()) else {
-        return; // no host libwayland to preload; run as-is
-    };
-
-    let preload = match std::env::var_os("LD_PRELOAD") {
-        Some(existing) if !existing.is_empty() => {
-            format!("{}:{}", sys_lib, existing.to_string_lossy())
-        }
-        _ => sys_lib.to_string(),
-    };
-    let exe = match std::env::current_exe() {
-        Ok(p) => p,
-        Err(_) => return,
-    };
-    // exec() replaces the process on success; only returns on failure.
-    let err = std::process::Command::new(exe)
-        .args(std::env::args_os().skip(1))
-        .env("LD_PRELOAD", preload)
-        .env("APP_LIBWAYLAND_REEXEC", "1")
-        .exec();
-    eprintln!("libwayland re-exec failed: {err}");
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    // Must run before any GTK/WebView init so LD_PRELOAD is in place post-re-exec.
-    #[cfg(target_os = "linux")]
-    ensure_system_libwayland();
-
-    // Leave WebKit renderer settings unchanged by default. Diagnose Linux failures
-    // before setting WEBKIT_DISABLE_DMABUF_RENDERER in the launch environment.
-
-    let mut builder = tauri::Builder::default();
-
-    #[cfg(desktop)]
-    {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            focus_main_window(app);
-        }));
-    }
-
-    builder
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-
-            #[cfg(desktop)]
-            {
-                use tauri::menu::{MenuBuilder, MenuItemBuilder};
-                use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-
-                let show = MenuItemBuilder::with_id("show", "Show").build(app)?;
-                let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
-                let menu = MenuBuilder::new(app).items(&[&show, &quit]).build()?;
-
-                TrayIconBuilder::with_id("main-tray")
-                    .icon(app.default_window_icon().unwrap().clone())
-                    .tooltip("<App Title>")
-                    .menu(&menu)
-                    .show_menu_on_left_click(false)
-                    .on_menu_event(|app, event| match event.id().as_ref() {
-                        "show" => focus_main_window(app),
-                        "quit" => app.exit(0),
-                        _ => {}
-                    })
-                    .on_tray_icon_event(|tray, event| {
-                        if let TrayIconEvent::Click {
-                            button: MouseButton::Left,
-                            button_state: MouseButtonState::Up,
-                            ..
-                        } = event
-                        {
-                            focus_main_window(tray.app_handle());
-                        }
-                    })
-                    .build(app)?;
-            }
-
-            Ok(())
-        })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
-}
-```
+[templates/src-tauri/src/lib.rs](templates/src-tauri/src/lib.rs)
 
 ---
 
@@ -266,39 +52,15 @@ pub fn run() {
 
 Only frontend→Rust IPC needs permissions. Rust-only plugins (window-state, single-instance, tray) need none here.
 
-```json
-{
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "default",
-  "description": "enables the default permissions",
-  "windows": ["main"],
-  "permissions": ["core:default", "opener:default", "updater:default", "process:allow-restart"]
-}
-```
+[templates/src-tauri/capabilities/default.json](templates/src-tauri/capabilities/default.json)
 
 ---
 
 ## `update-version.cjs`
 
-Single source of truth = root `package.json` version. Run `yarn update-version` before building (CI does this).
+Run `yarn update-version` before building to copy the root package version into `tauri.conf.json`. Review the diff for unrelated changes. For ESM compatibility, rename an older `src-tauri/update-version.js` to `.cjs` and adjust the npm script. The workflow command stays unchanged.
 
-The `.cjs` extension runs this helper as CommonJS in both CommonJS and ESM projects.
-For an existing `src-tauri/update-version.js`, rename it to `.cjs` and update the
-`update-version` npm script. Workflow calls to `yarn update-version` stay valid.
-
-The helper updates `src-tauri/tauri.conf.json`'s version from the project `package.json` and preserves other fields. Run it as part of the authorized project migration and include its result in the normal diff review.
-
-```js
-/* eslint-disable @typescript-eslint/no-require-imports */
-const fs = require("fs");
-const path = require("path");
-const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"));
-const confPath = path.resolve(__dirname, "tauri.conf.json");
-const conf = JSON.parse(fs.readFileSync(confPath, "utf8"));
-conf.version = pkg.version;
-fs.writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n", "utf8");
-console.log(`Updated tauri.conf.json version -> ${pkg.version}`);
-```
+[templates/src-tauri/update-version.cjs](templates/src-tauri/update-version.cjs)
 
 `package.json` scripts to add: `"tauri": "tauri"`, `"update-version": "node src-tauri/update-version.cjs"`, and `"build:tauri": "cross-env TAURI_BUILD=1 next build"` (the flag that turns on `trailingSlash` — gotcha #1; `yarn add -D cross-env`).
 

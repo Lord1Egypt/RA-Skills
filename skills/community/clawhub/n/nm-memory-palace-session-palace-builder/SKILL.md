@@ -1,7 +1,7 @@
 ---
 name: session-palace-builder
 description: Builds session-scoped temporary memory palaces for extended conversations
-version: 1.10.3
+version: 1.10.6
 triggers:
   - session
   - context
@@ -130,7 +130,7 @@ and a `Recommendation`:
 
 | Recommendation | Action at the checkpoint |
 |----------------|--------------------------|
-| Proceed | Palace state is clear; continue the session |
+| Proceed | Palace state is clear. Continue the session |
 | Expand memory | Add the gap probe's open items to the palace before continuing |
 | Regenerate | Flag the session as ambiguous: the progress probe hedges, so reconstruct the current-state room before more work lands on it |
 

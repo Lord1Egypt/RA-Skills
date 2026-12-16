@@ -1,0 +1,3 @@
+marker: bearish
+
+cross_below(D1.sma50.value, D1.sma200.value)

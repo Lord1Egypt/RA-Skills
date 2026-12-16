@@ -4,9 +4,9 @@ slug: multi-line-tracking
 displayName: 多线交错·不跑偏
 display_name: "多线交错·不跑偏"
 display_name_en: "Multi-Thread Talk Without Drifting Off"
-version: 1.0.2
+version: 1.0.0
 license: MIT
-description: "聊着主线老被岔开，回头忘了刚才说到哪？或者反过来，一有人岔题就强行拉回，把有价值的延伸也掐死了？这套「多线交错防跑偏法」教你分清两种岔开：延伸是好事要主动给，跑偏才要收；插话先挂账，累计超了善意提醒拉回主线。来自真实参谋岗位与老板的多线对话实战。"
+description: "Extension is not drift: proactively offer on-topic depth, log true tangents, and gently pull back to the main line after the threshold — without losing any side threads."
 description_zh: "延伸≠跑偏：围绕主题的延伸主动多给，纯跑题先挂账、超三次善意拉回主线，副线有账不丢。"
 description_en: "Extension is not drift: proactively offer on-topic depth, log true tangents, and gently pull back to the main line after the threshold — without losing any side threads."
 summary: "分清延伸与跑偏，多线挂账跟踪，到点善意拉回主线。"
@@ -49,3 +49,18 @@ agent_created: true
 ---
 
 想让有人替你**盯着主线、挂着副线、到点提醒拉回**？在 WorkBuddy 搜「一人公司智能指挥操作系统」（花名：OPC指挥官），一个人也要有个指挥部。
+
+---
+
+## 结果示例（客户输入 → 交付输出）
+
+> 给客户看的真实产出样例——一眼看懂"这是什么、能拿到什么、是不是我的痛点"。内容为脱敏示例，实际输出依输入与规则表而定。
+
+**客户输入**：「我同时跑3个项目怕漏节点，怎么盯」
+
+**交付输出**：
+
+```
+多线看板：3条线并排，每条标当前节点/下一步/卡点，到期自动提醒，跑偏线标红。
+```
+

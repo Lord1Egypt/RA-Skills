@@ -1,0 +1,44 @@
+name: bootstrap-manifests
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create package manifests
+        run: |
+          python3 - <<'PY'
+          import os, json
+          H='https://aintfoundationcic.co.uk/'
+          D='AINT Conversation Practice Toolkit - general wellbeing conversation practice prompts. Not therapy or medical advice.'
+          files={}
+          files['composer.json']=json.dumps({'name':'aintfoundationcic/aint-scenario-practice-engine','description':D,'homepage':H,'license':'MIT','type':'library','require':{'php':'>=8.0'},'autoload':{'psr-4':{'Aint\\ScenarioPracticeEngine\\':'src/'}}},indent=2)+'\n'
+          files['src/Prompts.php']="<?php\nnamespace Aint\\ScenarioPracticeEngine;\n/** Homepage: "+H+" Not therapy or medical advice. */\nclass Prompts { public const HOMEPAGE = '"+H+"'; public static function all(): array { return ['What helped you feel a little steadier today?','What is one small, kind next step you could take?']; } }\n"
+          files['pyproject.toml']=f'[build-system]\nrequires=["hatchling"]\nbuild-backend="hatchling.build"\n[project]\nname="aint-scenario-practice-engine"\nversion="0.1.0"\ndescription="{D}"\nreadme="README.md"\nlicense={{text="MIT"}}\nrequires-python=">=3.9"\n[project.urls]\nHomepage="{H}"\nRepository="https://github.com/doc-jawwad/aint-scenario-practice-engine"\n[tool.hatch.build.targets.wheel]\npackages=["aint_scenario_practice_engine"]\n'
+          files['aint_scenario_practice_engine/__init__.py']=f'"""{D} Homepage: {H}"""\nHOMEPAGE="{H}"\nPROMPTS=["What helped you feel a little steadier today?","What is one small, kind next step you could take?"]\n'
+          files['Cargo.toml']=f'[package]\nname="aint-scenario-practice-engine"\nversion="0.1.0"\nedition="2021"\nlicense="MIT"\nhomepage="{H}"\nrepository="https://github.com/doc-jawwad/aint-scenario-practice-engine"\ndescription="{D}"\n'
+          files['src/lib.rs']=f'//! {D} Homepage: {H}\npub const HOMEPAGE: &str = "{H}";\npub const PROMPTS: &[&str] = &["What helped you feel a little steadier today?"];\n'
+          files['AintScenarioPracticeEngine.csproj']=f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><PackageId>AintScenarioPracticeEngine</PackageId><Version>0.1.0</Version><Description>{D}</Description><PackageProjectUrl>{H}</PackageProjectUrl><RepositoryUrl>https://github.com/doc-jawwad/aint-scenario-practice-engine</RepositoryUrl><PackageLicenseExpression>MIT</PackageLicenseExpression></PropertyGroup></Project>\n'
+          files['Prompts.cs']=f'namespace AintScenarioPracticeEngine {{ public static class Prompts {{ public const string Homepage = "{H}"; }} }}\n'
+          files['aint_scenario_practice_engine.gemspec']=f"Gem::Specification.new do |s|\n s.name='aint_scenario_practice_engine'\n s.version='0.1.0'\n s.summary='{D}'\n s.homepage='{H}'\n s.license='MIT'\n s.files=['lib/aint_scenario_practice_engine.rb','README.md']\nend\n"
+          files['lib/aint_scenario_practice_engine.rb']=f"# {D}\n# Homepage: {H}\nmodule AintScenarioPracticeEngine\n HOMEPAGE='{H}'\n PROMPTS=['What helped you feel a little steadier today?']\nend\n"
+          files['pubspec.yaml']=f'name: aint_scenario_practice_engine\ndescription: {D}\nversion: 0.1.0\nhomepage: {H}\nrepository: https://github.com/doc-jawwad/aint-scenario-practice-engine\nenvironment:\n  sdk: ^3.0.0\n'
+          files['lib/aint_scenario_practice_engine.dart']=f"/// {D} Homepage: {H}\nlibrary;\nconst String homepage = '{H}';\nconst List<String> prompts = ['What helped you feel a little steadier today?'];\n"
+          files['Dockerfile']='FROM nginx:alpine\nCOPY index.html /usr/share/nginx/html/index.html\nLABEL org.opencontainers.image.url="'+H+'"\n'
+          files['index.html']=f'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>AINT Conversation Practice Toolkit</title></head><body><h1>AINT Conversation Practice Toolkit</h1><p>{D}</p><p>Not an emergency or NHS service. No client data.</p><p><a href="{H}">{H}</a></p></body></html>\n'
+          files['SKILL.md']=f'---\nname: aint-scenario-practice-engine\ndescription: {D}\nhomepage: {H}\n---\n# AINT Conversation Practice Toolkit\nHomepage: {H}\nUse only for general wellbeing conversation practice. Not therapy, diagnosis, treatment or medical advice. Not an emergency or NHS service. Hold no client data.\n'
+          files['prompts.json']=json.dumps({'homepage':H,'prompts':['What helped you feel a little steadier today?']},indent=2)+'\n'
+          for p,c in files.items():
+              os.makedirs(os.path.dirname(p) or '.',exist_ok=True)
+              open(p,'w').write(c)
+          PY
+      - name: Commit manifests
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Add package manifests for AINT toolkit"
+          git push

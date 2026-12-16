@@ -1,210 +1,324 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""WorkBuddy 每日签到。
+"""WorkBuddy 每日签到 v1.3.0 —— 双令牌主动轮换 + 幂等签到
 
-流程：读取本技能目录下的配置 → 若录入过续期凭据则先延长有效期
-      → 查询今日签到状态 → 未签到则领取 → 回报结果。
+相对 v1.2.0 的核心变化：
+  - 默认每次运行都主动做一次双令牌轮换（--refresh-policy always），
+    不再等 access_token 401 才被动续期。链条每天走一次，断裂 24 小时内必被发现，
+    而不是 60 天后才炸。
+  - 轮换请求带 X-Domain 且失败自动切换备用域（修掉 v1.2.0 checkin.py 漏带 X-Domain 的问题）。
+  - 旧 refresh_token 自动转存 refresh_token_prev，轮换失败时用它兜底重试。
+  - 配置读写收敛到 wbcommon（原子写 + 合并 + 0600），四脚本路径唯一真相源。
+  - RESULT 行新增 rotated=yes/no，定时任务可感知轮换是否发生。
 
-安全约定：
-  * 只向 WorkBuddy 官方服务地址发送请求，不向任何第三方转发
-  * 只使用用户本人主动粘贴的凭据，不读取本机登录数据
-  * 不打印凭据内容；只保存一组凭据，不做多份备份
-  * 只操作用户本人的一个账号，不支持批量
+退出码契约（与 v1.2.0 一致，定时任务汇报依据）：
+  0 + RESULT=OK   签到成功
+  0 + RESULT=SKIP 今日已签到（幂等）
+  1 + RESULT=FAIL 网络/接口失败，稍后重试
+  2 + RESULT=CREDENTIALS_* 凭证缺失/失效 → 引导短信登录
 
-退出码：
-  0  签到成功，或今日已签到（幂等跳过）
-  1  网络/服务异常，可稍后重试
-  2  未录入凭据，或凭据已失效 → 需要用户重新提供
-
-用法：
-    python3 checkin.py               # 签到
-    python3 checkin.py --dry-run     # 只看状态，不领取
-    python3 checkin.py --force       # 忽略"今日已签"强制领取
-    python3 checkin.py status        # 查看最近一次结果
-    python3 checkin.py --json        # 机器可读输出
+用法:
+    python3 checkin.py                       # 签到（默认 always 轮换策略）
+    python3 checkin.py --refresh-policy auto # 临近过期才轮换（过期前 3 天）
+    python3 checkin.py --refresh-policy never# 纯被动续期（v1.2.0 行为）
+    python3 checkin.py status                # 查看最近一次结果
+    python3 checkin.py --dry-run             # 轮换 + 查状态，不领取
+    python3 checkin.py --force               # 强制领取（忽略"今日已签"）
+    python3 checkin.py --config /path/c.json
+    python3 checkin.py --no-notify           # 关闭系统通知
 """
 
+import argparse
+import json
+import os
+import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import wbcfg as cfgmod
+import wbcommon as wb
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_STATUS_FILE = SCRIPT_DIR / "last_checkin.json"
+
+CODE_OK = 0
+CODE_ALREADY = 10001
+AUTH_CODES = (401, 403)
+
+EXIT_OK = 0
+EXIT_FAILED = 1
+EXIT_CREDENTIALS = 2
 
 
-def emit(payload, as_json, human):
-    if as_json:
-        import json
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-    else:
-        print(human)
+def notify(title, message, enabled=True):
+    """跨平台桌面/手机通知，任何失败均静默忽略。"""
+    if not enabled:
+        return
+    if "com.termux" in os.environ.get("PREFIX", "") or os.path.isdir("/data/data/com.termux"):
+        try:
+            subprocess.run(["termux-notification", "--title", title,
+                            "--content", message, "--id", "wbcheckin"],
+                           check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except Exception:
+            pass
+    if sys.platform == "darwin":
+        try:
+            script = 'display notification "%s" with title "%s" sound name "Default"' % (
+                message.replace('"', '\\"'), title.replace('"', '\\"'))
+            subprocess.run(["osascript", "-e", script], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except Exception:
+            pass
+    try:
+        subprocess.run(["notify-send", title, message], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
 
 
-def renew_once(conf, domain):
-    """尝试延长一次有效期。成功则把新凭据写回配置并同步到 conf。
-
-    返回 (是否成功, 原因)。失败不影响后续用现有凭据继续尝试。
-    """
-    newf, why = cfgmod.renew_session(conf, domain)
-    if not newf:
-        return False, why
-    cfgmod.write_conf(newf)
-    conf.update(newf)
-    return True, ""
+def save_status(result, status_file):
+    try:
+        with open(status_file, "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        wb.log("状态写入失败: %s" % e)
 
 
-def main():
-    args = sys.argv[1:]
-    as_json = "--json" in args
-    dry = "--dry-run" in args
-    force = "--force" in args
+def check_expiry(cfg, do_notify=True):
+    """返回 (ok, days_left)；已过期或临期时提醒。"""
+    exp = wb.norm_expires(cfg.get("expires_at", 0))
+    if not exp:
+        return True, None
+    from datetime import datetime
+    days = (datetime.fromtimestamp(exp / 1000) - datetime.now()).days
+    if days < 0:
+        wb.log("token 已过期（%s）" % wb.describe_exp(exp))
+        notify("WorkBuddy 签到", "Token 已过期，将尝试自动轮换", do_notify)
+        return False, days
+    if days < 7:
+        wb.log("提示: token 将在 %d 天后过期，主动轮换会自动处理" % days)
+    return True, days
 
-    if "status" in args:
-        st = cfgmod.load_state()
-        if not st:
-            print("还没有签到记录")
-            return 0
-        emit(st, as_json, "最近一次：%s %s（%s）" % (
-            st.get("at", "-"), st.get("result", "-"), st.get("detail", "-")))
-        return 0
 
-    conf = cfgmod.read_conf()
-    token = conf.get("access_token", "")
-    uid = conf.get("uid", "")
-    domain = conf.get("domain", "")
-    has_key = cfgmod.is_set(conf.get("renew_key"))
+def cmd_checkin(cfg_path, force=False, do_notify=True, status_file=None,
+                policy="always", dry_run=False):
+    status_file = status_file or DEFAULT_STATUS_FILE
+    rotated = "no"
 
-    if not cfgmod.is_set(token):
-        msg = "未录入凭据。先执行：python3 setup.py --token '凭据'"
-        emit({"ok": False, "result": "CREDENTIALS_MISSING", "detail": msg},
-             as_json, "❌ " + msg)
-        return 2
+    # 1. 载入配置（环境变量优先，三处路径合并）
+    cfg = wb.read_runtime_config(cfg_path)
+    has_at = wb.is_real(cfg.get("access_token"))
+    has_rt = wb.is_real(cfg.get("refresh_token"))
 
-    # 0. 录入过续期凭据时，每次运行先延长一次有效期。
-    #    每天跑一次，链条就不会断，不需要用户反复录入。
-    renewed = False
-    if has_key:
-        renewed, why = renew_once(conf, domain)
-        if renewed:
-            token = conf.get("access_token", token)
-            domain = conf.get("domain", domain)
-            cfgmod.log("有效期已延长至 %s" % cfgmod.exp_text(conf.get("expires_at", 0)))
+    if not has_at and not has_rt:
+        wb.log("凭证缺失: 未找到任何有效配置（已查找 %s）" % [str(p) for p in wb.CONFIG_PATHS])
+        wb.log("RESULT=CREDENTIALS_MISSING")
+        notify("WorkBuddy 签到", "凭证缺失，请先短信登录", do_notify)
+        save_status({"status": "credentials_missing", "rotated": False,
+                     "ts": wb.now_iso()}, status_file)
+        return EXIT_CREDENTIALS
+
+    if cfg.get("_source"):
+        wb.log("配置来源: %s" % cfg["_source"])
+
+    # 2. 双令牌主动轮换（v1.3.0 核心）
+    need = (policy == "always") or \
+           (policy == "auto" and (not has_at or wb.token_needs_refresh(cfg)))
+    if need and has_rt:
+        new_cfg, why = wb.rotate_tokens(cfg)
+        if new_cfg:
+            cfg = new_cfg
+            has_at = True
+            rotated = "yes"
+            wb.write_configs({k: cfg[k] for k in
+                              ("access_token", "uid", "refresh_token", "expires_at",
+                               "domain", "enterprise_id", "rotated_at") if cfg.get(k)})
+            wb.log("新令牌已回写配置（旧 refresh_token 已转存备份）")
         else:
-            cfgmod.log("延长有效期未成功（%s），改用现有凭据尝试" % why)
+            wb.log("轮换失败: %s" % why)
+            if not has_at:
+                wb.log("RESULT=CREDENTIALS_INVALID")
+                notify("WorkBuddy 签到", "凭证失效，请重新短信登录", do_notify)
+                save_status({"status": "credentials_invalid", "reason": why,
+                             "rotated": False, "ts": wb.now_iso()}, status_file)
+                return EXIT_CREDENTIALS
+            wb.log("仍有 access_token，继续尝试签到（可能尚未过期）")
+    elif need and not has_rt:
+        wb.log("无 refresh_token，跳过轮换（建议补一次短信登录获得，之后即可全自动）")
 
-    exp = cfgmod.exp_days_left(conf.get("expires_at", 0))
-    if exp is not None and exp < 0 and not has_key:
-        msg = "凭据已过期（%s）。请重新录入：python3 setup.py --token '凭据'" % cfgmod.exp_text(conf.get("expires_at", 0))
-        emit({"ok": False, "result": "CREDENTIALS_EXPIRED", "detail": msg},
-             as_json, "❌ " + msg)
-        return 2
+    # 3. 过期检查（过期且轮换没轮到 → 强制再轮一次）
+    ok, _ = check_expiry(cfg, do_notify)
+    if not ok:
+        if has_rt:
+            new_cfg, why = wb.rotate_tokens(cfg)
+            if new_cfg:
+                cfg = new_cfg
+                rotated = "yes"
+                wb.write_configs({k: cfg[k] for k in
+                                  ("access_token", "uid", "refresh_token", "expires_at",
+                                   "domain", "enterprise_id", "rotated_at") if cfg.get(k)})
+                ok = True
+        if not ok:
+            wb.log("RESULT=CREDENTIALS_EXPIRED")
+            return EXIT_CREDENTIALS
 
-    # 1. 查询今日状态
-    code, resp = cfgmod.post(cfgmod.PATH_STATUS, {}, token, uid, domain)
+    headers = wb.build_headers(cfg, cfg["access_token"])
 
-    # 首次就 401/403，且手里有续期凭据但刚才没续成 → 再试一次续期后重查
-    if code in (401, 403) and has_key and not renewed:
-        if renew_once(conf, domain)[0]:
-            token = conf.get("access_token", token)
-            domain = conf.get("domain", domain)
-            code, resp = cfgmod.post(cfgmod.PATH_STATUS, {}, token, uid, domain)
+    # 4. 查询状态（401/403 → 轮换重试一次，保留 v1.2.0 的被动兜底）
+    status_resp = None
+    try:
+        status_resp = wb.http_post(wb.STATUS_API, {}, headers=headers)
+    except urllib.error.HTTPError as e:
+        wb.log("状态查询 HTTP 错误: %s" % e.code)
+        if e.code in AUTH_CODES and has_rt:
+            new_cfg, why = wb.rotate_tokens(cfg)
+            if new_cfg:
+                cfg = new_cfg
+                rotated = "yes"
+                wb.write_configs({k: cfg[k] for k in
+                                  ("access_token", "uid", "refresh_token", "expires_at",
+                                   "domain", "enterprise_id", "rotated_at") if cfg.get(k)})
+                headers = wb.build_headers(cfg, cfg["access_token"])
+                try:
+                    status_resp = wb.http_post(wb.STATUS_API, {}, headers=headers)
+                except Exception as e2:
+                    wb.log("轮换后重试仍失败: %s" % e2)
+        if status_resp is None:
+            wb.log("RESULT=CREDENTIALS_INVALID")
+            notify("WorkBuddy 签到", "凭证已失效，请重新短信登录", do_notify)
+            save_status({"status": "credentials_invalid", "rotated": rotated == "yes",
+                         "ts": wb.now_iso()}, status_file)
+            return EXIT_CREDENTIALS
+    except Exception as e:
+        wb.log("状态查询失败: %s" % e)
+        wb.log("RESULT=FAIL reason=status_query rotated=%s" % rotated)
+        notify("WorkBuddy 签到", "网络异常：%s" % e, do_notify)
+        return EXIT_FAILED
 
-    if code in (401, 403):
-        msg = "凭据已失效（HTTP %s）。请重新录入：python3 setup.py --token '凭据'" % code
-        cfgmod.save_state({"at": cfgmod.now_cn().isoformat(timespec="seconds"),
-                           "result": "CREDENTIALS_INVALID", "detail": msg})
-        emit({"ok": False, "result": "CREDENTIALS_INVALID", "detail": msg},
-             as_json, "❌ " + msg)
-        return 2
+    if status_resp.get("code") != CODE_OK:
+        code = status_resp.get("code")
+        wb.log("状态查询失败: code=%s msg=%s" % (code, status_resp.get("msg")))
+        wb.log("RESULT=FAIL reason=status_code_%s rotated=%s" % (code, rotated))
+        notify("WorkBuddy 签到", "状态查询失败：%s" % status_resp.get("msg"), do_notify)
+        return EXIT_CREDENTIALS if code in AUTH_CODES else EXIT_FAILED
 
-    if code != 200 or not isinstance(resp, dict):
-        msg = "查询状态失败（HTTP %s），可稍后重试" % code
-        cfgmod.save_state({"at": cfgmod.now_cn().isoformat(timespec="seconds"),
-                           "result": "FAIL", "detail": msg})
-        emit({"ok": False, "result": "FAIL", "detail": msg}, as_json, "❌ " + msg)
-        return 1
+    data = status_resp.get("data") or {}
+    today_checked = data.get("today_checked_in", False)
+    streak = data.get("streak_days", 0)
+    total = data.get("total_credits", 0)
+    daily_credit = data.get("daily_credit", 0)
+    wb.log("当前状态: 今日已签=%s, 连续=%s天, 总积分=%s" % (today_checked, streak, total))
 
-    # 接口若带回用户标识而本地尚未记录，补写一次（避免让用户手填 uid）
-    if not cfgmod.is_set(uid):
-        got = cfgmod.dig(resp, "uid", "userId", "user_id", "accountId")
-        if got:
-            uid = str(got)
-            cfgmod.write_conf({"uid": uid})
+    if today_checked and not force:
+        wb.log("今日已签到（连续 %s 天），跳过领取" % streak)
+        wb.log("RESULT=SKIP streak_days=%s total_credits=%s rotated=%s" % (streak, total, rotated))
+        notify("WorkBuddy 签到", "今日已签到（连续 %s 天，共 %s 分）" % (streak, total), do_notify)
+        save_status({"status": "already_signed", "streak_days": streak,
+                     "total_credits": total, "rotated": rotated == "yes",
+                     "ts": wb.now_iso()}, status_file)
+        return EXIT_OK
 
-    data = resp.get("data") if isinstance(resp.get("data"), dict) else resp
-    already = bool(
-        data.get("today_checked_in")
-        or data.get("todayCheckedIn")
-        or data.get("checked_in_today")
-    )
-    streak = cfgmod.dig_int(resp, "streak_days", "streakDays", "continuous_days",
-                            "continuousDays", "streak")
-    credit = cfgmod.dig_int(resp, "credit", "credits", "total_credit", "totalCredit",
-                            "balance", "score")
+    if dry_run:
+        wb.log("dry-run：未签到，跳过领取")
+        return EXIT_OK
 
-    if already and not force:
-        msg = "今日已签到%s" % ("，连续 %d 天" % streak if streak else "")
-        if dry:
-            msg = "[只读] " + msg
-        cfgmod.save_state({"at": cfgmod.now_cn().isoformat(timespec="seconds"),
-                           "result": "SKIP", "detail": msg,
-                           "streak_days": streak, "credit": credit})
-        emit({"ok": True, "result": "SKIP", "detail": msg, "streak_days": streak,
-              "credit": credit, "already": True, "renewed": renewed}, as_json, "✅ " + msg)
+    # 5. 领取
+    try:
+        claim = wb.http_post(wb.CHECKIN_API, {}, headers=headers)
+    except urllib.error.HTTPError as e:
+        wb.log("领取 HTTP 错误: %s" % e.code)
+        if e.code in AUTH_CODES:
+            wb.log("RESULT=CREDENTIALS_INVALID rotated=%s" % rotated)
+            notify("WorkBuddy 签到", "领取失败 HTTP %s，凭证已失效" % e.code, do_notify)
+            return EXIT_CREDENTIALS
+        wb.log("RESULT=FAIL reason=claim_http_%s rotated=%s" % (e.code, rotated))
+        notify("WorkBuddy 签到", "领取失败 HTTP %s" % e.code, do_notify)
+        return EXIT_FAILED
+    except Exception as e:
+        wb.log("领取失败: %s" % e)
+        wb.log("RESULT=FAIL reason=claim_network rotated=%s" % rotated)
+        notify("WorkBuddy 签到", "领取网络异常", do_notify)
+        return EXIT_FAILED
+
+    code = claim.get("code")
+    cdata = claim.get("data") or {}
+
+    if code == CODE_OK:
+        credit = cdata.get("credit", daily_credit)
+        new_streak = cdata.get("streak_days", streak)
+        new_total = cdata.get("total_credits", total)
+        wb.log("OK 签到成功: +%s 分, 连续=%s天, 总积分=%s" % (credit, new_streak, new_total))
+        wb.log("RESULT=OK credit=%s streak_days=%s total_credits=%s rotated=%s"
+               % (credit, new_streak, new_total, rotated))
+        notify("WorkBuddy 签到", "签到成功！+%s 积分，连续 %s 天，共 %s 分"
+               % (credit, new_streak, new_total), do_notify)
+        save_status({"status": "claimed", "credit": credit, "streak_days": new_streak,
+                     "total_credits": new_total, "rotated": rotated == "yes",
+                     "ts": wb.now_iso()}, status_file)
+        return EXIT_OK
+    if code == CODE_ALREADY:
+        wb.log("SKIP 今日已签到（幂等），连续=%s天, 总积分=%s" % (streak, total))
+        wb.log("RESULT=SKIP streak_days=%s total_credits=%s rotated=%s" % (streak, total, rotated))
+        notify("WorkBuddy 签到", "今日已签到，无需重复领取", do_notify)
+        save_status({"status": "already_signed", "streak_days": streak,
+                     "total_credits": total, "rotated": rotated == "yes",
+                     "ts": wb.now_iso()}, status_file)
+        return EXIT_OK
+    if code in AUTH_CODES:
+        wb.log("RESULT=CREDENTIALS_INVALID msg=%s rotated=%s" % (claim.get("msg"), rotated))
+        notify("WorkBuddy 签到", "凭证已失效，请重新注入", do_notify)
+        save_status({"status": "credentials_invalid", "code": code,
+                     "rotated": rotated == "yes", "ts": wb.now_iso()}, status_file)
+        return EXIT_CREDENTIALS
+
+    wb.log("签到失败: code=%s msg=%s" % (code, claim.get("msg")))
+    wb.log("RESULT=FAIL reason=claim_code_%s rotated=%s" % (code, rotated))
+    notify("WorkBuddy 签到", "签到失败：%s" % claim.get("msg"), do_notify)
+    save_status({"status": "failed", "code": code, "msg": claim.get("msg"),
+                 "rotated": rotated == "yes", "ts": wb.now_iso()}, status_file)
+    return EXIT_FAILED
+
+
+def cmd_status(status_file):
+    p = Path(status_file)
+    if not p.exists():
+        print("尚无签到记录")
         return 0
-
-    if dry:
-        msg = "今日未签到%s" % ("，连续 %d 天" % streak if streak else "")
-        emit({"ok": True, "result": "READY", "detail": msg, "streak_days": streak,
-              "credit": credit, "renewed": renewed}, as_json,
-             "ℹ️ [只读] " + msg + "（未领取）")
-        return 0
-
-    # 2. 领取今日奖励
-    code2, resp2 = cfgmod.post(cfgmod.PATH_CLAIM, {}, token, uid, domain)
-
-    if code2 in (401, 403):
-        msg = "凭据已失效（HTTP %s）。请重新录入：python3 setup.py --token '凭据'" % code2
-        cfgmod.save_state({"at": cfgmod.now_cn().isoformat(timespec="seconds"),
-                           "result": "CREDENTIALS_INVALID", "detail": msg})
-        emit({"ok": False, "result": "CREDENTIALS_INVALID", "detail": msg},
-             as_json, "❌ " + msg)
-        return 2
-
-    if code2 != 200:
-        msg = "领取失败（HTTP %s），可稍后重试" % code2
-        cfgmod.save_state({"at": cfgmod.now_cn().isoformat(timespec="seconds"),
-                           "result": "FAIL", "detail": msg})
-        emit({"ok": False, "result": "FAIL", "detail": msg}, as_json, "❌ " + msg)
-        return 1
-
-    gained = cfgmod.dig_int(resp2, "credit", "credits", "gain", "gained", "reward",
-                            "amount", "score")
-    streak2 = cfgmod.dig_int(resp2, "streak_days", "streakDays", "continuous_days",
-                             "continuousDays", "streak") or streak
-    total = cfgmod.dig_int(resp2, "total_credit", "totalCredit", "balance", "total")
-
-    parts = ["签到成功"]
-    if gained:
-        parts.append("本次 +%d" % gained)
-    if streak2:
-        parts.append("连续 %d 天" % streak2)
-    if total:
-        parts.append("累计 %d" % total)
-    msg = "，".join(parts)
-
-    cfgmod.save_state({"at": cfgmod.now_cn().isoformat(timespec="seconds"),
-                       "result": "OK", "detail": msg, "streak_days": streak2,
-                       "credit": total or gained})
-
-    emit({"ok": True, "result": "OK", "detail": msg, "gained": gained,
-          "streak_days": streak2, "credit": total or gained,
-          "already": False, "renewed": renewed}, as_json, "✅ " + msg)
+    with open(p, "r", encoding="utf-8") as f:
+        print(json.dumps(json.load(f), ensure_ascii=False, indent=2))
     return 0
 
 
+def main():
+    ap = argparse.ArgumentParser(description="WorkBuddy 每日签到（双令牌主动轮换 v1.3.0）")
+    ap.add_argument("command", nargs="?", choices=["status", "checkin"], default="checkin")
+    ap.add_argument("--config", default=None,
+                    help="配置文件路径（默认按 CONFIG_PATHS 顺序自动查找）")
+    ap.add_argument("--status-file", default=str(DEFAULT_STATUS_FILE))
+    ap.add_argument("--refresh-policy", choices=["always", "auto", "never"],
+                    default="always",
+                    help="轮换策略：always=每次运行都轮换（默认，推荐定时任务）；"
+                         "auto=过期前 3 天才轮换；never=纯被动续期（v1.2.0 行为）")
+    ap.add_argument("--dry-run", action="store_true", help="轮换 + 查状态，不领取")
+    ap.add_argument("--force", action="store_true", help="强制领取（忽略今日已签）")
+    ap.add_argument("--no-notify", action="store_true", help="关闭系统通知")
+    args = ap.parse_args()
+    do_notify = not args.no_notify
+
+    if args.command == "status":
+        sys.exit(cmd_status(args.status_file))
+
+    if args.dry_run:
+        sys.exit(cmd_checkin(args.config, force=False, do_notify=do_notify,
+                             status_file=args.status_file, policy=args.refresh_policy,
+                             dry_run=True))
+
+    sys.exit(cmd_checkin(args.config, force=args.force, do_notify=do_notify,
+                         status_file=args.status_file, policy=args.refresh_policy))
+
+
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except Exception as e:
-        print("❌ 运行异常：%s" % e, file=sys.stderr)
-        sys.exit(1)
+    main()

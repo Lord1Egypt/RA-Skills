@@ -13,7 +13,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `nascar_driver_standings`
 
 - **HTTP:** `GET /nascar/standings/drivers/{series}`
-- **What:** Get NASCAR driver championship standings. Returns the native racinginsights points rows for one series: position, playoff rank, points, playoff points, deltas, starts, poles, wins, stage wins, top 5/10, laps led, DNFs, driver id/name, car number and manufacturer. There is no season selector: the upstream path's year segment does not key the season (the 2024 object holds the 2025 standings and the 2025 and 2026 objects are identical 2026 standings), so the service reads the current UTC year's published object. The series must be in the current season's race feed.
+- **What:** Get NASCAR driver championship standings. Returns the native racinginsights points rows for one series: position, playoff rank, points, playoff points, deltas, starts, poles, wins, stage wins, top 5/10, laps led, DNFs, driver id/name, car number and manufacturer. There is no season selector: the upstream path's year segment does not key the season (the 2024 object holds the 2025 standings and the 2025 and 2026 objects are identical 2026 standings), so the service reads the current UTC year's published object, falling back to the previous year's object while the new season is not yet published. The series must be in that season's race feed.
 - **Params:** `series` (integer, **required**) — Source series ID from series discovery (current season)
 
 ### `nascar_final_driver_standings`

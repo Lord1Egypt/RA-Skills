@@ -201,7 +201,7 @@ data from the inference process; on Linux equivalent systemd hardening is always
 
 ## Pricing (set your own per-token price)
 
-By default your node bills the platform **suggested rate** (~OpenRouter ÷ 10) and you keep 80%.
+By default your node bills the platform **suggested rate** (set from the market price) and you keep 80%.
 You may optionally set your **own** per-token price within an allowed band around that suggested
 rate: **floor = suggested × 0.5**, **ceiling = suggested × 5**. Prices are USD per 1M tokens,
 split into input (prompt) and output (completion). You always earn 80% of whatever you charge.

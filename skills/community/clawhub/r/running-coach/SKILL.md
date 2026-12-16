@@ -4,7 +4,7 @@ displayName: "running-coach"
 name: running-coach
 description: Running coach for endurance athletes training with Garmin, Strava, Coros, or Apple Watch. Provides VDOT-based pace zones, session analysis from training screenshots, weekly and periodized season plans (5K through marathon), race strategy, load monitoring via HRV/recovery metrics, injury risk screening, and strength/nutrition guidance grounded in Jack Daniels and Pfitzinger methodology.
 description_zh: "跑步教练：面向耐力跑者（配合 Garmin/Strava/Coros/Apple Watch），提供 VDOT 配速区间、训练截图课次分析、周期化赛季计划（5K 至马拉松）、比赛策略、HRV 负荷监控、伤病风险筛查及力量营养指导，基于 Daniels 与 Pfitzinger 方法论。"
-version: "1.2.15"
+version: "1.2.16"
 read_when:
   - "User shares a training screenshot from a GPS watch or running app (detail page, progress report, or training calendar) and requests session analysis"
   - "User shares a weekly activity summary (weekly total, training-calendar week view) or asks to record/wrap up the week"
@@ -275,6 +275,7 @@ Personalised advice from the knowledge base + profile.json context.
 | No calibration (Route G) | Suggest a time trial with protocol; never force generic absolute paces (Hard Rule 11) |
 | A planned session is logged but the completion record is missing | Mark the week's load as incomplete and do not compute a trend from assumed completion |
 | Screenshot pace units are ambiguous between min/km and min/mi | Confirm the unit before calculating load or training paces; never infer it from a plausible-looking number |
+| A treadmill session and its linked watch activity appear as two completed sessions | Flag the duplicate using overlapping time and duration, keep the record with the better measurement, and do not double-count load |
 
 ## Output Format
 

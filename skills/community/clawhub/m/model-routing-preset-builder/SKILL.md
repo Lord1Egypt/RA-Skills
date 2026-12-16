@@ -7,6 +7,12 @@ disable-model-invocation: true
 
 # Model Routing Preset Builder
 
+Compare the effective settings first. If the requested roles already resolve
+to the intended routes, report that and leave the configuration alone.
+For an approved change, save the previous values and which keys were
+inherited. Recheck the diff afterwards. A second pass should propose no
+changes. Rollback must restore inheritance as well as explicit values.
+
 Try `/skill model-routing-preset-builder Draft a policy for daily work and code review. Keep my current subscription and show the changes before applying them.`
 
 For a single recommendation, use **Model Capability Router**. Use this builder

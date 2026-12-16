@@ -1,7 +1,7 @@
 ---
 name: latent-space-engineering
 description: Shapes agent behavior via instruction framing and style transfer
-version: 1.10.3
+version: 1.10.6
 triggers:
   - prompt-engineering
   - agent-behavior

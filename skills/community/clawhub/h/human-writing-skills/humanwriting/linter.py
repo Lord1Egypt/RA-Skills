@@ -74,7 +74,8 @@ FORMULAIC_INTROSPECTION_PATTERN = re.compile(
 )
 FORMULAIC_CONTRAST_PATTERN = re.compile(
     r"(?:不只是|不仅仅是|不是)[^。！？!?\n]{1,80}?[，,；;]?\s*(?:而|却|更)?是|"
-    r"(?:算是|更像是|是)[^。！？!?\n]{1,80}?[，,；;]\s*(?:而)?不是",
+    r"(?:算是|更像是|是)[^。！？!?\n]{1,80}?[，,；;]\s*(?:而)?不是|"
+    r"(?:不仅|不但)(?!如此)[^。！？!?\n]{1,80}?[，,；;]?\s*而且",
     re.IGNORECASE,
 )
 COMPARISON_NONMARKER_PREFIXES = ("同比", "环比", "占比", "配比", "可比", "性价比")
@@ -427,7 +428,7 @@ RULES = [
             FORMULAIC_CONTRAST_PATTERN.pattern
             + r"|\b(?:it|this)(?:'s|\s+is|\s+was)?\s+not\s+just\b.{1,100}?\bbut\b|"
             r"\b(?:it|this)\s+(?:isn't|wasn't)\s+just\b.{1,100}?\bbut\b|"
-            r"\bnot just .{1,100}?\bbut also\b",
+            r"\bnot (?:just|only) .{1,100}?\bbut also\b",
             re.IGNORECASE,
         ),
         "Check whether the contrast is logically necessary; otherwise state the observation or evidence directly.",

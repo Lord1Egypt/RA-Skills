@@ -1,20 +1,20 @@
 # 用户开户官方来源索引
 
-当前活动快照：`2026-11-09`；九份接口原文逐页下载并锁定，相对11-04原文字节均未变，正式路径无增删，仍为644条（请求345、响应227、异步72）。10-25已完成以下变更：业务入驻/修改新增协议与外扣账户配置，通知区分E/A/U/Z并调整account_info编码；状态/详情新增协议和失败原因，企业/个人开户补充sys_id上下级绑定说明。历史快照保持不可变。
+当前活动快照为 `2026-12-07`。业务入驻、入驻修改的请求各移除 16 条路径，详情响应移除 14 条。九接口共 598 条路径（请求 313、响应 213、异步 72）。
 
 | 接口 | 官方页面 | 页面更新时间 | SHA-256 |
 | --- | --- | --- | --- |
 | 企业用户开户 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_qyyhjbxxzc.md | 2026.10.21 | `9ae70289683601611a7e9e675c382778e8447b48786ded16a345460ab630c476` |
 | 个人用户开户 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_gryhjbxxzc.md | 2026.10.21 | `41f9a75dab6ff2d157ff9f02793afa1ada3baec8f0d67664bed8c1ad08e53bf2` |
-| 用户业务入驻 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrz.md | 2026.10.20 | `bef9e9e82e9e0dfc5f4d0445242abfb711fe32195386dd99618366f3110b1191` |
+| 用户业务入驻 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrz.md | 2026.12.04 | `77595d3cd8fbe60488e6db066e385e3c39077280de60301f2b30952e88bd9998` |
 | 用户申请单状态查询 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_yhsqdzt.md | 2026.09.24 | `50ee782a7bec09697018ce22927ab8fed3c7eb1ff8e745ec53c19a4d2d65b053` |
-| 用户信息查询 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_yhywcx.md | 2026.10.20 | `3347a35c7706eca63557a8e2c24b7048defd5095540ca5ed32832705c89391ca` |
+| 用户信息查询 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_yhywcx.md | 2026.12.04 | `c94aad9ab8c36f5bd03c9a8f3002e6b459c74786d02cb793f772ac275cbe1cab` |
 | 企业用户基本信息修改 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_qyyhjbxxxg.md | 2026.09.04 | `bb0b2a7339463d9731243e7d91ec9bfd729180d844646bb119b68655a11a5df8` |
 | 个人用户基本信息修改 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_gryhjbxxxg.md | 2026.09.04 | `b1495f896cfc12f8e8324c8aa1f97655c0c87d41c626ea636eda54b7b3aa741c` |
-| 用户业务入驻修改 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrzxg.md | 2026.10.20 | `cea918c6a5d5674cdfe22981ffb1066866f40ab4ea649bb312f36fe1296e0cd2` |
+| 用户业务入驻修改 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrzxg.md | 2026.12.04 | `c91f9d00572009f9758956c2c290c7e710051e3fc227b86139044184fc9217fe` |
 | 用户列表查询 | https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_yhlbcx.md | 2026.09.04 | `b10ab1529c58d5739cae0f38b5f385a105e3f2d6b3348400f6882328b7421d9d` |
 
-辅助公共资料（读取于 `2026-08-10`，不计入当前九接口644个字段节点）：
+辅助公共资料（读取于 `2026-08-10`，不计入当前九接口598个字段节点）：
 
 | 资料 | 官方页面 | SHA-256 |
 | --- | --- | --- |

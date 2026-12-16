@@ -498,3 +498,62 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
         return {"verdict": "NEI", "degraded": "unparsed-reply:" + str(out)[:40]}
     except Exception as e:
         return {"verdict": "NEI", "degraded": f"endpoint-error:{type(e).__name__}"}
+
+
+# ═══ v7.5.0 F85 Claim 归一化（Beyond Hallucinated References 方向）═══
+_CLAIM_NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
+_CLAIM_NEG_RE = re.compile(
+    r"(?:\bnot\b|\bno\b|\bnever\b|\bwithout\b|\bfail\w*\b|"
+    r"不|未|无|非|没有|未能)", re.I)
+_CLAIM_HEDGE_RE = re.compile(
+    r"(?:\bmay\b|\bmight\b|\bcould\b|\bperhaps\b|\bpossibly\b|"
+    r"\bapproximately\b|\baround\b|\babout\b|"
+    r"可能|也许|或许|大约|约|近似|若干)", re.I)
+
+
+def normalize_claim(text: str) -> dict:
+    """v7.5.0 F85 claim 归一化（语义层比对原料——规则零模型零网络）：
+    ①数字序列抽取（量值漂移检测原料）②否定极性 ③模糊限定 ④小写去标点
+    词干近似串。返回 {"tokens": str, "numbers": [float|str], "negated": bool,
+    "hedged": bool}。"""
+    s = str(text or "").strip()
+    numbers = []
+    for m in _CLAIM_NUM_RE.finditer(s):
+        raw = m.group(0).replace(",", ".")
+        try:
+            numbers.append(float(raw))
+        except ValueError:
+            numbers.append(raw)
+    negated = bool(_CLAIM_NEG_RE.search(s))
+    hedged = bool(_CLAIM_HEDGE_RE.search(s))
+    tokens = re.sub(r"[^a-z0-9\u4e00-\u9fff ]+", " ", s.lower())
+    tokens = re.sub(r"\s+", " ", tokens).strip()
+    return {"tokens": tokens, "numbers": numbers,
+            "negated": negated, "hedged": hedged}
+
+
+def claim_similarity(claim_a: str, claim_b: str) -> dict:
+    """两条 claim 的归一化比对（语义层审查原料）：词串相似度+数字集一致性+
+    极性一致性。返回 {"token_sim": f, "numbers_match": bool|None,
+    "polarity_match": bool, "verdict_hint": "consistent|mismatch|unclear"}。
+    verdict_hint 仅供语义层模型参考（机械层绝不消费——三值裁决分离）。"""
+    a = normalize_claim(claim_a)
+    b = normalize_claim(claim_b)
+    import difflib
+    token_sim = round(difflib.SequenceMatcher(
+        None, a["tokens"], b["tokens"]).ratio(), 3) if a["tokens"] and b["tokens"] else 0.0
+    numbers_match = None
+    if a["numbers"] and b["numbers"]:
+        numbers_match = sorted(map(float, a["numbers"])) == sorted(
+            map(float, b["numbers"]))
+    polarity_match = a["negated"] == b["negated"]
+    if not a["tokens"] or not b["tokens"]:
+        hint = "unclear"  # 空 claim 无可比面（v7.5.0 边界守卫）
+    elif token_sim >= 0.82 and numbers_match is not False and polarity_match:
+        hint = "consistent"
+    elif token_sim < 0.34 or numbers_match is False or not polarity_match:
+        hint = "mismatch"
+    else:
+        hint = "unclear"
+    return {"token_sim": token_sim, "numbers_match": numbers_match,
+            "polarity_match": polarity_match, "verdict_hint": hint}

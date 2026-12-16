@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aim Higher"
+  short_description: "Find a bigger win in the work already in progress"
+  default_prompt: "Use $aim-higher on what we're working on. Show me the strongest alternative and how to tell if it's better."

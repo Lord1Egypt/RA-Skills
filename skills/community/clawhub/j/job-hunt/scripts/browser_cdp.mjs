@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Standalone, read-only CDP capture. Requires Node 22+, no npm dependencies. */
+import {existsSync} from 'node:fs';
 import {readFile, writeFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -13,15 +14,50 @@ export async function dailyEndpoint(browser, {platform = process.platform, home 
       ? {chrome: join(localAppData || join(home, 'AppData/Local'), 'Google/Chrome/User Data'), edge: join(localAppData || join(home, 'AppData/Local'), 'Microsoft/Edge/User Data')}
       : {chrome: join(home, '.config/google-chrome'), edge: join(home, '.config/microsoft-edge')};
   let lines;
-  try { lines = (await readFile(join(roots[browser], 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/); }
-  catch { throw Error(`Cannot find ${browser} remote-debugging endpoint. Enable remote debugging in the selected daily browser; no separate browser is started.`); }
+  const portFile = join(roots[browser], 'DevToolsActivePort');
+  try { lines = (await readFile(portFile, 'utf8')).trim().split(/\r?\n/); }
+  catch (err) {
+    // Only a missing file inside an existing profile is a setting the user can change.
+    if (err.code === 'EACCES' || err.code === 'EPERM') throw Object.assign(Error(`This process may not read ${portFile} (${err.code}): the agent's sandbox or the OS blocks it. Enabling remote debugging will not help; ask the user how to continue, as references/daily-browser.md says`), {noUserStep: true});
+    if (err.code === 'ENOENT' && !existsSync(roots[browser])) throw Object.assign(Error(`No ${browser} profile at ${roots[browser]}: this machine has no daily ${browser} to connect to (for example a cloud or isolated sandbox). Ask the user how to continue, as references/daily-browser.md says`), {noUserStep: true});
+    throw Error(`Cannot find ${browser} remote-debugging endpoint. Enable remote debugging in the selected daily browser; no separate browser is started.`);
+  }
   const port = Number(lines[0]);
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^\/devtools\/browser(?:\/[^\s?#]+)?$/.test(lines[1] || '')) throw Error('Invalid daily-browser debugging endpoint');
   return `ws://127.0.0.1:${port}${lines[1]}`;
 }
 
 // Navigation-only helpers: data arguments are never interpolated as page code.
-export const REFUSAL = /(?:enter|complete|solve) (?:the |this |a )?captcha|(?:verify|verifying|confirm) (?:that )?you are (?:a )?human|access denied|too many requests|please (?:sign|log) in|(?:sign|log) in (?:required|to continue|to view)|(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|请按住滑块[，,\s]*拖动到最右边|为了更好的访问体验[，,\s]*请进行验证|(?:验证|确认)(?:您|你)(?:是否)?是(?:真人|人类)|(?:正在|请|需要).{0,8}(?:真人验证|人机验证)|验证成功[。.!！\s]*正在等待|verification successful[.!\s]*waiting for|checking your browser|認証が必要|ログインが必要|로그인이 필요|접근이 제한|人机验证|真人验证|请按住滑块|unusual traffic|需要进行其他验证/i;
+export const REFUSAL = /(?:enter|complete|solve) (?:the |this |a )?captcha|(?:verify|verifying|confirm) (?:that )?you are (?:a )?human|access denied|too many requests|please (?:sign|log) in|(?:sign|log) in (?:required|to continue|to view)|(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|登录查看完整内容|请按住滑块[，,\s]*拖动到最右边|为了更好的访问体验[，,\s]*请进行验证|(?:验证|确认)(?:您|你)(?:是否)?是(?:真人|人类)|(?:正在|请|需要).{0,8}(?:真人验证|人机验证)|验证成功[。.!！\s]*正在等待|verification successful[.!\s]*waiting for|checking your browser|認証が必要|ログインが必要|로그인이 필요|접근이 제한|人机验证|真人验证|请按住滑块|unusual traffic|需要进行其他验证/i;
+// A verification interstitial can render no readable text at all: WeChat's
+// article captcha (/mp/wappoc_appmsgcaptcha) came back with an empty body on
+// 2026-11-18, so the text pattern above never saw it, the tab was closed and
+// the read exited 0. The FINAL URL is evidence too. Match a whole path segment
+// that ends in captcha (/captcha, /recaptcha, /errors/validateCaptcha), so a
+// posting such as /jobs/captcha-engineer is not a wall.
+export const REFUSAL_PATH = /(?:^|\/)[a-z0-9_]*captcha(?:[._][a-z0-9]+)?(?:\/|$)/i;
+// The URL is evidence only for a page that says little. As the sole test it
+// called every readable page under such a path a wall: an encyclopedia article
+// at /wiki/CAPTCHA and a vendor's /product/captcha page were marked blocked,
+// left open in front of the user and stopped their source for the round.
+// The limit was first guessed at 80. Measured on 2026-11-20 with a headless
+// browser (tag-stripped page text, whitespace collapsed): verification pages
+// on such paths carried 0, 0, 21, 38, 41 and 142 characters (Douyin, Liepin,
+// Baidu, a reCAPTCHA demo, WeChat, Amazon), readable pages 1303 to 31838
+// (reCAPTCHA docs, GitHub topics, Wikipedia in two languages, a vendor page,
+// PyPI). 80 let Amazon's page through as an ordinary read; 400 sits in the gap.
+export const REFUSAL_URL_MAX_TEXT = 400;
+// With no text at all there is nothing to misjudge, so any path that mentions
+// captcha counts (/captcha-verify, /recaptcha/challenge, /Security/CaptchaCheck).
+// Those were closed as empty pages, leaving the user nothing to solve.
+export function refusalUrl(value, text = '') {
+  const readable = String(text ?? '').replace(/\s+/g, ' ').trim().length;
+  if (readable > REFUSAL_URL_MAX_TEXT) return false;
+  try {
+    const path = new URL(value).pathname;
+    return readable ? REFUSAL_PATH.test(path) : /captcha/i.test(path);
+  } catch {return false;}
+}
 // An unrendered body's innerText can include script/style source. Read only
 // text nodes with rendered rectangles, excluding non-content elements.
 export const VISIBLE_TEXT_EXPRESSION = `(() => {
@@ -240,6 +276,19 @@ export function clickExpression(text, selector = '') {
   })()`;
 }
 
+// A Toutiao 资讯 title can send desktop readers to the App Store. The same
+// result carries its original web article. Never guess a URL from a title.
+function toutiaoArticle(result) {
+  if (result.origin !== 'https://so.toutiao.com' || result.pathname !== '/search/jump') return null;
+  const link = URL.parse(result.searchParams.get('url'));
+  if (link?.origin !== 'https://article.zlink.toutiao.com' || link.username || link.password) return null;
+  const web = URL.parse(link.searchParams.get('h5_url'));
+  if (!web || web.username || web.password ||
+      !['https://toutiao.com', 'https://www.toutiao.com'].includes(web.origin)) return null;
+  const id = /^\/(?:group|article)\/(\d+)\/?$/.exec(web.pathname)?.[1];
+  return id ? {id, url:web.href} : null;
+}
+
 export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000, waitStagesMs = [timeoutMs, timeoutMs * 2, timeoutMs * 4], waitForText = '', revealSelector = '', clickText = '', clickSelector = '', inspectText = '', steps = [], budget = null, WebSocketImpl = globalThis.WebSocket}) {
   if (clickSelector && !clickText) throw Error('--click-selector requires --click-text');
   if (!Array.isArray(steps) || steps.length > 8 || steps.some(step =>
@@ -287,7 +336,8 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
     ({sessionId} = await send('Target.attachToTarget', {targetId, flatten:true}));
     if (!sessionId) throw Error('CDP did not attach the task-owned tab');
     await send('Page.enable');await send('Network.enable');
-    const navigation = await send('Page.navigate', {url});
+    const article = toutiaoArticle(targetUrl);
+    const navigation = await send('Page.navigate', {url:article?.url ?? url});
     frameId = navigation.frameId;
     if (navigation.errorText) throw Error(`Navigation failed: ${navigation.errorText}`);
     let ready = false, refused = false;
@@ -333,8 +383,8 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
         )`, returnByValue:true});
         refused = wall.result?.value === true;
         if (refused) break;
-        // Only reveal an observed lazy-loaded node after the first background
-        // wait. Activation is restricted to the tab this capture created.
+        // Scroll only inside this capture's background tab. If the site needs
+        // foreground visibility, keep the timeout instead of stealing focus.
         if (reveal && renderWaits.length === 1) {
           const selector = JSON.stringify(revealSelector);
           const found = await send('Runtime.evaluate', {
@@ -342,8 +392,6 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
           });
           if (found.exceptionDetails) throw Error('Invalid reveal selector');
           if (found.result?.value !== true) throw Error(`Reveal selector not found: ${revealSelector}`);
-          await send('Target.activateTarget', {targetId}, null);
-          if (settleMs) await new Promise(r => setTimeout(r, settleMs));
           const scrolled = await send('Runtime.evaluate', {
             expression:`(() => {const node = document.querySelector(${selector}); if (!node) return false; node.scrollIntoView({block:'center',behavior:'instant'}); return true;})()`, returnByValue:true,
           });
@@ -434,8 +482,10 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
       if (budgetExceeded) snapshot.budget_exceeded = true;
     }
     if (navigationError) snapshot.navigation_error = navigationError;
-    if (REFUSAL.test(snapshot.text.replace(/\s+/g, ' '))) refused = true;
+    if (REFUSAL.test(snapshot.text.replace(/\s+/g, ' ')) || refusalUrl(snapshot.url, snapshot.text)) refused = true;
     if (refused) snapshot.blocked = true;
+    // A page that loaded and exposed no readable text is not a successful read.
+    if (!refused && !snapshot.text.trim()) snapshot.empty_capture = true;
     snapshot.load_timed_out = !ready && !refused;
     snapshot.render_wait_budgets_ms = renderWaits;
     if (waitForText) snapshot.wait_for_text = waitForText;
@@ -445,17 +495,20 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
     snapshot.capture = {backend:'builtin-cdp', targetId, trace};
     if (refused || [401,403,429].includes(snapshot.http_status)) {
       // Keep the exact page and its login/challenge state, not a reopened URL.
-      // The session broker releases ownership before activating the tab.
       handedOff = true;
       try {
-        await send('JobHunt.handoffTarget', {targetId}, null);
+        await send('JobHunt.handoffTarget', {targetId,background:true}, null);
       } catch (error) {
         if (!/(?:wasn't found|method not found|unknown method|-32601)/i.test(error.message)) throw error;
         // Direct browser-level CDP has no cleanup broker; detach is enough.
-        await send('Target.activateTarget', {targetId}, null);
         await send('Target.detachFromTarget', {sessionId}, null);
       }
       snapshot.handoff = {required:true,targetId,kept_open:true,reason:'user_action_required'};
+    } else if (article && !snapshot.navigation_error) {
+      const finalId = /^https:\/\/www\.toutiao\.com\/article\/(\d+)\/?(?:[?#]|$)/.exec(snapshot.url)?.[1];
+      if (finalId !== article.id) {
+        snapshot.navigation_error = {step:0,message:'Toutiao did not open the requested article'};
+      }
     }
     return snapshot;
   } finally {
@@ -483,8 +536,10 @@ export async function main(argv) {
   const endpoint = args.endpoint || await dailyEndpoint(args.browser);
   const snapshot = await capture({endpoint, url:args.url, waitForText:args['wait-for-text'] || '', revealSelector:args['reveal-selector'] || '', clickText:args['click-text'] || '', clickSelector:args['click-selector'] || '', inspectText:args['inspect-text'] || '', steps:args['steps-file'] ? JSON.parse(await readFile(args['steps-file'], 'utf8')) : [], budget:args['budget-file'] ? JSON.parse(await readFile(args['budget-file'], 'utf8')) : null});
   await writeFile(args.output, JSON.stringify(snapshot, null, 2), {flag:'wx'});
-  console.log(JSON.stringify({output:args.output, url:snapshot.url, http_status:snapshot.http_status, characters:snapshot.text.length, backend:'builtin-cdp'}));
-  if (snapshot.budget_exceeded || snapshot.navigation_error || snapshot.catalog_accounting_pending) process.exitCode = 2;
+  console.log(JSON.stringify({output:args.output, url:snapshot.url, http_status:snapshot.http_status, characters:snapshot.text.length, backend:'builtin-cdp',
+    ...(snapshot.blocked ? {blocked:true, handoff:Boolean(snapshot.handoff)} : {}), ...(snapshot.empty_capture ? {empty_capture:true} : {})}));
+  if (snapshot.empty_capture) console.error('EMPTY_CAPTURE: the page exposed no readable text; this is not a successful read or an empty result');
+  if (snapshot.budget_exceeded || snapshot.navigation_error || snapshot.catalog_accounting_pending || snapshot.empty_capture) process.exitCode = 2;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main(process.argv.slice(2)).catch(err => {console.error(err.message);process.exitCode=1;});

@@ -39,7 +39,7 @@ over this example. Ask only what is still missing; a current user answer remains
 valid across mode changes for the same target. Never invent an unavailable tool.
 
 **Measured, and it is not only an other-agent problem.** Ten of the fifteen
-`with_skill` runs in `evals/iterations/iteration-2-with-skill.md` (source repository) recorded
+`with_skill` runs in the source repository's iteration-2 eval record recorded
 `AskUserQuestion` as unavailable — those were Claude Code subagents, which do not
 get the tool either. Any run without an interactive human is in the same
 position: state the assumptions you proceeded on instead, and carry them into the
@@ -139,8 +139,8 @@ The agent prepares missing dependencies and daily-browser CDP using
 python3 scripts/doctor.py          # capabilities, and what each missing one costs
 ```
 
-This package ships without the test suite. On a checkout of the source repository (https://github.com/addsumtech/job-hunt),
-`python3 -m pytest scripts/tests/ -q` is the real portability check: it exercises every gate against
+The test suite (`python3 -m pytest scripts/tests/ -q`) ships only with
+the source repository (https://github.com/addsumtech/job-hunt), not with this package. On a checkout it is the real portability check: it exercises every gate against
 fixtures and needs no agent at all. A host where it passes can run the gates; a
 host where it fails has a Python or dependency problem, not a skill problem.
 

@@ -53,7 +53,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `chipotle_menu`
 
 - **HTTP:** `GET /chipotle/menu`
-- **What:** Get Chipotle's national menu catalog. Returns Chipotle's restaurant-independent menu catalog -- every item it sells nationally, split into entrees, sides and drinks, with each item's category, type, primary filling and full customization tree. Takes no parameters. Prices are deliberately omitted from this response: Chipotle prices per restaurant, so the upstream returns every price as zero here, and surfacing a field of zeros would read as "free" rather than "unpriced". Use GET /chipotle/restaurant/menu for real prices.
+- **What:** Get Chipotle's national menu catalog. Returns Chipotle's restaurant-independent menu catalog -- every item it sells nationally, split into entrees, sides and drinks, with each item's category, type, primary filling and full customization tree. Takes no parameters. Prices are returned as the upstream gives them: Chipotle prices per restaurant, so every price is zero here, which means "not priced at this level", not free. Use GET /chipotle/restaurant/menu for real prices.
 - **Params:** _none_
 
 ### `chipotle_restaurant_menu`

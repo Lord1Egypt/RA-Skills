@@ -2,7 +2,7 @@
 name: cpu-gpu-performance
 description: |
   Establishes CPU/GPU baselines before resource-intensive operations. Use before builds, training runs, or any task that pins cores or GPUs for over a minute
-version: 1.10.3
+version: 1.10.6
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: conserve

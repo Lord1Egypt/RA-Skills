@@ -1,6 +1,6 @@
 ---
 name: vaudtax
-description: Working with .vaudtax files (Swiss canton Vaud tax declarations). Use when the user mentions a .vaudtax file, wants to read/summarize/convert a VD tax declaration, or inspect tax data (income, deductions, assets, attached documents).
+description: Working with .vaudtax files (Swiss canton Vaud tax declarations). Use when the user mentions a .vaudtax file, wants to read/summarize/convert a VD tax declaration, or inspect tax data (income, deductions, assets, attached documents). A tax estimate, only on request, sends the taxable amounts (no identity) to the official vd.ch calculator.
 ---
 
 # VaudTax Skill
@@ -24,8 +24,9 @@ All scripts live in the `scripts/` subdirectory of this skill and use only Pytho
 | `export_json.py <file.vaudtax> [out.json]` | Export clean JSON (omits UI/navigation state) |
 | `compute_code800.py <file.vaudtax>` | Estimate revenu imposable ICC (code 800), IFD, and fortune — outputs values ready to pass to `calculate_taxes.py` |
 | `calculate_taxes.py --periode YEAR --commune NAME --revenu-icc N --fortune-icc N --revenu-ifd N` | Query the official Canton Vaud tax calculator via HTTP POST and return authoritative results |
+| `calculate_taxes.py --periode YEAR --commune NAME --capital N` | Separate tax (impôt distinct) on a pension capital withdrawal (2nd pillar, 3a) — see [tax-computation.md](references/tax-computation.md#impôt-distinct-sur-les-prestations-en-capital) |
 
-The JSON output conforms to **`vaudtax-export.schema.json`** (JSON Schema 2020-12; file is in the skill root).
+The JSON output conforms to **[vaudtax-export.schema.json](references/vaudtax-export.schema.json)** (JSON Schema 2020-12).
 
 `<skill-dir>` below is this skill's base directory, announced when the skill is loaded — use it directly:
 
@@ -69,6 +70,8 @@ The summary masks direct identifiers (NAVS13, IBANs, phone, e-mail) by default �
 Even for a basic summary, cross-check the attachment types below against their XML values — discrepancies are high-value findings the user needs before filing.
 
 **Only extract and read the attachment types named below.** Attached PDFs are by far the dominant token cost of a summary; the skill defines no comparison for other attachments (bank statements, insurance invoices, …), so list those from their XML metadata without reading them. Read one only when the user asks to verify it — and for long bank statements, totals are usually on the first and last pages, so read those pages before anything else.
+
+**From an attachment, report only the amounts compared.** Salary certificates and attestations also carry the AVS number, addresses and employer details: never repeat them in your output.
 
 **Read the needed attachments in parallel** (wall-clock time scales with the slowest single document, not the total count).
 
@@ -157,7 +160,7 @@ Do **not** silently skip unhandled content.
 Working with a declaration sends data to exactly two parties:
 
 1. **The agent's inference API** — everything read during the analysis (parser output, attached PDFs opened for cross-checks) becomes part of the conversation. This is inherent to LLM analysis. To limit it, `parse_vaudtax.py` and `export_json.py` mask direct identifiers (NAVS13, IBANs, phone, e-mail) by default; pass `--full` only when the user explicitly needs them — they are never required for tax analysis.
-2. **`calculate_taxes.py` → `https://www.vd.ch/...`** — only when the user asks for a tax estimate. The POST payload contains: fiscal year, normalized commune name, marital-status code, children counts, and the three taxable amounts (revenu ICC, fortune ICC, revenu IFD). No name, NAVS13, IBAN, or birthdate. `--marginal-rate` makes the call twice.
+2. **`calculate_taxes.py` → `https://www.vd.ch/...`** — only when the user asks for a tax estimate. The POST payload contains: fiscal year, normalized commune name, marital-status code, children counts, and the three taxable amounts (revenu ICC, fortune ICC, revenu IFD). No name, NAVS13, IBAN, or birthdate. `--marginal-rate` makes the call twice. With `--capital`, the payload carries the capital amount in place of the taxable income.
 
 No other bundled script makes network calls.
 

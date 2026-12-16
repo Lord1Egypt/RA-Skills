@@ -1,8 +1,8 @@
 {
   "name": "ks-comments",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "快手视频评论分步采集 Skill CLI (会话制, 每步 1 点数)",
+  "description": "慢手视频评论分步采集 Skill CLI (会话制, 每步 1 点数)",
   "main": "cli.js",
   "engines": {
     "node": ">=18"

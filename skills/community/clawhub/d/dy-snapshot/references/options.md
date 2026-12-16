@@ -1,4 +1,4 @@
-# 抖音关键词搜索 (Douyin Search & Analytics) 完整选项参数说明
+# 抖音数据快照 完整选项参数说明
 
 ## 🔎 抖音关键词搜索
 
@@ -34,16 +34,18 @@ node src/douyin/search-cli.js --keyword "AI 教程" --duration 3
 node src/douyin/search-cli.js --keyword "AI 教程" --sort 2 --time 180 --limit 20
 ```
 
-> **套餐双上限**：技能硬上限 10000（按量）。包月 Token 超限返回 `PLAN_LIMIT`：视频搜索/用户搜索/作品 ≤30，评论 ≤50。详情与热榜无此条数限制。
+> **套餐双上限**：技能硬上限 10000（按量）。包月 Token 超限返回 `PLAN_LIMIT`：视频搜索/作品 ≤30，用户搜索 ≤20，评论 ≤50。详情与热榜无此条数限制。
 
 ## 👤 抖音用户搜索
 
-按关键词搜用户/达人/账号。搜视频/图文请用上方关键词搜索；已有主页链接请用博主作品命令。暂不支持粉丝量/认证类型筛选。
+按关键词搜用户/达人/账号。搜视频/图文请用上方关键词搜索；已有主页链接请用博主作品命令。可用 `--fans` / `--type` 筛选粉丝量与认证类型。
 
 | 参数         | 缩写 | 作用         | 可选值                                   | 必填 | 默认值 |
 | :----------- | :--: | :----------- | :--------------------------------------- | :--- | :----: |
 | `--keyword`  | `-k` | 用户搜索关键词 | 2-50 位长度的字符或单词                | 是   |        |
-| `--limit`    | `-l` | 获取数量     | 1-10000 条（**包月 Token 实际最多 30**） | 否   |   10   |
+| `--fans`     |      | 粉丝量筛选   | 0 不限；1=1000以下；2=1000-1w；3=1w-10w；4=10w-100w；5=100w以上 | 否   |    0   |
+| `--type`     |      | 认证类型筛选 | 0 不限；1 普通用户；2 企业认证；3 个人认证 | 否   |    0   |
+| `--limit`    | `-l` | 获取数量     | 1-10000 条（**包月 Token 实际最多 20**） | 否   |   10   |
 | `--help`     | `-h` | 显示帮助信息 |                                          | 否   |        |
 
 ```bash
@@ -57,9 +59,12 @@ node src/douyin/user-search-cli.js --keyword "AI"
 
 # 找美妆达人，取 20 条
 node src/douyin/user-search-cli.js --keyword "美妆达人" --limit 20
+
+# 1w-10w 粉丝 + 企业认证
+node src/douyin/user-search-cli.js --keyword "AI" --fans 3 --type 2 --limit 10
 ```
 
-成功时 `results` 为用户数组，字段含 `sec_uid`、`nickname`、`avatar`、`fans`、`like`、`publish_cnt`；有 `sec_uid` 时含 `author_url`。可用 `author_url` / `sec_uid` 衔接 `post-cli.js`。
+成功时 `results` 为用户数组。常见字段：`sec_uid`、`uid`、`unique_id`（抖音号）、`nickname`、`avatar`、`fans`、`like`、`publish_cnt`、`gender`、`verification_type`、`enterprise_verify_reason`、`custom_verify`、`live_status`（`1`=开播中）、`room_id`；有 `sec_uid` 时含 `author_url`。空串与数字 `0` 可能省略。可用 `author_url` / `sec_uid` 衔接 `post-cli.js`。字段详表见 [user_search_cli_resp.schema.json](../assets/user_search_cli_resp.schema.json)。
 
 ## 🦸 抖音博主作品获取
 

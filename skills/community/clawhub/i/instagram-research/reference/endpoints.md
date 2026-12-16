@@ -25,7 +25,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `instagram_profile`
 
 - **HTTP:** `GET /instagram/profile/{username}`
-- **What:** Retrieve an Instagram user profile by username. Returns the public profile of an Instagram account by `username`. The response has the user id, full name, biography, bio links, external URL, category, follower, following and post counts, verified and private flags, location, profile picture, recent posts with captions and like counts, and related profiles.
+- **What:** Retrieve an Instagram user profile by username. Returns the public profile of an Instagram account by `username`. The response has the user id, full name, biography, bio links, external URL, follower, following and post counts, verified and private flags, profile picture and recent posts with captions. `following_count`, `posts_count`, `biography` and the links are omitted when Instagram does not supply them on a request; an omitted count means unknown, not zero. Category, business location, related profiles and post like counts are not currently available.
 - **Params:** `username` (string, **required**) — Instagram username
 
 ### `instagram_reels`

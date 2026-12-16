@@ -1,7 +1,7 @@
 ---
 name: codex-delegation
 description: Delegates to the OpenAI Codex CLI (codex exec)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - codex
   - openai

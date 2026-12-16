@@ -6,7 +6,7 @@ display_name: "邮箱接入检查"
 display_name_en: "Email Access Check"
 version: 1.0.3
 license: MIT
-description: 邮箱配置参谋的配套检查技能。邮箱接入完成后，实测收信、发信两个方向通不通：发一封测试信验证发送通道、查收测试信验证接收通道、核对延迟与报错，出「通过/不通过＋原因」的检查报告。只做检查，不做修复排障、不代写正文、不存信件内容、不碰机器人通道。
+description: "Runs a real send-and-receive test on your newly configured mailbox and reports pass or fail with reasons. Check only - no fixing, no drafting, no message storage."
 description_zh: "邮箱接好后实测收发两个方向通不通，出「通过/不通过＋原因」检查报告；只做检查，不修排障、不存信件内容。"
 description_en: "Runs a real send-and-receive test on your newly configured mailbox and reports pass or fail with reasons. Check only - no fixing, no drafting, no message storage."
 summary: 邮箱配好后，帮你实测一下收发通不通，出一份说得清的检查报告。

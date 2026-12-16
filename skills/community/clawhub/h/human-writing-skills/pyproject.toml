@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "human-writing-skills"
-version = "0.17.3"
+version = "0.18.0"
 description = "Advanced multilingual AI humanizer with dialogue-performance review, scene-ending review, chunked long-form audit, style consistency, and character continuity."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,10 +24,7 @@ human-writing-skills = "humanwriting.cli:main"
 human-writing-mcp = "humanwriting.mcp_server:main"
 
 [tool.setuptools]
-packages = ["humanwriting", "humanwriting_skill_data"]
-
-[tool.setuptools.package-dir]
-humanwriting_skill_data = "skills"
+packages = ["humanwriting"]
 
 [tool.setuptools.package-data]
-humanwriting_skill_data = ["*.md"]
+humanwriting = ["prompts/*.md", "studio_app.html"]

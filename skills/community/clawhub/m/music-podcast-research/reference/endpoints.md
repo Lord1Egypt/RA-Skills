@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**58 endpoints across 5 platform group(s).**
+**59 endpoints across 5 platform group(s).**
 
 ## Spotify (30)
 
@@ -290,19 +290,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Retrieve Apple Podcasts "You Might Also Like" related shows. Returns the "You Might Also Like" rail for a single show, sourced from the modern podcasts.apple.com show page's listener-cohort recommendation data.
 - **Params:** `country` (string, optional) — Two-letter storefront country code; `id` (string, **required**) — Apple Podcasts show ID; `limit` (integer, optional) — Number of related shows to return, default 20, max 50
 
-## Discogs (7)
+## Discogs (8)
 
 ### `discogs_artist`
 
 - **HTTP:** `GET /discogs/artist/{id}`
 - **What:** Get a Discogs artist profile. Returns a Discogs artist profile: real name, bio, links, name variations, aliases, and group memberships.
 - **Params:** `id` (string, **required**) — Discogs artist id
-
-### `discogs_artist_releases`
-
-- **HTTP:** `GET /discogs/artist/{id}/releases`
-- **What:** List a Discogs artist's releases. Returns the releases and masters credited to a Discogs artist, identified by the required `id`. Paged with `page` (default 1) and `per_page` (default 50, max 100). Each entry has its `id`, `type` (`release` or `master`), title, artist, role, format, label, year, thumbnail, and want and collection counts, alongside the total item count and page count.
-- **Params:** `id` (string, **required**) — Discogs artist id; `page` (integer, optional) — 1-based page number, default 1; `per_page` (integer, optional) — Results per page, default 50, max 100
 
 ### `discogs_label`
 
@@ -322,6 +316,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get a Discogs master release. Returns a Discogs master release: the version-agnostic grouping of a release across pressings/reissues (artists, tracklist, genres/styles, videos, images, marketplace stats).
 - **Params:** `id` (string, **required**) — Discogs master release id
 
+### `discogs_master_versions`
+
+- **HTTP:** `GET /discogs/master/{id}/versions`
+- **What:** List the pressings of a Discogs master release. Lists every version (pressing) of a Discogs master release, identified by the required master `id`. A master is the version-agnostic grouping of one record, so this is the natural follow-up to GET /discogs/master/{id}. Paged with `page` (default 1) and `per_page` (default 50, max 100). Each entry has its release `id` (usable with GET /discogs/release/{id}), title, format, country, released, label, catalogue number, status, resource URL and thumbnail, and the response reports the total count across all pages.
+- **Params:** `id` (string, **required**) — Discogs master id; `page` (integer, optional) — 1-based page number, default 1; `per_page` (integer, optional) — Results per page, default 50, max 100
+
 ### `discogs_release`
 
 - **HTTP:** `GET /discogs/release/{id}`
@@ -333,6 +333,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /discogs/search`
 - **What:** Search the Discogs database. Searches the Discogs database for releases, masters, artists and labels, optionally filtered to one `type`, with `page` and `per_page` (max 100). Release and master results carry country, year, formats, labels, genres, styles, catalog number and barcodes; artist and label results carry id, title and thumbnail.
 - **Params:** `page` (integer, optional) — 1-based page number, default 1; `per_page` (integer, optional) — Results per page, default 50, max 100; `q` (string, **required**) — Search query; `type` (string, optional) — Result type filter
+
+### `discogs_search_facets`
+
+- **HTTP:** `GET /discogs/search/facets`
+- **What:** List the value space of the Discogs search filters. Returns every filter dimension the Discogs search accepts - genre, style, year, format and country - with each dimension's complete list of values and the number of results matching each value for the supplied `q`. Discogs derives this value space per query, so `q` is required; pass a representative or broad query to enumerate the widest space. Use a returned `value` with the matching filter parameter on GET /discogs/search. Style is the largest dimension (hundreds of values).
+- **Params:** `q` (string, **required**) — Search query used to sample the facet value space; `type` (string, optional) — Result type to sample against
 
 ## SoundCloud (5)
 

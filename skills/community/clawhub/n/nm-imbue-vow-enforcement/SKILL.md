@@ -2,7 +2,7 @@
 name: vow-enforcement
 description: |
   Classifies and enforces constraints via soft vows, hard vows, and Nen Court layers
-version: 1.10.3
+version: 1.10.6
 triggers:
   - enforcement
   - constraints
@@ -10,7 +10,7 @@ triggers:
   - compliance
   - governance
   - designing or auditing enforcement mechanisms for project rules
-metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/imbue", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.imbue:proof-of-work", "night-market.imbue:scope-guard", "night-market.imbue:justify"]}}}
+metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/imbue", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.imbue:proof-of-work", "night-market.imbue:scope-guard", "night-market.imbue:justify-playbook"]}}}
 source: claude-night-market
 source_plugin: imbue
 ---
@@ -263,7 +263,7 @@ the user provides an explicit override.
   judgment constraints graduate to Nen Court
 - [ ] Nen Court validators called at phase boundaries return one
   of three verdicts (`pass`, `violation`, `inconclusive`) via
-  exit codes 0, 1, 2; exit code 1 blocks phase advancement
+  exit codes 0, 1, 2. Exit code 1 blocks phase advancement
   unless the user provides an explicit override
 - [ ] Any demotion of a Hard Vow back to Soft is documented with
   the false positive rate (>10%) or the specific concern that

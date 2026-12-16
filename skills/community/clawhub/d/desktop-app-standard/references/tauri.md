@@ -48,7 +48,7 @@ Windows 安装器默认可联网获取 WebView2。面向离线部署时选择 `o
 - 安装包、updater payload 与 updater `.sig` 分清。Windows 常复用 NSIS/MSI，macOS updater 常为 `.app.tar.gz`，Linux 常为 AppImage；按目标版本官方文档确认。
 - 动态服务可返回 204 表示无更新；不要把 204 判成失败。自定义平台/渠道以应用配置为准，不强制名为 latest.json。
 - 不自行轮换或覆盖更新密钥；评估旧安装版信任的公钥和桥接升级方案。
-- 旧用户的信任链按 [发布验收](release-flow.md#下载说明与发布验收) 从实际安装版核实。
+- 旧用户的信任链按 [发布验收](bootstrap.md#发布验收) 从实际安装版核实。
 - Windows 安装更新可能导致应用退出；先处理未保存数据，不盲目自动重启。
 
 ## 多平台构建（house style）
@@ -56,7 +56,7 @@ Windows 安装器默认可联网获取 WebView2。面向离线部署时选择 `o
 - 6 个目标：`x86_64/aarch64-pc-windows-msvc`、`aarch64/x86_64-apple-darwin`、`x86_64/aarch64-unknown-linux-gnu`。macOS 交叉架构要在 rust-toolchain 安装对应 target；Windows ARM64 可在 x64 runner 交叉编译（NSIS），首次需实测。
 - Linux 依赖按官方 prerequisites：`libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`；AppImage 另需 `patchelf`，打开外链等场景按需 `xdg-utils`。缺包时编译失败或 AppImage 打包失败。
 - rust-cache `workspaces: './src-tauri -> target'`，不要把整个源码树当缓存。
-- `tauri-action` 保留锁文件自动选择命令的行为，由 Action 为 npm 处理 `--`。模板的草稿、feed 汇总与门禁见 [发布入口](release-flow.md#发布入口)。
+- `tauri-action` 保留锁文件自动选择命令的行为，由 Action 为 npm 处理 `--`。模板的草稿、feed 汇总与门禁见 [发布入口](bootstrap.md#发布入口)。
 - updater endpoint 指向 `releases/latest/download/latest.json`；publish 后按平台 key 全量校验。
 
 ## 插件变更

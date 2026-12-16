@@ -2,7 +2,7 @@
 name: onboard
 description: |
   Guides a new developer through five staged challenge sets covering architecture, domain, patterns, and hardening
-version: 1.10.3
+version: 1.10.6
 triggers:
   - onboarding contributors
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}

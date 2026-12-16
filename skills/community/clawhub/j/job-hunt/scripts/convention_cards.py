@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
                     "review_by, reader text) verbatim, for an assess run.")
     parser.add_argument("--market", required=True,
                         choices=tuple(vocab.MARKET_KEYS) + (vocab.NO_MARKET,))
-    parser.add_argument("--lang", default="zh", choices=locales.LANGUAGES,
+    parser.add_argument("--lang", default="en", choices=locales.LANGUAGES,
                         help="the user's report language; picks the stale banner and, "
                              "unless --text says otherwise, the reader text "
                              "(zh -> text_zh, en -> text_en, ja/ko/es -> both)")

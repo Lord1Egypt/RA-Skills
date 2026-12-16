@@ -1,6 +1,6 @@
 name: geo-scan
 label: GEO Scan
-version: 1.2.12
+version: 1.2.13
 author: Aurelius
 homepage: https://github.com/AureliusClaw/geo-scan
 description: >
@@ -11,7 +11,8 @@ description: >
   evidence line that produced it. Returns a compact JSON report with a
   prioritised action list. Scanning is read-only HTTP(S) GETs obeying robots.txt
   (RFC 9309 matching, incl. wildcards, end anchors and Crawl-delay, rule
-  precedence by pattern length as in Google's own matcher) at one
+  precedence by pattern length as in Google's own matcher, matched as an ordered
+  segment chain rather than a regex so a served pattern cannot stall the scan) at one
   request per second, 90 s hard cap bounding DNS, connect, TLS, headers and body
   (a watchdog closes the in-flight socket at the deadline), public hosts only;
   ftp:, file: and all other schemes are refused. --allow-private relaxes the

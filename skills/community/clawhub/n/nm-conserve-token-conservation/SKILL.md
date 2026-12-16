@@ -2,7 +2,7 @@
 name: token-conservation
 description: |
   Enforces token quota management at session start with conservation and compression checks. Use at the start of every session or before large context loads
-version: 1.10.3
+version: 1.10.6
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: conserve

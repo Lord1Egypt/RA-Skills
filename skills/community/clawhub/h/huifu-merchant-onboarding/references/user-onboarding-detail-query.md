@@ -7,8 +7,8 @@
 ## 接口与字段面
 
 - Endpoint：`POST https://api.huifu.com/v2/user/basicdata/query`。
-- 快照更新时间：官网 `2026-10-20`，本地冻结 `2026-11-09`；原文 SHA-256：`3347a35c7706eca63557a8e2c24b7048defd5095540ca5ed32832705c89391ca`。
-- 共166个字段路径：请求7、同步响应159、异步0；4个根表、16个扩展表，最大深度5。
+- 快照更新时间：官网 `2026-12-04`，本地冻结 `2026-12-07`；原文 SHA-256：`c94aad9ab8c36f5bd03c9a8f3002e6b459c74786d02cb793f772ac275cbe1cab`。
+- 共152个字段路径：请求7、同步响应145、异步0；4个根表、14个扩展表，最大深度5。
 - 全部请求、响应父子路径、数组层级、类型、长度、Y/N/C 与官方说明读取 `user-onboarding-complete-field-catalog.md`；wire 裁决和官网冲突同时读取 `user-onboarding-field-contracts.md`。
 - 请求 `data.huifu_id` 必须是直属用户 ID，不是商户 ID。
 - 请求 `data.req_seq_id` 必须保持调用方真实值；官网明确要求同一商户号当天唯一，不得自动换流水或把该规则外推到开户、业务入驻接口。
@@ -31,13 +31,15 @@
 
 官网把 `elec_card_list[].mp:String(11)` 标为 `C`，现已补充 11 位数字说明；接入方确认 `card_type=1` 对私法人卡要求存在有效手机号，`card_type=0` 对公卡不要求。历史查询响应仍按存在性容错。`sign_user_info` 的必填列现已为 `C`，按开通电子回单条件解析。
 
-本轮新增account_info及充值账户字段仍有空说明，当前详情页已补齐原有标量长度；结构父节点的空长度仍以 `—` 原样保留，不能从同名请求字段补写。
+`response.data.account_info` 的说明栏为空，当前详情页已补齐原有标量长度；结构父节点的空长度仍以 `—` 原样保留，不能从同名请求字段补写。
 
 不同响应组均为可选。缺少 `ent_base_info` 或 `indv_base_info` 不能单独推断用户类型、失败或未开户；先检查 `resp_code`，再按存在性解析。
 
-## 新账户等级与配置
+## 用户等级与延迟交易配置
 
-response.data.account_info、balance_pay_config、account_recharge_config、delay_pay_config均为原生Object N，共新增21条路径；不要套用请求String(JSON)编码。account_info含account_level/face_url/trans_status/verify_ord_id；活体链接按敏感不透明值处理，验证状态与审核/支付状态隔离。充值响应独有switch_state/transfer_flag_name/transfer_flag_no，不得复制为入驻请求。材料与费用语义见 `user-onboarding-field-contracts.md` 的“用户等级与新资金配置”。
+`response.data.account_info` 和 `response.data.delay_pay_config` 均为可选原生 Object。父对象存在时直接读取 `account_info.account_level`（LV1/LV2/LV3）和 `delay_pay_config.switch_state`（`"1"` 开通、`"0"` 关闭）。响应没有 `balance_pay_config`、`account_recharge_config` 及其子字段。缺少这两组数据时正常解析其余字段，余额支付或充值的开通状态仍未知。
+
+`account_info` 还可包含 `face_url`、`trans_status`、`verify_ord_id` 和 `fail_msg`。活体链接按敏感不透明值处理。打款与活体验证各有独立状态，详见 `user-onboarding-field-contracts.md` 的“电子回单、用户等级与延迟交易”。
 
 ## 官方冲突与安全边界
 
@@ -55,7 +57,7 @@ response.data.account_info、balance_pay_config、account_recharge_config、dela
 
 ## 2026-10-25 官网更新同步
 
-本地当前来源SHA-256：`3347a35c7706eca63557a8e2c24b7048defd5095540ca5ed32832705c89391ca`。
+本地当前来源SHA-256：`c94aad9ab8c36f5bd03c9a8f3002e6b459c74786d02cb793f772ac275cbe1cab`。
 
 本轮在response.data.account_info中新增fail_msg:String(256) N；详情account_info仍为原生Object，不沿用业务通知改为String(JSON Object)的编码。该失败原因与审核、绑卡、升级和支付终态分别判断。
 

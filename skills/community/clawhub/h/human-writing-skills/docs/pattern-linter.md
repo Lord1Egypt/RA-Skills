@@ -13,7 +13,8 @@ Checks include inflated vocabulary, generic body cues, empty atmosphere, formula
 contrast, dead transitions, chatbot residue, promotional language, stacked hedging,
 false precision, vague attribution, false ranges, synonym cycling, formatting habits,
 uniform sentence rhythm, and excessive dash density. `STR001` covers both not-X/is-Y
-and is-X/not-Y frames. Two valid Chinese `比` clauses trigger medium `STR002`; three
+and is-X/not-Y frames, as well as Chinese `不仅/不但……而且……` (and English
+`not only ... but also`) escalation frames. Two valid Chinese `比` clauses trigger medium `STR002`; three
 or more trigger high `STR004` outside academic and news styles. `STR003` escalates
 when contrast frames recur densely across a passage. This is contextual review, not
 automatic deletion. `SYN001` reports high-confidence omission symptoms where a

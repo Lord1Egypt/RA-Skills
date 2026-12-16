@@ -26,10 +26,29 @@ include:
 
 The test directory is mounted at `/e2e`. Its npm dependencies are installed before Cypress starts. Use `needs` when the tests require artifacts or a job that prepares their target.
 
+The job publishes one JUnit report per spec in GitLab's Tests tab, even
+when a spec fails. The XML files are also available as job artifacts. Set
+`junit: false` to keep a custom reporter from your Cypress config or `options`.
+
 On Kubernetes runners, the Cypress build container requests one CPU and 6 GiB
-of memory. The limits are two CPU cores and 8 GiB of memory. Allow these
-build-container overrides on the runner. To change them, set the corresponding `KUBERNETES_CPU_*` or `KUBERNETES_MEMORY_*`
-variables on the generated job (`review:cypress` by default).
+of memory by default. Its limits are two CPU cores and 8 GiB. To override job
+variables before the runner starts, pass the names of hidden jobs containing
+`variables`. Later entries override earlier values. The runner must allow
+Kubernetes resource overrides.
+
+```yaml
+include:
+  - component: $CI_SERVER_FQDN/xrow-public/ci-tools/common@stable
+  - component: $CI_SERVER_FQDN/xrow-public/ci-tools/cypress@stable
+    inputs:
+      variables: [.cypress-runner]
+
+.cypress-runner:
+  variables:
+    RUNNER_SCRIPT_TIMEOUT: 6m
+    KUBERNETES_MEMORY_REQUEST: "2Gi"
+    KUBERNETES_MEMORY_LIMIT: "4500Mi"
+```
 
 The default image includes Cypress 16. To use its automatic browser memory
 management, select an installed Chromium-based browser such as `chrome` on
@@ -125,6 +144,7 @@ For private job images and OCI client credentials, follow the central [registry 
 <tr><td>environment</td><td></td><td>int</td><td>string</td></tr>
 <tr><td>environment-identifier</td><td>Environment identifier, typically in the format /review-$CI_PIPELINE_IID-$CI_COMMIT_SHORT_SHA</td><td></td><td>string</td></tr>
 <tr><td>image</td><td>Cypress image to use for running the Cypress tests.</td><td>registry.gitlab.com/xrow-public/library/cypress/included:16.4.0</td><td>string</td></tr>
+<tr><td>junit</td><td>Publish one JUnit XML report per Cypress spec.</td><td>true</td><td>boolean</td></tr>
 <tr><td>name</td><td></td><td>review:cypress</td><td>string</td></tr>
 <tr><td>needs</td><td>Jobs that the start job depends on.</td><td>[]</td><td>array</td></tr>
 <tr><td>no-proxy</td><td>Comma-separated list of hosts to exclude from proxying.</td><td></td><td>string</td></tr>
@@ -138,4 +158,5 @@ For private job images and OCI client credentials, follow the central [registry 
 <tr><td>stage</td><td></td><td>test</td><td>string</td></tr>
 <tr><td>tag</td><td></td><td></td><td>string</td></tr>
 <tr><td>test-context</td><td></td><td></td><td>string</td></tr>
+<tr><td>variables</td><td>Hidden jobs containing GitLab job variables to merge with component defaults.</td><td>[]</td><td>array</td></tr>
 </table>

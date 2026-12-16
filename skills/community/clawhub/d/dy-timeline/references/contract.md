@@ -19,7 +19,7 @@ stdout 只有一份统一信封（成功 / 空结果 / 错误结构相同）：
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.2",
+    "skill_version": "1.5.3",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -29,9 +29,11 @@ stdout 只有一份统一信封（成功 / 空结果 / 错误结构相同）：
 ```
 
 - `status=error` 时 `results` 为 `null`，原因看 `error_code` + `message`。
+- `status=dry_run` + `error_code=DRY_RUN_OK`：`--dry-run` 校验通过，未创建任务、未耗额度；`results` 为 `null`，`request` 为将发送的业务参数。
 - 可选顶层 `cost`（number）：取数成功 / empty 时可能出现，为**花费估算**（包月固定 `1`，按次按条数×单价）；错误、热榜、上游未返回时省略。
 - 信封字段见 `assets/output_envelope.schema.json`。
 - 条目字段见 `assets/*_cli_resp.schema.json`。
+- 脱敏样例（非实时）见 [../examples/](../examples/)。
 
 ## `results` 形态（勿假设永远是数组）
 

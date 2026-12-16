@@ -11,7 +11,7 @@ This framework extends standard prioritization models with MCDA best practices:
 - **Uncertainty**: Confidence factor adjusts for estimation risk
 - **Sensitivity**: Weight variations tested for robustness
 
-**Documentation**: See [Multi-Metric Evaluation Methodology](https://claude-night-market/plugins/abstract/skills/skills-eval/modules/multi-metric-evaluation-methodology.md) for theoretical foundations.
+**Documentation**: See [Multi-Metric Evaluation Methodology](https://claude-night-market/plugins/abstract/skills/skills-eval-playbook/modules/multi-metric-evaluation-methodology.md) for theoretical foundations.
 
 ## The Formula
 
@@ -157,20 +157,20 @@ After scoring, classify the feature:
 
 ### Basic (Must-Have)
 
-- Users expect this; absence causes dissatisfaction
+- Users expect this. Absence causes dissatisfaction
 - Doesn't increase satisfaction when present
 - **Action:** validate these exist before anything else
 
 ### Performance (Linear)
 
-- More is better; satisfaction scales with quality
+- More is better. Satisfaction scales with quality
 - Competitive differentiator
-- **Action:** Optimize based on ROI
+- **Action:** Invest based on ROI
 
 ### Delighters (Wow Factors)
 
 - Unexpected features that create joy
-- Absence doesn't hurt; presence delights
+- Absence doesn't hurt. Presence delights
 - **Action:** Build after basics and key performers
 
 ### Indifferent

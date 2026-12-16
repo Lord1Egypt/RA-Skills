@@ -9,8 +9,9 @@
 #   1. 把 <APP> 替换成项目主程序名。
 #   2. 版本变量块原样保留：变量名、sed 规则、语义都不得改动。
 #   3. 项目根目录必须有 wails.yaml，里面有一个包含全部发布目标的 profile。
-#   4. references/goreleaser.yaml 落地为 .goreleaser.yaml；scripts/ 下的
-#      sync-wails3-version.sh 与 sync-wails3-ldflags.sh 放到项目的 scripts/ 下。
+#   4. references/goreleaser.yaml 落地为 .goreleaser.yaml。
+#   5. 需安装 wails3-wake-cli（见 wails3-wake-cli skill）：wake-build 用它把版本与
+#      WAILS3_LDFLAGS 写进 wails.yaml；本模板不再依赖同步脚本，项目无需放 scripts/。
 
 APP_NAME ?= <APP>
 
@@ -57,11 +58,15 @@ GORELEASER_EXTRA_ARGS ?=
 
 .PHONY: wake-build goreleaser-release goreleaser-snapshot
 
-# 1) 写版本到 wails.yaml 的 project.version；2) 把 WAILS3_LDFLAGS 写进 build.ldflags；
+# 1) 用 wails3-wake-cli 写 project.version；2) WAILS3_LDFLAGS 非空时写 build.ldflags；
 # 3) Wake 编译并把安装包发布到 $(WAKE_OUTPUT)/<os>-<arch>/。
 wake-build:
-	$(GORELEASER_ENV) sh scripts/sync-wails3-version.sh
-	WAILS3_LDFLAGS='$(WAILS3_LDFLAGS)' sh scripts/sync-wails3-ldflags.sh
+	wails3-wake-cli set project.version='$(GORELEASER_RAW_VERSION)' --string --check
+	@if [ -n '$(WAILS3_LDFLAGS)' ]; then \
+		wails3-wake-cli set build.ldflags="['$(WAILS3_LDFLAGS)']" --check; \
+	else \
+		printf '%s\n' '没有 WAILS3_LDFLAGS，跳过 build.ldflags'; \
+	fi
 	$(WAKE_ENV) wails3 build '$(WAKE_PROFILE)'
 
 # 快照构建（无需 tag）

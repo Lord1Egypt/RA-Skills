@@ -5,6 +5,7 @@
 | 资料 | 触发字段 | 官方地址 |
 | --- | --- | --- |
 | V2 加签验签 | 公共 `sign` | https://paas.huifu.com/partners/start/api_v2jqyq.md |
+| 字段表内的 V2 加签验签链接 | 入驻、修改的 `request.sign` 和 `response.sign`，用户详情的 `request.sign` | https://paas.huifu.com/docs/start/#/api_v2jqyq |
 | 加密解密 | 接口说明明确要求加密/解密的敏感字段 | https://paas.huifu.com/partners/start/api_jiami_jiemi.md |
 | 密钥角色与获取 | 请求加签、同步/异步验签和指定字段加解密 | https://paas.huifu.com/partners/start/guide_gsycshq.md |
 | 接口异步通知 | `request.data.async_return_url` | https://paas.huifu.com/partners/start/ybxx/jiekouguifan_ybxx.md |

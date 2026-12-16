@@ -28,12 +28,15 @@ stable IDs, computed counts and exact required disclaimers for the checks. Do no
 copy those records into `report.md` or use them as the client PDF source. Do not
 copy an internal `completion.md` into it either. Tool defects, adapter errors,
 tests, developer diagnostics and internal review logs belong only in the private
-workspace.
+workspace. Keep font and margin measurements, render hashes and layout-check
+records in the layout review. In the client report, state the available file
+formats and how to use them when that helps the candidate.
 
-Write `report.md` independently from the checked findings, in the client's
-language. Start with whether the
-role is worth applying to, then explain the evidence that supports it, the gaps
-that change the decision, and the next actions in order. Cite useful source facts
+Write `report.md` from the checked findings in the client's language. Give
+the report a short title the reader can recognise later, such as
+“数据分析实习岗位对比” or “Customer support and onboarding roles”. Keep the
+candidate, location, source and date on a separate line when useful.
+Open the body with the decision the client came to make. Cite useful source facts
 near the claim (for example, the specific CV experience or an original posting
 link); the client does not need `JD-001` / `CV-001` in every cell. Use the same
 facts and verdict as the internal record, but ordinary language and a structure
@@ -71,10 +74,48 @@ voice, an anecdote, a number or another slogan.
 
 ## Start with the reader's decision
 
-Tell the reader what to do and why: which roles to examine first, what prevents
-a decision, or what to prepare. A heading should identify its subject without
-requiring the previous page: “北京优先考虑的三个岗位”, not “优先方向 1/2”;
-“Check sponsorship before applying”, not “Strategic considerations”.
+Write the first screen for someone who can do just one thing today. Name it,
+give the reason specific to their situation and say what could change the advice.
+Answer the question for the current mode, even in a one-paragraph chat reply.
+
+| Mode | What the reader needs first | Give them something they can use |
+|---|---|---|
+| Discover | Which employer and role are worth my time? Apply now, ask first or skip? | Put the job link beside the choice. Name the condition that would change it and the experience to lead with if applying. If none qualify, give the next useful search. |
+| Assess | Should I spend time on this role? | Compare the decisive requirement with one real project. Separate a hard requirement from a preference, then explain which answer would change the decision. |
+| Apply | What can I send, and what still needs checking? | Point to the actual file and show one consequential edit in context. Keep missing experience visible. Do not imply anything was sent. |
+| Prepare | What should I practise first in the time I have? | Give one task, what a good attempt includes, and how to check it. Put the rest of the plan in order. |
+| Interview | What should I change in my next answer? | Use a specific moment from the round, a truthful revised opening and one follow-up to rehearse. Label a suggested answer as practice. |
+
+Where one answer could save hours of work, give the actual question and a
+decision for each useful answer. For example, a client needs **more than**
+30,000 in fixed monthly pay and the ad lists only total pay. “请问不含绩效和
+年终奖的税前固定月薪范围是多少？” If the maximum is 30,000, stop there. If
+the range overlaps, check the level before tailoring. Never silently round a
+strict floor into an inclusive one or assume an unstated preference.
+
+Use the client's own limit before proposing work. Distinguish a hard stop
+from a preference about when to invest time. If the employer gives no usable
+answer, say what the client can do now, what should wait and what would
+justify resuming. Do not treat silence as rejection or permission to submit.
+
+- If the client wants the salary range before building a demo, ask about
+  fixed pay first. “如果对方只谈年包，先问每月固定发多少。没问到前，先留着现有简历，把做新作品的时间留给条件明确的岗位。”
+- A 21:00 departure limit concerns handover after closing. Ask when the
+  supervisor actually leaves. A maximum of five travel days per month calls
+  for a typical month and a rollout month, not an annual average.
+- When travel time matters, compare the actual worksite, shifts and on-site
+  days with the stated limit. A city label alone cannot establish a commute.
+  For a career change, identify one task the client owned and the part the
+  new role adds. Omit inapplicable examples.
+
+On a follow-up, read the last delivered advice for this person and role.
+Keep the minimum context needed to use the new file on its own. Carry a
+decisive unresolved condition forward in one line, say what changed and
+spend the rest on this stage's decision. Keep comparison in discovery,
+expand the decisive question and possible answers in assessment, show file
+choices and edits in application advice, and use actual answers for the next
+drill in the debrief. A reader should not have to open a second document to
+know what to do first. Avoid repeating the entire checklist across files.
 
 Separate three things in the explanation: what the posting or CV actually says,
 what you infer from it, and what you suggest doing. “Your CV does not describe a
@@ -101,6 +142,42 @@ consistent field labels. Explain each count's unit and exclusions once near the
 count; do not make the reader reconcile postings, grouped roles and closed jobs.
 Client usefulness decides what earns space: explain limitations that affect the
 next decision, without turning internal query bookkeeping into report content.
+
+## Name sections and columns in the reader's words
+
+A heading or a column label is read before anything under it, usually while
+skimming. The reader should be able to say what the section holds from the
+label alone, without having read the page before it and without knowing how
+this skill works. A real report (2026-10-16) used the headings below; the
+client's reaction was “这种就让人看不懂” (2026-11-20).
+
+| Label as written | What the reader can understand |
+|---|---|
+| 你能拿出的证据 | 岗位要求和你做过的事 |
+| 现有经历与边界 | 你做过什么，哪些还不能这么说 |
+| 真实差距 | 这个岗位你还缺什么 |
+| 简历怎么用 | 这份简历改了哪些地方 |
+| 已完整核查岗位 | 读过完整要求的岗位 |
+| 本轮其余线索与处置 | 看过但没有推荐的岗位，以及原因 |
+| 读取与处置 | 看了多少，为什么没选 |
+| Evidence you can show | The requirements, and what you have done |
+
+Three habits produce the left column:
+- **This skill's working vocabulary.** 证据, 边界, 口径, 处置, 线索, 核查, 本轮,
+  evidence, boundary, disposition, lead and round are the words the checks and
+  the research notes use. The client did not see that work. Say the thing
+  itself: what you did, what the posting asks, which roles were read.
+- **A slogan in place of a description.** “你能拿出的证据” sounds like a title and
+  tells the reader nothing about the table beneath it. A plain description is
+  better even when it is longer.
+- **A noun pair joined by 与.** “经历与边界”, “线索与处置” compress two questions
+  into two nouns. Write the questions.
+
+Check every heading and column label once before rendering: read it alone, as
+someone who has never used this tool, and rewrite it if you could not say what
+the section is about. The same test applies to the first sentence of each
+section. These are examples, not a list of banned words; 证据 is fine in a
+sentence that says which document it is.
 
 ## Keep narrative categories aligned with their table
 
@@ -186,8 +263,9 @@ this comparison in the layout review under `content_order` and
 Keep the approved typography; follow `references/word-resume-layout.md` for the
 English Times New Roman and Chinese SimSun report convention and its language,
 template and user-request exceptions. Verify the embedded fonts in the output.
-The default consultation palette is white paper with navy emphasis (`#17365d`),
-very pale blue table alternation (`#f5f7fd`) and light blue rules (`#c5d2e3`).
+The default consultation palette is white paper and black ink (`#1a1a1c`) in
+one weight, with no accent colour, no bold and no boxes: headings are larger
+than the text, and a table has grey column labels over one light rule.
 A newer user palette or supplied template takes precedence. A request to borrow
 colors does not authorize copying a reference's fonts, spacing or entire layout.
 
@@ -210,9 +288,17 @@ or subtopics, so the renderer can preserve that visual hierarchy.
 Write contents entries as Markdown links to heading anchors; the bundled renderer
 resolves them after pagination. Do not hard-code page numbers into the source.
 The bundled renderer lays out a table of more than four columns as one labelled
-paragraph block per row, not a grid, and prints `**bold**` as plain text. Keep a
-comparison table to four columns when it should read as a table, and do not rely
-on bold to carry meaning.
+paragraph block per row, not a grid. Keep a comparison table to four columns
+when it should read as a table.
+The page is a plain document, so the writing has to carry the emphasis:
+- **The conclusion comes first, in plain sentences.** Open the first section
+  with the judgment, the one reason that decides it and the next action. Do
+  not wrap it in a quote block, a box or a label such as “结论：”.
+- **`**bold**` prints in the regular weight.** Do not use it to carry meaning;
+  put the point at the start of its paragraph instead.
+- **One link, printed once.** A single link in a sentence is clickable where it
+  stands. Several postings in one paragraph are listed beneath it, one per
+  line, so prefer a table or a list for a group of postings.
 Keep figures at reading size rather than turning counts into oversized statistic
 cards. Use comparison tables where they help, with no card frame around every
 recommendation. A compact linked contents block can share the opening page.
@@ -344,7 +430,12 @@ First fix passages the user has identified. Then read the whole report as its
 intended reader, checking (a multi-posting report adds the two job-identity
 questions in `references/discover/multi-posting-report.md`):
 
-1. Can I find the recommendation and its reason without reading every page?
+1. Can I identify the subject from the title alone? After the first
+   screen, can I do one useful thing without reading the
+   rest? Which answer or fact would change that decision? If swapping in
+   another candidate or job leaves the advice unchanged, make it specific.
+   If the answer never comes, is there a useful low-effort next step? Does
+   every “look at this role” instruction point to a real, identifiable row?
 2. Does each important judgment name the relevant job requirement and what the
    supplied background does or does not establish?
 3. Can I carry out each proposed next step? Replace “加强/完善/补齐” on their own
@@ -415,13 +506,15 @@ repeat:
   produces. The hidden `.jobhunt-delivery.json` there records which workspace
   wrote each file; do not delete or edit it. Client files with no manifest entry
   (an older `deliver.py` recorded none) count as another workspace's unless they are
-  byte-identical to this round's copies or the folder is this workspace's default
+  byte-identical to this round's copies or the folder is this workspace's legacy
   `~/Downloads/<workspace-name>/`; the round then goes to a subfolder with
   `NOTICE_SEPARATE_FOLDER`. Quote both folders.
 - In `discover`, `assess` and `interview`, an existing CV is source material, so
   delivery copies only the report by default. Use `--include-applications` only
   when the user explicitly asks to receive the existing application documents too.
   Do not regenerate or deliver a source CV merely because it is in the workspace.
+  For an interview, follow the brief notice in `modes/interview.md`. Point to
+  the existing copy when unchanged and to the updated copy after a correction.
 
 ## How this skill writes to the user
 

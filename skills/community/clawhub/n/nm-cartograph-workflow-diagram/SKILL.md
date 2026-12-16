@@ -2,7 +2,7 @@
 name: workflow-diagram
 description: |
   Generates a Mermaid workflow diagram showing process steps, decisions, and state transitions
-version: 1.10.3
+version: 1.10.6
 triggers:
   - documenting CI/CD pipelines or lifecycle processes
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}

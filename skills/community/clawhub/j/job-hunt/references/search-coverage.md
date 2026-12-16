@@ -60,6 +60,42 @@ is for a reviewed careers catalog: record the catalog as a search capture,
 extract its candidate titles/links into rows, and give a concrete review reason
 for each direction. A detail page alone cannot close a source search.
 
+Omit Douyin unless the user specifically asks to search it in this consultation.
+Only that request permits a source such as
+`{id: dy, site: douyin, label: Douyin captions, method: search, requested_by_user: true}`.
+Never add it to fill a gap. A single shared post permits review of its caption
+only and does not authorize a platform search.
+
+For original WeChat links found during research, add a supplementary source
+`{id: articles, site: weixin, label: WeChat originals, method: article}`
+alongside a search or catalog source. By default this permits only OpenCLI
+`weixin download`. Record the actual reading scope in the research notes.
+Linked articles alone require no direction checks and earn no search credit.
+
+**Missing WeChat lead.** Add a `query_by_source` entry keyed by the existing
+article source ID only on the direction with the gap. For example, if the
+source ID is `articles`, extend the existing direction in place:
+
+```yaml
+directions:
+  - id: data_pm
+    label: Beijing data product roles
+    query: 北京 数据产品经理 招聘
+    query_by_source:
+      articles: 北京 数据产品经理 2027 校招
+```
+
+Keep all earlier entries. Register the extension with `--record-plan` at the
+owner and the reading round before the Sogou read. Only this added pair
+requires another check (`source: articles`, `direction: data_pm`). Use the
+exact query as the first positional argument to `weixin search`. Preserve
+the original checks and record a disposition for each new lead. Only the
+exact registered search can count as done. A site-wide refusal during a
+download or search can explain why other already registered WeChat searches
+are blocked. Show the limitation to the reader. A timeout on one query
+cannot stand in for a different one. After verification, keep the same
+queries in the linked resume round and cite its fresh results at the owner.
+
 When the same direction needs different search terms on different sources, keep
 the ordinary `query` as the default and preregister overrides by **source id**:
 
@@ -69,17 +105,17 @@ directions:
     label: Chinese frontend roles
     query: 前端工程师
     query_by_source:
-      weixin: 上海 React 前端工程师 招聘 2026
+      web: 上海 React 前端工程师 招聘 2026
 ```
 
-Here `weixin` must be the id of a registered `method: search` source. Its capture
+Here `web` is the id of a registered `method: search` source. Its capture
 must match the override exactly; other search sources still match `query`.
 Unknown source ids, blank queries and catalog overrides are rejected. Register
 these terms before retrieval; an existing direction's query or overrides cannot
 be rewritten after registration. Targeted WeChat terms should come from the
 brief, not be reduced to generic job-board terms to satisfy a coverage check.
 
-Every source × direction pair requires one check. After reviewing a result:
+Every search or catalog source needs one check per direction. After reviewing a result:
 
 ```yaml
 checks:
@@ -111,9 +147,9 @@ source's directions without retrying a stopped site. Other sources still need
 their own results. A successful capture, time budget, row limit, target count or
 shortfall cannot justify a blocked status. Pending work prevents full delivery.
 
-Leads in structured captures are matched by `site` and `source_id`. A row is a
-lead when it has the adapter's title field (`name` for `boss`; `title` otherwise,
-even when empty as on `indeed`) and an identity: an explicit id field, else the
+Leads in structured captures are matched by `site` and `source_id`. A lead needs
+the adapter's title field (`name` for `boss`, `desc` for `douyin`, `title`
+otherwise, even when empty as on `indeed`). Use an explicit id field, else the
 posting id in its URL (`currentJobId`/`jk` query values, else the last path
 segment without `.html`). A posting selected for delivery is retained
 automatically when its `source_id` is any of those spellings. Journal paths may
@@ -133,14 +169,30 @@ leads:
       quote: COPY_THE_REQUIREMENT_FROM_THIS_LEAD
 ```
 
-Allowed exclusion codes: `wrong_year`, `closed`, `wrong_location`, `wrong_role`,
-`wrong_level`, `eligibility`, `duplicate`, `not_a_posting` (an article, news item
-or company page returned by the search, e.g. a WeChat industry commentary) and
+Allowed exclusion codes: `wrong_year`, `closed`, `upfront_payment`, `wrong_location`, `wrong_role`,
+`wrong_level`, `eligibility`, `duplicate`, `not_a_posting` (a Douyin video,
+WeChat industry commentary, news article or company overview) and
 `not_selected` (a relevant posting left out of the detailed selection). A
 `not_selected` lead must stay visible to the client: list its posting link in
-`report.md`, for example under other relevant roles not yet read in full. Never
-use another code for a relevant posting merely to shorten the report. Quotes must
-belong to the specified lead, not another row in the same file. Blocked leads require the same captured
+`report.md`, for example under other relevant roles not yet read in full.
+For a linkless LinkedIn card, show its full title and company with an explicit
+“individual link unavailable” label. A shared results URL with `currentJobId`
+identifies the selected detail only. Save an adapter's own posting URL with
+the card in the registered capture when available. Company/title tables are
+checked one row at a time, even when all URLs occur elsewhere in the report.
+In a compact comparison with a linked title column (`职位原文`, `Job posting`,
+`求人原文`, `채용 공고 원문`, `Oferta original`, `Originele vacature`,
+`Originalanzeige`, `Offre originale`), link the full title to that employer's
+captured posting. Keep linkless leads outside the linked column.
+
+Never use another code for a relevant posting merely to shorten the report. Keep a
+closed role or explicit demand for payment before applying or starting out of
+the client directory, including its link. A multi-role bulletin may still link
+to a different opening named in the report, including a summary-only lead.
+A URL for one specific posting cannot serve as a shared bulletin.
+Privately record the notice or demand from that posting. A warning against fees
+is not a request for payment. Quotes must belong to the specified lead, not
+another row in the same file. Blocked leads require the same captured
 failure and report visibility as blocked checks. When a catalog title identity
 resolves to a different detail id, use `status: retained` and `row_id` of a selected
 shortlist row with the same site and title. Unprocessed or unknown leads fail.

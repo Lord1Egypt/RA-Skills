@@ -2,7 +2,7 @@
 name: web-search
 description: |
   Searches the open web for docs, comparisons, and news via You.com MCP or WebSearch
-version: 1.10.3
+version: 1.10.6
 triggers:
   - web
   - search
@@ -26,7 +26,7 @@ source_plugin: tome
 - Finding vendor documentation, standards, or official guides
 - Comparisons and benchmarks across products or approaches
 - News, release notes, and recent status for a technology
-- Standalone searches, or as one channel of a `/tome:research`
+- Standalone searches, or as one channel of a `/tome:research-session`
   session: the planner dispatches `tome:web-searcher` from medium
   depth, and the channel runs a positive control (RFC 2119) before
   its topic queries so its silence can count in the coverage verdict

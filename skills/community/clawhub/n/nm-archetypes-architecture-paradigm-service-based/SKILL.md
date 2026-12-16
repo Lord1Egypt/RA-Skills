@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-service-based
 description: Applies coarse-grained service architecture for deployment independence
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - service-based

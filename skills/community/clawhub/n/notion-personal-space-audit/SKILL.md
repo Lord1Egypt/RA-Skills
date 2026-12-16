@@ -13,7 +13,7 @@ description: >
   整理、Notion 页面审计、信息架构重构、数据库迁移方案.
 description_zh: 个人 Notion 空间审计与重构——只读审计，输出信息架构重设计与迁移方案
 description_en: Notion Personal Space Audit
-version: "1.0.9"
+version: "1.0.10"
 agent_created: true
 not_for:
   - Team or company workspace audits (personal hub focus)
@@ -79,6 +79,7 @@ Use when the user asks to audit a Notion personal workspace or page, inspect sec
 | User requests in-audit deletion | Refuse; deletion is out of audit scope — produce the migration plan first |
 | A page is shared with an integration that cannot be enumerated | Mark the integration as an unreadable boundary in the tree and exclude its contents from coverage claims |
 | Database rows change while the recursive crawl is running | Record the crawl timestamp and rerun the affected count queries; do not combine page counts from different snapshots into one total |
+| A linked database appears under several parent pages | Count its source database ID once in the inventory, but preserve each entry point in the navigation map; do not infer ownership from a linked view |
 
 ## Output Format
 

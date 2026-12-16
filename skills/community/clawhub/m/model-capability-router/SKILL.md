@@ -14,14 +14,15 @@ and account unchanged unless the user asks to switch.
 
 1. Preserve the user's explicit model, provider, account, effort and specialist
    bindings. Keep the current session when its context and tools fit the work.
-2. Start with the [subscription guide](references/openclaw-subscriptions.md)
-   or the [GPT-only guide](references/gpt-only.md). For an unbound task, use
-   Astra 6.3 medium for daily work, Astra 6.3 high for coordination and
-   Sol 6.2 medium for a bounded implementation under review.
-3. Check what this agent and channel can actually use. In chat, `/model status`
+2. Check what this agent and channel can actually use. In chat, `/model status`
    shows the current selection, `/model list` shows choices and
    `/models <provider>` narrows them. Verify tools, thinking levels and billing
    on that route. If a check is unavailable, label the recommendation provisional.
+   Test the capability the task depends on. A session that accepts images
+   may still lack audio playback. If the required tool is missing, changing
+   the model alone may leave the task blocked.
+3. Among eligible routes, use the [subscription guide](references/openclaw-subscriptions.md)
+   or the [GPT-only guide](references/gpt-only.md) to choose effort and model.
 4. If the preferred choice is unavailable, explain the gap and offer a verified
    alternative on an approved route. A listing alone proves neither subscription
    coverage nor permission to spend. Keep a GPT-only request within GPT.

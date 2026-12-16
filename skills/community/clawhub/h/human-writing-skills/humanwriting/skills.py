@@ -27,13 +27,19 @@ class Skill:
 
 
 def default_skills_dir() -> Traversable:
-    source_skills = Path(__file__).resolve().parent.parent / "skills"
-    if source_skills.is_dir():
-        return source_skills
+    bundled_prompts = Path(__file__).resolve().parent / "prompts"
+    if bundled_prompts.is_dir() and any(bundled_prompts.glob("*.md")):
+        return bundled_prompts
     try:
-        return files("humanwriting_skill_data")
+        pkg_prompts = files("humanwriting").joinpath("prompts")
+        if pkg_prompts.is_dir():
+            return pkg_prompts
     except ModuleNotFoundError:
-        return source_skills
+        pass
+    legacy_skills = Path(__file__).resolve().parent.parent / "skills"
+    if legacy_skills.is_dir() and any(legacy_skills.glob("*.md")):
+        return legacy_skills
+    return bundled_prompts
 
 
 def list_skills(skills_dir: Path | None = None) -> list[str]:

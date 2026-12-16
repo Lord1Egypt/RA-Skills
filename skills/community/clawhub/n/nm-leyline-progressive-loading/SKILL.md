@@ -1,7 +1,7 @@
 ---
 name: progressive-loading
 description: Implements hub-and-spoke lazy loading to minimize token usage in large skills
-version: 1.10.3
+version: 1.10.6
 triggers:
   - progressive-disclosure
   - context-management
@@ -185,7 +185,7 @@ should only load the ones whose activation context fires.
 **Reference material** (load only when explicitly cited):
 
 - `modules/large-reference.md`: Large reference tables and lookups (load
-  last; tokens are non-trivial)
+  last because tokens are non-trivial)
 
 ## Integration with Other Skills
 

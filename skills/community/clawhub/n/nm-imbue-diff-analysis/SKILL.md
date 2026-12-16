@@ -2,7 +2,7 @@
 name: diff-analysis
 description: |
   Analyzes changesets with risk scoring, categorization by type and impact, and release note preparation
-version: 1.10.3
+version: 1.10.6
 triggers:
   - changes
   - semantic-analysis
@@ -54,7 +54,7 @@ Load modules based on workflow stage:
 ### Integration
 - Use `sanctum:git-workspace-review` for git data gathering
 - Use `imbue:proof-of-work` for capturing analysis evidence
-- Use `imbue:structured-output` for formatting final deliverables
+- Use `imbue:structured-output` for formatting the final report
 
 ## Required Progress Items
 1. `diff-analysis:baseline-established`

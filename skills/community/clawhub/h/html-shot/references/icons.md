@@ -1,13 +1,5 @@
 # Icon sets
 
-## Contents
-
-- Presets and selection
-- Source requirements
-- Icon parameters
-- Output transaction
-- Wiring examples and limitations
-
 ## Presets and selection
 
 ```bash
@@ -51,38 +43,15 @@ Check that linked resources remain reachable after deployment; self-contained SV
 
 ## Icon parameters
 
-| Option | Behaviour |
-| --- | --- |
-| `--preset` | Output names/platform convention; web by default |
-| `--only` | Explicit subset; invalid/empty selection fails |
-| `--pwa` | Add 192/512 PNG pair; web/docusaurus only, not next/app presets |
-| `--bg` | Opaque named/hex colour for apple-touch only; default #ffffff |
-| `--small` | Local alternate source for 16/32 ICO entries; only with ICO output |
-| `--allow-upscale` | Opt in to interpolation for insufficient raster resolution |
-| `--url-prefix` | Public URL directory for snippets, e.g. /assets/icons |
-| Renderer flags | scale, wait, base, style, channel, executable, timeout, max-pixels, wait-for, offline |
+Run `node "$SKILL_DIR/icons.mjs" --help` for selection, renderer and output flags. Use a simpler `--small` source when the full design loses detail at favicon sizes.
 
-Renderer flags are relevant to HTML/SVG/page masters. The raster branch does not launch a
-browser. `max-pixels` also guards raster-source decoding. Icon generation deliberately has
-no allow-missing escape hatch: do not build a set from an incomplete browser render.
+Choose an opaque `--bg` for Apple touch icons. The default white fill can expose corners under the OS mask. PWA output uses purpose “any”. Supply separate safe-zone art before claiming maskable support.
 
-Apple-touch output is flattened and has its alpha channel removed. Choose an opaque background
-matching the artwork; passing transparent or partially transparent colours is an error. Prefer
-full-bleed square Apple artwork if a pre-rounded source leaves visible corners under the OS mask.
-The script does not generate a special maskable/safe-zone composition from an ordinary source.
-PWA manifest snippets therefore use `purpose: "any"`, not `"maskable"`.
-
-Default ICO uses png2icons' 9-entry 16/24/32/48/64/72/96/128/256 ladder: entries below 64 are
-BMP, the rest PNG (the `forWinExe` mix). With `--small`, a six-entry PNG-compressed container combines 16/32
-from the simplified mark and 48/64/128/256 from the main mark. Test the default path for legacy
-Windows executable support. ICNS is built in JavaScript and does not require macOS iconutil.
+Default ICO uses BMP for smaller entries and PNG for larger ones. `--small` switches to PNG entries throughout. Check older Windows executables with the default path. Input pixel limits also cover local raster decoding. Fix missing browser resources before generating the set.
 
 ## Output transaction
 
-Generate into a private temporary directory under the output directory. Complete all
-conversions and collision checks first, then rename targets into place. Keep backups while
-committing and attempt rollback on filesystem errors. Preserve recovery files if rollback
-fails. Keep source files untouched, except identical SVG passthrough onto the same source path.
+The CLI stages conversions, checks collisions and attempts rollback on failure. Keep recovery files if rollback fails. Source files are protected except for identical SVG passthrough.
 
 This is best-effort multi-file rollback, not a filesystem-wide atomic transaction. SIGKILL,
 power loss, concurrent writers, or an unwritable filesystem can leave a temporary recovery

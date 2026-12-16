@@ -2,7 +2,7 @@
 name: evaluation-framework
 description: |
   Weighted scoring, rubrics, thresholds, agent-action utility by expected gain and cost. Use for quality gates or deciding if a tool call or dispatch is worth it
-version: 1.10.3
+version: 1.10.6
 triggers:
   - evaluation
   - scoring

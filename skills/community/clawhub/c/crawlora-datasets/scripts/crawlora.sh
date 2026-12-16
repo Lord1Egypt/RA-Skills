@@ -62,6 +62,9 @@ case "$path" in
   /datasets/airbnb-markets/facets) route_allowed=true ;;
   /datasets/airbnb-markets/nearby) route_allowed=true ;;
   /datasets/airbnb-markets/search) route_allowed=true ;;
+  /datasets/antibot-domains/facets) route_allowed=true ;;
+  /datasets/antibot-domains/search) route_allowed=true ;;
+  /datasets/antibot-domains/summary) route_allowed=true ;;
   /datasets/apple-books/facets) route_allowed=true ;;
   /datasets/apple-books/search) route_allowed=true ;;
   /datasets/apple-maps-places/facets) route_allowed=true ;;
@@ -86,13 +89,30 @@ case "$path" in
   /datasets/chrome-extensions/metrics) route_allowed=true ;;
   /datasets/chrome-extensions/search) route_allowed=true ;;
   /datasets/chrome-extensions/trending) route_allowed=true ;;
+  /datasets/congress-filings/facets) route_allowed=true ;;
+  /datasets/congress-filings/metrics) route_allowed=true ;;
+  /datasets/congress-filings/search) route_allowed=true ;;
+  /datasets/congress-transactions/facets) route_allowed=true ;;
+  /datasets/congress-transactions/metrics) route_allowed=true ;;
+  /datasets/congress-transactions/search) route_allowed=true ;;
   /datasets/creators/facets) route_allowed=true ;;
   /datasets/creators/search) route_allowed=true ;;
+  /datasets/crunchbase-organizations/facets) route_allowed=true ;;
+  /datasets/crunchbase-organizations/search) route_allowed=true ;;
+  /datasets/crunchbase-people/facets) route_allowed=true ;;
+  /datasets/crunchbase-people/search) route_allowed=true ;;
+  /datasets/deadweb-domains/facets) route_allowed=true ;;
+  /datasets/deadweb-domains/search) route_allowed=true ;;
+  /datasets/deadweb-domains/summary) route_allowed=true ;;
   /datasets/doordash-stores/facets) route_allowed=true ;;
   /datasets/doordash-stores/nearby) route_allowed=true ;;
   /datasets/doordash-stores/search) route_allowed=true ;;
   /datasets/facebook-pages/facets) route_allowed=true ;;
   /datasets/facebook-pages/search) route_allowed=true ;;
+  /datasets/gab-accounts/facets) route_allowed=true ;;
+  /datasets/gab-accounts/search) route_allowed=true ;;
+  /datasets/gab-groups/facets) route_allowed=true ;;
+  /datasets/gab-groups/search) route_allowed=true ;;
   /datasets/github-users/facets) route_allowed=true ;;
   /datasets/github-users/nearby) route_allowed=true ;;
   /datasets/github-users/search) route_allowed=true ;;
@@ -113,8 +133,16 @@ case "$path" in
   /datasets/jobs/search) route_allowed=true ;;
   /datasets/journalists/facets) route_allowed=true ;;
   /datasets/journalists/search) route_allowed=true ;;
+  /datasets/linkedin-companies/facets) route_allowed=true ;;
+  /datasets/linkedin-companies/search) route_allowed=true ;;
+  /datasets/linkedin-products/facets) route_allowed=true ;;
+  /datasets/linkedin-products/search) route_allowed=true ;;
+  /datasets/linkedin-showcases/facets) route_allowed=true ;;
+  /datasets/linkedin-showcases/search) route_allowed=true ;;
   /datasets/llms/facets) route_allowed=true ;;
   /datasets/llms/search) route_allowed=true ;;
+  /datasets/microsoft-store-apps/facets) route_allowed=true ;;
+  /datasets/microsoft-store-apps/search) route_allowed=true ;;
   /datasets/numbeo-cities/facets) route_allowed=true ;;
   /datasets/numbeo-cities/search) route_allowed=true ;;
   /datasets/numbeo-countries/search) route_allowed=true ;;
@@ -163,12 +191,22 @@ case "$path" in
   /datasets/substack/search) route_allowed=true ;;
   /datasets/techstack/facets) route_allowed=true ;;
   /datasets/techstack/search) route_allowed=true ;;
+  /datasets/threads-users/facets) route_allowed=true ;;
+  /datasets/threads-users/search) route_allowed=true ;;
   /datasets/trustmrr/facets) route_allowed=true ;;
   /datasets/trustmrr/search) route_allowed=true ;;
+  /datasets/trustpilot-businesses/facets) route_allowed=true ;;
+  /datasets/trustpilot-businesses/search) route_allowed=true ;;
+  /datasets/truthsocial-accounts/facets) route_allowed=true ;;
+  /datasets/truthsocial-accounts/search) route_allowed=true ;;
+  /datasets/twitch-streamers/facets) route_allowed=true ;;
+  /datasets/twitch-streamers/search) route_allowed=true ;;
   /datasets/vehicle-listings/facets) route_allowed=true ;;
   /datasets/vehicle-listings/search) route_allowed=true ;;
   /datasets/x-users/facets) route_allowed=true ;;
   /datasets/x-users/search) route_allowed=true ;;
+  /datasets/xbox-games/facets) route_allowed=true ;;
+  /datasets/xbox-games/search) route_allowed=true ;;
   /datasets/youtube-creators/facets) route_allowed=true ;;
   /datasets/youtube-creators/search) route_allowed=true ;;
 esac
@@ -176,6 +214,7 @@ if [ "$route_allowed" = false ]; then
   route_regexes=(
   '^/datasets/airbnb-hosts/items/[^/]+$'
   '^/datasets/airbnb-markets/items/[^/]+$'
+  '^/datasets/antibot-domains/items/[^/]+$'
   '^/datasets/apple-books/items/[^/]+/[^/]+$'
   '^/datasets/apple-maps-places/items/[^/]+$'
   '^/datasets/apple-podcasts-shows/items/[^/]+$'
@@ -187,9 +226,16 @@ if [ "$route_allowed" = false ]; then
   '^/datasets/boxofficemojo/items/[^/]+$'
   '^/datasets/chrome-extensions/history/[^/]+$'
   '^/datasets/chrome-extensions/items/[^/]+$'
+  '^/datasets/congress-filings/items/[^/]+$'
+  '^/datasets/congress-transactions/items/[^/]+$'
   '^/datasets/creators/items/[^/]+$'
+  '^/datasets/crunchbase-organizations/items/[^/]+$'
+  '^/datasets/crunchbase-people/items/[^/]+$'
+  '^/datasets/deadweb-domains/items/[^/]+$'
   '^/datasets/doordash-stores/items/[^/]+$'
   '^/datasets/facebook-pages/items/[^/]+$'
+  '^/datasets/gab-accounts/items/[^/]+$'
+  '^/datasets/gab-groups/items/[^/]+$'
   '^/datasets/github-users/items/[^/]+$'
   '^/datasets/goodreads-authors/items/[^/]+$'
   '^/datasets/goodreads-books/items/[^/]+$'
@@ -199,7 +245,11 @@ if [ "$route_allowed" = false ]; then
   '^/datasets/jobs/companies/[^/]+$'
   '^/datasets/jobs/items/[^/]+$'
   '^/datasets/journalists/items/[^/]+/[^/]+$'
+  '^/datasets/linkedin-companies/items/[^/]+$'
+  '^/datasets/linkedin-products/items/[^/]+$'
+  '^/datasets/linkedin-showcases/items/[^/]+$'
   '^/datasets/llms/items/[^/]+$'
+  '^/datasets/microsoft-store-apps/items/[^/]+$'
   '^/datasets/numbeo-cities/items/[^/]+$'
   '^/datasets/numbeo-countries/items/[^/]+$'
   '^/datasets/pitchbook-advisors/items/[^/]+$'
@@ -224,11 +274,16 @@ if [ "$route_allowed" = false ]; then
   '^/datasets/steam-reviews/items/[^/]+/[^/]+$'
   '^/datasets/substack/items/[^/]+$'
   '^/datasets/techstack/items/[^/]+$'
+  '^/datasets/threads-users/items/[^/]+$'
   '^/datasets/trustmrr/history/[^/]+$'
   '^/datasets/trustmrr/items/[^/]+$'
+  '^/datasets/trustpilot-businesses/items/[^/]+$'
+  '^/datasets/truthsocial-accounts/items/[^/]+$'
+  '^/datasets/twitch-streamers/items/[^/]+$'
   '^/datasets/vehicle-listings/items/[^/]+$'
   '^/datasets/vehicle-listings/price-history/[^/]+$'
   '^/datasets/x-users/items/[^/]+$'
+  '^/datasets/xbox-games/items/[^/]+$'
   '^/datasets/youtube-creators/items/[^/]+$'
   )
   for route_regex in ${route_regexes[@]+"${route_regexes[@]}"}; do

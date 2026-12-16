@@ -1,0 +1,45 @@
+{
+  "skill": "srezai-job-search",
+  "version": "0.12.0",
+  "about": "Карта справок навыка: ключевые слова задачи -> файл.",
+  "topics": [
+    {
+      "title": "где искать вакансии",
+      "file": "references/sources.md",
+      "keywords": [
+        "hh.ru",
+        "hh.kz",
+        "Habr Career",
+        "LinkedIn",
+        "Telegram"
+      ]
+    },
+    {
+      "title": "скоринг и трекер",
+      "file": "references/scoring.md",
+      "keywords": [
+        "подходит ли",
+        "сравнить вакансии",
+        "fit",
+        "отклики"
+      ]
+    },
+    {
+      "title": "сопроводительное",
+      "file": "references/letter.md",
+      "keywords": [
+        "письмо",
+        "отклик"
+      ]
+    },
+    {
+      "title": "аудит резюме",
+      "file": "references/resume.md",
+      "keywords": [
+        "резюме",
+        "почему не зовут",
+        "score"
+      ]
+    }
+  ]
+}

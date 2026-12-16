@@ -3,7 +3,7 @@
 Read this when you enter apply, discover or assess. It turns a candidate's public
 profiles (GitHub, Google Scholar, personal website) into confirmed facts in their
 master profile, so a CV that lags behind their public work stops costing them.
-Design: `docs/superpowers/specs/2026-11-01-online-presence-design.md` (source repository).
+Design: in the source repository, not in this package.
 
 Run it before the profile is frozen: in apply before the master fingerprint
 (`check_claims.py --record`), in discover before `snapshot_profile.py`, in assess
@@ -23,7 +23,10 @@ It prints JSON: `to_ask`, `stale`, `broken`, `refused`, `malformed`, `other_reco
 - `other_records` non-empty and nothing recorded here: ask once whether that
   directory is the same person. If yes:
   `online_presence.py link --name "<name>" --with "<other>" --words "<their answer>"`.
-- `to_ask`: ask for those profiles in **one** question (GitHub username, plus any
+- `to_ask`: ask only for the profiles that fit the target role — GitHub for
+  software, data and engineering roles, Scholar for research roles, a website or
+  portfolio for anyone. A nurse or an accountant is not asked for GitHub or Scholar;
+  leave a source that does not fit unasked. Ask for the rest in **one** question (GitHub username, plus any
   organisations or `org/repo` the profile page does not list; Scholar profile URL;
   website URL). Store every answer, including "none" and "rather not":
   `online_presence.py record --name … --source github --status given --value <user>

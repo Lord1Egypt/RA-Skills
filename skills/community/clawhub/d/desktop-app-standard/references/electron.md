@@ -71,7 +71,7 @@ electron-builder 的 NSIS 安装 GUID 默认从 appId 派生。变更 appId 时�
 
 - Windows 常见 `latest.yml`、macOS `latest-mac.yml`、Linux `latest-linux.yml`；beta 等使用对应 channel。provider 可能有其他布局，不能只 grep 一个文件名断定没有更新。
 - 上传 manifest 指向的全部真实产物和所需 blockmap；核验 `files[].url`/散列/大小、架构、版本和权限。不同架构不要互相覆盖同名清单。
-- 模板处理已公开版本时按 [版本与重跑](release-flow.md#版本与重跑) 发新版本。项目明确允许手工替换已公开资产、仓库允许修改资产且用户已授权时，先校验并保留旧资产以供回退。暂存新安装包、blockmap、更新清单及覆盖全部附件的 `SHA256SUMS`，校验后一并切换正式文件名。回读下载和摘要，记录重建的源码 SHA。同版本通常不会触发更新，应告知已安装用户重新下载并覆盖安装。
+- 模板处理已公开版本时按 [版本与重跑](bootstrap.md#版本与重跑) 发新版本。项目明确允许手工替换已公开资产、仓库允许修改资产且用户已授权时，先校验并保留旧资产以供回退。暂存新安装包、blockmap、更新清单及覆盖全部附件的 `SHA256SUMS`，校验后一并切换正式文件名。回读下载和摘要，记录重建的源码 SHA。同版本通常不会触发更新，应告知已安装用户重新下载并覆盖安装。
 - Windows portable exe/zip 不能直接套用 NSIS 安装更新链；要么明确不支持自更新，要么验证实际便携更新实现。
 - 核对 electron-builder 与 electron-updater 各自的 npm dist-tags、版本和 release notes，使用已经发布到源的稳定版本。
 - 检查 provider、updater metadata schema 与已发布旧 updater 的兼容范围；新 builder 生成了新字段不代表旧安装版能读。
@@ -84,4 +84,4 @@ electron-builder 的 NSIS 安装 GUID 默认从 appId 派生。变更 appId 时�
 - Windows `nsis`（双架构合一安装包 + 单一 `latest.yml`）；macOS `dmg` + `zip`；Linux `AppImage` + `deb` + `rpm`。
 - electron-builder 的命令行 target 会覆盖配置中的 target 列表。目标统一放在配置中，命令行只选平台与架构；需要临时指定 target 时核对最终产物，避免漏掉 portable 等配置目标。
 - 原生模块：交叉架构需在对应 runner 上 rebuild（如 Linux arm64 用 `ubuntu-22.04-arm`），不能只在 x64 上交叉打包。
-- 签名见 [发布流程](release-flow.md)；electron-builder 大版本升级时按实际安装版本核对签名配置，不照搬预发布计划。
+- 签名见 [发布流程](bootstrap.md#发布入口)；electron-builder 大版本升级时按实际安装版本核对签名配置，不照搬预发布计划。

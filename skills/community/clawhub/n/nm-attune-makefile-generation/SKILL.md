@@ -1,7 +1,7 @@
 ---
 name: makefile-generation
 description: Generates Makefiles with testing, linting, formatting, and automation targets
-version: 1.10.3
+version: 1.10.6
 triggers:
   - makefile
   - automation
@@ -106,7 +106,7 @@ template_path = Path("plugins/attune/templates") / language / "Makefile.template
 metadata = {
     "PROJECT_NAME": "my-project",
     "PROJECT_MODULE": "my_project",
-    "PYTHON_VERSION": "3.10",
+    "PYTHON_VERSION": "3.9",
 }
 ```
 **Verification:** Run the command with `--help` flag to verify availability.
@@ -144,7 +144,7 @@ deploy: build ## Deploy to production
 
 ## Related Skills
 
-- `Skill(attune:project-init)` - Full project initialization
+- `Skill(attune:project-init-playbook)` - Full project initialization
 - `/abstract:make-dogfood` command - Makefile testing and validation
 
 ## Exit Criteria

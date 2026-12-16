@@ -67,6 +67,8 @@ esac
 route_allowed=false
 case "$path" in
   /brand/retrieve) route_allowed=true ;;
+  /contact) route_allowed=true ;;
+  /email/verify) route_allowed=true ;;
   /extract) route_allowed=true ;;
   /geocoding/lookup) route_allowed=true ;;
   /geocoding/reverse) route_allowed=true ;;
@@ -120,6 +122,8 @@ route_method_regexes=(
   '^GET:/numbeo/indices/rankings-by-country$'
   '^GET:/similarweb/search$'
   '^GET:/similarweb/web/[^/]+$'
+  '^POST:/contact$'
+  '^POST:/email/verify$'
   '^POST:/extract$'
   '^POST:/web/scrape$'
   '^POST:/web/techstack$'

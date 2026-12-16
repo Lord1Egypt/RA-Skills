@@ -1,7 +1,7 @@
 ---
 name: ghost-publishing-pro
-version: 2.6.2
-description: "Headless Ghost publishing. Write, audit, and automate your entire Ghost operation from your AI workflow — 18 workflows covering article publishing, newsletter sends (including already-published posts), batch imports, site health audits, email performance, bulk excerpt push, and GSC indexing repair. Admin API only. No browser automation. Deletes and newsletter sends require explicit user confirmation."
+version: 2.6.3
+description: "Headless Ghost publishing. Write, audit, and automate your entire Ghost operation from your AI workflow — 18 workflows covering article publishing, newsletter sends (including already-published posts), batch imports, site health audits, email performance, bulk excerpt push, and GSC indexing repair. All writes and authenticated reads use the Ghost Admin API only; the reference also documents public, read-only Content API calls for client-side search. No browser automation. Deletes and newsletter sends require explicit user confirmation."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/ghost-publishing-pro
 credentials:
@@ -118,7 +118,7 @@ If those three aren't ready, start with the **Credentials Setup** section below.
 
 **Most users want two things:** publish a post and send it to subscribers in one call, and update existing posts without breaking them. Start with **Core Operations** below — that covers 90% of day-to-day use.
 
-**Also here if you need it:** batch imports, site health audits, email analytics, excerpt management, GSC indexing repair, and full Squarespace/WordPress/Substack migrations. All 18 workflows are in `references/workflows.md`.
+**Also here if you need it:** batch imports, site health audits, email analytics, excerpt management, GSC indexing repair, and full Squarespace/WordPress/Substack migrations. All 18 workflows are in the four files listed in `references/workflows.md`.
 
 If you're new: do **Credentials Setup**, then go straight to **Core Operations**. Skip everything else until you need it.
 
@@ -193,6 +193,8 @@ Stored at: `~/.openclaw/credentials/ghost-admin.json` (fields: `url`, `key`)
 
 Get your key: Ghost Admin > Settings > Integrations > Add custom integration > Admin API Key.
 
+You create and own this file. The skill only reads it; it never writes or changes it, and it sets up no background job, startup script or stored state. Restrict it to your user (for example `chmod 600`). The key is sent only to the Ghost URL in the same file, in the Authorization header of Admin API calls. Local notes files such as `memory/publishing.md` (Workflow 9) are optional and only used if you ask for them.
+
 Covers: all post operations, image uploads, scheduling, newsletters, analytics, batch updates.
 
 ### Authentication
@@ -210,18 +212,18 @@ Tokens expire in 5 minutes. Regenerate before each API call or every 50 posts in
 **Publish a post + send as newsletter (one call)**
 
 ```bash
-curl -s -X POST "{url}/ghost/api/admin/posts/?source=html" \
+# Only after the newsletter_send_confirmation gate: the user said yes to this specific send.
+curl -s -X POST "{url}/ghost/api/admin/posts/?source=html&newsletter={newsletter_slug}&email_segment=all" \
   -H "Authorization: Ghost {token}" \
   -H "Content-Type: application/json" \
   -d '{"posts":[{
     "title": "Your Title",
     "html": "<p>Your content</p>",
-    "status": "published",
-    "email_segment": "all"
+    "status": "published"
   }]}'
 ```
 
-This is the killer feature — one API call publishes to the web and sends to all subscribers simultaneously. Do not publish first and try to send separately. If you miss the `email_segment` field on first publish, the newsletter cannot be resent via API — it is a one-shot operation.
+This is the killer feature — one API call publishes to the web and sends to all subscribers simultaneously. Do not publish first and try to send separately. Both `newsletter` and `email_segment` go on the query string, never in the JSON body. To publish without emailing anyone, drop the query string. If you miss the `email_segment` field on first publish, the newsletter cannot be resent via API — it is a one-shot operation.
 
 **Create a draft**
 
@@ -298,7 +300,7 @@ Get `html` and `metadata` from `https://www.youtube.com/oembed?url=https://www.y
 
 ### Migration Workflows
 
-See `references/workflows.md` for full migration playbooks:
+See `references/workflows-publishing.md` (Workflow 2) for the Squarespace playbook and `references/workflows.md` for the index of the other playbooks:
 
 - Squarespace XML export > Ghost batch import (proven — full blog migrated in one afternoon)
 - WordPress XML migration
@@ -379,6 +381,8 @@ if r.status_code == 403:
 
 **Delete a tag**
 
+Only after the `delete_confirmation` gate: show the user the tag ID and name, and wait for an explicit yes. Deleting a tag removes it from every post that carries it.
+
 ```python
 r = requests.delete(
     f'{GHOST_URL}/ghost/api/admin/tags/{TAG_ID}/',
@@ -414,6 +418,7 @@ for post in posts:
 > **Safe-mode note:** All tag write endpoints (`POST`, `PUT`, `DELETE`) require owner-level Admin API credentials. If you get a `403`, either switch to an owner token or manage tags manually in Ghost Admin → Settings → Tags. The list endpoint (`GET`) works with standard integration tokens.
 
 ### Changelog
+- **2.6.3** (2026-12-14): Review fixes. Publish-and-send example now puts the newsletter and email_segment on the URL query string after explicit confirmation. Workflow 6 creates a draft first and publishes in a separate step. Added a confirmation note before tag deletion. Added a privacy warning for third-party analytics. Content API read documented as public and read-only, with the key copied by the owner from Ghost Admin. Removed a command that piped a response into an interpreter. Split the large workflows reference into four files so each can be read in full. Clarified that the credentials file is user-created and the skill sets up no persistence.
 - **2.6.2** (2026-12-13): Security review fixes. Added hard gates `newsletter_send_confirmation`, `delete_confirmation`, `automation_opt_in`. Removed the browser code-injection pattern and the Content-key-from-HTML tip. Network disclosure now lists optional YouTube oEmbed and user-configured analytics. Declared requirements in standard metadata.
 - **2.6.1** (2026-10-15): Added hard gate `youtube_native_embed`. Video embeds must be native Lexical embed cards; raw iframes (the old documented pattern) left a blank gap and no video link in newsletters. Replaced all iframe examples. Added no-flexbox-in-email rule.
 - **2.6.0** (2026-10-13; ClawHub numbering — previous ClawHub release was 2.5.3): Newsletter fixes from production. Added Workflow 18 (send a newsletter for an already-published post via revert-and-republish; no staff session needed). Corrected the `publish_email_atomic` gate, which wrongly said a post-publish send was impossible via API. Moved `newsletter`/`email_segment` to query-string params in all examples. Documented the 403 on `/emails/` for integration keys and why recipient counts run below subscriber counts.
@@ -427,3 +432,5 @@ MIT-0. Copyright (c) 2026 @highnoonoffice.
 Built by Joseph Voelbel / High Noon Office. Questions or want to build on this? josephvoelbel.com/contact
 
 More from High Noon Office: [Crew Handoff](https://clawhub.ai/highnoonoffice/skills/crew-handoff), a free, structured handoff format for running a crew of AI agents.
+
+More from this publisher: Multi-Agent App Design (https://www.josephvoelbel.com/multi-agent-app-design/)

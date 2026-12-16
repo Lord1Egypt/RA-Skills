@@ -1,0 +1,76 @@
+{
+  "id": "food-02",
+  "category": "food",
+  "title": "静安寺牛马发现了前任留的隐藏文件",
+  "source_url": "https://www.xiaohongshu.com/explore/6a7da334000000003302e623",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "静安寺牛马发现了前任留的隐藏文件",
+  "declared_image_count": 5,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo605pnfhntnc3rc88rhud0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-02/page-01.webp",
+      "bytes": 94384,
+      "sha256": "623cc087a46771131a706c1ccc6aaa61c21b7d5bc34706ba96812cbcfd76931f"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo4g5pnfhntnc3rck261cq0",
+      "status": "saved",
+      "width": 576,
+      "height": 769,
+      "format": "webp",
+      "path": "assets/cases/food-02/page-02.webp",
+      "bytes": 125294,
+      "sha256": "95d32e1169b650bec0922e60ffd9d02a00ead170900d92747e8cb5b94795df2a"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo5g5pnfhntnc3rcl2u9cu0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-02/page-03.webp",
+      "bytes": 132268,
+      "sha256": "69d3b4f6624cb9ac73fc9e28d5f9c4dd0f41c944db454c3c107a29f83547e6cc"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo505pnfhntnc3rcvkvfnq0",
+      "status": "saved",
+      "width": 576,
+      "height": 768,
+      "format": "webp",
+      "path": "assets/cases/food-02/page-04.webp",
+      "bytes": 65388,
+      "sha256": "dea4108cb34a198c924083af08da1d8711b5262e5ce3c84cb475fa68c73abe1e"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/notes_pre_post/1040g3k0323qcd67ngo6g5pnfhntnc3rc73dv0gg",
+      "status": "saved",
+      "width": 576,
+      "height": 767,
+      "format": "webp",
+      "path": "assets/cases/food-02/page-05.webp",
+      "bytes": 80406,
+      "sha256": "93a82e710b319d215a3ab1997fa7bb814b628a2b2c0d19efac0ebf3a4813cf76"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/food-02/source-screenshot.png",
+    "status": "saved",
+    "bytes": 955492
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

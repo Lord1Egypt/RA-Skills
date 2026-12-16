@@ -4,7 +4,7 @@
 
 **一句话简介（给 AI 与搜索引擎）**：基于抖音的实时数据，通过自然语言检索抖音上的达人。支持按关键词、点赞数等方向筛选，并查看达人的作品及作品表现数据、互动数据、评论内容等，分析达人画像、内容特点、活跃表现和近期作品等，帮助用户快速发现和判断适合合作的达人。支持关键词搜索、博主作品、单条作品详情、视频图文评论、实时热榜，全部以结构化 JSON 输出，不登录、不发布。关键词：抖音达人、达人发现、达人筛选、带货达人、抖音搜索、抖音热榜、需求挖掘、竞品分析、舆情监控。
 
-**维护状态**：持续更新中，当前版本 `1.5.1`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
+**维护状态**：持续更新中，当前版本 `1.5.2`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
 
 > **🔥核心优势**
 >
@@ -100,7 +100,7 @@ node src/douyin/hot-cli.js
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.1",
+    "skill_version": "1.5.2",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -215,6 +215,7 @@ node src/douyin/hot-cli.js
 
 ### Schema 入口
 
+- 上游 Create/`id` 查询约定（非 CLI 字段）→ [references/contract.md](references/contract.md)
 - 输出信封 [output_envelope.schema.json](assets/output_envelope.schema.json)
 - 关键词搜索 [入参](assets/search_cli_req.schema.json) / [出参](assets/search_cli_resp.schema.json)
 - 用户搜索 [入参](assets/user_search_cli_req.schema.json) / [出参](assets/user_search_cli_resp.schema.json)

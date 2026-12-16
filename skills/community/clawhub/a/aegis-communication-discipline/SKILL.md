@@ -7,6 +7,10 @@ disable-model-invocation: true
 
 # Aegis Communication Discipline
 
+Use the last update as a baseline. If the next check changes no decision,
+risk or expected result, keep it in the work record unless an update is due.
+When a blocker clears, close the loop with the evidence that changed.
+
 Start a task with `/skill aegis-communication-discipline Report only decisions, blockers and changes to the result while you work on this release.`
 
 Apply this mode to the requested work. Respect the channel's reporting

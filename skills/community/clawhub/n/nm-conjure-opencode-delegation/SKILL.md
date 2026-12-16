@@ -1,7 +1,7 @@
 ---
 name: opencode-delegation
 description: Delegates to OpenCode (opencode run)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - opencode
   - cli

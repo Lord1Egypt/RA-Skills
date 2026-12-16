@@ -5,13 +5,15 @@ const post = require("../api/post");
 const token = require("../utils/token");
 const utils = require("../utils/utils");
 const validator = require("../validate/post");
-const { parseArgs, buildHelp, parseDecimalInteger } = require("../utils/args");
+const { parseCliArgs, buildHelp, parseDecimalInteger } = require("../utils/args");
 const {
   emitError,
   emitEmpty,
-  printSuccessEnvelope,
+  buildSuccessEnvelope,
+  finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -30,6 +32,18 @@ const SCHEMA = {
       transform: parseDecimalInteger,
       desc: "获取的作品数量, 0-10000",
     },
+    "--save": {
+      key: "save",
+      type: "boolean",
+      default: false,
+      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
+    },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
+    },
   },
   positionalKey: "url",
 };
@@ -40,6 +54,7 @@ function printHelp() {
       "node src/douyin/post-cli.js https://www.douyin.com/user/MS4wLjABxxx",
       'node src/douyin/post-cli.js --url "https://v.douyin.com/xxx" --limit 20',
       "node src/douyin/post-cli.js -u MS4wLjABxxx -l 30",
+      `node src/douyin/post-cli.js --json-args "{\"url\":\"https://www.douyin.com/user/MS4wLjABxxx\",\"limit\":20}"`,
     ]) +
       "\n\n注意:\n" +
       "  - 数量 0-10000；包月 Token 实际最多 30（0 = 只要博主互动数据），超限返回 PLAN_LIMIT\n",
@@ -63,6 +78,7 @@ function isEmptyResult(t) {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "post")) return;
   if (args.length === 0) {
     printHelp();
     emitError("post", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -71,7 +87,7 @@ async function main() {
 
   let parsed;
   try {
-    parsed = parseArgs(args, SCHEMA);
+    parsed = parseCliArgs(args, SCHEMA);
   } catch (error) {
     utils.printError(`参数解析错误: ${error.message}`);
     printHelp();
@@ -121,6 +137,17 @@ async function main() {
     return;
   }
 
+  const postRequestEarly = {
+    command: "post",
+    url_raw: urlRaw,
+    url: url,
+    limit: limit,
+  };
+  if (parsed.dry_run === true) {
+    emitDryRun("post", postRequestEarly, startTime);
+    return;
+  }
+
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {
     emitError(
@@ -134,11 +161,17 @@ async function main() {
     return;
   }
   let postTask = null;
+  let taskCost;
   try {
-    await post.createPostTask(tokenValue, url, limit);
+    const taskId = await post.createPostTask(tokenValue, url, limit);
     utils.printSuccess(`获取作品任务创建成功, 正在获取作品中...`);
 
-    postTask = await post.getPostTask(tokenValue, url, limit);
+    ({ results: postTask, cost: taskCost } = await post.getPostTask(
+      tokenValue,
+      url,
+      limit,
+      taskId,
+    ));
   } catch (error) {
     utils.printError(`获取作品失败: ${error.message}`);
     emitError(
@@ -152,36 +185,29 @@ async function main() {
     return;
   }
 
-  const postRequest = {
-    command: "post",
-    url_raw: urlRaw,
-    url: url,
-    limit: limit,
-  };
   if (isEmptyResult(postTask)) {
     utils.printInfo("没有找到匹配的博主或作品");
-    emitEmpty("没有找到匹配的博主或作品", startTime, postRequest);
+    emitEmpty("没有找到匹配的博主或作品", startTime, postRequestEarly, taskCost);
     return;
   }
 
-  const finalOutput = printSuccessEnvelope(
+  const finalOutput = buildSuccessEnvelope(
     "获取作品任务完成",
     startTime,
-    postRequest,
+    postRequestEarly,
     postTask,
+    undefined,
+    taskCost,
   );
   const postCount = Array.isArray(postTask.post) ? postTask.post.length : 0;
   const hasUser = Boolean(
     postTask.user && Object.keys(postTask.user).length > 0,
   );
-  utils.printSuccess(
-    `获取作品任务完成, 作品 ${postCount} 条${hasUser ? ", 含博主信息" : ""}`,
-  );
-
-  await log.writeResultLog(
-    `${startTime}_${log.resourceId(url)}_post.json`,
-    JSON.stringify(finalOutput, null, 2),
-  );
+  await finishSuccess(finalOutput, {
+    logFilename: `${startTime}_${log.resourceId(url)}_post.json`,
+    stderrMessage: `获取作品任务完成, 作品 ${postCount} 条${hasUser ? ", 含博主信息" : ""}`,
+    save: parsed.save === true,
+  });
 }
 
 main().catch((error) => {

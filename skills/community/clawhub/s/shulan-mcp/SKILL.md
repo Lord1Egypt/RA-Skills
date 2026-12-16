@@ -14,6 +14,8 @@ description: 商业数据调研与报告生成。当用户需要行业数据、�
 
 ## 可用工具
 
+数懒开放平台当前提供 **36 个 MCP 工具 / 22 项能力**；下面是常用核心工具，完整清单与参数以 https://shulan.io/open/ 与 https://shulan.io/llms.txt 为准。
+
 - `shulan_health` — 检查服务状态
 - `shulan_create_task` — 创建数据调研任务（自动扣费，多退少不补）
 - `shulan_get_task` — 查询任务状态与报告
@@ -30,6 +32,8 @@ description: 商业数据调研与报告生成。当用户需要行业数据、�
 
 ## 注意事项
 
+- 本技能免费；数懒 API 按量计费（1 点 = ¥1，具体以 https://shulan.io/pricing/ 为准；缓存命中不计费，失败自动返还）。
+- MCP 端点：`https://shulan.io/mcp`（JSON-RPC，stateless），在 https://shulan.io 生成 `sl_` 前缀 API Key。
 - 任务按实际成本结算，预估点数仅作参考；提示用户可在网页端查看明细。
 - 数据来源以报告内「数据来源核验凭证」为准；演示构造模式会明确标注。
 - 不承诺不存在的实时数据能力；涉及平台会员数据时使用聚合分析口径。

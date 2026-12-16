@@ -103,3 +103,19 @@ WPF 的 `Border.CornerRadius` 不会像 CSS 的 `border-radius: 999px` 那样按
 先确认日期和数字应跟随界面语言还是系统区域。绑定未指定 `ConverterCulture` 时，WPF 按目标元素的 `Language` 转换，默认是 `en-US`。在窗口或页面根元素设置 `Language = XmlLanguage.GetLanguage(formatCulture.IetfLanguageTag)`，其中 `formatCulture` 取产品选定的区域。切换语言时按这项约定更新已打开与新开的窗口。用界面语言和系统区域不同的组合检查一项真实日期或数字。[WPF 绑定的转换区域](https://learn.microsoft.com/dotnet/api/system.windows.data.binding.converterculture)
 
 布局方向按界面语言在各窗口根设置 `FlowDirection`。子元素通常继承方向并随容器镜像，直接扫描 `Left` 或单边 `Margin` 无法断定错位。将 LTR 和 RTL 下的控件边界变换到同一外层坐标系，分别核对图文顺序、边距、方向图标的含义及点击位置，仅对实际表现错误的局部补偿。独立弹出窗口需要单独观察。[WPF 双向布局](https://learn.microsoft.com/dotnet/desktop/wpf/advanced/bidirectional-features-in-wpf-overview)
+
+## 托盘右键菜单压住任务栏或跨线程主题不同步
+
+- **工作区落位与零闪跳。** WinForms `NotifyIcon` 挂载 `ContextMenuStrip` 时默认按 `Screen.Bounds` 定位，且在 `Opening` 中动态重建菜单项会导致首帧沿用旧尺寸，容易压住任务栏或贴死屏幕边缘。需要保留 `NotifyIcon.ContextMenuStrip`（以维持 `Win+B` 键盘呼出和点击外部自动收起），通过轻量子类在 `Opening` 重建条目、按目标显示器工作区设置 `MaximumSize` 并用 `GetPreferredSize(Size.Empty)` + `PerformLayout()` 取得当帧尺寸；再结合 `Screen.FromPoint(anchor).WorkingArea`、DPI 边距、四边任务栏方向、Windows 11 折叠托盘区（锚点已位于工作区内时优先贴靠锚点）、负坐标副屏与 `RightToLeft` 镜像计算目标矩形，并重写 `SetBoundsCore` 在首帧一次落位（避免 `Opened` 之后改 `Location` 产生闪跳）。
+- **独立托盘线程的不可变主题快照。** 托盘若运行在独立 WinForms STA 线程并自绘菜单，不要在 `OnPaint` 或渲染器回调里跨线程直接调用 `Application.Current.TryFindResource`。应在 `Opening` 阶段切回 WPF `Dispatcher` 一次性读取当前有效语义画刷，生成不可变调色板快照传回托盘线程，并同步更新菜单的 `BackColor`、渲染器颜色表以及子菜单的 `RightToLeft`。
+- **`Dispatcher.Invoke` 带超时的 C# 重载陷阱。** 托盘线程向 WPF `Dispatcher` 同步拉取快照时必须设置超时，防止主线程忙碌或退出时死锁；但 `dispatcher.Invoke(() => BuildTraySnapshot(), TimeSpan.FromSeconds(2))` 在 C# 中会命中非泛型 `Invoke(Delegate, TimeSpan)` 重载并返回 `object`。需要显式传入 `DispatcherPriority` 与 `CancellationToken` 才能命中泛型 `Invoke<T>`：
+
+```csharp
+var snapshot = dispatcher.Invoke(
+    BuildTraySnapshot,
+    DispatcherPriority.Send,
+    CancellationToken.None,
+    TimeSpan.FromSeconds(2));
+```
+
+超时或 `Dispatcher` 已关闭时降级使用最近一次缓存快照或默认配色。校验时用单元测试覆盖四边任务栏、Windows 11 折叠区、负坐标副屏、高 DPI 与 RTL，并在实机切换浅深色主题后确认右键无闪跳且配色即时同步。

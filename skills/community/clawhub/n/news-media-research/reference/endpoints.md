@@ -89,7 +89,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `bbc_search`
 
 - **HTTP:** `GET /bbc/search`
-- **What:** Search public BBC pages. Returns a bounded page of public BBC search-result metadata: title, URL, standfirst summary, display date, and a type of article, video, audio, live, topic, or page. Topic items are BBC topic hub pages rather than articles and carry no published_at. Media entries link only to their BBC landing pages; streams, downloads, and transcripts are not returned.
+- **What:** Search public BBC pages. Returns a bounded page of public BBC search-result metadata: title, URL, standfirst summary, display date, and a type of article, video, audio, live, topic, or page. Topic items are BBC topic hub pages rather than articles and carry no published_at. Media entries link only to their BBC landing pages; the results page carries no streams, downloads or transcripts, so none exist to return.
 - **Params:** `page` (integer, optional) — Results page, defaults to 1; `q` (string, **required**) — Search query, up to 120 characters
 
 ## Bloomberg (6)
@@ -3313,7 +3313,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `ndtv_video`
 
 - **HTTP:** `GET /ndtv/video`
-- **What:** Get NDTV video metadata. Returns title, description, publication time, duration, and thumbnail metadata from one canonical NDTV video page. It does not fetch or return video media or player URLs.
+- **What:** Get NDTV video metadata. Returns title, description, publication time, duration, and thumbnail metadata from one canonical NDTV video page. It never fetches video media; the media URL the page declares (contentUrl) and every other VideoObject key come back in `extras`.
 - **Params:** `url` (string, **required**) — Canonical NDTV video URL
 
 ### `ndtv_video_categories`
@@ -5227,19 +5227,19 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `timesofisrael_article`
 
 - **HTTP:** `GET /timesofisrael/article`
-- **What:** Get Times of Israel article content. Returns public Times of Israel article metadata and body paragraphs from a canonical article URL. Both regular story pages and individual liveblog-update pages (/liveblog_entry/<slug>/) are accepted.
+- **What:** Get Times of Israel article content. Returns public Times of Israel article metadata and body paragraphs from a canonical article URL. Both regular story pages and individual liveblog-update pages (/liveblog_entry/<slug>/) are accepted. Billing is 2 credits, or 5 credits when the page requires a browser render; a call needs 5 credits available.
 - **Params:** `url` (string, **required**) — Canonical Times of Israel article URL
 
 ### `timesofisrael_author`
 
 - **HTTP:** `GET /timesofisrael/author`
-- **What:** Get a Times of Israel author profile. Returns a Times of Israel writer's byline metadata, biography, social links, and recent articles from a canonical writer profile URL.
+- **What:** Get a Times of Israel author profile. Returns a Times of Israel writer's byline metadata, biography, social links, and recent articles from a canonical writer profile URL. Billing is 2 credits, or 5 credits when the page requires a browser render; a call needs 5 credits available.
 - **Params:** `url` (string, **required**) — Canonical Times of Israel author URL
 
 ### `timesofisrael_headlines`
 
 - **HTTP:** `GET /timesofisrael/headlines`
-- **What:** Get Times of Israel section headlines. Returns the current headlines for one Times of Israel section. `section` is required and takes one of `israel-and-the-region`, `israel-inside`, `jewish-times`, `real-estate-israel` or `tech-israel`. Each item has its title and URL.
+- **What:** Get Times of Israel section headlines. Returns the current headlines for one Times of Israel section. `section` is required and takes one of `israel-and-the-region`, `israel-inside`, `jewish-times`, `real-estate-israel` or `tech-israel`. Each item has its title and URL. Billing is 1 credit, or 5 credits when the page requires a browser render; a call needs 5 credits available.
 - **Params:** `section` (string, **required**) — Times of Israel section slug
 
 ### `timesofisrael_news`

@@ -79,7 +79,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `healthgrades_physician`
 
 - **HTTP:** `GET /healthgrades/physician`
-- **What:** Get a Healthgrades physician profile. Returns public professional profile fields and practice locations for one Healthgrades physician. Patient-authored review text is not returned. Requests use US egress because Healthgrades restricts some content by region.
+- **What:** Get a Healthgrades physician profile. Returns the profile fields Healthgrades publishes for one physician: name, specialties, NPI, awards, practice locations, the patient reviews the page prints (review text, reviewer display name, rating and date) with the aggregate rating, and every other JSON-LD key (hospital affiliations, locations with fax numbers, education, languages, description) under extras. Requests use US egress because Healthgrades restricts some content by region.
 - **Params:** `url` (string, **required**) — Canonical Healthgrades physician profile URL
 
 ### `healthgrades_physicians_filters`

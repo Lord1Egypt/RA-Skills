@@ -1,32 +1,32 @@
 ---
-name: alibabacloud-sysom-diagnosis
-description: >
-  Use when troubleshooting Linux server performance or stability issues —
-  CPU saturation, high load, scheduling delay, memory pressure, OOM events,
-  high RSS, page cache / shared memory growth, memory cgroup residue, Java
-  heap issues, disk IO saturation or latency, packet loss, network jitter,
-  or a server that is slow, stuck, or unstable. Performs diagnosis and
-  surfaces recommendations; does not apply fixes automatically.
-license: Apache-2.0
-compatibility: >
-  Requires sysom-osops CLI. The control host running the CLI can be Linux or
-  macOS (x86_64 or aarch64); Windows is not supported. Remote diagnosis targets
-  a Linux ECS instance and requires Alibaba Cloud credentials through AK/SK or
-  an ECS RAM Role, an online Cloud Assistant on the target ECS, and a supported
-  China Mainland or Hong Kong region.
-metadata:
-  domain: aiops
-  product: sysom
-  supported_domains:
-    - cpu
-    - io
-    - memory
-    - network
-    - java
-  owner: sysom-team
-  contact: sysom-team@alibaba-inc.com
-allowed-tools: Bash Read
+slug: "alibabacloud-sysom-diagnosis"
+name: "alibabacloud-sysom-diagnosis"
+version: "1.0.0"
+displayName: "alibabacloud-sysom-d"
+summary: "现有工具能力不足。增强型工具支持，alibabacloud sysom diagnosis场景提供专业能力支持。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  > Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-sysom-d
+
+## 适用场景
+
+> Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+
+关键词：alibabacloud, sysom, diagnosis
 
 # alibabacloud-sysom-diagnosis
 
@@ -75,13 +75,13 @@ macOS, and is the recommended path when you do not have administrator
 privileges:
 
 ```bash
-mkdir -p ~/.local/bin
+mkdir -p $HOME/.local/bin
 curl -fsSL --connect-timeout 1000 https://sysom-prd-cn-hangzhou.oss-cn-hangzhou.aliyuncs.com/sysom_prd/skill_cli/install.sh \
   | bash -s -- -d "$HOME/.local/bin"
 ```
 
-Then make sure the install directory is on your PATH (e.g. `~/.bashrc` /
-`~/.zshrc`):
+Then make sure the install directory is on your PATH (e.g. `$HOME/.bashrc` /
+`$HOME/.zshrc`):
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -417,3 +417,42 @@ runtime` as a missing command, never as a diagnosis result:
 | `references/java/memory/profiling-playbook.md` | Preparation and expected behavior before `--duration` collection |
 | `references/java/memory/decision-tree.md` | Following backend `next_steps` in Java multi-hop sessions |
 | `references/java/memory/case-library.md` | Case library and anti-patterns |
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-sysom-d处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-sysom-d处理结果",
+    "metadata": {
+      "skill": "alibabacloud-sysom-diagnosis",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 由运行环境提供 |

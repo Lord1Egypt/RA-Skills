@@ -1,0 +1,47 @@
+{
+  "skill": "srezai-report",
+  "version": "0.12.0",
+  "about": "Карта справок навыка: ключевые слова задачи -> файл.",
+  "topics": [
+    {
+      "title": "конкуренты и тарифы",
+      "file": "references/competitive-matrix.md",
+      "keywords": [
+        "сравни",
+        "конкуренты",
+        "тарифы",
+        "цены"
+      ]
+    },
+    {
+      "title": "компания",
+      "file": "references/company-research.md",
+      "keywords": [
+        "компания",
+        "юрлицо",
+        "поставщик",
+        "бренд"
+      ]
+    },
+    {
+      "title": "рынок",
+      "file": "references/market-scan.md",
+      "keywords": [
+        "рынок",
+        "ниша",
+        "обзор",
+        "тренды"
+      ]
+    },
+    {
+      "title": "поставщики",
+      "file": "references/suppliers-and-sourcing.md",
+      "keywords": [
+        "поставщики",
+        "закупки",
+        "Китай",
+        "Турция"
+      ]
+    }
+  ]
+}

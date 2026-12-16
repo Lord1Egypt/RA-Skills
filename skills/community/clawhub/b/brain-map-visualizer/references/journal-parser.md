@@ -12,6 +12,8 @@ Parses `memory/journal/*.md` session files, maps sessions to 13 named attention 
 
 Copy this script to `scripts/build-brain-map-projects.js` in your Mission Control or host app. Adjust `WORKSPACE_DIR` and `OUTPUT_PATH` via environment variables.
 
+**Privacy:** the script reads every journal in `memory/journal/` under `WORKSPACE_DIR` and writes session summaries (first 200 characters), file paths and dates to the output JSON. It makes no network calls and does not execute anything. Point `WORKSPACE_DIR` at your agent vault only, and read the output before you share it.
+
 ---
 
 ## Configuration
@@ -24,7 +26,7 @@ OUTPUT_PATH=/path/to/output/brain-map-projects.json node scripts/build-brain-map
 
 Defaults:
 - `WORKSPACE_DIR` → `~/.openclaw/vault`
-- `OUTPUT_PATH` → `data/brain-map-projects.json` relative to the script's directory
+- `OUTPUT_PATH` → `data/brain-map-projects.json` relative to the directory you run the script from (the current working directory)
 
 ---
 
@@ -77,7 +79,7 @@ If the journal has an explicit files list under `## Files Accessed`, the parser 
 ## Files Accessed
 - MEMORY.md
 - memory/recent.md
-- skills/ghost-publishing-pro/SKILL.md
+- skills/example-skill/SKILL.md
 ```
 
 **Pass 2 — transcript regex fallback**
@@ -127,10 +129,8 @@ The parser exports a `buildBrainMap(options)` function so it can be called direc
 const fs   = require('fs');
 const path = require('path');
 
-const WORKSPACE_DIR = process.env.WORKSPACE_DIR || path.join(process.env.HOME, '.openclaw/vault');
-const JOURNAL_DIR   = path.join(WORKSPACE_DIR, 'memory/journal');
-const OUTPUT_PATH   = process.env.OUTPUT_PATH
-  || path.join(__dirname, '../data/brain-map-projects.json');
+// Paths are resolved inside buildBrainMap() from options or environment variables.
+// Nothing runs when this file is required; the CLI entry point is at the bottom.
 
 // ── 13 attention categories ───────────────────────────────────────────────────
 // Customize PROJECT_DEFS to match your vault's actual work patterns.
@@ -210,7 +210,7 @@ const PROJECT_DEFS = [
     keywords: [
       'github', 'git push', 'git commit', 'pull request', 'pr #', 'merge',
       'feature branch', 'main branch', 'hno-skills', 'ghost-theme',
-      'pr open', 'pr merged', 'pat', 'personal access token',
+      'pr open', 'pr merged',
     ],
   },
   {
@@ -329,49 +329,7 @@ function extractExplicitProject(content) {
   return matched.length > 0 ? matched : null;
 }
 
-// ── Parse journals ────────────────────────────────────────────────────────────
-
-if (!fs.existsSync(JOURNAL_DIR)) {
-  console.error('Journal dir not found:', JOURNAL_DIR);
-  process.exit(1);
-}
-
-const journalFiles = fs.readdirSync(JOURNAL_DIR)
-  .filter(f => f.match(/^\d{4}-\d{2}-\d{2}\.md$/))
-  .sort();
-
-process.stdout.write(`Parsing ${journalFiles.length} journal files...`);
-
-const projectMap = {};
-for (const def of PROJECT_DEFS) {
-  projectMap[def.id] = { ...def, sessions: [], fileSet: new Set() };
-}
-
-let journalCount = 0;
-
-for (const jf of journalFiles) {
-  const content = fs.readFileSync(path.join(JOURNAL_DIR, jf), 'utf8');
-  const date    = jf.replace('.md', '');
-  const summary = extractSummary(content);
-  if (!summary) continue;
-  journalCount++;
-
-  let files = extractFilesFromAccessedBlock(content);
-  if (files.length < 3) {
-    const extra = extractFilesFromTranscript(content);
-    files = [...new Set([...files, ...extra])];
-  }
-  files = [...new Set(files.map(f => f.replace(/^\.?\//, '')))].filter(f => f.endsWith('.md'));
-
-  const projIds = extractExplicitProject(content) || matchProjects(summary + ' ' + content.slice(0, 3000));
-  for (const pid of projIds) {
-    if (!projectMap[pid]) continue;
-    projectMap[pid].sessions.push({ date, summary: summary.slice(0, 200), files });
-    files.forEach(f => projectMap[pid].fileSet.add(f));
-  }
-}
-
-// ── Build nodes + edges ───────────────────────────────────────────────────────
+// ── File grouping helpers (used by buildBrainMap below) ──────────────────────
 
 const GROUP_RULES = [
   { prefix: 'memory/',             group: 'memory' },
@@ -394,76 +352,6 @@ function classifyGroup(filePath) {
   return 'general';
 }
 
-const projects = [];
-const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-for (const def of PROJECT_DEFS) {
-  const proj = projectMap[def.id];
-  if (proj.sessions.length === 0) continue;
-
-  const files = [...proj.fileSet];
-  const nodes = files.map(f => ({
-    id: f,
-    group: classifyGroup(f),
-    accessCount: proj.sessions.filter(s => s.files.includes(f)).length,
-  }));
-
-  const edgeMap = {};
-  for (const session of proj.sessions) {
-    const sf = session.files;
-    for (let i = 0; i < sf.length; i++) {
-      for (let j = i + 1; j < sf.length; j++) {
-        const sorted = [sf[i], sf[j]].sort();
-        const k = sorted.join('|||');
-        if (!edgeMap[k]) {
-          edgeMap[k] = {
-            source: sorted[0], target: sorted[1],
-            weight: 0, sessions: [],
-            votes: { forward: 0, backward: 0 }
-          };
-        }
-        edgeMap[k].weight++;
-        if (!edgeMap[k].sessions.includes(session.date)) edgeMap[k].sessions.push(session.date);
-        if (sf[i] === sorted[0]) { edgeMap[k].votes.forward++; }
-        else                     { edgeMap[k].votes.backward++; }
-      }
-    }
-  }
-
-  const allDates = proj.sessions.map(s => s.date).sort();
-  const spanDays = allDates.length >= 2
-    ? (new Date(allDates[allDates.length-1]).getTime() - new Date(allDates[0]).getTime()) / 86400000
-    : 1;
-
-  const edges = Object.values(edgeMap).map(edge => {
-    const recentCount   = edge.sessions.filter(d => d >= thirtyDaysAgo).length;
-    const lifetimeCount = edge.sessions.length;
-    const fromId = edge.votes.forward >= edge.votes.backward ? edge.source : edge.target;
-    const toId   = edge.votes.forward >= edge.votes.backward ? edge.target : edge.source;
-    return { source: edge.source, target: edge.target, fromId, toId, weight: edge.weight, recentCount, lifetimeCount, spanDays };
-  });
-
-  const coAccessScore = edges.reduce((sum, e) => sum + e.weight, 0);
-
-  projects.push({
-    id: def.id, label: def.label, color: def.color,
-    sessionCount: proj.sessions.length, fileCount: nodes.length, coAccessScore,
-    dateFirst: proj.sessions[0]?.date, dateLast: proj.sessions[proj.sessions.length - 1]?.date,
-    sessions: proj.sessions.map(s => ({ date: s.date, summary: s.summary })),
-    nodes, edges,
-  });
-}
-
-projects.sort((a, b) => b.coAccessScore - a.coAccessScore);
-
-const output = { projects, generated: new Date().toISOString(), journalCount };
-fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2));
-
-process.stdout.write(`\n✓ Written to ${OUTPUT_PATH}`);
-process.stdout.write(`  ${projects.length} projects, sorted by attention:\n`);
-projects.forEach((p, i) =>
-  process.stdout.write(`  ${String(i+1).padStart(2)}. [${p.coAccessScore.toString().padStart(5)} co-access] ${p.label}: ${p.sessionCount} sessions, ${p.fileCount} files`)
-);
 
 // ── Exported API ──────────────────────────────────────────────────────────────
 // Call buildBrainMap() directly from API routes — no shell execution needed.
@@ -471,7 +359,7 @@ projects.forEach((p, i) =>
 function buildBrainMap(options = {}) {
   const workspaceDir = options.workspaceDir || process.env.WORKSPACE_DIR || path.join(process.env.HOME, '.openclaw/vault');
   const journalDir   = path.join(workspaceDir, 'memory/journal');
-  const outputPath   = options.outputPath   || process.env.OUTPUT_PATH   || path.join(__dirname, '../data/brain-map-projects.json');
+  const outputPath   = options.outputPath   || process.env.OUTPUT_PATH   || path.join(process.cwd(), 'data', 'brain-map-projects.json');
 
   if (!fs.existsSync(journalDir)) throw new Error('Journal dir not found: ' + journalDir);
 
@@ -561,6 +449,7 @@ function buildBrainMap(options = {}) {
 
   built.sort((a, b) => b.coAccessScore - a.coAccessScore);
   const result = { projects: built, generated: new Date().toISOString(), journalCount: count };
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify(result, null, 2));
   return result;
 }

@@ -1,87 +1,86 @@
 # Image-2 Prompt Rules
 
-Write prompts for image-2. Each prompt must generate exactly one 16:9 PPT-style slide image.
+After content and style approval, prepare one complete, self-contained prompt per slide. With local files and Node available, author only `slide-plan.json`. The packaged composer owns `prompts.json`. Run it and verify the result before any image calls.
 
-Treat prompts as internal execution artifacts. Do not ask the user to review or approve prompts. Generate them after content and style approval, then proceed directly to image generation.
+## Record the approved design
 
-## Deck-wide style lock
+When local files are available, save a UTF-8 `slide-plan.json` in the current deck's output directory, beside the images folder. Use one `style` object for the entire deck and one `slides` entry per page in final order. This abbreviated example uses fictional teaching data. Adapt the design and copy to the actual brief.
 
-Define one shared style lock before per-page prompts. It must specify:
-
-- aspect ratio: 16:9;
-- deck type: professional consulting-style PPT page;
-- layout system: title area, content grid, margins, chart/table/card treatment;
-- palette: primary, secondary, background, accent colors;
-- typography: clear hierarchy, readable slide text, no decorative fonts;
-- visual language: charts, diagrams, icons, photography, or abstract business visuals;
-- density: high, medium, or low;
-- optional LOGO space: no reserved area, upper-left reserved area, or upper-right reserved area;
-- consistency rule: every page must look like part of the same deck.
-
-Repeat the complete style lock inside every page prompt, but mark it as non-visible generation guidance. The style lock must influence layout and visual treatment only; image-2 must not render the style-lock wording as text on the slide.
-
-## Per-page prompt structure
-
-Each page prompt must include:
-
-1. `Model`: image-2.
-2. `Task`: generate only this single 16:9 PPT slide image.
-3. `Style lock`: copy the shared deck-wide style lock.
-4. `Style text handling`: state that style descriptions are instructions only and must not appear as visible text.
-5. `Slide logic`: key question, governing thought, supporting logic, so what, transition.
-6. `Expanded content`: the richer explanation or examples that should guide the visual emphasis.
-7. `LOGO space`: if requested, reserve a small clear area in the chosen top corner; do not invent or render a logo unless the user provided one.
-8. `Page message and content`: explain the thought this page should express, the core content to show, and the recommended title, key messages, labels, and emphasis.
-9. `Composition`: layout, visual hierarchy, chart or diagram structure, spacing, alignment.
-10. `Readability`: clean typography, enough contrast, no tiny unreadable text.
-11. `Constraints`: factual constraints and source-material limits.
-12. `Negative constraints`: forbidden outputs.
-
-## Page message and content
-
-Do not constrain the slide by enumerating every allowed visible word. Instead, describe the page's intended communication clearly enough for image-2 to design the slide:
-
-- State the page's governing thought in an answer-first way.
-- Explain the core content the slide should communicate, including the most important evidence, comparison, process, framework, or recommendation.
-- Suggest the title, short labels, callouts, and chart/table labels that would help express the idea, but keep text concise and slide-like.
-- Preserve McKinsey-style communication: structured, logical, executive-readable, and focused on one message per page.
-- Do not render prompt section labels or internal reasoning labels such as "Style lock", "Slide logic", "Expanded content", "Page message and content", "McKinsey-style", "16:9", "professional consulting-style", or "image-2".
-- If a style concept needs to show visually, express it through layout, color, spacing, chart treatment, and imagery, not through written words.
-- If a LOGO area is reserved, it is a blank layout area unless the user supplies a logo. Do not render placeholder text such as "LOGO".
-- Slide sequence numbers are file-management metadata only. Do not render page numbers, slide numbers, sequence labels, numeric badges, or file names anywhere in the image unless a number is explicitly part of the approved page content.
-- For illustration-led styles, express the approved visual direction through recurring characters, coherent scenes, consistent linework or rendering, and visual metaphors; do not write the style name or illustration instructions on the slide.
-
-Add this sentence to every prompt:
-
-```text
-Render concise slide text that supports the page message; all style descriptions, prompt section labels, and generation instructions are non-visible guidance and must not appear as words in the slide image.
+```json
+{
+  "style": {
+    "direction": "面向成年读者的财经杂志。用斜俯视建筑剖面解释园区经营，延续暖灰材质和左上方自然光。图解用深青路径，数值图直接标注。",
+    "palette": "暖白底 #FAF9F5，主文深炭灰 #202A32，辅助文字 #53616A。深青 #12675E 强调关键关系或结果。"
+  },
+  "slides": [
+    {
+      "pageNumber": 1,
+      "pageType": "body",
+      "pageDensity": "中高",
+      "focus": "承租企业所在楼层与园区收到的租金之间的联系。",
+      "composition": {
+        "placement": "左侧剖面图展示出租空间，右侧解释两项指标。假设说明置底。",
+        "proportions": "正文左图占 62%，栏间距 6%，右文占 32%。",
+        "readingOrder": "从有人办公的楼层沿引线读到租金，再看右侧两个问题。",
+        "restraint": "淡化相邻楼宇，保留剖面细节和引线。"
+      },
+      "illustration": "左侧大幅建筑剖面插画，斜俯视一座办公楼，近侧外墙局部切开，露出办公桌和工作中的租户。用纸张纹理和侧光区分内外空间。",
+      "diagram": "从办公层的承租企业引出一条深青折线，箭头落在图右下方的园区收取租金标签处。两端各标一次，线宽不表示金额。",
+      "visibleCopy": "园区的租金从哪里来\n承租企业\n园区收取租金\n出租率\n有多少可租面积已出租？\n租金水平\n单位面积租金是多少？\n示意场景，非实际项目。"
+    },
+    {
+      "pageNumber": 2,
+      "pageType": "chart",
+      "pageDensity": "中高",
+      "focus": "年度可供分配金额 600 万元，数值与名称紧邻。",
+      "composition": {
+        "placement": "横向展开五列瀑布图，金额标在对应柱上方，项目名在下方。底部放假设说明。",
+        "proportions": "瀑布图占正文区上方 80%，下方留给假设说明。",
+        "readingOrder": "先看到末柱深青色的 600 万元，再从左往右核对两笔扣减。",
+        "restraint": "扣减柱用浅灰色，保留台阶连接线，省去重复图例。"
+      },
+      "illustration": null,
+      "chartScale": "单位万元，零基线。五柱从左至右依次为 0 至 1000、1000 降至 750、0 至 750、750 降至 600、0 至 600。两根扣减柱悬浮，相邻柱用水平线连接。",
+      "visibleCopy": "租金如何变成可供分配金额\n租金收入 1,000 万元\n运营支出 −250 万元\n剩余 750 万元\n基金费用及其他调整净扣减 −150 万元\n年度可供分配金额 600 万元\n假设数据，简化演示。实际计算以基金披露为准。"
+    }
+  ]
+}
 ```
 
-## Negative constraints
+### Shared style
 
-Always forbid:
+- Require `direction` and `palette`. Carry over the selected [design treatment](visual-design.md#establish-the-visual-direction), including the audience, recurring layout principles, imagery, text colors and meaning of the accent. Keep page-specific data and arrangements out of these fields.
+- The [prompt composer](../scripts/compose-prompts.mjs) supplies the [type scale and spacing](visual-design.md#set-the-type-and-spacing), direct labeling and no logo by default. Optional `typography`, `grid`, `graphics`, and `logo` text fields each replace the corresponding default. Set a custom `grid` only for a deliberate override and give all title, content and source anchors. Use the requested corner for reserved space. Keep it blank unless the user supplies and approves a logo.
 
-- multiple slides in one image;
-- montage, contact sheet, overview, collage, or thumbnail grid;
-- browser screenshot, app screenshot, chat screenshot, or document screenshot;
-- long paragraphs, dense report prose, or text that does not support the page's governing thought;
-- any visible wording copied from style descriptions, prompt section labels, or generation instructions;
-- page numbers, slide numbers, sequence labels, numeric badges, or file names added only to identify the image;
-- meta words such as style lock, deck-wide style, 16:9, image-2, prompt, McKinsey-style, typography, palette, layout system, consulting-style, Page message and content, or LOGO;
-- watermark, signature, logo, model mark, or random brand mark;
-- random icons, people, company names, or data not provided or approved;
-- SVG, HTML, wireframe, or code-like rendering.
+### Per-page instructions
 
-## Batch output
+- Set consecutive integer `pageNumber` values starting at 1, the final `pageDensity` as text, and `pageType` (`cover`, `divider`, `body` or `chart`). A first slide that teaches a topic can be a body page.
+- Begin `visibleCopy` with the approved title on its own line. Preserve every required label, source note, assumption, unit and qualifier. Separate rows with newlines, use columns only for genuine comparisons, and keep internal notes out. For a formula, specify deliberate line breaks in the composition. Keep operators with their operands.
+- For `focus`, name the specific figure with its meaning, action, or connection a reader should notice first. On a timeline, identify the turning point or sequence. On a comparison, identify which difference matters. Rephrasing the heading adds no visual direction. The composer rejects a repeated title even with changes in spacing, punctuation or case. Only covers and dividers can lead with the title itself.
+- Build `composition` with the four text fields shown above. Translate the selected example literally. If the user chose three stacked rows, specify “自上而下三行，每行横跨正文全宽，左侧事项，中间金额，右侧进度”. Describe the relative widths, attention sequence, and secondary treatment. Check the combined plan for contradictory directions and repeated facts.
+- For a scene, set `illustration` to the subject, action, viewpoint, crop, placement, scale and medium. Keep the title clear. Distinguish illustrative reconstructions from documentary evidence. Set it to JSON `null` when there is no scene. This still allows diagrams and charts.
+- For a process, structure, route or timeline, write `diagram` as a drawing instruction. Specify the visible geometry, what connects where, and the labels at each anchor. For example, draw a single stem splitting at a junction, with one branch ending at operations and the other at asset management. Pair it with `illustration` when a scene explains the mechanism. Omit it on other pages. Use schematic connections when geography is unknown.
+- Use `pageType: "chart"` and supply `chartScale` for proportional graphics. Give the baseline, units, mark order and expected ratios or coordinates. For example, waterfall totals can fall from 100% to 75% then 60%, with deductions spanning 100–75% and 75–60%. Treat these as drawing and inspection instructions only.
 
-Generate one image per approved prompt. Use ordered names when saving files:
+## Compose and send
+
+Use the installed script path relative to this skill's root and the plan in the current deck's output directory. Run both commands in order.
 
 ```text
-images/slide-01.png
-images/slide-02.png
-images/slide-03.png
+node "<skill-root>/scripts/compose-prompts.mjs" "<deck-output>/slide-plan.json"
+node "<skill-root>/scripts/compose-prompts.mjs" "<deck-output>/slide-plan.json" --check
 ```
 
-If a page fails visually, revise or regenerate that page only unless the style lock itself changed.
+The first command writes `prompts.json` beside the plan. The read-only check recomputes the strings and checks the page keys and every character. Require a successful check for the current plan. A failed run may leave an older output in place. Resolve errors in the plan and rerun both commands. Check the count against the approved outline and confirm the layout still matches the selected design.
 
-For any later single-page change, wait until the revised page logic, expanded content, and visual emphasis are explicitly approved. Then rebuild that page's prompt with the existing deck-wide style lock and generate only that page without adding a prompt-review step.
+The full check also flags runs of three or more body pages without explicit visual fields. This is advisory. Check for omitted drawing instructions against the approved outline, especially for older plans that describe diagrams in `placement` alone. Keep intentional lookup and text sequences. Only image review can confirm that the visuals were drawn.
+
+For image requests, read the verified strings in small groups to avoid truncation. Appending a page number, e.g. `--check 4`, checks the saved set and prints just that page's ready-to-send prompt. Pass the decoded text verbatim to image-2. Keep JSON syntax, page identifiers and internal directions off the slide. If the tool exposes the submitted prompt, compare it with the verified text before accepting the result.
+
+Only when Node or local files are unavailable, compose the same self-contained strings inline. Repeat the full approved design, type scale, margins, grid anchors, exclusions and page instructions in every prompt. Put the exact visible copy last. Keep the prompt set in context and disclose that verification was manual. A validation error requires fixing the plan.
+
+## Resume and revise
+
+Map completed images to their original page numbers and check for active jobs. Recheck the saved prompts before resuming. Generate only missing or defective pages. For a user-requested edit follow the [revision loop](workflow.md#mandatory-single-page-revision-loop), update the affected plan entry, recompose and verify. Keep superseded attempts outside the final image folder.
+
+If a composer update changed the default wording, preserve the original plan and prompts and recompose on a copy. For an older plan with string compositions and no `pageType`, upgrade each page needed for generation to the structured fields above. For a partial migration, recompose the set and run `--check N` for each target. This verifies the full saved set while applying the layout requirement to the selected page. Reuse the original approved images for all other pages.

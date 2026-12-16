@@ -1,19 +1,8 @@
 # WPF CI 与 GitHub Releases
 
-新项目按[三轨分发矩阵](project-setup.md#发布包组织三轨分发矩阵安装包--便携-zip--框架依赖精简版)复制 [ci.yml](../templates/ci.yml) 到 `.github/workflows/`。存量项目同步对应 job 或步骤，专项修复覆盖受影响的发布路径，差异按[例外](../SKILL.md#例外)处理。默认顺序为 `test → build-release → verify-arm64 → release`。同一份产物通过 x64 与原生 ARM64 烟测后上传草稿，核对 GitHub 资产清单和摘要，再公开并回验。审批、provenance 和 SBOM 按项目要求配置。
-
-沿用现有项目结构、测试框架、安装器与可用的 reusable workflow，并追溯复用实现及源 revision。版本迁移统一按[依赖升级](upgrade-dependencies.md)执行。适配入口如下：
-
-| 输入 | 适配方法 |
-| --- | --- |
-| 应用与版本 | 替换 Xxx、src/tests 路径，保留实际版本源；模板接受小写 `v` 开头、三段数字均无多余前导零的稳定标签，例如 `v1.0.3`。 |
-| 测试 | 模板使用 MTP；已有 VSTest 沿用原方式。命令、配置与实际用例数判定见[测试运行与结果判定](dev-switches.md#测试运行与结果判定)。 |
-| 发布与安装器 | 按矩阵同步 publish、签名路径、ZIP 清单和下载说明。模板要求四份 profile 和安装器。包型例外同时适配工作流、打包和发布前清单；安装范围或提权方式变化也同步说明。 |
-| 签名 | 按下节配置服务与验证要求。 |
-
 ## CI 决定版本
 
-需要主分支推流自动定版时，按[可选的主分支定版](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-standard/references/release-flow.md#版本与重跑)在 `test` 之后接入计划 job；`build-release` 依赖计划输出、检出该 SHA 并把 `TAG` 改为计划 tag，沿用[版本注入与产物回读](packaging-issues.md#版本号发出去还是上一版)。按稳定通道串行发布，在公开前复核候选与 SHA；重跑只补齐本次产物，保护已公开的版本。
+用稳定 tag 推导版本，安装和构建前注入；核对应用 EXE、安装器、资产名及运行版本。一条发布线串行处理，自动定版时计划 job 输出同一 SHA 和 tag 给所有构建。
 
 ## 签名
 
@@ -35,7 +24,7 @@
 | `ExpectedProductVersion` | 默认将应用 EXE 的 `ProductVersion` 与 tag 去掉 `v` 后的版本比较，忽略 `+` 后的构建元数据。项目使用独立的产品版本格式时，从本次定版结果按原约定映射后传入，例如 `1.2.3.0`。 |
 | `NativeLibraries` | 声明当前进程按目标架构加载的外置原生 DLL。模板在发布目录和最终解压的四款 ZIP 中核对 EXE 及这些 DLL 的 PE Machine。将最小依赖操作接入包内 smoke，例如用 SQLite 打开临时库；ARM64 原生加载在相应架构上另验。 |
 | `SmokeEnvironment`／`SmokeMarker` | 打包脚本将这两个参数传给共用烟测脚本。应用自定义的标记名可在烟测脚本的默认值配置一次。应用在 [`--smoke` 入口](dev-switches.md#--smokeci-里防-xaml-错误带到发版)使用隔离的数据与备份路径，跳过无关的系统注册。 |
-| ZIP 与摘要 | 从干净的 publish 目录打包，开发数据在构建阶段排除。打包脚本递归排除 `*.pdb`，保留其余发行资源及原生库。`SHA256SUMS.txt` 使用 LF；摘要和上传来自同一明确资产列表，`fail_on_unmatched_files: true` 使缺资产失败。 |
+| ZIP 与摘要 | 从干净的 publish 目录打包，提前排除开发数据。脚本递归排除 PDB，用同一资产列表生成 LF 摘要和上传清单。保留 `fail_on_unmatched_files: true`。 |
 
 ## 产物验证
 
@@ -58,40 +47,23 @@ GitHub 托管 ARM64 Windows 上即使能找到任务栏窗口，也可能拒绝�
 
 ## GitHub Release 正文
 
-按实际资产说明安装器、便携包与框架依赖包的选择，注明适用架构、所需 Desktop Runtime、签名状态和 SHA256 校验入口。
-
-CI 模板生成变更记录和下载说明。人工撰稿可用 `release-notes`，按用户要求交付草稿或更新指定 tag 的正文并回读。
+按架构和包型列出下载入口、运行时、安装范围、升级动作与校验方式。变更正文可用 release-notes，以实际资产为准。
 
 ## 选择发布模式和运行时
 
-- 直接下载优先提供自包含安装器或完整 ZIP。框架依赖版较小，需匹配目标 TFM 和架构的 Windows Desktop Runtime。两种模式显式设置 `SelfContained`；单文件也按 RID 构建。自包含版收到运行时安全补丁后要重新构建和发布。[.NET 发布模式](https://learn.microsoft.com/dotnet/core/deploying/) · [单文件部署](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview)
-- WPF 发布保持 `PublishTrimmed` 和 `PublishAot` 关闭。需要缩小下载时优先量测框架依赖包与 ZIP，ReadyToRun 则分别量测发布体积、启动和目标 CPU 兼容性。[WPF 剪裁限制](https://learn.microsoft.com/dotnet/core/deploying/trimming/incompatibilities#wpf)
-- 面向 Microsoft Store 时，按渠道配置 MSIX 包身份、签名、提交和更新。不改变已有 GitHub 安装版的包身份或更新协议，除非需求包含发行迁移并已验收原地升级。[微软桌面分发指南](https://learn.microsoft.com/windows/apps/package-and-deploy/publish-first-app)
-- PR 校验实际 SDK 和应用 TFM，发布校验各 profile 的 TFM、RID 与自包含设置。精简包统一使用 `-needs-dotnet10` 后缀。在装有与未装 .NET 10 Desktop Runtime 的干净环境分别验证精简包和自包含包，并在 ARM64 设备上启动对应产物。
-- Inno Setup 7 已正式发布，现有模板使用 6.x 的编译器发现流程。项目采用 7 时更新 CI 编译器安装和 `ISCC.exe` 路径。若设置 `SetupArchitecture=x64`，重新核对安装器 PE、安装模式、注册表视图、脚本调用的 DLL 位数及 ARM64 payload 选择，再跑旧版到新版的升级和卸载。[Inno Setup 7 变更](https://jrsoftware.org/files/is7-whatsnew.htm)
+自包含包适合免装运行时，框架依赖包要求目标架构匹配的 Desktop Runtime。保留已承诺的 RID 和包型；分别检查单文件解包、外置原生库和资源路径。
 
 ## SDK、权限与重跑
 
-SDK 来源及 `global.json` 配置见[项目起手](project-setup.md#sdk-固定globaljson-一处说了算)，CI 从实际构建目录确认版本。PR 使用 `contents: read`，release job 才获得 `contents: write`，签名 OIDC 按需使用 `id-token`。
+由 global.json 选择稳定 SDK。PR 只读，授权发布 job 才给写权限。重跑核对 tag、SHA 和草稿归属，防止覆盖已公开版本。
 
 ## GitHub Release 发布门槛
 
-将 [publish-release.ps1.txt](../templates/publish-release.ps1.txt) 复制为 `tools/publish-release.ps1`。模板在 Ubuntu runner 使用 PowerShell 7.4+、GitHub CLI 和 GNU `sha256sum`。项目提供应用名、tag、构建提交、产物目录和上传返回的草稿 ID。
-
-1. 上传前确认稳定 tag 仍指向本次构建提交。核对安装器、四个 ZIP 和 LF 格式的 `SHA256SUMS.txt`，运行 `sha256sum --strict -c SHA256SUMS.txt`。同 tag 已公开、较新稳定版已公开或读不到发布状态时停下。
-2. 以 `draft: true` 和 `overwrite_files: false` 上传。发布 job 通过仓库内的 `desktop-release-publication` 并发组排队。同一仓库的其他发布工作流使用同一个组。
-3. 通过草稿 ID 回读 tag、草稿状态、完整资产集合和每个资产的 GitHub SHA-256。确认与本次构建逐字节对应后，再按 ID 公开并显式设置 `make_latest: true`。
-4. 回读 `releases/latest` 和公开下载，确认 ID、tag、完整清单及摘要。若公开后回验失败，先复核线上状态和失败步骤；已公开资产用新版本向前修复。
-
-草稿阶段失败时可重跑。若旧草稿的同名文件已经与本次产物不一致，验证会拦截公开；先核对是否应沿用原构建产物，或经授权清理旧草稿。维护旧版分支、预发布通道或其他 Latest 策略的项目显式适配版本门槛和回读规则。[GitHub Releases API](https://docs.github.com/en/rest/releases/releases) · [Release Assets API](https://docs.github.com/en/rest/releases/assets) · [上传 Action](https://github.com/softprops/action-gh-release#inputs) · [发布任务并发](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency#example-queueing-multiple-pending-runs)
+复用 [发布脚本](../templates/publish-release.ps1.txt)，核对实际清单、版本与摘要。所有架构烟测通过再公开，失败保留草稿。公开后回读 tag、latest 和下载内容；人工审批项目停在对应阶段。
 
 ## winget 送达检查
 
-只保留一个提交来源。默认由中央 winget-manifests 的 `apps.json` 登记并统一提交，发布仓完成 GitHub Release；既有项目自行提交时，在 release 验证成功后调用原工具，首次提交和 token 配置沿用项目流程。`GITHUB_TOKEN` 发布的 Release 不会触发其他 `on: release` 工作流。
-
-核对实际登记状态、包标识、公开源、所选资产、架构、安装器类型及 ARP 身份。安装器支持[静默开关](project-setup.md#inno-setup-6-最佳实践配置要点)；框架依赖 ZIP 仅在声明 Desktop Runtime 依赖时作为目标。已有 portable 包改用安装器时，沿原包标识验收迁移与用户更新路径；`winget upgrade` 另核对 ProductCode、Scope 和版本识别。
-
-公开发布后，中央巡检等待所选文件和完成标记齐备，再计算真实 URL／散列并提交。尚无公开资产的新包保留待发布登记，不生成虚构版本或摘要；发布仓只在既有要求下触发中央提交。
+直接下载验证后再提交清单。分别报告提交、合并、源可查及旧版可升级，核对 URL、SHA256、静默安装和安装范围。
 
 ## 升级与卸载验收
 

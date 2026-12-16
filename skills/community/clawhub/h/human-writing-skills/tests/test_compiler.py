@@ -20,32 +20,35 @@ from humanwriting.skills import (
 class CompilerTests(unittest.TestCase):
     def test_skill_metadata_covers_primary_discovery_queries(self):
         root = Path(__file__).resolve().parents[1]
-        skill = root.joinpath("SKILL.md").read_text(encoding="utf-8")
+        skill_files = [root.joinpath("marketplaces", "clawhub-skill.md"), *sorted(root.joinpath("skills").glob("*/SKILL.md"))]
+        combined = "\n".join(path.read_text(encoding="utf-8") for path in skill_files)
+        for path in skill_files:
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("---\n"), f"{path} missing YAML frontmatter")
+            fm = text.split("---\n", 2)[1]
+            for line in fm.splitlines():
+                if line.startswith("description:"):
+                    desc = line.removeprefix("description:").strip()
+                    self.assertLessEqual(len(desc), 320, f"{path} frontmatter description too long: {len(desc)}")
         for term in (
             "AI humanizer",
-            "humanize AI text",
-            "de-AI writing",
-            "fiction and novels",
-            "story continuity",
+            "human-writing",
+            "fiction-craft",
+            "longform-studio",
+            "de-AI",
+            "fiction",
+            "continuity",
             "去AI味",
             "小说续写",
-            "长文一致性",
-            "增强版去 AI 写作 Skill",
-            "高级 AI 写作工具",
-            "去AI写作",
-            "humanize ai text",
-            "natural rewriting",
-            "novel writing assistant",
-            "long-form audit",
-            "chunked audit",
-            "文风统一",
-            "长篇审查",
-            "人物设定统一",
-            "scene ending audit",
+            "小说润色",
+            "AI文本润色",
+            "多Agent长篇写作",
+            "分块审查",
             "AI式结尾",
             "生硬结尾审查",
+            "语义保真审查",
         ):
-            self.assertIn(term.lower(), skill.lower())
+            self.assertIn(term.lower(), combined.lower())
 
     def test_lists_builtin_skills(self):
         skills = list_skills()
@@ -1111,6 +1114,11 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 2)
         self.assertIn("missing-draft.md", stderr.getvalue())
         self.assertNotIn("Traceback", stderr.getvalue())
+
+    def test_default_generation_protocol_names_stock_ai_frames(self):
+        prompt = compile_prompt("fiction", "续写下一段。")
+        for phrase in ("总而言之", "值得注意的是", "不仅……而且……", "这不是X，而是Y", "空气仿佛凝固"):
+            self.assertIn(phrase, prompt)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 name: action-first-output
 description: |
   Shapes turns action-first: action leads, steps numbered, state restated. Use for ADHD-friendly output
-version: 1.10.3
+version: 1.10.6
 triggers:
   - output-style
   - accessibility

@@ -1,7 +1,7 @@
 ---
 name: extract
 description: Builds the gauntlet knowledge base from AST extraction and AI enrichment
-version: 1.10.3
+version: 1.10.6
 triggers:
   - initializing or refreshing codebase knowledge for challenges
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}

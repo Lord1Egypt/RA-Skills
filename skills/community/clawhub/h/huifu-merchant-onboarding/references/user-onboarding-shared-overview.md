@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | 企业用户开户 | `POST /v2/user/basicdata/ent` | 返回用户 `huifu_id`，可能返回管理员初始密码 |
 | 个人用户开户 | `POST /v2/user/basicdata/indv` | 返回用户 `huifu_id`，可能返回管理员初始密码 |
-| 用户业务入驻 | `POST /v2/user/busi/open` | 配置结算、结算卡、取现、e账户、电子回单及LV3资金能力；可能返回申请单 |
+| 用户业务入驻 | `POST /v2/user/busi/open` | 配置结算、结算卡、取现、e账户、电子回单及延迟入账；可能返回申请单 |
 | 非同名对公卡审核查询 | `POST /v2/user/apply/query` | 通过用户号和申请单查询 `Y/P/N/F` |
-| 用户信息查询 | `POST /v2/user/basicdata/query` | 查询用户资料、卡、结算/取现、e账户、电子回单和账户等级/资金配置 |
+| 用户信息查询 | `POST /v2/user/basicdata/query` | 查询用户资料、卡、结算/取现、e账户、电子回单、用户等级与延迟交易开关 |
 | 企业用户基本信息修改 | `POST /v2/user/basicdata/ent/modify` | 修改既有企业用户名称、法人、管理员、地址、材料等基础资料 |
 | 个人用户基本信息修改 | `POST /v2/user/basicdata/indv/modify` | 修改既有个人用户证件有效期、联系方式、地址、材料和地区资料 |
 | 用户业务入驻修改 | `POST /v2/user/busi/modify` | 修改既有用户的结算、结算卡、取现、e账户和电子回单配置；可能再次产生审核通知 |
@@ -36,7 +36,7 @@
 
 申请状态查询另有 `apply_status=Y/P/N/F`，其中 `F` 是系统处理失败。不同层次和接口的同字母不能合并为一个通用状态。
 
-用户等级account_level=LV1/LV2/LV3，LV3仅企业。业务入驻及修改的balance_pay_config/account_recharge_config/delay_pay_config为String(JSON Object)；详情同名三组和account_info为原生Object，当前异步account_info已改为String(JSON Object)。等级验证trans_status是独立状态，不能替代审核或支付终态。具体材料、签约条件和费用冲突读取 `user-onboarding-field-contracts.md`；本轮九接口共644路径。
+用户业务入驻与修改按电子回单开通条件提交签约人。用户等级通过详情响应中的原生 `account_info` 或 A/U 异步通知中的 `account_info:String(JSON Object)` 读取。详情另可返回原生 `delay_pay_config`。入驻和修改没有等级、余额支付、充值、延迟交易配置请求字段。等级材料和验证状态见 `user-onboarding-field-contracts.md`。
 
 ## 已知文档冲突
 
@@ -61,7 +61,7 @@
 - 用户业务入驻修改的 `elec_receipt_config`、`elec_card_list` 与 `sign_user_info` 已修正为 String(JSON)；同步 `resp_business` 为 Object/jsonArray，异步 `audit_info.resp_business` 为 String/jsonArray。`delay_flag` 与 `async_return_url` 示例也已修正。
 - 用户列表查询的 `user_list_info_list` 当前正式类型为 String/jsonArray格式，子项 `huifu_id/upper_huifu_id` 长度均为18；请求与成功响应示例均包含正式必填的 `sign`，但列表值的原生数组示例与正式 String 类型仍冲突。
 
-官网正式参数表当前有4处空说明；account_info父对象已新增JSON与通知类型说明。已没有长度为空的标量叶字段。机械目录继续对空说明及结构父节点的空长度保留`—`。原先没有可执行触发条件的两个C字段已由接入方裁决：所有接受的卡类型要求card_name，e账户卡mp在card_type=1时要求、card_type=0时不要求。完整清单读取 `user-onboarding-field-contracts.md`。
+入驻修改的 `async.data` 及详情的 `response.data.account_info` 共两处空说明。两种业务通知的 `account_info` 父字段都列有 JSON 与通知类型说明。已没有长度为空的标量叶字段。机械目录继续对空说明及结构父节点的空长度保留`—`。原先没有可执行触发条件的两个C字段已由接入方裁决：所有接受的卡类型要求card_name，e账户卡mp在card_type=1时要求、card_type=0时不要求。完整清单读取 `user-onboarding-field-contracts.md`。
 
 参数表外当前有9个字段注记绑定：保留既有7项实名认证/法人证件同步填写注记，并新增企业与个人开户request.sys_id的上下级关系说明。完整目录分别绑定请求信封与data字段，不能只按叶名匹配。
 

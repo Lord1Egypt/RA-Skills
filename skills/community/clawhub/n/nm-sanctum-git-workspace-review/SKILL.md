@@ -2,7 +2,7 @@
 name: git-workspace-review
 description: |
   Verifies workspace state and staged changes as a read-only preflight. Use before commits or PRs to confirm staged set is clean and correct
-version: 1.10.3
+version: 1.10.6
 triggers:
   - git
   - preflight

@@ -4,7 +4,7 @@
 
 Python 当前 SDK 为 `2.0.28`，来自官方PyPI 2.0.28制品；本页专属类、新旧路由、字段与通用入口已按实际源码复核，不代表网关权限或业务结果已验证。其他版本差异按 `shared-server-sdk-matrix.md` 留 TODO 并继续明确的官方 SDK 接入，不设整体开发前置核验要求。
 
-本轮依据2026-10-08已核验的官方固定Git提交/PyPI制品：Java `3.0.41`、PHP `2.0.31`、Python `2.0.28`，API来源为2026-11-09（十二页相对11-04字节未变）。九个商户/AT 接口有精确专属 Request；三个电子合同正式 Endpoint 已迁移到 `/v2/agreement/...`，未找到对应专属类，须使用官方 SDK 通用入口。SDK 中的 `V2Invoice*` 类仍指向旧 invoice 路由，不能用于新文档接口。进件 skill 版本为 1.2.0。
+本轮依据2026-10-08已核验的官方固定Git提交/PyPI制品：Java `3.0.41`、PHP `2.0.31`、Python `2.0.28`，API来源为2026-12-07（十二页相对11-04字节未变）。九个商户/AT 接口有精确专属 Request；三个电子合同正式 Endpoint 已迁移到 `/v2/agreement/...`，未找到对应专属类，须使用官方 SDK 通用入口。SDK 中的 `V2Invoice*` 类仍指向旧 invoice 路由，不能用于新文档接口。进件 Skill 版本见 `skill-version-policy.md`。
 
 | 接口 | 三语言 Request 类 | 生成类直接字段 |
 | --- | --- | --- |

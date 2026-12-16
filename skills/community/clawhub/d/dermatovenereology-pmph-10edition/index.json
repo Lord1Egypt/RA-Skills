@@ -1,0 +1,656 @@
+{
+ "slug": "dermatovenereology-pmph-10edition",
+ "book": "皮肤性病学（第10版）",
+ "version": "1.0.0",
+ "total_skills": 13,
+ "total_skus": 60,
+ "themes": [
+  {
+   "slug": "skin-barrier-percutaneous",
+   "title": "皮肤屏障与经皮吸收",
+   "keywords": [
+    "皮肤屏障",
+    "经皮吸收",
+    "药物安全",
+    "局部治疗",
+    "皮肤药理",
+    "屏障功能",
+    "用药安全",
+    "水电解质",
+    "剂型"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c004_01",
+    "sku_c004_02",
+    "sku_c004_03",
+    "sku_c004_04",
+    "sku_c004_05",
+    "sku_c004_06"
+   ]
+  },
+  {
+   "slug": "diagnosis-and-examination",
+   "title": "皮肤病诊断与检查",
+   "keywords": [
+    "皮肤病诊断",
+    "鉴别诊断",
+    "实验室检查",
+    "皮肤病",
+    "性病",
+    "症状",
+    "体征",
+    "辅助检查",
+    "组织病理",
+    "免疫荧光",
+    "大疱性皮肤病",
+    "结缔组织病",
+    "血管炎",
+    "真菌检查",
+    "KOH",
+    "培养"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c007_01",
+    "sku_c005_01",
+    "sku_c005_02",
+    "sku_c005_03",
+    "sku_c005_04",
+    "sku_c006_01",
+    "sku_c006_02"
+   ]
+  },
+  {
+   "slug": "drug-therapy",
+   "title": "皮肤科药物治疗",
+   "keywords": [
+    "外用治疗",
+    "糖皮质激素",
+    "安全用药",
+    "多形红斑",
+    "支持治疗",
+    "药疹",
+    "重症药疹",
+    "治疗",
+    "药物治疗",
+    "抗真菌药",
+    "伊曲康唑",
+    "免疫抑制剂",
+    "环孢素"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c007_02",
+    "sku_c018_01",
+    "sku_c016_01",
+    "sku_c008_01",
+    "sku_c008_02"
+   ]
+  },
+  {
+   "slug": "skin-care-prevention",
+   "title": "皮肤护理与疾病预防",
+   "keywords": [
+    "皮肤美容",
+    "皮肤护理",
+    "皮肤病预防",
+    "感染性皮肤病",
+    "超敏反应"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c009_01",
+    "sku_c009_02",
+    "sku_c009_03",
+    "sku_c009_04"
+   ]
+  },
+  {
+   "slug": "viral-skin",
+   "title": "病毒性皮肤病",
+   "keywords": [
+    "带状疱疹",
+    "抗病毒",
+    "治疗",
+    "镇痛"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c010_01",
+    "sku_c010_02"
+   ]
+  },
+  {
+   "slug": "bacterial-skin",
+   "title": "细菌性皮肤病",
+   "keywords": [
+    "细菌性皮肤病",
+    "丹毒",
+    "蜂窝织炎",
+    "抗生素治疗",
+    "皮肤结核",
+    "抗结核治疗",
+    "预防"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c011_01",
+    "sku_c011_02"
+   ]
+  },
+  {
+   "slug": "fungal-animal-skin",
+   "title": "真菌与动物性皮肤病",
+   "keywords": [
+    "真菌性皮肤病",
+    "孢子丝菌病",
+    "治疗",
+    "动物性皮肤病",
+    "疥疮",
+    "毛虫皮炎",
+    "预防",
+    "体股癣",
+    "局部治疗",
+    "手足癣",
+    "外用治疗"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c013_01",
+    "sku_c013_02",
+    "sku_c013_03",
+    "sku_c013_04",
+    "sku_c012_01",
+    "sku_c012_02"
+   ]
+  },
+  {
+   "slug": "eczema-urticaria-allergy",
+   "title": "皮炎湿疹与变态反应性皮肤病",
+   "keywords": [
+    "荨麻疹",
+    "急性",
+    "抗组胺",
+    "抢救",
+    "慢性",
+    "生物制剂",
+    "药疹",
+    "预防",
+    "治疗",
+    "皮炎",
+    "接触性皮炎",
+    "治疗原则",
+    "特应性皮炎",
+    "诊断标准"
+   ],
+   "sku_count": 5,
+   "skus": [
+    "sku_c015_01",
+    "sku_c015_02",
+    "sku_c016_02",
+    "sku_c014_01",
+    "sku_c014_02"
+   ]
+  },
+  {
+   "slug": "pruritic-papulosquamous",
+   "title": "瘙痒性与红斑鳞屑性皮肤病",
+   "keywords": [
+    "扁平苔藓",
+    "局部治疗",
+    "系统治疗",
+    "瘙痒症",
+    "诊断",
+    "鉴别诊断",
+    "治疗",
+    "用药",
+    "皮肤病",
+    "苔藓",
+    "痒疹"
+   ],
+   "sku_count": 7,
+   "skus": [
+    "sku_c018_02",
+    "sku_c017_01",
+    "sku_c017_02",
+    "sku_c017_03",
+    "sku_c017_04",
+    "sku_c017_05",
+    "sku_c017_06"
+   ]
+  },
+  {
+   "slug": "connective-bullous",
+   "title": "结缔组织病与大疱性皮肤病",
+   "keywords": [
+    "结缔组织病",
+    "皮肌炎",
+    "诊断",
+    "硬皮病",
+    "治疗",
+    "皮肤病",
+    "大疱性皮肤病",
+    "局部治疗",
+    "系统治疗"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c019_01",
+    "sku_c019_02",
+    "sku_c020_01",
+    "sku_c020_02"
+   ]
+  },
+  {
+   "slug": "adnexal-pigment",
+   "title": "皮肤附属器与色素性皮肤病",
+   "keywords": [
+    "色素性皮肤病",
+    "白癜风",
+    "治疗",
+    "黄褐斑",
+    "皮肤病",
+    "皮肤附属器疾病",
+    "诊断"
+   ],
+   "sku_count": 4,
+   "skus": [
+    "sku_c022_01",
+    "sku_c022_02",
+    "sku_c021_01",
+    "sku_c021_02"
+   ]
+  },
+  {
+   "slug": "genetic-neoplastic",
+   "title": "遗传性与肿瘤性皮肤病",
+   "keywords": [
+    "黑素瘤",
+    "诊断",
+    "鉴别诊断",
+    "治疗",
+    "手术",
+    "皮肤肿瘤",
+    "粟丘疹",
+    "光线性角化病",
+    "皮肤病",
+    "遗传性皮肤病"
+   ],
+   "sku_count": 6,
+   "skus": [
+    "sku_c025_01",
+    "sku_c025_02",
+    "sku_c024_01",
+    "sku_c024_02",
+    "sku_c023_01",
+    "sku_c023_02"
+   ]
+  },
+  {
+   "slug": "sti",
+   "title": "性传播疾病",
+   "keywords": [
+    "淋病",
+    "抗生素",
+    "用药方案",
+    "判愈标准",
+    "随访"
+   ],
+   "sku_count": 2,
+   "skus": [
+    "sku_c026_01",
+    "sku_c026_02"
+   ]
+  }
+ ],
+ "term_index": {
+  "皮肤屏障": [
+   "skin-barrier-percutaneous"
+  ],
+  "经皮吸收": [
+   "skin-barrier-percutaneous"
+  ],
+  "药物安全": [
+   "skin-barrier-percutaneous"
+  ],
+  "局部治疗": [
+   "skin-barrier-percutaneous",
+   "fungal-animal-skin",
+   "pruritic-papulosquamous",
+   "connective-bullous"
+  ],
+  "皮肤药理": [
+   "skin-barrier-percutaneous"
+  ],
+  "屏障功能": [
+   "skin-barrier-percutaneous"
+  ],
+  "用药安全": [
+   "skin-barrier-percutaneous"
+  ],
+  "水电解质": [
+   "skin-barrier-percutaneous"
+  ],
+  "剂型": [
+   "skin-barrier-percutaneous"
+  ],
+  "皮肤屏障与经皮吸收": [
+   "skin-barrier-percutaneous"
+  ],
+  "皮肤病诊断": [
+   "diagnosis-and-examination"
+  ],
+  "鉴别诊断": [
+   "diagnosis-and-examination",
+   "pruritic-papulosquamous",
+   "genetic-neoplastic"
+  ],
+  "实验室检查": [
+   "diagnosis-and-examination"
+  ],
+  "皮肤病": [
+   "diagnosis-and-examination",
+   "pruritic-papulosquamous",
+   "connective-bullous",
+   "adnexal-pigment",
+   "genetic-neoplastic"
+  ],
+  "性病": [
+   "diagnosis-and-examination"
+  ],
+  "症状": [
+   "diagnosis-and-examination"
+  ],
+  "体征": [
+   "diagnosis-and-examination"
+  ],
+  "辅助检查": [
+   "diagnosis-and-examination"
+  ],
+  "组织病理": [
+   "diagnosis-and-examination"
+  ],
+  "免疫荧光": [
+   "diagnosis-and-examination"
+  ],
+  "大疱性皮肤病": [
+   "diagnosis-and-examination",
+   "connective-bullous"
+  ],
+  "结缔组织病": [
+   "diagnosis-and-examination",
+   "connective-bullous"
+  ],
+  "血管炎": [
+   "diagnosis-and-examination"
+  ],
+  "真菌检查": [
+   "diagnosis-and-examination"
+  ],
+  "KOH": [
+   "diagnosis-and-examination"
+  ],
+  "培养": [
+   "diagnosis-and-examination"
+  ],
+  "皮肤病诊断与检查": [
+   "diagnosis-and-examination"
+  ],
+  "外用治疗": [
+   "drug-therapy",
+   "fungal-animal-skin"
+  ],
+  "糖皮质激素": [
+   "drug-therapy"
+  ],
+  "安全用药": [
+   "drug-therapy"
+  ],
+  "多形红斑": [
+   "drug-therapy"
+  ],
+  "支持治疗": [
+   "drug-therapy"
+  ],
+  "药疹": [
+   "drug-therapy",
+   "eczema-urticaria-allergy"
+  ],
+  "重症药疹": [
+   "drug-therapy"
+  ],
+  "治疗": [
+   "drug-therapy",
+   "viral-skin",
+   "fungal-animal-skin",
+   "eczema-urticaria-allergy",
+   "pruritic-papulosquamous",
+   "connective-bullous",
+   "adnexal-pigment",
+   "genetic-neoplastic"
+  ],
+  "药物治疗": [
+   "drug-therapy"
+  ],
+  "抗真菌药": [
+   "drug-therapy"
+  ],
+  "伊曲康唑": [
+   "drug-therapy"
+  ],
+  "免疫抑制剂": [
+   "drug-therapy"
+  ],
+  "环孢素": [
+   "drug-therapy"
+  ],
+  "皮肤科药物治疗": [
+   "drug-therapy"
+  ],
+  "皮肤美容": [
+   "skin-care-prevention"
+  ],
+  "皮肤护理": [
+   "skin-care-prevention"
+  ],
+  "皮肤病预防": [
+   "skin-care-prevention"
+  ],
+  "感染性皮肤病": [
+   "skin-care-prevention"
+  ],
+  "超敏反应": [
+   "skin-care-prevention"
+  ],
+  "皮肤护理与疾病预防": [
+   "skin-care-prevention"
+  ],
+  "带状疱疹": [
+   "viral-skin"
+  ],
+  "抗病毒": [
+   "viral-skin"
+  ],
+  "镇痛": [
+   "viral-skin"
+  ],
+  "病毒性皮肤病": [
+   "viral-skin"
+  ],
+  "细菌性皮肤病": [
+   "bacterial-skin"
+  ],
+  "丹毒": [
+   "bacterial-skin"
+  ],
+  "蜂窝织炎": [
+   "bacterial-skin"
+  ],
+  "抗生素治疗": [
+   "bacterial-skin"
+  ],
+  "皮肤结核": [
+   "bacterial-skin"
+  ],
+  "抗结核治疗": [
+   "bacterial-skin"
+  ],
+  "预防": [
+   "bacterial-skin",
+   "fungal-animal-skin",
+   "eczema-urticaria-allergy"
+  ],
+  "真菌性皮肤病": [
+   "fungal-animal-skin"
+  ],
+  "孢子丝菌病": [
+   "fungal-animal-skin"
+  ],
+  "动物性皮肤病": [
+   "fungal-animal-skin"
+  ],
+  "疥疮": [
+   "fungal-animal-skin"
+  ],
+  "毛虫皮炎": [
+   "fungal-animal-skin"
+  ],
+  "体股癣": [
+   "fungal-animal-skin"
+  ],
+  "手足癣": [
+   "fungal-animal-skin"
+  ],
+  "真菌与动物性皮肤病": [
+   "fungal-animal-skin"
+  ],
+  "荨麻疹": [
+   "eczema-urticaria-allergy"
+  ],
+  "急性": [
+   "eczema-urticaria-allergy"
+  ],
+  "抗组胺": [
+   "eczema-urticaria-allergy"
+  ],
+  "抢救": [
+   "eczema-urticaria-allergy"
+  ],
+  "慢性": [
+   "eczema-urticaria-allergy"
+  ],
+  "生物制剂": [
+   "eczema-urticaria-allergy"
+  ],
+  "皮炎": [
+   "eczema-urticaria-allergy"
+  ],
+  "接触性皮炎": [
+   "eczema-urticaria-allergy"
+  ],
+  "治疗原则": [
+   "eczema-urticaria-allergy"
+  ],
+  "特应性皮炎": [
+   "eczema-urticaria-allergy"
+  ],
+  "诊断标准": [
+   "eczema-urticaria-allergy"
+  ],
+  "皮炎湿疹与变态反应性皮肤病": [
+   "eczema-urticaria-allergy"
+  ],
+  "扁平苔藓": [
+   "pruritic-papulosquamous"
+  ],
+  "系统治疗": [
+   "pruritic-papulosquamous",
+   "connective-bullous"
+  ],
+  "瘙痒症": [
+   "pruritic-papulosquamous"
+  ],
+  "诊断": [
+   "pruritic-papulosquamous",
+   "connective-bullous",
+   "adnexal-pigment",
+   "genetic-neoplastic"
+  ],
+  "用药": [
+   "pruritic-papulosquamous"
+  ],
+  "苔藓": [
+   "pruritic-papulosquamous"
+  ],
+  "痒疹": [
+   "pruritic-papulosquamous"
+  ],
+  "瘙痒性与红斑鳞屑性皮肤病": [
+   "pruritic-papulosquamous"
+  ],
+  "皮肌炎": [
+   "connective-bullous"
+  ],
+  "硬皮病": [
+   "connective-bullous"
+  ],
+  "结缔组织病与大疱性皮肤病": [
+   "connective-bullous"
+  ],
+  "色素性皮肤病": [
+   "adnexal-pigment"
+  ],
+  "白癜风": [
+   "adnexal-pigment"
+  ],
+  "黄褐斑": [
+   "adnexal-pigment"
+  ],
+  "皮肤附属器疾病": [
+   "adnexal-pigment"
+  ],
+  "皮肤附属器与色素性皮肤病": [
+   "adnexal-pigment"
+  ],
+  "黑素瘤": [
+   "genetic-neoplastic"
+  ],
+  "手术": [
+   "genetic-neoplastic"
+  ],
+  "皮肤肿瘤": [
+   "genetic-neoplastic"
+  ],
+  "粟丘疹": [
+   "genetic-neoplastic"
+  ],
+  "光线性角化病": [
+   "genetic-neoplastic"
+  ],
+  "遗传性皮肤病": [
+   "genetic-neoplastic"
+  ],
+  "遗传性与肿瘤性皮肤病": [
+   "genetic-neoplastic"
+  ],
+  "淋病": [
+   "sti"
+  ],
+  "抗生素": [
+   "sti"
+  ],
+  "用药方案": [
+   "sti"
+  ],
+  "判愈标准": [
+   "sti"
+  ],
+  "随访": [
+   "sti"
+  ],
+  "性传播疾病": [
+   "sti"
+  ]
+ }
+}

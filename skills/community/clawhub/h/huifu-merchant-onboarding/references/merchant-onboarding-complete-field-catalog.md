@@ -428,7 +428,7 @@
 ## 商户业务开通
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywkt_kyc.md>
-- SHA-256：`42d692619bd409ae11b95b43a0badec25794316e8fa0fc6de3c02c5fa2ae4ddd`
+- SHA-256：`3be5a32420ca837a959a269e3a8f51eaf338dd882af3406dbe69df89fe0dbc73`
 - 说明：下表保留官方字段类型、长度、必填标记和字段说明；数组父路径以 `[]` 标记。
 
 ### 请求信封
@@ -661,8 +661,8 @@
 | `request.data.online_media_info_list[].media_service_page` | *运营媒介-服务/商品明细页面* | `String` | `128` | `N` | 通过[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc)上传材料；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
 | `request.data.online_media_info_list[].media_order_page` | *运营媒介-下单场景页面* | `String` | `128` | `N` | 通过[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc)上传材料；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
 | `request.data.online_media_info_list[].media_pay_page` | *运营媒介-支付页面* | `String` | `128` | `N` | 通过[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc)上传材料；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
-| `request.data.online_media_info_list[].media_mer_common_flag` | *媒介主体与商户主体是否一致* | `String` | `1` | `C` | Y/N；示例值：Y；运营媒介为S1、S2、S3、S4且企业商户开通快捷或网银，或大额转账，或余额支付或分账业务（20%（不含）-100%），或为个人商户开通分账业务（10%（不含）-100%），必填；若不一致，则需提供ICP备案/APP/微信公众号/小程序主体与商户的使用授权或开发证明材料 |
-| `request.data.online_media_info_list[].authorize_materials` | *授权或开发证明材料* | `String` | `128` | `C` | 运营媒介为S1、S2、S3、S4且媒介主体与商户主体不一致时，且企业商户开通快捷或网银，或大额转账，或余额支付或分账业务（20%（不含）-100%），或为个人商户开通分账业务（10%（不含）-100%），必填；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
+| `request.data.online_media_info_list[].media_mer_common_flag` | *媒介主体与商户主体是否一致* | `String` | `1` | `C` | N：否 Y：是，运营媒介为S1、S2、S3、S4类型时，必填； 示例值：Y |
+| `request.data.online_media_info_list[].authorize_materials` | *授权或开发证明材料* | `String` | `128` | `C` | 运营媒介主体与商户主体不一致时，必填；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
 | `request.data.online_media_info_list[].other_material` | 微信APP补充材料 | `String` | `128` | `C` | 运营媒介为S2且开通微信下app支付时选填，具体见[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc) |
 | `request.data.online_media_info_list[].app_id` | appId | `String` | `128` | `C` | 运营媒介为S2且开通微信下app支付时必填 |
 | `request.data.online_media_info_list[].app_name` | appId认证主体名称 | `String` | `128` | `C` | 运营媒介为S2且开通微信下app支付时必填 |
@@ -1713,7 +1713,7 @@
 ## 商户业务开通修改
 
 - 原始地址：<https://paas.huifu.com/partners/api/doc/shgl/shywkt/api_shjj_shywktxg_kyc.md>
-- SHA-256：`3f9e0e6b302807646b4a7a02830ef50ae4c6b90f5fab1ddea9eaeb72d12c5cf4`
+- SHA-256：`7295612bcf1fbd2d982b764a8d937080608bf5608ab6133186eba3b2fe14038f`
 - 说明：下表保留官方字段类型、长度、必填标记和字段说明；数组父路径以 `[]` 标记。
 
 ### 请求信封
@@ -1906,8 +1906,8 @@
 | `request.data.online_media_info_list[].media_service_page` | *运营媒介-服务/商品明细页面* | `String` | `128` | `N` | 通过[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc)上传材料；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
 | `request.data.online_media_info_list[].media_order_page` | *运营媒介-下单场景页面* | `String` | `128` | `N` | 通过[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc)上传材料；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
 | `request.data.online_media_info_list[].media_pay_page` | *运营媒介-支付页面* | `String` | `128` | `N` | 通过[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc)上传材料；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
-| `request.data.online_media_info_list[].media_mer_common_flag` | *媒介主体与商户主体是否一致* | `String` | `1` | `C` | Y/N；示例值：Y；运营媒介为S1、S2、S3、S4且企业商户开通快捷或网银，或大额转账，或余额支付或分账业务（20%（不含）-100%），或为个人商户开通分账业务（10%（不含）-100%），必填；若不一致，则需提供ICP备案/APP/微信公众号/小程序主体与商户的使用授权或开发证明材料 |
-| `request.data.online_media_info_list[].authorize_materials` | *授权或开发证明材料* | `String` | `128` | `C` | 运营媒介为S1、S2、S3、S4且媒介主体与商户主体不一致时，且企业商户开通快捷或网银，或大额转账，或余额支付或分账业务（20%（不含）-100%），或为个人商户开通分账业务（10%（不含）-100%），必填；示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
+| `request.data.online_media_info_list[].media_mer_common_flag` | *媒介主体与商户主体是否一致* | `String` | `1` | `C` | N：否 Y：是，运营媒介为S1、S2、S3、S4类型时，必填； 示例值：Y |
+| `request.data.online_media_info_list[].authorize_materials` | *授权或开发证明材料* | `String` | `128` | `C` | 运营媒介主体与商户主体不一致时，必填 示例值：57cc7f00-600a-33ab-b614-6221bbf2e530 |
 | `request.data.online_media_info_list[].other_material` | 微信APP补充材料 | `String` | `128` | `C` | 运营媒介为S2且开通微信下app支付时选填，具体见[图片上传接口](https://paas.huifu.com/open/doc/api/#/shgl/shjj/api_shjj_shtpsc) |
 | `request.data.online_media_info_list[].app_id` | appId | `String` | `128` | `C` | 运营媒介为S2且开通微信下app支付时必填 |
 | `request.data.online_media_info_list[].app_name` | appId认证主体名称 | `String` | `128` | `C` | 运营媒介为S2且开通微信下app支付时必填 |

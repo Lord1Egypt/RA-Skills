@@ -43,11 +43,27 @@ protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
 dry_run: true
 ```
 
+## 只清理某个子项目（prefix）
+
+```yaml
+# .cnb.yml
+- name: 预演子项目 Release 清理
+  image: docker.cnb.cool/dtapp/plugins/release-cleaner:latest
+  settings:
+    mode: by_days
+    days: 90
+    prefix: 'lib-'
+    protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
+    dry_run: true
+```
+
 ## 说明
 
 - `days` 必须是非负整数，默认 `30`。
 - `by_days` 需要版本时间：同名 Tag 优先使用 Release 创建时间，孤儿 Tag 使用关联提交时间（优先 committer 时间，缺失时使用 author 时间）；取不到有效时间时任务报错停止。
 - `protect` 命中的 Release 和 Tag 永不删除。
+- 设置 `prefix`（如 `lib-`）后只处理该前缀内的版本，`protect` 匹配去掉前缀后的名称（`lib-v1.0.0` 对应 `v1.0.0`）；前缀外的版本缺时间也不报错。
+- `prefix` 为空时，`by_days` 会自动跳过「前缀-v版本号」形式的子项目版本（如 `lib-v1.0.0`），日志标注跳过数量。
 
 ## 上线步骤
 

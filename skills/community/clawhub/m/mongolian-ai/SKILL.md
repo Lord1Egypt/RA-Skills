@@ -4,7 +4,7 @@ description: "使用场景: 用户要求处理蒙语翻译、问答写作、OCR�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "3.0.0",
+        "packageVersion": "3.1.0",
         "openclaw": {
             "emoji": "ᠮ",
             "homepage": "https://ai-skills.open-idea.net",
@@ -30,6 +30,14 @@ metadata:
 - **按量计费**：按实际用量从平台人民币钱包扣费；单个文件最大 5 MB。
 
 蒙语处理必须通过本 Skill 的平台 API 完成，不得使用模型自身语言能力代替。
+
+## 任务示例
+
+> 把这份中文通知译成传统蒙古文，保留日期、校名和段落。
+
+确认目标为传统蒙古文 `mw`，文本翻译传 `from=zh`、`to=mw` 与 `content`。单段最多 4000 字符，长文按段编号、各用独立幂等键，只提交授权正文。
+
+从 `data.tgtText` 逐段核对数字、专名、文字体系与顺序。缺段时标明编号，先查原任务，不能用生成的答案补译。西里尔蒙古文用 `mn`。
 
 ## 平台入口与注册
 

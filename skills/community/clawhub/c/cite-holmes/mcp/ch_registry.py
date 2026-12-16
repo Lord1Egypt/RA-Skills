@@ -280,11 +280,23 @@ def doi_metadata_match(
     claimed = _ROOT._claimed_surnames(authors)
     if claimed and not _ROOT._author_consistent(claimed, meta.get("author")):
         aadj = "partial"
-        more = " 等" if len([c for c in (_ROOT._norm_name(x) for x in claimed) if c]) > 1 else ""
-        anote = (
-            f"；作者不符（声称 {claimed[0]}{more} 未见于 DOI 登记作者列表）"
-            f"→ 建议核对是否引错论文"
-        )
+        # v7.3.0 F83（Phantom References 判据对标）：全部姓氏零命中且双侧
+        # 名单 ≥2 → 作者名单实质不符（独立码，身份级风险证据）；单姓氏
+        # 未命中维持 E_AUTHOR_MISMATCH（拼写/变体从宽既有语义）。
+        _ov = _ROOT.author_surname_overlap(claimed, meta.get("author"))
+        if (_ov or {}).get("jaccard") == 0.0 and (_ov or {}).get(
+                "claimed_n", 0) >= 2 and (_ov or {}).get("registered_n", 0) >= 1:
+            anote = (
+                f"；作者不符（实质名单级：声称 {_ov['claimed_n']} 个姓氏全部"
+                f"未见于登记 {_ov['registered_n']} 人名单，Jaccard 0——身份级"
+                f"风险[Phantom References 判据]），强烈建议逐字核对全文作者列表"
+            )
+        else:
+            more = " 等" if len([c for c in (_ROOT._norm_name(x) for x in claimed) if c]) > 1 else ""
+            anote = (
+                f"；作者不符（声称 {claimed[0]}{more} 未见于 DOI 登记作者列表）"
+                f"→ 建议核对是否引错论文"
+            )
     if not title:
         return (
             (jadj or aadj),

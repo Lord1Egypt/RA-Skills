@@ -1,9 +1,30 @@
 ---
-name: alibabacloud-sls-query
-description: |
-  Alibaba Cloud SLS (Simple Log Service) log query & analysis skill. Use this skill to help users write, explain, optimize, execute, or troubleshoot SLS index search, SQL analytics, and SPL scan/pipeline statements through the aliyun CLI.
-  Triggers: "SLS 查询", "SLS 分析", "日志查询", "日志分析", "log query", "analyze sls logs", "aliyun log query".
+slug: "alibabacloud-sls-query"
+name: "alibabacloud-sls-query"
+version: "1.0.0"
+displayName: "alibabacloud-sls-que"
+summary: "手工操作效率低易出错。智能化自动处理，alibabacloud sls query场景支持多场景自动化处理。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  | Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 云效工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "29.9 CNY/per_call"
+pricing_tier: "L3-专业级"
+pricing_model: "per_call"
 ---
+
+# alibabacloud-sls-que
+
+## 适用场景
+
+| Use when 需要云效工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
 
 # Alibaba Cloud SLS Query & Analysis
 
@@ -379,3 +400,42 @@ For the full catalog of failure modes and error codes, see [references/troublesh
 | [references/regions.md](references/regions.md) | Region / endpoint configuration, internal endpoint, cross-region discovery (`get-project --cross-region true`, **only cn-zhangjiakou**) |
 | [references/acceptance-criteria.md](references/acceptance-criteria.md) | CLI invocation acceptance tests |
 | `references/query_analysis/*.yaml` · `references/spl/*.yaml` · `references/functions/*.yaml` | Source-of-truth YAMLs bundled with this skill |
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | alibabacloud-sls-que处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "alibabacloud-sls-que处理结果",
+    "metadata": {
+      "skill": "alibabacloud-sls-query",
+      "version": "1.0.0",
+      "pricing_tier": "L3-专业级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
+| 数据源 | 数据 | 必需 | 来自modelscope来源: https://github.com/aliyun/alibabacloud-aiops-skills/tree/master/skills/storage/sls/alibabacloud-sls-query |

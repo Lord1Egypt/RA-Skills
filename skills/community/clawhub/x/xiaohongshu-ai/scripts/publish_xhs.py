@@ -1,397 +1,278 @@
 #!/usr/bin/env python3
-"""
-小红书图文/视频笔记发布脚本 - 增强版
-使用 xhs 库直接发布（本地签名）。
-"""
+"""Preview one Xiaohongshu note locally. Submission requires the matching preview digest."""
 
 import argparse
 import contextlib
 import glob
-import io
+import hashlib
+import hmac
 import json
 import os
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
 
-def parse_cookie(cookie_string: str) -> Dict[str, str]:
-    """解析 Cookie 字符串为字典。"""
-    cookies = {}
-    for item in cookie_string.split(";"):
-        item = item.strip()
-        if "=" in item:
-            key, value = item.split("=", 1)
-            cookies[key.strip()] = value.strip()
-    return cookies
+MAX_VIDEO_BYTES = 5 * 1024 * 1024  # xhs 0.2.13 upload_file does not support larger videos.
+
+
+def parse_cookie(cookie_string: str) -> dict:
+    return {
+        key.strip(): value.strip()
+        for item in cookie_string.split(";")
+        for key, sep, value in [item.partition("=")]
+        if sep
+    }
 
 
 def load_cookie() -> str:
-    """从环境变量 XHS_COOKIE 加载 Cookie。"""
-    cookie = os.getenv("XHS_COOKIE")
+    cookie = os.getenv("XHS_COOKIE", "")
     if not cookie:
-        print("❌ 错误: 未找到 XHS_COOKIE")
-        print("请通过环境变量配置：export XHS_COOKIE=\"your_cookie_string\"")
-        print("\nCookie 获取方式：")
-        print("1. 在浏览器中登录小红书（https://www.xiaohongshu.com）")
-        print("2. 打开开发者工具（F12）")
-        print("3. 在 Network 标签中查看任意请求的 Cookie 头")
-        print("4. 复制完整的 cookie 字符串")
-        sys.exit(1)
-
+        raise ValueError("未找到 XHS_COOKIE，请在受控环境中配置，勿粘贴到对话中")
+    fields = parse_cookie(cookie)
+    if not fields.get("a1") or not fields.get("web_session") or "\n" in cookie or "\r" in cookie:
+        raise ValueError("XHS_COOKIE 不完整，请在本地检查登录状态")
     return cookie
 
 
-def validate_cookie(cookie_string: str) -> bool:
-    """验证 Cookie 是否包含必要字段。"""
-    cookies = parse_cookie(cookie_string)
-    required_fields = ["a1", "web_session"]
-    missing = [field for field in required_fields if field not in cookies]
-
-    if missing:
-        print(f"⚠️ Cookie 可能不完整，缺少字段: {', '.join(missing)}")
-        print("这可能导致签名失败，请确保 Cookie 包含 a1 和 web_session 字段")
-        return False
-
-    return True
+def local_file(filename: str, kind: str) -> Path:
+    path = Path(filename)
+    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+        raise ValueError(f"{kind}必须是非空的本地普通文件，不能是符号链接")
+    return path.resolve()
 
 
-def validate_images(image_paths: List[str]) -> List[str]:
-    """验证图片文件是否存在。"""
-    valid_images = []
-    for path in image_paths:
-        if os.path.exists(path):
-            valid_images.append(os.path.abspath(path))
-        else:
-            print(f"⚠️ 警告: 图片不存在 - {path}")
-
-    if not valid_images:
-        print("❌ 错误: 没有有效的图片文件")
-        sys.exit(1)
-
-    return valid_images
+def validate_image(filename: str) -> str:
+    path = local_file(filename, "图片")
+    with path.open("rb") as source:
+        head = source.read(32)
+    extension = path.suffix.lower()
+    if extension == ".png" and head.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR") and len(head) >= 24:
+        return str(path)
+    if extension in {".jpg", ".jpeg"} and head.startswith(b"\xff\xd8\xff") and len(head) >= 12:
+        return str(path)
+    if extension == ".webp" and head[:4] == b"RIFF" and head[8:12] == b"WEBP" and len(head) >= 20:
+        return str(path)
+    raise ValueError("图片或封面必须是扩展名与文件头一致的 PNG、JPEG 或 WebP")
 
 
-def validate_video(video_path: str) -> str:
-    """验证本地 MP4 视频文件。"""
-    path = Path(video_path)
-    if not path.exists() or not path.is_file():
-        print(f"❌ 错误: 视频不存在或不是文件 - {video_path}")
-        sys.exit(1)
+def validate_video(filename: str) -> str:
+    path = local_file(filename, "视频")
     if path.suffix.lower() != ".mp4":
-        print(f"❌ 错误: 当前 xhs 发布接口仅支持 MP4 视频 - {video_path}")
-        sys.exit(1)
-    if path.stat().st_size == 0:
-        print(f"❌ 错误: 视频文件为空 - {video_path}")
-        sys.exit(1)
-    return str(path.resolve())
+        raise ValueError("仅支持 MP4 视频")
+    if path.stat().st_size > MAX_VIDEO_BYTES:
+        raise ValueError("xhs 0.2.13 仅支持不超过 5 MiB 的 MP4，请提供较小的文件")
+
+    # Check the top-level container, not arbitrary occurrences inside media data.
+    data = path.read_bytes()
+    offset = 0
+    boxes = set()
+    while offset + 8 <= len(data):
+        size = int.from_bytes(data[offset : offset + 4], "big")
+        kind = data[offset + 4 : offset + 8]
+        header = 8
+        if size == 1:
+            size = int.from_bytes(data[offset + 8 : offset + 16], "big")
+            header = 16
+        elif size == 0:
+            size = len(data) - offset
+        if size < header or offset + size > len(data):
+            raise ValueError("MP4 容器长度异常，请检查视频文件")
+        if size > header:
+            boxes.add(kind)
+        offset += size
+    if offset != len(data) or not {b"ftyp", b"moov", b"mdat"} <= boxes:
+        raise ValueError("未检测到完整的 MP4 容器，请检查视频文件")
+    return str(path)
 
 
-def validate_cover(cover_path: Optional[str]) -> Optional[str]:
-    """验证可选的视频封面图片。"""
-    if not cover_path:
-        return None
-    path = Path(cover_path)
-    if not path.exists() or not path.is_file():
-        print(f"❌ 错误: 视频封面不存在或不是文件 - {cover_path}")
-        sys.exit(1)
-    if path.stat().st_size == 0:
-        print(f"❌ 错误: 视频封面文件为空 - {cover_path}")
-        sys.exit(1)
-    return str(path.resolve())
+def natural_sort_key(filename: str):
+    name = Path(filename).name.lower()
+    return (Path(name).stem != "cover", [int(s) if s.isdigit() else s for s in re.split(r"(\d+)", name)])
 
 
-def natural_sort_key(text: str):
-    """用于对 card_1/card_2/... 做自然排序。"""
-    return [int(tok) if tok.isdigit() else tok.lower() for tok in re.split(r"(\d+)", text)]
+def load_images(images: list, pattern: str | None, required: int | None) -> list:
+    paths = sorted(glob.glob(pattern), key=natural_sort_key) if pattern is not None else images
+    if not 1 <= len(paths) <= 9:
+        raise ValueError("图文笔记需要 1–9 张图片")
+    if required is not None and len(paths) != required:
+        raise ValueError(f"图片数量不符合要求，期望 {required}，实际 {len(paths)}")
+    valid = [validate_image(path) for path in paths]
+    files = [os.stat(path) for path in valid]
+    if len({(s.st_dev, s.st_ino) for s in files}) != len(valid):
+        raise ValueError("图片路径重复，请检查上传顺序")
+    return valid
 
 
-def load_desc(desc: str, desc_file: Optional[str]) -> str:
-    """从参数或文件加载描述，保留真实换行。"""
-    if desc and desc_file:
-        print("❌ 错误: 不能同时使用 --desc 和 --desc-file")
-        sys.exit(1)
-    if desc_file:
-        path = Path(desc_file)
-        if not path.exists():
-            print(f"❌ 错误: 描述文件不存在 - {desc_file}")
-            sys.exit(1)
-        return path.read_text(encoding="utf-8")
-    return desc or ""
+def preview_digest(note: dict) -> str:
+    """Bind consent to the text, file paths, bytes, order, audience and local schedule."""
+    data = json.dumps(note, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    digest = hashlib.sha256(data)
+    paths = note.get("images", []) or [note["video_path"], note["cover_path"]]
+    for filename in paths:
+        if filename:
+            with open(filename, "rb") as source:
+                digest.update(hashlib.file_digest(source, "sha256").digest())
+    return digest.hexdigest()
 
 
-def load_images(images: List[str], images_glob: Optional[str]) -> List[str]:
-    """从显式路径或 glob 加载图片列表，并做自然排序。"""
-    if images and images_glob:
-        print("❌ 错误: 不能同时使用 --images 和 --images-glob")
-        sys.exit(1)
-    if images_glob:
-        matched = sorted(glob.glob(images_glob), key=natural_sort_key)
-        if not matched:
-            print(f"❌ 错误: images glob 未匹配到文件 - {images_glob}")
-            sys.exit(1)
-        return matched
-    return images
+def parse_args():
+    parser = argparse.ArgumentParser(description="预览或在明确授权后提交一条小红书笔记", allow_abbrev=False)
+    parser.add_argument("--title", "-t", required=True, help="标题（1–20 字）")
+    desc = parser.add_mutually_exclusive_group()
+    desc.add_argument("--desc", "-d", default="", help="正文（含标签最多 1000 字）")
+    desc.add_argument("--desc-file", help="UTF-8 正文文件")
+    media = parser.add_mutually_exclusive_group(required=True)
+    media.add_argument("--images", "-i", nargs="+", help="图片路径，按给定顺序上传")
+    media.add_argument("--images-glob", help="匹配图片，cover 优先，其余按文件名自然排序")
+    media.add_argument("--video", "-v", help="本地 MP4，最大 5 MiB")
+    parser.add_argument("--cover", help="视频封面，未指定时由平台尝试提取首帧")
+    parser.add_argument("--video-wait-time", type=int, help="视频首帧轮询间隔秒数，默认 3")
+    parser.add_argument("--require-image-count", type=int, help="要求图片数量完全匹配")
+    visibility = parser.add_mutually_exclusive_group()
+    visibility.add_argument("--private", dest="private", action="store_true", help="私密笔记（默认）")
+    visibility.add_argument("--public", dest="private", action="store_false", help="公开笔记，需明确授权")
+    parser.set_defaults(private=True)
+    parser.add_argument("--post-time", help="本机时区的未来时间，YYYY-MM-DD HH:MM:SS")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--dry-run", action="store_true", help="仅本地预览，不读取 Cookie（默认）")
+    action.add_argument("--confirm-publish", metavar="SHA256", help="明确授权后使用本次预览摘要提交")
+    parser.add_argument("--debug-json", help="仅保存已提交笔记的最小回执，新文件，不覆盖")
+    args = parser.parse_args()
+    if args.video is None and (args.cover is not None or args.video_wait_time is not None):
+        parser.error("--cover 和 --video-wait-time 只能与 --video 一起使用")
+    if args.video is not None and args.require_image_count is not None:
+        parser.error("--require-image-count 不能用于视频笔记")
+    if args.video_wait_time is not None and args.video_wait_time < 1:
+        parser.error("--video-wait-time 必须大于等于 1")
+    if args.debug_json is not None and args.confirm_publish is None:
+        parser.error("--debug-json 只能用于保存提交回执")
+    return args
 
 
-@contextlib.contextmanager
-def maybe_suppress_output(verbose: bool):
-    """默认隐藏第三方库输出，避免噪音和潜在敏感信息泄露。"""
-    if verbose:
-        yield
-        return
-    with io.StringIO() as _out, io.StringIO() as _err:
-        with contextlib.redirect_stdout(_out), contextlib.redirect_stderr(_err):
-            yield
+def prepare_note(args) -> dict:
+    if not args.title.strip() or len(args.title) > 20:
+        raise ValueError("标题不能为空或超过 20 字，脚本不会截断")
+    desc = args.desc
+    if args.desc_file is not None:
+        with local_file(args.desc_file, "正文").open(encoding="utf-8") as source:
+            desc = source.read(1001)
+    if len(desc) > 1000 or len(re.findall(r"#[^#\s]+", desc)) > 10:
+        raise ValueError("正文含标签最多 1000 字、10 个话题")
+    note = {"title": args.title, "desc": desc, "is_private": args.private, "post_time": args.post_time}
+    if args.post_time is not None:
+        fmt = "%Y-%m-%d %H:%M:%S"
+        try:
+            scheduled = datetime.strptime(args.post_time, fmt)
+            if scheduled.strftime(fmt) != args.post_time or scheduled <= datetime.now():
+                raise ValueError
+            note["local_schedule"] = scheduled.astimezone().isoformat()
+        except ValueError:
+            raise ValueError("定时时间必须是本机时区的未来时间，格式为 YYYY-MM-DD HH:MM:SS") from None
+    if args.video is not None:
+        note.update(
+            video_path=validate_video(args.video),
+            cover_path=validate_image(args.cover) if args.cover is not None else None,
+            wait_time=args.video_wait_time or 3,
+        )
+    else:
+        note["images"] = load_images(args.images, args.images_glob, args.require_image_count)
+    return note
 
 
 class LocalPublisher:
-    """本地发布模式：直接使用 xhs 库。"""
+    """Use one local xhs client. Never log third-party responses or credentials."""
 
-    def __init__(self, cookie: str, *, verbose: bool = False):
+    def __init__(self, cookie: str):
         self.cookie = cookie
-        self.verbose = verbose
         self.client = None
 
     def init_client(self):
-        """初始化 xhs 客户端。"""
-        try:
-            from xhs import XhsClient
-            from xhs.help import sign as local_sign
-        except ImportError:
-            print("❌ 错误: 缺少 xhs 库")
-            print('请运行: pip install "xhs>=0.2.13"')
-            sys.exit(1)
+        from xhs import XhsClient
+        from xhs.help import sign as local_sign
 
-        cookies = parse_cookie(self.cookie)
-        a1 = cookies.get("a1", "")
-        b1 = cookies.get("b1", "")
+        fields = parse_cookie(self.cookie)
 
         def sign_func(uri, data=None, **kwargs):
-            """
-            xhs 库对 sign 回调的调用参数在不同版本间可能不同。
-            用 **kwargs 兼容，并优先使用 Cookie 中解析出的 a1/b1。
-            """
             return local_sign(
-                uri,
-                data,
-                ctime=kwargs.get("ctime"),
-                a1=a1 or kwargs.get("a1", ""),
-                b1=b1 or kwargs.get("b1", ""),
+                uri, data, ctime=kwargs.get("ctime"), a1=fields["a1"], b1=fields.get("b1") or kwargs.get("b1", "")
             )
 
         self.client = XhsClient(cookie=self.cookie, sign=sign_func)
 
-    def publish(
-        self,
-        title: str,
-        desc: str,
-        images: List[str],
-        is_private: bool = False,
-        post_time: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """发布图文笔记。"""
-        print("\n🚀 准备发布笔记（本地模式）...")
-        print(f"  📌 标题: {title}")
-        print(f"  📝 描述: {desc[:50]}..." if len(desc) > 50 else f"  📝 描述: {desc}")
-        print(f"  🖼️ 图片数量: {len(images)}")
-        print(f"  🔒 私密: {is_private}")
+    def publish(self, *, images, **params):
+        return self.client.create_image_note(files=images, **params)
 
+    def publish_video(self, **params):
+        return self.client.create_video_note(**params)
+
+
+def submit(note: dict, receipt_file: str | None):
+    cookie = load_cookie()
+    receipt = Path(receipt_file) if receipt_file is not None else None
+    if receipt and (receipt.exists() or receipt.is_symlink() or not receipt.parent.is_dir()):
+        raise ValueError("回执必须指定现有目录下的新文件，未提交")
+    # The library prints entire API responses. Suppress them even in error cases.
+    with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+        publisher = LocalPublisher(cookie)
         try:
-            with maybe_suppress_output(self.verbose):
-                result = self.client.create_image_note(
-                    title=title,
-                    desc=desc,
-                    files=images,
-                    is_private=is_private,
-                    post_time=post_time,
-                )
-
-            print("\n✨ 笔记发布成功！")
-            if isinstance(result, dict):
-                note_id = result.get("note_id") or result.get("id")
-                if note_id:
-                    print(f"  📎 笔记ID: {note_id}")
-                    print(f"  🔗 链接: https://www.xiaohongshu.com/explore/{note_id}")
-
-            return result
-        except Exception as exc:
-            error_msg = str(exc)
-            print(f"\n❌ 发布失败: {error_msg}")
-            if "sign" in error_msg.lower() or "signature" in error_msg.lower():
-                print("\n💡 签名错误排查建议：")
-                print("1. 确保 Cookie 包含有效的 a1 和 web_session 字段")
-                print("2. Cookie 可能已过期，请重新获取")
-            elif "cookie" in error_msg.lower():
-                print("\n💡 Cookie 错误排查建议：")
-                print("1. 确保 Cookie 格式正确")
-                print("2. Cookie 可能已过期，请重新获取")
-                print("3. 确保 Cookie 来自已登录的小红书网页版")
-            raise
-
-    def publish_video(
-        self,
-        title: str,
-        desc: str,
-        video_path: str,
-        cover_path: Optional[str] = None,
-        is_private: bool = False,
-        post_time: Optional[str] = None,
-        wait_time: int = 3,
-    ) -> Dict[str, Any]:
-        """发布视频笔记。"""
-        print("\n🚀 准备发布视频笔记（本地模式）...")
-        print(f"  📌 标题: {title}")
-        print(f"  📝 描述: {desc[:50]}..." if len(desc) > 50 else f"  📝 描述: {desc}")
-        print(f"  🎬 视频: {video_path}")
-        print(f"  🖼️ 封面: {cover_path or '自动使用视频第一帧'}")
-        print(f"  🔒 私密: {is_private}")
-
+            publisher.init_client()
+        except ImportError:
+            raise ValueError("请安装 xhs==0.2.13，未提交") from None
+        except Exception:  # noqa: BLE001 - provider errors may contain credentials or private content
+            raise ValueError("无法初始化 xhs 客户端，请检查依赖和登录状态，未提交") from None
+        payload = {key: value for key, value in note.items() if key != "local_schedule"}
         try:
-            create_video_note = getattr(self.client, "create_video_note", None)
-            if not callable(create_video_note):
-                raise RuntimeError('当前 xhs 库不支持视频发布，请运行: pip install "xhs>=0.2.13"')
-
-            with maybe_suppress_output(self.verbose):
-                result = create_video_note(
-                    title=title,
-                    video_path=video_path,
-                    desc=desc,
-                    cover_path=cover_path,
-                    is_private=is_private,
-                    post_time=post_time,
-                    wait_time=wait_time,
+            if "images" in payload:
+                result = publisher.publish(**payload)
+            else:
+                result = publisher.publish_video(**payload)
+        except Exception:  # noqa: BLE001 - provider errors may contain credentials or private content
+            result = None
+    note_id = (result.get("note_id") or result.get("id")) if isinstance(result, dict) else None
+    if (
+        not isinstance(note_id, str)
+        or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", note_id)
+        or result.get("success") is False
+    ):
+        raise ValueError("提交结果未知，请先到创作中心核实笔记和定时任务，勿自动重试")
+    status = "已提交定时请求" if note["post_time"] else "已提交笔记"
+    print(f"{status}，可见性和审核状态请在平台核实。笔记 ID {note_id}")
+    print(f"https://www.xiaohongshu.com/explore/{note_id}")
+    if receipt:
+        try:
+            with receipt.open("x", encoding="utf-8") as out:
+                json.dump(
+                    {"note_id": note_id, "is_private": note["is_private"], "post_time": note["post_time"]},
+                    out,
+                    ensure_ascii=False,
                 )
-
-            print("\n✨ 视频笔记发布成功！")
-            if isinstance(result, dict):
-                note_id = result.get("note_id") or result.get("id")
-                if note_id:
-                    print(f"  📎 笔记ID: {note_id}")
-                    print(f"  🔗 链接: https://www.xiaohongshu.com/explore/{note_id}")
-
-            return result
-        except Exception as exc:
-            error_msg = str(exc)
-            print(f"\n❌ 视频发布失败: {error_msg}")
-            if "sign" in error_msg.lower() or "signature" in error_msg.lower():
-                print("\n💡 签名错误排查建议：")
-                print("1. 确保 Cookie 包含有效的 a1 和 web_session 字段")
-                print("2. Cookie 可能已过期，请重新获取")
-            elif "cookie" in error_msg.lower():
-                print("\n💡 Cookie 错误排查建议：")
-                print("1. 确保 Cookie 格式正确")
-                print("2. Cookie 可能已过期，请重新获取")
-                print("3. 确保 Cookie 来自已登录的小红书网页版")
-            raise
+        except OSError:
+            print("回执保存失败，笔记已提交，请勿重复提交", file=sys.stderr)
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="将图片或 MP4 视频发布为小红书笔记",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--title", "-t", required=True, help="笔记标题（不超过20字）")
-    parser.add_argument("--desc", "-d", default="", help="笔记描述/正文内容")
-    parser.add_argument("--desc-file", default=None, help="从 UTF-8 文件读取笔记描述/正文")
-
-    content_group = parser.add_mutually_exclusive_group(required=True)
-    content_group.add_argument("--images", "-i", nargs="+", default=[], help="图文笔记的图片文件路径")
-    content_group.add_argument("--images-glob", default=None, help="使用 glob 匹配图片，会按自然序排序")
-    content_group.add_argument("--video", "-v", default=None, help="视频笔记的本地 MP4 文件路径")
-
-    parser.add_argument("--cover", default=None, help="视频封面图片；省略时自动使用视频第一帧")
-    parser.add_argument(
-        "--video-wait-time",
-        type=int,
-        default=3,
-        help="未指定封面时轮询视频第一帧的间隔秒数（默认：3）",
-    )
-    parser.add_argument("--require-image-count", type=int, default=None, help="要求图片数量必须等于该值")
-
-    visibility_group = parser.add_mutually_exclusive_group()
-    visibility_group.add_argument("--private", dest="private", action="store_true", help="设为私密笔记（默认）")
-    visibility_group.add_argument("--public", dest="private", action="store_false", help="设为公开笔记")
-    parser.set_defaults(private=True)
-
-    parser.add_argument("--post-time", default=None, help="定时发布时间（格式：2024-01-01 12:00:00）")
-    parser.add_argument("--dry-run", action="store_true", help="仅验证，不实际发布")
-    parser.add_argument("--verbose", action="store_true", help="显示底层库输出")
-    parser.add_argument("--debug-json", default=None, help="将最终发布结果写入 JSON 文件")
-    parser.add_argument("--yes", "-y", action="store_true", help="兼容旧参数；当前脚本不再交互确认")
-
-    args = parser.parse_args()
-
-    if args.cover and not args.video:
-        parser.error("--cover 只能与 --video 一起使用")
-    if args.video and args.require_image_count is not None:
-        parser.error("--require-image-count 不能用于视频笔记")
-    if args.video_wait_time < 1:
-        parser.error("--video-wait-time 必须大于等于 1")
-
-    if len(args.title) > 20:
-        print("⚠️ 警告: 标题超过20字，将被截断")
-        args.title = args.title[:20]
-
-    desc = load_desc(args.desc, args.desc_file)
-    valid_video = validate_video(args.video) if args.video else None
-    valid_cover = validate_cover(args.cover)
-    valid_images: List[str] = []
-    if not valid_video:
-        image_inputs = load_images(args.images, args.images_glob)
-        valid_images = validate_images(image_inputs)
-        if args.require_image_count is not None and len(valid_images) != args.require_image_count:
-            print(f"❌ 错误: 图片数量不符合要求：期望 {args.require_image_count}，实际 {len(valid_images)}")
-            sys.exit(1)
-
-    if args.dry_run:
-        print("\n🔍 验证模式 - 不会实际发布")
-        print(f"  📌 标题: {args.title}")
-        print(f"  📝 描述: {desc}")
-        if valid_video:
-            print(f"  🎬 视频: {valid_video}")
-            print(f"  🖼️ 封面: {valid_cover or '自动使用视频第一帧'}")
-        else:
-            print(f"  🖼️ 图片: {valid_images}")
-        print(f"  🔒 私密: {args.private}")
-        print(f"  ⏰ 定时: {args.post_time or '立即发布'}")
-        print("  📡 模式: 本地")
-        print("\n✅ 验证通过，可以发布")
+    args = parse_args()
+    note = prepare_note(args)
+    digest = preview_digest(note)
+    if args.confirm_publish is None:
+        print("本地验证通过，未读取 Cookie、未上传。请人工核对媒体内容、顺序、账号和可见性。")
+        print(json.dumps(note, ensure_ascii=False, indent=2))
+        print(f"预览摘要 SHA256 {digest}")
         return
-
-    cookie = load_cookie()
-    validate_cookie(cookie)
-
-    publisher = LocalPublisher(cookie, verbose=args.verbose)
-    publisher.init_client()
-
-    try:
-        if valid_video:
-            result = publisher.publish_video(
-                title=args.title,
-                desc=desc,
-                video_path=valid_video,
-                cover_path=valid_cover,
-                is_private=args.private,
-                post_time=args.post_time,
-                wait_time=args.video_wait_time,
-            )
-        else:
-            result = publisher.publish(
-                title=args.title,
-                desc=desc,
-                images=valid_images,
-                is_private=args.private,
-                post_time=args.post_time,
-            )
-        if args.debug_json:
-            Path(args.debug_json).write_text(
-                json.dumps(result, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
-    except Exception:
-        sys.exit(1)
+    if not re.fullmatch("[0-9a-f]{64}", args.confirm_publish) or not hmac.compare_digest(
+        args.confirm_publish, digest
+    ):
+        raise ValueError("预览摘要不匹配，请重新预览并核对授权，未提交")
+    submit(note, args.debug_json)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, UnicodeError):
+        sys.exit("无法读取本地文件，请检查文件、权限和 UTF-8 编码")
+    except ValueError as error:
+        sys.exit(str(error))
+    except KeyboardInterrupt:
+        sys.exit("已中断，如已发起提交请先核实平台状态，勿自动重试")

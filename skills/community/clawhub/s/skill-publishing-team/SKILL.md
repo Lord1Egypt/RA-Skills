@@ -2,7 +2,7 @@
 
 Authors, tests, security-scans, documents and releases installable skill packages to public registries.
 
-Version 1.0.0 · 5 roles · fingerprint `8e4197c051d50435`
+Version 1.0.0 · 5 roles · fingerprint `b1742c978abe89ef`
 
 ## Roles
 

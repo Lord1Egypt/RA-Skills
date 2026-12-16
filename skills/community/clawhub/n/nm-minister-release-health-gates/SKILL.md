@@ -2,7 +2,7 @@
 name: release-health-gates
 description: |
   Standardizes release approvals with GitHub-aware checklists and deployment gates. Use before releasing to production to verify all gates pass
-version: 1.10.3
+version: 1.10.6
 triggers:
   - release
   - github

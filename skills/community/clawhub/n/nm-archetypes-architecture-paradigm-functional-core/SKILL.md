@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-functional-core
 description: Applies Functional Core, Imperative Shell to isolate logic from side effects
-version: 1.10.3
+version: 1.10.6
 triggers:
   - architecture
   - functional-core

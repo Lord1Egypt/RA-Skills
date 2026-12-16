@@ -6,7 +6,7 @@ display_name: "大活拆小步·盯到完"
 display_name_en: "Split Big Tasks and Track to Done"
 version: 1.0.0
 license: MIT
-description: "接了大活心里没底、怕烂尾？把活拆成每步都有实物产出的小步，定好回看节奏，卡住有三条路解锁（换工具/换渠道/换形态），见到实物才算完。一套自己给自己当主管的盯守法，来自真实一人公司参谋实战。"
+description: "Break a big task into small steps with checkable outputs, set a review cadence, unblock with three detours, and track it to physical evidence — be your own supervisor."
 description_zh: "大活拆成有实物产出的小步+定回看节奏+卡点三条路解锁，自己给自己当主管盯到完。"
 description_en: "Break a big task into small steps with checkable outputs, set a review cadence, unblock with three detours, and track it to physical evidence — be your own supervisor."
 summary: "大活拆小步+回看节奏+卡点解锁，盯到见到实物才算完。"

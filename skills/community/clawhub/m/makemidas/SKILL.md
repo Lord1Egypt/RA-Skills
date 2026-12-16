@@ -1,6 +1,6 @@
 ---
 name: makemidas
-description: Generate AI images and short videos with the MakeMidas CLI (Nano Banana, GPT Image, Seedream, Flux, Seedance, Kling, Veo, Wan…), from a prompt, reference images or a first and last frame, and save them to disk; and render exact-text layouts from MakeMidas HTML templates (Open Graph / link preview images, quote cards, announcement posts, product promos, stat cards, video title cards, lower thirds) as PNG, WebP, MP4 or transparent MOV. Use when the user asks to generate, draw or render an image, illustration, photo, product shot, cover or mockup, to make an OG image, quote card, title card or lower third, to animate a picture, or to make a short video clip, and wants files on their computer; also for "生成图片", "画一张", "做个视频", "图生视频", "做封面图", "字幕条". Spends the user's MakeMidas credits; the first template images each day are free.
+description: Generate AI images and short videos with the MakeMidas CLI (Nano Banana, GPT Image, Seedream, Flux, Seedance, Kling, Veo, Wan…), from a prompt, reference images or a first and last frame, and save them to disk; and render exact-text layouts from MakeMidas HTML templates (Open Graph / link preview images, quote cards, announcement posts, product promos, stat cards, video title cards, lower thirds) as PNG, WebP, MP4 or transparent MOV; split audio into a voice track and a background track, and dub a video into another language. Use when the user asks to generate, draw or render an image, illustration, photo, product shot, cover or mockup, to make an OG image, quote card, title card or lower third, to animate a picture, to make a short video clip, to separate voices from music or noise, or to translate the speech in a video, and wants files on their computer; also for "生成图片", "画一张", "做个视频", "图生视频", "做封面图", "字幕条", "人声分离", "视频翻译". Spends the user's MakeMidas credits; the first template images each day are free.
 license: MIT
 metadata:
   openclaw:
@@ -65,6 +65,11 @@ picture; Seedance 2.5, Kling or Veo for a finished clip; Seedance with
 `--frame-mode reference` to keep faces or a product; Seedance 2.0 Mini at
 480p for a cheap video draft. Use the model the user names, and say which
 one you picked.
+
+People in a prompt are as the user describes them. Where their looks are
+left open: attractive young adults, about 20 to 30, fresh and natural, with
+clear, smooth skin, each with a look of their own (heritage, hair, clothes);
+no wrinkles, acne or "skin texture" nobody asked for.
 
 ## 4. Generate
 
@@ -149,7 +154,32 @@ makemidas html card.html --css card.css --size og --json   # the user's own HTML
 In ChatGPT, Claude or another MCP client, `list_templates`,
 `render_template_image` and `render_template_video` do the same.
 
-## 6. Use the result
+## 6. Split audio, dub videos
+
+With CLI 0.13.0 or later:
+
+```bash
+makemidas estimate separate interview.mp3 --json
+makemidas separate interview.mp3 --max-credits 20 --json
+makemidas models bytedance/seed-audio-1.5-dub --json     # its languages
+makemidas estimate dub demo.mp4 --language zh --json
+makemidas dub demo.mp4 --language zh --max-credits 100 --json
+```
+
+- `separate` saves two MP3s, `…-voice.mp3` (speech and singing) and
+  `…-background.mp3` (music, effects, ambience), from an MP3, WAV, M4A, AAC
+  or OGG. Copyrighted songs are refused and refunded.
+- `dub` translates the speech in an MP4 or MOV on its original timing and
+  keeps the voices, music and effects. `--language` is required. Words on
+  screen are not translated. You cannot hear the result: ask the user, or
+  someone who speaks the language, to check it.
+- Both take up to 50 MB and 5 minutes and are priced per minute of the
+  file, by the second, with a minimum. A dub costs several times what a
+  split does: say the price and get a yes first.
+- Use only recordings the user has the rights to, and dub a person's voice
+  only with their consent.
+
+## 7. Use the result
 
 Look at the result before handing it over: open each saved image and check
 it against the request (the subject, any text spelled exactly, faces and
@@ -186,8 +216,8 @@ downloads one again.
   bug|quality --generation <id>` (`quality` needs CLI 0.6.0; older CLIs take
   `other`), and say in one line that you did; skip it when the user says not
   to.
-- Don't generate images of real people without their consent, or content the
-  user would not want stored in their MakeMidas account.
+- Don't generate images or voices of real people without their consent, or
+  content the user would not want stored in their MakeMidas account.
 - Never print, log or copy tokens, `MAKEMIDAS_API_KEY` or the credentials
   file (`~/.config/makemidas/credentials.json`).
 - In ChatGPT, Claude or another MCP client, the MakeMidas MCP server

@@ -7,7 +7,7 @@
 ## 已确认的请求合同
 
 - Endpoint：`POST https://api.huifu.com/v2/merchant/basicdata/query`；顶层使用 `sys_id`、`product_id`、`sign`、`data`。
-- 官网更新时间 `2026-11-03`；本地活动快照 `2026-11-09`；原文 SHA-256：`3fb7115e030937181c3040f8d57c16ce8b44aa75fb78849d950af8816fc0a918`。
+- 官网更新时间 `2026-11-03`；本地活动快照 `2026-12-07`；原文 SHA-256：`3fb7115e030937181c3040f8d57c16ce8b44aa75fb78849d950af8816fc0a918`。
 - 请求与响应 602 个具名路径（含父容器；请求7、响应595）的类型、长度、Y/N/C 和官方说明见 `merchant-onboarding-complete-field-catalog.md` 的“商户详细信息查询”；本页的字段白名单策略不能替代完整目录。
 - `data` 必填新的 `req_seq_id:String(32)`（当天同商户唯一）、`req_date:String(8)`（`yyyyMMdd`、北京时间）、目标 `huifu_id:String(18)`；高风险约束见 `merchant-onboarding-field-contracts.md`。
 - 响应可能覆盖主体、证照、图片、结算卡、结算/取现、协议、渠道配置和账户资料；按查询目的字段白名单读取，禁止沉淀完整响应表或完整原文。
@@ -55,4 +55,4 @@
 | `response.data.qry_union_conf.switch_state` | 功能开关 | `String` | `1` | `Y` | 条件与完整原文见对应完整目录 |
 | `response.data.qry_wx_conf_list[].switch_state` | 功能开关 | `String` | `1` | `Y` | 条件与完整原文见对应完整目录 |
 
-本轮来源复核：2026-11-09；官方最近更新2026-11-03；SHA-256：`3fb7115e030937181c3040f8d57c16ce8b44aa75fb78849d950af8816fc0a918`；<https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_shxxxxcx_kyc.md>。
+本轮来源复核：2026-12-07；官方最近更新2026-11-03；SHA-256：`3fb7115e030937181c3040f8d57c16ce8b44aa75fb78849d950af8816fc0a918`；<https://paas.huifu.com/partners/api/doc/shgl/shjj/api_shjj_shxxxxcx_kyc.md>。

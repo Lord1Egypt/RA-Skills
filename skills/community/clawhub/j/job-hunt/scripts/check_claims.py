@@ -96,6 +96,7 @@ import unicodedata
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import journal
 import paths
+from fs_paths import ensure_directory
 
 GATE = "check_claims"
 FINGERPRINT = "master-fingerprint.json"
@@ -201,6 +202,7 @@ _STATUS_TOKENS = frozenset("""
     preparation preparing
     partial incomplete unfinished discontinued withdrawn paused deferred
     expired lapsed revoked suspended provisional candidate coursework audited
+    student doctorand doktorand promovendus
     self-taught taught beginner basic elementary intermediate conversational
     a1 a2 b1 b2 c1 c2 n1 n2 n3 n4 n5
     bearbeitung voraussichtlich laufend geplant angestrebt abgebrochen
@@ -231,6 +233,11 @@ _STATUS_CJK = (
     "재학", "재학중", "예정", "졸업예정", "수료", "중퇴", "이수중", "만료",
     "초급", "기초", "준비",
 )
+# Status words too short or too common to match by containment, so they count
+# only as a whole dropped token: 生 ("博士生" -> "博士" upgrades a PhD student to a
+# PhD) would otherwise make 生物 a status, and 과정 ("박사과정 수료" -> "박사")
+# would make every 교육과정 one.
+_STATUS_CJK_EXACT = frozenset(("生", "候选人", "候選人", "과정"))
 # A publication's status, whose removal turns a paper nobody has accepted into a
 # published one: "Deep cine recon. NeurIPS 2025 (under review)" → "Deep cine
 # recon. NeurIPS 2025" came back `sourced`. Only the words pointing that way —
@@ -397,6 +404,13 @@ _LEADING_ARTICLES = frozenset("the de het".split())
 
 # Scripts written without word delimiters. See `phrase_in`.
 _UNSEGMENTED_RE = re.compile(r"[฀-๿　-鿿가-힯豈-﫿]")
+_HANGUL_RE = re.compile(r"[\uac00-\ud7af]")
+# Korean separates words with spaces but glues a particle to the word before it
+# ("자바와 스프링으로"). A purely Korean term matches a whole token, or a token that
+# is the term plus one of these particles, so 자바 is sourced by 자바와 and not by
+# 자바스크립트 (JavaScript).
+_KO_PARTICLES = ("은", "는", "이", "가", "을", "를", "와", "과", "의", "에", "에서",
+                 "으로", "로", "도", "만", "까지", "부터", "에게", "이나", "나")
 
 # A delimited stretch of a leaf: "(in progress)", ", in progress", " — B1". The
 # characters are ones normalize_term turns into spaces anyway, so splitting on
@@ -440,6 +454,15 @@ def phrase_in(term, text) -> bool:
     t = normalize_term(term)
     if not t:
         return False
+    if _HANGUL_RE.search(t) and not _UNSEGMENTED_RE.search(_HANGUL_RE.sub("", t)):
+        wanted, have = _token_list(term), _token_list(text)
+        n = len(wanted)
+
+        def same(tok, want):
+            return tok == want or any(tok == want + p for p in _KO_PARTICLES)
+        return bool(n) and any(
+            have[i:i + n - 1] == wanted[:-1] and same(have[i + n - 1], wanted[-1])
+            for i in range(len(have) - n + 1))
     if _UNSEGMENTED_RE.search(t):
         return t in normalize_term(text)
     wanted, have = _token_list(term), _token_list(text)
@@ -451,7 +474,8 @@ def _is_status(token, publication=False) -> bool:
     if publication and (token in _PUBLICATION_STATUS_TOKENS
                         or any(w in token for w in _PUBLICATION_STATUS_CJK)):
         return True
-    return token in _STATUS_TOKENS or any(w in token for w in _STATUS_CJK)
+    return (token in _STATUS_TOKENS or token in _STATUS_CJK_EXACT
+            or any(w in token for w in _STATUS_CJK))
 
 
 def _is_ignorable(token) -> bool:
@@ -806,10 +830,17 @@ def _relate(term, leaf, family=None):
         return (TRUNCATED, None) if phrase_in(term, leaf) else (None, None)
     if normalize_term(term) == normalize_term(leaf):
         return SOURCED, None
-    if not phrase_in(term, leaf):
+    # Korean ranks and statuses glue onto the word (부사장, 박사과정), so a
+    # dropped qualifier is looked for by containment even where phrase_in, which
+    # matches whole Korean words, does not source the term.
+    korean_inside = (_HANGUL_RE.search(normalize_term(term))
+                     and normalize_term(term) in normalize_term(leaf))
+    if not (phrase_in(term, leaf) or korean_inside):
         return None, None
     dropped = dropped_qualifier(term, leaf, family)
-    return (QUALIFIER, dropped) if dropped else (SOURCED, None)
+    if dropped:
+        return QUALIFIER, dropped
+    return (SOURCED, None) if phrase_in(term, leaf) else (None, None)
 
 
 def relation(term, leaf, family=None):
@@ -1185,7 +1216,7 @@ def main(argv=None) -> int:
             return 2
         master = pathlib.Path(args.master).resolve()
         digest = journal.sha256_file(master)
-        ws.mkdir(parents=True, exist_ok=True)
+        ensure_directory(ws, parents=True)
         fp_path.write_text(json.dumps({
             "path": str(master), "sha256": digest,
             "mtime_ns": master.stat().st_mtime_ns}, indent=2) + "\n", encoding="utf-8")

@@ -1,0 +1,76 @@
+{
+  "id": "regional-02",
+  "category": "regional",
+  "title": "温州人一生要守护的东西……",
+  "source_url": "https://www.xiaohongshu.com/explore/6abde42f000000000202a220",
+  "snapshot_date": "2026-10-19",
+  "detail_fetched": true,
+  "title_from_detail": "温州人一生要守护的东西……",
+  "declared_image_count": 5,
+  "declared_video_count": 0,
+  "images": [
+    {
+      "source_index": 1,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg325pe03pd4qg05pt7asv3lu7pdboquoo",
+      "status": "saved",
+      "width": 576,
+      "height": 843,
+      "format": "webp",
+      "path": "assets/cases/regional-02/page-01.webp",
+      "bytes": 48138,
+      "sha256": "bdbb15021f85b7059051b72a4f690e03836c78e2fbe15cdf9224a2acb1f4fe75"
+    },
+    {
+      "source_index": 2,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325p47bab5g4g5pt7asv3lu7p99n4s78",
+      "status": "saved",
+      "width": 576,
+      "height": 843,
+      "format": "webp",
+      "path": "assets/cases/regional-02/page-02.webp",
+      "bytes": 39058,
+      "sha256": "25d944dc4fb20bc938c1eaed029d4db741b6682dd941f91a7dd3140dc75aa511"
+    },
+    {
+      "source_index": 3,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325p47bab5g005pt7asv3lu7pm8lvp98",
+      "status": "saved",
+      "width": 576,
+      "height": 843,
+      "format": "webp",
+      "path": "assets/cases/regional-02/page-03.webp",
+      "bytes": 37470,
+      "sha256": "92b328ff3108939e5f3ec2e6a32c1cc94c3f0df99a4cf9d27b08800249fea651"
+    },
+    {
+      "source_index": 4,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g2sg325pe03pd4qig5pt7asv3lu7p8k1o5og",
+      "status": "saved",
+      "width": 576,
+      "height": 843,
+      "format": "webp",
+      "path": "assets/cases/regional-02/page-04.webp",
+      "bytes": 71776,
+      "sha256": "69527a832ab5cce36fac259bc5d9ec51f043815582739adc8dedb62026857a98"
+    },
+    {
+      "source_index": 5,
+      "source_url": "https://sns-i11.rednotecdn.com/1040g008325p47bab5g205pt7asv3lu7p0kib2ug",
+      "status": "saved",
+      "width": 576,
+      "height": 843,
+      "format": "webp",
+      "path": "assets/cases/regional-02/page-05.webp",
+      "bytes": 49412,
+      "sha256": "91edda093d75fdb089194fbd020cac5d15197b4ceb52d63893cb3380900f1c16"
+    }
+  ],
+  "videos": [],
+  "screenshot": {
+    "path": "assets/cases/regional-02/source-screenshot.png",
+    "status": "saved",
+    "bytes": 407558
+  },
+  "frames": [],
+  "visual_review_scope": "已查看原文及首图概览；生产时仍需查看所选全部参考内页/关键帧。"
+}

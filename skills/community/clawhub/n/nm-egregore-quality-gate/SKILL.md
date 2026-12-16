@@ -2,7 +2,7 @@
 name: quality-gate
 description: |
   Orchestrates the QUALITY pipeline stage for egregore work items, running code review, unbloat, and test updates
-version: 1.10.3
+version: 1.10.6
 triggers:
   - egregore
   - quality

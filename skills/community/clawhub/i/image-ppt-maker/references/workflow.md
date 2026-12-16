@@ -10,10 +10,10 @@ Parse the user's request and collect missing key details:
 - presentation goal: what the audience should understand, believe, decide, or do;
 - audience: executives, customers, internal team, review panel, investors, or another group;
 - duration and approximate slide count; use the duration as the total speaking-time budget for the final script;
-- information density: high, medium, or low;
-- preferred visual style or reference material;
+- any information density preference or fixed target for specific pages;
+- requested content mode or writing tone, preferred visual style, and any reference material;
 - source material, facts, data, cases, and constraints;
-- output language and tone;
+- output language;
 - whether to reserve a small LOGO area in the upper-left or upper-right corner, or no LOGO area;
 - any content that must not be invented.
 
@@ -21,11 +21,9 @@ If the user is unsure, recommend practical defaults:
 
 - duration: 10 minutes;
 - slide count: 8-12 pages;
-- information density: medium;
-- style: clean McKinsey-style consulting deck with restrained color, strong hierarchy, and chart-like logic.
 - LOGO area: no reserved LOGO area unless the user asks; if they want it, recommend a small upper-right area for corporate decks and upper-left for brand-led decks.
 
-Then summarize the brief, including the LOGO-space decision, and ask: "以上需求和假设是否需要修改？确认后我会生成总纲和分页大纲。"
+Select the content mode using the [content mode criteria](../SKILL.md#content-modes). The baseline is high for formal reporting and medium for McKinsey-style. Explain in the brief that [page density](visual-design.md#plan-the-whole-deck) varies with content and defaults to half a level higher on all pages except the cover. Record explicit density targets and the LOGO-space decision. Ask "以上需求、内容写法和假设是否需要修改？确认后我会生成总纲和分页大纲。"
 
 ## 2. Research and outline
 
@@ -33,8 +31,8 @@ Use the user's source material first. If internet research is requested or requi
 
 Create:
 
-- master outline: core answer, main logic chain, issue tree, and section flow;
-- page-by-page outline: one page per slide, with complete logic notes and a suggested speaking-time allocation. Allocate the total speaking time across pages according to message importance and complexity; keep the sum aligned with the confirmed duration.
+- A master outline using the selected mode's guide, either [formal reporting](formal-report-outline.md) or [McKinsey-style](mckinsey-outline.md).
+- A page-by-page outline with purpose, final information density, [composition and reading order](visual-design.md#choose-an-exhibit), and suggested speaking time. In each `visualIdea`, describe what to draw and what readers can see from it. Check the sequence of body visuals before drafting prose. Apply the half-level increase once, counting visual evidence and labels. Allocate time by importance and complexity. Match the confirmed duration.
 
 Ask: "这个总纲和分页大纲是否需要调整？确认后我会拓展每页内容。"
 
@@ -42,54 +40,25 @@ Ask: "这个总纲和分页大纲是否需要调整？确认后我会拓展每�
 
 After the user approves the master outline and page-by-page outline, expand the content before prompt writing.
 
-For each slide, produce:
-
-- expanded content: richer explanation of the page's message, evidence, implications, and examples;
-- example ideas: practical examples, analogies, or mini-scenarios that make the point concrete;
-- visual emphasis: what the generated image should make most obvious;
-- speaking hints: brief notes that may help final speaker-note writing later, but do not output the final talk track yet.
+Expand each slide using its mode guide. Draft direct labels and callouts for the planned visual first, then add only the explanation still needed on screen. Show the exact `visibleCopy` separately from supporting evidence and notes on layout. Place required source attributions, assumptions, definitions and qualifications in the visible copy now. For formal reports retain the reporting scope and status. For McKinsey-style decks develop the supporting logic and examples separately.
 
 Do not output the final speaker notes in this stage. Final notes must be written after image generation and HTML assembly, using the approved outline and the final generated images.
 
-Ask: "拓展后的内容、例子和视觉重点是否需要调整？确认后我会先和你确认图片风格，再生成每页的 image-2 提示词。"
+Check the [whole sequence](visual-design.md#plan-the-whole-deck) before asking for content approval. On each body page, point to the evidence that answers the page's question. Preserve key comparisons, denominators and causes when shortening. Assign each fact a single home in the text, diagram or table. Confirm the layout can accommodate the copy at normal weight and size. Ask "拓展后的页面内容和视觉重点是否需要调整？确认后我会和你确定视觉风格。"
 
 ## 4. Confirm visual style
 
-Before writing image-2 prompts, ask the user what visual style they want. Recommend options based on the context instead of using a fixed list.
-
-Common options include:
-
-- 培训风：更亲和，结构清楚，适合课程、工作坊、内部分享；
-- 汇报风：更克制、专业、结论先行，适合管理层汇报和项目汇报；
-- 培训插画风：在清晰的咨询式结构中加入友好人物、课堂/工作场景、轻量叙事插画和统一笔触，适合课程、工作坊、内部分享；
-- 插画叙事风：用连续出现的角色、场景和视觉隐喻讲清问题变化，搭配少量结构化图形，适合传播、培训、文化和用户故事类主题；
-- 汇报插画风：保持结论先行和克制留白，用少量高质量场景插画解释复杂概念，适合管理层汇报中需要提升亲和力的主题；
-- 多图形：更多框架图、流程图、矩阵、图表，适合战略、经营、方案类主题；
-- 科技感：更适合 AI、数字化、产品技术主题；
-- 品牌简洁风：留白更多，适合客户沟通、品牌展示、对外路演。
-
-Recommend 2-4 options that fit the user's topic, audience, duration, and information density, then ask: "你更倾向哪种图片风格？确认后我会把这个风格锁定到整套 image-2 提示词中。"
+Recommend 2–4 [visual directions](visual-design.md#establish-the-visual-direction) suited to the audience, content and viewing conditions. Use the same representative body slide for each option. Describe the subject, viewpoint or diagram geometry, scale, and how the treatment carries to other pages. Recommend one with a reason. Preserve the confirmed content mode and apply only authorized reference or brand elements. Ask "你更倾向哪种视觉风格？确认后我会直接批量生成整套图片。"
 
 ## 5. Write image-2 prompts
 
-Before writing per-page prompts, define one deck-wide style lock. Apply it to every prompt.
+Save the approved design in [the slide plan](image-2-prompts.md#record-the-approved-design). Carry each planned scene, diagram and proportional chart into `illustration`, `diagram` and `chartScale` respectively. Preserve orientation, relative sizes, emphasis and approved text. Check that each body-page focus identifies a figure, comparison, relationship or action.
 
-For each slide, write one self-contained image-2 prompt that includes:
-
-- shared style lock;
-- single-slide 16:9 instruction;
-- LOGO-space instruction if the user requested one;
-- page logic;
-- expanded content and speaker-note intent where useful;
-- the thought and content this page should express, including recommended title, key messages, labels, and emphasis;
-- composition and visual structure;
-- negative constraints.
-
-Do not show the prompt set for approval and do not ask whether the prompts need changes. Once the approved page content and style lock are available, proceed directly to batch image generation.
+Run the [composer and verification commands](image-2-prompts.md#compose-and-send) before launching image calls. An existing prompt file alone does not establish a successful run. Fix plan errors internally and proceed directly to the batch after verification.
 
 ## 6. Batch-generate images
 
-Generate exactly one 16:9 image per slide with image-2.
+Generate the full set with image-2 using the complete prompt for each page. Keep exactly one final 16:9 image per slide. On interruption, [recover the original prompts](image-2-prompts.md#resume-and-revise) and generate only outstanding pages.
 
 Generation may take many minutes. When generating several pages in parallel or in a batch:
 
@@ -97,7 +66,7 @@ Generation may take many minutes. When generating several pages in parallel or i
 - keep the original generation task running and wait for its final return/completion signal;
 - monitor completed files or returned images without launching a second batch;
 - preserve already completed pages and report the current count when progress is available;
-- retry only after explicit failure, confirmed timeout, or confirmed missing/corrupt output after the task has ended.
+- retry only after explicit failure, confirmed timeout, or a post-completion check confirming missing, corrupt, or visibly defective output.
 
 Never claim that a batch failed merely because it has been quiet for a while. Never start a duplicate batch while the original task may still be producing images.
 
@@ -113,7 +82,7 @@ If local saving is not supported by the active image tool, explain the limitatio
 
 The ordered filename is for storage and HTML sequencing only. It must never be rendered inside the slide image. Do not put slide numbers, page numbers, sequence labels, numeric badges, or file names in the title, footer, corner, diagram, timeline, or any other visible area unless the user explicitly requires a number as part of the page content.
 
-After all images are complete, present their paths or previews for a dedicated image review. Ask: "图片已生成。是否有页面需要修改？确认最终图片后，我会组装 HTML 播放器并生成逐页讲稿。"
+Inspect all images using the [visual review](visual-design.md#review-the-finished-deck) in both modes. Before presenting, repair verified rendering defects with the approved copy and style. Recompose and verify the affected prompt, regenerate just that slide and inspect the replacement. Confirm any necessary changes to approved content or page splits first. Present the complete sequence with any unresolved defects or unchecked data identified by page. Ask "图片已生成。是否有页面需要修改？确认最终图片后，我会组装 HTML 播放器并生成逐页讲稿。"
 
 Do not assemble HTML or write final speaker notes until the user explicitly approves the images. If the user requests image changes, regenerate only the affected pages where possible, then return to this image-review gate.
 
@@ -123,7 +92,7 @@ After the user approves the final local slide images, automatically:
 
 - create an output folder with `index.html` and `assets/`;
 - copy or reference the final slide images in order as `assets/slide-01.png`, `assets/slide-02.png`, etc.;
-- generate a full-viewport 16:9 player modeled after `C:\project\img-ppt\ai-course-html\index.html`;
+- generate a full-viewport 16:9 player with the bundled script;
 - include previous/next buttons, click zones, keyboard navigation, progress display, and fullscreen support;
 - keep each image inside a 16:9 frame with `object-fit: contain`;
 - do not alter the slide images while assembling the HTML.
@@ -150,7 +119,7 @@ For every slide, provide:
 - `exampleLines`: examples, analogies, or mini-scenarios woven into the script where they improve clarity;
 - `transition`: a conversational bridge to the next page.
 
-Speaker notes should sound like a person presenting to the target audience. Write enough natural spoken content to fill each page's target duration at a normal pace: approximately 180-240 Chinese characters per minute for Chinese, or 120-150 words per minute for English; adapt for the target language and the user's requested pace. Use short sentences, warm phrasing, and concrete examples. Include natural pauses, emphasis, and transitions where useful. Avoid report-style prose, slogans, stiff corporate language, terse bullet-point notes, and mechanically reading every visible word on the slide.
+Speaker notes should sound like a person presenting to the target audience. Write enough natural spoken content to fill each page's target duration at a normal pace: approximately 180-240 Chinese characters per minute for Chinese, or 120-150 words per minute for English; adapt for the target language and the user's requested pace. Use short sentences, natural transitions, and concrete examples where useful. For formal reporting, use measured spoken phrasing and explain the context, work completed, and results or current status as relevant. Avoid slogans, stiff corporate language, terse bullet-point notes, and mechanically reading every visible word on the slide.
 
 Ask at the end: "已生成图片、HTML 播放器和逐页讲稿。是否有页面、HTML 播放效果或讲稿需要调整？"
 
@@ -158,19 +127,19 @@ Ask at the end: "已生成图片、HTML 播放器和逐页讲稿。是否有页�
 
 ### Mandatory single-page revision loop
 
-Whenever the user requests any later change to one page, run this loop every time, including for small copy, layout, emphasis, example, data, or image corrections:
+Use this loop for subsequent user requests, including small copy, layout, emphasis, example, data, or image corrections. Internal repairs that restore an image to its approved design before presentation follow step 6.
 
 1. Identify the target page and clarify the requested outcome, required facts, constraints, and unchanged elements. Ask only for missing information.
-2. Reuse the approved deck brief, LOGO decision, surrounding storyline, and complete deck-wide style lock. Do not repeat visual-style confirmation unless the user explicitly requests a style change.
-3. Rebuild that page's page-by-page outline fields: conclusion-style title, key question, governing thought, supporting logic, visual idea, so what, transition, and speaking-time allocation.
-4. Rebuild that page's expanded content, examples, labels, visual emphasis, and any factual constraints.
+2. Reuse the approved deck brief, content mode, LOGO decision, surrounding outline, and complete deck-wide style lock. Do not repeat visual-style confirmation unless the user explicitly requests a style change.
+3. Rebuild that page's outline using the selected mode's fields. Reuse its final density unless the user changes it or the page's role changes. Revisit its layout and speaking time without changing other pages.
+4. Rebuild that page's expanded content, labels, visual emphasis, and factual constraints using the same guide. Preserve required on-slide wording in formal reporting and revisit the logic and examples in McKinsey-style decks.
 5. Present the consolidated revised page content to the user and ask: "这页修改后的逻辑、内容和视觉重点是否确认？确认后我会直接生成该页图片。"
-6. Only after explicit content approval, rebuild the page's image prompt internally with the existing style lock. Do not show or ask the user to approve the prompt.
-7. Generate only the affected page image, preserve all other approved images, and present the new image for review.
+6. After explicit content approval, update the page in the [saved plan and prompt set](image-2-prompts.md#resume-and-revise) using the original shared style. Keep the prompt internal.
+7. Generate only the affected page image and preserve the other approved images. Apply the same post-generation checks before presenting the new image for review.
 8. If the user requests another change to that page, restart this loop before generating again. Do not patch or regenerate the image directly from the latest feedback.
 9. After the revised image is approved, regenerate the HTML and affected final speaker notes if those downstream artifacts already exist.
 
-- Requirement edits require revising the outline, prompts, and images.
+- Requirement edits, including a change of content mode, require revising the affected outline, expanded content, prompts, images, HTML, and final speaker notes.
 - Outline edits require revising affected expanded content, prompts, images, HTML, and final speaker notes.
 - Final speaker-note edits require revising prompts only if visible text, page logic, or visual emphasis changes.
 - Style edits require revising all prompts, images, HTML, and final speaker notes unless the user limits the change to specific pages.

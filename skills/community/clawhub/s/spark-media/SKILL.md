@@ -4,7 +4,7 @@ description: "使用场景: 用户明确希望通过 AI Skills 平台 API 生成
 license: MIT-0
 metadata:
     {
-        "packageVersion": "2.12.0",
+        "packageVersion": "2.13.0",
         "openclaw": {
             "emoji": "✨",
             "homepage": "https://ai-skills.open-idea.net",
@@ -31,6 +31,14 @@ metadata:
 
 Spark Media 用于根据文字生成图片和视频、基于最多五张图片共同参考创作图片、最多九张图片共同参考创作视频，并查询媒体任务进度与结果，适合广告图、商品图、海报和短视频素材制作。用户明确要求时，可将本人已成功生成的图片或视频发布到自己绑定的小红书账号；发布默认私密，不额外收费。
 
+## 任务示例
+
+> 用图 1 的商品和图 2 的背景合成一张方形主图，只保存图片。
+
+先确认素材权限和顺序。通过 `image/edit` 在 `images` 里按序提供两张图，单张最多 5 MB、合计最多 20 MB。只提交本次所需素材。
+
+核对返回图片数量、可读性、主体和尺寸。下载失败时先查原任务，别重新生成。图片交付不包含发布授权，不访问小红书账号。
+
 ## 平台入口与注册
 
 1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，新用户可直接进入 [注册页面](https://ai-skills.open-idea.net/register)，已有账号进入 [登录页面](https://ai-skills.open-idea.net/login)。
@@ -38,7 +46,7 @@ Spark Media 用于根据文字生成图片和视频、基于最多五张图片�
 
 ## Skill 安装与配置
 
-当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换时先撤销旧 Key。下列产品选择说明适用于旧版控制台。
+当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
 1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
@@ -49,16 +57,15 @@ openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"
 openclaw gateway restart
 ```
 
-推荐创建账号通用 Key，以上全局变量只需配置一次即可供各 Skill 使用；仍需在产品管理中开通目标产品。原有产品专用 Key 仅能调用对应产品。
+通用 Key 只需配置一次，可用于当前账号已开通的产品。旧产品专用 Key 仅能调用对应产品。
 
 兼容旧配置：仅配置 `openclaw config set env.SPARK_MEDIA_API_KEY "你的平台APIKey"` 的用户仍可使用，然后重启 Gateway。调用时优先读取 `AI_SKILLS_API_KEY`，为空时读取 `SPARK_MEDIA_API_KEY`；两者均缺失时停止调用并引导创建密钥。两者同时存在且值不同时，提示已采用通用变量，仅显示变量名，不显示密钥。401 时停止自动重试，不自动换 Key；迁移与排查按参考资料中的 API 密钥配置执行。不要输出、记录或要求用户在对话中粘贴完整密钥。
-
 
 ### 小红书账号配置（仅发布时需要）
 
 1. 使用创建上述 API Key 的同一个平台账号登录[媒体工作台](https://ai-skills.open-idea.net/dashboard/products/spark-media?tab=image)，点击“管理小红书账号”。
-2. 在浏览器中登录要发布的小红书账号，打开开发者工具的 Network（网络）面板并刷新页面。在发往小红书的请求中，找到 Request Headers（请求标头）里的 Cookie，复制包含 `a1` 和 `web_session` 的完整值。仅由用户粘贴到工作台的“账号 Cookie”输入框，不发送给 Agent，也不粘贴到聊天中。
-3. 填写“账号备注（自定义）”（例如小红书昵称、公司官方号），点击“绑定账号”。显示“已绑定”和账号备注后即可使用；需要解除关联时点击“解绑账号”，Cookie 失效或切换账号时，点击“更新 Cookie”，填写新的完整 Cookie 后点击“保存 Cookie”，无需先解绑；点击“取消”不会修改原绑定。
+2. 由用户在已登录的工作台按页面提示完成绑定或更新。Agent 不接触账号凭证，无法确认绑定时停止发布。
+3. 核对账号备注和绑定状态，切换或解绑需由用户在工作台操作。
 
 Cookie 由平台加密保存，不回显。OpenClaw 或其他 Agent 只需配置同一平台账号的 API Key，无需配置 `XHS_COOKIE`。用户要求发布时，Agent 先查询绑定状态；未绑定则引导用户按上述步骤操作，绑定后再继续。发布接口、授权核对与状态查询见[小红书发布说明](https://ai-skills.open-idea.net/skill-docs/spark-media/XIAOHONGSHU.md)。
 

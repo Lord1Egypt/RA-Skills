@@ -7,7 +7,7 @@
 ## 接口与字段面
 
 - Endpoint：`POST https://api.huifu.com/v2/user/basicdata/ent`。
-- 快照更新时间：官网 `2026-10-21`，本地冻结 `2026-11-09`；原文 SHA-256：`9ae70289683601611a7e9e675c382778e8447b48786ded16a345460ab630c476`。
+- 快照更新时间：官网 `2026-10-21`，本地冻结 `2026-12-07`；原文 SHA-256：`9ae70289683601611a7e9e675c382778e8447b48786ded16a345460ab630c476`。
 - 共43个字段路径：请求36、同步响应7、异步0。完整路径、类型、长度、必填性和说明读取 `user-onboarding-complete-field-catalog.md`。
 - 请求业务 `data` 不包含 `huifu_id`、`upper_huifu_id` 或异步地址；不得为请求头或 SDK 填充虚构字段。
 

@@ -1,0 +1,179 @@
+{
+  "note": "真实开源项目回归基线：11 个项目 / 8 种技术栈（Node(Express/Fastify/Next)、Python(FastAPI/Flask)、Go、Rust、Java、Vue3、微信小程序）。锁的是「检查结论」，不是上游内容：上游 commit 天天变，所以 commit 只作参考记录，不一致只告警；project 类型、阻塞项集合、必改未验证数必须一致。用 --update 重记基线。2026-12-09 的关键状态：11 个项目 requiredUnverified 全部为 0（此前 3 个永远未验证，原因都不是项目有问题——yarn 未装、bun 未装、pnpm 走 npmmirror 而镜像不实现审计端点）。残留 6 个阻塞都是真问题：commerce 10 high、fastapi-template 8 high + 跟踪 .env、nextjs 25 high、vben 75 high + 跟踪 .env。本文件同时是误报校准记录：首轮 5 个阻塞里 2 个是纯误报（test_password 被判真实凭据、小程序示例合集被按提审必拒判死）已修，2 个 .env 跟踪是刻意保守设计（变异测试 lock-env-tracking 锁着），1 个 commerce 依赖漏洞是真的。",
+  "recordedAt": "2026-12-09",
+  "skillVersion": "2.0.1",
+  "environment": {
+    "node": ">=18",
+    "needsNetwork": true,
+    "why": "dep-doctor 的 audit 要访问 registry。无网络时本脚本判 skip，不判漂移。"
+  },
+  "cases": [
+    {
+      "id": "fastify-demo",
+      "repo": "https://github.com/fastify/demo.git",
+      "stack": "Node/Fastify",
+      "commitAtRecord": "895908e",
+      "projectType": "node",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "版本管理",
+        "编码规范"
+      ],
+      "why": "Fastify 官方示例。.env.example 里 MYSQL_PASSWORD=test_password 曾被判「模板残留真实值」——占位值识别补 test_/demo_/sample_ 前缀后转绿。依赖审计走 npm（本机已装）。"
+    },
+    {
+      "id": "vercel-commerce",
+      "repo": "https://github.com/vercel/commerce.git",
+      "stack": "Node/pnpm monorepo",
+      "commitAtRecord": "f7521d5",
+      "projectType": "node",
+      "blocking": [
+        "依赖健康度"
+      ],
+      "requiredUnverified": 0,
+      "exitCode": 1,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "pnpm-lock 项目，dep-doctor 的照妖镜：旧代码调 npm audit 报 requires an existing lockfile，永远未验证；修好后报出 10 high / 5 moderate，是基线里最稳定的真实缺陷。也是缓存收益最大的一个（audit 15s → 命中缓存 0.16s）。"
+    },
+    {
+      "id": "expressjs-express",
+      "repo": "https://github.com/expressjs/express.git",
+      "stack": "Node 库",
+      "commitAtRecord": "43fca52",
+      "projectType": "node",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "配置管理"
+      ],
+      "why": "库类项目（有 main/bin/files）、用 <picture> 做 logo、README 无文字 H1。旧 readme-check 把这三件全判必改。"
+    },
+    {
+      "id": "pallets-flask",
+      "repo": "https://github.com/pallets/flask.git",
+      "stack": "Python 库",
+      "commitAtRecord": "49943b5",
+      "projectType": "python",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "CI/CD",
+        "版本管理"
+      ],
+      "why": "Python 项目，依赖审计不适用；教程代码 password = request.form[...] 曾被硬编码密码规则误报 2 条高危。"
+    },
+    {
+      "id": "fastapi-template",
+      "repo": "https://github.com/fastapi/full-stack-fastapi-template.git",
+      "stack": "Python+React",
+      "commitAtRecord": "a79cf1c",
+      "projectType": "node",
+      "blocking": [
+        "Git 规范",
+        "依赖健康度"
+      ],
+      "requiredUnverified": 0,
+      "exitCode": 1,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "FastAPI 官方全栈模板，跟踪无密钥的 .env 作默认值模板 → git-check 保守判阻塞（Git 历史可能含密钥），措辞已区分「模板可用」与「历史有风险」。依赖侧：项目用 bun 但本机没装，2026-12-09 起改走 OSV 兜底，查出 8 个高危（1 critical），不再报未验证。"
+    },
+    {
+      "id": "gin-gonic-gin",
+      "repo": "https://github.com/gin-gonic/gin.git",
+      "stack": "Go",
+      "commitAtRecord": "eb4d4b5",
+      "projectType": "go",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "Go 项目。验证按项目类型裁剪忽略清单（不要求 node_modules/.env）、readme 识别 go get/install、ci-check 跳过 Go 的安装依赖步骤。"
+    },
+    {
+      "id": "tokio-rs-axum",
+      "repo": "https://github.com/tokio-rs/axum.git",
+      "stack": "Rust",
+      "commitAtRecord": "d88cac2",
+      "projectType": "rust",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "Rust 项目。验证 Cargo.toml 识别、examples 目录自签名证书降级、Rust 库（无 src/main.rs）判定、monorepo 占位根 README 降级。"
+    },
+    {
+      "id": "spring-petclinic",
+      "repo": "https://github.com/spring-projects/spring-petclinic.git",
+      "stack": "Java",
+      "commitAtRecord": "1a87d29",
+      "projectType": "java",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "Java/Spring Boot，Maven+Gradle 双 CI。验证 pom.xml/build.gradle 版本读取、mvnw/gradlew 识别、k8s 弱演示口令降级。"
+    },
+    {
+      "id": "nextjs-starter-blog",
+      "repo": "https://github.com/timlrx/tailwind-nextjs-starter-blog.git",
+      "stack": "Next.js",
+      "commitAtRecord": "b45bef6",
+      "projectType": "node",
+      "blocking": [
+        "依赖健康度"
+      ],
+      "requiredUnverified": 0,
+      "exitCode": 1,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "Next.js+MDX+Tailwind 博客。验证 <h1> 形式的 README 标题识别、.env* 多文件逐个判定。依赖侧：项目用 yarn 但本机没装，改走 OSV 兜底后查出 25 个高危（4 critical），不再报未验证。"
+    },
+    {
+      "id": "miniprogram-demo",
+      "repo": "https://github.com/wechat-miniprogram/miniprogram-demo.git",
+      "stack": "微信小程序",
+      "commitAtRecord": "5953806",
+      "projectType": "node",
+      "blocking": [],
+      "requiredUnverified": 0,
+      "exitCode": 0,
+      "optionalFails": [
+        "代码质量",
+        "编码规范"
+      ],
+      "why": "微信官方小程序示例合集（17 页面 + 11 个 packageXxx 分包）。requiredPrivateInfos 未声明原本按「提审必拒」判死，示例合集场景降为建议后转绿。"
+    },
+    {
+      "id": "vue-vben-admin",
+      "repo": "https://github.com/vbenjs/vue-vben-admin.git",
+      "stack": "Vue3 monorepo",
+      "commitAtRecord": "96582a6",
+      "projectType": "node",
+      "blocking": [
+        "Git 规范",
+        "依赖健康度"
+      ],
+      "requiredUnverified": 0,
+      "exitCode": 1,
+      "optionalFails": [
+        "编码规范"
+      ],
+      "why": "Vue3 管理后台，pnpm monorepo，跟踪 25 个 .env*。.env 跟踪按保守策略判阻塞。依赖侧最典型：pnpm 配了 npmmirror，审计端点不存在 → 换官方源重试后查出 75 个高危（2 critical），此前一直是「未验证」。"
+    }
+  ]
+}

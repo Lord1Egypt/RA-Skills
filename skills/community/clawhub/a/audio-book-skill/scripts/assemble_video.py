@@ -23,6 +23,7 @@ any check fails.
 """
 
 import argparse
+import re
 import struct
 import subprocess
 import sys
@@ -90,6 +91,13 @@ def main():
     ap.add_argument("--height", type=int, default=1080)
     ap.add_argument("--fps", type=int, default=24)
     args = ap.parse_args()
+
+    if not re.fullmatch(r"[0-9A-Fa-f]{6}", args.pad_color):
+        ap.error("--pad-color must be exactly 6 hex characters, e.g. 000000")
+    if not (16 <= args.width <= 7680 and 16 <= args.height <= 4320):
+        ap.error("--width/--height out of range")
+    if not (1 <= args.fps <= 120):
+        ap.error("--fps out of range")
 
     for p in (args.audio, args.image):
         if not p.is_file():

@@ -76,8 +76,8 @@ class GenerationQualityTests(unittest.TestCase):
             args = ["compare-blind", "--original", str(a), "--candidate", str(b), "--style", "fiction", "--output-dir", str(output)]
             with redirect_stdout(StringIO()):
                 self.assertEqual(main(args), 0)
-            self.assertEqual(set(json.loads((output / "version-key.json").read_text())), {"A", "B"})
-            self.assertNotIn("version-key", (output / "comparison.md").read_text())
+            self.assertEqual(set(json.loads((output / "version-key.json").read_text(encoding="utf-8"))), {"A", "B"})
+            self.assertNotIn("version-key", (output / "comparison.md").read_text(encoding="utf-8"))
             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 main(args)
 

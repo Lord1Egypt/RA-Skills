@@ -1,0 +1,33 @@
+{
+  "name": "startupfundingtracker-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for Startup Funding Tracker — query US SEC Form D startup funding rounds, companies, founders, and LinkedIn profiles from Claude, Cursor, or any MCP client.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "startupfundingtracker-mcp": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "sec",
+    "form-d",
+    "startup-funding",
+    "venture-capital",
+    "claude",
+    "cursor"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "homepage": "https://startupfundingtracker.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fosbu/startupfundingtracker-mcp.git"
+  }
+}

@@ -14,6 +14,8 @@ shortlist that the normal invocation verifies.
 from __future__ import annotations
 
 import argparse
+import calendar
+import datetime as dt
 import json
 import pathlib
 import re
@@ -23,6 +25,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import candidate_match as matching  # noqa: E402
 import journal  # noqa: E402
+from check_opencli_result import xiaohongshu_note_rows  # noqa: E402
 from record_browser_capture import read_retrieval_calls  # noqa: E402
 import report_locales as locales  # noqa: E402
 import vocab  # noqa: E402
@@ -128,8 +131,10 @@ def _detail_files(calls: list[dict], workspace: pathlib.Path | None = None) -> d
         # OpenCLI adapters expose it as ``job-detail`` (LinkedIn) or ``job``
         # (Indeed). These are detail retrievals, unlike a search card.
         command = record.get("command")
-        if command not in ("detail", "job-detail") and not (
-                record.get("site") == "indeed" and command == "job"):
+        if command not in ("detail", "job-detail") and (record.get("site"), command) not in (
+                ("indeed", "job"), ("xiaohongshu", "note")):
+            continue
+        if command == "note" and record.get("needs_detail_recovery"):
             continue
         if record.get("classification") != "ok" or record.get("exit_code") != 0:
             continue
@@ -161,11 +166,172 @@ def workspace_relative(workspace: pathlib.Path, name: object) -> object:
 def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
     source_id = str(row.get("source_id") or "").strip()
     url = str(row.get("url") or "").strip().rstrip("/")
-    haystack = "\n".join(str(record.get(field) or "") for field in
-                          ("command_line", "url", "stdout_file", "snapshot_file", "rows_file"))
-    if source_id and (source_id in source_text or source_id in haystack):
+    # The note adapter usually returns no URL. Its actual request must
+    # identify the note, not a filename or a reference in the author's text.
+    fields = ("command_line", "url")
+    if record.get("command") == "note":
+        source_text = ""
+    else:
+        fields += ("stdout_file", "snapshot_file", "rows_file")
+    haystack = "\n".join(str(record.get(field) or "") for field in fields)
+    # Plain text and file names must not match a longer posting id by prefix.
+    for value in (source_id, url):
+        if value:
+            token = re.compile(r"(?<![a-zA-Z0-9])" + re.escape(value) + r"(?![a-zA-Z0-9])")
+            if token.search(haystack) or token.search(source_text):
+                return True
+    return False
+
+
+def _posting_entries(data, row):
+    """Keep a sibling's status and requirements out of the selected posting."""
+    from check_search_coverage import _lead_ids, _url_ids
+    from check_shortlist import posting_url_key
+
+    entries = data.get("rows", [data]) if isinstance(data, dict) else data
+    if not isinstance(entries, list):
+        return []
+    if row.get("source_site") == "xiaohongshu":
+        entries = xiaohongshu_note_rows(entries)
+    source_id = str(row.get("source_id") or "").strip()
+    url_key = posting_url_key(row.get("url"))
+    selected = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        ids = _lead_ids(entry)
+        # A numeric job id from the adapter takes precedence over a stale
+        # request link. A URL alone can still identify a LinkedIn detail.
+        job_id = str(entry.get("jobId") or entry.get("job_id") or "").strip()
+        if job_id.isdecimal() and source_id.isdecimal() and job_id != source_id:
+            continue
+        final = entry.get("url")
+        same_url = url_key and url_key == posting_url_key(final)
+        single_page = len(entries) == 1 and not ids
+        if "requested_url" in entry and not same_url:
+            # A redirect may remove the ID. It must never substitute a different one.
+            requested = entry["requested_url"]
+            final_ids = _url_ids(final, explicit_only=True)
+            if final_ids and source_id not in final_ids:
+                continue
+            single_page = len(entries) == 1 and (
+                (url_key and posting_url_key(requested) == url_key) or source_id in _url_ids(requested))
+        if single_page or source_id in ids or same_url:
+            selected.append({k: _RELATED.split(v, maxsplit=1)[0] if isinstance(v, str) else v
+                             for k, v in entry.items()
+                             if k not in ("relatedJobs", "similarJobs", "recommendedJobs", "views",
+                                          "navigation", "navigation_steps", "catalog_rows", "links")})
+    return selected
+
+
+_RELATED = re.compile(
+    r"^\s*(?:相关推荐|猜你喜欢|相似职位|相似岗位|推荐职位|其他岗位|类似职位|"
+    r"similar jobs|related jobs|more jobs|people also viewed)\s*[:：]?\s*$", re.I | re.M)
+_CLOSED = re.compile(
+    r"(?:^|[。.!！：:|\n])\s*(?:(?:本|该|此)?(?:职位|岗位|招聘|简历投递|报名)(?:已|已经)"
+    r"(?:停止招聘|停止投递|结束|关闭|下线|过期|停招|截止)"
+    r"|(?:(?:本|该|此)?(?:职位|岗位))?(?:已经|已)?(?:招满|停止接收简历|不再接受申请)(?=$|[。！.!，,；;|\s])"
+    r"|(?:we are |this (?:job|position|vacancy) is )?no longer accepting applications\b"
+    r"|this (?:job|position|vacancy) is no longer available(?=$|[.!|\n])"
+    r"|(?:this (?:job|position|vacancy) (?:has expired|has been filled|is (?:now )?closed)"
+    r"|applications (?:(?:are|have) )?closed"
+    r"(?![^\n.!|]*\bfor (?:a |an )?(?:separate|another|other|different)\b))\b)", re.I | re.M)
+_DATE = r"\s*[:：]?\s*(\d{4})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})(?!\d)"
+_DEADLINE = re.compile(
+    r"(?:^|[。!！；;|\n])\s*(?:(?:本次|本岗位|本职位)?(?:报名|简历投递|投递|申请|招聘)?"
+    r"截止(?:时间|日期|日)?(?:为|至)?|(?:岗位|职位)有效期至|application deadline|"
+    r"applications close(?: on)?|closing date)" + _DATE, re.I)
+_PUBLISHED = re.compile(r"(?:^|[\n·•|])\s*(?:发布于|发布时间|发布日期|(?:re)?posted(?: on)?)" + _DATE, re.I)
+_RELATIVE = re.compile(
+    r"(?:^|[\n·•|])\s*(?:(?:re)?posted\s*[:：]?|发布于|更新于|发布时间[：:])?\s*"
+    r"(\d{1,4})(\+)?\s*(days?|weeks?|months?|years?|天|周|个月|年)\s*(?:ago|前)"
+    r"(?:发布|更新)?\s*(?=$|[\n·•|。])", re.I)
+_PAY_FIRST = re.compile(
+    r"(?:^|[。.!！：:；;，,|\n])\s*(?:(?:应聘者|求职者|候选人)?"
+    r"(?:(?:入职|面试|报名|上岗)前|(?:通过)?面试后|面试通过后|报名时?|录用后|(?=(?:需|须|请|必须)?先))"
+    r"[,，\s]*(?:需要|必须|须|需|请)?先?(?:支付|付|交纳|缴纳|交|转账|垫付)\s*"
+    r"(?:[￥¥]?\s*[\d,.]+\s*元?\s*)?(?:保证金|(?:服装)?押金|报名费|培训费|手续费|资料费|工装费)"
+    r"|(?:applicants|candidates|you) (?:must|are required to) pay (?:an? )?(?:[$€£][\d,.]+\s+)?"
+    r"(?:training fee|application fee|upfront fee|security deposit|refundable deposit)\b"
+    r"|(?:a )?(?:refundable |security )?deposit (?:of [$€£][\d,.]+ )?is required before "
+    r"(?:onboarding|starting|the interview)\b)", re.I)
+
+
+def _dates(pattern, text):
+    for match in pattern.finditer(text):
+        try:
+            yield dt.date(*map(int, match.groups()))
+        except ValueError:
+            continue
+
+
+def _older_than(text, as_of, limit):
+    """Relative dates refer to the capture day. Keep the inclusive age boundary."""
+    if any((as_of - date).days > limit for date in _dates(_PUBLISHED, text)):
         return True
-    return bool(url and (url in source_text or url in haystack))
+    for match in _RELATIVE.finditer(text):
+        count, plus, unit = match.groups()
+        n = int(count)
+        unit = unit.casefold()
+        if unit.startswith(("month", "year", "个月", "年")):
+            months = n * (12 if unit.startswith(("year", "年")) else 1)
+            year, month = divmod(as_of.year * 12 + as_of.month - 1 - months, 12)
+            if year < 1:
+                continue
+            day = min(as_of.day, calendar.monthrange(year, month + 1)[1])
+            age = (as_of - dt.date(year, month + 1, day)).days
+        else:
+            age = n * (7 if unit.startswith(("week", "周")) else 1)
+        if age > limit or (age == limit and plus):
+            return True
+    return False
+
+
+def _posting_findings(row, sources, brief, recommend):
+    """Inspect the listing itself, even if the chosen quotes omit its closing notice."""
+    def day(value):
+        try:
+            return dt.date.fromisoformat(str(value)[:10])
+        except ValueError:
+            return None
+
+    as_of = day(row.get("retrieved_at"))
+    max_age = brief.get("max_age_days")
+    text = [str(row.get("raw_text") or "")]
+    closed = stale = False
+    for source in sources:
+        try:
+            data = json.loads(source)
+        except ValueError:
+            text.append(source)
+            continue
+        for item in _posting_entries(data, row):
+            text.extend(str(item.get(k) or "") for k in (
+                "title", "description", "status", "text", "body", "content", "raw_text", "listed", "posted", "posted_at"))
+            deadline = day(item.get("validThrough") or item.get("applicationDeadline") or item.get("closingDate"))
+            posted = day(item.get("datePosted") or item.get("issueDate") or item.get("posted_at"))
+            if str(item.get("status")).casefold() in ("closed", "expired", "已停招", "已下线"):
+                closed = True
+            if as_of and deadline and deadline < as_of:
+                closed = True
+            if as_of and posted and type(max_age) is int and max_age > 0 and (as_of - posted).days > max_age:
+                stale = True
+    # Browser captures can include a separate recommendations panel. Scope
+    # each field independently so a panel never hides the next source.
+    body = "\n".join(_RELATED.split(part, maxsplit=1)[0] for part in text)
+    label = row.get("id")
+    findings = []
+    if closed or _CLOSED.search(body) or (as_of and any(d < as_of for d in _dates(_DEADLINE, body))):
+        findings.append(f"POSTING_CLOSED: {label!r} has a closure notice or a past deadline. "
+                        "Exclude it and keep the source in the research record.")
+    if any(_PAY_FIRST.search(clause) and not re.search(r"防骗提醒|谨防诈骗|属于诈骗|均为诈骗|都是骗局|切勿转账", clause)
+           for clause in re.split(r"[。！\n]", body)):
+        findings.append(f"UPFRONT_PAYMENT: {label!r} asks applicants to pay. "
+                        "Withhold the lead and check the employer's original wording.")
+    if recommend and (stale or (as_of and type(max_age) is int and max_age > 0
+                                and _older_than(body, as_of, max_age))):
+        findings.append(f"POSTING_TOO_OLD: {label!r} exceeds max_age_days. Keep it under review.")
+    return findings
 
 
 class EvidenceContext:
@@ -174,6 +340,7 @@ class EvidenceContext:
         self.profile = profile
         self.detail_files = detail_files
         self.sources: dict[str, str] = {}
+        self.row_details: dict[str, set[str]] = {}
         self.read_files: set[str] = set()
 
     def capture(self, name: object) -> tuple[str | None, str | None]:
@@ -188,6 +355,34 @@ class EvidenceContext:
             except OSError as exc:
                 return None, str(exc)
         return self.sources[relative], None
+
+    def search_cards(self, calls):
+        """Index actual cards by site and posting, never an entire results page."""
+        # Reuse the coverage gate's handling of adapters, redirects and linkless
+        # browser cards. The coverage gate itself uses our evidence helpers.
+        from check_search_coverage import _job_rows, _lead_ids
+
+        cards = {}
+        for call in calls:
+            if call.get("command") != "search" or call.get("classification") != "ok":
+                continue
+            site = call.get("site")
+            for key in ("rows_file", "stdout_file"):
+                name = workspace_relative(self.workspace, call.get(key))
+                if not isinstance(name, str) or not name.startswith("raw/"):
+                    continue
+                text, error = self.capture(name)
+                if error:
+                    continue
+                try:
+                    data = json.loads(text)
+                except ValueError:
+                    continue
+                for _, _, card in _job_rows(data, site):
+                    record = json.dumps(card, ensure_ascii=False)
+                    for identity in _lead_ids(card):
+                        cards.setdefault((site, identity), set()).add(record)
+        return cards
 
 
 def _check_cv_evidence(evidence: object, context: EvidenceContext, label: str,
@@ -235,9 +430,23 @@ def _check_job_evidence(evidence: object, text: object | None, context: Evidence
         if not records:
             findings.append(f"JOB_EVIDENCE_NOT_DETAIL: {label} cites {relative!r}, which is "
                             "not a successful journaled detail capture")
-        elif not any(_record_mentions_row(record, row, source) for record in records):
+            continue
+        note = any(r.get("site") == "xiaohongshu" and r.get("command") == "note" for r in records)
+        try:
+            entries = _posting_entries(json.loads(source), row)
+        except ValueError:
+            source = "" if note else _RELATED.split(source, maxsplit=1)[0]
+        else:
+            if note:
+                entries = [item["content"] for item in entries if isinstance(item.get("content"), str)
+                           and item["content"].strip() and str(item.get("title") or "").strip()]
+            source = json.dumps(entries, ensure_ascii=False) if entries else ""
+        if not source or not any(record.get("site") == row.get("source_site")
+                                 and _record_mentions_row(record, row, source) for record in records):
             findings.append(f"JOB_EVIDENCE_WRONG_ROW: {label} cites {relative!r}, but its "
                             "detail retrieval cannot be tied to this listing")
+            continue
+        context.row_details.setdefault(row["id"], set()).add(relative)
         if not isinstance(quote, str) or len(_normalise(quote)) < 2:
             findings.append(f"JOB_EVIDENCE_QUOTE_INVALID: {label} job_evidence[{index}] "
                             "needs a non-trivial quote")
@@ -440,6 +649,7 @@ def check(workspace: pathlib.Path, match_document: dict, profile: dict, shortlis
 
     calls = read_retrieval_calls(workspace)
     context = EvidenceContext(workspace, profile, _detail_files(calls, workspace))
+    cards = context.search_cards(calls)
     for identifier, match in matches.items():
         row = rows_by_id.get(identifier)
         if row is None:
@@ -489,7 +699,14 @@ def check(workspace: pathlib.Path, match_document: dict, profile: dict, shortlis
                 findings.extend(_check_requirement(requirement, context, row, seen, index))
             findings.extend(_check_alignment(match.get("alignment"), context, row))
 
+        sources = [context.sources[name] for name in context.row_details.get(identifier, ())]
+        # 51job carries issueDate on the search card but omits it in detail.
+        sources.extend(cards.get((row.get("source_site"), str(row.get("source_id"))), ()))
+        findings.extend(_posting_findings(row, sources, brief, recommendation == "recommend"))
         if recommendation == "recommend":
+            if row.get("verification") != "fresh_verified":
+                findings.append(f"RECOMMENDATION_NOT_READY: {identifier!r} fresh_verification_required. "
+                                "Keep the lead under review until its current posting is verified.")
             for reason in matching.recommendation_failures(row, match):
                 findings.append(f"RECOMMENDATION_NOT_READY: {identifier!r} {reason}; keep it as "
                                 "a review candidate or correct the evidence mapping")
@@ -540,7 +757,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", required=True, type=pathlib.Path)
     parser.add_argument("--render", action="store_true", help="print exact per-row summaries without a receipt")
-    parser.add_argument("--lang", choices=locales.LANGUAGES, default="zh")
+    parser.add_argument("--lang", choices=locales.LANGUAGES, default="en")
     args = parser.parse_args(argv)
     workspace = args.workspace
     if not workspace.is_dir():

@@ -45,6 +45,8 @@
 | 微信小程序 | `3` | `references/hostingpay-preorder-wechat-mini.md` |
 | 抖音直连 | `4` | `references/hostingpay-preorder-douyin-direct.md` |
 
+已有 H5/PC 预下单且要让客户端自选微信、支付宝时仍选 `1`。聚合跳转的请求标记、插件与 Scheme 的不同回参，以及三种语言的调用方式见[客户端聚合跳转](hostingpay-preorder-h5-pc-jump.md)。
+
 ## 官方开发指引确认的接入前置项
 
 - H5 / PC 场景：先在合作伙伴控台创建托管项目，启用实际要展示的支付方式，并留存 `project_id`。

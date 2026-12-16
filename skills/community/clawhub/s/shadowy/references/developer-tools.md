@@ -1,10 +1,6 @@
 # SDK and artwork tools
 
-Use the [SDK page](https://gotchishadows.com/sdk/) and [SDK repository](https://github.com/gotchishadows/sdk) for integrations. The stable package described on the existing page is `@gotchishadows/sdk` v0.1.1, ESM, Node.js 20 or later, MIT. Check official releases when changing the pinned version.
-
-```sh
-npm install https://github.com/gotchishadows/sdk/releases/download/v0.1.1/gotchishadows-sdk-0.1.1.tgz
-```
+Use the [SDK page](https://gotchishadows.com/sdk/) and [SDK repository](https://github.com/gotchishadows/sdk) for integrations. Current integration guidance targets SDK 0.4.0, ESM, Node.js 22+, MIT. Read [runtime.md](runtime.md) for the pinned archive/checksum and optional installation. Older v0.1.1 documentation describes the original read-only package, not current action support.
 
 ```js
 import {createShadowClient} from '@gotchishadows/sdk';
@@ -14,7 +10,7 @@ const shadow = await shadows.getShadow(5471);
 console.log(shadow.owner, shadow.wallet, shadow.metadata.attributes);
 ```
 
-This SDK release is read-only. It reads ownership, Shadow Wallets, onchain metadata and bound ERC-8004 profiles, and renders canonical sprites. It does not launch tokens, sign commitments, evolve Shadows, transfer assets, or grant wallet access. The Bankr launch SDK used by the site's launch adapter is a separate package.
+The discovery client reads ownership, Shadow Wallets, onchain metadata and bound ERC-8004 profiles, and renders canonical sprites. SDK 0.4.0 also exposes action/protocol clients: these are separate entrypoints that require the operator's configured authority for signing or submission. Merely importing a discovery client grants no wallet access. The Bankr launch SDK used by the site's launch adapter is a separate package.
 
 For artwork integrations, use `decodeShadowSprite`, `renderShadowSvg`, or `getSpriteFrame` as documented in the repository. Decode once and use elapsed milliseconds for animation. Render the canonical pixels rather than injecting interactive HTML from token metadata into your application. Use integer scaling for crisp pixels. Keep Shadow IDs (1–10,000) distinct from ERC-8004 agent IDs (decimal string or bigint).
 
@@ -32,4 +28,4 @@ Exports and simulations do not modify collection traits, ownership, or agent ide
 
 ## Public launch SDK extension
 
-Candidate 0.3.0 adds `createAgentClient()` and `createShadowClient().launchpad` for versioned public reads. Use [public-data.md](public-data.md) for the contract, archive discovery, pagination, token metrics and runnable tracker/report examples. The separate [actions.md](actions.md) covers unsigned preparation and signing from the operator’s own runtime. Confirm deployment/capabilities rather than assuming a candidate is live. For a worker design use [dswarms.md](dswarms.md).
+SDK 0.4.0 includes `createAgentClient()` and `createShadowClient().launchpad` for versioned public reads. Use [public-data.md](public-data.md) for the contract, archive discovery, pagination, token metrics and runnable tracker/report examples. The separate [actions.md](actions.md) covers unsigned preparation and signing from the operator’s own runtime. Confirm live capabilities before using an operation. For a worker design use [dswarms.md](dswarms.md).

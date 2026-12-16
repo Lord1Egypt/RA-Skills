@@ -114,6 +114,7 @@ So `/search` can cost 2 through either rule, `/category` only through `com.mx`, 
 | `max_price` | number | -- | Maximum price filter |
 | `fulfillment_speed` | string | -- | `today` or `tomorrow` only |
 | `fulfillment_type` | string | -- | `in_store` for in-store pickup |
+| `sold_by_walmart` | boolean | `false` | Only items sold by Walmart itself, no marketplace sellers. `com` and `ca` only (`com.mx` answers 400) |
 | `domain` | string | `com` | `com` (1 credit), `ca` (1 credit), `com.mx` (2 credits) |
 | `delivery_zip` | string | -- | Shopper's 5-digit US ZIP, or Canadian postal code with `domain: "ca"`. Send together with `store_id` |
 | `store_id` | string | -- | Store from `/walmart/stores` on the same domain. Send together with `delivery_zip`. 2 credits; `com` and `ca` only |
@@ -146,6 +147,7 @@ So `/search` can cost 2 through either rule, `/category` only through `com.mx`, 
 | `min_price` | number | -- | Minimum price filter |
 | `max_price` | number | -- | Maximum price filter |
 | `fulfillment_speed` | string | -- | `today` or `tomorrow` only |
+| `sold_by_walmart` | boolean | `false` | Only items sold by Walmart itself, no marketplace sellers. `com` and `ca` only |
 | `domain` | string | `com` | `com` (1 credit), `ca` (1 credit), `com.mx` (2 credits) |
 
 ### Offers (`/offers`)
@@ -268,13 +270,26 @@ New since 2.x: `/reviews`, `/category`, `/offers`, `/seller` and `/seller-produc
 - `sort_by`, `fulfillment_speed`, `fulfillment_type` and `domain` are closed enums - a value outside them is a `400`. Send only the values listed above; in particular `fulfillment_speed` no longer accepts `2_days` or `anytime`, and to mean "anytime" you omit the parameter.
 - Always include the product URL so the user can verify and complete the purchase.
 
+## Many items at once (Batch API)
+
+For more than a few dozen calls, such as every product at every store (2 credits per store-targeted item), send one batch job instead of a loop. Scavio runs the items in the background at the plan's concurrency and retries temporary failures; each item costs exactly what the single call costs, and failed or skipped items are free.
+
+```bash
+curl -s -X POST https://api.scavio.dev/api/v1/batch \
+  -H "Authorization: Bearer $SCAVIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"matrix": {"endpoint": "/api/v1/walmart/product", "body": {"delivery_zip": "72712"}, "expand": {"product_id": ["13544111159", "15714556693"], "store_id": ["100", "5260"]}}}'
+```
+
+The matrix makes one item per combination; a `requests` list of `{"endpoint", "body", "ref"}` items works too. Poll `GET /api/v1/batch/{id}?limit=1&include_response=false` until `queued` and `running` are both 0, then page the items with their full responses or stream them all from `GET /api/v1/batch/{id}/results` (one JSON line per item). Items per batch: Free 25, Pay As You Go 2,000, Hobby 1,000, Project 2,000, Bootstrap 5,000, Startup and above 10,000. Docs: [scavio.dev/docs/batch](https://scavio.dev/docs/batch?utm_source=agent-skills&utm_medium=skill&utm_campaign=walmart-product-data)
+
 ## Failure handling
 
 - `400` means an invalid or missing parameter. Fix and retry. On a store-targeted call it can also mean `store_id` is not a real store, or only one of `delivery_zip` / `store_id` was sent.
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` on `/seller` or `/seller-products` almost always means a GUID was sent instead of the numeric `seller_catalog_id`. On a store-targeted `/product` it means the store does not carry the item.
 - `429` means a rate or usage limit was exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=walmart-product-data).
-- `502` / `503` mean the upstream is temporarily unavailable. Transient 502s happen on Walmart; wait a few seconds and retry once before reporting failure.
+- `502` / `503` mean the source site is temporarily unavailable. Transient 502s happen on Walmart; wait a few seconds and retry once before reporting failure.
 - If a response carries `warnings[]`, surface it to the user. It means part of their request was ignored.
 - If search returns nothing, relax the filters (drop `fulfillment_speed`, widen `min_price`/`max_price`) and retry.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.

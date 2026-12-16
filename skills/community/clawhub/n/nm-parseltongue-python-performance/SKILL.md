@@ -1,7 +1,7 @@
 ---
 name: python-performance
 description: Profiles Python code for performance bottlenecks and memory issues
-version: 1.10.3
+version: 1.10.6
 triggers:
   - python
   - performance

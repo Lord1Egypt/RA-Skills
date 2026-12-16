@@ -1,7 +1,7 @@
 ---
 name: update-readme
 description: Refreshes README structure favoring concision (an index, not a manual)
-version: 1.10.3
+version: 1.10.6
 triggers:
   - readme
   - documentation
@@ -113,7 +113,7 @@ linked page.
   before lists, reference-style links for long URLs.
 - Maintain concise, evidence-based prose and avoid marketing fluff.
 - Prefer deletion and linking over inlining. If a section
-  duplicates a docs page, cut it and link the page; if it
+  duplicates a docs page, cut it and link the page. If it
   grows over time, move it out of the README entirely.
 - Add comparison tables, feature lists, or diagrams only if
   they originate from current repository assets (no speculative
@@ -167,8 +167,8 @@ Agent(scribe:doc-editor) --target README.md
 - [ ] The README is index-shaped: prose intro within the soft
   budget (roughly 150-400 lines plus any unit table), one
   install path, and a scannable unit/command table.
-- [ ] No README section duplicates a `book/` or `docs/` page;
-  depth is linked, not inlined (`rg -n '^#' README.md` headings
+- [ ] No README section duplicates a `book/` or `docs/` page.
+  Depth is linked, not inlined (`rg -n '^#' README.md` headings
   each map to a section that earns a place in an index).
 - [ ] The README serves a `newcomer`, or declares the tier it
   serves instead in its lead.

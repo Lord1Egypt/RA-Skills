@@ -65,6 +65,7 @@ case "$path" in
   /fiverr/search) route_allowed=true ;;
   /google-jobs/job) route_allowed=true ;;
   /google-jobs/search) route_allowed=true ;;
+  /indeed/countries) route_allowed=true ;;
   /indeed/job) route_allowed=true ;;
   /indeed/locations/suggest) route_allowed=true ;;
   /indeed/search) route_allowed=true ;;
@@ -75,6 +76,8 @@ case "$path" in
   /jobs/gem/board) route_allowed=true ;;
   /jobs/greenhouse/board) route_allowed=true ;;
   /jobs/greenhouse/job) route_allowed=true ;;
+  /jobs/gupy/board) route_allowed=true ;;
+  /jobs/gupy/job) route_allowed=true ;;
   /jobs/hiring-signals) route_allowed=true ;;
   /jobs/icims/board) route_allowed=true ;;
   /jobs/icims/job) route_allowed=true ;;

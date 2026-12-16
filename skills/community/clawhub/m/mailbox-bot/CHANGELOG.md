@@ -1,5 +1,10 @@
 # Changelog
 
+## [5.3.8] - 2026-12-14
+
+### Changed
+- The batch line says what a batch is: postcards, one design plus one list (Excel or CSV). Letters go one at a time with `POST /v1/mail` or `send_outbound_mail`
+
 ## [5.3.7] - 2026-11-26
 
 ### Changed

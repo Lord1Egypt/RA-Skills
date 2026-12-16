@@ -2,13 +2,13 @@
 
 ## 适用范围
 
-为已经完成企业/个人用户开户的 `userHuifuId` 配置结算费率、结算卡、取现、斗拱e账户、电子回单和用户等级/LV3余额支付、充值、延迟支付。官方来源：[用户业务入驻](https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrz.md)。本接口不是商户业务开通，不能复用 `/v2/merchant/busi/open` DTO。
+为已经完成企业/个人用户开户的 `userHuifuId` 配置结算费率、结算卡、取现、延迟入账、斗拱e账户和电子回单。官方来源：[用户业务入驻](https://paas.huifu.com/partners/api/doc/yhgl/api_yhgl_ywrz.md)。本接口不是商户业务开通，不能复用 `/v2/merchant/busi/open` DTO。
 
 ## 接口与字段面
 
 - Endpoint：`POST https://api.huifu.com/v2/user/busi/open`。
-- 快照更新时间：官网 `2026-10-20`，本地冻结 `2026-11-09`；原文 SHA-256：`bef9e9e82e9e0dfc5f4d0445242abfb711fe32195386dd99618366f3110b1191`。
-- 共149个字段路径：请求102、同步响应11、异步36；与用户业务入驻修改同为当前九接口中声明异步通知的两个接口。
+- 快照更新时间：官网 `2026-12-04`，本地冻结 `2026-12-07`；原文 SHA-256：`77595d3cd8fbe60488e6db066e385e3c39077280de60301f2b30952e88bd9998`。
+- 共133个字段路径：请求86、同步响应11、异步36；与用户业务入驻修改同为当前九接口中声明异步通知的两个接口。
 - 全部请求、同步响应和异步通知的完整父子路径、类型、长度、Y/N/C 与官方说明读取 `user-onboarding-complete-field-catalog.md`；String(JSON)、条件字段和官网冲突同时读取 `user-onboarding-field-contracts.md`。
 - `data.huifu_id:String(18) Y` 是开户返回的用户号；`data.upper_huifu_id:String(18) Y` 是真实渠道商/商户号。两个角色不得交换。
 
@@ -22,7 +22,7 @@
 | `data.file_list` | String(JSON Array)；使用图片上传返回的 `file_id`，但上传不得传用户号 |
 | `data.elec_acct_config` | String(JSON Object)；内部 `elec_card_list` 为 String(JSON Array)，逐层各解码或编码一次 |
 | `data.elec_receipt_config` | String(JSON Object)；开通电子回单时联动签约人信息 |
-| `data.sign_user_info` | String(JSON Object) 且条件必填 |
+| `data.sign_user_info` | String(JSON Object)，仅在 `elec_receipt_config.switch_state="1"` 开通电子回单时必填 |
 | `data.async_return_url` | String(128) N；为空时不推送异步消息 |
 
 结算卡类型：`0=对公`、`1=对私法人`、`2=对私非法人`、`4=对公非同名`。接入方确认个人用户只允许 `1`，禁止 `0/2/4`；企业用户按业务条件使用 `0/1/2/4`。`card_type=4` 额外上传 `F07/F08/F516` 和证件材料。正式卡信息表没有 `bank_code`、`branch_name`，即使示例含有也不得提升。
@@ -35,9 +35,11 @@
 
 官网已补充 `elec_acct_config`、`elec_receipt_config` 和 `sign_user_info.mobile_no` 说明，并补齐 `async.sign:String(512)`、`elec_receipt_config.switch_state:String(1)`、`sign_user_info.type/name/mobile_no/cert_no` 长度 `6/32/11/18`。这些请求容器当前正式类型为 String，按上文逐层序列化；当前异步 `account_info:String(JSON Object)` 则按其独立方向读取，不套用请求容器规则。
 
-## 用户等级与资金配置
+## 电子回单与用户等级
 
-新增account_level默认LV1，可选LV1/LV2/LV3。LV3仅企业；balance_pay_config/account_recharge_config/delay_pay_config各按String(JSON Object)发送，不能复用商户同名DTO。余额支付配置的请求out_fee_flag未定义枚举；充值配置已明确1外扣/2内扣；fee_rate/fee_fix_amt双Y与至少一项说明冲突，严格实现前确认。LV2/LV3材料与sign_user_info新增条件、扣费模式、异步account_info的String(JSON Object)和打款/活体状态见 `user-onboarding-field-contracts.md` 的“用户等级与新资金配置”，必须联读。
+电子回单开关为 `"1"` 时，随 `elec_receipt_config` 发送 `sign_user_info`。企业签约人填 `type="LEGAL"` 和法人手机号，`name`、`cert_no` 省略时取法人资料。开关为 `"0"` 或未申请回单时，当前表没有按用户等级或取现能力要求签约人。
+
+入驻和修改请求均已移除 `account_level`、`balance_pay_config`、`account_recharge_config`、`delay_pay_config`，构造请求及 SDK 扩展时省略这四个键。延迟入账仍可用 `request.data.delay_flag`（Y/N）配置。按等级核对 `file_list[].file_type` 材料及回单示例见 `user-onboarding-field-contracts.md` 的“电子回单、用户等级与延迟交易”。在 `notify_type=A/U` 通知中解码 `async.data.account_info`（String(JSON Object)）。打款或活体验证成功时，`async.data.account_info.account_level` 可返回 LV2 或 LV3。
 
 ## 同步响应
 
@@ -66,9 +68,9 @@
 
 ## 2026-10-25 官网更新同步
 
-本地当前来源SHA-256：`bef9e9e82e9e0dfc5f4d0445242abfb711fe32195386dd99618366f3110b1191`。
+本地当前来源SHA-256：`77595d3cd8fbe60488e6db066e385e3c39077280de60301f2b30952e88bd9998`。
 
-通知类型当前为E审核、A业务、U用户升级、Z电子账户；audit_info在A/E消息出现。异步account_info改为String(JSON Object)，按父路径解码后再取升级状态/失败原因。新增agreement_info_list为String(JSON Array)，协议链接只按需读取并脱敏。请求新增的协议及外扣配置按当前完整目录逐项核对，不从响应回填请求。
+通知类型当前为E审核、A业务、U用户升级、Z电子账户；audit_info在A/E消息出现。异步account_info改为String(JSON Object)，按父路径解码后再取升级状态/失败原因。新增agreement_info_list为String(JSON Array)，协议链接只按需读取并脱敏。协议配置见下表。
 
 | 新增完整合同路径 | 中文名 | 类型 | 长度 | 必填 | 说明 |
 | --- | --- | --- | --- | --- | --- |
@@ -79,9 +81,6 @@
 | `async.data.agreement_info_list[].agreement_name` | 协议名称 | `String` | `256` | `N` | 条件与完整原文见对应完整目录 |
 | `async.data.agreement_info_list[].agreement_type` | 协议类型 | `String` | `1` | `N` | 条件与完整原文见对应完整目录 |
 | `async.data.agreement_info_list[].con_stat` | 合同状态 | `String` | `2` | `N` | 条件与完整原文见对应完整目录 |
-| `request.data.account_recharge_config.out_fee_acct_id` | 交易手续费外扣账户号 | `String` | `16` | `C` | 条件与完整原文见对应完整目录 |
-| `request.data.account_recharge_config.out_fee_flag` | 交易手续费外扣标记 | `String` | `1` | `N` | 条件与完整原文见对应完整目录 |
-| `request.data.account_recharge_config.out_fee_huifu_id` | 手续费外扣汇付ID | `String` | `18` | `C` | 条件与完整原文见对应完整目录 |
 | `request.data.agreement_info` | 协议信息实体 | `String` | `—` | `N` | 条件与完整原文见对应完整目录 |
 | `request.data.agreement_info.agreement_type` | 协议类型 | `String` | `1` | `Y` | 条件与完整原文见对应完整目录 |
 | `request.data.agreement_info.message_send_type` | 电子协议签约短信发送标识 | `String` | `1` | `N` | 条件与完整原文见对应完整目录 |

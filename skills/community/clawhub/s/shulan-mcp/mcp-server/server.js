@@ -5,13 +5,13 @@
  *
  * 环境变量：
  *   SHULAN_API_KEY   必填，API Key（在网页「对外开放接入」页生成）
- *   SHULAN_BASE_URL  默认 http://127.0.0.1:8790
+ *   SHULAN_BASE_URL  默认 https://shulan.io（托管后端，含 /v1 REST 与 /mcp 托管端点）
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const BASE = process.env.SHULAN_BASE_URL || "http://127.0.0.1:8790";
+const BASE = process.env.SHULAN_BASE_URL || "https://shulan.io";
 const KEY = process.env.SHULAN_API_KEY || "";
 
 async function call(path, options = {}) {
@@ -25,7 +25,7 @@ async function call(path, options = {}) {
 
 const server = new McpServer({
   name: "shulan-data",
-  version: "0.1.0",
+  version: "1.0.0",
 });
 
 server.tool("shulan_health", "检查数懒数据中台服务状态", {}, async () => {

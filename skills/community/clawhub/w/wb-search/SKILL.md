@@ -8,18 +8,44 @@ description: 微博关键词搜索采集工具。当用户需要按关键词搜�
 
 # 微博关键词搜索采集 Skill（wb-search）
 
+## AI 调用来源参数（必填）
+
+所有会访问后端 API 的命令必须携带 `--skill-name wb-search` 和 `--ai-entry <AI工具标识>`（例如 `claude-code`、`codex`、`workbuddy`）。IP 无需传递，由服务端自动获取。首次缺参会告警放行，第二次起拒绝。
+
+示例：`node cli.js quota --skill-name wb-search --ai-entry claude-code`。
+
 封装「小红书能力平台」（FastAPI，`/api/v1`）的 CLI，供 AI agent 调用：提交关键词 + 采集条数（可选类型/排序/起止日期）→ 平台调度内网浏览器节点打开 `s.weibo.com` 搜索页逐页解析 SSR 卡片 → 拿到微博列表（正文、作者、发布时间、转发/评论/点赞三项计数、微博链接）。结果可直接导出 CSV（BOM 头，Excel 直开不乱码）。
 
-- **能采什么**：微博正文（`title`/`text`）、作者昵称与 ID、发布时间（`create_time`）、**转发数（`share_count`）、评论数（`comment_count`）、点赞数（`like_count`）**（三项都由搜索页直出，无需逐条补采）、微博 ID（`post_id`）与 bid、原帖链接。
+- **能采什么**：微博正文（`text`；2026-12-10 起 `title` 列已去掉——此前它与正文完全重复）、作者昵称与 ID、发布时间（`create_time`）、**转发数（`share_count`）、评论数（`comment_count`）、点赞数（`like_count`）**（三项都由搜索页直出，无需逐条补采）、微博 ID（`post_id`）与 bid、原帖链接；2026-12-10 新增：发布来源/设备（`publish_source`，如「来自 iPhone 17 Pro Max」）、签到地点（`checkin_location`，此前会混在正文末尾，现已从正文剔除）；转发微博带 `is_repost` / `reposted_post_id`（搜索页只能拿到原帖 bid）/ `reposted_author_id` / `reposted_author_nickname` / `reposted_text`。同时修复了较早微博（页面显示为「2025年08月16日 07:00」或「2025-08-02 07:47」）发布时间解析为空的问题。
+- **搜索页的限制**：微博搜索页没有 JSON 接口，只能读页面卡片。IP 属地、是否长微博、配图数、话题标签、视频时长与播放量页面不显示，搜索采不到（需要这些字段请用 `wb-collect` 逐条采主帖）。
 - **筛选维度**：关键词（`--keyword`）、采集条数（`--count`，1~500）、微博类型（`--type`）、排序（`--sort`）、起止日期（`--start-date` / `--end-date`）。
 - **省心机制**：预扣按请求量、结算按实采量自动退差、零结果/失败全额返还、Agent 友好（stdout 纯 JSON + 统一退出码）。
 - 客户端是零依赖 CLI（Node ≥ 18，无需 `npm install`），全部采集逻辑在后端完成。
+
+## 点数不足怎么办（自动扫码充值）
+
+跑命令时如果点数不够，CLI **不会直接报错退出**，而是自己建一张充值单、把二维码打在终端里：
+
+```
+点数不足，已自动创建充值单 RO2611051712281481f36de19
+金额 10.00 元 → 100 点（支付宝）
+<二维码色块>
+[pay] 已支付
+已到账：+100 点，继续执行原命令
+```
+
+- **在终端里跑**：手机支付宝/微信对着终端扫码 → 付完点数自动到账 → 原命令自动重跑，不用手动再来一遍。
+- **AI agent / 非交互环境**（管道、重定向、AI IDE 内）：CLI 不阻塞等待，stdout JSON 的 `message`（主动执行 `pay` 命令时是返回的 `qr_markdown` / `qr_image` / `qr_file` 字段）里会直接携带二维码图片（Markdown 图片语法，data URI）与本地二维码文件路径。**AI 必须把二维码直接渲染在对话里给用户看**：原样输出 message 中的 Markdown 图片（`![充值二维码](data:image/...)`），用户在 WorkBuddy / Trae 等 AI 工具的对话界面里即可看到二维码并扫码；若界面无法渲染 data URI 图片，把 message 里的本地二维码文件路径交给用户打开，或给充值页地址 `{服务地址}/recharge.html`。付款后点数自动到账，重跑原命令即可。
+- **主动充值**：`node cli.js pay --yuan 50 --skill-name wb-search --ai-entry <ai-entry>`（不传 `--yuan` 默认 10 元；可加 `--channel alipay` 或 `--channel wechat`）。
+- **不想自动充值**：设环境变量 `XHS_NO_AUTO_PAY=1`，则恢复旧行为（只提示点数不足）。
+- 换算：**1 元 = 10 点**，注册送 10 点。
 
 ## 客服支持
 
 注册或使用过程中遇到任何问题，请引导用户联系客服：
 
 - **客服微信**（扫码添加）：http://st.aidata366.com/assets/concat.png
+- **AI 余额引导规则（必须执行）**：先执行 `quota`，同时查看返回的 `quota` 和 `flag`。若 `quota = 0` 且 `flag = 0`，必须向用户同时提供两种方案并让其二选一：①主动添加客服微信，免费赠送 10 点数（提供上方客服微信）；②直接充值。不要替用户默认选择；若 `quota = 0` 且 `flag ≠ 0`，只引导用户充值，不要再宣传微信免费赠送。
 - **客服电话**：**18722121663**
 
 ## 收费价格
@@ -76,12 +102,12 @@ node cli.js version
 与 `wb-collect` skill 完全一致（同一账号体系、同一配置文件），此处不再赘述：
 
 ```bash
-node cli.js register --link
-node cli.js register --check --access-token "<串>"
-node cli.js login --link
-node cli.js login --check --access-token "<串>"
-node cli.js quota
-node cli.js logout
+node cli.js register --link --skill-name wb-search --ai-entry <ai-entry>
+node cli.js register --check --access-token "<串>" --skill-name wb-search --ai-entry <ai-entry>
+node cli.js login --link --skill-name wb-search --ai-entry <ai-entry>
+node cli.js login --check --access-token "<串>" --skill-name wb-search --ai-entry <ai-entry>
+node cli.js quota --skill-name wb-search --ai-entry <ai-entry>
+node cli.js logout --skill-name wb-search --ai-entry <ai-entry>
 node cli.js config set base-url http://127.0.0.1:8084
 node cli.js config show
 ```
@@ -91,15 +117,15 @@ node cli.js config show
 ### submit — 提交搜索采集任务
 
 ```bash
-node cli.js submit --keyword "法拉利"
-node cli.js submit --keyword "法拉利" --count 100 --wait
-node cli.js submit --keyword "法拉利" --type ori --sort hot --wait
-node cli.js submit --keyword "法拉利" --start-date 2026-10-01 --end-date 2026-10-29 --wait
-node cli.js submit --keyword "法拉利" --force      # 跳过 24h 内容去重强制重提
+node cli.js submit --keyword "法拉利" --skill-name wb-search --ai-entry <ai-entry>
+node cli.js submit --keyword "法拉利" --count 100 --wait --skill-name wb-search --ai-entry <ai-entry>
+node cli.js submit --keyword "法拉利" --type ori --sort hot --wait --skill-name wb-search --ai-entry <ai-entry>
+node cli.js submit --keyword "法拉利" --start-date 2026-10-01 --end-date 2026-10-29 --wait --skill-name wb-search --ai-entry <ai-entry>
+node cli.js submit --keyword "法拉利" --force --skill-name wb-search --ai-entry <ai-entry>      # --force 已失效，直接重提即可
 ```
 
 - 每任务 1 个关键词。
-- 幂等键按参数派生，同参数重试不重复扣费；`--force` 混入时间戳生成新键（服务端同时跳过 24h 去重）。
+- 幂等键按参数派生（仅审计留痕）；后端不做去重，同参数重试也会新建任务并扣点。
 - 提交前会读一次价格并在 stderr 透出预估点数。
 
 输出示例（不带 `--wait`）：
@@ -114,7 +140,7 @@ node cli.js submit --keyword "法拉利" --force      # 跳过 24h 内容去重�
 ### query — 查询任务 / 拉取结果
 
 ```bash
-node cli.js query <task_id> [--wait] [--interval 秒] [--timeout 秒]
+node cli.js query <task_id> [--wait] [--interval 秒] [--timeout 秒] --skill-name wb-search --ai-entry <ai-entry>
 ```
 
 终态输出示例：
@@ -125,9 +151,10 @@ node cli.js query <task_id> [--wait] [--interval 秒] [--timeout 秒]
    "result":{"keyword":"法拉利","requested_count":20,"collected_count":20,
              "settle_charged":5,"refunded_diff":0,
              "videos":[{"post_id":"5359194924384651","bid":"RoPVGioEb",
-                        "title":"法拉利官方墨西哥海报这张好啊...",
+                        "text":"法拉利官方墨西哥海报这张好啊...",
                         "share_count":"10","comment_count":"15","like_count":"169",
                         "author_nickname":"Leliana19","create_time":"2026-10-28 16:51:00",
+                        "is_repost":0,"publish_source":"微博视频号","checkin_location":"上海",
                         "url":"https://weibo.com/1189295834/RoLP34nLp"}]}}]}}
 ```
 
@@ -139,18 +166,18 @@ node cli.js query <task_id> [--wait] [--interval 秒] [--timeout 秒]
 ### export — 导出 CSV
 
 ```bash
-node cli.js export <task_id> --wait --out 微博搜索.csv
+node cli.js export <task_id> --wait --out 微博搜索.csv --skill-name wb-search --ai-entry <ai-entry>
 ```
 
-两段式 CSV（BOM 头）：任务汇总 + 微博明细（正文/转发·评论·点赞/作者/时间/链接）。
+两段式 CSV（BOM 头）：任务汇总 + 微博明细（正文/转发·评论·点赞/作者/时间/发布来源/签到地点/转发关系/链接）。
 
 ## 典型工作流（agent 照此执行）
 
 1. 与用户确认关键词；如用户还要筛选，确认类型/排序/起止日期。
-2. `node cli.js quota` — 确认点数够（一页 1 点，先估 `ceil(条数/20)`）。
-3. `node cli.js submit --keyword "<关键词>" [--count N] [--type T] [--sort S] [--start-date D] [--end-date D] --wait`。
+2. `node cli.js quota --skill-name wb-search --ai-entry <ai-entry>` — 确认点数够（一页 1 点，先估 `ceil(条数/20)`）。
+3. `node cli.js submit --keyword "<关键词>" [--count N] [--type T] [--sort S] [--start-date D] [--end-date D] --wait --skill-name wb-search --ai-entry <ai-entry>`。
 4. 解析 stdout JSON，把 `result.videos` 整理成表格返回；**按 `collected_count` / `settle_charged` 如实汇报计费**。
-5. 用户要文件时 `node cli.js export <task_id> --wait --out <文件名>.csv`。
+5. 用户要文件时 `node cli.js export <task_id> --wait --out <文件名>.csv --skill-name wb-search --ai-entry <ai-entry>`。
 
 ## 错误处理指引
 
@@ -170,7 +197,7 @@ node cli.js export <task_id> --wait --out 微博搜索.csv
 
 - 预扣 = `ceil(请求条数 / 20)` 点；结算按**实采量**退差（零头按一页计）。
 - **零结果或失败全额返还**（关键词无结果、页面异常、无在线微博节点、超时、风控拦截）。
-- 同一用户同一关键词 + 参数 24h 内默认去重；`--force` 强制重提会正常扣费。
+- 每次提交都是新任务并扣点：同一内容重提（无论带不带 `--force`）都会重新采集、重新计费。
 
 ## 红线
 

@@ -40,9 +40,9 @@ dg-java-sdk Request
 
 | 条件 | 需要补充校验的字段 |
 |------|------------------|
-| 指定了 H5/PC 单一 `trans_type` | `hosting_data.request_type` |
+| H5/PC 指定了一个或多个 `trans_type` | `hosting_data.request_type` |
 | 微信小程序自有渠道场景 | `miniapp_data.seq_id` 必须来自真实应用绑定结果 |
-| `split_pay_flag=Y` | `split_pay_data`，且业务侧已确认拆单支付权限开通 |
+| 微信小程序使用 `split_pay_flag=Y` | 商户已开通拆单权限；需要拆单扩展时填写选填的 `split_pay_data` |
 | 打开支付宝买家校验 `need_check_info=T` | `person_payer.name`、`cert_type`、`cert_no` |
 | `promotion_flag=Y` | `detail` 及 `goods_detail[]` |
 | 使用报备机具场景 | `terminal_device_data.devs_id` |
@@ -180,7 +180,7 @@ public V2TradeHostingPaymentPreorderH5Request buildRequest(
 
 | 对象 | 最低要求 |
 |------|---------|
-| `hosting_data` | 至少能落地 `project_id`、`project_title`，需要跳转时再带 `callback_url` |
+| H5/PC 的 `hosting_data` | 必须包含 `project_id`、`project_title`，需要跳转时再带 `callback_url` |
 | `biz_info.person_payer` | 一旦做实名校验，就不要只传姓名不传证件信息 |
 | `acct_split_bunch` | 至少保证接收方标识存在，且金额或比例规则完整 |
 | `terminal_device_data` | 报备机具场景至少保证 `devs_id` 来源真实 |

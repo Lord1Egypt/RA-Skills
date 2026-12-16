@@ -1,12 +1,15 @@
 ---
 name: nexus-memory
-version: 0.1.17
+version: 0.1.18
 description: >
   Persistent memory for Claude Code powered by Qdrant. Auto-Recall injects
   relevant memories before each prompt, Auto-Capture stores facts after each
   turn. Every stored memory names its author in `agent`, and a write without
-  one is refused. Self-hosted and private by default: embeddings run locally
-  with Qwen3-Embedding-0.6B, nothing leaves the machine unless you add a cloud
+  one is refused. Filed papers — invoices, contracts — are not memories: they
+  are searched on demand with `search_documents` and can be kept out of
+  auto-recall by origin (`NEXUS_RECALL_EXCLUDE_SOURCES`).
+  Self-hosted and private by default: embeddings run locally with
+  Qwen3-Embedding-0.6B, nothing leaves the machine unless you add a cloud
   key. Shares one store with Hermes Agent, OpenClaw and the DeepSeek Harness,
   each agent with its own key. Use when the user asks to "remember", "recall",
   "search memory", or when project context from past sessions is needed.
@@ -58,10 +61,21 @@ Environment variables (`.env` or shell):
 | `NEXUS_RECALL_BUDGET` | `800` | Character budget for the injected block |
 | `NEXUS_RECALL_MIN_SCORE` | `0` | Minimum relevance; `0` means no threshold |
 | `NEXUS_RECALL_EXCLUDE_CATEGORIES` | `session,entity` | Never injected; an empty value turns the filter off |
+| `NEXUS_RECALL_EXCLUDE_SOURCES` | empty | Comma list of sources never recalled, e.g. `paperless`; the keyword index honours it too |
 
 The recall decision is taken in one place: three entries, an 800-character
 budget, session logs and entity labels out, and no minimum score — a threshold
 filtered nothing up to 0.45 and above that cost matching entries first.
+`NEXUS_RECALL_EXCLUDE_SOURCES` is the exception for origins: with
+`paperless` in it, filed papers stay in the store but out of recall.
+
+Hermes prefetch has its own shape: up to 15 entries, one line each,
+at most 80 characters per line and 1,400 characters in total. Tune it with
+`NEXUS_PREFETCH_COUNT` (1–30, default 15; `NEXUS_PREFETCH_RESULTS` is the
+fallback), `NEXUS_PREFETCH_CHARS` (hard character budget, default 1400) and
+`NEXUS_PREFETCH_EMBED_CHARS` (text sent to the embedder, default 1000, range
+200–8000; a longer turn text keeps its head and tail). `NEXUS_EMBED_IN_HOST=1`
+forces embedding in the host process.
 
 Cloud embedders are opt-in: they run only if `NEXUS_EMBEDDING_PROVIDER` names
 one *and* its key is present. A fresh install sends nothing off the machine.
@@ -93,10 +107,18 @@ with neither field stay as they are — no migration, no backfill.
 
 ## Manual tools
 
-Over MCP (`/mcp`, streamable HTTP) an agent key gets eight tools:
+Over MCP (`/mcp`, streamable HTTP) an agent key gets nine tools:
 
 `recall`, `remember`, `forget`, `update`, `fact_history`, `report`, `health`,
-`guardrail_check`
+`guardrail_check`, `search_documents`
+
+`search_documents` is the way into the filing archive (Paperless bills,
+invoices, contracts). Documents are not agent memory and are never injected
+automatically: filter by year, correspondent, document type, tag and amount;
+`group_by` counts and `sum_by` sums the extracted totals over the whole
+filtered set, not only the returned page. A document whose total could not be
+extracted carries no amount and is reported as `without_amount`. The search
+folds umlauts, so `Heizoel` and `Heizöl` find the same papers.
 
 The graph and administrative routes need a higher role (`work` / `admin`). The
 default agent role `know` can read, write and change its own entries.

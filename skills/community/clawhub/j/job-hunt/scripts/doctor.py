@@ -12,7 +12,7 @@ The agent performs other needed setup using references/agent-setup.md, including
 system tools and daily-browser CDP. The user grants browser connection consent.
 A diagnostic run alone never installs system tools.
 
-Exit codes: 0 everything the skill needs is present, 1 something is missing
+Exit codes: 0 the selected checks passed, 1 something is missing
 (the report says what it costs), 2 the check itself could not run.
 """
 from __future__ import annotations
@@ -30,6 +30,8 @@ import tempfile
 
 from opencli_compat import installed_package, prepared_opencli
 from host_execution import HOST_EXECUTION_REQUIRED, tectonic_needs_host_execution
+from delivery_paths import choose_delivery_root
+from runtime_config import default_root, read_runtime, update_runtime
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 REQUIREMENTS = REPO / "requirements.txt"
@@ -161,7 +163,7 @@ def can_render_report() -> tuple[bool, str]:
         return False, str(exc)
 
 
-def fast_capabilities() -> list[str]:
+def fast_capabilities(*, discovery: bool = False) -> list[str]:
     """What is missing, decided WITHOUT rendering anything. Milliseconds.
 
     `enter_mode.py` runs on every mode entry and cannot afford `checks()`, which
@@ -181,16 +183,17 @@ def fast_capabilities() -> list[str]:
     for pkg, module in requirements():
         if not importable(module):
             missing.append(f"python package {pkg}")
-    if find_cv_engine() is None:
-        missing.append("CV/letter PDF rendering (tectonic or another LaTeX engine; "
-                       "optional for reports)")
-    elif find_cv_engine(cjk=True) is None:
-        missing.append("CJK CV/letter PDF rendering (xelatex or tectonic; "
-                       "lualatex/pdflatex cannot typeset CJK)")
-    if not shutil.which("pdftotext"):
-        missing.append("pdftotext")
-    if not office_binary():
-        missing.append("LibreOffice (soffice) to measure Word page counts")
+    if not discovery:
+        if find_cv_engine() is None:
+            missing.append("CV/letter PDF rendering (tectonic or another LaTeX engine; "
+                           "optional for reports)")
+        elif find_cv_engine(cjk=True) is None:
+            missing.append("CJK CV/letter PDF rendering (xelatex or tectonic; "
+                           "lualatex/pdflatex cannot typeset CJK)")
+        if not shutil.which("pdftotext"):
+            missing.append("pdftotext")
+        if not office_binary():
+            missing.append("LibreOffice (soffice) to measure Word page counts")
     if not opencli_tools()[0]:
         missing.append("opencli")
     return missing
@@ -293,7 +296,7 @@ def can_write(directory: pathlib.Path) -> tuple[bool, str]:
     return True, str(directory)
 
 
-def checks() -> list[dict]:
+def checks(*, discovery: bool = False) -> list[dict]:
     """Every capability, what it costs when absent, and how to get it."""
     out = []
     for pkg, module in requirements():
@@ -316,33 +319,34 @@ def checks() -> list[dict]:
         "fix": "run scripts/setup_dependencies.py and verify the bundled report fonts",
         "auto": False, "detail": detail,
     })
-    ok, detail = can_render_pdf()
-    pdf_fix = ("rerun only the PDF render and verification through the host's approved "
-               "trusted or elevated execution route; do not reinstall Tectonic"
-               if detail.startswith(HOST_EXECUTION_REQUIRED) else install_hint("tectonic"))
-    out.append({
-        "what": "template-based CV/letter PDF (render_cv; optional for reports)", "ok": ok,
-        "cost": "PDF CVs and letters from render_cv/render_letter are unavailable; "
-                "bundled report PDFs, Markdown and .docx use separate capabilities",
-        "fix": pdf_fix,
-        "auto": False, "detail": detail,
-    })
-    out.append({
-        "what": "read text back out of a PDF (pdftotext)",
-        "ok": bool(shutil.which("pdftotext")),
-        "cost": "check_pages cannot verify a template-based CV; "
-                "report delivery can still verify text using PyMuPDF",
-        "fix": install_hint("pdftotext"), "auto": False,
-    })
-    office = office_binary()
-    out.append({
-        "what": "measure Word page counts (LibreOffice soffice)",
-        "ok": bool(office),
-        "cost": "check_pages reports DOCX_NOT_MEASURED for cv.docx and letter.docx, "
-                "so check_apply cannot pass a delivery that includes Word files",
-        "fix": install_hint("soffice"), "auto": False,
-        **({"detail": office} if office else {}),
-    })
+    if not discovery:
+        ok, detail = can_render_pdf()
+        pdf_fix = ("rerun only the PDF render and verification through the host's approved "
+                   "trusted or elevated execution route; do not reinstall Tectonic"
+                   if detail.startswith(HOST_EXECUTION_REQUIRED) else install_hint("tectonic"))
+        out.append({
+            "what": "template-based CV/letter PDF (render_cv; optional for reports)", "ok": ok,
+            "cost": "PDF CVs and letters from render_cv/render_letter are unavailable; "
+                    "bundled report PDFs, Markdown and .docx use separate capabilities",
+            "fix": pdf_fix,
+            "auto": False, "detail": detail,
+        })
+        out.append({
+            "what": "read text back out of a PDF (pdftotext)",
+            "ok": bool(shutil.which("pdftotext")),
+            "cost": "check_pages cannot verify a template-based CV; "
+                    "report delivery can still verify text using PyMuPDF",
+            "fix": install_hint("pdftotext"), "auto": False,
+        })
+        office = office_binary()
+        out.append({
+            "what": "measure Word page counts (LibreOffice soffice)",
+            "ok": bool(office),
+            "cost": "check_pages reports DOCX_NOT_MEASURED for cv.docx and letter.docx, "
+                    "so check_apply cannot pass a delivery that includes Word files",
+            "fix": install_hint("soffice"), "auto": False,
+            **({"detail": office} if office else {}),
+        })
     out.append({
         "what": "job adapters (opencli)", "ok": bool(opencli_tools()[0]),
         "cost": "OpenCLI adapters are unavailable; verify daily-browser CDP separately "
@@ -358,13 +362,19 @@ def checks() -> list[dict]:
                "JOBHUNT_PROFILES_ROOT to a folder it can write",
         "auto": False, "detail": detail,
     })
-    downloads = pathlib.Path.home() / "Downloads"
-    ok, detail = can_write(downloads)
+    try:
+        root = default_root()
+        runtime = read_runtime(root)
+        folder = str(choose_delivery_root(runtime))
+        if runtime.get("delivery_root") != folder:
+            update_runtime(root, {"delivery_root": folder})
+        ok, detail = True, f"Your files will be saved in {folder}"
+    except (OSError, ValueError) as exc:
+        ok, detail = False, str(exc)
     out.append({
-        "what": "write the delivery folder (~/Downloads)", "ok": ok,
+        "what": "write the delivery folder", "ok": ok,
         "cost": "deliver.py cannot copy the finished files; pass deliver.py --to <writable folder>",
-        "fix": "allow this agent to write ~/Downloads (macOS: Privacy & Security > Files and "
-               "Folders; or the host's sandbox setting), or deliver with --to",
+        "fix": "Ask the user where to save the files. Use that full path with deliver.py --to.",
         "auto": False, "detail": detail,
     })
     if opencli_tools()[0]:
@@ -394,16 +404,18 @@ def install_python(missing: list[dict]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--discovery", action="store_true",
+                    help="check search tools and the report PDF without running CV or letter renderers")
     ap.add_argument("--install", action="store_true",
                     help="install missing Python packages; agent handles other tools via references/agent-setup.md")
     args = ap.parse_args(argv)
 
-    results = checks()
+    results = checks(discovery=args.discovery)
     if args.install:
         auto = [c for c in results if not c["ok"] and c.get("auto")]
         if auto:
             install_python(auto)
-            results = checks()
+            results = checks(discovery=args.discovery)
         else:
             print("nothing to install: no Python package is missing")
 
@@ -416,7 +428,8 @@ def main(argv: list[str] | None = None) -> int:
 
     missing = [c for c in results if not c["ok"]]
     if not missing:
-        print("\nEverything this skill needs is present.")
+        print("\nLocal discovery checks passed. Verify live access separately." if args.discovery
+              else "\nEverything this skill needs is present.")
         return 0
 
     print("\nMissing, and what each one costs:\n")

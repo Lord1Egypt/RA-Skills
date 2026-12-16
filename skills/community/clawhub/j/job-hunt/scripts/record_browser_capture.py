@@ -27,7 +27,7 @@ STOP_CLASSES = {"platform_limit", "not_logged_in", "no_auth_adapter"}
 WALL = re.compile(
     r"(?:enter|complete|solve) (?:the |this |a )?captcha|(?:verify|verifying|confirm) (?:that )?you are (?:a )?human|access denied|too many requests|"
     r"please (?:sign|log) in|(?:sign|log) in (?:required|to continue|to view)|"
-    r"(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|"
+    r"(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|登录查看完整内容|"
     r"请按住滑块[，,\s]*拖动到最右边|为了更好的访问体验[，,\s]*请进行验证|"
     r"(?:验证|确认)(?:您|你)(?:是否)?是(?:真人|人类)|(?:正在|请|需要).{0,8}(?:真人验证|人机验证)|"
     r"验证成功[。.!！\s]*正在等待|verification successful[.!\s]*waiting for|checking your browser|"
@@ -83,7 +83,7 @@ def validate_snapshot(snapshot, rows):
     if type(load_timed_out) is not bool:
         raise ValueError("load_timed_out must be boolean")
     visible_text = " ".join(snapshot["text"].split())
-    if GUEST_LOGIN_WALL.search(visible_text):
+    if GUEST_LOGIN_WALL.search(visible_text) or "登录查看完整内容" in visible_text:
         if rows:
             raise ValueError("login wall must have no extracted rows")
         return "not_logged_in"
